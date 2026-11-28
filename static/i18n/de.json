@@ -1926,5 +1926,19 @@
  "🎚 Your base movements": "🎚 Eigene Grundbewegungen",
  "Show or hide your base movements of your own": "Eigene Grundbewegungen zeigen oder verbergen",
  "For the advanced": "Für Fortgeschrittene",
- "Optional. The four built-in base movements – moving a lot, opening the arms, circling the hands, raising the arms – work right away, and “📏 Measure me …” fits them to you. A base movement of your own is only for a movement Dream does not know yet, e.g. upright ↔ deep in the knees or leaning left ↔ right: you show Dream its two ends once – the further you move from one end towards the other, the stronger its effect.": "Optional. Die vier eingebauten Grundbewegungen – viel bewegen, Arme öffnen, Hände kreisen, Arme heben – wirken sofort, und „📏 Mich einmessen …“ passt sie an dich an. Eine eigene Grundbewegung brauchst du nur für eine Bewegung, die Dream noch nicht kennt, z. B. aufrecht ↔ tief in den Knien oder links ↔ rechts lehnen: Du zeigst Dream einmal ihre beiden Enden – je weiter du dich vom einen Ende zum anderen bewegst, desto stärker wirkt ihr Effekt."
+ "Optional. The four built-in base movements – moving a lot, opening the arms, circling the hands, raising the arms – work right away, and “📏 Measure me …” fits them to you. A base movement of your own is only for a movement Dream does not know yet, e.g. upright ↔ deep in the knees or leaning left ↔ right: you show Dream its two ends once – the further you move from one end towards the other, the stronger its effect.": "Optional. Die vier eingebauten Grundbewegungen – viel bewegen, Arme öffnen, Hände kreisen, Arme heben – wirken sofort, und „📏 Mich einmessen …“ passt sie an dich an. Eine eigene Grundbewegung brauchst du nur für eine Bewegung, die Dream noch nicht kennt, z. B. aufrecht ↔ tief in den Knien oder links ↔ rechts lehnen: Du zeigst Dream einmal ihre beiden Enden – je weiter du dich vom einen Ende zum anderen bewegst, desto stärker wirkt ihr Effekt.",
+ "Room light: dimmed while calm": "Raumlicht: gedimmt, solange es ruhig ist",
+ "Room light: flash": "Raumlicht: Aufleuchten",
+ "Room light: running light": "Raumlicht: Lauflicht",
+ "Room light": "Raumlicht",
+ "Flash up": "Aufleuchten",
+ "Brightness": "Helligkeit",
+ "Running light": "Lauflicht",
+ "a light runs along the LEDs": "ein Licht läuft die LEDs entlang",
+ "the room light flashes up": "das Raumlicht blitzt auf",
+ "the room light grows brighter": "das Raumlicht wird heller",
+ "Belongs to the other lane: the flash and the running light to a gesture, the brightness to a base movement": "Gehört in die andere Spur: Aufleuchten und Lauflicht zu einer Geste, die Helligkeit zu einer Grundbewegung",
+ "The room light is off – switch on “Room light (WLED) dreams along” in the panel": "Das Raumlicht ist aus – schalte im Panel „Raumlicht (WLED) träumt mit“ ein",
+ "No LED device for the room light yet – enter it in the panel under “Room light (WLED) dreams along”": "Noch kein LED-Gerät fürs Raumlicht – trag es im Panel bei „Raumlicht (WLED) träumt mit“ ein",
+ "Already in “When I {m}”": "Schon in „Wenn ich {m}“"
 }
