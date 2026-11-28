@@ -3066,6 +3066,7 @@ hoch, drehen) und prüft die Grenzen, die herauskommen, dass Ungesehenes oder zu
 Engine den Tanz durch die Maße liest – eine sanfte Tänzerin erreicht die volle Wirkung, nur in Dream Dance, die Gruppen
 gelten weiter; `tests/test_danceprofiles.py`, was ein Profil sagen darf, eine kaputte Datei (dann gelten die
 Standard-Maße), Wählen, Behalten und Löschen, und dass nur dieser Mac und Dream Control das dürfen.
+
 `node --test tests/js/dancefaders.test.mjs` (#267) prüft die eigenen Grundbewegungen (`static/dancefaders.js`,
 gelesen in `static/dance.js`) an einem simulierten Körper: Ein Regler, gelernt aus zwei gezeigten Zuständen (aufrecht ↔
 tief in den Knien), wird aus den Beinen gelesen und läuft gleichmäßig zwischen ihnen – weiter weg, näher, an anderer

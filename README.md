@@ -2860,6 +2860,7 @@ up, turning) and checks the bounds that come out, that what was not seen or lies
 the engine reads the dance through the measures – a gentle dancer reaches the full effect, only in Dream Dance, with
 the groups still in force; `tests/test_danceprofiles.py` what a profile may say, a broken file (the standard measures
 act), choosing, keeping and deleting, and that only this Mac and Dream Control may.
+
 `node --test tests/js/dancefaders.test.mjs` (#267) tests the base movements of one's own (`static/dancefaders.js`,
 read in `static/dance.js`) on a simulated body: a fader learned from two shown states (upright ↔ deep in the knees) is
 read from the legs and goes evenly between them – further away, nearer, elsewhere in the picture; holding a state
