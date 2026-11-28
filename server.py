@@ -81,11 +81,11 @@ if config.ROLE == "app":
     import net
     import output
     import pages
+    import receiver
     import recording
     import rights
     import roomlight
     import scenes
-    import receiver
     import settings
     import voice
     import wearables
