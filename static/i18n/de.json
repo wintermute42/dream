@@ -2097,5 +2097,17 @@
  "Show or hide your base movements of your own": "Eigene Grundbewegungen zeigen oder verbergen",
  "For the advanced": "Für Fortgeschrittene",
  "Optional. The four built-in base movements – moving a lot, opening the arms, circling the hands, raising the arms – work right away, and “📏 Measure me …” fits them to you. A base movement of your own is only for a movement Dream does not know yet, e.g. upright ↔ deep in the knees or leaning left ↔ right: you show Dream its two ends once – the further you move from one end towards the other, the stronger its effect.": "Optional. Die vier eingebauten Grundbewegungen – viel bewegen, Arme öffnen, Hände kreisen, Arme heben – wirken sofort, und „📏 Mich einmessen …“ passt sie an dich an. Eine eigene Grundbewegung brauchst du nur für eine Bewegung, die Dream noch nicht kennt, z. B. aufrecht ↔ tief in den Knien oder links ↔ rechts lehnen: Du zeigst Dream einmal ihre beiden Enden – je weiter du dich vom einen Ende zum anderen bewegst, desto stärker wirkt ihr Effekt.",
- "Already in “When I {m}”": "Schon in „Wenn ich {m}“"
+ "Already in “When I {m}”": "Schon in „Wenn ich {m}“",
+ "Picture moves with you at once": "Bild bewegt sich sofort mit",
+ "AI {a} pictures/s · display {d} fps": "KI {a} Bilder/s · Anzeige {d} fps",
+ "Movement → picture: ": "Bewegung → Bild: ",
+ "at once ≈ {ms}": "sofort ≈ {ms}",
+ "at once: needs WebGL 2": "sofort: braucht WebGL 2",
+ "at once: off": "sofort: aus",
+ " · bending {p} %": " · biegt {p} %",
+ " · through the AI ≈ {ms}": " · über die KI ≈ {ms}",
+ "Sharpness when enlarging": "Schärfe beim Vergrößern",
+ "The stage sharpens the AI picture as it enlarges it to the screen: a picture rendered small (384 px, “Fast”) comes out crisp – without halos. Only with the graphics card (WebGL 2)": "Die Bühne schärft das KI-Bild, wenn sie es auf den Bildschirm vergrößert: Ein klein gerechnetes Bild (384 px, „Schnell“) wird knackig – ohne Lichthöfe. Nur mit der Grafikkarte (WebGL 2)",
+ "Between two AI pictures the shown picture bends where you move, at once – the AI follows with the next picture. Flowtrack and Dream Dance, with the camera; only with the graphics card (WebGL 2)": "Zwischen zwei KI-Bildern verbiegt sich das gezeigte Bild sofort dort, wo du dich bewegst – die KI zieht mit dem nächsten Bild nach. Flowtrack und Dream Dance, mit Kamera; nur mit der Grafikkarte (WebGL 2)",
+ "Movement at once in the picture (0 = off)": "Bewegung sofort im Bild (0 = aus)"
 }

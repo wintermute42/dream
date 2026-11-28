@@ -32,6 +32,7 @@
 <script src="/static/i18n.js"></script>
 <script src="/static/morph.js"></script>
 <script src="/static/fx.js"></script>
+<script src="/static/motionfield.js"></script>
 <script src="/static/gl-stage.js"></script>
 <script>
   const T = I18N.t;   // #132
@@ -47,11 +48,14 @@
   // sending (closed, switched off).
   const view = DreamStage.create({ box: $('pics'), a: $('a'), b: $('b'), smooth: $('smoothcv'), fx: $('fxcv'), gl: $('glcv'), contain: true });
   let fx = null, fxAt = 0, smoothTau = 0, master = 1, drawnAt = performance.now();
+  let warp = null, warpAt = 0, sharp = 0;            // #282: the movement's field as the stage sends it, and the sharpening
   (function frame() {
     const now = performance.now(), dt = Math.min(0.1, (now - drawnAt) / 1000), f = fx && now - fxAt <= 1000 ? fx : null;
     const k = f ? Math.max(0, Math.min(1, +f.k || 0)) : 0;
     drawnAt = now;
-    view.draw({ front, now, dt, tau: smoothTau, fx: k > 0.005 ? f : null, k, sc: f ? +f.sc || 1 : 1, br: f ? +f.br || 1 : 1, sat: 1, master });
+    // #282: a field the stage stopped sending (closed, the line gone) is not held on to
+    const wp = warp && now - warpAt < 400 ? warp : null;
+    view.draw({ front, now, dt, tau: smoothTau, fx: k > 0.005 ? f : null, k, sc: f ? +f.sc || 1 : 1, br: f ? +f.br || 1 : 1, sat: 1, master, warp: wp, sharp });
     requestAnimationFrame(frame);
   })();
   // #205: the flow field as the stage passes it on ({cols, rows, k, data: the vectors' bytes as base64}); null if it is not one
@@ -90,6 +94,8 @@
         }
         if (m.fx) { fx = m.fx; fxAt = performance.now(); }
         if ('smooth' in m) smoothTau = +m.smooth || 0;         // smoothing as on the stage (seconds)
+        if ('sharp' in m) sharp = Math.max(0, Math.min(1, +m.sharp || 0));   // #282
+        if ('warp' in m) { warp = DreamMotionField.unpack(m.warp); warpAt = performance.now(); }   // #282: null when it settled
         if ('calib' in m) showCalib(m.calib);
         return;
       }

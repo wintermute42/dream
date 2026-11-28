@@ -56,10 +56,23 @@ vec2 moved(vec2 u, vec4 m) {
   // the new one back by the rest, and the two are blended: shapes travel instead of appearing twice. Without a field
   // (flowK 0) d is nothing and the two simply cross-fade. A picture ends where its motion puts its edge (the new one
   // lies under the old one's edges); the field only reaches as far as the picture goes (its edge repeats).
+  // #282: sharp > 0 sharpens a picture as it is read (a contrast-limited unsharp mask over its four neighbours, px: one
+  // of its pixels in texture coordinates) – an AI picture rendered small comes out crisp when the screen enlarges it;
+  // never brighter or darker than its neighbourhood, so no halos. Only the frame on the screen is sharpened, never
+  // what the smoothing or the effects keep.
   const MORPH = `${MOVED}
 uniform sampler2D tOld, tNew, tFlow;
 uniform vec4 cOld, cNew, mOld, mNew;
-uniform float mixv, hasOld, flowK;
+uniform float mixv, hasOld, flowK, sharp;
+uniform vec2 pxOld, pxNew;
+vec3 pic(sampler2D t, vec2 uv, vec2 px) {
+  vec3 c = texture(t, uv).rgb;
+  if (sharp <= 0.) return c;
+  vec3 a = texture(t, uv + vec2(px.x, 0.)).rgb, b = texture(t, uv - vec2(px.x, 0.)).rgb;
+  vec3 d = texture(t, uv + vec2(0., px.y)).rgb, e = texture(t, uv - vec2(0., px.y)).rgb;
+  vec3 lo = min(c, min(min(a, b), min(d, e))), hi = max(c, max(max(a, b), max(d, e)));
+  return clamp(c + sharp * (4. * c - a - b - d - e) * .5, lo, hi);
+}
 vec2 placed(vec2 p, vec4 m) {                          // the other way round than moved(): where a point of that picture lies in the box
   vec2 q = (p - m.xy) * m.w * box; float cs = cos(m.z), sn = sin(m.z);
   return m.xy + vec2(q.x * cs - q.y * sn, q.x * sn + q.y * cs) / box;
@@ -71,10 +84,10 @@ vec3 morphed(vec2 u) {
     d = placed(p + texture(tFlow, p * cOld.xy + cOld.zw).xy * flowK / cOld.xy, mNew) - u;
   }
   vec2 un = clamp(moved(u + (1. - mixv) * d, mNew), 0., 1.);
-  vec3 n = texture(tNew, un * cNew.xy + cNew.zw).rgb * inside(moved(u, mNew)) * (hasOld > .5 ? 1. : mixv);   // the very first picture comes out of the black
+  vec3 n = pic(tNew, un * cNew.xy + cNew.zw, pxNew) * inside(moved(u, mNew)) * (hasOld > .5 ? 1. : mixv);   // the very first picture comes out of the black
   if (hasOld > .5 && mixv < 1.) {
     vec2 uo = clamp(moved(u - mixv * d, mOld), 0., 1.);
-    n = mix(mix(n, texture(tOld, uo * cOld.xy + cOld.zw).rgb, inside(moved(u, mOld))), n, mixv);
+    n = mix(mix(n, pic(tOld, uo * cOld.xy + cOld.zw, pxOld), inside(moved(u, mOld))), n, mixv);
   }
   return n;
 }`;
@@ -177,12 +190,15 @@ vec3 fx(vec2 P) {
     trails: EFFECT(`
 vec3 fx(vec2 P) { vec3 s = S(P); return max(mix(s, texture(prev, v).rgb, .88 * a), s); }`),
     // what the audience sees: the two pictures, each moved by its motion, morphed or cross-faded; the smoothed picture;
-    // the touch layers; the effects with colour rotation and negative; brightness, saturation, master
+    // the touch layers; the effects with colour rotation and negative; brightness, saturation, master.
+    // #282: the movement bends all of it at once (tWarp: the motion field of motionfield.js, warpK how much of it) –
+    // what lay at u is shown where the body pushed it; the touch layers are drawn where the hands are, unbent.
     final: `${HEAD}${MORPH}
-uniform sampler2D tS, tF, tL0, tL1, tL2;
+uniform sampler2D tS, tF, tL0, tL1, tL2, tWarp;
 uniform vec4 rect;
 uniform vec3 lay;
-uniform float smoothOn, k, inv, br, master;
+uniform vec2 pxS;
+uniform float smoothOn, k, inv, br, master, warpK;
 uniform mat3 hue, sat;
 vec3 layer(vec3 col, sampler2D tex, vec2 u, float mode) {   // 1 = over, 2 = screen (the textures hold colour times alpha)
   if (mode < .5) return col;
@@ -191,9 +207,10 @@ vec3 layer(vec3 col, sampler2D tex, vec2 u, float mode) {   // 1 = over, 2 = scr
 }
 void main() {
   vec2 u = (v - rect.xy) / rect.zw;                    // the picture's place on the canvas; a moving picture may reach past it
-  vec2 uf = moved(u, mNew); float inF = inside(uf);
-  vec3 col = morphed(u);
-  if (smoothOn > .5) col = mix(col, texture(tS, uf).rgb, inF);
+  vec2 uw = warpK > 0. && inside(u) > .5 ? clamp(u - texture(tWarp, u).xy * warpK, 0., 1.) : u;
+  vec2 uf = moved(uw, mNew); float inF = inside(uf);
+  vec3 col = morphed(uw);
+  if (smoothOn > .5) col = mix(col, pic(tS, uf, pxS), inF);
   col = layer(layer(layer(col, tL0, u, lay.x), tL1, u, lay.y), tL2, u, lay.z);
   if (k > 0.) { vec3 f = clamp(hue * texture(tF, uf).rgb, 0., 1.); col = mix(col, f * (1. - 2. * inv) + inv, k * inF); }
   o = vec4(clamp(sat * clamp(col * br, 0., 1.), 0., 1.) * master, 1.);
@@ -321,6 +338,16 @@ void main() {
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
       flowOf = fl; shown = '';
     }
+    // #282: the motion field as a texture – two half floats per cell (dx, dy as shares of the picture), read between
+    // its cells; loaded anew only when the field has changed (its count n)
+    const warpTex = texture(gl.LINEAR);
+    let warpOf = -1;
+    function loadWarp(wp) {
+      if (wp.n === warpOf) return;
+      gl.bindTexture(gl.TEXTURE_2D, warpTex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, wp.cols, wp.rows, 0, gl.RG, gl.FLOAT, wp.data);
+      warpOf = wp.n;
+    }
     // small copies of what is shown, read back without making the graphics card wait (snapshot below) – one per reader
     // (the movement detection, #212 the room light): each keeps its own size and its own copy on the way
     const shots = {};
@@ -366,7 +393,8 @@ void main() {
       //     field from the picture before to the front one, {cols, rows, data: Int8Array, k}, or null), rebase (#215: a new
       //     picture took over – how the one before lies against it, or null), tau, dt, fx, k, br, sat, master,
       //     layers: [{el, screen} or null], view (the canvas in CSS pixels), dpr (device pixels per CSS pixel),
-      //     rect (the picture's place on the canvas, as shares), fxSize, smoothSize (the buffers at their largest)}
+      //     rect (the picture's place on the canvas, as shares), fxSize, smoothSize (the buffers at their largest),
+      //     warp (#282: the motion field, {cols, rows, data: Float32Array of dx, dy, k, energy, n}, or null), sharp (0…1)}
       draw(f) {
         for (const el of [f.a, f.b]) { if (!pics.has(el)) pics.set(el, pic()); load(pics.get(el), el); }
         const A = pics.get(f.a), B = pics.get(f.b), front = pics.get(f.front), back = front === A ? B : A;
@@ -423,13 +451,18 @@ void main() {
         });
         const hue = p && p.hue ? Math.round(p.hue) : 0, inv = p && p.inv > 0.02 ? Math.min(0.85, p.inv) : 0;
         const lying = pair(w * f.rect[2], h * f.rect[3], true);
+        // #282: the movement's field (nothing to bend while it rests) and the sharpening, one pixel of each picture apart
+        const wp = f.warp && f.warp.k > 0 && f.warp.energy > 0 && f.warp.data && f.warp.data.length === f.warp.cols * f.warp.rows * 2 ? f.warp : null;
+        if (wp) loadWarp(wp);
+        const sharp = Math.max(0, Math.min(1, +f.sharp || 0)), px = q => (q.w ? [1 / q.w, 1 / q.h] : [0, 0]);
         const vals = { ...lying.vals, rect: f.rect, smoothOn: smoothing ? 1 : 0, k, inv, br: f.br, master: f.master, lay,
-          hue: hueMatrix(hue), sat: satMatrix(f.sat) };
+          hue: hueMatrix(hue), sat: satMatrix(f.sat), warpK: wp ? wp.k : 0, warpN: wp ? wp.n : 0, sharp,
+          pxNew: px(front), pxOld: px(back), pxS: [1 / smooth.w, 1 / smooth.h] };
         // a still picture (no motion or fade, the smoothing caught up, no effect or layer at work) is not drawn again
         const still = (!smoothing || rest <= SETTLED) && !result && !lay.some(Boolean) ? JSON.stringify(vals) : '';
         if (still && still === shown) return;
         shown = still; drawn++;
-        last = { vals, texs: { ...lying.texs, tS: smooth.tex, tF: (result || smooth).tex, tL0: layerTex[0], tL1: layerTex[1], tL2: layerTex[2] } };
+        last = { vals, texs: { ...lying.texs, tS: smooth.tex, tF: (result || smooth).tex, tL0: layerTex[0], tL1: layerTex[1], tL2: layerTex[2], tWarp: warpTex } };
         present();
       },
       // #205 (Pf-6 of #187): what the audience sees, small (w × h), as a canvas – without holding up the graphics card.
@@ -549,7 +582,7 @@ void main() {
       const laid = layout();
       chain.draw({ a, b, front, mix: mixAt(f.now), flow: coming.flow, mA: motion(a), mB: motion(b),
         rebase: rebase && [rebase.px, rebase.py, rebase.r * Math.PI / 180, rebase.s],
-        tau: f.tau, dt: f.dt, fx: f.fx, k: fxK, br: f.br, sat: f.sat, master, layers: layers.map(l => l.on() ? l : null),
+        tau: f.tau, dt: f.dt, fx: f.fx, k: fxK, br: f.br, sat: f.sat, master, layers: layers.map(l => l.on() ? l : null), warp: f.warp || null, sharp: f.sharp || 0,
         dpr: devicePixelRatio || 1, rect, ...laid });
     }
     return {
@@ -568,7 +601,8 @@ void main() {
       // one screen frame. f: {front (the picture element now shown), now (ms), dt (s), tau (smoothing, s), fx (the
       // effects' numbers as fx.js takes them, or null), k (how much of the effects shows, 0…1), sc (zoom of the whole
       // box), br, sat (brightness and saturation, 1 = unchanged), master (0…1), fps (#210: the WebGL chain draws at
-      // most this often – a preview beside the real output; 0 or missing: every frame)}
+      // most this often – a preview beside the real output; 0 or missing: every frame), warp (#282: the movement's
+      // field, see the chain's draw – only the WebGL chain bends the picture), sharp (#282: sharpening, 0…1 – WebGL only)}
       draw(f) {
         if (f.front !== front) rebase = Fx.morph.rel(front, f.front, f.now);   // kept until a frame is really drawn
         front = f.front; fxK = f.fx ? Math.max(0, Math.min(1, f.k)) : 0;

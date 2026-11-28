@@ -24,7 +24,7 @@
   };
   const DST = {
     'fx.amt': () => T('All effects: strength'), 'fx.pulse': () => T('Push on the beat'), 'fx.spin': () => T('Turning of the effects'),
-    'fx.speed': () => T('Tempo of the picture'), 'stage.calm': () => T('Calm the dream'),
+    'fx.speed': () => T('Tempo of the picture'), 'stage.calm': () => T('Calm the dream'), 'stage.move': () => T('Picture moves with you at once'),
     'touch.paint': () => T('Paint: hands draw light trails'), 'touch.warp': () => T('Touch: hands push and swirl'), 'touch.impulse': () => T('Impulses: a wave at the hand'),
     'touch.light': () => T('Light in the dark'), 'touch.shape': () => T('Movement shapes the effects'),
     'ai.prompt': () => T('Content by energy (calm ↔ wild)'), 'ai.react': () => T('Movement pushes the AI sliders'), 'ai.piece': () => T('Prompt piece of the move'),

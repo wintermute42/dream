@@ -168,6 +168,10 @@ command line for now, #231) via `dream-cloud`.
   The motion between the AI pictures (#194, #215) is one continuous camera: its numbers live in `static/morph.js` (the
   phase of every picture, the camera's pace, the record a picture is shown with; `tests/js/morph.test.mjs`), and
   whatever is drawn of a picture – its element, the smoothed picture, the effects – is placed by them, never restarted.
+  #282: movement bends the shown picture at once – `static/motionfield.js` (pure, `tests/js/motionfield.test.mjs`) makes a
+  field of the moving points, the chain bends the frame on the screen along it (WebGL only; never the smoothing or the
+  effects' buffers), the output windows get it as the message `warp`; it acts as the table's target `stage.move`, and
+  an effect that smears the picture (#245) builds on the field's `vel`.
   The chain shares the graphics card with the AI (#210): it draws no finer than the picture and nothing while nothing
   moves; a change to it is measured with the real model (`scripts/measure_stage.cjs`, README "Tests"). `tests/test_rights.py` lists every route with the
   roles that may use it and every role with its capabilities: a new route or a change of rights changes those tables.
