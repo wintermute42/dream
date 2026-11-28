@@ -177,4 +177,6 @@ def test_control_and_this_mac_hear_which_faders_there_are_a_guest_and_the_eyes_d
     assert c.delete(f"/dance/faders/{fid}").status_code == 200
     assert [(d, m["dance"]["faders"]) for d, m in told if "faders" in m["dance"]] == [("mac", []), ("phone", [])]
     sets = [d for d, m in told if "slots" in m["dance"]]
-    assert "mac" in sets and "visitor" in sets                            # the sets without its sentence, as after any change of them
+    assert "mac" in sets and "visitor" not in sets                        # the sets without its sentence, as after any change of them
+    assert any(d == "visitor" and "tables" in m["dance"] for d, m in told)   # a guest hears the tables, never a name (#266)
+    assert not [m for d, m in told if d in ("visitor", "eyes") and ("faders" in m.get("dance", {}) or "New" in json.dumps(m))]
