@@ -1,7 +1,8 @@
 // Full-frame-rate effects drawn over the dream picture, shared by the stage (index.html) and the output windows
 // (output.html): they run at 60 fps however few pictures per second the AI makes. The autopilot picks which ones and
 // how strong (amounts 0…1); every renderer draws them from the same few numbers. This file is the Canvas 2D drawing;
-// gl-stage.js (#204) draws the same effects on the graphics card and falls back to this one without WebGL 2.
+// gl-stage.js (#204) draws the same effects on the graphics card and falls back to this one without WebGL 2. #284: and
+// the light painting of glowing poi (`lightPaint`).
 window.DreamFx = (() => {
   'use strict';
   // the order they are applied in: shapes first, then what reads the previous frame (feedback, trails)

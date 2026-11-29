@@ -6,7 +6,9 @@
 // It reports what flowtrack used to send: present, x, y, speed, spread, count, points (0…1 in the camera picture).
 // #235: for the dance detection (dance.js) it also reports what each source sees of the two hands (`dance`: the pose
 // model's wrists, LED markers in two colours – one per hand, found without a model in every camera frame –, the
-// body's place and size, and, when asked for, the hand model's 21 points per hand). No picture ever leaves this file.
+// body's place and size, and, when asked for, the hand model's 21 points per hand). #284: in the light mode it hands on
+// the spots themselves too – where they lie in the picture, their own colour and streak – for the poi (poi.js).
+// No picture ever leaves this file.
 (typeof window !== 'undefined' ? window : globalThis).DreamMotion = (() => {
   'use strict';
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));

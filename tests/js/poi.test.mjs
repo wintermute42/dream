@@ -179,9 +179,10 @@ function recordOf(frames) {
   for (const f of frames) { const r = dance.step(f.input); rec.add(f.t, t => R.pack(t, D.SOURCES, r, { ...f.input, lights: f.lights }, null, {}, [])); }
   return rec.stop();
 }
+// a session of the lab or a test file made of one (the lab's ⬇): both keep what the detector was fed, frame by frame
 function replay(s) {
   const dance = D.create(), poi = Poi.create();
-  return s.frames.map(f => { const i = R.input(f); return poi.step(dance.step(i), i.lights); });
+  return s.frames.map(f => { const i = R.input({ ...f, p: { b: null, ...f.p } }); return poi.step(dance.step(i), i.lights); });
 }
 test('a session of the lab keeps the spots with their colour – played back, the poi do the same again', () => {
   const frames = session({ pattern: 'reverse', colours: 'change', t0: 4, seconds: 8 }), s = JSON.parse(JSON.stringify(recordOf(frames)));
@@ -214,15 +215,15 @@ test('the poi’s rows reach their targets through the table – and rest while 
 });
 
 // Recordings of a real performer never go into this repository. DREAM_POI_SESSIONS=/a/private/folder plays every
-// session of the lab kept there (dream-dance, with the spots of the light detection) through the same reading: what
-// the poi did, and that it stays within its ranges.
+// session of the lab kept there – a test file the lab's ⬇ wrote (dream-dance-test) or a session (dream-dance), with
+// the spots of the light detection – through the same reading: what the poi did, and that it stays within its ranges.
 const OWN = process.env.DREAM_POI_SESSIONS;
 test('the sessions of a private folder (DREAM_POI_SESSIONS) read as poi', { skip: OWN ? false : 'DREAM_POI_SESSIONS is not set' }, () => {
   const dir = resolve(OWN), names = readdirSync(dir).filter(n => n.endsWith('.json')).sort();
   let n = 0;
   for (const name of names) {
     const s = JSON.parse(readFileSync(join(dir, name), 'utf8'));
-    if (!R.good(s) || !s.frames.some(f => f.i.lt)) continue;
+    if (!['dream-dance', 'dream-dance-test'].includes(s.format) || !Array.isArray(s.frames) || !s.frames.some(f => f.i && f.i.lt)) continue;
     const recs = replay(s);
     for (const r of recs) for (const k of Poi.SOURCES) assert.ok(Number.isFinite(r.v[k]) && Math.abs(r.v[k]) <= 1, `${name} ${r.t}: ${k} ${r.v[k]}`);
     const flips = events(recs, 'flip').length, changes = events(recs, 'change').length, secs = s.seconds || 1;

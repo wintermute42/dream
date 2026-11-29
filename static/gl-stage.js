@@ -1,8 +1,8 @@
 // #204: the picture chain of the stage (index.html) and the output windows (output.html), drawn on the graphics card.
 // One WebGL 2 canvas takes the place of the stacked pictures and canvases: the last two AI pictures with their motion
 // (#194), morphed into each other along the flow field between them (#205) or cross-faded → smoothing → the effects of
-// fx.js as shaders (same names, same numbers) → the touch layers → colour rotation and negative → brightness,
-// saturation and master. Without WebGL 2, or when the context is lost, the same call draws with Canvas 2D as before
+// fx.js as shaders (same names, same numbers) → the touch layers → colour rotation and negative → #284 the poi's light
+// painting and colour → brightness, saturation and master. Without WebGL 2, or when the context is lost, the same call draws with Canvas 2D as before
 // (fx.js; there the two pictures cross-fade, without the field); `renderer` tells which one is at work.
 // #210: the chain shares the graphics card with the AI, so it draws sparingly – its canvas is only as fine as what it
 // shows (an AI picture of 512 px stays 512 px on a Retina screen; the browser scales it up as it does a picture

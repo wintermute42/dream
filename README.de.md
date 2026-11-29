@@ -54,6 +54,7 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
   - [Pose formt die Figur (ControlNet)](#pose-formt-die-figur-controlnet)
 - [Flowtrack](#flowtrack)
   - [Personen: ein Profil je Person](#personen-ein-profil-je-person)
+  - [Leuchtende Poi (LED-Poi)](#leuchtende-poi-led-poi)
 - [Tanz](#tanz)
   - [Dream Dance: die Seite, die Kupplung, die Sets](#dream-dance-die-seite-die-kupplung-die-sets)
   - [Die Sätze – was dein Tanz bewirkt](#die-sätze--was-dein-tanz-bewirkt)
@@ -1806,6 +1807,8 @@ diese bittet sie, ein Bühnenfenster neu zu laden, das vor einem Update von Drea
   Person zu lernen (unten).
 - **Personen** – lernen, wie sich eine Person bewegt, und Flowtrack auf sie abstimmen: siehe
   [Personen: ein Profil je Person](#personen-ein-profil-je-person).
+- **Poi** – was Dream von leuchtenden Poi liest: ihre Farben auf einem Ring, der sich dreht wie sie, wie schnell und
+  woraus gelesen, und der letzte Akzent: siehe [Leuchtende Poi (LED-Poi)](#leuchtende-poi-led-poi).
 
 Im Bedienfeld: **Automatik: AN/AUS**, die Zeile darunter, die sagt, was erkannt wurde und warum, und **Person: …** –
 das Profil, auf das Flowtrack abgestimmt ist.
@@ -1898,6 +1901,83 @@ Körper als Maß und nimmt die Reichweite der Lichter als Größe, „wie weit s
 zur Kamera voraus. Lerne neu, wenn die Person das Prop wechselt. Eine Minute ruhige **und** wilde Bewegung gibt
 bessere Bereiche als fünfzehn Sekunden; ein Profil, das nur aus ruhiger Bewegung gelernt wurde, lässt alles wild
 aussehen. Bis zu 48 Profile werden gespeichert.
+
+### Leuchtende Poi (LED-Poi)
+
+LED-Poi (zum Beispiel Pixel-Poi mit programmierbaren Mustern) malen ihre Bilder nur im Auge: Die Kamera sieht pro Bild
+einen Streifen ihrer LEDs. Dream liest, was die Kamera von ihnen sagen kann – **ihre Bahnen und ihre Farben** – und
+lässt den Traum antworten: Lichtspuren und Wirbel folgen den Bahnen, der Traum nimmt ihre Farbmischung an, ein Wechsel
+der Richtung, der Ebene oder der Farbe ist ein Akzent, und die zuschaltbare **Lichtmalerei** sammelt die Streifen, bis
+sich das Bild aufbaut, wie es das Publikum sieht. Ein Armband am Poi-Arm (ein
+[StickS3](#getragene-geräte-sticks3-am-handgelenk)) hält die Drehung, wenn die Kamera die Poi verliert. Poi haben dafür
+keine offene Schnittstelle – die Kamera ist der Eingang; an die Poi wird nichts geschickt, und Dream weiß nicht, welches
+Bild auf ihnen läuft.
+
+**Einrichten**
+1. **Ein dunkler Raum.** Je dunkler, desto besser: Dann sind die Poi-Köpfe die einzigen hellen Punkte. Im Dunkeln nimmt
+   Dream ein Licht mit seiner eigenen Stärke, tiefblaue und rote LEDs werden also genauso gefunden wie weiße (in einem
+   hellen Raum zählt wie bisher nur, was im Grau hell ist).
+2. **Bewegungs-Modus Flowtrack**, Erkennung **Feuer/LED** – die Automatik wählt sie im dunklen Raum von selbst; mit
+   „Licht-Farbe: alles Helle“ (eine Token-Farbe ließe jede andere Farbe der Poi weg). Kurze Belichtung hilft: Die Poi
+   bleiben scharf und behalten ihre Farbe.
+3. **Kamera-Ausschnitt:** die ganze Reichweite der Poi im Bild – beide Arme ausgestreckt plus Schnüre, über dem Kopf bis
+   hinunter zu den Knien – mit etwas Rand; die Kamera fest, etwa auf Brusthöhe, zur Person gerichtet. Kalibrieren (📐),
+   wenn die Projektion genau auf den Bahnen der Poi liegen soll.
+4. **Wahlweise: den StickS3 an den Poi-Arm** (Handgelenk oder Unterarm der Hand, die dreht; bei zwei Poi die führende
+   Hand). Mehr als unter [Getragene Geräte](#getragene-geräte-sticks3-am-handgelenk) ist nicht einzurichten: Seine
+   Drehung kommt wie immer an.
+
+**Was jede Wirkung tut** – es sind Zeilen der Flowtrack-Tabelle (Seite von Flowtrack → **Wirkung**, oder „Was eine
+Bewegung bewirkt“ im Bedienfeld), jede mit Schalter und Stärke; sie ruhen, solange keine Poi zu sehen sind:
+
+| Zeile | Was sie tut |
+|---|---|
+| **Malen, Anfassen, Impulse, Licht in der Dunkelheit** (wie bisher) | die Poi sind die „Hände“: Ihre Bahnen ziehen Lichtspuren – mit Feuer/LED **in der eigenen Farbe der Poi** –, schieben und verwirbeln das Bild, lösen bei einem schnellen Schlag oder Stopp Wellen aus |
+| **Drehung der Poi → Drehung der Effekte** | Richtung und Tempo, in dem die Poi kreisen, drehen Kaleidoskop, Mandala und die anderen drehenden Effekte (in beide Richtungen). Gelesen daraus, wie rund ihre Bahnen sind: Ein Kreis, der von der Kante gesehen wird (eine Linie), verrät seine Richtung nicht |
+| **Poi wechseln Richtung oder Ebene → Lichtblitz im Bild** | ein Akzent, wenn die Poi umkehren, nachdem sie eine Weile in eine Richtung gekreist sind, oder wenn ihre Ebene kippt (ein Kreis von vorn wird zur Linie oder zurück). Eine Acht oder eine Blume ist kein Dauerfeuer von Akzenten |
+| **Farbe der Poi → Der Traum nimmt die Poi-Farbe an** | das Bild des Traums nimmt die Farbmischung der Poi an – ihre Farben addiert, wie das Auge sie addiert (Rot und Blau ergeben Violett), sanft geglättet (etwa eine Sekunde); weiße Poi lassen das Bild, wie es ist |
+| **Poi wechseln die Farbe → Stoß auf den Schlag** | ein deutlicher Farbwechsel (kein Muster, das schnell durch alle Farben läuft) stößt die Effekte an, und die Farbe folgt für einen Moment schnell |
+| **Lichtmalerei: die Poi-Streifen bauen ein Bild auf** (aus) | einschalten: Jeder Poi-Streifen bleibt und verblasst über etwa zweieinhalb Sekunden, so bauen sich Kreise, Blumen und die Farben der Poi zu einem Lichtbild über dem Traum auf – auf der Bühne und in den Ausgabefenstern. Die Stärke der Zeile ist ihre Helligkeit; „Direktheit“ 0 schaltet sie mit den anderen Wirkungen der Hände aus |
+
+Die Karte **Poi** auf der Seite von Flowtrack zeigt, was Dream liest: die Farbmischung in der Mitte, die Farben der
+beiden Poi auf einem Ring, der sich so schnell und in dieselbe Richtung dreht wie die Poi, die Drehung in Umdrehungen
+pro Sekunde und woraus sie gelesen wurde (Kamera, „vom Armband geschärft“ oder „Armband – die Kamera hat die Poi
+verloren“), und den letzten Akzent.
+
+**Mit dem Armband:** Solange die Kamera die Poi sieht, sagt sie, in welche Richtung und wie schnell sie drehen; Dream
+lernt, wie das Band am Arm liegt und wie schnell es sich für die Drehung der Kamera dreht. Sind die Poi hinter dem
+Körper oder aus dem Bild, hält das Band die Drehung (Richtung und Tempo); dreht das Band schneller, als die Bahn der
+Kamera schon zeigt (ein schneller Start), schärft es die Drehung. **Es nimmt nie etwas weg:** Ein ruhender Arm lässt die
+Drehung der Kamera, wie sie ist, und ohne Band geht alles mit der Kamera allein. Ohne Band bleibt die Drehung etwa eine
+Sekunde, solange die Poi nicht zu sehen sind, dann klingt sie aus.
+
+**Grenzen**
+- **Keine Poi-Bilder:** Welches Bild oder Muster auf den Poi läuft, wird nicht erkannt (eine spätere Story) – nur Bahnen
+  und Farben. Ein Muster, das schnell durch viele Farben läuft, liest sich als ihre Mischung.
+- Bis zu **vier Lichter** malen und geben ihre Farbe; die Drehung und die Akzente lesen die beiden größten (wie die
+  beiden „Hände“ von Flowtrack). Feuer-Poi gehen genauso (ihre Farbe ist die des Feuers).
+- Die **Automatik** zählt, was in Reichweite der Person zwischen den Poi liegt; weit zur Seite geschwungene Poi können
+  am Rand dieser Reichweite herausfallen – „alle zählen“ auf der Seite wählen oder ein
+  [Profil der Person](#personen-ein-profil-je-person) mit dem Prop „Poi“ lernen (es lernt, wie weit sie reichen).
+- Die Drehung des Armbands zählt bis etwa 1,3 Umdrehungen pro Sekunde; schneller hält das Band das Tempo, das die
+  Kamera zuletzt sah.
+- Poi werden nur in Flowtrack mit Feuer/LED gelesen (nicht mit LED-Markern oder der Hand-KI), und nicht bei „Kamera
+  pur“ (Eingang Kamera mit Verwandlung 0: nichts von Dream selbst über dem Bild).
+
+**Aufnahmen für Tests:** **● Aufnehmen** auf der Seite von Flowtrack speichert die Lichtpunkte der Poi mit ihrer Farbe
+(Zahlen, nie ein Bild); eine Session in Flowtrack abzuspielen, spielt auch die Poi ab. Die Aufnahme einer echten
+Person sind persönliche Daten: mit **⬇** exportieren und privat aufbewahren (siehe [Tests](#tests)) – nie in diesem
+Repository.
+
+**Wenn etwas nicht geht**
+- *Die Karte Poi sagt, es sind keine Poi zu sehen:* Der Raum ist nicht dunkel genug (eine Lampe oder die Projektion ist
+  heller), oder die Erkennung ist nicht Feuer/LED – mit **D** (Diagnose) nachsehen, was die Kamera sieht.
+- *Nur die Farbe eines Poi erscheint:* Der andere ist aus dem Bild oder aus der Reichweite der Person (oben).
+- *Die Drehung springt oder steht:* Die Kamera sieht die Poi von der Kante (als Linie) – Kamera oder Person zueinander
+  drehen; mit einem Armband am Poi-Arm hält die Drehung.
+- *Der Traum wird grau oder einfarbig:* Die Poi sind weiß oder laufen durch alle Farben – die Zeile „Der Traum nimmt die
+  Poi-Farbe an“ leiser stellen oder ausschalten.
+- *Die Lichtmalerei verschmiert das Bild:* ihre Stärke senken oder sie für einen ruhigen Teil ausschalten.
 
 <sub>[↑ Inhalt](#inhalt)</sub>
 
@@ -2610,6 +2690,9 @@ sagt „der Knopf am Handgelenk legt ein und löst“, und beim Drücken erschei
 eingelegt“. **Taste B** (die kleinere – nicht der Ein-/Aus-Knopf) gibt dem [Tanz-Labor](#tanz-labor) sein Feedback:
 einmal „gut“, zweimal schnell „schlecht“.
 
+**Mit leuchtenden Poi** am Arm, der dreht, hält er die Drehung der Poi, während die Kamera sie verliert (siehe
+[Leuchtende Poi](#leuchtende-poi-led-poi)).
+
 Seine Bewegung geht in den [Sensor-Eingang](#sensor-eingang-bewegung-im-dunkeln-handy-am-arm-später-armband) als
 `/sticks3/<id>/accelerometer` und `/sticks3/<id>/gyroscope` – lernbar auf Regler, Schläge, Schwung und die
 Tanz-Erkennung, genau wie ein Handy am Arm – und, mit ihren eigenen Zeitstempeln, in die Sessions des Tanz-Labors
@@ -3065,7 +3148,16 @@ hätte sein sollen (oder `"none"`). Die Datei enthält die echten Bahnen deiner 
 Board-Repository, Ordner `testdaten/dance-sessions/` – und lass denselben Test über diesen Ordner laufen, indem du ihn
 nennst: `DREAM_DANCE_SESSIONS=/pfad/zu/dream-board/testdaten/dance-sessions node --test tests/js/dancerec.test.mjs`
 (ohne die Variable wird dieser Test übersprungen; eine Datei, in der noch kein `want` steht, wird genannt, nicht als
-Fehler gezählt). Die Augen mit Feuer sehen, ohne eines anzuzünden:
+Fehler gezählt). `node --test tests/js/poi.test.mjs` (#284) prüft die Poi mit einem simulierten
+Poi-Spieler (`tests/js/poi-sim.mjs`: Kreise, ein Wechsel von Richtung oder Ebene, Blumen, Achten, eine oder zwei Farben,
+Farbwechsel, ein schneller Regenbogen, Aussetzer, ein Armband, das dreht oder ruht): Richtung und Tempo der Drehung, ein
+Akzent je Wechsel und keiner für gleichbleibende Figuren, das Armband, das die Drehung durch einen Aussetzer hält und
+nie schwächt, die Farbmischung und ihre Wechsel, die Streifen der Lichtmalerei, eine tiefblaue oder rote LED, die im
+Dunkeln mit ihrer Farbe gefunden wird, und eine aufgenommene Session, die die Poi wieder abspielt. Aufnahmen echter
+Poi bleiben privat wie die des Tanzes: eine Session der Seite von Flowtrack mit **⬇** exportieren, zum Beispiel in
+`testdaten/poi-sessions/` des privaten Board-Repositorys ablegen und `DREAM_POI_SESSIONS=/pfad/zu/dream-board/testdaten/poi-sessions
+node --test tests/js/poi.test.mjs` laufen lassen – er liest jede Session dort als Poi, prüft, dass jeder Wert in seinem
+Bereich bleibt und Akzente höchstens etwa einmal pro Sekunde kommen, und sagt, was er gelesen hat. Die Augen mit Feuer sehen, ohne eines anzuzünden:
 `node scripts/fire_video.mjs fire.y4m` schreibt einen 70-s-Film desselben gemalten Feuers (etwa 90 MB), und ein Chrome
 oder Chromium, gestartet mit `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream
 --use-file-for-fake-video-capture=fire.y4m`, zeigt ihn den Dreamy Eyes als Kamera (ein nur dafür gestartetes Dream:
