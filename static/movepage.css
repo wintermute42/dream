@@ -60,3 +60,13 @@ input[type=checkbox] { width: 1.25em; height: 1.25em; accent-color: var(--accent
 .mp-effect label { margin: 0; color: var(--text); font-size: .88em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mp-effect.off label { color: var(--muted); }
 .mp-effect i { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); opacity: 0; will-change: opacity; }
+/* #284: the poi – an orb in their colour mix, a ring of the two poi's colours that turns as they turn, the facts beside it */
+.mp-poi-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; }
+.mp-poi-orb { position: relative; width: 84px; height: 84px; border-radius: 50%; background: rgba(255,255,255,.04); border: 1px solid var(--line); }
+.mp-poi-ring, .mp-poi-core { position: absolute; border-radius: 50%; will-change: transform; }
+.mp-poi-ring { inset: 6px; -webkit-mask: radial-gradient(circle, transparent 54%, #000 56%); mask: radial-gradient(circle, transparent 54%, #000 56%); }
+.mp-poi-core { inset: 22px; opacity: .9; }
+.mp-poi.off .mp-poi-ring, .mp-poi.off .mp-poi-core { opacity: 0; }
+.mp-poi-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; margin: 0; font-size: .88em; }
+.mp-poi-facts dt { color: var(--muted); }
+.mp-poi-facts dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
