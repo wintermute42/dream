@@ -64,7 +64,7 @@
   const TOP = 0.15;                                    // a throw ends with both hands above the shoulders
   const WIDE = 2.0;                                    // an opening ends wide: the hands this far apart
   // a hit acts fully for HIT_HOLD seconds and fades with HIT_FADE; the same movement fires again after HIT_GAP at the
-  // earliest – and only with a new stroke (its way counts from the hit on)
+  // earliest – and only with a new stroke (its way counts from the furthest point the last one reached)
   const HIT_HOLD = 0.25, HIT_FADE = 0.25, HIT_GAP = 0.3;
   // the arm's jolt: the acceleration beside its slow part (gravity, a held pose – followed in JOLT_SLOW seconds), JOLT_FULL
   // m/s² scores 1; it rises within JOLT_SHARP seconds (a swing that builds up slowly is no jolt). For JOLT_HELP seconds
@@ -259,9 +259,9 @@
         active: null, below: 0, size: 0, turn: 0, speed: 0, rev: 0, impulse: 0, spin: 0, force: 0, sens: { at: -1e9, axis: 0, level: [0, 0, 0] },
         arm: { l: null, r: null }, fad: {},
         // #279: the single accents – per movement its last hit ({at, size}), the tick it fired at (its next stroke counts
-        // from there), the way the last push went, the score shown; the last hit of all ({g, n}); the arm's jolt (its
-        // slow part, its recent level)
-        hit: {}, since: {}, push: 1, sing: Object.fromEntries([...SINGLES, ...ARM_GESTURES].map(g => [g, 0])), last: null, hits: 0,
+        // from there), the way the last push went, the taught move that is clear (none fires then), the score shown; the
+        // last hit of all ({g, n}); the arm's jolt (its slow part, its recent level)
+        hit: {}, since: {}, push: 1, own: null, sing: Object.fromEntries([...SINGLES, ...ARM_GESTURES].map(g => [g, 0])), last: null, hits: 0,
         jolt: { lp: null, at: -1e9, t: null, rec: [] },
         fing: Object.fromEntries(HANDS.map(h => [h, { palm: 0, spread: 0, pinch: 0, snap: 0, on: false, was: [], snapAt: -1e9, c: 0 }])) };
     }
@@ -429,7 +429,6 @@
     const progress = (g, i) => { const b = st.b; return g === 'throw' ? b.vl[i] + b.vr[i] : g === 'push' ? st.push * (b.ul[i] + b.ur[i]) : b.ul[i] - b.ur[i]; };
     function strokes(t, out) {
       const n = st.b.ul.length, seen = HANDS.every(h => { const s = st.seen[h]; for (let i = Math.max(0, s.length - STROKE_SPAN); i < s.length; i++) if (!s[i]) return false; return true; });
-      for (const g of SINGLES) st.sing[g] *= 0.85;
       // only with the skeleton: its shoulders are the measure of a stroke (markers alone glide to their middle and size)
       if (!seen || n < STROKE_SPAN + 2 || t - st.bodyAt > 0.5 || st.own) return;
       const eased = t - st.jolt.at < JOLT_HELP ? JOLT_EASE : 1;
@@ -481,7 +480,7 @@
     //   from its acceleration; dancerec.js `input` gives a session's the same way)}
     function step(input) {
       if (input.aspect > 0) aspect = input.aspect;
-      const t = input.t, out = { t, v: {}, c: {}, src: {}, bpm: 0, gesture: null, gc: 0, size: 0, g: {}, hands: { l: null, r: null }, events: [] };
+      const t = input.t, out = { t, v: {}, c: {}, src: {}, bpm: 0, gesture: null, gc: 0, size: 0, g: {}, hands: { l: null, r: null }, accent: null, hit: null, events: [] };
       if (st.t != null && (t < st.t || t - st.t > 1)) reset();   // a jump in time (a new session, a long break): start anew
       const dt = st.t == null ? 1 / RATE : Math.max(1e-3, t - st.t); st.t = t;
       const fused = {};
@@ -609,7 +608,7 @@
         out.g[g] = +Math.max(st.g[g], sing).toFixed(3);
         set('g.' + g, Math.max(st.active === g ? st.size : 0, k), Math.max(st.g[g], k > 0 ? 1 : 0), ARM_GESTURES.includes(g) ? 'sensor' : camSrc);
       }
-      for (const g of ARM_GESTURES) st.sing[g] *= Math.exp(-dt / 0.15);
+      for (const g of Object.keys(st.sing)) st.sing[g] *= Math.exp(-dt / 0.15);   // the score shown falls back after a stroke
       out.gesture = st.active; out.gc = st.active ? out.g[st.active] : 0; out.size = +st.size.toFixed(3);
       out.accent = lead; out.hit = st.last;
 
