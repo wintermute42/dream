@@ -280,3 +280,16 @@ def test_a_session_keeps_the_sensor_raw_values_and_refuses_odd_ones(lab):
                 [[-0.01, 2, 0, 0, 0]] * (lab.RAW_MAX + 1)):
         s["frames"][5]["i"]["r"] = odd
         assert lab.clean(s) is None, odd
+
+
+# ---------- #284: the spots of the light detection (the poi) – numbers, never a picture ----------
+def test_a_session_keeps_the_spots_of_the_light_detection_and_refuses_odd_ones(lab):
+    s = session()
+    s["frames"][5]["i"]["lt"] = [[0.41, 0.52, 0.012, 255, 40, 60, 0.03, 0.4], [0.6, 0.5, 0.01, 30, 60, 255, 0, 0]]
+    kept = lab.clean(s)
+    assert kept["frames"][5]["i"]["lt"] == s["frames"][5]["i"]["lt"]
+    assert "lt" not in kept["frames"][4]["i"], "a frame without spots keeps none"
+    for odd in ([[0.4, 0.5, 0.01, 255, 0, 0, 0]], [[0.4, 0.5, 0.01, 255, 0, 0, 0, "x"]], [[0.4, 0.5, 0.01, 255, 0, 0, 0, True]],
+                "lt", [[0.4, 0.5, 0.01, 255, 0, 0, 0, 0]] * (lab.LIGHTS_MAX + 1), [[[0.4] * 8]]):
+        s["frames"][5]["i"]["lt"] = odd
+        assert lab.clean(s) is None, odd

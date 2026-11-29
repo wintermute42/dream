@@ -91,6 +91,15 @@ def raw_ok(r) -> bool:
         isinstance(v, list) and len(v) == 5 and all(_number(x) for x in v) and v[0] <= 0 and v[1] in (0, 1, 2, 3) for v in r))
 
 
+LIGHTS_MAX = 4                             # #284: spots of the light detection in one frame at most (static/dancerec.js)
+
+
+def lights_ok(lt) -> bool:
+    """#284: a frame's spots of the light detection – none, or [[x, y, size, r, g, b, length, angle], …]: numbers only."""
+    return lt is None or (isinstance(lt, list) and len(lt) <= LIGHTS_MAX and all(
+        isinstance(v, list) and len(v) == 8 and all(_number(x) for x in v) for v in lt))
+
+
 def clean_frames(frames: list, keys: list, more: frozenset = frozenset()) -> list | None:
     """The frames of a session as they are kept – numbers, short names and structure alone –, or None when one of
     them is no frame. `more`: further keys a frame may have (#236: a taught move's frames)."""
@@ -112,7 +121,7 @@ def clean_frames(frames: list, keys: list, more: frozenset = frozenset()) -> lis
             return None
         if not all(p.get(k) is None or (isinstance(p[k], list) and all(_number(x) for x in p[k])) for k in ("b", "l", "r")):
             return None
-        if not raw_ok(i.get("r")):
+        if not raw_ok(i.get("r")) or not lights_ok(i.get("lt")):
             return None
         out.append(f)
     return out

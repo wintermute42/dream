@@ -113,6 +113,14 @@ command line for now, #231) via `dream-cloud`.
   routes, and the message `{"dance": {"performers"}}` – never in the shared state). Profiles are personal data: never
   in this repository (tests use invented performers only), an export goes to the state folder's `exports/` and nowhere
   else.
+  Glowing poi (#284) are read in Flowtrack with the detection Fire/LED: the detection hands every spot's own colour and
+  streak (`DreamMotion.lightSpots`), `static/poi.js` (pure, tested on a simulated poi spinner – `tests/js/poi.test.mjs`,
+  `tests/js/poi-sim.mjs`) adds the sources "poi.swirl" (the stream's turning of the spots, kept going and sharpened by a
+  wristband on the poi arm, never weakened by it), "poi.flip", "poi.colour" and "poi.change" to the record like a
+  profile's, and the colour mix and the strips beside them. What they do stays rows of flowtrack's table (targets
+  "stage.tint", "stage.flash", "touch.lightpaint"); the tint and the light painting are drawn by the picture chain in
+  both renderers (`gl-stage.js`, `fx.js` `lightPaint`). The lab's sessions keep the spots (`i.lt`, numbers only); real
+  recordings of poi stay private like the dance's (`DREAM_POI_SESSIONS`).
 - A setting is one entry in `settings.SETTINGS` (#189: default, range or choices, whether a guest may change it,
   whether a MIDI controller or sensor can move it; #216: its `weight` – how strongly it shapes the picture – and the
   setting it `needs` to act); the defaults, ranges, guests' keys, `midi.TARGETS`, what "Reset" brings home

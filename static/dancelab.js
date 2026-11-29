@@ -557,7 +557,7 @@
       let frames, cursor = null, t1, marks = [];
       if (player) {
         const f = player.tick(dt), s = player.session;
-        opts.play(f ? R.unpack(f, s.keys) : null);
+        opts.play(f ? R.unpack(f, s.keys) : null, f ? R.input(f) : null);   // #284: and what the detector was fed (the poi's spots)
         // the stretch in view, cut out by its places in the session (never a pass over all of it)
         const a = player.at(player.pos - WINDOW / 2 - 1), here = player.index, b = player.at(player.pos + WINDOW / 2);
         frames = s.frames.slice(a, b + 1); cursor = player.pos; t1 = player.pos + WINDOW / 2; marks = s.marks;
