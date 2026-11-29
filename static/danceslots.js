@@ -509,7 +509,8 @@
         b.type = 'button'; const p = el('span', 'ds-pictbox'); p.innerHTML = FIG.svg(src);
         b.append(p, el('span', 'ds-optname', shortName(src)), el('span', 'ds-optsub', phrase(where, { src, fx: slot.fx }, names(), faders()).move));
         if (HOW[src]) b.append(el('span', 'ds-opthow' + (RHYTHM.includes(src) ? ' ds-rhythm' : ONCE.includes(src) ? ' ds-once' : ''), HOW[src]()));
-        if (taken) { b.setAttribute('aria-disabled', 'true'); tip(b, shortName(src) + ' – ' + T('Already in another sentence')); }
+        // what does not fit says why on the card itself (its name stays the words on it: no label beside them)
+        if (taken) { b.setAttribute('aria-disabled', 'true'); b.title = shortName(src) + ' – ' + T('Already in another sentence'); b.append(el('span', 'ds-optwhy', T('Already in another sentence'))); }
         b.onclick = () => { if (taken) { hint(T('Already in another sentence'), null, b); return; } dlg.close(); change(place(cur(), { where, i, slot: { ...slot, src } })); };
         dlgList.append(b);
       }
@@ -549,7 +550,7 @@
           // what does not fit says why on the card itself, not only on hover (an effect taken: in which sentence)
           const said = why === 'taken' ? takenBy(s, where, i, fx) : why ? REASONS[why]() : '';
           b.append(ic, el('span', 'ds-optname', fxName(fx)), why ? el('span', 'ds-optwhy', said) : el('span', 'ds-optsub', ((where === 'base' ? FX_GROW : FX_FLASH)[fx])()));
-          if (why) { b.setAttribute('aria-disabled', 'true'); tip(b, fxName(fx) + ' – ' + said); }
+          if (why) { b.setAttribute('aria-disabled', 'true'); b.title = fxName(fx) + ' – ' + said; }
           b.onclick = () => { if (why) { hint(said, null, b); return; } dlg.close(); change(place(cur(), { where, i, slot: { ...slot, fx } })); };
           col.append(b);
         }
@@ -626,7 +627,7 @@
       for (const src of [...BASE, ...ARM_BASE, ...fadersSrc(), ...ACCENTS, ...ARM_ACCENTS, ...own]) {
         const where = BASE.includes(src) || ARM_BASE.includes(src) || OWN_BASE.test(src) ? 'base' : 'accents', r = assign(cur(), where, src, flow.fx), b = el('button', 'ds-opt');
         b.type = 'button'; const p = el('span', 'ds-pictbox'); p.innerHTML = FIG.svg(src); b.append(p, el('span', 'ds-optname', shortName(src)));
-        if (r.why) { b.setAttribute('aria-disabled', 'true'); tip(b, shortName(src) + ' – ' + REASONS[r.why]()); }
+        if (r.why) { b.setAttribute('aria-disabled', 'true'); b.title = shortName(src) + ' – ' + REASONS[r.why](); b.append(el('span', 'ds-optwhy', REASONS[r.why]())); }
         b.onclick = () => { if (r.why) { hint(REASONS[r.why](), null, b); return; } change(r.slots); hint(T('New sentence: {m} → {e}.', { m: shortName(src), e: fxName(flow.fx) })); endFlow(); };
         list.append(b);
       }
