@@ -29,9 +29,9 @@ import settings
 
 MAP_FILE = os.path.join(paths.config_dir(), "dance.json")
 # of the file: 2 – a table per mode (#249), 3 – the dance's table is its sets, the old table became a set (#265),
-# 4 – flowtrack's table has the rows of a performer's profile (#253), 5 – and the row that moves the picture at once (#282)
-# … and the rows of the poi (#284)
-VERSION = 5
+# 4 – flowtrack's table has the rows of a performer's profile (#253), 5 – and the row that moves the picture at once (#282),
+# 6 – and the rows of the poi (#284)
+VERSION = 6
 MAX_ROWS = 64
 CURVES = ("lin", "soft", "hard", "s", "v")            # #265: "v" – a source that goes both ways acts by how far it goes
 ORIGINS = ("fixed", "own", "taught", "learned", "slot")
@@ -113,7 +113,7 @@ POI_ROWS = [
     _row("lightpaint", "present", "touch.lightpaint", out=0.8, smooth=0.3, on=False),
 ]
 # rows a version of the file added to flowtrack's table: a table kept before that version gets them once
-ADDED_ROWS = ((4, PROFILE_ROWS), (5, POI_ROWS))
+ADDED_ROWS = ((4, PROFILE_ROWS), (5, [r for r in TOUCH_ROWS if r["dst"] == "stage.move"]), (6, POI_ROWS))
 MAX_SETS = 24
 
 
@@ -508,10 +508,7 @@ def load() -> tuple:
     if version < 3:
         own, was = migrate(data, own)
         use = use if use not in (None, "standard") else was or use   # a set chosen among the sentences already stays
-    if version < 5:                                  # #282: kept before the picture moved at once – its row joins flowtrack's table, once
-        have = {r["id"] for r in out["flowtrack"]}
-        out["flowtrack"] = (out["flowtrack"] + [dict(r) for r in TOUCH_ROWS if r["dst"] == "stage.move" and r["id"] not in have])[:MAX_ROWS]
-    for since, rows in ADDED_ROWS:                   # #253, #284: kept before those rows – they join flowtrack's table, once
+    for since, rows in ADDED_ROWS:                   # #253, #282, #284: kept before those rows – they join flowtrack's table, once
         if version < since:
             have = {r["id"] for r in out["flowtrack"]}
             out["flowtrack"] = (out["flowtrack"] + [dict(r) for r in rows if r["id"] not in have])[:MAX_ROWS]
