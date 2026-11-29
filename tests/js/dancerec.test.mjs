@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readdirSync, readFileSync } from 'node:fs';
-import { resolve, sep } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { test } from 'node:test';
 import { frames, hand as paintedHand } from './dance-sim.mjs';
@@ -188,12 +188,37 @@ test('the test files kept in tests/js/dance-sessions hold: the detection does wh
   }
 });
 
-// Real recordings stay private: DREAM_DANCE_SESSIONS=/path/to/a/private/folder runs them through the same check.
+// Real recordings stay private: DREAM_DANCE_SESSIONS=/path/to/a/private/folder runs them through the same check – the
+// folder and the folders in it (one per day, say): a test file must do what it expects; #279: a session of the lab
+// (as the lab keeps it, with its .meta.json beside it) is played through the detector, which says what fired in it.
 const OWN = process.env.DREAM_DANCE_SESSIONS;
-test('the test files of a private folder (DREAM_DANCE_SESSIONS) hold too', { skip: OWN ? false : 'DREAM_DANCE_SESSIONS is not set' }, () => {
-  const done = checkFolder(pathToFileURL(resolve(OWN) + sep));
-  console.log(`  ${done.length} private test files, ${done.reduce((a, d) => a + d[1], 0)} expectations checked`);
-  for (const [name, n] of done) if (!n) console.log(`  ${name}: nothing expected yet (write a gesture into "want")`);
+const walk = dir => readdirSync(dir, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(join(dir, e.name)) : e.name.endsWith('.json') && !e.name.endsWith('.meta.json') ? [join(dir, e.name)] : [])).sort();
+test('the test files and sessions of a private folder (DREAM_DANCE_SESSIONS) hold too', { skip: OWN ? false : 'DREAM_DANCE_SESSIONS is not set' }, () => {
+  let files = 0, lines = 0, sessions = 0, secs = 0;
+  const fired = {};
+  for (const path of walk(resolve(OWN))) {
+    const file = JSON.parse(readFileSync(path, 'utf8')), name = path.slice(resolve(OWN).length + 1);
+    if (file.format === 'dream-dance-test') {
+      const res = R.check(file, D.create);
+      for (const r of res) assert.ok(r.ok, `${name}: ${r.t0}–${r.t1} s expected ${r.want}, got ${r.got}`);
+      files++; lines += res.length;
+      if (!res.length) console.log(`  ${name}: nothing expected yet (write a gesture into "want")`);
+      continue;
+    }
+    if (file.format !== 'dream-dance' || file.kind !== 'session') continue;    // a feedback moment is a piece of its session
+    const d = D.create(), hits = [];
+    for (const f of file.frames) {
+      const rec = d.step(R.input({ ...f, p: { b: null, ...f.p } }));
+      for (const e of rec.events) if (e.startsWith('accent:')) hits.push([e.slice(7), f.t]);
+      for (const k of Object.keys(rec.v)) assert.ok(Number.isFinite(rec.v[k]), `${name} ${f.t}: ${k}`);
+    }
+    // a single accent is a stroke: never two of the same within its gap, never one where no hands are seen
+    for (let i = 1; i < hits.length; i++) if (hits[i][0] === hits[i - 1][0]) assert.ok(hits[i][1] - hits[i - 1][1] >= 0.29, `${name}: ${hits[i][0]} twice at ${hits[i][1]}`);
+    for (const [g] of hits) fired[g] = (fired[g] || 0) + 1;
+    sessions++; secs += file.seconds;
+    console.log(`  ${name}: ${file.seconds.toFixed(0)} s – ${hits.map(([g, t]) => `${g} ${t.toFixed(1)}`).join(', ') || 'no single accent'}`);
+  }
+  console.log(`  ${files} private test files (${lines} expectations checked), ${sessions} sessions (${(secs / 60).toFixed(1)} min): ${JSON.stringify(fired)}`);
 });
 
 test('tuning a row in the lab: target, curve, ranges and smoothing – each inside its range, the table handed in untouched', () => {

@@ -280,3 +280,18 @@ def test_a_session_keeps_the_sensor_raw_values_and_refuses_odd_ones(lab):
                 [[-0.01, 2, 0, 0, 0]] * (lab.RAW_MAX + 1)):
         s["frames"][5]["i"]["r"] = odd
         assert lab.clean(s) is None, odd
+
+
+def test_a_frame_names_the_single_accent_that_fired_in_it_and_the_list_tells_it(lab):
+    """#279: a single accent fires in one frame ("a") – a short name, nothing else; a moment without a rhythmic gesture
+    held for a good part of it is listed with the last single accent."""
+    s = session(n=60)
+    for f in s["frames"]:
+        f["g"] = None
+    s["frames"][20]["a"] = "throw"
+    kept = lab.clean(s)
+    assert kept["frames"][20]["a"] == "throw" and "a" not in kept["frames"][19]
+    assert lab.about("x", kept)["gesture"] == "throw"
+    for odd in ("Throw!", "", 3, None, ["throw"], "x" * 41):
+        s["frames"][20]["a"] = odd
+        assert lab.clean(s) is None, odd

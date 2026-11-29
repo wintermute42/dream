@@ -9,10 +9,15 @@
 //   and snap. Every value has a confidence (0 = not known right now) and the source it came from.
 // - gestures as accents: repeated, rhythmic movements (throw, accordion, push, circle, wave) with a confidence that
 //   needs two to three repetitions to rise and falls with hysteresis – walking, waving and talking hands stay below it.
+//   #279: three of them also fire at once on a single clear stroke of both hands, again with every stroke – the throw
+//   up, the push to the side and the flinging open (the accordion's half); circle and wave stay rhythmic. And the arm's
+//   jolt (a motion sensor on the arm, the StickS3) is an accent of its own, "jolt", that works in the dark.
 // Beside them the movement clock: tempo and phase of the dancer's own repetition, next to the music's beat clock.
 //
 // A record: {t, v: {name: value}, c: {name: confidence}, src: {name: source}, bpm, gesture, gc, size, g: {gesture:
-// confidence}, hands: {l: [u, v] | null, r: …} (body units), raw: {speed, turn}, events: [...]}. Whatever steers
+// confidence}, hands: {l: [u, v] | null, r: …} (body units), raw: {speed, turn}, accent: the single accent acting right
+// now | null, hit: {g, n} | null (#279: the last single accent and a running number – a new number is a new hit),
+// events: [...]}. `gesture` is the rhythmic one that is on (two or three repetitions), `accent` a single stroke's. Whatever steers
 // something reads `v` through the mapping table (dancemap.js) – a gesture is the source "g.<name>" there, nothing else
 // knows the names. `raw` is what `energy` and `turn` are made of before they are cut to 0 … 1 (the hands' speed in
 // shoulder widths a second, their revolutions a second): a performer's profile (#253, flowprofile.js) measures a
@@ -31,9 +36,10 @@
   // #252: 'spin' and 'force' are the arm's own (a wristband, a phone on the arm): its rotation, and the pull on it
   const FEATURES = ['energy', 'tempo', 'phase', 'pulse', 'open', 'turn', 'height', 'still', 'impulse', 'spin', 'force'];
   const FINGERS = ['palm', 'spread', 'pinch', 'snap'];
-  const GESTURES = ['throw', 'accordion', 'push', 'circle', 'wave'];
+  const GESTURES = ['throw', 'accordion', 'push', 'circle', 'wave'];   // what the camera sees
+  const ARM_GESTURES = ['jolt'];                       // #279: what a motion sensor on the arm feels
   // everything a mapping row can take as its source (learned gestures and glove sensors add names of the same kind)
-  const SOURCES = [...FEATURES, ...GESTURES.map(g => 'g.' + g), ...HANDS.flatMap(h => FINGERS.map(f => h + '.' + f))];
+  const SOURCES = [...FEATURES, ...[...GESTURES, ...ARM_GESTURES].map(g => 'g.' + g), ...HANDS.flatMap(h => FINGERS.map(f => h + '.' + f))];
 
   const RATE = 30;                                     // the grid the trajectories are kept on (samples a second)
   const N = Math.round(2.5 * RATE);                    // 2.5 s of them
@@ -48,6 +54,24 @@
   const MAX_FADERS = 12;                               // #267: base movements of one's own read at a time
   const FADER_SMOOTH = 0.12;                           // seconds: a fader glides, so the pose model's jitter does not show
   const SIZE = { throw: [0.3, 0.6], accordion: [0.35, 0.7], push: [0.3, 0.6], wave: [0.4, 0.8], circle: [0.15, 0.3] };
+  // #279: a single stroke – what it must reach to score 1: its way (shoulder widths: the hands' mean rise, their mean
+  // shift sideways, how much further apart they got) and its speed (shoulder widths a second: the slower hand's best
+  // tenth of a second, for the opening the distance's). It fires once its score passes the accent's tolerance (TOL:
+  // normal 60 % – a throw of 0.9 shoulder widths at 2.4 a second), its threshold eased while the arm jolts.
+  const STROKE = { throw: [1.5, 4], push: [1.5, 4], accordion: [2, 6] };
+  const SINGLES = Object.keys(STROKE);
+  const STROKE_SPAN = Math.round(0.6 * RATE);          // a stroke takes at most this long
+  const TOP = 0.15;                                    // a throw ends with both hands above the shoulders
+  const WIDE = 2.0;                                    // an opening ends wide: the hands this far apart
+  // a hit acts fully for HIT_HOLD seconds and fades with HIT_FADE; the same movement fires again after HIT_GAP at the
+  // earliest – and only with a new stroke (its way counts from the hit on)
+  const HIT_HOLD = 0.25, HIT_FADE = 0.25, HIT_GAP = 0.3;
+  // the arm's jolt: the acceleration beside its slow part (gravity, a held pose – followed in JOLT_SLOW seconds), JOLT_FULL
+  // m/s² scores 1; it rises within JOLT_SHARP seconds (a swing that builds up slowly is no jolt). For JOLT_HELP seconds
+  // after it the camera's strokes count from JOLT_EASE of their threshold: the sensor feels the stroke before the
+  // camera has seen all of it.
+  const JOLT_FULL = 50, JOLT_SLOW = 0.5, JOLT_SHARP = 0.12, JOLT_HELP = 0.25, JOLT_EASE = 0.7;
+  const hitEnv = since => (since < 0 ? 0 : since < HIT_HOLD ? 1 : Math.exp(-(since - HIT_HOLD) / HIT_FADE));
 
   // ---------- the body: where it is and how big, from the pose model's 33 points ----------
   // {x, y, s, c}: the middle of the shoulders and the shoulder width in picture heights; a dancer who turns sideways
@@ -225,7 +249,8 @@
     // #236: the taught moves (compiled templates), gestures like the built-in ones; #265: tol – gesture name → tolerance
     // (none: normal); #267: the base movements of one's own (compiled models), continuous values like the built-in ones
     let st, moves = [], tol = {}, faders = [];
-    const names = () => (moves.length ? [...GESTURES, ...moves.map(m => m.id)] : GESTURES);
+    const ACCENTS = [...GESTURES, ...ARM_GESTURES];
+    const names = () => (moves.length ? [...ACCENTS, ...moves.map(m => m.id)] : ACCENTS);
     const buf = () => ({ ul: [], vl: [], ur: [], vr: [], sg: [], wl: [], wr: [] });
     function reset() {
       st = { t: null, grid: null, tick: 0, centre: null, S: 0, reach: 0, hand: { l: null, r: null }, b: buf(),
@@ -233,6 +258,11 @@
         clock: { period: 0, phase: 0, c: 0, agree: 0, beatAt: -1e9, lost: 0 }, g: Object.fromEntries(names().map(g => [g, 0])),
         active: null, below: 0, size: 0, turn: 0, speed: 0, rev: 0, impulse: 0, spin: 0, force: 0, sens: { at: -1e9, axis: 0, level: [0, 0, 0] },
         arm: { l: null, r: null }, fad: {},
+        // #279: the single accents – per movement its last hit ({at, size}), the tick it fired at (its next stroke counts
+        // from there), the way the last push went, the score shown; the last hit of all ({g, n}); the arm's jolt (its
+        // slow part, its recent level)
+        hit: {}, since: {}, push: 1, sing: Object.fromEntries([...SINGLES, ...ARM_GESTURES].map(g => [g, 0])), last: null, hits: 0,
+        jolt: { lp: null, at: -1e9, t: null, rec: [] },
         fing: Object.fromEntries(HANDS.map(h => [h, { palm: 0, spread: 0, pinch: 0, snap: 0, on: false, was: [], snapAt: -1e9, c: 0 }])) };
     }
     reset();
@@ -283,7 +313,7 @@
       const from = k => Math.max(0, n - Math.max(Math.round(2.2 * (o[k].period || 1) * RATE), Math.round(0.8 * RATE)));
 
       // ---- the gestures: what each one looks like, as a score 0 … 1 ----
-      const score = Object.fromEntries(GESTURES.map(g => [g, 0])), size = {};
+      const score = Object.fromEntries(ACCENTS.map(g => [g, 0])), size = {};
       const amp = k => (o[k] ? o[k].amp : 0), rr = k => (o[k] ? o[k].r : 0), sz = (g, a) => { size[g] = clamp(a / (2 * SIZE[g][1]), 0, 1); return gate(a, ...SIZE[g]); };
       // circle: the hand runs round the middle of its own path, one way, at least most of a turn
       let rev = 0, cons = 0, rad = 0;
@@ -305,7 +335,6 @@
         score.push = sz('push', amp('x')) * rr('x') * gate(corr(b.ul, b.ur, from('x')), 0.2, 0.6) * gate(amp('x') / Math.max(1e-6, Math.max(amp('o'), amp('h'))), 1.0, 1.5) * round;
         score.wave = sz('wave', amp('d')) * rr('d') * gate(-corr(b.vl, b.vr, from('d')), 0.2, 0.6) * gate(amp('d') / Math.max(1e-6, 2 * amp('h')), 1.0, 1.5) * round;
       }
-      // the sensor on the arm confirms a rhythm the camera sees (same tempo) and doubts a gesture while the arm rests
       // #236: the taught moves – the last two repetitions of the hands against each template. One that is clear goes
       // before a built-in gesture that looks alike: it is the more special one, and the dancer taught it on purpose.
       const all = names(), tempo = {};
@@ -315,12 +344,12 @@
         score[m.id] = r.score; size[m.id] = r.size; tempo[m.id] = r.tempo > 0 ? m.period / r.tempo : 0;
         if (r.score >= 0.5 && (!own || r.score > score[own])) own = m.id;
       }
+      st.own = own;                                    // #279: while a taught move is clear, no single accent fires
       let best = own || all.reduce((a, g) => (score[g] > score[a] ? g : a));
       const per = best in tempo ? tempo[best] : best === 'circle' ? (Math.abs(rev) > 0.1 ? 1.5 / Math.abs(rev) : 0) : (o[{ throw: 'h', accordion: 'o', push: 'x', wave: 'd' }[best]] || {}).period || 0;
-      if (sens && score[best] > 0) {
-        if (sens.r > 0.5 && per && Math.abs(sens.period - per) / per < 0.15) score[best] = Math.min(1, score[best] + 0.2);
-        else if (st.eSens < 0.04) score[best] *= 0.6;
-      }
+      // the sensor on the arm confirms a rhythm the camera sees (same tempo); #279: an arm at rest doubts nothing – the
+      // sensor may lie on the table, or be on the other arm
+      if (sens && score[best] > 0 && sens.r > 0.5 && per && Math.abs(sens.period - per) / per < 0.15) score[best] = Math.min(1, score[best] + 0.2);
       for (const g of all) {
         const s = g === best ? score[g] : 0;           // one gesture at a time: the clearest
         st.g[g] += (s - st.g[g]) * (s > st.g[g] ? 0.3 : 0.15);
@@ -353,11 +382,103 @@
       }
     }
 
+    // ---- #279: the single accents – one clear stroke of both hands, looked for on every tick of the grid ----
+    // A stroke is read from the last STROKE_SPAN of the trajectories (from the last hit of the same movement on): per
+    // hand its lowest point, how far it went from there and its fastest tenth of a second. Each movement is a score
+    // 0 … 1 (its way and its speed against STROKE, the lower of the two); the strongest that passes its threshold fires.
+    const med3 = (a, i) => { const x = a[i - 2], y = a[i - 1], z = a[i]; return Math.max(Math.min(x, y), Math.min(Math.max(x, y), z)); };   // a jumping point is no stroke
+    function series(a, from, n) { const out = []; for (let i = from; i < n; i++) out.push(med3(a, i)); return out; }
+    // how far a trajectory went up from its lowest point, its fastest tenth of a second on the way, where that point was
+    function rise(a) {
+      let lo = 0; for (let i = 1; i < a.length; i++) if (a[i] < a[lo]) lo = i;
+      let fast = 0; for (let i = lo + 3; i < a.length; i++) fast = Math.max(fast, (a[i] - a[i - 3]) * RATE / 3);
+      return { way: a[a.length - 1] - a[lo], fast, lo };
+    }
+    const travel = (a, from) => { let lo = Infinity, hi = -Infinity; for (let i = from; i < a.length; i++) { lo = Math.min(lo, a[i]); hi = Math.max(hi, a[i]); } return hi - lo; };
+    const against = (g, way, fast) => clamp(Math.min(way / STROKE[g][0], fast / STROKE[g][1]), 0, 1);
+    // → {sc, dir} (dir: the way a push went, 1 to the picture's right)
+    function strokeScore(g, from, n) {
+      const b = st.b, u = { l: series(b.ul, from, n), r: series(b.ur, from, n) }, v = { l: series(b.vl, from, n), r: series(b.vr, from, n) };
+      if (g === 'throw') {
+        const l = rise(v.l), r = rise(v.r), way = (l.way + r.way) / 2;
+        // both hands, together, mostly up, ending above the shoulders
+        if (Math.min(l.way, r.way) < 0.5 * way || v.l[v.l.length - 1] < TOP || v.r[v.r.length - 1] < TOP) return { sc: 0 };
+        if (travel(u.l, l.lo) > l.way || travel(u.r, r.lo) > r.way) return { sc: 0 };
+        return { sc: against(g, way, Math.min(l.fast, r.fast)) };
+      }
+      if (g === 'push') {
+        const best = { sc: 0, dir: 0 };
+        for (const dir of [1, -1]) {
+          const l = rise(u.l.map(x => dir * x)), r = rise(u.r.map(x => dir * x)), way = (l.way + r.way) / 2, at = Math.min(l.lo, r.lo);
+          // both hands the same way, keeping their distance, mostly sideways
+          if (Math.min(l.way, r.way) < 0.5 * way) continue;
+          const o0 = u.l[at] - u.r[at], o1 = u.l[u.l.length - 1] - u.r[u.r.length - 1];
+          if (Math.abs(o1 - o0) > 0.5 * way || travel(v.l, l.lo) > l.way || travel(v.r, r.lo) > r.way) continue;
+          const sc = against(g, way, Math.min(l.fast, r.fast));
+          if (sc > best.sc) Object.assign(best, { sc, dir });
+        }
+        return best;
+      }
+      // accordion: the hands fly apart – each outwards, ending wide
+      const o = u.l.map((x, i) => x - u.r[i]), op = rise(o), k = o.length - 1;
+      if (o[k] < WIDE || u.l[k] - u.l[op.lo] < 0.25 * op.way || u.r[op.lo] - u.r[k] < 0.25 * op.way) return { sc: 0 };
+      return { sc: against(g, op.way, op.fast) };
+    }
+    // where a stroke of this movement has got to: the hands' mean height, their mean place sideways (the way the last
+    // push went), how far apart they are
+    const progress = (g, i) => { const b = st.b; return g === 'throw' ? b.vl[i] + b.vr[i] : g === 'push' ? st.push * (b.ul[i] + b.ur[i]) : b.ul[i] - b.ur[i]; };
+    function strokes(t, out) {
+      const n = st.b.ul.length, seen = HANDS.every(h => { const s = st.seen[h]; for (let i = Math.max(0, s.length - STROKE_SPAN); i < s.length; i++) if (!s[i]) return false; return true; });
+      for (const g of SINGLES) st.sing[g] *= 0.85;
+      // only with the skeleton: its shoulders are the measure of a stroke (markers alone glide to their middle and size)
+      if (!seen || n < STROKE_SPAN + 2 || t - st.bodyAt > 0.5 || st.own) return;
+      const eased = t - st.jolt.at < JOLT_HELP ? JOLT_EASE : 1;
+      let fire = null;
+      for (const g of SINGLES) {
+        // after a hit the next stroke starts where this one ended: from the furthest point it reached since
+        let from = Math.max(2, n - STROKE_SPAN);
+        const k0 = st.since[g] != null ? n - 1 - (st.tick - st.since[g]) : -1;
+        if (k0 >= 0) {
+          let k = k0;
+          for (let i = k0 + 1; i < n; i++) if (progress(g, i) >= progress(g, k)) k = i;
+          from = Math.max(from, k);
+        }
+        const { sc, dir } = n - from >= 6 ? strokeScore(g, from, n) : { sc: 0 };
+        st.sing[g] = Math.max(st.sing[g], sc);
+        if (sc >= onOf(tol[g]) * eased && !(t - (st.hit[g] ? st.hit[g].at : -1e9) < HIT_GAP) && (!fire || sc > fire.sc)) fire = { g, sc, dir };
+      }
+      if (fire) { if (fire.g === 'push') st.push = fire.dir; hitNow(fire.g, fire.sc, t, out); }
+    }
+    function hitNow(g, size, t, out) {
+      st.hit[g] = { at: t, size: clamp(0.6 + 0.4 * size, 0, 1) }; if (SINGLES.includes(g)) st.since[g] = st.tick;   // a hit acts clearly: from 84 % at its threshold
+      st.last = { g, n: ++st.hits }; out.events.push('accent:' + g);
+    }
+    // ---- #279: the arm's jolt, from the motion sensor's raw acceleration (kind 0 with gravity, 1 without) ----
+    function jolts(raw, out) {
+      const j = st.jolt;
+      for (const r of raw) {
+        if (!Array.isArray(r) || r.length < 5 || (r[1] !== 0 && r[1] !== 1) || ![r[0], r[2], r[3], r[4]].every(Number.isFinite)) continue;
+        const at = r[0], a = [r[2], r[3], r[4]];
+        if (j.t != null && at <= j.t) continue;                  // a sample twice (or out of order) is not counted again
+        if (!j.lp || at - j.t > 0.5) { j.lp = a; j.t = at; j.rec = []; continue; }
+        const k = Math.min(1, (at - j.t) / JOLT_SLOW); j.t = at;
+        j.lp = j.lp.map((x, i) => x + (a[i] - x) * k);
+        const m = Math.hypot(a[0] - j.lp[0], a[1] - j.lp[1], a[2] - j.lp[2]);
+        j.rec.push([at, m]); while (j.rec.length && at - j.rec[0][0] > JOLT_SHARP) j.rec.shift();
+        const sc = clamp(m / JOLT_FULL, 0, 1), sharp = Math.min(...j.rec.map(x => x[1])) < 0.5 * m;
+        st.sing.jolt = Math.max(st.sing.jolt, sharp ? sc : 0);
+        if (sharp && sc >= ON) st.impulse = Math.max(st.impulse, sc);   // the strike: what a mapping row takes as "impulse"
+        if (sharp && sc >= onOf(tol.jolt) && at - j.at >= HIT_GAP) { j.at = at; hitNow('jolt', sc, at, out); }
+      }
+    }
+
     // input: {t (s), hands: {l: [candidates] | candidate | null, r: …}, body: {x, y, s, c} | null,
     //   fingers: {l: {pts, c} | null, r: …}, sensor: {g: [x, y, z] (rad/s), age (s)} | null, dark, aspect (the
     //   picture's width / height, when it is not the one given at the start), arms: {l: {g, age} | null, r: …} | null
     //   (#237: the gyroscope of a phone that glows as that hand's marker), pose: the pose model's 33 points
-    //   [{x, y, visibility}] | null (#267: what the base movements of one's own are read from)}
+    //   [{x, y, visibility}] | null (#267: what the base movements of one's own are read from), raw: the motion sensor's
+    //   raw values that came since the step before – [[t (s, this clock), kind, x, y, z]] (#279: the arm's jolt is read
+    //   from its acceleration; dancerec.js `input` gives a session's the same way)}
     function step(input) {
       if (input.aspect > 0) aspect = input.aspect;
       const t = input.t, out = { t, v: {}, c: {}, src: {}, bpm: 0, gesture: null, gc: 0, size: 0, g: {}, hands: { l: null, r: null }, events: [] };
@@ -408,6 +529,8 @@
         st.force += (clamp((Number.isFinite(sn.a) ? sn.a : 0) / 20, 0, 1) - st.force) * Math.min(1, dt / 0.15);
         st.sens.force = Number.isFinite(sn.a);
       } else if (t - st.sens.at > 0.4) { st.eSens *= Math.exp(-dt / 0.2); st.spin *= Math.exp(-dt / 0.2); st.force *= Math.exp(-dt / 0.2); }
+      st.impulse *= Math.exp(-dt / 0.2);
+      if (Array.isArray(input.raw) && input.raw.length) jolts(input.raw, out);
 
       // ---- the grid: trajectories at a fixed rate, whatever the camera's ----
       if (st.grid == null) st.grid = t;
@@ -432,6 +555,7 @@
         push(st.b.sg, sensFresh ? st.sens.now : 0);
         for (const h of HANDS) st.ok[h] = st.seen[h].reduce((a, x) => a + x, 0) / Math.max(1, st.seen[h].length);   // the share of the window the hand was seen
         if (st.tick % 2 === 0 && st.b.ul.length >= LAG_MIN * 3) analyse(t, out);
+        strokes(t, out);
       }
 
       // ---- the continuous features ----
@@ -473,12 +597,21 @@
       set('tempo', locked ? gate(60 / ck.period, 40, 200) : 0, ck.c, locked ? clockSrc : '');
       set('phase', locked ? ck.phase : 0, ck.c, locked ? clockSrc : '');
       set('pulse', locked ? Math.exp(-ck.phase * 4) * gate(ck.c, 0.3, 0.6) : 0, ck.c, locked ? clockSrc : '');   // a beat's envelope
-      st.impulse *= Math.exp(-dt / 0.2);
       set('impulse', st.impulse, sensFresh ? 0.9 : 0, sensFresh ? 'sensor' : '');
       set('spin', sensFresh ? st.spin : 0, sensFresh ? 0.9 : 0, sensFresh ? 'sensor' : '');
       set('force', sensFresh && st.sens.force ? st.force : 0, sensFresh && st.sens.force ? 0.9 : 0, sensFresh && st.sens.force ? 'sensor' : '');
-      for (const g of names()) { out.g[g] = +st.g[g].toFixed(3); set('g.' + g, st.active === g ? st.size : 0, st.g[g], camSrc); }
+      // a gesture's value: the size of its rhythm while it is the one on, or a hit of a single accent while it acts
+      let lead = null, leadK = 0;
+      for (const g of names()) {
+        const h = st.hit[g], k = h ? h.size * hitEnv(t - h.at) : 0, sing = st.sing[g] || 0;
+        if (h && k < 0.02) delete st.hit[g];
+        if (k > leadK) { lead = g; leadK = k; }
+        out.g[g] = +Math.max(st.g[g], sing).toFixed(3);
+        set('g.' + g, Math.max(st.active === g ? st.size : 0, k), Math.max(st.g[g], k > 0 ? 1 : 0), ARM_GESTURES.includes(g) ? 'sensor' : camSrc);
+      }
+      for (const g of ARM_GESTURES) st.sing[g] *= Math.exp(-dt / 0.15);
       out.gesture = st.active; out.gc = st.active ? out.g[st.active] : 0; out.size = +st.size.toFixed(3);
+      out.accent = lead; out.hit = st.last;
 
       // ---- #267: the base movements of one's own – what the body shows, read through each fader ----
       if (faders.length) {
@@ -528,11 +661,11 @@
     }
     // #265: how sure the detection must be of each gesture: {name: 'tight' | 'normal' | 'loose'} (what is not named: normal)
     function setTolerance(map) { tol = {}; for (const [g, v] of Object.entries(map && typeof map === 'object' ? map : {})) if (v in TOL) tol[g] = v; }
-    return { step, reset, setMoves, setFaders, setTolerance, threshold: g => onOf(tol[g]), kick(strength = 1) { st.impulse = Math.max(st.impulse, clamp(+strength || 0, 0, 1)); },
+    return { step, reset, setMoves, setFaders, setTolerance, threshold: g => onOf(tol[g]),
       get clock() { return { period: st.clock.period, phase: st.clock.phase, c: st.clock.c }; } };
   }
 
-  const api = { create, bodyFrom, findMarkers, fuseHand, armMarker, fingerValues, osc, phaseOf, FEATURES, FINGERS, GESTURES, SOURCES, HANDS, MARKER_HUES, RATE, MAX_MOVES, MAX_FADERS, TOL };
+  const api = { create, bodyFrom, findMarkers, fuseHand, armMarker, fingerValues, osc, phaseOf, FEATURES, FINGERS, GESTURES, ARM_GESTURES, SINGLES, STROKE, SOURCES, HANDS, MARKER_HUES, RATE, MAX_MOVES, MAX_FADERS, TOL };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DreamDance = api;
 })(typeof window !== 'undefined' ? window : globalThis);

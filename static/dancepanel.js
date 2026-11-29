@@ -20,6 +20,7 @@
     spin: () => T('Arm rotation (sensor)'), force: () => T('Pull on the arm (sensor)'),
     figure: () => T('A figure of the performer (profile)'), round: () => T('Roundness of the path (profile)'),
     'g.throw': () => T('Throwing up'), 'g.accordion': () => T('Accordion'), 'g.push': () => T('Pushing'), 'g.circle': () => T('Circling'), 'g.wave': () => T('Arm wave'),
+    'g.jolt': () => T('Jolt of the arm (sensor)'),   // #279
     palm: () => T('fist ↔ open hand'), spread: () => T('fingers spread'), pinch: () => T('pinch'), snap: () => T('snap'),
   };
   const DST = {

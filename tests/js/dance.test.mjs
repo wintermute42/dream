@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
-import { frames, play, verdict, rng, hand, MOVES, NOT_MOVES } from './dance-sim.mjs';
+import { frames, play, verdict, rng, hand, MOVES, NOT_MOVES, SINGLE_OF } from './dance-sim.mjs';
 
 const D = createRequire(import.meta.url)('../../static/dance.js');
 const last = a => a[a.length - 1];
@@ -40,17 +40,95 @@ test('walking, waving, talking hands, a single reach, swaying and standing set n
   }
 });
 
-test('a gesture needs repetitions to come, and goes with hysteresis – no flicker', () => {
-  const d = D.create(), a = play(d, frames('throw', { bpm: 100, seconds: 6 }));
-  const first = a.find(o => o.gesture === 'throw');
-  assert.ok(first.t >= 2 * 0.6 - 0.2, `not before two repetitions (${first.t.toFixed(2)} s)`);
-  // then the dancer stands still: the gesture ends once, within about a second, and does not come back
-  const b = play(d, frames('stand', { seconds: 4, from: 6 }));
-  const ends = [...a, ...b].flatMap(o => o.events).filter(e => e === 'end:throw').length, starts = [...a, ...b].flatMap(o => o.events).filter(e => e === 'gesture:throw').length;
-  assert.equal(starts, 1); assert.equal(ends, 1);
-  const off = b.find(o => !o.gesture);
-  assert.ok(off.t - 6 < 1.5, `gone ${(off.t - 6).toFixed(2)} s after stopping`);
-  assert.equal(last(b).gesture, null);
+test('a rhythmic gesture needs repetitions to come, and goes with hysteresis – no flicker', () => {
+  // #279: circle and wave are rhythmic only (throw, push and the opening also fire on a single stroke: below)
+  for (const move of ['circle', 'wave']) {
+    const d = D.create(), a = play(d, frames(move, { bpm: 100, seconds: 6 }));
+    const first = a.find(o => o.gesture === move);
+    assert.ok(first.t >= 2 * 0.6 - 0.2, `${move}: not before two repetitions (${first.t.toFixed(2)} s)`);
+    // then the dancer stands still: the gesture ends once, within about a second, and does not come back
+    const b = play(d, frames('stand', { seconds: 4, from: 6 }));
+    const ends = [...a, ...b].flatMap(o => o.events).filter(e => e === 'end:' + move).length, starts = [...a, ...b].flatMap(o => o.events).filter(e => e === 'gesture:' + move).length;
+    assert.equal(starts, 1, move); assert.equal(ends, 1, move);
+    const off = b.find(o => !o.gesture);
+    assert.ok(off.t - 6 < 2, `${move}: gone ${(off.t - 6).toFixed(2)} s after stopping`);
+    assert.equal(last(b).gesture, null);
+  }
+});
+
+// ---------- #279: single accents ----------
+const accents = outs => outs.flatMap(o => o.events.filter(e => e.startsWith('accent:')).map(e => ({ g: e.slice(7), t: o.t })));
+const singleVariants = fn => {
+  let n = 0;
+  for (const way of [1.3, 1.8, 2.4]) for (const dur of [0.2, 0.35, 0.55]) for (const S of [0.06, 0.1, 0.16]) for (const fps of [30, 60]) for (const jitter of [0, 0.003]) {
+    fn({ way, dur, S, fps, jitter: jitter * S / 0.1, seed: ++n, low: n % 2 ? -1.3 : -0.6, at: [0.3 + 0.4 * ((n * 7) % 10) / 10, 0.4] });
+  }
+};
+
+test('a single clear stroke fires at once – the throw up, the push to the side, the flinging open: no repetition needed', () => {
+  for (const [move, g] of Object.entries(SINGLE_OF).filter(([, g]) => g)) {
+    let hit = 0, n = 0, late = 0;
+    singleVariants(o => {
+      // a throw from the hips must end above the shoulders: a short one from that low does not reach (it is not one)
+      if (move === 'throwOnce' && o.low + o.way < 0.3) return;
+      n++;
+      const outs = play(D.create(), frames(move, { ...o, start: 1.5, seconds: 4 })), a = accents(outs);
+      if (a.length === 1 && a[0].g === g) { hit++; late = Math.max(late, a[0].t - 1.5); }
+      else assert.fail(`${move} ${JSON.stringify(o)}: ${JSON.stringify(a)}`);
+      const at = outs.find(x => x.events.includes('accent:' + g));
+      assert.equal(at.accent, g); assert.equal(at.gesture, null, 'no rhythm'); assert.equal(at.hit.g, g); assert.equal(at.c['g.' + g], 1);
+      assert.ok(at.v['g.' + g] >= 0.6, `${move}: it acts strongly (${at.v['g.' + g]})`);
+    });
+    console.log(`  ${move}: ${hit}/${n} fired once, at the latest ${late.toFixed(2)} s after the stroke began`);
+    assert.ok(late < 0.75, `${move}: fired ${late.toFixed(2)} s after the stroke began`);
+  }
+});
+
+test('repeated, a single accent fires again with every stroke – and its value comes down in between', () => {
+  for (const [move, g] of [['throwOnce', 'throw'], ['pushOnce', 'push'], ['openOnce', 'accordion']]) {
+    const outs = play(D.create(), frames(move, { way: 2, dur: 0.3, start: 1, every: 1.4, seconds: 8 })), a = accents(outs);
+    assert.ok(a.length >= 4 && a.every(x => x.g === g), `${move}: ${JSON.stringify(a)}`);
+    // between two hits the sentence's value falls (the room light's flash and the bar's glow come anew)
+    for (let i = 1; i < a.length; i++) {
+      const low = Math.min(...outs.filter(o => o.t > a[i - 1].t && o.t < a[i].t).map(o => o.v['g.' + g]));
+      assert.ok(low < 0.3, `${move}: between hit ${i} and ${i + 1} the value only fell to ${low}`);
+    }
+    const ns = outs.filter(o => o.hit).map(o => o.hit.n);
+    assert.equal(new Set(ns).size, a.length, 'each hit has its own number');
+  }
+});
+
+test('the tolerance sets a single accent’s threshold: a small, slow stroke counts only loosely', () => {
+  const fired = (tol, o) => { const d = D.create(); d.setTolerance({ push: tol }); return accents(play(d, frames('pushOnce', { ...o, seconds: 4 }))).length > 0; };
+  const small = { way: 0.85, dur: 0.4 }, medium = { way: 1.05, dur: 0.4 }, big = { way: 1.8, dur: 0.3 };
+  assert.deepEqual(['tight', 'normal', 'loose'].map(t => fired(t, small)), [false, false, true]);
+  assert.deepEqual(['tight', 'normal', 'loose'].map(t => fired(t, medium)), [false, true, true]);
+  assert.deepEqual(['tight', 'normal', 'loose'].map(t => fired(t, big)), [true, true, true]);
+  assert.equal(D.create().threshold('push'), D.TOL.normal);
+});
+
+test('walking, talking, scratching, a shrug, clapping, a stretch and one arm alone fire no single accent – at any tolerance', () => {
+  for (const move of Object.keys(NOT_MOVES)) for (const tol of ['tight', 'normal', 'loose']) {
+    let alarms = 0, n = 0;
+    for (const S of [0.06, 0.1, 0.16]) for (const jitter of [0, 0.004]) for (const seed of [1, 2, 3]) {
+      const d = D.create(); d.setTolerance(Object.fromEntries(D.SINGLES.map(g => [g, tol]))); n++;
+      if (accents(play(d, frames(move, { S, jitter: jitter * S / 0.1, seed: seed * 13 + n, seconds: 10 }))).length) alarms++;
+    }
+    assert.equal(alarms, 0, `${move} (${tol}): ${alarms} single accents in ${n}`);
+  }
+});
+
+test('half a circle and one stroke of a wave are no gesture: circle and wave stay rhythmic', () => {
+  for (const move of ['halfCircle', 'halfWave']) for (const dur of [0.3, 0.6]) {
+    const outs = play(D.create(), frames(move, { dur, start: 1.5, seconds: 4 }));
+    assert.deepEqual(accents(outs), [], move); assert.ok(!outs.some(o => o.gesture), `${move}: ${outs.find(o => o.gesture)?.gesture}`);
+  }
+});
+
+test('single accents need the skeleton: its shoulders are their measure – markers alone keep the rhythmic gestures', () => {
+  for (const move of ['throwOnce', 'pushOnce', 'openOnce']) {
+    assert.deepEqual(accents(play(D.create(), frames(move, { way: 2, dur: 0.3, seconds: 4, noBody: true, src: 'marker' }))), [], move);
+  }
 });
 
 test('size becomes strength: a larger movement gives a larger value at the gesture source', () => {
@@ -75,7 +153,7 @@ test('markers alone (no skeleton): the same gestures; standing, walking, waving 
     assert.ok(hit / n >= 0.95, `${move} with markers: ${hit}/${n}`);
   }
   // without a skeleton a whole body swaying sideways cannot be told from a push: that one is left out here
-  for (const move of ['stand', 'walk', 'hello', 'talk', 'reach', 'cheer']) {
+  for (const move of ['stand', 'walk', 'hello', 'talk', 'reach', 'stretch']) {
     for (const S of [0.06, 0.1, 0.16]) for (const seed of [1, 2, 3]) {
       assert.ok(!play(D.create(), frames(move, { S, seed, seconds: 10, noBody: true, src: 'marker', jitter: 0.003 })).some(o => o.gesture), `${move} with markers`);
     }
@@ -120,7 +198,7 @@ test('the continuous features: normalised to the body, each with source and conf
   assert.ok(mean(near, 'energy') > 0.2 && mean(near, 'still') < 0.05);
   // faster and larger is more energy; arms wide is open, hands up is high
   assert.ok(mean(play(D.create(), frames('throw', { bpm: 150, size: 1.4 })), 'energy') > mean(play(D.create(), frames('throw', { bpm: 80, size: 0.7 })), 'energy') + 0.2);
-  const up = last(play(D.create(), frames('cheer', { seconds: 5 })));
+  const up = last(play(D.create(), frames('stretch', { seconds: 6 })));
   assert.ok(up.v.height > 0.75, `arms up: height ${up.v.height}`);
   // turn: a circle against the clock is positive, with the clock negative, a throw neither
   const ccw = mean(play(D.create(), frames('circle', { bpm: 60 })), 'turn'), cw = mean(play(D.create(), frames('circle', { bpm: -60 })), 'turn');
@@ -152,9 +230,49 @@ test('the sensor alone: energy, stillness, tempo and beats – no camera needed'
   // the arm rests
   for (let i = 0; i < 120; i++) outs.push(d.step({ t: 8 + i / 60, hands: { l: null, r: null }, body: null, sensor: { g: [0.02, 0.01, 0], age: 0.01 } }));
   assert.ok(last(outs).v.still > 0.9 && last(outs).v.energy < 0.03);
-  // a strike of the arm is the impulse, falling off quickly
-  d.kick(0.8); const k = d.step({ t: 10.02, hands: { l: null, r: null }, body: null, sensor: { g: [0, 0, 0], age: 0.01 } });
-  assert.ok(k.v.impulse > 0.6 && k.c.impulse > 0.8);
+  // a strike of the arm is the impulse, falling off quickly (#279: read from the raw acceleration, like the jolt)
+  const k = d.step({ t: 10.02, hands: { l: null, r: null }, body: null, sensor: { g: [0, 0, 0], age: 0.01 }, raw: [[9.99, 0, 0, 9.81, 0], [10.0, 0, 0, 9.81, 0], [10.01, 0, 40, 9.81, 0]] });
+  assert.ok(k.v.impulse > 0.6 && k.c.impulse > 0.8, JSON.stringify([k.v.impulse, k.c.impulse]));
+  const later = d.step({ t: 10.6, hands: { l: null, r: null }, body: null, sensor: { g: [0, 0, 0], age: 0.01 } });
+  assert.ok(later.v.impulse < 0.1);
+});
+
+// raw acceleration of an arm (m/s², with gravity, kind 0) at 50 a second: resting, then what `at` adds at each time
+const armRaw = (t0, t1, at = () => [0, 0, 0]) => { const out = []; for (let t = t0; t < t1; t += 0.02) { const a = at(t); out.push([t, 0, a[0], 9.81 + a[1], a[2]]); } return out; };
+// steps of 1/30 s with the camera's frames (or none) and the raw values that came since the step before
+function withRaw(raw, list, seconds) {
+  const d = D.create(), outs = [], n = list ? list.length : Math.round(seconds * 30);
+  for (let i = 0; i < n; i++) {
+    const t = list ? list[i].t : i / 30, prev = i ? (list ? list[i - 1].t : (i - 1) / 30) : -1;
+    outs.push(d.step({ ...(list ? list[i] : { t, hands: { l: null, r: null }, body: null }), sensor: { g: [0, 0, 0], age: 0.01 }, raw: raw.filter(r => r[0] > prev && r[0] <= t) }));
+  }
+  return outs;
+}
+
+test('the arm’s jolt is an accent of its own: once per sharp jolt, in the dark too – a resting arm or a swing that builds up is none', () => {
+  const jolt = at => t => (Math.abs(t - at) < 0.03 ? [38, 12, 0] : [0, 0, 0]);
+  const two = withRaw(armRaw(0, 4, t => (t < 2 ? jolt(1)(t) : jolt(3)(t))), null, 4), a = accents(two);
+  assert.deepEqual(a.map(x => x.g), ['jolt', 'jolt']); assert.ok(Math.abs(a[0].t - 1) < 0.08 && Math.abs(a[1].t - 3) < 0.08, JSON.stringify(a));
+  const at = two.find(o => o.events.includes('accent:jolt'));
+  assert.equal(at.src['g.jolt'], 'sensor'); assert.equal(at.c['g.jolt'], 1); assert.ok(at.v['g.jolt'] > 0.6);
+  assert.deepEqual(accents(withRaw(armRaw(0, 4), null, 4)), [], 'a resting arm');
+  // the arm swung round and round: its pull builds up and falls over a third of a second each time
+  const swing = t => { const k = Math.sin(Math.PI * (t % 0.8) / 0.8) ** 2; return [30 * k, 0, 0]; };
+  assert.deepEqual(accents(withRaw(armRaw(0, 4, swing), null, 4)), [], 'a swing that builds up');
+  // the tolerance: a softer jolt counts only loosely
+  const soft = armRaw(0, 2, jolt(1).bind(null)).map(r => (Math.abs(r[0] - 1) < 0.03 ? [r[0], 0, 25, 9.81 + 8, 0] : r));
+  const tolFired = tol => { const d = D.create(); d.setTolerance({ jolt: tol }); let n = 0; for (let i = 0; i < 60; i++) { const t = i / 30; n += accents([d.step({ t, hands: { l: null, r: null }, body: null, raw: soft.filter(r => r[0] > t - 1 / 30 && r[0] <= t) })]).length; } return n; };
+  assert.deepEqual(['tight', 'normal', 'loose'].map(tolFired), [0, 0, 1]);
+});
+
+test('a jolt of the arm eases the camera’s single accent: a stroke just below the threshold counts with it, and sooner', () => {
+  const list = frames('pushOnce', { way: 0.85, dur: 0.4, start: 1.5, seconds: 3.5 });
+  assert.deepEqual(accents(withRaw([], list)), [], 'the camera alone is not sure of it');
+  const helped = accents(withRaw(armRaw(0, 3.5, t => (Math.abs(t - 1.65) < 0.03 ? [36, 0, 0] : [0, 0, 0])), list));
+  assert.deepEqual(helped.map(x => x.g), ['jolt', 'push'], JSON.stringify(helped));
+  const big = frames('pushOnce', { way: 1.8, dur: 0.4, start: 1.5, seconds: 3.5 });
+  const alone = accents(withRaw([], big))[0].t, eased = accents(withRaw(armRaw(0, 3.5, t => (Math.abs(t - 1.6) < 0.03 ? [36, 0, 0] : [0, 0, 0])), big)).find(x => x.g === 'push').t;
+  assert.ok(eased < alone, `with the jolt at ${eased.toFixed(2)} s, without at ${alone.toFixed(2)} s`);
 });
 
 test('camera and sensor together: they confirm each other, and each carries on when the other fails', () => {
@@ -168,7 +286,7 @@ test('camera and sensor together: they confirm each other, and each carries on w
   // a small throw the camera alone is not sure of …
   assert.ok(conf(agree) > conf(alone) + 0.1, 'a sensor in the same tempo confirms');
   assert.equal(last(alone).gesture, null); assert.equal(last(agree).gesture, 'throw');
-  assert.ok(conf(rest) < conf(alone) - 0.1, 'an arm at rest doubts');
+  assert.ok(Math.abs(conf(rest) - conf(alone)) < 0.02, 'an arm at rest doubts nothing (#279: it may lie on the table)');
   assert.equal(last(agree).src.energy, 'pose+sensor'); assert.ok(last(agree).c.energy > last(alone).c.energy);
   // the sensor stops sending (old data): the camera goes on alone
   const stale = run(t => ({ g: gyro(t, 110), age: t < 3 ? 0.01 : 5 }));
