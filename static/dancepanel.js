@@ -19,12 +19,14 @@
     turn: () => T('Hands circling'), height: () => T('Height'), still: () => T('Stillness'), impulse: () => T('Strike (sensor)'), present: () => T('Someone is there'),
     spin: () => T('Arm rotation (sensor)'), force: () => T('Pull on the arm (sensor)'),
     figure: () => T('A figure of the performer (profile)'), round: () => T('Roundness of the path (profile)'),
+    'poi.swirl': () => T('Poi turning'), 'poi.flip': () => T('Poi change direction or plane'), 'poi.colour': () => T('Poi colour'), 'poi.change': () => T('Poi change colour'),   // #284
     'g.throw': () => T('Throwing up'), 'g.accordion': () => T('Accordion'), 'g.push': () => T('Pushing'), 'g.circle': () => T('Circling'), 'g.wave': () => T('Arm wave'),
     palm: () => T('fist ↔ open hand'), spread: () => T('fingers spread'), pinch: () => T('pinch'), snap: () => T('snap'),
   };
   const DST = {
     'fx.amt': () => T('All effects: strength'), 'fx.pulse': () => T('Push on the beat'), 'fx.spin': () => T('Turning of the effects'),
     'fx.speed': () => T('Tempo of the picture'), 'stage.calm': () => T('Calm the dream'),
+    'stage.tint': () => T('The dream takes on the poi colour'), 'stage.flash': () => T('Flash of the picture'), 'touch.lightpaint': () => T('Light painting: the poi strips pile up'),   // #284
     'touch.paint': () => T('Paint: hands draw light trails'), 'touch.warp': () => T('Touch: hands push and swirl'), 'touch.impulse': () => T('Impulses: a wave at the hand'),
     'touch.light': () => T('Light in the dark'), 'touch.shape': () => T('Movement shapes the effects'),
     'ai.prompt': () => T('Content by energy (calm ↔ wild)'), 'ai.react': () => T('Movement pushes the AI sliders'), 'ai.piece': () => T('Prompt piece of the move'),
@@ -50,7 +52,7 @@
     return name;
   }
   const from = src => (src || '').split('+').map(s => named(FROM, s) || s).join(' + ');
-  const BIPOLAR_SRC = new Set(['turn', 'spin']);
+  const BIPOLAR_SRC = new Set(['turn', 'spin', 'poi.swirl']);
   // the table after a hand changed one thing of a row: {on}, {src}, {dst}, {amount} (its strength 0 … 1) or {remove}.
   // A source that goes both ways (turning) takes the whole input range and steers both ways; the row is the owner's now.
   function edit(rows, id, change) {

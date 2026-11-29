@@ -29,8 +29,8 @@ import settings
 
 MAP_FILE = os.path.join(paths.config_dir(), "dance.json")
 # of the file: 2 – a table per mode (#249), 3 – the dance's table is its sets, the old table became a set (#265),
-# 4 – flowtrack's table has the rows of a performer's profile (#253)
-VERSION = 4
+# 4 – flowtrack's table has the rows of a performer's profile (#253), 5 – … and the rows of the poi (#284)
+VERSION = 5
 MAX_ROWS = 64
 CURVES = ("lin", "soft", "hard", "s", "v")            # #265: "v" – a source that goes both ways acts by how far it goes
 ORIGINS = ("fixed", "own", "taught", "learned", "slot")
@@ -42,9 +42,12 @@ TABLE_MODES = ("mood", "flowtrack")                  # the tables changed row by
 # top of the slider; "ai.prompt": the prompt between its calm and its wild words, "ai.react": speed and place of the
 # movement push transformation, zoom, rotation and colour drift; #236 "ai.piece": the piece of prompt a taught move
 # brings along, blended in by as much as the row says); #270: the room light's LED chain (wled.py): a flash of the
-# whole chain, a pulse running along it, how far it is dimmed – over the base colour, in none of the engine's groups
+# whole chain, a pulse running along it, how far it is dimmed – over the base colour, in none of the engine's groups;
+# #284: the poi's – the dream takes on their colour ("stage.tint", the colour comes with the record), a short flash
+# of the whole picture ("stage.flash", one per rise) and the light painting: the poi's strips pile up for a while
 TARGETS = (("fx.amt", "fx.pulse", "fx.spin", "fx.speed") + tuple("fx." + e for e in playlists.FX)
-           + ("stage.calm", "touch.paint", "touch.warp", "touch.impulse", "touch.light", "touch.shape")
+           + ("stage.calm", "stage.tint", "stage.flash")
+           + ("touch.paint", "touch.warp", "touch.impulse", "touch.light", "touch.shape", "touch.lightpaint")
            + ("ai.strength", "ai.mix", "ai.zoom", "ai.rot", "ai.hue", "ai.prompt", "ai.react", "ai.piece")
            + ("led.flash", "led.chase", "led.level"))
 SRC = re.compile(r"[a-z][a-z0-9_]{0,23}(\.[a-z0-9_]{1,24})?")
@@ -93,6 +96,20 @@ PROFILE_ROWS = [
     _row("figure", "figure", "fx.mandala", out=0.8, smooth=0.2),
     _row("round", "round", "fx.tunnel", lo=0.3, hi=0.9, out=0.6, curve="s", smooth=0.3, on=False),
 ]
+# #284: glowing poi in flowtrack (static/poi.js) – how they turn ("poi.swirl": the camera's turning of the spots, kept going
+# and sharpened by a wristband on the poi arm) turns the effects; a change of direction or plane ("poi.flip") flashes
+# the picture; the dream takes on their colour mix ("poi.colour": how colourful they are) and a clear change of colour
+# ("poi.change") pushes the effects. The light painting waits to be switched on. The rows rest while no poi are seen
+# (their sources are not known then: the detection "Fire/LED" in the dark).
+POI_ROWS = [
+    {**_row("poiswirl", "poi.swirl", "fx.spin", lo=-1.0, hi=1.0, smooth=0.2), "out": [-0.8, 0.8]},
+    _row("poiflip", "poi.flip", "stage.flash", lo=0.3, out=0.5, smooth=0.0),
+    _row("poitint", "poi.colour", "stage.tint", lo=0.1, hi=0.7, out=0.35, smooth=0.5),
+    _row("poichange", "poi.change", "fx.pulse", lo=0.2, out=0.8, smooth=0.0),
+    _row("lightpaint", "present", "touch.lightpaint", out=0.8, smooth=0.3, on=False),
+]
+# rows a version of the file added to flowtrack's table: a table kept before that version gets them once
+ADDED_ROWS = ((4, PROFILE_ROWS), (5, POI_ROWS))
 MAX_SETS = 24
 
 
@@ -309,7 +326,7 @@ def builtin_slots() -> dict:
 
 def default_tables() -> dict:
     """The built-in tables: the mood's and flowtrack's rows, and the dance's compiled from the set Standard."""
-    return {"mood": [dict(r) for r in MOOD_ROWS], "flowtrack": [dict(r) for r in TOUCH_ROWS + BAND_ROWS + PROFILE_ROWS],
+    return {"mood": [dict(r) for r in MOOD_ROWS], "flowtrack": [dict(r) for r in TOUCH_ROWS + BAND_ROWS + PROFILE_ROWS + POI_ROWS],
             "dance": compile_slots(SLOT_SETS["standard"])}
 
 
@@ -487,9 +504,10 @@ def load() -> tuple:
     if version < 3:
         own, was = migrate(data, own)
         use = use if use not in (None, "standard") else was or use   # a set chosen among the sentences already stays
-    if version < 4:                                  # #253: kept before the profiles – their rows join flowtrack's table, once
-        have = {r["id"] for r in out["flowtrack"]}
-        out["flowtrack"] = (out["flowtrack"] + [dict(r) for r in PROFILE_ROWS if r["id"] not in have])[:MAX_ROWS]
+    for since, rows in ADDED_ROWS:                   # #253, #284: kept before those rows – they join flowtrack's table, once
+        if version < since:
+            have = {r["id"] for r in out["flowtrack"]}
+            out["flowtrack"] = (out["flowtrack"] + [dict(r) for r in rows if r["id"] not in have])[:MAX_ROWS]
     return out, own, use or "standard", version < VERSION
 
 
