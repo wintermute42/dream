@@ -14,6 +14,10 @@
   /* autopilot effects on driving music (sent by the stage): kaleidoscope over the picture, pulse and flash on the beat */
   #fxcv { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; opacity: 0; pointer-events: none; }
   #smoothcv, #glcv { position: fixed; left: 0; top: 0; display: none; pointer-events: none; }
+  /* #284: the poi in the Canvas 2D drawing: the light painting adds light, the colour tints (gl-stage.js shows them) */
+  #poipaint, #poitint { position: fixed; left: 0; top: 0; display: none; pointer-events: none; }
+  #poipaint { mix-blend-mode: screen; }
+  #poitint { mix-blend-mode: color; }
   #glcv { width: 100vw; height: 100vh; }             /* the WebGL 2 chain draws the whole window (gl-stage.js) */
   #hint { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 8px 14px; border-radius: 10px;
     background: rgba(20, 18, 30, .8); color: #ece8f6; font: 14px/1.4 -apple-system, system-ui, sans-serif;
@@ -26,7 +30,7 @@
 <script src="/static/common.js" data-hide-key></script><!-- #175: the key stays in the cookie, not in the address bar; and what the pages share -->
 </head>
 <body>
-<div id="pics"><img id="a" alt=""><img id="b" alt=""><canvas id="smoothcv" aria-hidden="true"></canvas><canvas id="fxcv" aria-hidden="true"></canvas><canvas id="glcv" aria-hidden="true"></canvas></div>
+<div id="pics"><img id="a" alt=""><img id="b" alt=""><canvas id="smoothcv" aria-hidden="true"></canvas><canvas id="fxcv" aria-hidden="true"></canvas><canvas id="poipaint" aria-hidden="true"></canvas><div id="poitint" aria-hidden="true"></div><canvas id="glcv" aria-hidden="true"></canvas></div>
 <div id="calib" hidden><i hidden></i></div>
 <div id="hint" role="status">Dream · output – waiting for pictures (the stage or panel must be open). Tap or F = fullscreen</div>
 <script src="/static/i18n.js"></script>
@@ -45,13 +49,24 @@
   // #204: one chain draws the pictures, their motion (#194), the smoothing and the effects as the stage shows them –
   // on the graphics card, or with Canvas 2D without WebGL 2. The effects fade out by themselves if the stage stops
   // sending (closed, switched off).
-  const view = DreamStage.create({ box: $('pics'), a: $('a'), b: $('b'), smooth: $('smoothcv'), fx: $('fxcv'), gl: $('glcv'), contain: true });
+  const view = DreamStage.create({ box: $('pics'), a: $('a'), b: $('b'), smooth: $('smoothcv'), fx: $('fxcv'), gl: $('glcv'), contain: true,
+    poi: { paint: $('poipaint'), tint: $('poitint') } });
+  // #284: the poi as the stage passes them on ({tint: [r, g, b, how much], paint: {strips, k, life}}) – numbers only,
+  // anything else is not drawn
+  const nums = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite);
+  function poiOf(p) {
+    if (!p || typeof p !== 'object') return null;
+    const q = p.paint, paint = q && Number.isFinite(q.k) && Number.isFinite(q.life) && Array.isArray(q.strips)
+      ? { k: q.k, life: q.life, strips: q.strips.filter(s => nums(s, 8)).slice(0, 64) } : null;
+    return { tint: nums(p.tint, 4) ? p.tint : null, paint };
+  }
   let fx = null, fxAt = 0, smoothTau = 0, master = 1, drawnAt = performance.now();
   (function frame() {
     const now = performance.now(), dt = Math.min(0.1, (now - drawnAt) / 1000), f = fx && now - fxAt <= 1000 ? fx : null;
     const k = f ? Math.max(0, Math.min(1, +f.k || 0)) : 0;
     drawnAt = now;
-    view.draw({ front, now, dt, tau: smoothTau, fx: k > 0.005 ? f : null, k, sc: f ? +f.sc || 1 : 1, br: f ? +f.br || 1 : 1, sat: 1, master });
+    view.draw({ front, now, dt, tau: smoothTau, fx: k > 0.005 ? f : null, k, sc: f ? +f.sc || 1 : 1, br: f ? +f.br || 1 : 1, sat: 1, master, poi: f ? poiOf(f.poi) : null });
+    if (f && f.poi && f.poi.paint) f.poi.paint.strips = [];   // the strips of a message are drawn once
     requestAnimationFrame(frame);
   })();
   // #205: the flow field as the stage passes it on ({cols, rows, k, data: the vectors' bytes as base64}); null if it is not one
