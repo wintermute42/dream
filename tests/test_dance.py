@@ -139,7 +139,8 @@ def test_the_presets_are_what_the_modes_are_for():
 
 def test_the_picture_moves_at_once_in_flowtrack_and_the_dance_and_a_table_kept_before_gets_the_row_once(table):
     """#282: "stage.move" is a target like any other – a row of flowtrack's table and of every dance set, on; a
-    flowtrack table kept before it gets the row once, and a row the owner deleted then stays deleted."""
+    flowtrack table kept before it (version 4) gets the row once – and the poi's of #284 (version 6) with it –, and a
+    row the owner deleted then stays deleted."""
     t = table.default_tables()
     for mode in ("flowtrack", "dance"):
         assert [r["on"] for r in t[mode] if r["dst"] == "stage.move"] == [True], mode
@@ -150,7 +151,7 @@ def test_the_picture_moves_at_once_in_flowtrack_and_the_dance_and_a_table_kept_b
     with open(table.MAP_FILE, "w") as f:
         json.dump({"version": 4, "tables": {"flowtrack": own}}, f)
     got = table.load_tables()["flowtrack"]
-    assert got[:4] == own and [r["dst"] for r in got[4:]] == ["stage.move"]
+    assert got[:4] == own and [r["dst"] for r in got[4:]] == ["stage.move"] + [r["dst"] for r in dance.POI_ROWS]
     table.tables = table.load_tables()
     table.set_rows(own, "flowtrack")                                             # deleted by the owner
     assert table.load_tables()["flowtrack"] == own
@@ -420,15 +421,18 @@ def test_the_poi_rows_are_part_of_flowtracks_table_and_the_light_painting_waits_
         assert f"'{dst}'" in js, dst
 
 
-def test_a_table_kept_before_the_poi_gets_their_rows_once(table, tmp_path):
-    """A flowtrack table of version 4 (with the profile's rows) keeps the owner's rows and gets the poi's once; the
-    profile's are not added twice; a row the owner deletes afterwards stays deleted."""
+@pytest.mark.parametrize("version", [4, 5])
+def test_a_table_kept_before_the_poi_gets_their_rows_once(table, tmp_path, version):
+    """A flowtrack table of version 4 (with the profile's rows) or 5 (#282: and the row that moves the picture at once)
+    keeps the owner's rows and gets the poi's once; the rows of earlier versions are not added twice (a file of
+    version 4 gets #282's row too, one of version 5 not again); a row the owner deletes afterwards stays deleted."""
     own = [r for r in dance.default_tables()["flowtrack"] if r["id"] not in {p["id"] for p in dance.POI_ROWS}][:4]
     os.makedirs(os.path.dirname(dance.MAP_FILE), exist_ok=True)
     with open(dance.MAP_FILE, "w") as f:
-        json.dump({"version": 4, "tables": {"flowtrack": own + [dict(dance.PROFILE_ROWS[0])]}}, f)
+        json.dump({"version": version, "tables": {"flowtrack": own + [dict(dance.PROFILE_ROWS[0])]}}, f)
     got = dance.load_tables()["flowtrack"]
-    assert got == own + [dance.PROFILE_ROWS[0]] + dance.POI_ROWS
+    instant = [r for r in dance.TOUCH_ROWS if r["dst"] == "stage.move"] if version < 5 else []
+    assert got == own + [dance.PROFILE_ROWS[0]] + instant + dance.POI_ROWS
     table.tables = dance.load_tables()
     dance.set_rows([r for r in got if r["id"] != "poiflip"], "flowtrack")
     with open(dance.MAP_FILE) as f:
