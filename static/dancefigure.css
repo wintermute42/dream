@@ -60,8 +60,8 @@
 .dfig[data-k="circle"] .dfg-r .dfg-up { transform: rotate(80deg); }
 .dfig[data-k="circle"] .dfg-r .dfg-fore { transform: rotate(-30deg); animation: dfg-spin .9s linear infinite; }
 /* wave: one arm up while the other goes down, a hundred times a minute */
-.dfig[data-k="wave"] .dfg-l .dfg-up { transform: rotate(125deg); animation: dfg-wave .6s ease-in-out infinite alternate; }
-.dfig[data-k="wave"] .dfg-r .dfg-up { transform: rotate(55deg); animation: dfg-wave .6s ease-in-out infinite alternate-reverse; }
+.dfig[data-k="wave"] .dfg-l .dfg-up { transform: rotate(125deg); animation: dfg-wave .3s ease-in-out infinite alternate; }
+.dfig[data-k="wave"] .dfg-r .dfg-up { transform: rotate(55deg); animation: dfg-wave .3s ease-in-out infinite alternate-reverse; }
 
 /* ---- the hands in the picture, and what the dancer taught ---- */
 .dfig[data-k="hands"] .dfg-up { transform: rotate(55deg); animation: dfg-drift 3s ease-in-out infinite alternate; }

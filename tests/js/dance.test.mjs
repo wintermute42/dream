@@ -263,6 +263,19 @@ test('the arm’s jolt is an accent of its own: once per sharp jolt, in the dark
   const soft = armRaw(0, 2, jolt(1).bind(null)).map(r => (Math.abs(r[0] - 1) < 0.03 ? [r[0], 0, 25, 9.81 + 8, 0] : r));
   const tolFired = tol => { const d = D.create(); d.setTolerance({ jolt: tol }); let n = 0; for (let i = 0; i < 60; i++) { const t = i / 30; n += accents([d.step({ t, hands: { l: null, r: null }, body: null, raw: soft.filter(r => r[0] > t - 1 / 30 && r[0] <= t) })]).length; } return n; };
   assert.deepEqual(['tight', 'normal', 'loose'].map(tolFired), [0, 0, 1]);
+  // a sensor that sends with and without gravity, a little apart in time: their difference is no jerk
+  const both = armRaw(0, 4).flatMap(r => [r, [r[0] + 0.007, 1, 0, 0, 0]]);
+  assert.deepEqual(accents(withRaw(both, null, 4)), [], 'acceleration with and without gravity');
+  assert.deepEqual(accents(withRaw(both.map(r => (r[1] === 1 && Math.abs(r[0] - 2) < 0.03 ? [r[0], 1, 36, 10, 0] : r)), null, 4)).map(x => x.g), ['jolt'], 'without gravity it is read');
+  // values kept back and handed in at once (the dance was off): an old jolt fires nothing now
+  const d = D.create(); d.step({ t: 10, hands: { l: null, r: null }, body: null });
+  assert.deepEqual(accents([d.step({ t: 10.03, hands: { l: null, r: null }, body: null, raw: armRaw(8, 10.03, jolt(8.5)) })]), []);
+});
+
+test('the single accents are numbered on and on – a new number is a new hit, also after the stream started anew', () => {
+  const d = D.create(), ns = [];
+  for (const part of [0, 20]) for (const o of play(d, frames('throwOnce', { way: 2, dur: 0.3, start: 1, seconds: 3, from: part }))) if (o.events.some(e => e.startsWith('accent:'))) ns.push(o.hit.n);
+  assert.deepEqual(ns, [1, 2], 'the jump in time starts the stream anew, not the count');
 });
 
 test('a jolt of the arm eases the camera’s single accent: a stroke just below the threshold counts with it, and sooner', () => {
@@ -287,6 +300,10 @@ test('camera and sensor together: they confirm each other, and each carries on w
   assert.ok(conf(agree) > conf(alone) + 0.1, 'a sensor in the same tempo confirms');
   assert.equal(last(alone).gesture, null); assert.equal(last(agree).gesture, 'throw');
   assert.ok(Math.abs(conf(rest) - conf(alone)) < 0.02, 'an arm at rest doubts nothing (#279: it may lie on the table)');
+  // … and takes nothing from the camera's energy, nor makes a moving dancer look still
+  const mean = (outs, k) => outs.filter(o => o.t > 3).reduce((a, o) => a + o.v[k], 0) / outs.filter(o => o.t > 3).length;
+  assert.ok(Math.abs(mean(rest, 'energy') - mean(alone, 'energy')) < 0.02, `energy ${mean(alone, 'energy').toFixed(2)} alone, ${mean(rest, 'energy').toFixed(2)} with a resting sensor`);
+  assert.ok(Math.abs(mean(rest, 'still') - mean(alone, 'still')) < 0.02, 'still');
   assert.equal(last(agree).src.energy, 'pose+sensor'); assert.ok(last(agree).c.energy > last(alone).c.energy);
   // the sensor stops sending (old data): the camera goes on alone
   const stale = run(t => ({ g: gyro(t, 110), age: t < 3 ? 0.01 : 5 }));

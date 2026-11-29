@@ -214,7 +214,7 @@
     }
     // 2 · show it: a known movement five times – Dream counts what it takes for it
     const SHOW = 5, SHOW_MAX = 30, CHECK = 30;
-    let series = [], at = 0, hit = null;
+    let series = [], at = 0, hit = null, hitSeen = null;   // hitSeen (#279): the number of the last single accent counted
     function showIt() {
       const name = w.src.slice(2); probe(name); series = []; at = performance.now();
       show('show', 1, T('Show “{m}” – 0 of {n}', { m: nameOf(w.src), n: SHOW }), T('Do the movement five times, with a short pause between them. Every time Dream takes it, the counter goes on.'));
@@ -230,7 +230,7 @@
     // 4 · check every hit: recognised right or wrongly?
     function test() {
       if (phase === 'check') w.bad.push(...episodes(series));
-      probe(w.src.slice(2)); hit = null; w.hits = [];
+      probe(w.src.slice(2)); hit = null; hitSeen = null; w.hits = [];
       show('test', 3, T('Dance – with and without “{m}”', { m: nameOf(w.src) }), T('Every time Dream takes it, it flashes: say whether it was right – 👍 (key G) or 👎 (key B).'));
       const dots = el('div', 'mt-dots'); dots.setAttribute('aria-label', T('The hits so far')); dots.setAttribute('role', 'img');
       const ask = el('div', 'mt-ask'); ask.hidden = true;
@@ -417,8 +417,12 @@
         }
       } else if (phase === 'test' && rec) {
         const name = w.src.slice(2), c = rec.g && Number.isFinite(rec.g[name]) ? rec.g[name] : 0;
-        if (rec.gesture === name && !hit) { hit = { peak: c, ok: null }; w.hits.push(hit); drawDots(); w.ui.ask.hidden = false; w.ui.dots.lastChild.classList.add('go'); }
-        if (hit) { hit.peak = Math.max(hit.peak, c); if (rec.gesture !== name) hit = null; }
+        // #279: a single accent of this movement is a hit of its own, every stroke (a new hit number)
+        const n = rec.hit ? rec.hit.n : 0, single = hitSeen != null && n !== hitSeen && rec.hit.g === name;
+        hitSeen = n;
+        if (single) hit = null;
+        if ((rec.gesture === name || single) && !hit) { hit = { peak: c, ok: null }; w.hits.push(hit); drawDots(); w.ui.ask.hidden = false; w.ui.dots.lastChild.classList.add('go'); }
+        if (hit) { hit.peak = Math.max(hit.peak, c); if (rec.gesture !== name && rec.accent !== name) hit = null; }
       }
       if (now - lastDraw < 45 || document.hidden) return;
       lastDraw = now;

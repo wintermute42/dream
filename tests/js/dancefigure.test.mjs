@@ -85,7 +85,8 @@ test('a single accent is one fast stroke, as far as the detection wants it: the 
 test('a rhythmic gesture runs in a tempo the detection counts – a circle a second at most, the wave a hundred a minute', () => {
   const circle = anim('.dfig[data-k="circle"] .dfg-r .dfg-fore'), wave = anim('.dfig[data-k="wave"] .dfg-l .dfg-up');
   assert.equal(circle.name, 'dfg-spin'); assert.ok(circle.secs >= 0.6 && circle.secs <= 1.25, `one circle in ${circle.secs} s`);
-  // the wave goes there and back (alternate): one repetition is twice the animation – within 0.3 … 1.25 s (dance.js LAG)
-  assert.ok(2 * wave.secs >= 0.3 && 2 * wave.secs <= 1.25, `a wave every ${2 * wave.secs} s`);
+  // the wave goes there and back (alternate): one repetition is twice the animation – about a hundred a minute, well
+  // inside what the detection counts (one repetition in 0.3 … 1.25 s, dance.js LAG)
+  assert.ok(2 * wave.secs >= 0.45 && 2 * wave.secs <= 0.9, `a wave every ${2 * wave.secs} s`);
   assert.match(rules.find(([s]) => s === '.dfig[data-k="wave"] .dfg-r .dfg-up')[1], /alternate-reverse/, 'one arm up while the other goes down');
 });

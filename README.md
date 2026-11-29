@@ -1990,7 +1990,7 @@ from in front of the belly to one side together; **flinging open** throws the ha
 (rhythmic: two or three before they count); the base movements go slowly back and forth; the arm's **rotation** and
 **jolt** show the stick on the wrist; a move or base movement of your own shows a generic figure. The choice says it
 in words too: “Once is enough: …”, “Rhythmic: … – half a circle is not enough”, “Needs a motion sensor on the arm
-(StickS3)”. With reduced motion (system setting) the figure stands still in the movement's pose and arrows say the
+(StickS3)” – and while no motion sensor sends, the arm's two movements say so on their card. With reduced motion (system setting) the figure stands still in the movement's pose and arrows say the
 movement. The same figure shows the steps of [your measures](#your-measures--calm-and-wild).
 
 **Strength: three steps.** Each sentence has **mild · medium · strong** – each clearly different, and even “mild” is
@@ -2080,7 +2080,8 @@ saw nothing it knows.
 3. **Counter-check: 30 seconds dancing freely – without the movement.** Dream counts how often it would take something
    else for it (that prevents false alarms). **Skip** goes on earlier.
 4. **Check.** Dance with and without it: every time Dream takes it, a dot appears and asks – **👍 recognised right**
-   (key **G**) or **👎 recognised wrongly** (key **B**). **Done → result** when you have enough.
+   (key **G**) or **👎 recognised wrongly** (key **B**) – #279: for throwing up, pushing and flinging open every single
+   stroke that fires is a dot of its own. **Done → result** when you have enough.
 5. **Result.** Dots for hits, missed ones and false alarms, and the **tolerance** Dream chose from them (the loosest
    one without a false alarm; if every one has some, the one with the fewest). **Keep** puts it on the accent with
    this movement – a new move becomes an accent then, with the effect you chose before or the first one that fits

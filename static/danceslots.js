@@ -504,11 +504,14 @@
       dlgHead.textContent = where === 'base' ? T('When I … – which movement? (as long as you move)') : T('When I … – which movement? (a short moment)');
       dlgList.textContent = ''; dlgList.className = 'ds-choices ds-moves';
       const own = Object.keys(names()).map(id => 'g.' + id);
+      let armNow = false; try { const l = bridge.live(); armNow = !!(l && l.c && l.c.spin > 0); } catch (e) { /* the stage is reloading */ }
       for (const src of where === 'base' ? [...BASE, ...ARM_BASE, ...fadersSrc()] : [...ACCENTS, ...ARM_ACCENTS, ...own]) {
         const taken = s[where].some((o, j) => o && j !== i && o.src === src), b = el('button', 'ds-opt' + (slot && slot.src === src ? ' on' : ''));
         b.type = 'button'; const p = el('span', 'ds-pictbox'); p.innerHTML = FIG.svg(src);
         b.append(p, el('span', 'ds-optname', shortName(src)), el('span', 'ds-optsub', phrase(where, { src, fx: slot.fx }, names(), faders()).move));
         if (HOW[src]) b.append(el('span', 'ds-opthow' + (RHYTHM.includes(src) ? ' ds-rhythm' : ONCE.includes(src) ? ' ds-once' : ''), HOW[src]()));
+        // #279: the arm's own movements without a sensor that sends: offered, but said
+        if ((ARM_BASE.includes(src) || ARM_ACCENTS.includes(src)) && !armNow) b.append(el('span', 'ds-optwhy', T('No motion sensor is sending right now')));
         // what does not fit says why on the card itself (its name stays the words on it: no label beside them)
         if (taken) { b.setAttribute('aria-disabled', 'true'); b.title = shortName(src) + ' – ' + T('Already in another sentence'); b.append(el('span', 'ds-optwhy', T('Already in another sentence'))); }
         b.onclick = () => { if (taken) { hint(T('Already in another sentence'), null, b); return; } dlg.close(); change(place(cur(), { where, i, slot: { ...slot, src } })); };
@@ -582,7 +585,7 @@
         const ic = el('span', 'ds-hic', icon(fx)); ic.setAttribute('aria-hidden', 'true'); b.append(ic, el('span', '', fxName(fx)));
         const inUse = ['base', 'accents'].some(w => s[w].some(x => x && x.fx === fx));
         if (inUse) b.title = T('{e} is in a sentence already – the movement you show takes it over', { e: fxName(fx) });
-        if (away) { b.setAttribute('aria-disabled', 'true'); tip(b, fxName(fx) + ' – ' + REASONS[away]()); }
+        if (away) { b.setAttribute('aria-disabled', 'true'); b.title = fxName(fx) + ' – ' + REASONS[away](); }
         b.onclick = () => { if (away) { hint(REASONS[away](), null, b); return; } flow.fx = fx; listen(); };
         list.append(b);
       }

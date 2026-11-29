@@ -248,7 +248,7 @@
   function create({ aspect = 16 / 9 } = {}) {
     // #236: the taught moves (compiled templates), gestures like the built-in ones; #265: tol – gesture name → tolerance
     // (none: normal); #267: the base movements of one's own (compiled models), continuous values like the built-in ones
-    let st, moves = [], tol = {}, faders = [];
+    let st, moves = [], tol = {}, faders = [], hits = 0;   // hits (#279): the single accents so far – it never starts anew, a page compares it
     const ACCENTS = [...GESTURES, ...ARM_GESTURES];
     const names = () => (moves.length ? [...ACCENTS, ...moves.map(m => m.id)] : ACCENTS);
     const buf = () => ({ ul: [], vl: [], ur: [], vr: [], sg: [], wl: [], wr: [] });
@@ -261,8 +261,8 @@
         // #279: the single accents – per movement its last hit ({at, size}), the tick it fired at (its next stroke counts
         // from there), the way the last push went, the taught move that is clear (none fires then), the score shown; the
         // last hit of all ({g, n}); the arm's jolt (its slow part, its recent level)
-        hit: {}, since: {}, push: 1, own: null, sing: Object.fromEntries([...SINGLES, ...ARM_GESTURES].map(g => [g, 0])), last: null, hits: 0,
-        jolt: { lp: null, at: -1e9, t: null, rec: [] },
+        hit: {}, since: {}, push: 1, own: null, sing: Object.fromEntries([...SINGLES, ...ARM_GESTURES].map(g => [g, 0])), last: null,
+        jolt: { lp: null, at: -1e9, t: null, rec: [], lin: -1e9, kind: 0 },
         fing: Object.fromEntries(HANDS.map(h => [h, { palm: 0, spread: 0, pinch: 0, snap: 0, on: false, was: [], snapAt: -1e9, c: 0 }])) };
     }
     reset();
@@ -450,15 +450,21 @@
     }
     function hitNow(g, size, t, out) {
       st.hit[g] = { at: t, size: clamp(0.6 + 0.4 * size, 0, 1) }; if (SINGLES.includes(g)) st.since[g] = st.tick;   // a hit acts clearly: from 84 % at its threshold
-      st.last = { g, n: ++st.hits }; out.events.push('accent:' + g);
+      st.last = { g, n: ++hits }; out.events.push('accent:' + g);
     }
     // ---- #279: the arm's jolt, from the motion sensor's raw acceleration (kind 0 with gravity, 1 without) ----
-    function jolts(raw, out) {
-      const j = st.jolt;
+    function jolts(raw, t, out) {
+      const j = st.jolt, ok = r => Array.isArray(r) && r.length >= 5 && (r[1] === 0 || r[1] === 1) && [r[0], r[2], r[3], r[4]].every(Number.isFinite);
+      // one kind only – with and without gravity in one slow part would read their difference as a jerk: the one without
+      // gravity when the sensor sends it (it is what a strike is), else the one with
+      for (const r of raw) if (ok(r) && r[1] === 1) j.lin = Math.max(j.lin, r[0]);
+      const kind = raw.some(r => ok(r) && r[0] - j.lin < 1) ? 1 : 0;
+      if (kind !== j.kind) { j.kind = kind; j.lp = null; }   // the other kind: its slow part anew
       for (const r of raw) {
-        if (!Array.isArray(r) || r.length < 5 || (r[1] !== 0 && r[1] !== 1) || ![r[0], r[2], r[3], r[4]].every(Number.isFinite)) continue;
+        if (!ok(r) || r[1] !== j.kind) continue;
         const at = r[0], a = [r[2], r[3], r[4]];
-        if (j.t != null && at <= j.t) continue;                  // a sample twice (or out of order) is not counted again
+        // a sample twice (or out of order) is not counted again, nor one long gone (a stretch kept back comes at once)
+        if ((j.t != null && at <= j.t) || at < t - 0.5) continue;
         if (!j.lp || at - j.t > 0.5) { j.lp = a; j.t = at; j.rec = []; continue; }
         const k = Math.min(1, (at - j.t) / JOLT_SLOW); j.t = at;
         j.lp = j.lp.map((x, i) => x + (a[i] - x) * k);
@@ -529,7 +535,7 @@
         st.sens.force = Number.isFinite(sn.a);
       } else if (t - st.sens.at > 0.4) { st.eSens *= Math.exp(-dt / 0.2); st.spin *= Math.exp(-dt / 0.2); st.force *= Math.exp(-dt / 0.2); }
       st.impulse *= Math.exp(-dt / 0.2);
-      if (Array.isArray(input.raw) && input.raw.length) jolts(input.raw, out);
+      if (Array.isArray(input.raw) && input.raw.length) jolts(input.raw, t, out);
 
       // ---- the grid: trajectories at a fixed rate, whatever the camera's ----
       if (st.grid == null) st.grid = t;
@@ -566,7 +572,8 @@
       st.speed += (speed - st.speed) * Math.min(1, dt / (speed > st.speed ? 0.1 : 0.4));
       const sC = sensFresh ? 0.9 : 0;
       let energy = 0, eC = 0, eSrc = '';
-      if (camC > 0 && sC > 0) { energy = (st.eCam * camC + st.eSens * sC) / (camC + sC); eC = 1 - (1 - camC) * (1 - sC); eSrc = camSrc + '+sensor'; }
+      // #279: together, the livelier of the two – a sensor at rest (on the table, on the other arm) takes nothing away
+      if (camC > 0 && sC > 0) { energy = Math.max(st.eCam, st.eSens); eC = 1 - (1 - camC) * (1 - sC); eSrc = camSrc + '+sensor'; }
       else if (camC > 0) { energy = st.eCam; eC = camC; eSrc = camSrc; }
       else if (sC > 0) { energy = st.eSens; eC = sC; eSrc = 'sensor'; }
       else st.eCam *= Math.exp(-dt / 0.3);
@@ -664,7 +671,7 @@
       get clock() { return { period: st.clock.period, phase: st.clock.phase, c: st.clock.c }; } };
   }
 
-  const api = { create, bodyFrom, findMarkers, fuseHand, armMarker, fingerValues, osc, phaseOf, FEATURES, FINGERS, GESTURES, ARM_GESTURES, SINGLES, STROKE, SOURCES, HANDS, MARKER_HUES, RATE, MAX_MOVES, MAX_FADERS, TOL };
+  const api = { create, bodyFrom, findMarkers, fuseHand, armMarker, fingerValues, osc, phaseOf, FEATURES, FINGERS, GESTURES, ARM_GESTURES, SINGLES, STROKE, HIT_GAP, SOURCES, HANDS, MARKER_HUES, RATE, MAX_MOVES, MAX_FADERS, TOL };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DreamDance = api;
 })(typeof window !== 'undefined' ? window : globalThis);

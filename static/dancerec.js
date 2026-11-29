@@ -36,7 +36,8 @@
   // `step`); landmarks: the pose model's 33 points (or null); out: what the mapping asked of the targets; t: seconds
   // since the session began. raw (#196): the sensor's raw values since the frame before – [[seconds before now, kind,
   // x, y, z]] – kept with their time relative to the frame, so the session's own clock places them.
-  function pack(t, keys, rec, input, landmarks, out, raw) {
+  // accent (#279): the single accent that fired since the frame before (the caller follows rec.hit's number), or none
+  function pack(t, keys, rec, input, landmarks, out, raw, accent = null) {
     // a candidate that says when it was measured keeps how old it was (seconds) – so a session fed to a detector again
     // knows a repeated measurement as the live stream did
     const age = c => (Number.isFinite(c.at) && input && Number.isFinite(input.t) ? [r4(Math.max(0, input.t - c.at))] : []);
@@ -48,8 +49,8 @@
     const arm = h => { const a = input && input.arms && input.arms[h]; return a && Array.isArray(a.g) ? a.g.map(r3) : null; };
     const arms = arm('l') || arm('r') ? { m: { l: arm('l'), r: arm('r') } } : {};
     const o = {}; for (const k of Object.keys(out || {})) if (Math.abs(out[k]) >= 0.005) o[k] = r3(out[k]);
-    const r = rawPack(raw), hit = ((rec.events || []).find(e => e.startsWith('accent:')) || '').slice(7);
-    return { ...(hit ? { a: hit } : {}), t: r5(t), v: keys.map(k => r4(rec.v[k] || 0)), c: keys.map(k => r3(rec.c[k] || 0)), g: rec.gesture || null, gc: r3(rec.gc || 0), s: r3(rec.size || 0), b: rec.bpm || 0, o,
+    const r = rawPack(raw);
+    return { ...(accent ? { a: accent } : {}), t: r5(t), v: keys.map(k => r4(rec.v[k] || 0)), c: keys.map(k => r3(rec.c[k] || 0)), g: rec.gesture || null, gc: r3(rec.gc || 0), s: r3(rec.size || 0), b: rec.bpm || 0, o,
       i: { h: { l: hand('l'), r: hand('r') }, b: b ? [r4(b.x), r4(b.y), r4(b.s), r3(b.c)] : null, s: s && s.g ? s.g.map(r3) : null,
         f: { l: fing('l') ? r3(fing('l').c) : 0, r: fing('r') ? r3(fing('r').c) : 0 }, d: input && input.dark ? 1 : 0, a: r4(asp), ...arms, ...(r.length ? { r } : {}) },
       // the points to draw: all in the picture's 0…1 (the hands' x back from picture heights)
@@ -163,10 +164,12 @@
     };
   }
 
-  // The stretches a gesture was recognised in: [{t0, t1, name}] – the band on the time line
+  // The stretches a gesture was recognised in: [{t0, t1, name}] – the band on the time line; #279: a single accent is
+  // the quarter of a second it acts fully ({…, once: true})
   function gestures(s) {
     const out = []; let cur = null;
     for (const f of s.frames) {
+      if (f.a) out.push({ t0: f.t, t1: f.t + 0.25, name: f.a, once: true });
       if (cur && f.g !== cur.name) { out.push(cur); cur = null; }
       if (f.g && !cur) cur = { t0: f.t, t1: f.t, name: f.g };
       if (cur) cur.t1 = f.t;
@@ -188,7 +191,7 @@
       }
       const top = Object.keys(count).sort((a, b) => count[b] - count[a])[0], rhythm = top && count[top] >= SHARE * fr.length ? top : null, e = s.keys.indexOf('energy');
       const g = rhythm || hit;
-      return { t: m.t, mark: m.mark, by: m.by, secs: m.secs || 4, gesture: g, share: rhythm ? r3(count[g] / fr.length) : 0, sure: rhythm ? sure[g] : g ? 1 : 0,
+      return { t: m.t, mark: m.mark, by: m.by, secs: m.secs || 4, gesture: g, once: !rhythm && !!g, share: rhythm ? r3(count[g] / fr.length) : 0, sure: rhythm ? sure[g] : 0,
         targets: Object.keys(tg).sort((a, b) => tg[b] - tg[a]).slice(0, 3).map(k => [k, r3(tg[k])]),
         energy: fr.length && e >= 0 ? r3(fr.reduce((a, f) => a + f.v[e], 0) / fr.length) : 0 };
     });

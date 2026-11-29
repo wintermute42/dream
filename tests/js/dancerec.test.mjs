@@ -213,7 +213,7 @@ test('the test files and sessions of a private folder (DREAM_DANCE_SESSIONS) hol
       for (const k of Object.keys(rec.v)) assert.ok(Number.isFinite(rec.v[k]), `${name} ${f.t}: ${k}`);
     }
     // a single accent is a stroke: never two of the same within its gap, never one where no hands are seen
-    for (let i = 1; i < hits.length; i++) if (hits[i][0] === hits[i - 1][0]) assert.ok(hits[i][1] - hits[i - 1][1] >= 0.29, `${name}: ${hits[i][0]} twice at ${hits[i][1]}`);
+    for (let i = 1; i < hits.length; i++) if (hits[i][0] === hits[i - 1][0]) assert.ok(hits[i][1] - hits[i - 1][1] >= D.HIT_GAP - 0.01, `${name}: ${hits[i][0]} twice at ${hits[i][1]}`);
     for (const [g] of hits) fired[g] = (fired[g] || 0) + 1;
     sessions++; secs += file.seconds;
     console.log(`  ${name}: ${file.seconds.toFixed(0)} s – ${hits.map(([g, t]) => `${g} ${t.toFixed(1)}`).join(', ') || 'no single accent'}`);
@@ -275,6 +275,19 @@ test('the lab says what a feature is made of, why there are no fingers and where
   const fr = (t, b) => ({ t, p: { b: b ? [0] : null } });
   assert.deepEqual(L.lostSpans([fr(0, 1), fr(1, 0), fr(2, 0), fr(3, 1), fr(4, 1), fr(5, 0)]), [[1, 3], [5, 5]]);
   assert.deepEqual(L.lostSpans([fr(0, 1), fr(1, 1)]), []); assert.deepEqual(L.lostSpans([]), []);
+});
+
+// #279: a single accent is kept in the frame it fired in (the lab follows the hit's number), lies on the time line for
+// the quarter of a second it acts fully, and a mark around it says it fired
+test('a session keeps its single accents: in the frame, on the time line, in the list of marks', () => {
+  const step = t => D.create().step({ t, hands: { l: null, r: null }, body: null });
+  const f = R.pack(2, KEYS, step(2), { t: 2, hands: { l: null, r: null }, body: null }, null, {}, [], 'throw');
+  assert.equal(f.a, 'throw'); assert.ok(!('a' in R.pack(2, KEYS, step(2), { t: 2, hands: { l: null, r: null }, body: null }, null, {})));
+  const frames_ = [0, 1, 2, 3, 4].map(t => ({ ...R.pack(t, KEYS, step(t), { t, hands: { l: null, r: null }, body: null }, null, {}, [], t === 2 ? 'push' : null) }));
+  const s = { format: 'dream-dance', version: 1, kind: 'session', rate: 30, aspect: 16 / 9, seconds: 4, keys: KEYS, frames: frames_, marks: [{ t: 4, mark: 'good', by: 'button', secs: 4 }], map: [] };
+  assert.deepEqual(R.gestures(s), [{ t0: 2, t1: 2.25, name: 'push', once: true }]);
+  const [m] = R.review(s);
+  assert.deepEqual([m.gesture, m.once, m.sure, m.share], ['push', true, 0, 0]);
 });
 
 // #196: the motion sensor's raw values go into the session with their times – a phone's or a StickS3's, frame by frame

@@ -130,11 +130,10 @@
 .ds-moves .ds-opt { grid-template-rows: auto auto auto 1fr; align-items: start; padding: 8px 10px; }
 .ds-moves .ds-opt > :first-child { grid-row: 1 / -1; align-self: center; }
 .ds-moves .ds-pictbox { width: 46px; height: 56px; }
-.ds-moves .ds-optnew > :first-child { grid-row: auto; }
 .ds-opthow { font-size: .78em; line-height: 1.3; color: var(--muted); margin-top: 2px; }
 .ds-opthow.ds-once, .ds-opthow.ds-rhythm { color: var(--text); opacity: .85; }
 .ds-optnew { grid-template-columns: minmax(0, 1fr); border-style: dashed; }
-.ds-optnew > :first-child { grid-row: auto; }
+.ds-optnew > :first-child, .ds-moves .ds-optnew > :first-child { grid-row: auto; }
 .ds-fx { border-color: var(--g); }
 .ds-fx .ds-icon { font-size: 22px; }
 /* a short word, and a nudge for what it is about */

@@ -2110,7 +2110,7 @@ zusammen weit auseinander; **Kreise** laufen vor der Schulter etwa einmal pro Se
 hundertmal pro Minute (rhythmisch: zwei, drei, bevor sie zählen); die Grundbewegungen gehen langsam hin und her;
 **Drehung** und **Ruck des Arms** tragen den Stick am Handgelenk; eine eigene Bewegung oder Grundbewegung zeigt ein
 allgemeines Männchen. Die Auswahl sagt es auch in Worten: „Einmal genügt: …“, „Rhythmisch: … – ein halber Kreis reicht
-nicht“, „Braucht einen Bewegungssensor am Arm (StickS3)“. Mit reduzierter Bewegung (Systemeinstellung) steht das
+nicht“, „Braucht einen Bewegungssensor am Arm (StickS3)“ – und solange kein Bewegungssensor sendet, sagen es die beiden Bewegungen des Arms auf ihrer Karte. Mit reduzierter Bewegung (Systemeinstellung) steht das
 Männchen still in der Pose der Bewegung, und Pfeile sagen, wie sie geht. Dasselbe Männchen zeigt die Schritte von
 [Deine Maße](#deine-maße--ruhig-und-wild).
 
@@ -2207,7 +2207,8 @@ eine Bewegung beibringt – eine eingebaute genauer oder eine eigene. Starten mi
 3. **Gegenprobe: 30 Sekunden frei tanzen – ohne die Bewegung.** Dream zählt, wie oft es etwas anderes dafür halten
    würde (das verhindert Fehlalarme). **Überspringen** geht früher weiter.
 4. **Prüfen.** Tanz mit und ohne sie: Jedes Mal, wenn Dream sie erkennt, erscheint ein Punkt und fragt –
-   **👍 richtig erkannt** (Taste **G**) oder **👎 falsch erkannt** (Taste **B**). **Fertig → Ergebnis**, wenn du genug
+   **👍 richtig erkannt** (Taste **G**) oder **👎 falsch erkannt** (Taste **B**) – #279: bei Hochwerfen, Schieben und
+   Aufreißen ist jeder einzelne Schwung, der auslöst, ein eigener Punkt. **Fertig → Ergebnis**, wenn du genug
    hast.
 5. **Ergebnis.** Punkte für Treffer, verpasste und Fehlalarme, und die **Toleranz**, die Dream daraus gewählt hat (die
    lockerste ohne Fehlalarm; haben alle welche, die mit den wenigsten). **Behalten** setzt sie auf den Akzent mit
