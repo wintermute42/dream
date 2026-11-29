@@ -167,7 +167,11 @@
       if (inner.length) {
         loneAt = null;
         const best = inner.reduce((a, c) => ((c.w || 1) * (1 - Math.abs(c.x - 0.5)) > (a.w || 1) * (1 - Math.abs(a.x - 0.5)) ? c : a));
-        centre = [best.x, best.y];
+        // #284: two poi or two hands swing out to either side of the performer, who is between them – the middle lies
+        // between it and its partner (the nearest other one within twice the reach), not at one of them
+        const d = c => Math.hypot(c.x - best.x, c.y - best.y);
+        const partner = inner.filter(c => c !== best && d(c) <= 2 * reach).reduce((a, c) => (!a || d(c) < d(a) ? c : a), null);
+        centre = partner ? [(best.x + partner.x) / 2, (best.y + partner.y) / 2] : [best.x, best.y];
         return person(cands, t);
       }
       if (ok.length) {                                 // only someone at the edge: the performer, if they stay

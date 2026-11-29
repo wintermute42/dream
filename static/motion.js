@@ -64,6 +64,67 @@
     if (pend && (Math.hypot(b[0] - pend[0], b[1] - pend[1]) <= CONFIRM || n >= PERSIST)) return { blobs: ordered, pend: null };
     return { blobs: [], pend: [b[0], b[1], n] };
   }
+  const DARK = 0.12;            // the room's mean brightness below which it counts as dark (the light's colour counts, #284)
+
+  // Bright spots (fire, LEDs) in a w × h picture: d its RGBA pixels, g their grey (with the projection taken away,
+  // #93; g0 the grey before that, or null). opts.band: a token's hue range [from, to] (only that colour counts) or
+  // none (anything bright: the threshold lies above the room's own brightness, so it works in the dark and in a lit
+  // hall); opts.dark: the room is dark – then a light counts with its own strength, not only with its grey, so a deep
+  // blue or red LED is as bright as a white one (#284: in a lit room only what is bright in grey, as before). Returns
+  // the largest four, largest first: [x, y (0 … 1), area (pixels), {rgb, r, len, ang}] – the spot's colour (its bright
+  // pixels, the more colourful ones counting more: an LED's core clips to white, its colour is around it), its radius
+  // in picture heights, and – smeared by a fast move – the streak's length (in picture widths) and direction.
+  function lightSpots(d, g, W, H, { band = null, dark = false, g0 = null } = {}) {
+    const n = W * H, hit = new Uint8Array(n);
+    if (band) {
+      // a coloured token: its hue, fairly saturated and not dark – lamps, windows and white walls drop out. The LED's
+      // core often clips to white, so bright pixels next to the colour count too.
+      for (let i = 0; i < n; i++) {
+        const r = d[i * 4], gg = d[i * 4 + 1], b = d[i * 4 + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+        if (mx < 90 || g[i] < 40 || mx - mn < 0.3 * mx) continue;
+        const c = mx - mn; let h = mx === r ? ((gg - b) / c) % 6 : mx === gg ? (b - r) / c + 2 : (r - gg) / c + 4; h = (h * 60 + 360) % 360;
+        if (band[0] < band[1] ? h >= band[0] && h <= band[1] : h >= band[0] || h <= band[1]) hit[i] = 2;
+      }
+      for (let i = 0; i < n; i++) if (!hit[i] && g[i] > 225) {      // a clipped core next to the colour
+        const x = i % W;
+        if ((x > 0 && hit[i - 1] === 2) || (x < W - 1 && hit[i + 1] === 2) || hit[i - W] === 2 || hit[i + W] === 2) hit[i] = 1;
+      }
+    } else {
+      let v = g;
+      if (dark) {                                      // a light's own strength: its brightest channel (less what the projection took)
+        v = new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+          const mx = Math.max(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]), keep = g0 ? (g0[i] > 0 ? g[i] / g0[i] : 0) : 1;
+          v[i] = Math.max(g[i], 0.85 * mx * keep);
+        }
+      }
+      let s = 0, s2 = 0;
+      for (let i = 0; i < n; i++) { s += v[i]; s2 += v[i] * v[i]; }
+      const mean = s / n, sd = Math.sqrt(Math.max(0, s2 / n - mean * mean)), thr = clamp(mean + 3 * sd, 120, 235);
+      for (let i = 0; i < n; i++) if (v[i] >= thr) hit[i] = 1;
+    }
+    const seen = new Uint8Array(n), blobs = [], q = new Int32Array(n);
+    for (let i = 0; i < n; i++) {
+      if (seen[i] || !hit[i]) continue;
+      let head = 0, tail = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0, cr = 0, cg = 0, cb = 0, cw = 0; q[tail++] = i; seen[i] = 1;
+      while (head < tail) {
+        const p = q[head++], x = p % W, y = (p / W) | 0; sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y;
+        const r = d[p * 4], gg = d[p * 4 + 1], b = d[p * 4 + 2], w = Math.max(r, gg, b) - Math.min(r, gg, b) + 8;
+        cr += r * w; cg += gg * w; cb += b * w; cw += w;
+        for (const o of [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, p - W, p + W]) {
+          if (o >= 0 && o < n && !seen[o] && hit[o]) { seen[o] = 1; q[tail++] = o; }
+        }
+      }
+      const a = tail;
+      if (a < 3 || a > n * 0.25) continue;
+      const cx = sx / a, cy = sy / a, vx = sxx / a - cx * cx, vy = syy / a - cy * cy, vxy = sxy / a - cx * cy;
+      const tr = vx + vy, det = Math.sqrt(Math.max(0, (vx - vy) * (vx - vy) / 4 + vxy * vxy));
+      const major = Math.sqrt(Math.max(0, tr / 2 + det)), minor = Math.sqrt(Math.max(0, tr / 2 - det)), streak = major > 2 * minor + 1;
+      blobs.push([(cx + 0.5) / W, (cy + 0.5) / H, a, { rgb: [Math.round(cr / cw), Math.round(cg / cw), Math.round(cb / cw)],
+        r: +(Math.sqrt(a / Math.PI) / H).toFixed(4), len: streak ? +(4 * major / W).toFixed(4) : 0, ang: streak ? +(0.5 * Math.atan2(2 * vxy, vx - vy)).toFixed(3) : 0 }]);
+    }
+    return blobs.sort((p, q2) => q2[2] - p[2]).slice(0, 4);
+  }
   const MIN_VIS = 0.3;          // pose points count from this visibility on (low: poor light)
   const LEAD = 0.08;            // seconds of prediction without a measured delay (flowtrack: lead_ms 80); see lead()
 
@@ -97,7 +158,7 @@
     // the prediction covers what passes between the camera seeing a movement and the beamer showing the answer:
     // the measured beamer → camera delay of the calibration plus the detection; capped, so a jerk never overshoots
     function setLead(ms) { lat.lead = clamp(ms, 40, 150); }
-    const st = { present: false, x: 0.5, y: 0.5, speed: 0, spread: 0, count: 0, points: [], rate: 0, lum: 0.5, gain: 1,
+    const st = { present: false, x: 0.5, y: 0.5, speed: 0, spread: 0, count: 0, points: [], colours: [], rate: 0, lum: 0.5, gain: 1,
       blur: false, kind: 'off', landmarks: null, at: 0, dance: null };
     let prev = null, vel = [0, 0], lastSeen = 0, modelAt = 0, nDet = 0, rateAt = performance.now(), trailsOn = false;
     let pend = null;
@@ -183,7 +244,7 @@
       if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null; }
       prevGray = null; prev = null; fx.reset(); fy.reset();
       st.present = false;
-      Object.assign(st, { speed: 0, count: 0, points: [], spread: 0, landmarks: null, rate: 0, dance: null });
+      Object.assign(st, { speed: 0, count: 0, points: [], colours: [], spread: 0, landmarks: null, rate: 0, dance: null });
       Object.assign(hands21, { l: null, r: null, at: 0 }); Object.assign(lights, { l: null, r: null }); mark.found = { l: null, r: null };
       pend = null; say('off', '');
     }
@@ -310,54 +371,35 @@
         Object.assign(lights, next);
         for (const h of ['l', 'r']) if (lights[h]) hands[h].push(lights[h]);
       }
-      const fresh = hands21.on && now - hands21.at < 200;
+      const fresh = hands21.on && now - hands21.at < 200, asp = video.videoWidth / Math.max(1, video.videoHeight);
       st.dance = { hands, body: kind === 'hand' && person ? DreamDance.bodyFrom(person, video.videoWidth / Math.max(1, video.videoHeight)) : null,
-        fingers: { l: fresh ? hands21.l : null, r: fresh ? hands21.r : null }, dark: lum < 0.12,
+        fingers: { l: fresh ? hands21.l : null, r: fresh ? hands21.r : null }, dark: lum < DARK,
         pose: kind === 'hand' && person ? person : null,   // #267: the skeleton's points – base movements of one's own read them
-        aspect: video.videoWidth / Math.max(1, video.videoHeight) };
+        // #284: the spots themselves in the picture (where the projector shows them) with their colour – the poi
+        lights: kind === 'on' ? blobsCam.map(b => spotInPic(b, asp)) : null,
+        aspect: asp };
     }
-    // bright spots (fire, LEDs): threshold above the room's own brightness, so it works in the dark and in a lit hall
+    // a spot in the picture's coordinates: its middle, and its streak through the calibration (both ends)
+    function spotInPic(b, asp) {
+      const s = b[3] || {}, [x, y] = toPic(b[0], b[1]);
+      let len = 0, ang = 0;
+      if (s.len) {
+        const dx = s.len / 2 * Math.cos(s.ang), dy = s.len / 2 * Math.sin(s.ang) * asp;
+        const p = toPic(b[0] + dx, b[1] + dy), q = toPic(b[0] - dx, b[1] - dy);
+        len = Math.hypot(p[0] - q[0], (p[1] - q[1]) / asp); ang = Math.atan2((p[1] - q[1]) / asp, p[0] - q[0]);
+      }
+      return { x, y, a: s.r || 0.01, rgb: s.rgb || [255, 255, 255], len: +len.toFixed(4), ang: +ang.toFixed(3) };
+    }
+    // bright spots (fire, LEDs) in the camera picture (lightSpots below)
     function lightBlobs(pred) {
       const W = lightCv.width, H = lightCv.height;
       lctx.drawImage(video, 0, 0, W, H);
-      const d = lctx.getImageData(0, 0, W, H).data, n = W * H, g = new Float32Array(n), hit = new Uint8Array(n);
+      const d = lctx.getImageData(0, 0, W, H).data, n = W * H, g = new Float32Array(n);
       for (let i = 0; i < n; i++) g[i] = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11;
+      const g0 = pred ? g.slice() : null;
       if (pred) subtract(g, W, H, pred);
-      const band = HUES[lightColor];
-      if (band) {
-        // a coloured token: its hue, fairly saturated and not dark – lamps, windows and white walls drop out. The LED's
-        // core often clips to white, so bright pixels next to the colour count too (see the spread below).
-        for (let i = 0; i < n; i++) {
-          const r = d[i * 4], gg = d[i * 4 + 1], b = d[i * 4 + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
-          if (mx < 90 || g[i] < 40 || mx - mn < 0.3 * mx) continue;
-          const c = mx - mn; let h = mx === r ? ((gg - b) / c) % 6 : mx === gg ? (b - r) / c + 2 : (r - gg) / c + 4; h = (h * 60 + 360) % 360;
-          if (band[0] < band[1] ? h >= band[0] && h <= band[1] : h >= band[0] || h <= band[1]) hit[i] = 2;
-        }
-        for (let i = 0; i < n; i++) if (!hit[i] && g[i] > 225) {      // a clipped core next to the colour
-          const x = i % W;
-          if ((x > 0 && hit[i - 1] === 2) || (x < W - 1 && hit[i + 1] === 2) || hit[i - W] === 2 || hit[i + W] === 2) hit[i] = 1;
-        }
-      } else {
-        let s = 0, s2 = 0;
-        for (let i = 0; i < n; i++) { s += g[i]; s2 += g[i] * g[i]; }
-        const mean = s / n, sd = Math.sqrt(Math.max(0, s2 / n - mean * mean)), thr = clamp(mean + 3 * sd, 120, 235);
-        for (let i = 0; i < n; i++) if (g[i] >= thr) hit[i] = 1;
-      }
-      const seen = new Uint8Array(n), blobs = [], q = new Int32Array(n);
-      for (let i = 0; i < n; i++) {
-        if (seen[i] || !hit[i]) continue;
-        let head = 0, tail = 0, sx = 0, sy = 0, a = 0; q[tail++] = i; seen[i] = 1;
-        while (head < tail) {
-          const p = q[head++], x = p % W, y = (p / W) | 0; sx += x; sy += y; a++;
-          for (const o of [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, p - W, p + W]) {
-            if (o >= 0 && o < n && !seen[o] && hit[o]) { seen[o] = 1; q[tail++] = o; }
-          }
-        }
-        if (a >= 3 && a <= n * 0.25) blobs.push([(sx / a + 0.5) / W, (sy / a + 0.5) / H, a]);
-      }
-      return blobs.sort((p, q2) => q2[2] - p[2]).slice(0, 4);
+      return lightSpots(d, g, W, H, { band: HUES[lightColor], dark: lum < DARK, g0 });
     }
-
     // #117: a short, fixed exposure in light mode (where the camera lets the browser set it): the room goes nearly
     // black, only LEDs and fire stay bright, and fast movement hardly blurs. Back to automatic for the hands.
     let shortWanted = true, exposure = { supported: null, on: false };
@@ -439,7 +481,7 @@
       const skipped = blobs === null;                  // a frame without the model (slow graphics chip): see below
       if (skipped) blobs = [];
       danceInput(now, blobs);
-      blobs = blobs.map(b => [...toPic(b[0], b[1]), b[2]]);   // from here on in the picture's coordinates
+      blobs = blobs.map(b => [...toPic(b[0], b[1]), b[2], b[3]]);   // from here on in the picture's coordinates
       if (kind === 'hand' && !skipped) {
         // the point is "known" only while the model itself saw the hand lately – not while only moving pixels held it
         ({ blobs, pend } = pickHand(blobs, prev && t - lastSeen < KNOWN_S && t - modelAt < KNOWN_S ? [prev[0], prev[1], prev[2], vel[0], vel[1]] : null, t, pend));
@@ -455,6 +497,7 @@
       const f = st;
       f.blur = blur; f.present = blobs.length > 0; f.count = blobs.length;
       f.points = blobs.flatMap(b => [+b[0].toFixed(4), +b[1].toFixed(4)]).slice(0, 16);
+      f.colours = blobs.slice(0, 8).map(b => (b[3] && b[3].rgb) || null);   // #284: a light's own colour (the light modes)
       if (blobs.length) {
         const [x, y] = blobs[0];
         if (t - lastSeen > 0.5) { fx.reset(); fy.reset(); prev = null; }   // after a pause: no glide from the old point
@@ -549,6 +592,6 @@
       trails(on) { trailsOn = on; if (!on) tctx.clearRect(0, 0, trails.width, trails.height); return glow; },
     };
   }
-  return { create, OneEuro, pickHand, blurOk, BLUR_S };
+  return { create, OneEuro, pickHand, blurOk, lightSpots, BLUR_S, DARK };
 })();
 if (typeof module === 'object' && module.exports) module.exports = globalThis.DreamMotion;   // tests/js/motion.test.mjs
