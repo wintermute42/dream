@@ -14,7 +14,7 @@
 // #270: … and the room light's LED chain ("led.flash", "led.chase": a flash, a running pulse – the stage sends one per
 // rise; "led.level": how far the chain is dimmed, negative) – in no group: they light the room, not the picture.
 // #284: … and the poi's ("stage.tint": how far the dream takes on their colour mix – the colour comes with the record;
-// "stage.flash": a short flash of the whole picture, one per rise; "touch.lightpaint": the light painting's brightness).
+// "stage.flash": the whole picture brightens as far as it asks, like the light pulse of a strike; "touch.lightpaint": the light painting's brightness).
 // Whether a target is fast or slow the mapping knows (`kind`); the stage only asks what each target is at.
 (function (root) {
   'use strict';

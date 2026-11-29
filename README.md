@@ -1825,7 +1825,7 @@ does” in the panel), each with its switch and strength; they rest while no poi
 | **Poi change direction or plane → Flash of the picture** | an accent when the poi turn round after circling one way for a while, or when their plane turns (a circle seen face-on becomes a line or back). A figure of eight or a flower is no stream of accents |
 | **Poi colour → The dream takes on the poi colour** | the dream's picture takes on the colour mix of the poi – their colours added up as the eye adds them (red and blue make violet), gently smoothed (about a second); white poi leave the picture as it is |
 | **Poi change colour → Push on the beat** | a clear change of colour (not a pattern that runs through all colours quickly) pushes the effects, and the colour follows quickly for a moment |
-| **Light painting: the poi strips pile up** (off) | switch it on: every poi strip stays and fades over about two and a half seconds, so the circles, flowers and the poi's colours build up into a picture of light over the dream – on the stage and in the output windows. The row's strength is its brightness; “Directness” 0 switches it off with the other effects of the hands |
+| **Light painting: the poi strips pile up** (off) | switch it on: every poi strip stays and fades over about two and a half seconds, so the circles, flowers and the poi's colours build up into a picture of light over the dream – on the stage and in the output windows. The row's strength is its brightness; when the poi are out of sight for a moment, what was painted stays and fades by itself; “Directness” 0 switches it off with the other effects of the hands |
 
 The **Poi** card on the page of Flowtrack shows what Dream reads: the colour mix in the middle, the two poi's colours on
 a ring that turns as fast and the same way as the poi, the turning in turns a second and what it was read from
@@ -1863,6 +1863,9 @@ data: export it with **⬇** and keep it privately (see [Tests](#tests)) – nev
 - *The dream turns grey or one colour:* the poi are white or run through all colours – lower the row “The dream takes
   on the poi colour”, or switch it off.
 - *The light painting smears the picture:* lower its strength, or switch it off for a calm part.
+- *The camera takes the projected trails for poi* (the projection falls on the performer or the wall behind):
+  calibrate (📐) and tick **Subtract the projection** – Dream then takes its own picture, light painting included, out
+  of what the camera sees.
 
 <sub>[↑ Contents](#contents)</sub>
 

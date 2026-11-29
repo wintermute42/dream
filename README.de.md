@@ -1937,7 +1937,7 @@ Bewegung bewirkt“ im Bedienfeld), jede mit Schalter und Stärke; sie ruhen, so
 | **Poi wechseln Richtung oder Ebene → Lichtblitz im Bild** | ein Akzent, wenn die Poi umkehren, nachdem sie eine Weile in eine Richtung gekreist sind, oder wenn ihre Ebene kippt (ein Kreis von vorn wird zur Linie oder zurück). Eine Acht oder eine Blume ist kein Dauerfeuer von Akzenten |
 | **Farbe der Poi → Der Traum nimmt die Poi-Farbe an** | das Bild des Traums nimmt die Farbmischung der Poi an – ihre Farben addiert, wie das Auge sie addiert (Rot und Blau ergeben Violett), sanft geglättet (etwa eine Sekunde); weiße Poi lassen das Bild, wie es ist |
 | **Poi wechseln die Farbe → Stoß auf den Schlag** | ein deutlicher Farbwechsel (kein Muster, das schnell durch alle Farben läuft) stößt die Effekte an, und die Farbe folgt für einen Moment schnell |
-| **Lichtmalerei: die Poi-Streifen bauen ein Bild auf** (aus) | einschalten: Jeder Poi-Streifen bleibt und verblasst über etwa zweieinhalb Sekunden, so bauen sich Kreise, Blumen und die Farben der Poi zu einem Lichtbild über dem Traum auf – auf der Bühne und in den Ausgabefenstern. Die Stärke der Zeile ist ihre Helligkeit; „Direktheit“ 0 schaltet sie mit den anderen Wirkungen der Hände aus |
+| **Lichtmalerei: die Poi-Streifen bauen ein Bild auf** (aus) | einschalten: Jeder Poi-Streifen bleibt und verblasst über etwa zweieinhalb Sekunden, so bauen sich Kreise, Blumen und die Farben der Poi zu einem Lichtbild über dem Traum auf – auf der Bühne und in den Ausgabefenstern. Die Stärke der Zeile ist ihre Helligkeit; sind die Poi kurz nicht zu sehen, bleibt das Gemalte und verblasst von selbst; „Direktheit“ 0 schaltet sie mit den anderen Wirkungen der Hände aus |
 
 Die Karte **Poi** auf der Seite von Flowtrack zeigt, was Dream liest: die Farbmischung in der Mitte, die Farben der
 beiden Poi auf einem Ring, der sich so schnell und in dieselbe Richtung dreht wie die Poi, die Drehung in Umdrehungen
@@ -1978,6 +1978,9 @@ Repository.
 - *Der Traum wird grau oder einfarbig:* Die Poi sind weiß oder laufen durch alle Farben – die Zeile „Der Traum nimmt die
   Poi-Farbe an“ leiser stellen oder ausschalten.
 - *Die Lichtmalerei verschmiert das Bild:* ihre Stärke senken oder sie für einen ruhigen Teil ausschalten.
+- *Die Kamera hält die projizierten Spuren für Poi* (die Projektion fällt auf die Person oder die Wand dahinter):
+  kalibrieren (📐) und **Projektion abziehen** ankreuzen – Dream nimmt dann sein eigenes Bild samt Lichtmalerei aus dem
+  heraus, was die Kamera sieht.
 
 <sub>[↑ Inhalt](#inhalt)</sub>
 

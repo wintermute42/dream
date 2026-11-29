@@ -30,7 +30,7 @@
 <script src="/static/common.js" data-hide-key></script><!-- #175: the key stays in the cookie, not in the address bar; and what the pages share -->
 </head>
 <body>
-<div id="pics"><img id="a" alt=""><img id="b" alt=""><canvas id="smoothcv" aria-hidden="true"></canvas><canvas id="fxcv" aria-hidden="true"></canvas><canvas id="poipaint" aria-hidden="true"></canvas><div id="poitint" aria-hidden="true"></div><canvas id="glcv" aria-hidden="true"></canvas></div>
+<div id="pics"><img id="a" alt=""><img id="b" alt=""><canvas id="smoothcv" aria-hidden="true"></canvas><canvas id="fxcv" aria-hidden="true"></canvas><div id="poitint" aria-hidden="true"></div><canvas id="poipaint" aria-hidden="true"></canvas><canvas id="glcv" aria-hidden="true"></canvas></div>
 <div id="calib" hidden><i hidden></i></div>
 <div id="hint" role="status">Dream · output – waiting for pictures (the stage or panel must be open). Tap or F = fullscreen</div>
 <script src="/static/i18n.js"></script>
@@ -56,17 +56,24 @@
   const nums = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite);
   function poiOf(p) {
     if (!p || typeof p !== 'object') return null;
-    const q = p.paint, paint = q && Number.isFinite(q.k) && Number.isFinite(q.life) && Array.isArray(q.strips)
-      ? { k: q.k, life: q.life, strips: q.strips.filter(s => nums(s, 8)).slice(0, 64) } : null;
+    const q = p.paint, paint = q && Number.isFinite(q.k) && Number.isFinite(q.life) ? { k: q.k, life: q.life, strips: [] } : null;
     return { tint: nums(p.tint, 4) ? p.tint : null, paint };
+  }
+  // the strips of the light painting as they come with the messages – several may come between two frames
+  const strips = [];
+  function stripsIn(p) {
+    const list = p && typeof p === 'object' && p.paint && Array.isArray(p.paint.strips) ? p.paint.strips : [];
+    for (const s of list) if (nums(s, 8) && strips.length < 64) strips.push(s);
   }
   let fx = null, fxAt = 0, smoothTau = 0, master = 1, drawnAt = performance.now();
   (function frame() {
     const now = performance.now(), dt = Math.min(0.1, (now - drawnAt) / 1000), f = fx && now - fxAt <= 1000 ? fx : null;
     const k = f ? Math.max(0, Math.min(1, +f.k || 0)) : 0;
     drawnAt = now;
-    view.draw({ front, now, dt, tau: smoothTau, fx: k > 0.005 ? f : null, k, sc: f ? +f.sc || 1 : 1, br: f ? +f.br || 1 : 1, sat: 1, master, poi: f ? poiOf(f.poi) : null });
-    if (f && f.poi && f.poi.paint) f.poi.paint.strips = [];   // the strips of a message are drawn once
+    const poi = f ? poiOf(f.poi) : null;
+    if (poi && poi.paint) poi.paint.strips = strips.splice(0);   // every strip that came since the frame before, once
+    else strips.length = 0;
+    view.draw({ front, now, dt, tau: smoothTau, fx: k > 0.005 ? f : null, k, sc: f ? +f.sc || 1 : 1, br: f ? +f.br || 1 : 1, sat: 1, master, poi });
     requestAnimationFrame(frame);
   })();
   // #205: the flow field as the stage passes it on ({cols, rows, k, data: the vectors' bytes as base64}); null if it is not one
@@ -103,7 +110,7 @@
           nextMorph = m.morph && typeof m.morph === 'object' ? m.morph : null;
           nextN = +m.n || 0; nextFlow = flowField(m.flow);
         }
-        if (m.fx) { fx = m.fx; fxAt = performance.now(); }
+        if (m.fx) { fx = m.fx; fxAt = performance.now(); stripsIn(m.fx.poi); }
         if ('smooth' in m) smoothTau = +m.smooth || 0;         // smoothing as on the stage (seconds)
         if ('calib' in m) showCalib(m.calib);
         return;

@@ -41,7 +41,7 @@
     const box = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'box' }));
     const el = tag => box.appendChild(document.createElement(tag));
     const s = { box, a: el('img'), b: el('img'), smooth: el('canvas'), warp: el('canvas'), paint: el('canvas'), fx: el('canvas'),
-      poiPaint: el('canvas'), poiTint: el('div'), gl: el('canvas'), layersOn: false };
+      poiTint: el('div'), poiPaint: el('canvas'), gl: el('canvas'), layersOn: false };
     s.poiPaint.style.mixBlendMode = 'screen'; s.poiTint.style.mixBlendMode = 'color';   // as the stage lays them (#284)
     s.poiPaint.style.display = s.poiTint.style.display = 'none';
     for (const cv of [s.warp, s.paint]) { cv.width = W; cv.height = H; cv.style.display = 'none'; }
@@ -70,9 +70,9 @@
     if (s.layersOn) { c.drawImage(s.warp, 0, 0); c.globalCompositeOperation = 'screen'; c.drawImage(s.paint, 0, 0); c.globalCompositeOperation = 'source-over'; }
     if (+s.fx.style.opacity > 0) moved(f.front, +s.fx.style.opacity, () => { c.filter = s.fx.style.filter || 'none'; c.drawImage(s.fx, 0, 0, W, H); });
     c.filter = 'none';
-    // #284: the light painting ("screen") and the poi's colour ("color") over everything
-    if (s.poiPaint.style.display === 'block') { c.globalAlpha = +s.poiPaint.style.opacity; c.globalCompositeOperation = 'screen'; c.drawImage(s.poiPaint, 0, 0, W, H); }
+    // #284: the poi's colour ("color") and the light painting over it ("screen")
     if (s.poiTint.style.display === 'block') { c.globalAlpha = +s.poiTint.style.opacity; c.globalCompositeOperation = 'color'; c.fillStyle = s.poiTint.style.backgroundColor; c.fillRect(0, 0, W, H); }
+    if (s.poiPaint.style.display === 'block') { c.globalAlpha = +s.poiPaint.style.opacity; c.globalCompositeOperation = 'screen'; c.drawImage(s.poiPaint, 0, 0, W, H); }
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     const out = canvas(), o = out.getContext('2d');
     o.fillStyle = '#000'; o.fillRect(0, 0, W, H);

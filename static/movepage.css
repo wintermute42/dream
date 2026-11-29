@@ -61,6 +61,7 @@ input[type=checkbox] { width: 1.25em; height: 1.25em; accent-color: var(--accent
 .mp-effect.off label { color: var(--muted); }
 .mp-effect i { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); opacity: 0; will-change: opacity; }
 /* #284: the poi – an orb in their colour mix, a ring of the two poi's colours that turns as they turn, the facts beside it */
+.mp-poi { align-self: start; }
 .mp-poi-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; }
 .mp-poi-orb { position: relative; width: 84px; height: 84px; border-radius: 50%; background: rgba(255,255,255,.04); border: 1px solid var(--line); }
 .mp-poi-ring, .mp-poi-core { position: absolute; border-radius: 50%; will-change: transform; }

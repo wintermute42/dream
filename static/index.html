@@ -326,7 +326,7 @@
   body.painting #paintcv { display: block; }
   #lightcv { display: none; }
   body.lighting #lightcv { display: block; }
-  /* #284: the poi in the Canvas 2D drawing (gl-stage.js shows them): the light painting adds light, the colour tints */
+  /* #284: the poi in the Canvas 2D drawing (gl-stage.js shows them): the colour tints, the light painting adds light over it (each poi in its own colour) */
   #poipaint { mix-blend-mode: screen; display: none; }
   #poitint { mix-blend-mode: color; display: none; }
   /* #111 camera pure: nothing of Dream's own over the input – the Effects card's effects (#fxcv) stay */
@@ -348,7 +348,7 @@
 </style>
 </head>
 <body class="m-dream">
-<div id="stage"><img id="a" alt=""><img id="b" alt=""><canvas id="smoothcv" class="layer" aria-hidden="true"></canvas><canvas id="warpcv" class="layer" aria-hidden="true"></canvas><canvas id="paintcv" class="layer" aria-hidden="true"></canvas><canvas id="lightcv" class="layer" aria-hidden="true"></canvas><canvas id="fxcv" class="layer" aria-hidden="true"></canvas><canvas id="poipaint" class="layer" aria-hidden="true"></canvas><div id="poitint" class="layer" aria-hidden="true"></div><canvas id="glcv" aria-hidden="true"></canvas><div id="calibcover" class="layer" hidden><i></i></div></div>
+<div id="stage"><img id="a" alt=""><img id="b" alt=""><canvas id="smoothcv" class="layer" aria-hidden="true"></canvas><canvas id="warpcv" class="layer" aria-hidden="true"></canvas><canvas id="paintcv" class="layer" aria-hidden="true"></canvas><canvas id="lightcv" class="layer" aria-hidden="true"></canvas><canvas id="fxcv" class="layer" aria-hidden="true"></canvas><div id="poitint" class="layer" aria-hidden="true"></div><canvas id="poipaint" class="layer" aria-hidden="true"></canvas><canvas id="glcv" aria-hidden="true"></canvas><div id="calibcover" class="layer" hidden><i></i></div></div>
 <div id="dock" aria-label="Status and load">
   <div id="chips" role="status" aria-live="polite"></div>
   <div id="nowline"><canvas id="inthumb" width="88" height="88" role="img" aria-label="Input: the picture the AI is painting from"></canvas><div id="nowtext"></div><div id="character"></div></div>
@@ -1929,19 +1929,18 @@
       poiWas = true;
     }
     let lights = cam ? cam.lights || [] : null;
-    // #252: only what belongs to the one performer – the spots are in the order of the points the automatic looked at
+    // #252: only what belongs to the one performer – around the middle the automatic follows, a little wider than its
+    // reach: poi swing out further than hands (the stream reads the two largest spots as they are)
     const one = reader === poiLive ? flowOne() : null;
-    if (lights && one) lights = lights.filter((_, i) => one.keep.includes(i));
+    if (lights && one && one.centre) lights = lights.filter(l => Math.hypot(l.x - one.centre[0], l.y - one.centre[1]) <= 1.6 * flowAuto.reach);
     const out = reader.step(rec, lights, { aspect: (cam && cam.aspect) || 16 / 9 }), mirror = $('touch_mirror').checked;
+    if (reader === poiLive && dancePlay) return out;   // a session plays back: its strips paint, not the live ones
     for (const q of out.poi.strips) {
       const st = mirror ? [1 - q[0], q[1], 1 - q[2], q[3], ...q.slice(4)] : q;
       poiKeep(poiStrips, st, 64); poiKeep(poiOutStrips, st, 48);   // (a message to the output windows stays small)
     }
     return out;
   }
-  // what the poi show on the stage this frame ({tint, paint} for gl-stage.js), or null: the dream takes on their colour
-  // mix as far as the table says ("stage.tint"; a clear change of colour leans in a little more for a moment), and the
-  // light painting piles their strips up ("touch.lightpaint", like all the hands do only while "Directness" is above 0)
   // what the page of Flowtrack shows of the poi: whether Dream reads them, their colours, how they turn, the last accent
   function poiState() {
     const rec = danceNow(), p = rec && rec.poi;
@@ -1949,14 +1948,20 @@
       colours: p ? p.colours.map(c => DreamPoi.vivid(c)) : [], swirl: p ? p.swirl : 0, from: p ? p.from : '',
       last: p && p.last ? { kind: p.last.kind, at: p.last.t, ago: Math.max(0, rec.t - p.last.t) } : null };
   }
+  // what the poi show on the stage this frame ({tint, paint} for gl-stage.js), or null: the dream takes on their colour
+  // mix as far as the table says ("stage.tint"; a clear change of colour leans in a little more for a moment), and the
+  // light painting piles their strips up ("touch.lightpaint", like all the hands do only while "Directness" is above 0).
+  // While its row is on, the painting stays when the poi are out of sight for a moment: its brightness falls no faster
+  // than the strips fade, and what was painted fades by itself.
   const POI_LIFE = 2.5;                                // seconds a strip of the light painting lasts (to about a third)
-  function poiShow() {
-    const rec = danceNow(), p = rec && rec.poi;
-    if (!p || bodyHas('pure')) { poiStrips.length = 0; return null; }
-    const tintK = clamp(moveGain('stage.tint'), 0, 1) * p.known * (1 + 0.6 * (rec.v['poi.change'] || 0));
-    const paintK = touchAmt() ? clamp(moveGain('touch.lightpaint'), 0, 1) : 0;
-    const out = { tint: p.rgb && tintK > 0.005 ? [...DreamPoi.vivid(p.rgb), Math.min(1, tintK)] : null,
-      paint: paintK > 0.005 ? { strips: poiStrips.splice(0), k: paintK, life: POI_LIFE } : null };
+  let poiPaintK = 0;
+  function poiShow(dt) {
+    const rec = danceNow(), p = rec && rec.poi, pure = bodyHas('pure');
+    const painting = !pure && !!touchAmt() && moveMode() === 'flowtrack' && rowsTo('touch.lightpaint');
+    poiPaintK = painting ? Math.max(clamp(moveGain('touch.lightpaint'), 0, 1), poiPaintK * Math.exp(-dt / POI_LIFE)) : 0;
+    const tintK = p && !pure ? clamp(moveGain('stage.tint'), 0, 1) * p.known * (1 + 0.6 * (rec.v['poi.change'] || 0)) : 0;
+    const out = { tint: tintK > 0.005 && p.rgb ? [...DreamPoi.vivid(p.rgb), +Math.min(1, tintK).toFixed(3)] : null,
+      paint: poiPaintK > 0.005 ? { strips: poiStrips.splice(0), k: +poiPaintK.toFixed(3), life: POI_LIFE } : null };
     if (!out.paint) poiStrips.length = 0;
     return out.tint || out.paint ? out : null;
   }
@@ -4060,7 +4065,7 @@
     // pure camera (#111): no smoothing, zoom or brightness of Dream's own – only the chosen effects
     const plain = bodyHas('pure'), tau = smoothTau();
     const drawnBefore = view.drawn;
-    const poiNow = poiShow();                          // #284: the poi's colour and light painting
+    const poiNow = poiShow(dt0);                          // #284: the poi's colour and light painting
     view.draw({ front, now, dt: dt0, tau: plain ? 0 : tau, fx: on ? p : null, k, sc: plain ? 1 : look.sc, br: plain ? 1 : look.br, sat: plain ? 1 : look.sat, master: look.master, fps: previewFps(), poi: poiNow });
     roomLight.dance(dn, danceNow(), now);              // #270: the dance's flash, running pulse and brightness for the LEDs
     recFrame(now, plain ? 1 : look.sc, view.drawn !== drawnBefore);   // #276: the same frame into the recording
@@ -4076,8 +4081,10 @@
       const poi = poiNow ? { tint: poiNow.tint, paint: poiNow.paint ? { ...poiNow.paint, strips: poiOutStrips.splice(0) } : null } : null;
       outWs.send(JSON.stringify({ fx: { k: +k.toFixed(3), amts, pulse: +p.pulse.toFixed(3), bass: +p.bass.toFixed(3), spin: +ap.spin.toFixed(3),
         t: +ap.t.toFixed(3), seed: ap.fxSeed, dir: p.dir, hue: Math.round(p.hue), inv: +ap.inv.toFixed(2), sc: +fxOut.sc.toFixed(4), br: +fxOut.br.toFixed(3),
-        cx: +p.cx.toFixed(3), cy: +p.cy.toFixed(3), loc: +p.loc.toFixed(2), ang: +p.ang.toFixed(2), poi } }));
-      fxOut.sentAt = now; fxOut.sentOff = k <= 0.005 && !poiNow;
+        cx: +p.cx.toFixed(3), cy: +p.cy.toFixed(3), loc: +p.loc.toFixed(2), ang: +p.ang.toFixed(2), poi },
+        // #284: sent for the poi alone (no effect shows), it carries the beat for the dream windows and Dreamy Eyes too
+        ...(k <= 0.005 ? { pulse: +mu.beatEnv.toFixed(3) } : {}) }));
+      fxOut.sentAt = now; fxOut.sentOff = k <= 0.005 && !poiNow; fxOut.beat = mu.beatEnv;
     } else if ((outViewers || outBeats) && outWs && outWs.readyState === 1 && now - fxOut.sentAt > 50 && Math.abs(mu.beatEnv - (fxOut.beat || 0)) > 0.04) {
       outWs.send(JSON.stringify({ pulse: +mu.beatEnv.toFixed(3) }));   // #201: the beat for the dream windows, also without effects; #218: and for Dreamy Eyes
       fxOut.sentAt = now; fxOut.beat = mu.beatEnv;

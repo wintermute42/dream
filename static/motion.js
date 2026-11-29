@@ -594,6 +594,6 @@
       trails(on) { trailsOn = on; if (!on) tctx.clearRect(0, 0, trails.width, trails.height); return glow; },
     };
   }
-  return { create, OneEuro, pickHand, blurOk, lightSpots, BLUR_S, DARK };
+  return { create, OneEuro, pickHand, blurOk, lightSpots, BLUR_S };
 })();
 if (typeof module === 'object' && module.exports) module.exports = globalThis.DreamMotion;   // tests/js/motion.test.mjs

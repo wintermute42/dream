@@ -124,8 +124,10 @@
           // the strip is narrower than the spot the camera sees: an LED's light blooms in the camera, a strip in the eye is fine
           const w = clamp(0.6 * (+l.a || 0.01), 0.003, 0.05), c = col ? col.c : [1, 1, 1];
           // a streak is the way the spot went while the shutter was open: the strip covers it too
-          const sx = (l.len || 0) / 2 * Math.cos(l.ang || 0), sy = (l.len || 0) / 2 * Math.sin(l.ang || 0) * aspect;
-          const from = was ? [was.x, was.y] : [l.x - sx, l.y - sy], to = was ? [l.x + sx, l.y + sy] : [l.x + sx, l.y + sy];
+          // (a streak has no head and tail: its forward end is the one in the direction the spot went)
+          let sx = (l.len || 0) / 2 * Math.cos(l.ang || 0), sy = (l.len || 0) / 2 * Math.sin(l.ang || 0) * aspect;
+          if (was && sx * (l.x - was.x) + sy * (l.y - was.y) < 0) { sx = -sx; sy = -sy; }
+          const from = was ? [was.x, was.y] : [l.x - sx, l.y - sy], to = [l.x + sx, l.y + sy];
           strips.push([r4(from[0]), r4(from[1]), r4(to[0]), r4(to[1]), r3(c[0]), r3(c[1]), r3(c[2]), r4(w)]);
           next.push({ x: l.x, y: l.y, t, col, w });
         }
@@ -234,6 +236,9 @@
       set('poi.flip', st.flip, swirlC > 0.01 || colourKnown ? 0.9 : 0, 'light');
       set('poi.colour', st.slow ? satOf(st.slow) * colourKnown : 0, colourKnown * 0.9, 'light');
       set('poi.change', st.change, colourKnown * 0.9, 'light');
+      // the wristband turns the effects through the swirl here – the way the camera sees the poi turn. Its own rotation
+      // (whose sign is only the way the band lies on the arm) rests, so its row cannot turn them against the poi.
+      if (out.c.spin > 0) { out.c.spin = 0; out.src.spin = ''; }
       out.events = [...(rec && rec.events ? rec.events : []), ...events.map(e => 'poi.' + e)];
       out.poi = { rgb: st.slow ? st.slow.map(r3) : null, known: r3(colourKnown), colours: colourKnown ? st.colours : [], strips,
         swirl: r4(st.swirl), from: st.from, last: st.last ? { ...st.last } : null };
@@ -242,7 +247,7 @@
     return { step, reset };
   }
 
-  const api = { create, light, mix, vivid, colourName, plane, SOURCES, HOLD, STICK };
+  const api = { create, light, vivid, colourName, SOURCES };
   if (node) module.exports = api;
   else root.DreamPoi = api;
 })(typeof window !== 'undefined' ? window : globalThis);

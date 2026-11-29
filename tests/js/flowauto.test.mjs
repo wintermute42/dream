@@ -211,4 +211,8 @@ test('#284: two poi swinging out to either side both belong to the performer bet
   let p;
   for (let t = 0; t < 3; t += 0.1) { p = auto.person([...spin(t), { x: 0.04, y: 0.5, w: 2 }], t); assert.deepEqual(p.keep, [0, 1], `t ${t.toFixed(1)}: both poi, not the phone at the edge`); }
   assert.ok(Math.abs(p.centre[0] - 0.5) < 0.08, `the middle is between them (${p.centre[0]})`);
+  // … but a light beside a performer in the middle (a phone held up near the stage) is no partner: it stays out
+  const one = A.create(), alone = [{ x: 0.5, y: 0.5, w: 1 }, { x: 0.15, y: 0.5, w: 1 }];
+  for (let t = 0; t < 2; t += 0.1) p = one.person(alone, t);
+  assert.deepEqual(p.keep, [0]); assert.ok(Math.abs(p.centre[0] - 0.5) < 0.02);
 });

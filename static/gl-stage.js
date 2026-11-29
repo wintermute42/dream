@@ -1,8 +1,8 @@
 // #204: the picture chain of the stage (index.html) and the output windows (output.html), drawn on the graphics card.
 // One WebGL 2 canvas takes the place of the stacked pictures and canvases: the last two AI pictures with their motion
 // (#194), morphed into each other along the flow field between them (#205) or cross-faded → smoothing → the effects of
-// fx.js as shaders (same names, same numbers) → the touch layers → colour rotation and negative → #284 the poi's light
-// painting and colour → brightness, saturation and master. Without WebGL 2, or when the context is lost, the same call draws with Canvas 2D as before
+// fx.js as shaders (same names, same numbers) → the touch layers → colour rotation and negative → #284 the poi's colour
+// and light painting → brightness, saturation and master. Without WebGL 2, or when the context is lost, the same call draws with Canvas 2D as before
 // (fx.js; there the two pictures cross-fade, without the field); `renderer` tells which one is at work.
 // #210: the chain shares the graphics card with the AI, so it draws sparingly – its canvas is only as fine as what it
 // shows (an AI picture of 512 px stays 512 px on a Retina screen; the browser scales it up as it does a picture
@@ -225,8 +225,8 @@ void main() {
   if (smoothOn > .5) col = mix(col, texture(tS, uf).rgb, inF);
   col = layer(layer(layer(col, tL0, u, lay.x), tL1, u, lay.y), tL2, u, lay.z);
   if (k > 0.) { vec3 f = clamp(hue * texture(tF, uf).rgb, 0., 1.); col = mix(col, f * (1. - 2. * inv) + inv, k * inF); }
-  if (paintK > 0.) col += texture(tP, u).rgb * inside(u) * paintK * (1. - col);   // the light painting, "screen"
   if (tint.a > 0.) col = mix(col, setLum(tint.rgb, lum(col)), tint.a * inside(u));  // the poi's colour, "color"
+  if (paintK > 0.) col += texture(tP, u).rgb * inside(u) * paintK * (1. - col);   // the light painting over it, "screen"
   o = vec4(clamp(sat * clamp(col * br, 0., 1.), 0., 1.) * master, 1.);
 }`,
   };
@@ -547,8 +547,10 @@ void main() {
     const engine = Fx.create(fx, fxMax, random), smoother = Fx.smoother(smooth, smoothMax);
     const painter = poi ? Fx.lightPaint(poi.paint, fxMax) : null;
     const stacked = [a, b, smooth, fx, ...layers.map(l => l.el), ...(poi ? [poi.paint, poi.tint] : [])];
-    // #284: the strips of the light painting that came since a frame was last drawn (a preview draws less often)
+    // #284: the strips of the light painting that came since a frame was last drawn (a preview draws less often), and
+    // the colour the Canvas 2D drawing's tint element has
     const strips = [];
+    let tintShown = '';
     const asked = new URLSearchParams(location.search).get('render');
     const canvasOnly = o.canvas || asked === 'canvas';
     let chain = null, master = null, front = a, fxK = 0, rect = [0, 0, 1, 1], drawnAt = -1e9, owed = 0;
@@ -574,7 +576,7 @@ void main() {
         for (const el of [a, b, smooth, fx]) el.style.transform = '';
         smooth.style.display = 'none'; smoother.reset(); engine.reset(); fx.style.opacity = 0; fx.style.filter = '';
         box.style.filter = ''; box.style.opacity = '';
-        if (poi) { painter.reset(); poi.paint.style.display = poi.tint.style.display = 'none'; }
+        if (poi) { painter.reset(); poi.paint.style.display = poi.tint.style.display = 'none'; tintShown = ''; }
       }
       if (o.onRenderer) o.onRenderer(c ? 'webgl2' : 'canvas', why);
     }
@@ -603,11 +605,15 @@ void main() {
     function poiCanvas(q, dt) {
       const paint = q && q.paint && q.paint.k > 0 ? q.paint : null, tint = q && q.tint && q.tint[3] > 0.005 ? q.tint : null;
       if (paint) {
+        poi.paint.style.display = 'block'; poi.paint.style.opacity = Math.min(1, paint.k).toFixed(3);   // (shown first: it is measured)
         painter.step(paint.strips, paint.life, dt);
-        poi.paint.style.display = 'block'; poi.paint.style.opacity = Math.min(1, paint.k).toFixed(3);
       } else if (poi.paint.style.display !== 'none') { painter.reset(); poi.paint.style.display = 'none'; }
       poi.tint.style.display = tint ? 'block' : 'none';
-      if (tint) { poi.tint.style.backgroundColor = `rgb(${tint.slice(0, 3).map(c => Math.round(Math.min(1, Math.max(0, c)) * 255)).join(',')})`; poi.tint.style.opacity = Math.min(1, tint[3]).toFixed(3); }
+      if (tint) {
+        const c = `rgb(${tint.slice(0, 3).map(v => Math.round(Math.min(1, Math.max(0, v)) * 255)).join(',')})`;
+        if (c !== tintShown) { tintShown = c; poi.tint.style.backgroundColor = c; }   // written only when it changed
+        poi.tint.style.opacity = Math.min(1, tint[3]).toFixed(3);
+      }
     }
     // #205 (Pf-6 of #187): where the picture lies on the WebGL canvas. The sizes come from Fx.box (the browser tells
     // when one changes); the offsets are asked for only when a size changed – nothing makes the browser lay the page
@@ -676,6 +682,14 @@ void main() {
         const src = smoother.ready ? smooth : front;
         if (src.naturalWidth || src.width) ctx.drawImage(src, 0, 0, w, h);
         if (fx.width && fxK > 0.02) { ctx.globalAlpha = fxK; ctx.drawImage(fx, 0, 0, w, h); ctx.globalAlpha = 1; }
+        // #284: the poi's colour and light painting – what is projected of them is subtracted too (#93) and lights the room
+        if (poi && poi.tint.style.display === 'block') {
+          ctx.globalAlpha = +poi.tint.style.opacity; ctx.globalCompositeOperation = 'color'; ctx.fillStyle = poi.tint.style.backgroundColor; ctx.fillRect(0, 0, w, h);
+        }
+        if (poi && poi.paint.style.display === 'block' && poi.paint.width) {
+          ctx.globalAlpha = +poi.paint.style.opacity; ctx.globalCompositeOperation = 'screen'; ctx.drawImage(poi.paint, 0, 0, w, h);
+        }
+        ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       },
       // #212: the pixels of what the audience sees, w × h, without the master fader – for the room light. The WebGL
       // chain hands out its own copy (slot "light", a frame old, never waited for: null until the first has come);

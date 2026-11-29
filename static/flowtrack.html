@@ -167,6 +167,7 @@
   const ACCENT = { direction: T('change of direction'), plane: T('change of plane'), colour: T('change of colour') };
   const FROM = { light: T('camera'), sensor: T('wristband – the camera lost the poi'), 'light+sensor': T('camera, sharpened by the wristband') };
   const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const one = new Intl.NumberFormat(I18N.lang || undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });   // 1.2 / 1,2
   const css = c => `rgb(${c.map(v => Math.round(v * 255)).join(',')})`;
   let ringAt = 0, ringAng = 0, ringPaint = '', lastAccent = null;   // (lastAccent: '' once the page has looked)
   function poi(p, now) {
@@ -176,8 +177,8 @@
     say('poi-colour', !seen ? '–' : p.colours.length > 1 && name(p.colours[0]) !== name(p.colours[1])
       ? T('{a} + {b} → {m}', { a: name(p.colours[0]), b: name(p.colours[1]), m: name(p.rgb) }) : name(p.rgb));
     const turns = Math.abs(p.swirl) * 2;               // the swirl's −1 … 1 is two turns a second either way
-    say('poi-turn', !seen && !p.from ? '–' : turns < 0.15 ? T('hardly') : T('{w} {n} turns a second · {f}', { w: p.swirl > 0 ? '↺' : '↻', n: turns.toFixed(1), f: FROM[p.from] || '' }));
-    say('poi-last', p.last ? T('{a}, {s} s ago', { a: ACCENT[p.last.kind] || p.last.kind, s: Math.round(p.last.ago) }) : '–');
+    say('poi-turn', !seen && !p.from ? '–' : turns < 0.15 ? T('hardly') : T('{w} {n} turns a second · {f}', { w: p.swirl > 0 ? '↺' : '↻', n: one.format(turns), f: FROM[p.from] || '' }));
+    say('poi-last', p.last && p.last.ago < 60 ? T('{a}, {s} s ago', { a: ACCENT[p.last.kind] || p.last.kind, s: Math.round(p.last.ago) }) : '–');
     say('poi-hint', p.kind !== 'on' ? T('Dream reads glowing poi with the detection “Fire/LED”, best in a dark room.')
       : !p.on ? T('Poi are read in the mode Flowtrack.') : !seen ? T('No glowing poi in the camera picture yet – darken the room and bring the poi into the picture.')
         : T('What the poi do: the rows “Poi …” and “Light painting” under Effect.'));

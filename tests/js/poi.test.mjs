@@ -233,3 +233,27 @@ test('the sessions of a private folder (DREAM_POI_SESSIONS) read as poi', { skip
   }
   console.log(`  ${n} private poi sessions`);
 });
+
+test('with the poi read, the wristband turns the effects only the poi’s way – its own row rests, however it lies on the arm', () => {
+  // flowtrack's two rows to the turning of the effects (dance.py BAND_ROWS "armspin", POI_ROWS "poiswirl")
+  const rows = [{ id: 'armspin', on: true, src: 'spin', dst: 'fx.spin', curve: 'lin', in: [-1, 1], out: [-0.8, 0.8], smooth: 0.25 },
+    { id: 'poiswirl', on: true, src: 'poi.swirl', dst: 'fx.spin', curve: 'lin', in: [-1, 1], out: [-0.8, 0.8], smooth: 0.2 }];
+  for (const stickSign of [1, -1]) {
+    const m = Map_.create(), recs = run({ seconds: 8, stick: 'arm', stickSign, drop: [[5, 6]] });
+    const spin = recs.map(r => m.apply(rows, r, 1 / 30)['fx.spin'] || 0).slice(60);
+    assert.ok(spin.every(v => v > 0.2), `band ${stickSign}: the effects turn the poi's way (lowest ${Math.min(...spin).toFixed(2)})`);
+    assert.ok(recs.every(r => !(r.c.spin > 0)), 'the band’s own rotation is not read beside the swirl');
+  }
+});
+
+test('a smeared spot: its strip runs on the way it moved, not back', () => {
+  const poi = Poi.create(), at = (t, x) => poi.step({ t, v: {}, c: {}, src: {} }, [{ x, y: 0.5, a: 0.01, rgb: [255, 0, 0], len: 0.04, ang: 0 }]);
+  at(0, 0.3);
+  for (const [t, x] of [[1 / 30, 0.34], [2 / 30, 0.38]]) {
+    const [s] = at(t, x).poi.strips;
+    assert.ok(s[2] > s[0] && s[2] > x, `it ends ahead of the spot (${s})`);
+  }
+  const back = Poi.create(); back.step({ t: 0, v: {}, c: {}, src: {} }, [{ x: 0.5, y: 0.5, a: 0.01, rgb: [255, 0, 0], len: 0.04, ang: 0 }]);
+  const [s] = back.step({ t: 1 / 30, v: {}, c: {}, src: {} }, [{ x: 0.46, y: 0.5, a: 0.01, rgb: [255, 0, 0], len: 0.04, ang: 0 }]).poi.strips;
+  assert.ok(s[2] < 0.46, `moving left, it ends left of the spot (${s})`);
+});

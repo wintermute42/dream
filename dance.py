@@ -44,7 +44,8 @@ TABLE_MODES = ("mood", "flowtrack")                  # the tables changed row by
 # brings along, blended in by as much as the row says); #270: the room light's LED chain (wled.py): a flash of the
 # whole chain, a pulse running along it, how far it is dimmed – over the base colour, in none of the engine's groups;
 # #284: the poi's – the dream takes on their colour ("stage.tint", the colour comes with the record), a short flash
-# of the whole picture ("stage.flash", one per rise) and the light painting: the poi's strips pile up for a while
+# of the whole picture ("stage.flash": it brightens as far as the row asks, like the light pulse of a strike) and the
+# light painting: the poi's strips pile up for a while
 TARGETS = (("fx.amt", "fx.pulse", "fx.spin", "fx.speed") + tuple("fx." + e for e in playlists.FX)
            + ("stage.calm", "stage.tint", "stage.flash")
            + ("touch.paint", "touch.warp", "touch.impulse", "touch.light", "touch.shape", "touch.lightpaint")
