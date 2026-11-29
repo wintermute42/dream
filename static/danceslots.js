@@ -3,7 +3,7 @@
 
    Every slot is a sentence that says what will happen: "When I [throw my arms up] → [trails follow] [light|medium|
    strong]". The pill of the movement and the pill of the effect are buttons – each half of a sentence is changed with
-   a click (a choice with a pictogram per movement; effects that do not fit beside the others are greyed, with the
+   a click (a choice with a stick figure per movement, #279: dancefigure.js, that shows how it is meant; effects that do not fit beside the others are greyed, with the
    reason). Three lanes keep them apart: the base movement (2 slots: a continuous value sets one effect, as long as you
    move – a built-in one or, #267, a base movement of one's own, "f.<id>", taught in faderteach.js), the accents (4 slots: a gesture or a move of one's own sets off one effect for a short moment – each with its
    tolerance, how sure the detection must be, and a bar of how sure it is right now with the threshold marked) and the
@@ -33,10 +33,15 @@
   'use strict';
   const node = typeof module === 'object' && module.exports;
   const M = node ? require('./dancemap.js') : root.DreamDanceMap;
+  const FIG = node ? require('./dancefigure.js') : root.DanceFigure;   // #279: the stick figure of each movement
   const T = (text, vars) => (root.I18N ? root.I18N.t(text, vars) : vars ? text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m)) : text);
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const BASE = ['energy', 'open', 'turn', 'height'];
   const ACCENTS = ['g.throw', 'g.accordion', 'g.push', 'g.circle', 'g.wave'];
+  // #279: what a motion sensor on the arm (a StickS3) feels – its rotation, its jolt (dance.py ARM_BASE, ARM_ACCENTS)
+  const ARM_BASE = ['spin'], ARM_ACCENTS = ['g.jolt'];
+  // #279: how an accent comes – once is enough (a single clear stroke), or only rhythmic (two or three in a row)
+  const ONCE = ['g.throw', 'g.accordion', 'g.push', 'g.jolt'], RHYTHM = ['g.circle', 'g.wave'];
   const OWN = /^g\.m[0-9a-f]{8}$/;                    // a move the dancer taught (#236)
   const OWN_BASE = /^f\.f[0-9a-f]{8}$/;               // a base movement the dancer taught (#267)
   const HANDS = ['paint', 'warp', 'impulse', 'light'];
@@ -59,7 +64,19 @@
     loose: () => T('Loose: a hint of the movement counts – it comes more easily, now and then by mistake') };
   // what the dancer does, as the sentence says it ("When I … →")
   const MOVE_PHRASE = { energy: () => T('move a lot'), open: () => T('open my arms'), turn: () => T('circle my hands'), height: () => T('raise my arms'),
-    'g.throw': () => T('throw my arms up'), 'g.accordion': () => T('play the accordion'), 'g.push': () => T('push forward'), 'g.circle': () => T('draw a circle'), 'g.wave': () => T('make a wave') };
+    spin: () => T('turn my arm with the stick'),
+    'g.throw': () => T('throw my arms up'), 'g.accordion': () => T('fling my arms open'), 'g.push': () => T('push both hands to the side'), 'g.circle': () => T('draw circles'), 'g.wave': () => T('make waves'),
+    'g.jolt': () => T('jolt my arm with the stick') };
+  // #279: what the movement choice says of how a movement is meant – what the stick figure shows, in words
+  const HOW = { energy: () => T('Anything goes: the more and the faster, the more'), open: () => T('The further apart your hands, the more'),
+    turn: () => T('Both hands run in circles'), height: () => T('The higher your hands, the more'),
+    spin: () => T('Needs a motion sensor on the arm (StickS3): turn the forearm about itself'),
+    'g.throw': () => T('Once is enough: both hands fast from below up above your shoulders'),
+    'g.accordion': () => T('Once is enough: both hands together in front, then fast wide apart'),
+    'g.push': () => T('Once is enough: both hands fast to the same side, keeping their distance'),
+    'g.circle': () => T('Rhythmic: one hand draws two or three circles in a row – half a circle is not enough'),
+    'g.wave': () => T('Rhythmic: one arm up while the other goes down, two or three times'),
+    'g.jolt': () => T('Needs a motion sensor on the arm (StickS3): a short, hard jerk – in the dark too') };
   // what happens in the picture: while you move (base) and for a moment (accent)
   const FX_GROW = { kaleido: () => T('the kaleidoscope unfolds'), mandala: () => T('the mandala grows'), mirror: () => T('the picture mirrors itself'), tunnel: () => T('the tunnel opens'),
     waves: () => T('the waves grow stronger'), feedback: () => T('the feedback grows'), trails: () => T('the afterglow lasts longer'), pixel: () => T('the picture falls into pixels'),
@@ -179,7 +196,7 @@
     for (const k of base) {
       const vs = (samples || []).map(s => s && s.v && s.v[k]).filter(Number.isFinite);
       if (vs.length < 2) continue;
-      const d = k === 'turn' ? Math.max(...vs.map(Math.abs)) : Math.max(...vs) - Math.min(...vs);
+      const d = k === 'turn' || k === 'spin' ? Math.max(...vs.map(Math.abs)) : Math.max(...vs) - Math.min(...vs);
       if (d >= swing && (!b || d > b.sure)) b = { src: k, where: 'base', sure: d };
     }
     return b;
@@ -198,23 +215,6 @@
     const why = fits(base, where, i, fx), was = lane[i] || null;
     if (why) return { slots, i, replaced: null, moved: null, why };
     return { slots: place(base, { where, i, slot: { src, fx, amt: was ? was.amt : 0.5, tol: was && was.tol } }), i, replaced: was, moved: from, why: null };
-  }
-
-  // ---------- pictograms: what the dancer does, as a small figure ----------
-  // arms: [left hand, right hand] from the shoulder (-6, -10) / (6, -10); more: a sign of the movement
-  const POSE = { energy: [[-16, -2], [16, -20], 'M-20 -22 l-5 -4 M20 -24 l5 -4 M-23 6 h-6 M23 6 h6'], open: [[-22, -12], [22, -12], 'M-27 -16 l-4 4 l4 4 M27 -16 l4 4 l-4 4'],
-    turn: [[-20, -14], [20, -14], 'M-28 -20 a8 8 0 1 0 8 -2 M-22 -24 l2 2 l-3 2 M28 -20 a8 8 0 1 1 -8 -2 M22 -24 l-2 2 l3 2'],   // #266: the hands circling
-    height: [[-12, -28], [12, -28], 'M0 -34 v-4'],
-    'g.throw': [[-8, 4], [12, -30], 'M14 -38 v-6 M10 -40 l4 -4 l4 4'], 'g.accordion': [[-12, -8], [12, -8], 'M-20 -8 h-6 M20 -8 h6 M-24 -11 l-3 3 l3 3 M24 -11 l3 3 l-3 3'],
-    'g.push': [[18, -10], [20, -6], 'M26 -14 h7 M30 -18 l4 4 l-4 4'], 'g.circle': [[-10, 4], [16, -14], ''], 'g.wave': [[-20, -18], [20, 0], 'M-28 -26 q4 -6 8 0 t8 0'],
-    hands: [[-16, -14], [16, -14], ''], own: [[-14, -14], [16, -4], 'M18 -26 l2 4 l4 1 l-3 3 l1 4 l-4 -2 l-4 2 l1 -4 l-3 -3 l4 -1 z'],
-    // #267: a base movement of one's own – the placeholder: a figure beside a fader with its knob
-    fader: [[-14, -2], [14, -2], 'M27 -34 V30 M21 -4 h12'] };
-  function pictogram(src) {
-    const k = OWN.test(src) ? 'own' : OWN_BASE.test(src) ? 'fader' : src in POSE ? src : 'hands', [l, r, more] = POSE[k];
-    const circle = k === 'g.circle' ? '<circle cx="18" cy="-20" r="8"/>' : k === 'hands' ? '<circle cx="-16" cy="-14" r="3.5"/><circle cx="16" cy="-14" r="3.5"/>'
-      : k === 'fader' ? '<circle cx="27" cy="-4" r="4"/>' : '';
-    return `<svg class="ds-pict" viewBox="-36 -46 72 86" aria-hidden="true" focusable="false"><circle cx="0" cy="-24" r="7"/><path d="M0 -17 V12 M-6 -10 L${l[0]} ${l[1]} M6 -10 L${r[0]} ${r[1]} M-6 -10 H6 M0 12 L-9 34 M0 12 L9 34"/>${more ? `<path d="${more}"/>` : ''}${circle}</svg>`;
   }
 
   // ---------- the page part ----------
@@ -410,7 +410,7 @@
     function sentence(where, i, s) {
       const row = el('div', 'ds-row ds-' + where), ph = phrase(where, s, names(), faders()), meter = el('span', 'ds-meter'), bar = el('i');
       meter.setAttribute('aria-hidden', 'true'); meter.append(bar);
-      const pict = el('span', 'ds-pictbox'); pict.innerHTML = pictogram(s.src);
+      const pict = el('span', 'ds-pictbox'); pict.innerHTML = FIG.svg(s.src);
       const flash = el('i', 'ds-flash'); flash.setAttribute('aria-hidden', 'true');
       const what = el('span', 'ds-what');
       const mv = pill('ds-mv', ph.move, T('Movement: {m} – choose another', { m: shortName(s.src) }), () => chooseMove(where, i));
@@ -464,7 +464,7 @@
       const { list } = L.hands; list.textContent = '';
       const row = el('div', 'ds-row ds-handrow'), pict = el('span', 'ds-pictbox'), meter = el('span', 'ds-meter'), bar = el('i');
       row.dataset.where = 'hands'; row.dataset.i = 0;
-      pict.innerHTML = pictogram('hands'); meter.setAttribute('aria-hidden', 'true'); meter.append(bar);
+      pict.innerHTML = FIG.svg('hands'); meter.setAttribute('aria-hidden', 'true'); meter.append(bar);
       const what = el('span', 'ds-what'); what.append(el('span', 'ds-w', T('My hands')));
       for (const h of HANDS) {
         const on = s.hands.includes(h), why = on ? null : handFits(s, h), b = el('button', 'ds-pill ds-hand' + (on ? ' on' : ''));
@@ -497,17 +497,18 @@
       change(place(s, { where, i, slot: { src, fx, amt: 0.5 } }));
       setTimeout(() => { const r = lanes.querySelector(`.ds-row[data-where="${where}"][data-i="${i}"] .ds-mv`); if (r) { r.focus(); r.closest('.ds-row').classList.add('ds-new'); } }, 0);
     }
-    // the choice of a movement for a sentence: each with its pictogram; for accents the moves of one's own too
+    // the choice of a movement for a sentence: each with its stick figure; for accents the moves of one's own too
     function chooseMove(where, i) {
       const s = cur(), slot = s[where][i];
       focusAfter = [where, i, 'ds-mv'];
       dlgHead.textContent = where === 'base' ? T('When I … – which movement? (as long as you move)') : T('When I … – which movement? (a short moment)');
       dlgList.textContent = ''; dlgList.className = 'ds-choices ds-moves';
       const own = Object.keys(names()).map(id => 'g.' + id);
-      for (const src of where === 'base' ? [...BASE, ...fadersSrc()] : [...ACCENTS, ...own]) {
+      for (const src of where === 'base' ? [...BASE, ...ARM_BASE, ...fadersSrc()] : [...ACCENTS, ...ARM_ACCENTS, ...own]) {
         const taken = s[where].some((o, j) => o && j !== i && o.src === src), b = el('button', 'ds-opt' + (slot && slot.src === src ? ' on' : ''));
-        b.type = 'button'; const p = el('span', 'ds-pictbox'); p.innerHTML = pictogram(src);
+        b.type = 'button'; const p = el('span', 'ds-pictbox'); p.innerHTML = FIG.svg(src);
         b.append(p, el('span', 'ds-optname', shortName(src)), el('span', 'ds-optsub', phrase(where, { src, fx: slot.fx }, names(), faders()).move));
+        if (HOW[src]) b.append(el('span', 'ds-opthow' + (RHYTHM.includes(src) ? ' ds-rhythm' : ONCE.includes(src) ? ' ds-once' : ''), HOW[src]()));
         if (taken) { b.setAttribute('aria-disabled', 'true'); tip(b, shortName(src) + ' – ' + T('Already in another sentence')); }
         b.onclick = () => { if (taken) { hint(T('Already in another sentence'), null, b); return; } dlg.close(); change(place(cur(), { where, i, slot: { ...slot, src } })); };
         dlgList.append(b);
@@ -597,7 +598,7 @@
       (wiz.querySelector('.ds-wizclose')).focus();
     }
     function heard() {
-      const all = Object.keys(names()), got = strongest(flow.samples, { gestures: [...ACCENTS.map(g => g.slice(2)), ...all], base: [...BASE, ...fadersSrc()] });
+      const all = Object.keys(names()), got = strongest(flow.samples, { gestures: [...ACCENTS, ...ARM_ACCENTS].map(g => g.slice(2)).concat(all), base: [...BASE, ...ARM_BASE, ...fadersSrc()] });
       flow.step = 2; flow.got = got;
       const [b1, b2, b3] = wizShow(2);
       b1.append(el('b', 'ds-big', fxName(flow.fx))); b2.append(el('b', 'ds-big', T('✓ seen')));
@@ -622,9 +623,9 @@
     function pickOther(b3) {
       b3.textContent = ''; b3.append(el('span', 'ds-stepn', T('3 · Is that right?')), el('b', 'ds-big', T('Which movement?')));
       const list = el('div', 'ds-choices ds-moves ds-inline'), own = Object.keys(names()).map(id => 'g.' + id);
-      for (const src of [...BASE, ...fadersSrc(), ...ACCENTS, ...own]) {
-        const where = BASE.includes(src) || OWN_BASE.test(src) ? 'base' : 'accents', r = assign(cur(), where, src, flow.fx), b = el('button', 'ds-opt');
-        b.type = 'button'; const p = el('span', 'ds-pictbox'); p.innerHTML = pictogram(src); b.append(p, el('span', 'ds-optname', shortName(src)));
+      for (const src of [...BASE, ...ARM_BASE, ...fadersSrc(), ...ACCENTS, ...ARM_ACCENTS, ...own]) {
+        const where = BASE.includes(src) || ARM_BASE.includes(src) || OWN_BASE.test(src) ? 'base' : 'accents', r = assign(cur(), where, src, flow.fx), b = el('button', 'ds-opt');
+        b.type = 'button'; const p = el('span', 'ds-pictbox'); p.innerHTML = FIG.svg(src); b.append(p, el('span', 'ds-optname', shortName(src)));
         if (r.why) { b.setAttribute('aria-disabled', 'true'); tip(b, shortName(src) + ' – ' + REASONS[r.why]()); }
         b.onclick = () => { if (r.why) { hint(REASONS[r.why](), null, b); return; } change(r.slots); hint(T('New sentence: {m} → {e}.', { m: shortName(src), e: fxName(flow.fx) })); endFlow(); };
         list.append(b);
@@ -644,7 +645,7 @@
       if (force) drawnKey = '';
       drawSets(); drawDirty(); drawLanes();
     }
-    let lastGesture = null, figAt = 0;
+    let lastGesture = null, lastHit = null, figAt = 0;
     function tick(now = performance.now()) {
       if (box.hidden) return;
       draw(false);
@@ -665,9 +666,11 @@
         const k = live ? Math.max(0, ...s.hands.map(h => clamp(Math.abs(live.out['touch.' + h] || 0), 0, 1))) : 0, q = Math.round(k * 20) / 20;
         if (q !== handRow.lvl) { handRow.lvl = q; handRow.bar.style.transform = `scaleX(${q})`; handRow.row.classList.toggle('live', q > 0.12); }
       }
-      const g = live && live.gesture;
-      if (g && g !== lastGesture) for (const r of rows) if (r.where === 'accents' && r.src === 'g.' + g) { r.flash.classList.remove('go'); void r.flash.offsetWidth; r.flash.classList.add('go'); }
-      lastGesture = g;
+      // an accent flashes when its gesture comes – #279: and with every single accent that fires (a new hit's number)
+      const g = live && live.gesture, hit = live && live.hit, flashOf = name => { for (const r of rows) if (r.where === 'accents' && r.src === 'g.' + name) { r.flash.classList.remove('go'); void r.flash.offsetWidth; r.flash.classList.add('go'); } };
+      if (g && g !== lastGesture) flashOf(g);
+      if (hit && lastHit != null && hit.n !== lastHit) flashOf(hit.g);
+      lastGesture = g; lastHit = hit ? hit.n : 0;
       if (flow && flow.step === 1 && live) {
         flow.samples.push({ g: { ...(live.g || {}) }, v: { ...(live.v || {}) } });
         const t = (now - flow.at) / 1000;
@@ -698,8 +701,8 @@
     return { tick, draw: () => draw(true), slots: cur, change, hint, label: shortName, set hidden(v) { box.hidden = v; }, get hidden() { return box.hidden; } };
   }
 
-  const api = { mount, fits, handFits, place, level, glow, phrase, stepOf, suggestName, nameProblem, chain, strongest, assign, pictogram, dstOf, peakOf,
-    BASE, ACCENTS, OWN_BASE, HANDS, MAX_HANDS, STEPS, TOLS, COLOURS, GROUP_OF, EFFECTS, LIGHT, REASONS, SLOTS };
+  const api = { mount, fits, handFits, place, level, glow, phrase, stepOf, suggestName, nameProblem, chain, strongest, assign, dstOf, peakOf,
+    BASE, ACCENTS, ARM_BASE, ARM_ACCENTS, ONCE, RHYTHM, HOW, OWN_BASE, HANDS, MAX_HANDS, STEPS, TOLS, COLOURS, GROUP_OF, EFFECTS, LIGHT, REASONS, SLOTS };
   if (node) module.exports = api;
   else root.DanceSlots = api;
 })(typeof window !== 'undefined' ? window : globalThis);

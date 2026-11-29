@@ -76,8 +76,6 @@
 .ds-flash.go { animation: ds-flash .7s ease-out; }
 @keyframes ds-flash { 0% { opacity: .55; transform: scale(.98); } 100% { opacity: 0; transform: scale(1.03); } }
 .ds-pictbox { flex: none; width: 34px; height: 40px; color: var(--lane, var(--mv)); display: inline-grid; place-items: center; }
-.ds-pict { width: 100%; height: 100%; }
-.ds-pict path, .ds-pict circle { fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
 .ds-what { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1 1 22em; min-width: 0; font-size: 1.02em; }
 .ds-w { color: var(--muted); }
 .ds-pill { border-radius: 999px; padding: 5px 12px; min-height: 36px; border: 1px solid var(--line); background: rgba(0,0,0,.25); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; text-align: left; transition: transform .08s ease-out; }
@@ -110,7 +108,6 @@
 .ds-choice::backdrop { background: rgba(0,0,0,.6); }
 .ds-choice h3 { margin: 0 0 12px; }
 .ds-choices { display: grid; gap: 10px; margin-bottom: 12px; }
-.ds-moves { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .ds-fxs { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .ds-inline { margin: 0; }
 .ds-group { display: grid; gap: 6px; align-content: start; }
@@ -128,6 +125,14 @@
 .ds-optwhy { font-size: .8em; color: var(--text); opacity: .8; }
 .ds-optname { font-weight: 600; }
 .ds-optsub { font-size: .8em; color: var(--muted); }
+/* #279: a movement in the choice – its stick figure larger, and how it is meant (once is enough, or rhythmic) */
+.ds-moves { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.ds-moves .ds-opt { grid-template-rows: auto auto 1fr; align-items: start; padding: 8px 10px; }
+.ds-moves .ds-opt > :first-child { grid-row: 1 / 4; align-self: center; }
+.ds-moves .ds-pictbox { width: 46px; height: 56px; }
+.ds-moves .ds-optnew > :first-child { grid-row: auto; }
+.ds-opthow { font-size: .78em; line-height: 1.3; color: var(--muted); margin-top: 2px; }
+.ds-opthow.ds-once, .ds-opthow.ds-rhythm { color: var(--text); opacity: .85; }
 .ds-optnew { grid-template-columns: minmax(0, 1fr); border-style: dashed; }
 .ds-optnew > :first-child { grid-row: auto; }
 .ds-fx { border-color: var(--g); }

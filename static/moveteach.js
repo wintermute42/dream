@@ -135,7 +135,7 @@
   //        detection says right now, moves() → [{id, name, piece}], clutch() → engaged?, colours(),
   //        changed() – a move was kept, renamed or deleted, levels() → {tight, normal, loose} (dance.js TOL),
   //        probe(name | null) – the detection takes this gesture loosely while it teaches, gestures – the built-in ones,
-  //        pictogram(src) → svg (danceslots.js), keep({src, tol, fx, fresh}) – put what was taught on an accent}
+  //        pictogram(src) → svg (dancefigure.js), keep({src, tol, fx, fresh}) – put what was taught on an accent}
   function mount(box, opts) {
     const { keys, fxNames = {} } = opts, label = n => (root.DancePanel ? root.DancePanel.label(n, fxNames) : n);
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
