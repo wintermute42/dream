@@ -1,0 +1,195 @@
+"""#291: the looks of the new panel (the prototype console, `/console`). A look is a stand of the dream on a pad: a tap
+plays it with a transition the user chooses, a long press keeps the stand of now on a free pad.
+
+- Four looks are fixed and cannot be changed or deleted (owner's decision 2026-11-30): Mirror, Aura, Me in the dream
+  and Costume – the home positions of the three sliders "Transform the room", "Transform me" and "Aura". They set only
+  those sliders and switch the camera on as the input; motif, ingredients and effects stay as they are. Today only
+  "Transform the room" has a setting (`strength`); "Transform me" and "Aura" have none yet (person segmentation and AR
+  come later) – a look keeps their values, so the panel shows them, and nothing else reads them.
+- Own looks: OWN_SLOTS pads that keep what makes the picture now (LOOK_KEYS of the shared state, plus "me" and "aura")
+  and can be deleted again. They live in the config folder (`looks.json`), never in the repository.
+
+Playing a look goes through `hub.glide_to`: the numbers that shape the picture glide in the chosen time, everything
+else is set at once, and a hand on a slider takes that slider out of the glide (hub.apply). Only roles with the right
+"control" (this Mac, Dream Control) hear of looks or change them (ctl.py)."""
+import json
+import os
+import re
+
+import hub
+import paths
+import settings
+
+LOOKS_FILE = os.path.join(paths.config_dir(), "looks.json")
+OWN_SLOTS = 8
+TRANSITIONS = (0, 2, 4, 8, 16)          # seconds a look takes to come in; 0: a cut
+DEFAULT_SECS = 4
+# what an own look keeps: the input, the motif, the dream's sliders and their fine settings, the effects, the style and
+# the seed – never the output (master brightness), the devices or the players (music, body, autopilot)
+LOOK_KEYS = ("mode", "prompt", "strength", "drift", "zoom", "hue", "mix", "rot", "smooth", "morph", "flow", "drift_prompt",
+             "fx", "fx_amt", "fx_beat", "style", "style_amt", "style_ref", "style_ref_amt", "music_pattern", "seed")
+MODES = ("dream", "cam", "img", "vid")  # the inputs a look may choose (#291: the input "light trails" is gone from the panel)
+assert all(k in settings.SETTINGS for k in LOOK_KEYS)
+
+# the fixed looks: how much of the room and of the person the AI transforms, and how much aura (all 0 … 1); "room" is
+# the share of the slider "Transform the room" (strength)
+FIXED = (
+    {"id": "mirror", "icon": "🪞", "name": "Mirror", "room": 0.0, "me": 0.0, "aura": 0.0},
+    {"id": "aura", "icon": "✨", "name": "Aura", "room": 0.12, "me": 0.0, "aura": 0.75},
+    {"id": "dreamme", "icon": "🧚", "name": "Me in the dream", "room": 0.9, "me": 0.08, "aura": 0.35},
+    {"id": "costume", "icon": "🎭", "name": "Costume", "room": 0.1, "me": 0.92, "aura": 0.25},
+)
+NAME = re.compile(r"[^\x00-\x1f\x7f<>]{1,24}")
+
+own: list = [None] * OWN_SLOTS
+prefs: dict = {"secs": DEFAULT_SECS}
+now: dict = {"id": "", "me": 0.0, "aura": 0.0}     # the look played last and what it set of "me" and "aura"
+
+
+def share(v) -> float:
+    """A share 0 … 1, or 0 for anything that is not a finite number."""
+    try:
+        f = float(v)
+    except (TypeError, ValueError, OverflowError):
+        return 0.0
+    return min(max(f, 0.0), 1.0) if f == f and f not in (float("inf"), float("-inf")) else 0.0
+
+
+def clean_values(values) -> dict:
+    """The part of a look's values Dream takes: known keys of LOOK_KEYS, each in the type and range of its setting."""
+    out = {}
+    for k, v in (values.items() if isinstance(values, dict) else ()):
+        if k not in LOOK_KEYS:
+            continue
+        try:
+            out[k] = settings.coerce(k, v)
+        except (ValueError, TypeError, OverflowError):
+            continue
+    if out.get("mode") not in (None, *MODES):
+        out.pop("mode")
+    return out
+
+
+def clean_name(v) -> str:
+    v = " ".join(str(v or "").split())[:24]
+    return v if NAME.fullmatch(v) else ""
+
+
+def clean_look(look) -> dict | None:
+    """An own look as Dream keeps it, or None for anything that is not one."""
+    if not isinstance(look, dict):
+        return None
+    values = clean_values(look.get("values"))
+    if not values:
+        return None
+    return {"name": clean_name(look.get("name")) or "Look", "values": values, "me": share(look.get("me")), "aura": share(look.get("aura"))}
+
+
+def load() -> None:
+    """The own looks and the chosen transition from looks.json; a broken or missing file: no own looks."""
+    own[:] = [None] * OWN_SLOTS
+    prefs["secs"] = DEFAULT_SECS
+    try:
+        with open(LOOKS_FILE, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return
+    if not isinstance(data, dict):
+        return
+    for i, look in enumerate(data.get("own", [])[:OWN_SLOTS] if isinstance(data.get("own"), list) else []):
+        own[i] = clean_look(look)
+    if data.get("secs") in TRANSITIONS:
+        prefs["secs"] = data["secs"]
+
+
+def save() -> None:
+    os.makedirs(os.path.dirname(LOOKS_FILE), exist_ok=True)
+    tmp = LOOKS_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump({"version": 1, "secs": prefs["secs"], "own": own}, f, ensure_ascii=False, indent=1, allow_nan=False)
+    os.replace(tmp, LOOKS_FILE)
+
+
+def fixed_goal(look: dict) -> dict:
+    """What a fixed look sets: the slider of the room and the camera as the input – nothing else."""
+    return {"strength": round(look["room"] * settings.SETTINGS["strength"].hi, 3), "mode": "cam"}
+
+
+def find(look_id) -> tuple[dict, dict] | None:
+    """(the look, the settings it sets) for "mirror" … or "own:3"; None for an unknown id or an empty pad."""
+    if not isinstance(look_id, str):
+        return None
+    for look in FIXED:
+        if look["id"] == look_id:
+            return look, fixed_goal(look)
+    m = re.fullmatch(r"own:(\d)", look_id)
+    if m and int(m.group(1)) < OWN_SLOTS and own[int(m.group(1))]:
+        look = own[int(m.group(1))]
+        return look, dict(look["values"])
+    return None
+
+
+def msg() -> dict:
+    """What a panel hears: the fixed looks (with what they set), the own pads, the transition, the look played last."""
+    return {"looks": {"fixed": [{**f, "values": fixed_goal(f)} for f in FIXED], "own": own, "secs": prefs["secs"],
+                      "transitions": list(TRANSITIONS), "now": dict(now), "slots": OWN_SLOTS}}
+
+
+async def play(look_id, secs=None) -> bool:
+    """The look comes in: its numbers glide in `secs` (the chosen transition by default), the rest is set at once."""
+    found = find(look_id)
+    if not found:
+        return False
+    look, goal = found
+    secs = secs if secs in TRANSITIONS else prefs["secs"]
+    now.update(id=look_id, me=look["me"], aura=look["aura"])
+    await hub.glide_to({k: v for k, v in goal.items() if k in settings.SETTINGS}, secs=secs, by="look")
+    return True
+
+
+def keep(slot, name) -> bool:
+    """The stand of now on an own pad (it replaces what was there)."""
+    if not isinstance(slot, int) or isinstance(slot, bool) or not 0 <= slot < OWN_SLOTS:
+        return False
+    own[slot] = {"name": clean_name(name) or f"Look {slot + 1}", "values": clean_values({k: hub.state[k] for k in LOOK_KEYS}),
+                 "me": now["me"], "aura": now["aura"]}
+    now["id"] = f"own:{slot}"
+    save()
+    return True
+
+
+def delete(slot) -> bool:
+    if not isinstance(slot, int) or isinstance(slot, bool) or not 0 <= slot < OWN_SLOTS or own[slot] is None:
+        return False
+    own[slot] = None
+    if now["id"] == f"own:{slot}":
+        now["id"] = ""
+    save()
+    return True
+
+
+def set_secs(secs) -> bool:
+    if secs not in TRANSITIONS or isinstance(secs, bool):
+        return False
+    prefs["secs"] = secs
+    save()
+    return True
+
+
+async def op(m) -> bool:
+    """One message of a panel: {"play": id, "secs": n} | {"keep": slot, "name": text} | {"delete": slot} | {"secs": n}.
+    True when something changed that every panel must hear."""
+    if not isinstance(m, dict):
+        return False
+    if "play" in m:
+        return await play(m["play"], m.get("secs"))
+    if "keep" in m:
+        return keep(m["keep"], m.get("name"))
+    if "delete" in m:
+        return delete(m["delete"])
+    if "secs" in m:
+        return set_secs(m["secs"])
+    return False
+
+
+load()

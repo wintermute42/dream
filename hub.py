@@ -169,23 +169,25 @@ gliding: dict = {"task": None, "keys": set()}     # the settings on their way ri
 undo: dict = {"values": None, "until": 0.0}        # what the last reset changed, and until when it can be taken back
 
 
-async def glide_to(goal: dict) -> None:
-    """The numbers that shape the picture (those with a weight) glide to their goal in GLIDE_SECS; everything else is
-    set at once, in one step: switches, choices, and the style with its strengths, so the model is rebuilt at most once
-    (the stage fades effects itself)."""
+async def glide_to(goal: dict, secs: float = GLIDE_SECS, by: str = "reset") -> None:
+    """The numbers that shape the picture (those with a weight) glide to their goal in `secs` (#291: a look's
+    transition; 0: a cut); everything else is set at once, in one step: switches, choices, and the style with its
+    strengths, so the model is rebuilt at most once (the stage fades effects itself)."""
     if gliding["task"]:
         gliding["task"].cancel()
-    start = {k: state[k] for k, v in goal.items() if settings.SETTINGS[k].weight and state[k] != v}
-    await apply({k: v for k, v in goal.items() if not settings.SETTINGS[k].weight and state[k] != v}, by="reset")
+    gliding["keys"] = set()
+    at_once = secs <= 0
+    start = {k: state[k] for k, v in goal.items() if settings.SETTINGS[k].weight and state[k] != v and not at_once}
+    await apply({k: v for k, v in goal.items() if k not in start and state[k] != v}, by=by)
     gliding["keys"] = set(start)
-    gliding["task"] = asyncio.create_task(_glide(start, goal)) if start else None
+    gliding["task"] = asyncio.create_task(_glide(start, goal, secs)) if start else None
 
 
-async def _glide(start: dict, goal: dict) -> None:
+async def _glide(start: dict, goal: dict, secs: float = GLIDE_SECS) -> None:
     t0, keys = time.monotonic(), gliding["keys"]
     while keys:
         await asyncio.sleep(GLIDE_STEP)
-        p = min(1.0, (time.monotonic() - t0) / GLIDE_SECS)
+        p = min(1.0, (time.monotonic() - t0) / secs)
         e = p * p * (3 - 2 * p)                      # leaves and arrives softly
         # the last step is the goal itself, exactly; only that one is written to the file
         await apply({k: goal[k] if p >= 1 else start[k] + (goal[k] - start[k]) * e for k in list(keys)},

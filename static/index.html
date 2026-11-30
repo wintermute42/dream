@@ -392,6 +392,7 @@
       <button class="btn relieve" id="relieve" title="Relieve: takes back, step by step and softly, what costs the most – until Dream runs smoothly again">🔮 Relieve</button>
       <button class="btn" id="relieveundo" hidden title="Undo the relief: everything back as it was">↶</button>
       <button class="btn" id="reset">↺ Reset</button>
+      <button class="btn" id="consolebtn" title="The new panel (prototype): looks, the chain and the players – a window of its own beside this one">🎛 New panel</button>
       <button class="btn" id="uilock" aria-pressed="false" aria-label="Lock the layout">🔓</button>
     </div>
   </div>
@@ -1963,20 +1964,31 @@
   const mzoom = () => Math.min(0.08, msens() * (0.03 * mspread() + 0.045 * mspeed()));
   // the transformation and what makes it up (#115): the slider, then what music, movement, presence and drift add.
   // Pose no longer lifts it to 0.7 – the skeleton shapes the figure through the ControlNet's own strength.
+  // #291: a hand on a slider of the new panel wins – the music's and the body's part of that slider step back while the
+  // hand holds it and come back within a second after (the panel tells it through `DreamBridge.console.hand`)
+  const handAt = {};
+  const handGate = k => (handAt[k] ? clamp((performance.now() - handAt[k] - 1500) / 1000, 0, 1) : 1);
   function strengthParts() {
-    const slider = +ui.strength.value * damp(0.8);
-    const music = sens() * mu.intensity * (0.22 * musicPattern().push * mu.beatEnv + 0.06 * band.mid) + 0.3 * sens() * mu.drop;
-    const parts = { slider, music, motion: msens() * 0.25 * mspeed() + 0.3 * danceAi('strength'), wake: 0.25 * wake, drift: 0.25 * drift.kick };
+    const slider = +ui.strength.value * damp(0.8), hg = handGate('strength');
+    const music = hg * (sens() * mu.intensity * (0.22 * musicPattern().push * mu.beatEnv + 0.06 * band.mid) + 0.3 * sens() * mu.drop);
+    const parts = { slider, music, motion: hg * (msens() * 0.25 * mspeed() + 0.3 * danceAi('strength')), wake: 0.25 * wake, drift: 0.25 * drift.kick };
     const raw = slider + parts.music + parts.motion + parts.wake + parts.drift;
     return { ...parts, raw, total: clamp(raw, 0.15, 0.95) };   // the AI needs at least 0.15 for one whole step
   }
+  // #291: what the music and the body add to zoom and colour (the new panel shows them on its sliders)
+  const modPart = {
+    zoom: { music: () => handGate('zoom') * sens() * mu.intensity * 0.035 * musicPattern().bass * band.bass,
+      body: () => handGate('zoom') * (mzoom() + 0.04 * danceAi('zoom')) },
+    hue: { music: () => handGate('hue') * sens() * mu.intensity * 18 * musicPattern().mid * band.mid,
+      body: () => handGate('hue') * (Math.min(30, msens() * 18 * mspeed()) + 18 * danceAi('hue')) },
+  };
   const mod = {
     strength: () => strengthParts().total,
-    zoom: () => (noZoom ? 0 : +ui.zoom.value * damp(0.35) + sens() * mu.intensity * 0.035 * musicPattern().bass * band.bass) + mzoom()
-      + driftAmt() * (0.004 + 0.003 * Math.sin(drift.clock * 0.6)) + 0.04 * danceAi('zoom'),     // drift: a slow breathing zoom
+    zoom: () => (noZoom ? 0 : +ui.zoom.value * damp(0.35) + modPart.zoom.music()) + modPart.zoom.body()
+      + driftAmt() * (0.004 + 0.003 * Math.sin(drift.clock * 0.6)),     // drift: a slow breathing zoom
     rot: () => +ui.rot.value * damp(0.35) * (1 + sens() * 1.5 * band.high) + sens() * 6 * mu.jolt * mu.joltDir
       + (+ui.rot.value < 0 ? -1 : 1) * msens() * 2.5 * mspeed() + driftAmt() * 0.6 * Math.sin(drift.clock * 0.23) + 2.5 * danceAi('rot'),
-    hue: () => +ui.hue.value * damp(0.3) + sens() * mu.intensity * 18 * musicPattern().mid * band.mid + Math.min(30, msens() * 18 * mspeed()) + 18 * danceAi('hue'),
+    hue: () => +ui.hue.value * damp(0.3) + modPart.hue.music() + modPart.hue.body(),
     // more of the previous dream flows in while moving, so the swirl shows even with a low dream share
     mix: () => clamp(+ui.mix.value - sens() * 0.15 * musicPattern().push * mu.beatEnv - 0.4 * sens() * mu.drop
       + msens() * 0.3 * mspeed() + 0.3 * danceAi('mix'), 0, 0.9),
@@ -3706,6 +3718,26 @@
   const flowChoice = (key, value, code, vars) => ({ value, why: DreamFlowAuto.why(code, vars), hand: flowHands[key] });
   // #253: … and when the automatic's choice is what the performer's profile was learned with, it says so
   const flowKnown = s => (s && s.known && flowFit.profile ? ' ' + T('As learned for “{n}”.', { n: flowFit.profile.name }) : '');
+  // #291: the new panel (static/console.html, a window of its own opened from here) reads what the music and the body
+  // add to its sliders right now – in the setting's own units – and tells when a hand holds one of them (`handGate`)
+  // #291: the new panel opens in a window of its own (a second screen); it reads this stage through `DreamBridge.console`
+  let consolePage = null;
+  $('consolebtn').onclick = () => {
+    if (consolePage && !consolePage.closed) { consolePage.focus(); return; }
+    consolePage = window.open('/console', 'dream-console', 'popup,width=1400,height=950');
+    if (!consolePage) status(T('The browser blocked the window – allow pop-ups for Dream, then “🎛 New panel” again.'));
+  };
+  window.DreamBridge.console = {
+    v: 1,
+    live: () => {
+      const p = strengthParts(), fxBody = Object.keys(danceOut).filter(k => k.startsWith('fx.')).reduce((m, k) => Math.max(m, Math.abs(danceOut[k] || 0)), 0);
+      return { strength: { music: p.music, body: p.motion }, zoom: { music: modPart.zoom.music(), body: modPart.zoom.body() },
+        hue: { music: modPart.hue.music(), body: modPart.hue.body() },
+        fx_amt: { music: $('fx_beat').checked ? 0.3 * mu.beatEnv : 0, body: 0.5 * fxBody },
+        beat: mu.beatEnv, clutch: clutchOn() };
+    },
+    hand: key => { if (['strength', 'zoom', 'hue'].includes(key)) handAt[key] = performance.now(); },
+  };
   window.DreamBridge.flowtrack = {
     lab: { ...labOpts, title: T('Movement patterns'),
       // drawn over the camera picture: where Dream's picture lies in it (the calibration), and the one person

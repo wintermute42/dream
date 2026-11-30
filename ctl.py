@@ -19,6 +19,7 @@ import hub
 import hue
 import i18n
 import inputs
+import looks
 import measure
 import media
 import midi
@@ -103,6 +104,7 @@ async def ctl(sock: WebSocket):
             outbox.post(sock, json.dumps(hue.msg(), ensure_ascii=False))   # #272: the Hue lamps' (never the bridge's key)
             recording.greet(sock)                      # #276: whether the output is recorded, the room left
             outbox.post(sock, json.dumps(inputs.wear_msg()))   # #277: the worn devices (never a token)
+            outbox.post(sock, json.dumps(looks.msg(), ensure_ascii=False))   # #291: the looks of the new panel
         await hub.broadcast(hub.status_msg())
         while True:
             raw = await sock.receive()
@@ -161,6 +163,8 @@ async def ctl(sock: WebSocket):
                     hue.unpair()
                 if "wear" in msg:                      # #277: allow a StickS3's button to move the clutch, or not
                     inputs.wear_op(msg["wear"])
+                if "looks" in msg and await looks.op(msg["looks"]):   # #291: play, keep or delete a look
+                    looks_tell()
             if "glow" in msg:                          # #237: the phone that lends its motion glows as a light marker
                 await glow_set(sock, msg["glow"])
             if rights.can(hub.roles.get(sock), "control"):    # #172: Dream Control sends the eyes into trance / sets how often
@@ -253,6 +257,14 @@ async def ctl(sock: WebSocket):
         outbox.drop(sock)
         await feeds_end(sock)
         await hub.broadcast(hub.status_msg())
+
+
+def looks_tell() -> None:
+    """#291: the looks to every page with the right "control" (the panels, Dream Control) – queued, never awaited."""
+    data = json.dumps(looks.msg(), ensure_ascii=False)
+    for c in list(hub.clients):
+        if rights.can(hub.roles.get(c), "control") and not rights.can(hub.roles.get(c), "eyes_only"):
+            outbox.post(c, data)
 
 
 eyes_ids: dict = {}         # #249: a Dreamy Eyes page's socket → [its id in the register of movement sources, last value at]

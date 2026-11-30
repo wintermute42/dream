@@ -82,3 +82,5 @@ jobs:
         run: node --test tests/js/window.test.mjs
       - name: Dreamy Eyes move the painted face in their pupils (in the runner's Chrome)
         run: node --test tests/js/eyes-face.test.mjs
+      - name: The new panel's rules (#291) and the movement engine with its clutch
+        run: node --test tests/js/consolecore.test.mjs tests/js/movement.test.mjs

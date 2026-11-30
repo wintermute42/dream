@@ -26,6 +26,7 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
 **Spielen**
 
 - [Bedienung](#bedienung)
+  - [Das neue Bedienfeld (Prototyp)](#das-neue-bedienfeld-prototyp)
   - [Autopilot](#autopilot)
   - [Bilder und Clips per Prompt](#bilder-und-clips-per-prompt)
 - [Playlists und Autostart](#playlists-und-autostart)
@@ -479,6 +480,57 @@ Tempo lokal (M2 Max, 512 px): etwa 4 bis 5 Bilder pro Sekunde mit 1 Schritt, etw
 - Zu unruhig → Verwandlung senken, Traum-Anteil erhöhen, Drift senken.
 - 🎲 gibt einen neuen Seed: der Traum springt woanders hin.
 - Läuft gleichzeitig ein zweites Dream oder ein anderes GPU-Programm, wird alles deutlich langsamer.
+
+<sub>[↑ Inhalt](#inhalt)</sub>
+
+### Das neue Bedienfeld (Prototyp)
+
+Ein zweites Bedienfeld neben dem alten, gebaut nach dem Bedienkonzept „Dream als Instrument“ (#291, Teil 1). Das alte
+Bedienfeld bleibt, wie es ist; beide steuern denselben Traum und zeigen denselben Stand – was du in einem änderst, zeigt
+das andere sofort. **Öffnen:** „🎛 Neues Bedienfeld“ oben im alten Bedienfeld öffnet es in einem eigenen Fenster (leg es
+auf einen zweiten Bildschirm). So geöffnet zeigt es auch, was Musik und Körper gerade auf jeden Regler legen; unter
+`http://127.0.0.1:7860/console` geht es auch, nur ohne diese Balken. Es ist eine Seite nur für diesen Mac (nicht übers WLAN).
+
+Was es hat, von oben nach unten – ein Fenster, nichts blendet von selbst ein oder aus:
+- **Das Bild**, wie das Publikum es sieht (das Bild des Ausgabefensters). 👁 schaltet es hier aus und schont die
+  Grafikkarte (Beamer und Syphon laufen weiter), ⧉ öffnet ein Ausgabefenster. Drei Lämpchen zeigen die Mitspieler (gelb
+  Musik, magenta Körper, cyan Autopilot); der Rahmen wird magenta, solange die Kupplung an ist. Darunter eine Zeile:
+  Eingabe, Motiv, gehalten, Aufnahme, Bilder pro Sekunde der KI, ob die Bühne verbunden ist.
+- **Looks:** Taste antippen = mit dem gewählten Übergang spielen (Schnitt, 2, 4, 8 oder 16 s; die Zahlen gleiten,
+  Eingabe und Motiv kommen sofort; fasst die Hand einen Regler an, nimmt sie ihn aus dem Gleiten). Freie (oder eigene)
+  Taste lange drücken = den aktuellen Stand dort merken: Eingabe, Motiv mit Zutaten, die Regler des Traums und ihre
+  Feinheiten, Effekte, Stil und Seed – nie die Helligkeit. ✕ löscht einen eigenen Look (zweimal tippen). Ein Punkt auf
+  der Taste: seit dem Spielen geändert. Vier Looks sind fest und lassen sich weder ändern noch löschen – **Spiegel,
+  Aura, Ich im Traum, Kostüm**: Sie stellen nur die Regler „Raum verwandeln“, „Ich verwandeln“ und „Aura“ und schalten
+  die Kamera ein; Motiv, Zutaten und Effekte bleiben. Deine Looks liegen in `~/.config/dream/looks.json`. In den
+  Feinheiten der Looks steht die Playlist (wählen, nächste, Abstand, zufällig).
+- **Mitspieler:** 🎵 Musik, 🕺 Körper und 🤖 Autopilot, je ein Schalter mit Stärke. Der Schalter des Körpers ist die
+  Kupplung, solange Dream Dance den Körper liest; „liest ihn“ wählt, wer den Körper liest (Stimmung, Flowtrack, Dream
+  Dance – der Bewegungsmodus). Gelöst gleiten die Werte des Tanzes in etwa 1,5 s zur Hand zurück.
+- **Die Kette** von links nach rechts: **1 Quelle** (Eingaben Nur Traum, Kamera, Bild, Video; das Motiv; Zutaten –
+  Nebel, Gold, Unterwasser, Kristall, Neon –, die an den Prompt angehängt werden und weich einblenden; „Bild machen“,
+  „Clip machen“ und die Galerie), **2 Traum** (die Hauptregler Raum verwandeln, Ich verwandeln, Aura, Lebendigkeit,
+  Zoom, Farbe; 📌 Halten, 🎲 Variante – ein neuer Seed – und ↩ zurück zur Fassung davor), **3 Effekte** (der Regler
+  Effekte, fünf Gruppen – Symmetrie, Raum, Nachleuchten, Glitch, Farbe –, von denen höchstens drei zugleich wirken, die
+  älteste geht; Auslöser), **4 Ausgabe** (Helligkeit, ■ Blackout, ● Aufnehmen). Jede Stufe klappt ihre **Feinheiten**
+  von Hand aus (das Bedienfeld merkt sich, welche offen sind).
+- **Wer einen Regler bewegt:** die Punkte neben jedem Hauptregler – weiß die Hand (dieses Bedienfeld, das alte, Dream
+  Control, MIDI, ein Look), gelb die Musik, magenta der Körper, cyan der Autopilot; die Balken auf der Schiene zeigen,
+  was Musik und Körper auf den Hand-Wert legen. Fasst die Hand „Raum verwandeln“, „Zoom“ oder „Farbe“ an, gewinnt sie:
+  Der Anteil von Musik und Körper an diesem Regler tritt zurück, solange du ihn hältst, und kommt innerhalb einer
+  Sekunde danach wieder.
+
+**Was es noch nicht kann** (Teil 1 eines Prototyps):
+- „Ich verwandeln“ und „Aura“ haben noch keine Einstellung (sie brauchen die Personenerkennung); sie sind grau und
+  gestreift. Ein Look merkt sich ihre Werte trotzdem. Die Auslöser „Druckwelle“ und „Farbwechsel“ sind ebenfalls grau
+  (gibt es noch nicht); heute wirken Wirbel, Lichtimpuls und Neu.
+- Keine Tanzleiste, kein Set „Natürlich“, kein „Was Dream sieht“ auf der Bühne, keine Personen und Elemente (Teil 2).
+- **⚙ Einrichten** ist noch das alte Bedienfeld: Rechnen und Cloud, Kameras und Erkennung, Geräte, Raumlicht, MIDI und
+  Sensoren, Playlists bearbeiten, eigene Bild- oder Videodatei, das Stil-Referenzbild, Dreamy Eyes und Traum-Fenster.
+  Die Eingabe „Lichtspuren“ gibt es hier nicht mehr (im alten Bedienfeld lebt sie weiter).
+- Dream Control auf dem Handy bleibt unverändert; die Looks gehören diesem Mac (Dream Control erfährt von ihnen, hat aber
+  noch keine Tasten).
+- Das Bild oben ist ein zweites Ausgabefenster: Es zählt als eines und kostet die Grafikkarte etwas (👁 aus).
 
 <sub>[↑ Inhalt](#inhalt)</sub>
 
@@ -2000,8 +2052,9 @@ eigenen Bewegungen (siehe [Eigene Bewegungen](#eigene-bewegungen--eine-bewegung-
 **Die Kupplung** entscheidet, ob dein Tanz wirkt. Was Regler, Bedienfeld und ein MIDI-Controller einstellen, ist die
 **Grundlage**; der Tanz wirkt **obendrauf** – ein Effekt mit 30 % von Hand und 40 % vom Tanz zeigt sich mit 70 %, und
 ein Fader, den du beim Tanzen bewegst, verschiebt die Grundlage, während der Tanz obendrauf bleibt. **Gelöst** bleibt
-nur die Grundlage. Einlegen und Lösen blendet den Anteil des Tanzes in etwa einer Drittelsekunde ein und aus, nie mit
-einem Ruck – so wechselst du nahtlos zwischen Tanzen und Bedienen. Vier Wege, alle derselbe Schalter:
+nur die Grundlage. Einlegen blendet den Anteil des Tanzes in etwa einer Drittelsekunde ein; beim Lösen gleiten die
+Werte in etwa 1,5 s sanft zum Hand-Wert zurück (#291), nie mit einem Ruck – so wechselst du nahtlos zwischen Tanzen und
+Bedienen. Vier Wege, alle derselbe Schalter:
 - der große Knopf auf der Seite und **Kupplung: eingelegt / gelöst** in der Karte Bewegung,
 - Taste **K** auf der Bühne oder auf der Seite (im Modus Dream Dance),
 - ein MIDI-Knopf: „**Taste: Kupplung ein/aus**“ anlernen (siehe [MIDI-Controller](#midi-controller)),
@@ -3005,8 +3058,12 @@ als Nummer hört, nie den Namen der Person.
 `node --test tests/js/movepage.test.mjs` (#251) prüft, was die Seiten der Modi teilen (`static/movepage.js`): Die
 Seite findet die Bühne, die sie geöffnet hat, und merkt, wenn sie neu geladen wird; wer den Schlag gibt, wenn die Uhr
 des Tanzes und die der Musik verglichen werden; und dass die Seite von Dream Dance keinen eigenen Socket und keine
-eigene Kamera öffnet. `tests/js/movement.test.mjs` spielt auch die Kupplung (aus und ein in einer Drittelsekunde, ohne
-Sprung) und den Tanz auf der Grundlage. `tests/test_dance.py` prüft die Tabellen (in der Datei, wer sie ändern darf –
+eigene Kamera öffnet. `tests/js/movement.test.mjs` spielt auch die Kupplung (ein in einer Drittelsekunde, aus gleitend in 1,5 s,
+ohne Sprung) und den Tanz auf der Grundlage. Das neue Bedienfeld (#291): `node --test tests/js/consolecore.test.mjs` prüft
+seine Regeln (die Hauptregler und ihre Einstellungen, höchstens drei Effektgruppen, Zutaten im Prompt, wer einen Regler
+bewegt und die Balken von Musik und Körper), `tests/test_looks.py` die Looks (die festen stellen nur die Regler und die
+Kamera, eigene merken den Stand und holen ihn zurück, eine kaputte Datei, der Übergang, und dass nur dieser Mac und Dream
+Control einen Look spielen, merken oder löschen). `tests/test_dance.py` prüft die Tabellen (in der Datei, wer sie ändern darf –
 die des Tanzes nie zeilenweise) und wie ein Set gewählt wird (MIDI, Szene).
 Die Sätze von Dream Dance (#265): `node --test tests/js/dancemap.test.mjs` prüft die Regeln der Engine (ein Effekt je
 Gruppe, höchstens drei Gruppen gleichzeitig – die schwächste tritt für einen Akzent zurück und kehrt weich zurück – und
