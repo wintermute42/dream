@@ -275,15 +275,18 @@
   function renderGallery(list) {
     const box = $('gallery'); box.textContent = '';
     if (!list.length) box.append(el('div', 'hint', T('Empty – “Make a picture” fills it.')));
+    // only what Dream itself makes: an id of letters and digits, a picture under /media/ – anything else is not shown
     for (const g of list) {
+      const id = String((g && g.id) || ''), thumb = String((g && g.thumb) || '');
+      if (!/^[\w-]{1,64}$/.test(id) || !/^\/media\/[\w.-]{1,128}$/.test(thumb)) continue;
       const it = el('div', 'gitem'), use = el('button', 'btn guse'), im = el('img');
-      im.src = g.thumb; im.alt = ''; use.append(im);
+      im.src = '/media/' + encodeURIComponent(thumb.slice(7)); im.alt = ''; use.append(im);
       use.setAttribute('aria-label', g.kind === 'clip' ? T('Feed in the clip as video: {p}', { p: g.prompt }) : T('Feed in the picture: {p}', { p: g.prompt }));
-      use.title = g.prompt; use.onclick = () => galleryAct(g.id, 'use');
+      use.title = g.prompt; use.onclick = () => galleryAct(id, 'use');
       const acts = el('div', 'gacts');
       const sv = el('button', 'btn', g.saved ? '✓' : '💾'); sv.disabled = !!g.saved; sv.setAttribute('aria-label', g.saved ? T('Saved: {p}', { p: g.saved }) : T('Save for good'));
-      sv.onclick = () => galleryAct(g.id, 'save');
-      const del = el('button', 'btn', '🗑'); del.setAttribute('aria-label', T('Delete from the gallery')); del.onclick = () => galleryAct(g.id, 'delete');
+      sv.onclick = () => galleryAct(id, 'save');
+      const del = el('button', 'btn', '🗑'); del.setAttribute('aria-label', T('Delete from the gallery')); del.onclick = () => galleryAct(id, 'delete');
       acts.append(el('span', 'gkind', g.kind === 'clip' ? '▶' : '🖼'), sv, del);
       it.append(use, acts); box.append(it);
     }
