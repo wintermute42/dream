@@ -33,12 +33,12 @@ def play(server, lk, look_id, secs=0):
 def test_four_fixed_looks_set_only_the_room_slider_and_the_camera(server, looks):
     assert [f["id"] for f in looks.FIXED] == ["mirror", "aura", "dreamme", "costume"]
     st = server.hub.state
-    st.update(prompt="a lighthouse at night, in soft drifting mist", fx="kaleido+trails", fx_amt=0.4, drift=0.9, zoom=0.03,
+    st.update(prompt="a lighthouse at night", inspire="leaves", fx="kaleido+trails", fx_amt=0.4, drift=0.9, zoom=0.03,
               hue=7.0, mode="dream", master=0.6)
-    keep = {k: st[k] for k in ("prompt", "fx", "fx_amt", "drift", "zoom", "hue", "master")}
+    keep = {k: st[k] for k in ("prompt", "inspire", "fx", "fx_amt", "drift", "zoom", "hue", "master")}
     assert play(server, looks, "dreamme")
     assert st["mode"] == "cam" and st["strength"] == pytest.approx(0.9 * 0.95, abs=1e-3)
-    assert {k: st[k] for k in keep} == keep, "motif, ingredients, effects and the other sliders stay"
+    assert {k: st[k] for k in keep} == keep, "motif, inspirations, effects and the other sliders stay"
     assert looks.now == {"id": "dreamme", "me": 0.08, "aura": 0.35}
     assert play(server, looks, "mirror") and st["strength"] == 0.0 and looks.now["aura"] == 0.0
 
@@ -53,17 +53,17 @@ def test_a_fixed_look_can_be_neither_kept_over_nor_deleted(server, looks):
 
 def test_an_own_look_keeps_the_stand_of_now_and_brings_it_back(server, looks):
     st = server.hub.state
-    st.update(prompt="a forest of glass", strength=0.7, drift=0.2, zoom=-0.01, hue=4.0, fx="tunnel", fx_amt=0.5, mode="img",
+    st.update(prompt="a forest of glass", inspire="leaves|rainbow", strength=0.7, drift=0.2, zoom=-0.01, hue=4.0, fx="tunnel", fx_amt=0.5, mode="img",
               seed=4242, master=0.5)
     assert looks.keep(2, "Glass forest")
     saved = json.load(open(looks.LOOKS_FILE))
     assert saved["own"][2]["name"] == "Glass forest" and saved["own"][2]["values"]["prompt"] == "a forest of glass"
     assert "master" not in saved["own"][2]["values"], "the output is never part of a look"
-    st.update(prompt="something else", strength=0.1, fx="", mode="dream", seed=1, master=0.9)
+    st.update(prompt="something else", inspire="", strength=0.1, fx="", mode="dream", seed=1, master=0.9)
     looks.load()                                           # as after a restart
     assert play(server, looks, "own:2")
     assert (st["prompt"], st["strength"], st["fx"], st["mode"], st["seed"]) == ("a forest of glass", 0.7, "tunnel", "img", 4242)
-    assert st["master"] == 0.9
+    assert st["master"] == 0.9 and st["inspire"] == "leaves|rainbow", "the inspirations come back with the look"
     assert looks.delete(2) and looks.own[2] is None and not play(server, looks, "own:2")
     assert json.load(open(looks.LOOKS_FILE))["own"][2] is None
 
@@ -132,3 +132,13 @@ def test_every_key_a_look_keeps_is_a_setting():
     import looks as lk
     assert set(lk.LOOK_KEYS) <= set(settings.SETTINGS) and "master" not in lk.LOOK_KEYS
     assert set(lk.MODES) < set(settings.SETTINGS["mode"].choices) and "flow" not in lk.MODES
+
+
+def test_the_inspirations_are_at_most_two_short_words():
+    """#291: "leaves|rainbow" – a third pushes the oldest out; nothing that cuts the prompt they are woven into."""
+    import settings
+    coerce = settings.coerce
+    assert coerce("inspire", "leaves|rainbow|flowers") == "rainbow|flowers"
+    assert coerce("inspire", "a, b|<c>|C| |") == "a b|c"
+    assert coerce("inspire", "x" * 80) == "x" * 32
+    assert "inspire" not in settings.GUEST_KEYS, "what guests may change is the owner's decision (test_settings)"

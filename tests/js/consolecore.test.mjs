@@ -1,4 +1,4 @@
-// #291: the rules of the new panel (static/consolecore.js) – main sliders, effect groups, ingredients, who plays.
+// #291: the rules of the new panel (static/consolecore.js) – main sliders, effect groups, inspirations, who plays.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -45,19 +45,10 @@ test('single effects: alike ones one at a time, still at most three groups', () 
   assert.equal(C.toggleEffect('kaleido', 'nope'), 'kaleido');
 });
 
-test('ingredients are part of the prompt: on and off without touching the motif', () => {
-  const motif = 'a lighthouse on a cliff at night, stormy sea';
-  let p = C.toggleIngredient(motif, 'mist');
-  assert.equal(p, motif + ', in soft drifting mist');
-  p = C.toggleIngredient(p, 'gold');
-  assert.deepEqual(C.splitPrompt(p), { motif, on: ['mist', 'gold'] });
-  p = C.toggleIngredient(p, 'mist');
-  assert.equal(p, motif + ', gilded with warm golden light');
-  assert.equal(C.toggleIngredient(p, 'gold'), motif);
-  // a piece typed by hand anywhere counts too, and is put at the end
-  assert.deepEqual(C.splitPrompt('Neon Glow, a city'), { motif: 'a city', on: ['neon'] });
-  assert.equal(C.joinPrompt('a city, ', ['neon', 'mist']), 'a city, in soft drifting mist, neon glow');
-  assert.equal(C.toggleIngredient(motif, 'nope'), motif);
+test('the inspirations to tap are single English words, each once', () => {
+  const words = C.INSPIRATIONS.map(i => i.word);
+  assert.ok(words.length >= 3 && new Set(words).size === words.length);
+  for (const w of words) assert.match(w, /^[a-z]+$/);
 });
 
 test('who plays: the hand and the autopilot by the changes Dream tells, music and body by the stage', () => {

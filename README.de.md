@@ -498,18 +498,21 @@ Was es hat, von oben nach unten – ein Fenster, nichts blendet von selbst ein o
   Eingabe, Motiv, gehalten, Aufnahme, Bilder pro Sekunde der KI, ob die Bühne verbunden ist.
 - **Looks:** Taste antippen = mit dem gewählten Übergang spielen (Schnitt, 2, 4, 8 oder 16 s; die Zahlen gleiten,
   Eingabe und Motiv kommen sofort; fasst die Hand einen Regler an, nimmt sie ihn aus dem Gleiten). Freie (oder eigene)
-  Taste lange drücken = den aktuellen Stand dort merken: Eingabe, Motiv mit Zutaten, die Regler des Traums und ihre
+  Taste lange drücken = den aktuellen Stand dort merken: Eingabe, Motiv mit Inspirationen, die Regler des Traums und ihre
   Feinheiten, Effekte, Stil und Seed – nie die Helligkeit. ✕ löscht einen eigenen Look (zweimal tippen). Ein Punkt auf
   der Taste: seit dem Spielen geändert. Vier Looks sind fest und lassen sich weder ändern noch löschen – **Spiegel,
   Aura, Ich im Traum, Kostüm**: Sie stellen nur die Regler „Raum verwandeln“, „Ich verwandeln“ und „Aura“ und schalten
-  die Kamera ein; Motiv, Zutaten und Effekte bleiben. Deine Looks liegen in `~/.config/dream/looks.json`. In den
+  die Kamera ein; Motiv, Inspirationen und Effekte bleiben. Deine Looks liegen in `~/.config/dream/looks.json`. In den
   Feinheiten der Looks steht die Playlist (wählen, nächste, Abstand, zufällig).
 - **Mitspieler:** 🎵 Musik, 🕺 Körper und 🤖 Autopilot, je ein Schalter mit Stärke. Der Schalter des Körpers ist die
   Kupplung, solange Dream Dance den Körper liest; „liest ihn“ wählt, wer den Körper liest (Stimmung, Flowtrack, Dream
   Dance – der Bewegungsmodus). Gelöst gleiten die Werte des Tanzes in etwa 1,5 s zur Hand zurück.
-- **Die Kette** von links nach rechts: **1 Quelle** (Eingaben Nur Traum, Kamera, Bild, Video; das Motiv; Zutaten –
-  Nebel, Gold, Unterwasser, Kristall, Neon –, die an den Prompt angehängt werden und weich einblenden; „Bild machen“,
-  „Clip machen“ und die Galerie), **2 Traum** (die Hauptregler Raum verwandeln, Ich verwandeln, Aura, Lebendigkeit,
+- **Die Kette** von links nach rechts: **1 Quelle** (Eingaben Nur Traum, Kamera, Bild, Video; das Motiv – der eine
+  Prompt, auch für „Bild machen“ und „Clip machen“; **Inspirationen**: ein Wort, das der Traum deutlich zeigt – Blätter,
+  Blumen, Regenbogen, Schmetterlinge, Sterne, Kristalle oder ein eigenes Wort (Englisch wirkt am besten). Höchstens zwei
+  zugleich, ein drittes verdrängt das älteste. Angetippt führt ein Wort etwa 8 s kräftig den Prompt an und bleibt dann
+  eingewoben; nochmal angetippt blendet es weich aus. Das alte Bedienfeld zeigt sie unter „Die KI bekommt“, mit ✕ zum
+  Ausblenden. „Bild machen“, „Clip machen“ und die Galerie), **2 Traum** (die Hauptregler Raum verwandeln, Ich verwandeln, Aura, Lebendigkeit,
   Zoom, Farbe; 📌 Halten, 🎲 Variante – ein neuer Seed – und ↩ zurück zur Fassung davor), **3 Effekte** (der Regler
   Effekte, fünf Gruppen – Symmetrie, Raum, Nachleuchten, Glitch, Farbe –, von denen höchstens drei zugleich wirken, die
   älteste geht; Auslöser), **4 Ausgabe** (Helligkeit, ■ Blackout, ● Aufnehmen). Jede Stufe klappt ihre **Feinheiten**
@@ -3060,7 +3063,7 @@ Seite findet die Bühne, die sie geöffnet hat, und merkt, wenn sie neu geladen 
 des Tanzes und die der Musik verglichen werden; und dass die Seite von Dream Dance keinen eigenen Socket und keine
 eigene Kamera öffnet. `tests/js/movement.test.mjs` spielt auch die Kupplung (ein in einer Drittelsekunde, aus gleitend in 1,5 s,
 ohne Sprung) und den Tanz auf der Grundlage. Das neue Bedienfeld (#291): `node --test tests/js/consolecore.test.mjs` prüft
-seine Regeln (die Hauptregler und ihre Einstellungen, höchstens drei Effektgruppen, Zutaten im Prompt, wer einen Regler
+seine Regeln (die Hauptregler und ihre Einstellungen, höchstens drei Effektgruppen, wer einen Regler
 bewegt und die Balken von Musik und Körper), `tests/test_looks.py` die Looks (die festen stellen nur die Regler und die
 Kamera, eigene merken den Stand und holen ihn zurück, eine kaputte Datei, der Übergang, und dass nur dieser Mac und Dream
 Control einen Look spielen, merken oder löschen). `tests/test_dance.py` prüft die Tabellen (in der Datei, wer sie ändern darf –

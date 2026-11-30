@@ -3,7 +3,7 @@ plays it with a transition the user chooses, a long press keeps the stand of now
 
 - Four looks are fixed and cannot be changed or deleted (owner's decision 2026-11-30): Mirror, Aura, Me in the dream
   and Costume – the home positions of the three sliders "Transform the room", "Transform me" and "Aura". They set only
-  those sliders and switch the camera on as the input; motif, ingredients and effects stay as they are. Today only
+  those sliders and switch the camera on as the input; motif, inspirations and effects stay as they are. Today only
   "Transform the room" has a setting (`strength`); "Transform me" and "Aura" have none yet (person segmentation and AR
   come later) – a look keeps their values, so the panel shows them, and nothing else reads them.
 - Own looks: OWN_SLOTS pads that keep what makes the picture now (LOOK_KEYS of the shared state, plus "me" and "aura")
@@ -24,9 +24,9 @@ LOOKS_FILE = os.path.join(paths.config_dir(), "looks.json")
 OWN_SLOTS = 8
 TRANSITIONS = (0, 2, 4, 8, 16)          # seconds a look takes to come in; 0: a cut
 DEFAULT_SECS = 4
-# what an own look keeps: the input, the motif, the dream's sliders and their fine settings, the effects, the style and
+# what an own look keeps: the input, the motif and its inspirations, the dream's sliders and their fine settings, the effects, the style and
 # the seed – never the output (master brightness), the devices or the players (music, body, autopilot)
-LOOK_KEYS = ("mode", "prompt", "strength", "drift", "zoom", "hue", "mix", "rot", "smooth", "morph", "flow", "drift_prompt",
+LOOK_KEYS = ("mode", "prompt", "inspire", "strength", "drift", "zoom", "hue", "mix", "rot", "smooth", "morph", "flow", "drift_prompt",
              "fx", "fx_amt", "fx_beat", "style", "style_amt", "style_ref", "style_ref_amt", "music_pattern", "seed")
 MODES = ("dream", "cam", "img", "vid")  # the inputs a look may choose (#291: the input "light trails" is gone from the panel)
 assert all(k in settings.SETTINGS for k in LOOK_KEYS)

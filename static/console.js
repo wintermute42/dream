@@ -42,7 +42,7 @@
 
   // ---------- generic controls: an element whose id is a setting ----------
   // a range, a checkbox, a select or a number input with the id of a setting sends it and shows what Dream says
-  const plain = [...document.querySelectorAll('input[id], select[id]')].filter(e => !['motif', 'makeprompt', 'move_mode'].includes(e.id) && !e.closest('.mains'));
+  const plain = [...document.querySelectorAll('input[id], select[id]')].filter(e => !['motif', 'insp-word', 'move_mode'].includes(e.id) && !e.closest('.mains'));
   for (const e of plain) {
     const ev = e.type === 'range' ? 'input' : 'change';
     e.addEventListener(ev, () => {
@@ -192,7 +192,7 @@
       const playing = id === cur;
       b.classList.toggle('on', playing);
       b.setAttribute('aria-pressed', String(playing));
-      const what = opts.empty ? T('Free pad: hold to keep the stand of now here') : opts.fixed ? T('Fixed look: sets only the sliders and switches the camera on – motif, ingredients and effects stay. Cannot be changed or deleted.')
+      const what = opts.empty ? T('Free pad: hold to keep the stand of now here') : opts.fixed ? T('Fixed look: sets only the sliders and switches the camera on – motif, inspirations and effects stay. Cannot be changed or deleted.')
         : T('Tap: play · hold: keep the stand of now here');
       const changed = playing && opts.values && C.lookChanged(opts.values, state);
       b.classList.toggle('changed', !!changed);
@@ -245,29 +245,52 @@
   // ---------- 1 source ----------
   const INPUT_NAMES = { dream: T('🌙 Dream only'), cam: T('📷 Camera'), img: T('🖼 Picture'), vid: T('🎞 Video'), flow: T('✨ Light trails') };
   $('inputs').querySelectorAll('button').forEach(b => { b.onclick = () => { setKey('mode', b.dataset.m); showSource(); }; });
-  const ING_NAMES = { mist: T('Mist'), gold: T('Gold'), water: T('Underwater'), crystal: T('Crystal'), neon: T('Neon') };
-  for (const i of C.INGREDIENTS) {
-    const b = el('button', 'btn tile'); b.dataset.ing = i.id; b.append(el('span', 'ic', i.icon), el('span', null, ING_NAMES[i.id]));
-    b.title = T('Adds “{p}” to the prompt', { p: i.piece });
-    b.onclick = () => { setKey('prompt', C.toggleIngredient(state.prompt, i.id)); showSource(); };
-    $('ings').append(b);
+  // inspirations (static/inspire.js): the setting `inspire` holds the words; the motif is the prompt alone
+  const INSP_NAMES = { leaves: T('Leaves'), flowers: T('Flowers'), rainbow: T('Rainbow'), butterflies: T('Butterflies'), stars: T('Stars'), crystals: T('Crystals') };
+  const inspire = w => { setKey('inspire', DreamInspire.toggle(state.inspire, w)); showSource(); };
+  const shownWords = () => DreamInspire.parse(state.inspire).filter(w => !C.INSPIRATIONS.some(i => i.word === w.toLowerCase()));
+  function renderInspirations() {
+    $('ings').textContent = '';
+    for (const i of C.INSPIRATIONS) {
+      const b = el('button', 'btn tile'); b.dataset.word = i.word; b.append(el('span', 'ic', i.icon), el('span', null, INSP_NAMES[i.word]));
+      b.title = T('Brings “{w}” into the dream – tap again to fade it out', { w: i.word });
+      b.onclick = () => inspire(i.word);
+      $('ings').append(b);
+    }
+    for (const w of shownWords()) {         // a word of one's own: a tile while it is on
+      const b = el('button', 'btn tile'); b.dataset.word = w; b.append(el('span', 'ic', '✦'), el('span', null, w));
+      b.title = T('Brings “{w}” into the dream – tap again to fade it out', { w });
+      b.onclick = () => inspire(w);
+      $('ings').append(b);
+    }
   }
+  let ownShown = '';
+  const addWord = () => { const w = $('insp-word').value.trim(); if (!w) return; inspire(w); $('insp-word').value = ''; };
+  $('insp-add').onclick = addWord;
+  $('insp-word').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addWord(); } });
   const sendMotif = () => {
-    const { on } = C.splitPrompt(state.prompt), next = C.joinPrompt($('motif').value, on);
-    if (next !== state.prompt && next.trim()) setKey('prompt', next);
+    const next = $('motif').value.trim();
+    if (next && next !== state.prompt) setKey('prompt', next);
   };
   $('motif').addEventListener('change', sendMotif);
   $('motif').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMotif(); $('motif').blur(); } });
   function showSource() {
     $('inputs').querySelectorAll('button').forEach(b => { const on = b.dataset.m === state.mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-    const { motif, on } = C.splitPrompt(state.prompt);
+    const motif = String(state.prompt || ''), on = DreamInspire.parse(state.inspire).map(w => w.toLowerCase());
     if (document.activeElement !== $('motif')) $('motif').value = motif;
-    $('ings').querySelectorAll('button').forEach(b => { const o = on.includes(b.dataset.ing); b.classList.toggle('on', o); b.setAttribute('aria-pressed', String(o)); });
+    const own = shownWords().join('|');
+    if (own !== ownShown || !$('ings').childElementCount) { ownShown = own; renderInspirations(); }
+    $('ings').querySelectorAll('button').forEach(b => { const o = on.includes(b.dataset.word.toLowerCase()); b.classList.toggle('on', o); b.setAttribute('aria-pressed', String(o)); });
     $('sg-src').textContent = INPUT_NAMES[state.mode] || '';
-    $('sg-motif').textContent = motif ? '“' + (motif.length > 48 ? motif.slice(0, 47) + '…' : motif) + '”' : '';
+    const words = DreamInspire.parse(state.inspire), sign = motif.length > 48 ? motif.slice(0, 47) + '…' : motif;
+    $('sg-motif').textContent = (sign ? '“' + sign + '”' : '') + (words.length ? ' ✦ ' + words.join(' · ') : '');
     $('sg-motif').title = motif;
   }
-  const askMake = kind => { send({ cmd: 'make', arg: { kind, prompt: ($('makeprompt').value || C.splitPrompt(state.prompt).motif).trim() } }); say(T('Sent to the stage …'), $('makestate')); };
+  // "Make": the motif is the one prompt – with the inspirations woven in, as the dream has them settled
+  const askMake = kind => {
+    const prompt = DreamInspire.prompt(state.prompt, DreamInspire.track(null, state.inspire, 0, false), 0);
+    send({ cmd: 'make', arg: { kind, prompt } }); say(T('Sent to the stage …'), $('makestate'));
+  };
   $('makeimg').onclick = () => askMake('img');
   $('makeclip').onclick = () => askMake('clip');
   $('srcclear').onclick = () => send({ cmd: state.mode === 'vid' ? 'vidclear' : 'imgclear' });

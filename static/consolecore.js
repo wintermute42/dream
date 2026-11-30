@@ -5,8 +5,8 @@
 //   visibly inactive). The camera sliders ("me", "aura") act only with the camera as the input.
 // - effect groups: the twelve effects in five groups; at most MAX_GROUPS groups at once (the oldest goes), and of the
 //   alike effects one at a time (as the old panel does).
-// - ingredients: prompt pieces that are part of the prompt itself (", in soft mist"), so every page that knows the
-//   prompt knows which are on; the motif is the prompt without them.
+// - inspirations: the words to tap (at most two at once – static/inspire.js, the setting `inspire`); the prompt is the
+//   motif alone.
 // - players: who moves a slider right now – the hand, the autopilot, the music, the body – from the changes Dream tells
 //   (`by`) and the stage's live parts (its bridge).
 (function (root) {
@@ -81,35 +81,17 @@
     return capGroups(cur.filter(x => !fam.includes(x)).concat(e), groupOf(e)).join('+');
   }
 
-  // ---------- ingredients ----------
-  // the pieces are English (the AI reads English best); the page shows their names translated
-  const INGREDIENTS = [
-    { id: 'mist', icon: '🌫️', piece: 'in soft drifting mist' },
-    { id: 'gold', icon: '✨', piece: 'gilded with warm golden light' },
-    { id: 'water', icon: '🌊', piece: 'underwater with floating light rays' },
-    { id: 'crystal', icon: '💎', piece: 'made of glowing crystal' },
-    { id: 'neon', icon: '🌈', piece: 'neon glow' },
+  // ---------- inspirations ----------
+  // words to tap (the owner's examples first); the setting holds the English word, the page shows it translated. Any
+  // other word can be typed. What a word does in the prompt is static/inspire.js.
+  const INSPIRATIONS = [
+    { word: 'leaves', icon: '🍃' },
+    { word: 'flowers', icon: '🌸' },
+    { word: 'rainbow', icon: '🌈' },
+    { word: 'butterflies', icon: '🦋' },
+    { word: 'stars', icon: '✨' },
+    { word: 'crystals', icon: '💎' },
   ];
-  const SEP = ', ';
-  // the prompt as motif and ingredients: {motif, on: [ids]} – a piece counts wherever it stands, as its own part
-  function splitPrompt(prompt) {
-    const parts = String(prompt || '').split(',').map(p => p.trim()).filter(Boolean), on = [], rest = [];
-    for (const p of parts) {
-      const ing = INGREDIENTS.find(i => i.piece === p.toLowerCase());
-      if (ing) { if (!on.includes(ing.id)) on.push(ing.id); } else rest.push(p);
-    }
-    return { motif: rest.join(SEP), on };
-  }
-  // motif + ingredients → the prompt (the ingredients in their list's order, at the end)
-  function joinPrompt(motif, on) {
-    const pieces = INGREDIENTS.filter(i => (on || []).includes(i.id)).map(i => i.piece);
-    return [String(motif || '').trim().replace(/[,\s]+$/, ''), ...pieces].filter(Boolean).join(SEP);
-  }
-  function toggleIngredient(prompt, id) {
-    const { motif, on } = splitPrompt(prompt);
-    if (!INGREDIENTS.some(i => i.id === id)) return joinPrompt(motif, on);
-    return joinPrompt(motif, on.includes(id) ? on.filter(x => x !== id) : on.concat(id));
-  }
 
   // ---------- players: who moves a slider ----------
   const PLAYERS = ['hand', 'music', 'body', 'auto'];
@@ -157,14 +139,14 @@
   }
   // A name for an own look: the motif's first words
   function lookName(prompt, fallback = 'Look') {
-    const words = splitPrompt(prompt).motif.split(/\s+/).filter(Boolean).slice(0, 3).join(' ');
+    const words = String(prompt || '').split(/,/)[0].split(/\s+/).filter(Boolean).slice(0, 3).join(' ');
     return (words || fallback).slice(0, 24);
   }
   // A long press: down → up within LONG_MS is a tap, at LONG_MS it is a press (the page keeps the look)
   const LONG_MS = 650;
 
   const api = { MAIN, sliderActive, share, value, GROUPS, MAX_GROUPS, ALL_FX, groupOf, groupsOn, toggleGroup, toggleEffect,
-    INGREDIENTS, splitPrompt, joinPrompt, toggleIngredient, PLAYERS, changedBy, playing, bars, SHOW_SECS, lookChanged,
+    INSPIRATIONS, PLAYERS, changedBy, playing, bars, SHOW_SECS, lookChanged,
     lookName, LONG_MS };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DreamConsole = api;

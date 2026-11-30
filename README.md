@@ -482,17 +482,20 @@ What it has, from top to bottom – one window, nothing shows or hides by itself
   recording, the AI's pictures per second, whether the stage is connected.
 - **Looks:** tap a pad = play it with the chosen transition (cut, 2, 4, 8 or 16 s; the numbers glide, input and motif
   come at once; a hand on a slider takes it out of the glide). Hold a free pad (or one of your own) = keep the stand of
-  now there: input, motif with its ingredients, the dream's sliders and fine settings, effects, style and seed – never
+  now there: input, motif with its inspirations, the dream's sliders and fine settings, effects, style and seed – never
   the brightness. ✕ deletes your own look (tap twice). A dot on the pad: changed since it was played. Four looks are
   fixed and cannot be changed or deleted – **Mirror, Aura, Me in the dream, Costume**: they set only the sliders
-  “Transform the room”, “Transform me” and “Aura” and switch the camera on; motif, ingredients and effects stay. Your
+  “Transform the room”, “Transform me” and “Aura” and switch the camera on; motif, inspirations and effects stay. Your
   looks live in `~/.config/dream/looks.json`. The fine settings of the looks hold the playlist (choose, next, interval,
   random).
 - **Players:** 🎵 Music, 🕺 Body and 🤖 Autopilot, each a switch with a strength. The body's switch is the clutch while
   Dream Dance reads the body; “reads it” chooses who reads the body (Mood, Flowtrack, Dream Dance – the movement mode).
   Released, the dance's values glide back to the hand in about 1.5 s.
-- **The chain** from left to right: **1 Source** (inputs Dream only, Camera, Picture, Video; the motif; ingredients –
-  mist, gold, underwater, crystal, neon – that are added to the prompt and blend in softly; “Make a picture”, “Make a
+- **The chain** from left to right: **1 Source** (inputs Dream only, Camera, Picture, Video; the motif – the one prompt,
+  also for “Make a picture” and “Make a clip”; **inspirations**: a word the dream shows clearly – leaves, flowers,
+  rainbow, butterflies, stars, crystals, or a word of your own (English works best). At most two at once, a third
+  pushes the oldest out. Tapped, a word leads the prompt strongly for about 8 s and then stays woven in; tapped again it
+  fades out softly. The old panel shows them under “The AI gets”, with ✕ to fade one out. “Make a picture”, “Make a
   clip” and the gallery), **2 Dream** (the main sliders Transform the room, Transform me, Aura, Liveliness, Zoom,
   Colour; 📌 Hold, 🎲 Variant – a new seed – and ↩ back to the version before), **3 Effects** (the slider Effects, five
   groups – symmetry, space, afterglow, glitch, colour – of which at most three act at once, the oldest goes; triggers),
@@ -2857,9 +2860,10 @@ page finds the stage that opened it and notices when it is reloaded, who gives t
 the music's are compared, and that the page of Dream Dance opens no socket and no camera of its own;
 `tests/js/movement.test.mjs` also plays the clutch (in within a third of a second, out gliding in 1.5 s, without a step) and the
 dance on top of the base. The new panel (#291): `node --test tests/js/consolecore.test.mjs` checks its rules (the main
-sliders and their settings, at most three effect groups, ingredients in the prompt, who moves a slider and the bars of
+sliders and their settings, at most three effect groups, who moves a slider and the bars of
 music and body), `tests/test_looks.py` the looks (the fixed ones set only the sliders and the camera, own ones keep and
-bring back the stand, a broken file, the transition, and that only this Mac and Dream Control play, keep or delete one).
+bring back the stand, a broken file, the transition, and that only this Mac and Dream Control play, keep or delete one);
+`node --test tests/js/inspire.test.mjs` the inspirations (at most two, strong first, then woven in).
 `tests/test_dance.py` checks the tables (kept in the file, who may change them – the dance's
 never by rows) and how a set is chosen (MIDI, scene).
 The sentences of Dream Dance (#265): `node --test tests/js/dancemap.test.mjs` checks the engine's rules (one effect

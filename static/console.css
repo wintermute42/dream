@@ -102,7 +102,7 @@ label, .label { display: block; color: var(--muted); font-size: 13px; margin: 8p
 label.check { display: flex; align-items: center; gap: 6px; color: var(--text); margin: 4px 0; }
 label.inline { display: flex; align-items: center; gap: 6px; margin: 0; }
 input[type=number] { width: 70px; }
-textarea, select, input[type=number] { width: 100%; background: rgba(255,255,255,.06); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; }
+textarea, select, input[type=number], input[type=text] { width: 100%; background: rgba(255,255,255,.06); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; }
 label.inline input[type=number] { width: 70px; }
 textarea { resize: vertical; }
 input[type=range] { width: 100%; accent-color: var(--accent); }
@@ -111,6 +111,8 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .tile { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; font-size: 12px; }
 .tile .ic { font-size: 18px; }
 .tile.inactive, .ms.inactive { background: var(--idle); }
+.inspword { display: flex; gap: 6px; margin-top: 6px; }
+.inspword input { flex: 1; min-width: 0; }
 .tile.inactive { opacity: .5; }
 .trig.fired { animation: fired .5s ease-out; }
 @keyframes fired { 0% { box-shadow: 0 0 0 0 var(--hand); background: rgba(255,255,255,.4); } 100% { box-shadow: 0 0 0 10px transparent; } }

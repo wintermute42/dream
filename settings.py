@@ -134,6 +134,21 @@ def _host(v: str) -> str:
 HUE_ITEM = re.compile(r"[lg]:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
 
+# #291: the inspirations – at most two short words (or a few words) the dream shows strongly, oldest first; a third
+# pushes the oldest out. Kept as "leaves|rainbow"; a comma would cut the prompt they are woven into.
+INSPIRE_MAX = 2
+_INSPIRE_DROP = re.compile(r"[\x00-\x1f\x7f<>|,;()\[\]{}]")
+
+
+def _inspire(v: str) -> str:
+    words = []
+    for w in v.split("|"):
+        w = " ".join(_INSPIRE_DROP.sub(" ", w).split())[:32].strip()
+        if w and w.lower() not in (x.lower() for x in words):
+            words.append(w)
+    return "|".join(words[-INSPIRE_MAX:])
+
+
 def _hue_items(v: str) -> str:
     return "+".join(list(dict.fromkeys(k for k in v.lower().split("+") if HUE_ITEM.fullmatch(k)))[:50])
 
@@ -156,6 +171,7 @@ def world_next(name: str) -> str:
 SETTINGS: dict[str, Setting] = {
     "prompt": text("psychedelic kaleidoscope of glowing fractal flowers, vivid neon colors, intricate, dreamy", guest=True),
     # the Mac's camera (cam, flow) only on Control's or the stage's word
+    "inspire": text("", clean=_inspire),     # #291: the inspirations woven into the prompt (guests: not decided yet)
     "mode": text("dream", choices=("dream", "cam", "img", "vid", "flow"), guest=frozenset({"dream", "img", "vid"})),
     "backend": text("local", choices=("local", "cloud")),
     "cloud_bridge": flag(True),                                 # #238: while the cloud GPU sends no pictures, the Mac paints

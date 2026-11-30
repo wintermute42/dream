@@ -48,10 +48,10 @@ new panel (owner's decision), still in the old panel.
 | | Own picture or video file | ⚙ |
 | | Remove picture or video | F source |
 | | ✨ Picture, ✨ Clip | S 1 Source: Make a picture, Make a clip |
-| | A text other than the prompt | F source |
+| | A text other than the prompt | — (the motif is the one prompt, also for “Make”; owner's decision) |
 | | Gallery (feed in, save, delete, undo) | S 1 Source |
 | | Gallery: delete all | ⚙ |
-| | Prompt | S 1 Source: motif + ingredients (the ingredients are part of the prompt) |
+| | Prompt | S 1 Source: the motif (the one prompt) + at most two inspirations (setting `inspire`, woven in by the stage) |
 | | Speak (hold V) | stage key V |
 | | Rephrase in English | F source |
 | | What the AI really gets (prompt mix) | ⚙ |
