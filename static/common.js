@@ -108,8 +108,12 @@ window.DreamCommon = (() => {
       box.append(b);
       clearTimeout(undoTimer); undoTimer = setTimeout(() => { box.textContent = ''; }, (j.secs || 6) * 1000 - 300);
     }
+    // only a gallery id and one of the known actions ever reach the URL
+    const ACTS = { use: 1, save: 1, delete: 1, clear: 1 };
     async function act(id, what) {
-      const r = await fetch(id ? `/gallery/${id}/${what}` : `/gallery/${what}`, { method: 'POST' });
+      id = String(id || '');
+      if (!ACTS[what] || (id && !/^[\w-]{1,64}$/.test(id))) return;
+      const r = await fetch(id ? '/gallery/' + encodeURIComponent(id) + '/' + what : '/gallery/' + what, { method: 'POST' });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) say(j.error || T('Did not work.'));
       else if (j.undo) undo(j);
