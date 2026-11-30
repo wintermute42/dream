@@ -51,7 +51,7 @@ new panel (owner's decision), still in the old panel.
 | | A text other than the prompt | — (the motif is the one prompt, also for “Make”; owner's decision) |
 | | Gallery (feed in, save, delete, undo) | S 1 Source |
 | | Gallery: delete all | ⚙ |
-| | Prompt | S 1 Source: the motif (the one prompt) + at most two inspirations (setting `inspire`, woven in by the stage) |
+| | Prompt | S 1 Source: the motif (the one prompt) + at most two inspirations (setting `inspire`, woven in by the stage; six pads, each can take another word or be emptied) |
 | | Speak (hold V) | stage key V |
 | | Rephrase in English | F source |
 | | What the AI really gets (prompt mix) | ⚙ |

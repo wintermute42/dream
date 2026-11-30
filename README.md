@@ -492,8 +492,9 @@ What it has, from top to bottom – one window, nothing shows or hides by itself
   Dream Dance reads the body; “reads it” chooses who reads the body (Mood, Flowtrack, Dream Dance – the movement mode).
   Released, the dance's values glide back to the hand in about 1.5 s.
 - **The chain** from left to right: **1 Source** (inputs Dream only, Camera, Picture, Video; the motif – the one prompt,
-  also for “Make a picture” and “Make a clip”; **inspirations**: a word the dream shows clearly – leaves, flowers,
-  rainbow, butterflies, stars, crystals, or a word of your own (English works best). At most two at once, a third
+  also for “Make a picture” and “Make a clip”; **inspirations**: a word the dream shows clearly – six pads (at first
+  leaves, flowers, rainbow, butterflies, stars, crystals; hold a pad to give it another word or to empty it, kept in
+  `looks.json`), or a word typed in the field (English works best). At most two at once, a third
   pushes the oldest out. Tapped, a word leads the prompt strongly for about 8 s and then stays woven in; tapped again it
   fades out softly. The old panel shows them under “The AI gets”, with ✕ to fade one out. “Make a picture”, “Make a
   clip” and the gallery), **2 Dream** (the main sliders Transform the room, Transform me, Aura, Liveliness, Zoom,

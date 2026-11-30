@@ -2220,7 +2220,6 @@
  "🕺 Body": "🕺 Körper",
  "🕺 Body · clutch": "🕺 Körper · Kupplung",
  "🖼 Picture": "🖼 Bild",
- "A word the dream shows clearly: strongly for a few seconds, then woven in. At most two at once – a third replaces the oldest. Tap again: it fades out softly.": "Ein Wort, das der Traum deutlich zeigt: einige Sekunden kräftig, danach eingewoben. Höchstens zwei zugleich – ein drittes ersetzt das älteste. Nochmal antippen: es blendet weich aus.",
  "Inspirations: at most two at once": "Inspirationen: höchstens zwei zugleich",
  "Your own inspiration": "Eigene Inspiration",
  "your own word – English works best": "eigenes Wort – Englisch wirkt am besten",
@@ -2232,9 +2231,17 @@
  "Leaves": "Blätter",
  "Rainbow": "Regenbogen",
  "Stars": "Sterne",
- "Brings “{w}” into the dream – tap again to fade it out": "Bringt „{w}“ in den Traum – nochmal antippen blendet es aus",
  "Inspiration (new panel)": "Inspiration (neues Bedienfeld)",
  "✦ “{w}”": "✦ „{w}“",
  "✦ “{w}” – strongly, for a few seconds": "✦ „{w}“ – einige Sekunden kräftig",
- "Fade out": "Ausblenden"
+ "Fade out": "Ausblenden",
+ "A word the dream shows clearly: strongly for a few seconds, then woven in. At most two at once – a third replaces the oldest. Tap again: it fades out softly. Hold a pad to give it another word or to empty it.": "Ein Wort, das der Traum deutlich zeigt: einige Sekunden kräftig, danach eingewoben. Höchstens zwei zugleich – ein drittes ersetzt das älteste. Nochmal antippen: es blendet weich aus. Eine Kachel lange drücken: anderes Wort oder leeren.",
+ "Pad": "Kachel",
+ "Pad {n}": "Kachel {n}",
+ "a word – English works best": "ein Wort – Englisch wirkt am besten",
+ "✓ Put on the pad": "✓ Auf die Kachel",
+ "🗑 Empty the pad": "🗑 Kachel leeren",
+ "Brings “{w}” into the dream – tap again to fade it out. Hold: another word or empty.": "Bringt „{w}“ in den Traum – nochmal antippen blendet es aus. Lange drücken: anderes Wort oder leeren.",
+ "Free pad – tap to give it a word": "Freie Kachel – antippen und ein Wort geben",
+ "Brings “{w}” into the dream – tap again to fade it out": "Bringt „{w}“ in den Traum – nochmal antippen blendet es aus"
 }

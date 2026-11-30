@@ -6,6 +6,7 @@ plays it with a transition the user chooses, a long press keeps the stand of now
   those sliders and switch the camera on as the input; motif, inspirations and effects stay as they are. Today only
   "Transform the room" has a setting (`strength`); "Transform me" and "Aura" have none yet (person segmentation and AR
   come later) – a look keeps their values, so the panel shows them, and nothing else reads them.
+- The six pads of the inspirations (TILES at first): each can be given another word or emptied – kept in the same file.
 - Own looks: OWN_SLOTS pads that keep what makes the picture now (LOOK_KEYS of the shared state, plus "me" and "aura")
   and can be deleted again. They live in the config folder (`looks.json`), never in the repository.
 
@@ -40,9 +41,14 @@ FIXED = (
     {"id": "costume", "icon": "🎭", "name": "Costume", "room": 0.1, "me": 0.92, "aura": 0.25},
 )
 NAME = re.compile(r"[^\x00-\x1f\x7f<>]{1,24}")
+# the pads of the inspirations (owner's decision 2026-11-30): six places, each can be given another word or emptied;
+# these words are only how they start. The words are English (the AI reads English best); the pages translate the
+# known ones.
+TILES = ("leaves", "flowers", "rainbow", "butterflies", "stars", "crystals")
 
 own: list = [None] * OWN_SLOTS
 prefs: dict = {"secs": DEFAULT_SECS}
+tiles: list = list(TILES)
 now: dict = {"id": "", "me": 0.0, "aura": 0.0}     # the look played last and what it set of "me" and "aura"
 
 
@@ -75,6 +81,12 @@ def clean_name(v) -> str:
     return v if NAME.fullmatch(v) else ""
 
 
+def clean_word(v) -> str | None:
+    """An inspiration's word as the setting `inspire` keeps it, or None for an empty place."""
+    v = settings.coerce("inspire", v) if isinstance(v, str) else ""
+    return v.split("|")[-1] if v else None
+
+
 def clean_look(look) -> dict | None:
     """An own look as Dream keeps it, or None for anything that is not one."""
     if not isinstance(look, dict):
@@ -89,6 +101,7 @@ def load() -> None:
     """The own looks and the chosen transition from looks.json; a broken or missing file: no own looks."""
     own[:] = [None] * OWN_SLOTS
     prefs["secs"] = DEFAULT_SECS
+    tiles[:] = TILES
     try:
         with open(LOOKS_FILE, encoding="utf-8") as f:
             data = json.load(f)
@@ -100,13 +113,15 @@ def load() -> None:
         own[i] = clean_look(look)
     if data.get("secs") in TRANSITIONS:
         prefs["secs"] = data["secs"]
+    if isinstance(data.get("tiles"), list) and len(data["tiles"]) == len(TILES):
+        tiles[:] = [clean_word(w) for w in data["tiles"]]
 
 
 def save() -> None:
     os.makedirs(os.path.dirname(LOOKS_FILE), exist_ok=True)
     tmp = LOOKS_FILE + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump({"version": 1, "secs": prefs["secs"], "own": own}, f, ensure_ascii=False, indent=1, allow_nan=False)
+        json.dump({"version": 1, "secs": prefs["secs"], "own": own, "tiles": tiles}, f, ensure_ascii=False, indent=1, allow_nan=False)
     os.replace(tmp, LOOKS_FILE)
 
 
@@ -132,7 +147,8 @@ def find(look_id) -> tuple[dict, dict] | None:
 def msg() -> dict:
     """What a panel hears: the fixed looks (with what they set), the own pads, the transition, the look played last."""
     return {"looks": {"fixed": [{**f, "values": fixed_goal(f)} for f in FIXED], "own": own, "secs": prefs["secs"],
-                      "transitions": list(TRANSITIONS), "now": dict(now), "slots": OWN_SLOTS}}
+                      "transitions": list(TRANSITIONS), "now": dict(now), "slots": OWN_SLOTS,
+                      "tiles": list(tiles)}}
 
 
 async def play(look_id, secs=None) -> bool:
@@ -176,8 +192,21 @@ def set_secs(secs) -> bool:
     return True
 
 
+def set_tile(i, word) -> bool:
+    """Another word on the inspiration pad i, or "" to empty it."""
+    if not isinstance(i, int) or isinstance(i, bool) or not 0 <= i < len(TILES) or not isinstance(word, str):
+        return False
+    w = clean_word(word)
+    if word.strip() and not w:
+        return False
+    tiles[i] = w
+    save()
+    return True
+
+
 async def op(m) -> bool:
-    """One message of a panel: {"play": id, "secs": n} | {"keep": slot, "name": text} | {"delete": slot} | {"secs": n}.
+    """One message of a panel: {"play": id, "secs": n} | {"keep": slot, "name": text} | {"delete": slot} | {"secs": n}
+    | {"tile": i, "word": text} (an inspiration pad; "" empties it).
     True when something changed that every panel must hear."""
     if not isinstance(m, dict):
         return False
@@ -189,6 +218,8 @@ async def op(m) -> bool:
         return delete(m["delete"])
     if "secs" in m:
         return set_secs(m["secs"])
+    if "tile" in m:
+        return set_tile(m["tile"], m.get("word"))
     return False
 
 

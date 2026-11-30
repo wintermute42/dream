@@ -5,8 +5,8 @@
 //   visibly inactive). The camera sliders ("me", "aura") act only with the camera as the input.
 // - effect groups: the twelve effects in five groups; at most MAX_GROUPS groups at once (the oldest goes), and of the
 //   alike effects one at a time (as the old panel does).
-// - inspirations: the words to tap (at most two at once – static/inspire.js, the setting `inspire`); the prompt is the
-//   motif alone.
+// - inspirations: the signs of the words on the six pads (the words are kept by looks.py; at most two on at once –
+//   static/inspire.js, the setting `inspire`); the prompt is the motif alone.
 // - players: who moves a slider right now – the hand, the autopilot, the music, the body – from the changes Dream tells
 //   (`by`) and the stage's live parts (its bridge).
 (function (root) {
@@ -82,16 +82,9 @@
   }
 
   // ---------- inspirations ----------
-  // words to tap (the owner's examples first); the setting holds the English word, the page shows it translated. Any
-  // other word can be typed. What a word does in the prompt is static/inspire.js.
-  const INSPIRATIONS = [
-    { word: 'leaves', icon: '🍃' },
-    { word: 'flowers', icon: '🌸' },
-    { word: 'rainbow', icon: '🌈' },
-    { word: 'butterflies', icon: '🦋' },
-    { word: 'stars', icon: '✨' },
-    { word: 'crystals', icon: '💎' },
-  ];
+  // the six pads are the owner's to change (looks.py keeps their words); a known word has its sign, any other ✦
+  const INSPIRE_ICONS = { leaves: '🍃', flowers: '🌸', rainbow: '🌈', butterflies: '🦋', stars: '✨', crystals: '💎' };
+  const inspireIcon = w => INSPIRE_ICONS[String(w || '').toLowerCase()] || '✦';
 
   // ---------- players: who moves a slider ----------
   const PLAYERS = ['hand', 'music', 'body', 'auto'];
@@ -146,7 +139,7 @@
   const LONG_MS = 650;
 
   const api = { MAIN, sliderActive, share, value, GROUPS, MAX_GROUPS, ALL_FX, groupOf, groupsOn, toggleGroup, toggleEffect,
-    INSPIRATIONS, PLAYERS, changedBy, playing, bars, SHOW_SECS, lookChanged,
+    INSPIRE_ICONS, inspireIcon, PLAYERS, changedBy, playing, bars, SHOW_SECS, lookChanged,
     lookName, LONG_MS };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DreamConsole = api;

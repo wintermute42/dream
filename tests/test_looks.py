@@ -142,3 +142,30 @@ def test_the_inspirations_are_at_most_two_short_words():
     assert coerce("inspire", "a, b|<c>|C| |") == "a b|c"
     assert coerce("inspire", "x" * 80) == "x" * 32
     assert "inspire" not in settings.GUEST_KEYS, "what guests may change is the owner's decision (test_settings)"
+
+
+def test_the_inspiration_pads_start_with_six_words_and_each_can_be_changed_or_emptied(server, looks):
+    """Owner's decision (2026-11-30): none of the six words is fixed; a place takes another word or stays empty."""
+    assert looks.tiles == list(looks.TILES) and len(looks.TILES) == 6
+    assert looks.msg()["looks"]["tiles"] == list(looks.TILES)
+    assert looks.set_tile(0, "lanterns") and looks.set_tile(5, "")
+    assert not looks.set_tile(6, "x") and not looks.set_tile(True, "x") and not looks.set_tile(1, None)
+    assert not looks.set_tile(1, "<|>"), "a word with nothing left after cleaning is refused, not an empty place"
+    assert looks.set_tile(2, "  golden   koi, fish ")
+    looks.load()                                           # as after a restart
+    assert looks.tiles == ["lanterns", "flowers", "golden koi fish", "butterflies", "stars", None]
+    saved = json.load(open(looks.LOOKS_FILE))
+    saved["tiles"] = ["ok", 5, "<b>", None]                  # broken: the wrong length – the start words
+    json.dump(saved, open(looks.LOOKS_FILE, "w"))
+    looks.load()
+    assert looks.tiles == list(looks.TILES)
+
+
+@pytest.mark.parametrize("role,may", [("local", True), ("control", True), ("guest", False)])
+def test_only_this_mac_and_dream_control_change_an_inspiration_pad(server, looks, saved_state, role, may):
+    with client(server, role).websocket_connect(ws_url(server, "/ctl", role)) as ws:
+        assert ws.receive_json()["role"] == role
+        ws.send_text(json.dumps({"looks": {"tile": 3, "word": "moths"}}))
+        ws.send_text(json.dumps({"set": {"prompt": "after the pad"}}))     # a marker both a guest and Control may send
+        wait_until(lambda: server.hub.state["prompt"] == "after the pad")
+    assert (looks.tiles[3] == "moths") == may

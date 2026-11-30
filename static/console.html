@@ -126,8 +126,15 @@
       </div>
       <label for="motif">Motif</label>
       <textarea id="motif" rows="3" placeholder="What does the AI dream? English works best"></textarea>
-      <div class="label" id="ing-l" title="A word the dream shows clearly: strongly for a few seconds, then woven in. At most two at once – a third replaces the oldest. Tap again: it fades out softly.">Inspirations: at most two at once</div>
+      <div class="label" id="ing-l" title="A word the dream shows clearly: strongly for a few seconds, then woven in. At most two at once – a third replaces the oldest. Tap again: it fades out softly. Hold a pad to give it another word or to empty it.">Inspirations: at most two at once</div>
       <div class="tiles" id="ings" role="group" aria-labelledby="ing-l"></div>
+      <div class="tileedit" id="tile-edit" hidden>
+        <label for="tile-word" id="tile-l">Pad</label>
+        <input type="text" id="tile-word" maxlength="32" placeholder="a word – English works best">
+        <button class="btn" id="tile-ok">✓ Put on the pad</button>
+        <button class="btn" id="tile-clear">🗑 Empty the pad</button>
+        <button class="btn" id="tile-cancel">Cancel</button>
+      </div>
       <div class="inspword">
         <input type="text" id="insp-word" maxlength="32" placeholder="your own word – English works best" aria-label="Your own inspiration">
         <button class="btn" id="insp-add" title="Bring this word into the dream">✦ Inspire</button>

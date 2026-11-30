@@ -42,7 +42,7 @@
 
   // ---------- generic controls: an element whose id is a setting ----------
   // a range, a checkbox, a select or a number input with the id of a setting sends it and shows what Dream says
-  const plain = [...document.querySelectorAll('input[id], select[id]')].filter(e => !['motif', 'insp-word', 'move_mode'].includes(e.id) && !e.closest('.mains'));
+  const plain = [...document.querySelectorAll('input[id], select[id]')].filter(e => !['motif', 'insp-word', 'tile-word', 'move_mode'].includes(e.id) && !e.closest('.mains'));
   for (const e of plain) {
     const ev = e.type === 'range' ? 'input' : 'change';
     e.addEventListener(ev, () => {
@@ -247,17 +247,43 @@
   $('inputs').querySelectorAll('button').forEach(b => { b.onclick = () => { setKey('mode', b.dataset.m); showSource(); }; });
   // inspirations (static/inspire.js): the setting `inspire` holds the words; the motif is the prompt alone
   const INSP_NAMES = { leaves: T('Leaves'), flowers: T('Flowers'), rainbow: T('Rainbow'), butterflies: T('Butterflies'), stars: T('Stars'), crystals: T('Crystals') };
+  const inspName = w => INSP_NAMES[w.toLowerCase()] || w;
   const inspire = w => { setKey('inspire', DreamInspire.toggle(state.inspire, w)); showSource(); };
-  const shownWords = () => DreamInspire.parse(state.inspire).filter(w => !C.INSPIRATIONS.some(i => i.word === w.toLowerCase()));
+  const padWords = () => ((looks && looks.tiles) || []).filter(Boolean).map(w => w.toLowerCase());
+  // a word that is on but on no pad (typed in the field) shows as a tile of its own while it is on
+  const shownWords = () => DreamInspire.parse(state.inspire).filter(w => !padWords().includes(w.toLowerCase()));
+  // the six pads: a tap brings the word in or fades it out; a long press (or a tap on an empty pad) edits the pad
+  let editing = -1;
+  function editTile(i) {
+    editing = i; $('tile-edit').hidden = false;
+    $('tile-l').textContent = T('Pad {n}', { n: i + 1 });
+    $('tile-word').value = (looks.tiles || [])[i] || ''; $('tile-word').focus(); $('tile-word').select();
+  }
+  const closeEdit = () => { editing = -1; $('tile-edit').hidden = true; };
+  const saveTile = word => { if (editing < 0) return; send({ looks: { tile: editing, word } }); closeEdit(); };
+  $('tile-ok').onclick = () => { const w = $('tile-word').value.trim(); if (w) saveTile(w); };
+  $('tile-clear').onclick = () => saveTile('');
+  $('tile-cancel').onclick = closeEdit;
+  $('tile-word').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('tile-ok').click(); } if (e.key === 'Escape') closeEdit(); });
+  function tilePress(b, i, word) {
+    let timer = 0, long = false;
+    b.addEventListener('pointerdown', e => { if (e.button !== 0) return; long = false; b.classList.add('holding'); timer = setTimeout(() => { long = true; b.classList.remove('holding'); editTile(i); }, C.LONG_MS); });
+    const stop = () => { clearTimeout(timer); b.classList.remove('holding'); };
+    b.addEventListener('pointerup', stop); b.addEventListener('pointerleave', stop); b.addEventListener('pointercancel', stop);
+    b.addEventListener('click', e => { if (long) { long = false; return; } if (e.detail === 0) return; if (word) inspire(word); else editTile(i); });
+    b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (e.shiftKey || !word) editTile(i); else inspire(word); } });
+    b.addEventListener('contextmenu', e => e.preventDefault());
+  }
   function renderInspirations() {
     $('ings').textContent = '';
-    for (const i of C.INSPIRATIONS) {
-      const b = el('button', 'btn tile'); b.dataset.word = i.word; b.append(el('span', 'ic', i.icon), el('span', null, INSP_NAMES[i.word]));
-      b.title = T('Brings “{w}” into the dream – tap again to fade it out', { w: i.word });
-      b.onclick = () => inspire(i.word);
+    ((looks && looks.tiles) || []).forEach((w, i) => {
+      const b = el('button', 'btn tile' + (w ? '' : ' free')); b.dataset.word = w || ''; b.dataset.tile = String(i);
+      b.append(el('span', 'ic', w ? C.inspireIcon(w) : '＋'), el('span', null, w ? inspName(w) : T('free')));
+      b.title = w ? T('Brings “{w}” into the dream – tap again to fade it out. Hold: another word or empty.', { w }) : T('Free pad – tap to give it a word');
+      tilePress(b, i, w);
       $('ings').append(b);
-    }
-    for (const w of shownWords()) {         // a word of one's own: a tile while it is on
+    });
+    for (const w of shownWords()) {
       const b = el('button', 'btn tile'); b.dataset.word = w; b.append(el('span', 'ic', '✦'), el('span', null, w));
       b.title = T('Brings “{w}” into the dream – tap again to fade it out', { w });
       b.onclick = () => inspire(w);
@@ -278,9 +304,9 @@
     $('inputs').querySelectorAll('button').forEach(b => { const on = b.dataset.m === state.mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     const motif = String(state.prompt || ''), on = DreamInspire.parse(state.inspire).map(w => w.toLowerCase());
     if (document.activeElement !== $('motif')) $('motif').value = motif;
-    const own = shownWords().join('|');
-    if (own !== ownShown || !$('ings').childElementCount) { ownShown = own; renderInspirations(); }
-    $('ings').querySelectorAll('button').forEach(b => { const o = on.includes(b.dataset.word.toLowerCase()); b.classList.toggle('on', o); b.setAttribute('aria-pressed', String(o)); });
+    const own = shownWords().join('|') + '/' + JSON.stringify((looks && looks.tiles) || []);
+    if (own !== ownShown) { ownShown = own; renderInspirations(); }
+    $('ings').querySelectorAll('button').forEach(b => { const o = !!b.dataset.word && on.includes(b.dataset.word.toLowerCase()); b.classList.toggle('on', o); b.setAttribute('aria-pressed', String(o)); });
     $('sg-src').textContent = INPUT_NAMES[state.mode] || '';
     const words = DreamInspire.parse(state.inspire), sign = motif.length > 48 ? motif.slice(0, 47) + '…' : motif;
     $('sg-motif').textContent = (sign ? '“' + sign + '”' : '') + (words.length ? ' ✦ ' + words.join(' · ') : '');

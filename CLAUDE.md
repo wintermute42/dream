@@ -53,7 +53,8 @@ command line for now, #231) via `dream-cloud`.
   fine settings. It steers the same settings as the old panel, which stays unchanged; what goes where is
   `docs/new-panel-map.md`. It reads what the music and the body add to its sliders from the stage that opened it
   (`DreamBridge.console`). A new control of the old panel gets its place in that map. The motif is the one prompt; the
-  inspirations (the setting `inspire`, at most two words) are woven into it by the stage only (`static/inspire.js`:
+  inspirations (the setting `inspire`, at most two words; the words of the six pads are the owner's, kept by
+  `looks.py`) are woven into it by the stage only (`static/inspire.js`:
   strong for a few seconds, then settled; every change blends over like a prompt changed by hand) – everything that
   reads the stage's prompt asks `promptNow()`, never the prompt field alone.
 - The panel on the Mac (`static/index.html`) is the main control (#241): a new control goes into the panel first, or

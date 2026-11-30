@@ -45,10 +45,10 @@ test('single effects: alike ones one at a time, still at most three groups', () 
   assert.equal(C.toggleEffect('kaleido', 'nope'), 'kaleido');
 });
 
-test('the inspirations to tap are single English words, each once', () => {
-  const words = C.INSPIRATIONS.map(i => i.word);
-  assert.ok(words.length >= 3 && new Set(words).size === words.length);
-  for (const w of words) assert.match(w, /^[a-z]+$/);
+test('an inspiration pad shows the sign of a known word, ✦ for any other', () => {
+  assert.equal(C.inspireIcon('Rainbow'), '🌈');
+  assert.equal(C.inspireIcon('lanterns'), '✦');
+  assert.equal(C.inspireIcon(null), '✦');
 });
 
 test('who plays: the hand and the autopilot by the changes Dream tells, music and body by the stage', () => {
