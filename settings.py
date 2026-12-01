@@ -171,7 +171,7 @@ def world_next(name: str) -> str:
 SETTINGS: dict[str, Setting] = {
     "prompt": text("psychedelic kaleidoscope of glowing fractal flowers, vivid neon colors, intricate, dreamy", guest=True),
     # the Mac's camera (cam, flow) only on Control's or the stage's word
-    "inspire": text("", clean=_inspire),     # #291: the inspirations woven into the prompt (guests: not decided yet)
+    "inspire": text("", guest=True, clean=_inspire),  # #291: the inspirations woven into the prompt (guests may: owner, 2026-12-01)
     "mode": text("dream", choices=("dream", "cam", "img", "vid", "flow"), guest=frozenset({"dream", "img", "vid"})),
     "backend": text("local", choices=("local", "cloud")),
     "cloud_bridge": flag(True),                                 # #238: while the cloud GPU sends no pictures, the Mac paints

@@ -227,6 +227,8 @@
   #promptmix .mix button:hover, #promptmix .mix button:focus-visible { background: rgba(255,255,255,.14); outline: none; }
   #promptmix .drift { color: var(--accent); } #promptmix .energy { color: var(--ok); }
   #promptmix .ap { color: #7cc8ff; } #promptmix .scene { color: var(--muted); } #promptmix .insp { color: #f3b6ff; }
+  .insplist { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; } .inspchip { all: unset; cursor: pointer; padding: 2px 10px; border: 1px solid #f3b6ff; border-radius: 999px; color: #f3b6ff; font-size: .85em; }
+  .inspchip:hover, .inspchip:focus-visible { background: rgba(243,182,255,.15); } #inspword { flex: 1; min-width: 0; }
   /* small notes inside the panel stay readable */
   #panel [style*="font-size:12px"], #panel [style*="font-size:11px"] { font-size: .82em !important; }
   .only { display: none; }
@@ -467,6 +469,9 @@
       <label style="display:flex;align-items:center;gap:6px;margin:0"><input type="checkbox" id="rewrite" checked> rephrase in English</label>
     </div>
     <div id="heard"></div>
+    <label for="inspword" title="A word the dream shows clearly: strongly for a few seconds, then woven in. At most two at once – a third replaces the oldest.">✦ Inspiration – a word the dream shows clearly (at most two)</label>
+    <div class="btns"><input id="inspword" maxlength="32" placeholder="e.g. leaves, rainbow – English works best" aria-label="Inspiration"><button class="btn" id="inspadd">✦ Inspire</button></div>
+    <div id="insplist" class="insplist"></div>
     <!-- #127: what the AI really gets – the prompt plus every addition, coloured by where it comes from -->
     <div id="promptmix" role="status" aria-live="off" aria-label="What the AI really gets"></div>
   </div>
@@ -1045,6 +1050,9 @@
   }
   ui.prompt.addEventListener('input', () => softPrompt());
   setInterval(() => { if (promptNow() !== promptWas) softPrompt(); }, 250);   // an inspiration settles: blend over
+  const inspNow = () => Object.keys(insp.since).join('|');
+  const inspShow = DreamCommon.inspireBox({ word: $('inspword'), add: $('inspadd'), list: $('insplist'), get: inspNow,
+    set: v => { insp = DreamInspire.track(insp, v, performance.now(), true); sendCtl({ set: { inspire: DreamInspire.join(DreamInspire.parse(v)) } }); inspShow(); } });
 
   // ---------- drift: keeps the dream alive without new input ----------
   // With a fixed seed and prompt the image-to-image loop settles on one picture. Drift lets the start noise
@@ -2576,7 +2584,7 @@
   }
   $('promptmix').addEventListener('click', e => {
     const bi = e.target.closest('button[data-insp]');
-    if (bi) { const v = DreamInspire.toggle(Object.keys(insp.since).join('|'), bi.dataset.insp); insp = DreamInspire.track(insp, v, performance.now(), true); sendCtl({ set: { inspire: v } }); showPromptMix(); return; }
+    if (bi) { const v = DreamInspire.toggle(inspNow(), bi.dataset.insp); insp = DreamInspire.track(insp, v, performance.now(), true); sendCtl({ set: { inspire: v } }); inspShow(); showPromptMix(); return; }
     const b = e.target.closest('button[data-off]'); if (!b) return;
     if (b.dataset.off.startsWith('row:')) { const rows = tableRows().map(r => (r.dst === b.dataset.off.slice(4) ? { ...r, on: false } : r)); tableSend(rows); dancePanel.map(rows); }   // #249: the rows that do it – the mood's or flowtrack's
     else { const el = $(b.dataset.off); el.checked = false; el.dispatchEvent(new Event('change')); }
@@ -4296,6 +4304,7 @@
       if (m.reset) resetMsg(m.reset);
       if (m.state && 'inspire' in m.state) insp = DreamInspire.track(insp, m.state.inspire, performance.now(), false);
       if (m.set && 'inspire' in m.set) insp = DreamInspire.track(insp, m.set.inspire, performance.now(), true);   // #291
+      if ((m.set && 'inspire' in m.set) || (m.state && 'inspire' in m.state)) inspShow();
       if (m.state) applyState(m.state);
       if (m.set && m.by) Object.keys(m.set).forEach(apManual);     // changed by hand on the phone, MIDI, …
       if (m.set && m.by) { if ('flow_kind' in m.set) flowHand('kind'); if ('flow_short' in m.set) flowHand('short'); }   // #252: … is the hand's, not the automatic's

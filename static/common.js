@@ -158,5 +158,29 @@ window.DreamCommon = (() => {
     };
   }
 
-  return { hideKey, esc, fillPlaylists, SIZES, picSize, prefs, CLOUD_FALLBACK, fillGpus, askCloudStart, playlists, gallery, cameraSender, wakeLock };
+  // ---------- #291: inspirations – a word the dream shows clearly (static/inspire.js: at most two, a third pushes the
+  // oldest out). word: the input, add: its button, list: where the words that are on show, each with ✕ to fade it out.
+  // get(): the setting `inspire` now; set(v): send it. Returns show() – call it when the setting changes.
+  function inspireBox({ word, add, list, get, set }) {
+    const put = w => set(DreamInspire.toggle(get(), w));
+    const take = () => { const w = word.value.trim(); if (!w) return; if (!DreamInspire.parse(get()).some(x => x.toLowerCase() === w.toLowerCase())) put(w); word.value = ''; show(); };
+    add.onclick = take;
+    word.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); take(); } });
+    let shown = null;
+    function show() {
+      const v = get() || '';
+      if (v === shown) return;
+      shown = v; list.textContent = '';
+      for (const w of DreamInspire.parse(v)) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'inspchip';
+        b.textContent = '✦ ' + w + ' ✕'; b.title = T('Fade out'); b.setAttribute('aria-label', T('Switch off: {x}', { x: w }));
+        b.onclick = () => { put(w); show(); };
+        list.append(b);
+      }
+    }
+    show();
+    return show;
+  }
+
+  return { hideKey, esc, fillPlaylists, inspireBox, SIZES, picSize, prefs, CLOUD_FALLBACK, fillGpus, askCloudStart, playlists, gallery, cameraSender, wakeLock };
 })();

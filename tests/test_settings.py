@@ -107,7 +107,8 @@ def test_save_state_never_writes_nan(server, monkeypatch):
 def test_guest_keys_are_pinned(server):
     """Changing what guests may do is a decision: this list changes only with it."""
     assert server.settings.GUEST_KEYS == {"prompt", "strength", "mix", "zoom", "rot", "hue", "drift", "smooth", "drift_prompt",
-                                 "seed", "mode", "fx", "fx_amt", "fx_beat", "style", "style_amt", "sens", "music_pattern"}
+                                 "seed", "mode", "fx", "fx_amt", "fx_beat", "style", "style_amt", "sens", "music_pattern",
+                                 "inspire"}
     assert server.rights.GUEST_CMDS == {"next", "tap", "tapoff", "make", "fx"}
     assert server.settings.GUEST_MODES == {"dream", "img", "vid"}
     assert server.settings.GUEST_KEYS <= set(server.settings.DEFAULT_STATE)

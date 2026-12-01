@@ -512,8 +512,9 @@ Was es hat, von oben nach unten – ein Fenster, nichts blendet von selbst ein o
   Kacheln (anfangs Blätter, Blumen, Regenbogen, Schmetterlinge, Sterne, Kristalle; eine Kachel lange drücken = anderes
   Wort oder leeren, gemerkt in `looks.json`) oder ein Wort aus dem Eingabefeld (Englisch wirkt am besten). Höchstens zwei
   zugleich, ein drittes verdrängt das älteste. Angetippt führt ein Wort etwa 8 s kräftig den Prompt an und bleibt dann
-  eingewoben; nochmal angetippt blendet es weich aus. Das alte Bedienfeld zeigt sie unter „Die KI bekommt“, mit ✕ zum
-  Ausblenden. „Bild machen“, „Clip machen“ und die Galerie), **2 Traum** (die Hauptregler Raum verwandeln, Ich verwandeln, Aura, Lebendigkeit,
+  eingewoben; nochmal angetippt blendet es weich aus. Das alte Bedienfeld und Dream Remote/Dream Control haben unter dem
+  Prompt ein Feld „✦ Inspiration“ (ein Wort, ✦ Inspirieren; ✕ an einem Wort blendet es aus) – auch Gäste dürfen das.
+  „Bild machen“, „Clip machen“ und die Galerie), **2 Traum** (die Hauptregler Raum verwandeln, Ich verwandeln, Aura, Lebendigkeit,
   Zoom, Farbe; 📌 Halten, 🎲 Variante – ein neuer Seed – und ↩ zurück zur Fassung davor), **3 Effekte** (der Regler
   Effekte, fünf Gruppen – Symmetrie, Raum, Nachleuchten, Glitch, Farbe –, von denen höchstens drei zugleich wirken, die
   älteste geht; Auslöser), **4 Ausgabe** (Helligkeit, ■ Blackout, ● Aufnehmen). Jede Stufe klappt ihre **Feinheiten**
@@ -987,8 +988,8 @@ Tasten wirken wie gewohnt.
 ### Dream Remote (Gäste) und Dream Control (du)
 
 Es gibt zwei Schlüssel, damit das Publikum mitspielen kann, ohne dich Geld zu kosten oder etwas abzuschalten:
-- **Dream Remote – der QR-Code auf der Bühne – ist für Gäste.** Ein Gast steuert den Traum: Prompt, nächste Szene,
-  neuer Seed, Regler (Verwandlung, Zoom, Drift …), Stile, Effekte, Musikreaktion, Muster und Tap, Bilder und
+- **Dream Remote – der QR-Code auf der Bühne – ist für Gäste.** Ein Gast steuert den Traum: Prompt, Inspirationen (✦, höchstens zwei
+  Wörter – ein drittes verdrängt das älteste), nächste Szene, neuer Seed, Regler (Verwandlung, Zoom, Drift …), Stile, Effekte, Musikreaktion, Muster und Tap, Bilder und
   Clips machen, Bilder aus der Galerie einsetzen. Ein Gast kann nicht: Pause, „Neu“, den QR-Code auf der Bühne, Blackout
   oder Master-Helligkeit, den Autopiloten, die Kamera am Mac (Eingänge „Kamera“ und „Lichtspuren“), dein eingesetztes
   Bild oder Video entfernen, die Playlist (Auswahl, Intervall, Zufall), die ganze Bewegungskarte (der Bewegungs-Modus,

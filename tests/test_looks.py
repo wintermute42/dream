@@ -141,7 +141,7 @@ def test_the_inspirations_are_at_most_two_short_words():
     assert coerce("inspire", "leaves|rainbow|flowers") == "rainbow|flowers"
     assert coerce("inspire", "a, b|<c>|C| |") == "a b|c"
     assert coerce("inspire", "x" * 80) == "x" * 32
-    assert "inspire" not in settings.GUEST_KEYS, "what guests may change is the owner's decision (test_settings)"
+    assert "inspire" in settings.GUEST_KEYS, "a guest may inspire (owner's decision 2026-12-01)"
 
 
 def test_the_inspiration_pads_start_with_six_words_and_each_can_be_changed_or_emptied(server, looks):

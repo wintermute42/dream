@@ -496,7 +496,8 @@ What it has, from top to bottom – one window, nothing shows or hides by itself
   leaves, flowers, rainbow, butterflies, stars, crystals; hold a pad to give it another word or to empty it, kept in
   `looks.json`), or a word typed in the field (English works best). At most two at once, a third
   pushes the oldest out. Tapped, a word leads the prompt strongly for about 8 s and then stays woven in; tapped again it
-  fades out softly. The old panel shows them under “The AI gets”, with ✕ to fade one out. “Make a picture”, “Make a
+  fades out softly. The old panel and Dream Remote/Dream Control have a field “✦ Inspiration” under the prompt (a word,
+  ✦ Inspire; ✕ on a word fades it out) – guests may set them too. “Make a picture”, “Make a
   clip” and the gallery), **2 Dream** (the main sliders Transform the room, Transform me, Aura, Liveliness, Zoom,
   Colour; 📌 Hold, 🎲 Variant – a new seed – and ↩ back to the version before), **3 Effects** (the slider Effects, five
   groups – symmetry, space, afterglow, glitch, colour – of which at most three act at once, the oldest goes; triggers),
@@ -950,8 +951,8 @@ show and hide it): the dream goes on behind it and the keys keep working.
 ### Dream Remote (guests) and Dream Control (you)
 
 There are two keys, so the audience may play along without being able to cost you money or switch anything off:
-- **Dream Remote – the QR code on the stage – is for guests.** A guest steers the dream: prompt, next scene,
-  new seed, sliders (transformation, zoom, drift …), styles, effects, music reaction, pattern and tap, making
+- **Dream Remote – the QR code on the stage – is for guests.** A guest steers the dream: prompt, inspirations (✦, at most two
+  words – a third pushes the oldest out), next scene, new seed, sliders (transformation, zoom, drift …), styles, effects, music reaction, pattern and tap, making
   pictures and clips, using pictures from the gallery. A guest cannot: pause, “New”, the QR code on the stage, blackout
   or master brightness, the autopilot, the Mac's camera (inputs “Camera” and “Light trails”), removing the picture or
   video you set, the playlist (choice, interval, random), the whole movement card (the movement mode, the mood's

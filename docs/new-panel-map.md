@@ -52,6 +52,7 @@ new panel (owner's decision), still in the old panel.
 | | Gallery (feed in, save, delete, undo) | S 1 Source |
 | | Gallery: delete all | ⚙ |
 | | Prompt | S 1 Source: the motif (the one prompt) + at most two inspirations (setting `inspire`, woven in by the stage; six pads, each can take another word or be emptied) |
+| | ✦ Inspiration (a word, at most two; guests too) | S 1 Source: the inspiration pads and the field for a word |
 | | Speak (hold V) | stage key V |
 | | Rephrase in English | F source |
 | | What the AI really gets (prompt mix) | ⚙ |
