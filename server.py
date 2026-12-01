@@ -38,6 +38,7 @@ This file only puts the parts together (#189):
                mpfiles.py      the MediaPipe files of the movement detection
                net.py          this Mac's addresses and links, the https listener
                pages.py        the pages, /remote-info, the QR codes
+               build.py        which code this Dream runs (#262: a page loaded before an update says so)
 """
 import asyncio
 import os
@@ -65,6 +66,7 @@ if config.ROLE == "app":
     app.mount("/static", Static(directory=os.path.join(config.HERE, "static")), name="static")
     # every part of the app (each hangs its routes on `app` when it is loaded), also the ones only other parts use:
     # `server.<part>` is where a test or a script finds it
+    import build
     import cloud
     import ctl
     import dance
