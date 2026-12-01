@@ -1155,7 +1155,27 @@ eyes** that invite people to step up and play:
     the mandala 23 → 39 with the processor slowed four times, 15 → 23 and 15 → 25 slowed six times (the pair of eyes
     33 → 40 and 21 → 25, an impossible shape 36 → 45 and 23 → 28); Dreamy Eyes stay where they were (29 → 29 and
     21 → 23) – there the page itself, not the world, is what costs.
-    the page lowering its resolution on a weak device.
+  - **Smoke & growth** (#228) – smoke and lichen: forms come and go. Smoke rises, curls, thins out and is gone; lichen
+    grows – a crust of fine branches spreading from a point, little glowing cups at its tips – and fades again. Muted
+    blue-greys, lichen greens, ochre and a warm ember light. Smoke is made of soft puffs streaming along a line and
+    swelling as they go; growth is a branching crust that draws itself as it grows. The eye is a hollow in the smoke:
+    smoke lies along both lids, fine branches grow from the upper lid for lashes, a ring of growth stands around the
+    iris; the brow is a short drift of smoke with a branch over it. Around the eyes: a small bank of smoke, a lichen
+    rosette growing out, a smoke ring with a rosette inside, a growth rising from a crust, a smoke ring flying past,
+    spores rising, a long ribbon of smoke. The faces of light are *mist*, *lichen* and *incense* (a sign on the forehead
+    – a small smoke ring, a rosette with a warm cup, a thread of incense – and, fainter, smoke or growth along the jaw –
+    the face's outline – with the hints; smoke, growth or threads where hair would fall, a warm smoke for the mouth and
+    the nose – a fine thread of smoke down its ridge with a small cup on its tip – only in the rare moment). In a
+    window the dream is seen in drifting banks of smoke, the third eye and the mandala sit in a wreath of growth, the
+    impossible shapes have edges of light overgrown at their corners, smoke rising from some of them, and a warm cup
+    climbs the stairs. Fire smoulders: a warm glow along the ground, smoke rising thick where the flame is. Where
+    Classic shows a heart there is a small warm lichen cup, where it shows stars spores glitter, and sleep is thin
+    threads of incense curling up. Everything is stamped puffs and stroked lines – no blur, no filter, nothing computed
+    per pixel while drawing; on a weak device the puffs stand wider apart and lines lose their faint wide pass. Measured
+    as a frame of the scenes alone (headless Chromium without a graphics card, processor slowed four times): the pair
+    of eyes with their living things about 29 ms a frame (Aurora 33), a window's motif 30–41 ms (Aurora 40–74); slowed
+    six times 43 ms and 51–56 ms (Aurora 53 and 60–110). The real pages add their own cost on top; nothing was measured
+    on a real old phone.
 - **Crossfading the worlds (#224):** two style worlds can show at once, one fading into the other – the same scene
   drawn in both and added up, like a double exposure: the eyes, the faces of light and a window's motif sit exactly on
   each other. The crossfade has a first world, a second one and how far the picture is on its way between them (0 % all
