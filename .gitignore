@@ -7,3 +7,9 @@ tests/js/dance-sessions/*
 !tests/js/dance-sessions/synthetic*.json
 # #277: PlatformIO builds of the firmware
 firmware/*/.pio/
+# #271: Local Keys never belong here – Dream keeps them in ~/.config/dream/tuya.json; tinytuya's own wizard and scan
+# write these files into the folder they run in
+tuya.json
+devices.json
+tinytuya.json
+snapshot.json
