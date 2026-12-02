@@ -180,5 +180,6 @@ test('the band of worlds in a browser', { skip: chrome ? false : 'no Chrome or C
   assert.ok(new Set(r.fit.narrow.chips.map(c => c[1])).size >= 2 && r.fit.narrow.chips.length === 7, 'narrow: more rows');
   for (const f of [r.fit.wide, r.fit.narrow]) { assert.equal(f.over, 0); assert.ok(f.names); assert.ok(f.chips.every(c => c[2] >= 44), `a finger's room: ${f.chips.map(c => c[2])}`); assert.ok(f.status > 10); }
   assert.equal(r.fit.plain, 'Two-more');
-  assert.ok(r.moving.length > 0 && r.moving.every(m => /^(opacity|transform)(, (opacity|transform))*\/none$/.test(m)), `only transform and opacity move: ${r.moving}`);
+  if (r.reducedMotion) assert.deepEqual(r.moving, [], 'the system asks for less motion: nothing moves');
+  else assert.ok(r.moving.length > 0 && r.moving.every(m => /^(opacity|transform)(, (opacity|transform))*\/none$/.test(m)), `only transform and opacity move: ${r.moving}`);
 });
