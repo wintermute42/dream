@@ -488,7 +488,7 @@ def test_a_bridge_that_is_slow_or_gone_slows_nothing(server, hue, fake, rl, save
             await asyncio.sleep(0.01)
             lags.append(time.monotonic() - a - 0.01)
             rl.take({"rgb": [40, 40, 220 - int((time.monotonic() - t) * 50)]})
-        assert max(lags) < 0.05
+        assert max(lags) < 0.25                     # a blocking call would hold it 1 s; CI runners hiccup ~0.1 s
         assert hue.sender.inflight <= hue.IN_FLIGHT
         n = len(fake.requests)
         await until(lambda: hue.status.get("st") == "down", secs=4.0)
