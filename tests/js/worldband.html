@@ -123,6 +123,7 @@
     // only transform and opacity move
     report.moving = [...el.querySelectorAll('*'), el].flatMap(n => [n, [n, '::before'], [n, '::after']]).map(x => (Array.isArray(x) ? getComputedStyle(x[0], x[1]) : getComputedStyle(x)))
       .filter(s => parseFloat(s.transitionDuration) > 0 || s.animationName !== 'none').map(s => s.transitionProperty + '/' + s.animationName).filter((v, i, a) => a.indexOf(v) === i);
+    report.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;   // the macOS runner asks for less motion
     report.focusRing = (() => { chips()[1].focus(); return getComputedStyle(chips()[1]).outlineStyle; })();
   } catch (err) { report.error += ' ' + (err && err.stack || err); }
   await fetch('/result', { method: 'POST', body: JSON.stringify(report) });

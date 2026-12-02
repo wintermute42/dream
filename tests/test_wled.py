@@ -357,7 +357,7 @@ def test_a_device_that_does_not_answer_slows_nothing(server, wled, rl, monkeypat
                 await asyncio.sleep(0.01)
                 lags.append(time.monotonic() - a - 0.01)
                 rl.take({"rgb": [50, 60, 70]})
-            assert max(lags) < 0.05
+            assert max(lags) < 0.25                        # a blocking call would hold it 1 s; a shared CI runner hiccups up to ~0.1 s
             assert wled.run["sent"] > 40                   # about 40 frames a second, also before the API gave up
             assert wled.status["st"] == "live" and wled.status.get("noinfo") is True
         finally:
