@@ -273,11 +273,12 @@ def _state_of(e: Exception) -> str:
 
 # ---------- one request ----------
 def ask(what: str, tier: str, system: str, content, *, schema: dict | None = None, tools: list | None = None,
-        max_tokens: int = 2000, timeout: float = 30.0, cache: bool = True) -> dict | None:
+        tool_choice: dict | None = None, max_tokens: int = 2000, timeout: float = 30.0, cache: bool = True) -> dict | None:
     """One request to Claude, or None (status says why). `content`: a text, or a list of texts and `Picture`s.
 
     `schema`: the answer is one JSON object of this schema (structured output) and comes back as `data`. `tools`:
-    tools Claude may call; their calls come back in `blocks` (`ask` runs no tool itself). `cache`: the system text is
+    tools Claude may call; their calls come back in `blocks` (`ask` runs no tool itself); `tool_choice` may make it
+    call one. `cache`: the system text is
     cached (it is the same for every request of a kind). Blocking – callers in the event loop use `ask_async`."""
     if not hub.state.get("claude", True):
         _set("off")
@@ -299,7 +300,8 @@ def ask(what: str, tier: str, system: str, content, *, schema: dict | None = Non
         c = client()
         resp = c.with_options(timeout=timeout).messages.create(
             model=model, max_tokens=max_tokens, system=sys_block, messages=[{"role": "user", "content": blocks}],
-            output_config=output, **({"tools": tools} if tools else {}))
+            output_config=output, **({"tools": tools} if tools else {}),
+            **({"tool_choice": tool_choice} if tools and tool_choice else {}))
     except Exception as e:  # noqa: BLE001 - whatever went wrong, the caller has its way without
         _release(worst)
         st = _state_of(e)

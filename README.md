@@ -79,6 +79,7 @@ The whole interface is available in English and German (switch **DE | EN** at th
 - [Claude](#claude)
   - [Sign in once](#sign-in-once)
   - [Budget and what it cost](#budget-and-what-it-cost)
+  - [Tell Dream what you want](#tell-dream-what-you-want)
   - [The night's plan (dramaturgy)](#the-nights-plan-dramaturgy)
   - [Without Claude](#without-claude)
 
@@ -2725,6 +2726,24 @@ list of models, no tokens). The key is never shown, logged, written into the led
   `DREAM_CLAUDE_LIVE`, `DREAM_CLAUDE_WORDS`, `DREAM_CLAUDE_PLAN`, `DREAM_CLAUDE_WRITE` (a model Dream does not know
   is priced like the dearest one, so the budget stays safe).
 - The same system text of a kind of request is cached (prompt caching): repeated requests cost a fraction.
+
+### Tell Dream what you want
+
+At the top of the panel, the card **Tell Dream (Claude)**: type what should change – “slower and bluer, more ink”,
+“fly in faster”, “darker, the waves effect on the beat” – and **Do it** (or Enter), or hold **🎙** and speak (Whisper on
+this Mac). In Dream Control the same card; speak with the microphone of the phone keyboard.
+
+- Claude (Haiku, about 0.1 ct per wish) gets the settings a wish may change – the picture's numbers (transformation,
+  zoom, rotation, colour drift, drift, smoothing, morph, music and movement sensitivity), the prompt, the effects and
+  their strength, style, style world and crossfade, master brightness – each with its range and current value, and
+  changes only those the wish needs. Dream checks every value against its range before it is taken; the cameras, the
+  cloud, the model, the size, the devices, the movement detection and Claude's budget are never among them.
+- One sentence comes back (in the language you spoke) and a chip per changed setting: ▲ up, ▼ down, from → to.
+  **↶ Undo** brings the values from before the last wish back.
+- A wish counts as a hand: the night's plan leaves what it set alone for a while.
+- **Without Claude:** your words become the prompt, as before (rewritten into English by the small local model via
+  Ollama); the line says why.
+- Only this Mac and Dream Control can wish; a guest (Dream Remote) never.
 
 ### The night's plan (dramaturgy)
 

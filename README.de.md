@@ -76,6 +76,7 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
 - [Claude](#claude)
   - [Einmal anmelden](#einmal-anmelden)
   - [Budget und was es gekostet hat](#budget-und-was-es-gekostet-hat)
+  - [Sag Dream, was du willst](#sag-dream-was-du-willst)
   - [Der Plan der Nacht (Dramaturgie)](#der-plan-der-nacht-dramaturgie)
   - [Ohne Claude](#ohne-claude)
 
@@ -2912,6 +2913,24 @@ Seite geschickt.
   kennt, wird wie das teuerste berechnet – das Budget bleibt sicher).
 - Der gleiche Systemtext einer Art von Anfrage wird zwischengespeichert (Prompt Caching): Wiederholungen kosten einen
   Bruchteil.
+
+### Sag Dream, was du willst
+
+Oben im Bedienfeld die Karte **Sag es Dream (Claude)**: tippe, was sich ändern soll – „langsamer und blauer, mehr
+Tusche“, „schneller hineinfliegen“, „dunkler, Wellen-Effekt im Takt“ – und **Los** (oder Enter), oder halte **🎙** und
+sprich (Whisper auf diesem Mac). In Dream Control dieselbe Karte; sprechen mit dem Mikrofon der Handy-Tastatur.
+
+- Claude (Haiku, etwa 0,1 ct pro Wunsch) bekommt die Einstellungen, die ein Wunsch ändern darf – die Zahlen des Bilds
+  (Verwandlung, Zoom, Drehung, Farbdrift, Drift, Glättung, Morph, Musik- und Bewegungs-Empfindlichkeit), den Prompt, die
+  Effekte und ihre Stärke, Stil, Stilwelt und Überblendung, Master-Helligkeit – jede mit Bereich und aktuellem Wert,
+  und ändert nur, was der Wunsch braucht. Dream prüft jeden Wert gegen seinen Bereich, bevor er gilt; Kameras, Cloud,
+  Modell, Größe, Geräte, Bewegungserkennung und Claudes Budget sind nie dabei.
+- Zurück kommt ein Satz (in der Sprache, in der du gesprochen hast) und ein Chip pro geänderter Einstellung: ▲ hoch,
+  ▼ runter, von → nach. **↶ Rückgängig** holt die Werte von vor dem letzten Wunsch zurück.
+- Ein Wunsch zählt als Hand: Der Plan der Nacht lässt in Ruhe, was er gestellt hat, eine Weile.
+- **Ohne Claude:** Deine Worte werden wie bisher der Prompt (vom kleinen lokalen Modell über Ollama ins Englische
+  umformuliert); die Zeile sagt, warum.
+- Wünschen können nur dieser Mac und Dream Control; ein Gast (Dream Remote) nie.
 
 ### Der Plan der Nacht (Dramaturgie)
 

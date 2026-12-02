@@ -33,6 +33,7 @@ import scenes
 import sense
 import settings
 import windows
+import wish
 import wled
 from web import app
 
@@ -108,6 +109,7 @@ async def ctl(sock: WebSocket):
             outbox.post(sock, json.dumps(inputs.wear_msg()))   # #277: the worn devices (never a token)
             outbox.post(sock, json.dumps(claude.msg(), ensure_ascii=False))   # #294: Claude's state and what it cost
             outbox.post(sock, json.dumps(dramaturgy.msg(), ensure_ascii=False))   # #295: the night's plan (the owner's notes)
+            outbox.post(sock, json.dumps(wish.msg(), ensure_ascii=False))         # #296: the last wish in words
         await hub.broadcast(hub.status_msg())
         while True:
             raw = await sock.receive()
@@ -176,6 +178,10 @@ async def ctl(sock: WebSocket):
                     await dramaturgy.edit(msg["night_edit"])
                 if "night_go" in msg:
                     await dramaturgy.go(msg["night_go"], by=kind)
+                if isinstance(msg.get("wish"), str) and (not hub.live.get("wish") or hub.live["wish"].done()):
+                    hub.live["wish"] = asyncio.create_task(wish.wish(msg["wish"]))   # #296: costs (Haiku)
+                if msg.get("wish_undo") is True:
+                    await wish.undo()
                 if msg.get("claude_check") is True and (not hub.live.get("claude_check") or hub.live["claude_check"].done()):
                     hub.live["claude_check"] = asyncio.create_task(claude.check_async())   # #294: free, no tokens
             if "glow" in msg:                          # #237: the phone that lends its motion glows as a light marker

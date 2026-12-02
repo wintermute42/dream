@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="/static/reccard.css">
 <link rel="stylesheet" href="/static/claudecard.css">
 <link rel="stylesheet" href="/static/nightcard.css">
+<link rel="stylesheet" href="/static/wishcard.css">
 <style>
   :root { --ap: rgba(80,190,255,.16); --apline: rgba(80,190,255,.55); --idle: #35353e; --idle2: #24242a; --bg: #0b0a10; --panel: rgba(20,18,30,.9); --panelsolid: #141220; --text: #f2eefb; --muted: #b9b1cf; --accent: #c78bff; --line: rgba(255,255,255,.16);
     --fs: 16px; --warn: #ff6b7d; --ok: #7fe3a0; }
@@ -398,6 +399,21 @@
     </div>
   </div>
   <div id="secs">
+  <!-- #296: a wish in words – Claude sets the settings that do it (wish.py, wishcard.js) -->
+  <details class="sec" data-sec="wish" open>
+    <summary>Tell Dream (Claude)</summary>
+  <div class="row wishcard" id="wishcard">
+    <label for="wishtext">What should change?</label>
+    <div class="wishline">
+      <input type="text" id="wishtext" maxlength="500" placeholder="slower and bluer, more ink">
+      <button class="btn" id="wishvoice" title="Hold and speak">🎙</button>
+      <button class="btn" id="wishgo">Do it</button>
+    </div>
+    <div id="wishsay" class="muted" role="status" aria-live="polite" style="margin-top:4px"></div>
+    <div id="wishchanges" class="wishchips"></div>
+    <div class="btns"><button class="btn" id="wishundo" disabled title="Brings the values from before the last wish back">↶ Undo</button></div>
+  </div>
+  </details>
   <details class="sec" data-sec="auto" open>
     <summary>Autopilot</summary>
   <div class="row keep">
@@ -979,6 +995,7 @@
 <script src="/static/wearcard.js"></script>
 <script src="/static/claudecard.js"></script>
 <script src="/static/nightcard.js"></script>
+<script src="/static/wishcard.js"></script>
 <script src="/static/dreamface.js" data-detect defer></script><!-- #214: where the painted faces have their eyes and mouth, for the dream windows: found here once per face, in a worker, when Dream asks -->
 <script>
   // #132: the page in the chosen language (the markup is English; I18N.apply translates it once, T() the rest)
@@ -1668,6 +1685,7 @@
       const res = await fetch('/voice', { method: 'POST', body: fd });
       const r = (res.headers.get('content-type') || '').includes('json') ? await res.json() : {};
       if (r.text && voiceTarget === 'feedback') { $('heard').textContent = T('“{t}”', { t: r.text }); danceLab.voice(r.text); }
+      else if (r.text && voiceTarget === 'wish') { $('heard').textContent = ''; $('wishtext').value = r.text; wishCard.ask(r.text); }
       else if (r.text && voiceTarget === 'topic') { $('heard').textContent = T('“{t}”', { t: r.text }); $('pltopic').value = r.text.replace(/[.!?]+$/, ''); }
       else if (r.text) { $('heard').textContent = T('“{t}”', { t: r.text }); ui.prompt.value = r.prompt || r.text; softPrompt(); tick(); }
       else if (r.error) $('heard').textContent = VOICE_ERRORS[r.error] || VOICE_ERRORS.failed;
@@ -1682,6 +1700,9 @@
   $('voice').addEventListener('mousedown', startVoice);
   $('voice').addEventListener('mouseup', stopVoice);
   $('voice').addEventListener('mouseleave', stopVoice);
+  $('wishvoice').addEventListener('mousedown', e => startVoice(e, 'wish'));   // #296: a wish, spoken
+  $('wishvoice').addEventListener('mouseup', stopVoice);
+  $('wishvoice').addEventListener('mouseleave', stopVoice);
   $('pltopicvoice').addEventListener('mousedown', e => startVoice(e, 'topic'));
   $('pltopicvoice').addEventListener('mouseup', stopVoice);
   $('pltopicvoice').addEventListener('mouseleave', stopVoice);
@@ -2309,6 +2330,8 @@
   const claudeCard = ClaudeCard.mount({ el: $, send: sendCtl });
   // #295: the night's plan
   const nightCard = NightCard.mount({ el: $, send: sendCtl, full: true });
+  // #296: a wish in words (typed, or held 🎙 and spoken)
+  const wishCard = WishCard.mount({ el: $, send: sendCtl });
   // ---------- #277: the worn devices (wearables.py): a StickS3 on the wrist ----------
   const wearCard = WearCard.mount({ list: $('wearlist'), stat: $('wearstat'), clutch: $('clutchwear'), send: sendCtl });
   let wearNow = { devices: [] };
@@ -4301,6 +4324,7 @@
       if (m.rec) recCard.show(m.rec);                  // #276
       if (m.claude) claudeCard.show(m.claude);         // #294
       if (m.night) nightCard.show(m.night);            // #295
+      if (m.wish) wishCard.show(m.wish);               // #296
       if (m.wear) wearShow(m.wear);                    // #277: the worn devices
       if (m.set && 'clutch' in m.set && (m.by === 'wear' || m.by === 'receiver')) wearPressed(m.set.clutch, m.by);   // … the clutch moved on the wrist or the receiver
       if (m.eyes_cfg) $('trancefreqm').value = String(m.eyes_cfg.trance_every);

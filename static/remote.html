@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="/static/reccard.css">
 <link rel="stylesheet" href="/static/claudecard.css">
 <link rel="stylesheet" href="/static/nightcard.css">
+<link rel="stylesheet" href="/static/wishcard.css">
 <style>
   :root { --idle: #35353e; --idle2: #24242a; --bg: #0b0a10; --card: #17141f; --text: #f2eefb; --muted: #b9b1cf; --accent: #c78bff; --line: rgba(255,255,255,.16);
     --fs: 18px; --warn: #ff6b7d; --ok: #7fe3a0; }
@@ -404,6 +405,19 @@
   </section>
 
 
+  <!-- #296: a wish in words – Claude sets the settings that do it (to speak: the keyboard's microphone) -->
+  <section data-sec="wish" data-only="control" class="wishcard" id="wishcard">
+    <h2>Tell Dream</h2>
+    <div class="wishline">
+      <input type="text" id="wishtext" maxlength="500" placeholder="slower and bluer, more ink" aria-label="What should change?">
+      <button class="btn" id="wishgo">Do it</button>
+    </div>
+    <div class="hint">To speak: use the microphone symbol of the phone keyboard (dictation).</div>
+    <div id="wishsay" class="hint" role="status" aria-live="polite"></div>
+    <div id="wishchanges" class="wishchips"></div>
+    <div class="row"><button class="btn" id="wishundo" disabled>↶ Undo</button></div>
+  </section>
+
   <!-- #295: the night's plan – what plays, the arc, the next act (making and changing the plan: in the panel) -->
   <section data-sec="night" data-only="control" class="nightcard" id="nightcard">
     <h2>The night</h2>
@@ -471,6 +485,7 @@
 <script src="/static/reccard.js"></script>
 <script src="/static/claudecard.js"></script>
 <script src="/static/nightcard.js"></script>
+<script src="/static/wishcard.js"></script>
 <script>
   // #132: the page in the chosen language (markup in English, I18N.apply translates it)
   const T = I18N.t;
@@ -1014,6 +1029,7 @@
       if (m.rec) recCard.show(m.rec);                  // #276: recording the output
       if (m.claude) claudeCard.show(m.claude);         // #294
       if (m.night) nightCard.show(m.night);            // #295
+      if (m.wish) wishCard.show(m.wish);               // #296
       if (m.eyes_cfg) tranceSeg(m.eyes_cfg.trance_every);
       if (m.feeds_mine) feedsMine(m.feeds_mine);
       if (m.feeds) feedsOther(m.feeds, m.feeds_mine || []);
@@ -1063,6 +1079,7 @@
   const recCard = RecCard.mount({ el: $, send });      // #276: start/stop; the stage on the Mac records
   const claudeCard = ClaudeCard.mount({ el: $, send });   // #294: the switch, what Claude does, what it cost
   const nightCard = NightCard.mount({ el: $, send, full: false });   // #295: what plays, the next act
+  const wishCard = WishCard.mount({ el: $, send });   // #296: a wish in words
   // the bar's sliders move the card's sliders (which send), and follow them when the value comes from elsewhere
   for (const k of ['strength', 'master']) {
     bar[k].addEventListener('input', () => { $(k).value = bar[k].value; $(k).dispatchEvent(new Event('input', { bubbles: true })); });

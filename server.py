@@ -35,6 +35,7 @@ This file only puts the parts together (#189):
                claude.py       Claude: the sign-in, the budget and its ledger, one request (#294)
                dramaturgy.py   the night's plan: made by Claude (or by rules), played act by act, shaded live (#295)
                sense.py        what the stage tells of the room: the music's numbers, the movement's energy
+               wish.py         a wish in words: Claude sets the settings that do it, "Undo" (#296)
                measure.py      measurement runs
                media.py        uploads, the gallery, style reference pictures
                voice.py        voice to prompt, energy words
@@ -98,6 +99,7 @@ if config.ROLE == "app":
     import voice
     import wearables
     import windows
+    import wish
     import wled
 
     app.middleware("http")(rights.guard)               # in front of every request: origin, role, what the role may ask

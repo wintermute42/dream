@@ -51,7 +51,7 @@ midi_ports: list = []       # the MIDI controllers plugged in right now, by name
 watchers: dict = {}
 # #295: when a hand (the panel, a remote, MIDI, a worn device) last set a setting – what plays by itself (the night's
 # plan, the co-VJ) leaves such a setting alone for a while
-HANDS = ("stage", "remote", "midi", "wear", "receiver")
+HANDS = ("stage", "remote", "midi", "wear", "receiver", "wish")   # #296: a wish in words is a hand too
 hand_at: dict = {}
 
 
