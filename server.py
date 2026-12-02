@@ -33,6 +33,8 @@ This file only puts the parts together (#189):
                mdns.py         devices that announce themselves in the home network (WLED, Hue Bridge)
                cloud.py        the cloud GPU through ./dream-cloud
                claude.py       Claude: the sign-in, the budget and its ledger, one request (#294)
+               dramaturgy.py   the night's plan: made by Claude (or by rules), played act by act, shaded live (#295)
+               sense.py        what the stage tells of the room: the music's numbers, the movement's energy
                measure.py      measurement runs
                media.py        uploads, the gallery, style reference pictures
                voice.py        voice to prompt, energy words
@@ -73,6 +75,7 @@ if config.ROLE == "app":
     import dancelab
     import dancefaders
     import dancemoves
+    import dramaturgy
     import eyes
     import flowprofiles
     import hub
@@ -90,6 +93,7 @@ if config.ROLE == "app":
     import rights
     import roomlight
     import scenes
+    import sense
     import settings
     import voice
     import wearables
@@ -112,6 +116,7 @@ if config.ROLE == "app":
     _background("wled", wled.keep)                     # #212
     app.router.on_shutdown.append(wled.stop)           # #212: WLED back to its own program at once
     _background("hue", hue.keep)                       # #272
+    _background("night", dramaturgy.loop)              # #295: the night's plan by the clock, its live shading
     app.router.on_shutdown.append(hue.stop)            # #272: the Hue lamps get their previous state back
     _background("recording", recording.keep)           # #276: the time left, the room left, a stage that went away
     app.router.on_shutdown.append(wearables.stop_advert)   # #277: the mDNS announcement of the sensor port ends

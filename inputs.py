@@ -10,6 +10,7 @@ import time
 import config
 import dance
 import danceprofiles
+import dramaturgy
 import hub
 import i18n
 import midi
@@ -74,6 +75,8 @@ async def midi_loop():
                 await hub.blackout()
             elif a == "rec":                           # #276: recording the output – the stage starts or stops it
                 await recording.command("toggle", by="midi")
+            elif a == "act_next":                      # #295: the night's next act
+                await dramaturgy.go("next", by="midi")
             elif a == "reseed":
                 await hub.apply({"seed": secrets.randbelow(99999) + 1})
             elif a == "restart":

@@ -79,6 +79,7 @@ The whole interface is available in English and German (switch **DE | EN** at th
 - [Claude](#claude)
   - [Sign in once](#sign-in-once)
   - [Budget and what it cost](#budget-and-what-it-cost)
+  - [The night's plan (dramaturgy)](#the-nights-plan-dramaturgy)
   - [Without Claude](#without-claude)
 
 **Help and more**
@@ -2724,6 +2725,31 @@ list of models, no tokens). The key is never shown, logged, written into the led
   `DREAM_CLAUDE_LIVE`, `DREAM_CLAUDE_WORDS`, `DREAM_CLAUDE_PLAN`, `DREAM_CLAUDE_WRITE` (a model Dream does not know
   is priced like the dearest one, so the budget stays safe).
 - The same system text of a kind of request is cached (prompt caching): repeated requests cost a fraction.
+
+### The night's plan (dramaturgy)
+
+Before a night, write down in the card **The night (plan)** how it runs – one line per part, with times if you know
+them: `21:00 arrival, calm` · `22:30 dancing starts` · `23:30 fire show – peak` · `01:00 chill-out to the end`.
+**✨ Plan the night** lets Claude (Opus, once, a few cents) make a dramaturgy of it: 3 to 12 **acts**, each with a motif
+(prompt), words for calm and wild, a style world, a colour, an energy and the peaks. The band under it is the **arc of
+the night**: the acts' colours, as wide as each lasts, taller with more energy, ▲ at a peak, the act that plays outlined.
+
+- **Change by hand:** every act shows its time, name, energy, world and motif – change them, then **💾 Save changes**.
+  ▶ beside an act plays it now.
+- **Play the plan:** the switch. **Acts change** “by the clock” (an act begins at its time; times after midnight belong
+  to the same night; three hours after the last act the night is over) or “only by hand”. **⏭ Next act** / **⏮**
+  (also in Dream Control, and as a MIDI button “the night's next act”) always work.
+- **An act begins** by gliding its settings in: motif, world, effect, and from its energy the transformation, zoom,
+  rotation, colour drift and drift. **A hand wins:** what you (panel, Dream Control, MIDI) set during the last 1½
+  minutes stays when the clock brings an act; ⏭ by hand brings everything of the act.
+- **Live shading:** while an act plays, Claude (Haiku, at most every 15 s, about 0.1 ct) varies its motif and energy
+  with the room – the music's tempo, its energy against the last minutes, its trend, a break or a drop, and how much
+  people move (the stage sends these numbers every 5 s; never a sound, never a picture). The act's own energy moves by
+  at most 0.3. The line under the switch says what Claude did last. Off: “Claude shades the act …”.
+- **Without Claude:** “Plan the night” makes one act per line (the words as motif, the energy from words like calm,
+  ruhig, peak, Höhepunkt, fire); the plan plays without shading.
+- The plan is kept in `~/.local/state/dream/claude/plan.json` (mode 0600); its notes reach only this Mac and Dream
+  Control.
 
 ### Without Claude
 

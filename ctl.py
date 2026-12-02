@@ -15,6 +15,7 @@ import cloud
 import config
 import dance
 import danceprofiles
+import dramaturgy
 import eyes
 import hub
 import hue
@@ -29,6 +30,7 @@ import recording
 import rights
 import roomlight
 import scenes
+import sense
 import settings
 import windows
 import wled
@@ -105,6 +107,7 @@ async def ctl(sock: WebSocket):
             recording.greet(sock)                      # #276: whether the output is recorded, the room left
             outbox.post(sock, json.dumps(inputs.wear_msg()))   # #277: the worn devices (never a token)
             outbox.post(sock, json.dumps(claude.msg(), ensure_ascii=False))   # #294: Claude's state and what it cost
+            outbox.post(sock, json.dumps(dramaturgy.msg(), ensure_ascii=False))   # #295: the night's plan (the owner's notes)
         await hub.broadcast(hub.status_msg())
         while True:
             raw = await sock.receive()
@@ -146,6 +149,10 @@ async def ctl(sock: WebSocket):
                 feed_motion(msg["motion_in"], motion_of(sock))
                 if len(msg) == 1:                      # motion alone, ~30 times a second: nothing else to read in it,
                     continue                           # and none of a guest's allowance spent (#237: the second phone)
+            if "room_now" in msg and kind == "stage":  # #295: the music's numbers and the movement's energy, every few seconds
+                sense.take(msg["room_now"])
+                if len(msg) == 1:
+                    continue
             if "led" in msg and kind == "stage":       # #212: the colour of what the audience sees, a beat, a flash
                 roomlight.take(msg["led"])
                 if len(msg) == 1:                      # about a dozen times a second: nothing else to read in it
@@ -163,6 +170,12 @@ async def ctl(sock: WebSocket):
                     hue.unpair()
                 if "wear" in msg:                      # #277: allow a StickS3's button to move the clutch, or not
                     inputs.wear_op(msg["wear"])
+                if isinstance(msg.get("night_make"), str) and (not hub.live.get("night_make") or hub.live["night_make"].done()):
+                    hub.live["night_make"] = asyncio.create_task(dramaturgy.make(msg["night_make"]))   # #295: costs (Opus)
+                if isinstance(msg.get("night_edit"), dict):
+                    await dramaturgy.edit(msg["night_edit"])
+                if "night_go" in msg:
+                    await dramaturgy.go(msg["night_go"], by=kind)
                 if msg.get("claude_check") is True and (not hub.live.get("claude_check") or hub.live["claude_check"].done()):
                     hub.live["claude_check"] = asyncio.create_task(claude.check_async())   # #294: free, no tokens
             if "glow" in msg:                          # #237: the phone that lends its motion glows as a light marker

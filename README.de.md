@@ -76,6 +76,7 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
 - [Claude](#claude)
   - [Einmal anmelden](#einmal-anmelden)
   - [Budget und was es gekostet hat](#budget-und-was-es-gekostet-hat)
+  - [Der Plan der Nacht (Dramaturgie)](#der-plan-der-nacht-dramaturgie)
   - [Ohne Claude](#ohne-claude)
 
 **Hilfe und mehr**
@@ -2911,6 +2912,33 @@ Seite geschickt.
   kennt, wird wie das teuerste berechnet – das Budget bleibt sicher).
 - Der gleiche Systemtext einer Art von Anfrage wird zwischengespeichert (Prompt Caching): Wiederholungen kosten einen
   Bruchteil.
+
+### Der Plan der Nacht (Dramaturgie)
+
+Vor einer Nacht schreibst du in die Karte **Die Nacht (Plan)**, wie sie läuft – eine Zeile pro Abschnitt, mit Uhrzeit,
+wenn du sie weißt: `21:00 Ankommen, ruhig` · `22:30 Tanzen beginnt` · `23:30 Feuershow – Höhepunkt` · `01:00 Chill-out
+bis zum Ende`. **✨ Nacht planen** lässt Claude (Opus, einmal, ein paar Cent) daraus eine Dramaturgie machen: 3 bis 12
+**Akte**, jeder mit Motiv (Prompt), Worten für ruhig und wild, Stilwelt, Farbe, Energie und den Höhepunkten. Das Band
+darunter ist der **Bogen der Nacht**: die Farben der Akte, so breit wie sie dauern, höher bei mehr Energie, ▲ bei einem
+Höhepunkt, der laufende Akt umrandet.
+
+- **Von Hand ändern:** Jeder Akt zeigt Zeit, Name, Energie, Welt und Motiv – ändern, dann **💾 Änderungen speichern**.
+  ▶ neben einem Akt spielt ihn sofort.
+- **Plan spielen:** der Schalter. **Akte wechseln** „nach der Uhr“ (ein Akt beginnt zu seiner Zeit; Zeiten nach
+  Mitternacht gehören zur selben Nacht; drei Stunden nach dem letzten Akt ist die Nacht vorbei) oder „nur von Hand“.
+  **⏭ Nächster Akt** / **⏮** (auch in Dream Control und als MIDI-Taste „nächster Akt der Nacht“) gehen immer.
+- **Ein Akt beginnt**, indem seine Einstellungen hineingleiten: Motiv, Welt, Effekt und aus seiner Energie
+  Verwandlung, Zoom, Drehung, Farbdrift und Drift. **Die Hand gewinnt:** Was du (Bedienfeld, Dream Control, MIDI) in
+  den letzten 1½ Minuten gestellt hast, bleibt, wenn die Uhr einen Akt bringt; ⏭ von Hand bringt alles des Akts.
+- **Live einfärben:** Während ein Akt läuft, variiert Claude (Haiku, höchstens alle 15 s, etwa 0,1 ct) Motiv und
+  Energie mit dem Raum – Tempo der Musik, ihre Energie gegenüber den letzten Minuten, ihr Trend, Break oder Drop, und
+  wie viel sich die Leute bewegen (die Bühne schickt diese Zahlen alle 5 s; nie Ton, nie Bild). Die Energie des Akts
+  verschiebt sich um höchstens 0,3. Die Zeile unter dem Schalter sagt, was Claude zuletzt getan hat. Aus: „Claude färbt
+  den Akt …“.
+- **Ohne Claude:** „Nacht planen“ macht aus jeder Zeile einen Akt (die Worte als Motiv, die Energie aus Wörtern wie
+  ruhig, calm, Höhepunkt, peak, Feuer); der Plan läuft ohne Einfärben.
+- Der Plan liegt in `~/.local/state/dream/claude/plan.json` (Modus 0600); seine Notizen gehen nur an diesen Mac und
+  Dream Control.
 
 ### Ohne Claude
 

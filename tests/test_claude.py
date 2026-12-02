@@ -80,8 +80,8 @@ def test_a_request_is_answered_and_booked(claude):
     assert call["messages"] == [{"role": "user", "content": [{"type": "text", "text": "the music is calm"}]}]
 
 
-def test_cost_from_usage_with_the_cache():
-    import claude as c
+def test_cost_from_usage_with_the_cache(server):
+    c = server.claude
     u = {"input_tokens": 1_000_000, "output_tokens": 1_000_000, "cache_read_input_tokens": 1_000_000,
          "cache_creation_input_tokens": 1_000_000}
     assert c.cost("claude-haiku-5-5", u) == pytest.approx(0.10 + 0.50 + 0.01 + 0.125)

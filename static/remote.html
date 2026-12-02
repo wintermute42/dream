@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="/static/movecard.css">
 <link rel="stylesheet" href="/static/reccard.css">
 <link rel="stylesheet" href="/static/claudecard.css">
+<link rel="stylesheet" href="/static/nightcard.css">
 <style>
   :root { --idle: #35353e; --idle2: #24242a; --bg: #0b0a10; --card: #17141f; --text: #f2eefb; --muted: #b9b1cf; --accent: #c78bff; --line: rgba(255,255,255,.16);
     --fs: 18px; --warn: #ff6b7d; --ok: #7fe3a0; }
@@ -359,7 +360,7 @@
   <section data-sec="midi" data-only="control">
     <h2>MIDI</h2>
     <div id="midistate" class="hint">no MIDI device at the Mac</div>
-    <div class="row" style="margin-top:6px"><select id="miditarget"><option value="strength">Transformation</option><option value="mix">Dream share</option><option value="zoom">Zoom pull</option><option value="rot">Rotation</option><option value="hue">Colour drift</option><option value="drift">Drift</option><option value="sens">Music reaction</option><option value="motion_sens">Movement: strength</option><option value="pose_scale">Pose strength</option><option value="master">Master brightness</option><option value="world_mix">Style worlds: crossfade</option><option value="pause">Button: pause/start</option><option value="next">Button: next scene</option><option value="restart">Button: new</option><option value="reseed">Button: new seed</option><option value="blackout">Button: blackout on/off</option><option value="world">Button: next style world</option><option value="dance_good">Button: dance lab – good</option><option value="dance_bad">Button: dance lab – bad</option><option value="clutch">Button: clutch in/out</option><option value="dance_set">Button: next movement set</option><option value="rec">Button: record the output on/off</option></select><button id="midilearn" style="flex:0 0 auto">🎛 Learn</button></div>
+    <div class="row" style="margin-top:6px"><select id="miditarget"><option value="strength">Transformation</option><option value="mix">Dream share</option><option value="zoom">Zoom pull</option><option value="rot">Rotation</option><option value="hue">Colour drift</option><option value="drift">Drift</option><option value="sens">Music reaction</option><option value="motion_sens">Movement: strength</option><option value="pose_scale">Pose strength</option><option value="master">Master brightness</option><option value="world_mix">Style worlds: crossfade</option><option value="pause">Button: pause/start</option><option value="next">Button: next scene</option><option value="restart">Button: new</option><option value="reseed">Button: new seed</option><option value="blackout">Button: blackout on/off</option><option value="world">Button: next style world</option><option value="dance_good">Button: dance lab – good</option><option value="dance_bad">Button: dance lab – bad</option><option value="clutch">Button: clutch in/out</option><option value="dance_set">Button: next movement set</option><option value="rec">Button: record the output on/off</option><option value="act_next">Button: the night’s next act</option></select><button id="midilearn" style="flex:0 0 auto">🎛 Learn</button></div>
   </section>
 
   <section data-key data-sec="motion" class="haschar">
@@ -402,6 +403,19 @@
     <select id="beat_snap" data-only="control"><option value="off">Off – at once</option><option value="beat">Beat</option><option value="bar">Bar (on the one)</option><option value="phrase">Phrase (4–16 bars)</option></select>
   </section>
 
+
+  <!-- #295: the night's plan – what plays, the arc, the next act (making and changing the plan: in the panel) -->
+  <section data-sec="night" data-only="control" class="nightcard" id="nightcard">
+    <h2>The night</h2>
+    <div id="nightstat" class="hint" role="status" aria-live="polite"></div>
+    <div id="nightarc" class="nightarc" aria-hidden="true"></div>
+    <div class="row" style="align-items:center">
+      <label class="check" style="flex:1 1 auto"><input type="checkbox" id="night"> Play the plan</label>
+      <button id="nightprev" aria-label="Previous act">⏮</button>
+      <button id="nightnext">⏭ Next act</button>
+    </div>
+    <div id="nightshade" class="hint"></div>
+  </section>
 
   <!-- #294: Claude – whether Dream may ask it, what it does, what it cost (the budgets: in the panel on the Mac) -->
   <section data-sec="claude" data-only="control" class="claudecard" id="claudecard">
@@ -456,6 +470,7 @@
 <script src="/static/movecard.js"></script>
 <script src="/static/reccard.js"></script>
 <script src="/static/claudecard.js"></script>
+<script src="/static/nightcard.js"></script>
 <script>
   // #132: the page in the chosen language (markup in English, I18N.apply translates it)
   const T = I18N.t;
@@ -497,7 +512,7 @@
   setNight(uiPref('night') === '1'); setShow(uiPref('show') === '1');
   const $ = id => document.getElementById(id);
   const NUM = new Set(['strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'seed', 'interval', 'motion_sens', 'drift', 'master']);
-  const FIELDS = ['cloud_bridge', 'prompt', 'strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'model', 'playlist', 'interval', 'shuffle', 'motion_sens', 'move_mode', 'drift', 'smooth', 'drift_prompt', 'music_patterns', 'music_drop', 'beat_snap', 'aspect', 'syphon', 'master', 'auto', 'music_pattern', 'auto_level', 'auto_media', 'auto_cam', 'auto_flow', 'cam_device', 'clutch', 'dance_set', 'claude'];
+  const FIELDS = ['cloud_bridge', 'prompt', 'strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'model', 'playlist', 'interval', 'shuffle', 'motion_sens', 'move_mode', 'drift', 'smooth', 'drift_prompt', 'music_patterns', 'music_drop', 'beat_snap', 'aspect', 'syphon', 'master', 'auto', 'music_pattern', 'auto_level', 'auto_media', 'auto_cam', 'auto_flow', 'cam_device', 'clutch', 'dance_set', 'claude', 'night'];
   // #224: the style worlds of Dreamy Eyes and the dream windows – the band of worlds asks, Dream says what is
   const worldBand = WorldBand.mount(document.getElementById('worldband'), { send: set => { Object.assign(state, set); send({ set }); } });   // (one word for all of them)
   let ws = null, state = {}, applying = false;
@@ -577,6 +592,7 @@
     if ('clutch' in st) clutchSync();                  // #251
     if ('clutch' in st || 'move_mode' in st) glowClutch();   // #237: the clutch on the glowing screen
     if ('claude' in st) claudeCard.update();         // #294
+    if ('night' in st) nightCard.update();           // #295
     if ('dance_set' in st) MoveCard.fillSets($('dance_set'), danceSets, st.dance_set);
     if ('backend' in st) seg('backends', 'b', st.backend);
     if ('backend' in st || 'cloud_bridge' in st) showComputing();
@@ -997,6 +1013,7 @@
       if (m.cloud) showCloud(m.cloud);                 // #176: pushed by the server
       if (m.rec) recCard.show(m.rec);                  // #276: recording the output
       if (m.claude) claudeCard.show(m.claude);         // #294
+      if (m.night) nightCard.show(m.night);            // #295
       if (m.eyes_cfg) tranceSeg(m.eyes_cfg.trance_every);
       if (m.feeds_mine) feedsMine(m.feeds_mine);
       if (m.feeds) feedsOther(m.feeds, m.feeds_mine || []);
@@ -1045,6 +1062,7 @@
   bar.black.onclick = $('black').onclick = () => send({ cmd: 'blackout' });   // #241: master to 0 and back, the server keeps what it was
   const recCard = RecCard.mount({ el: $, send });      // #276: start/stop; the stage on the Mac records
   const claudeCard = ClaudeCard.mount({ el: $, send });   // #294: the switch, what Claude does, what it cost
+  const nightCard = NightCard.mount({ el: $, send, full: false });   // #295: what plays, the next act
   // the bar's sliders move the card's sliders (which send), and follow them when the value comes from elsewhere
   for (const k of ['strength', 'master']) {
     bar[k].addEventListener('input', () => { $(k).value = bar[k].value; $(k).dispatchEvent(new Event('input', { bubbles: true })); });
