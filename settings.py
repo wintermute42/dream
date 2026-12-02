@@ -272,6 +272,8 @@ SETTINGS: dict[str, Setting] = {
     # #297: the co-VJ looks at Dream's own picture and steers along (covj.py), one look every so many seconds
     "covj": flag(False),
     "covj_every": num(20, 15, 60),
+    # #299: the show log – a line a minute, the troubles, a still every few minutes (showlog.py), kept on this Mac
+    "showlog": flag(True),
 }
 
 # ---------- what the rest of Dream reads: views of the table ----------

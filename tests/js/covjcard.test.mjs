@@ -33,5 +33,5 @@ test('both pages carry the switch; the pace is the panel’s', () => {
     for (const id of ['covjcard', 'covj', 'covjlamp', 'covjstat']) assert.ok(page.includes(`id="${id}"`), id);
   }
   assert.ok(html.includes('id="covj_every"') && !remote.includes('id="covj_every"'));
-  assert.ok(/covjLook = \$\('covj'\)\.checked && mode === 'dream'/.test(html));   // the stage sends only its own dream
+  assert.ok(/covjLook = lookEvery > 0 && mode === 'dream'/.test(html));   // the stage sends only its own dream
 });

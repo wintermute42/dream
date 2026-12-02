@@ -79,6 +79,7 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
   - [Sag Dream, was du willst](#sag-dream-was-du-willst)
   - [Der Co-VJ](#der-co-vj)
   - [Der Plan der Nacht (Dramaturgie)](#der-plan-der-nacht-dramaturgie)
+  - [Show-Protokoll und Rückblick nach dem Gig](#show-protokoll-und-rückblick-nach-dem-gig)
   - [Ohne Claude](#ohne-claude)
 
 **Hilfe und mehr**
@@ -2978,6 +2979,23 @@ Höhepunkt, der laufende Akt umrandet.
   ruhig, calm, Höhepunkt, peak, Feuer); der Plan läuft ohne Einfärben.
 - Der Plan liegt in `~/.local/state/dream/claude/plan.json` (Modus 0600); seine Notizen gehen nur an diesen Mac und
   Dream Control.
+
+### Show-Protokoll und Rückblick nach dem Gig
+
+Die Karte **Show-Protokoll und Rückblick (Claude)**: Solange Dream spielt und **„Protokoll der Show führen“** an ist
+(Standard), schreibt Dream ein schlankes Protokoll der Nacht nach `~/.local/state/dream/showlog/<Nacht>/` – einmal pro
+Minute, was lief (Prompt, Stilwelt, Effekte, Verwandlung, Eingabe, Akt des Nacht-Plans), die Zahlen des Raums (Tempo,
+Musikenergie, Break oder Drop, Bewegung) und die Bilder pro Sekunde, und sofort, was hakte und wann es wieder gut war
+(Bühne weg, 30 s keine Bilder, Claude nicht erreichbar, Cloud weg). Alle 5 Minuten ein Standbild des KI-Bilds
+(512 px) – nur bei Eingabe „Nur Traum“, nie ein Kamerabild oder ein KI-Bild daraus. Eine Nacht geht von Mittag bis
+Mittag; die letzten 14 Nächte bleiben.
+
+- **✨ Rückblick:** Nacht wählen, und Claude (Opus, einmal, ein paar Cent) liest das Protokoll und bis zu 8 über die
+  Nacht verteilte Standbilder und schreibt eine Seite in der Sprache der Bühne: was lief wann, was trug, was hakte, was
+  beim nächsten Mal. **📄 Rückblick öffnen** zeigt sie (mit den Standbildern) in einem neuen Tab.
+- **🗑 Löschen** entfernt Protokoll, Standbilder und Rückblick der Nacht. Alles bleibt auf diesem Mac; nur das
+  Bedienfeld und die Routen für diesen Mac und Dream Control kommen heran.
+- Ohne Claude läuft das Protokoll weiter; der Rückblick wartet, bis Claude erreichbar ist.
 
 ### Ohne Claude
 

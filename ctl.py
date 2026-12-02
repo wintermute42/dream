@@ -33,6 +33,7 @@ import roomlight
 import scenes
 import sense
 import settings
+import showlog
 import windows
 import wish
 import wled
@@ -112,6 +113,7 @@ async def ctl(sock: WebSocket):
             outbox.post(sock, json.dumps(dramaturgy.msg(), ensure_ascii=False))   # #295: the night's plan (the owner's notes)
             outbox.post(sock, json.dumps(wish.msg(), ensure_ascii=False))         # #296: the last wish in words
             outbox.post(sock, json.dumps(covj.msg(), ensure_ascii=False))         # #297: what the co-VJ does
+            outbox.post(sock, json.dumps(showlog.msg(), ensure_ascii=False))      # #299: the nights logged, the review
         await hub.broadcast(hub.status_msg())
         while True:
             raw = await sock.receive()
@@ -184,6 +186,10 @@ async def ctl(sock: WebSocket):
                     hub.live["wish"] = asyncio.create_task(wish.wish(msg["wish"]))   # #296: costs (Haiku)
                 if msg.get("wish_undo") is True:
                     await wish.undo()
+                if isinstance(msg.get("showlog_review"), str) and (not hub.live.get("review") or hub.live["review"].done()):
+                    hub.live["review"] = asyncio.create_task(showlog.review(msg["showlog_review"]))   # #299: costs (Opus)
+                if isinstance(msg.get("showlog_delete"), str):
+                    showlog.delete(msg["showlog_delete"])
                 if msg.get("claude_check") is True and (not hub.live.get("claude_check") or hub.live["claude_check"].done()):
                     hub.live["claude_check"] = asyncio.create_task(claude.check_async())   # #294: free, no tokens
             if "glow" in msg:                          # #237: the phone that lends its motion glows as a light marker

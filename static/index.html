@@ -940,6 +940,21 @@
     <div class="btns" style="margin-top:6px"><button class="btn" id="claudecheck" title="Asks Anthropic whether the sign-in works – costs nothing">🔌 Check the sign-in</button></div>
   </div>
   </details>
+  <!-- #299: the show log and the review after the gig (showlog.py, showlogcard.js) -->
+  <details class="sec" data-sec="showlog">
+    <summary>Show log and review (Claude)</summary>
+  <div class="row showlogcard" id="showlogcard">
+    <label style="display:flex;align-items:center;gap:6px;margin:0" title="A line a minute, the troubles, a still of the AI picture every 5 minutes – only on this Mac"><input type="checkbox" id="showlog" checked> Keep a log of the show</label>
+    <div id="showlogstat" class="muted" role="status" aria-live="polite" style="margin-top:4px"></div>
+    <label for="shownight" style="margin-top:6px">Night</label>
+    <select id="shownight"></select>
+    <div class="btns" style="margin-top:6px">
+      <button class="btn" id="showreview" disabled title="Claude reads the log and a few stills and writes one page (Opus, a few cents)">✨ Review</button>
+      <button class="btn" id="showopen" disabled>📄 Open the review</button>
+      <button class="btn" id="showdelete" disabled>🗑 Delete</button>
+    </div>
+  </div>
+  </details>
   <details class="sec" data-sec="compute">
     <summary>Computing (local/cloud, model, quality)</summary>
   <div id="computing" class="compute"></div><!-- #238: who computes right now, drawn by DreamCompute -->
@@ -1007,6 +1022,7 @@
 <script src="/static/nightcard.js"></script>
 <script src="/static/wishcard.js"></script>
 <script src="/static/covjcard.js"></script>
+<script src="/static/showlogcard.js"></script>
 <script src="/static/dreamface.js" data-detect defer></script><!-- #214: where the painted faces have their eyes and mouth, for the dream windows: found here once per face, in a worker, when Dream asks -->
 <script>
   // #132: the page in the chosen language (the markup is English; I18N.apply translates it once, T() the rest)
@@ -1266,8 +1282,10 @@
         const fade = slowFade ? 2500 : Math.round(Math.min(700 + 900 * calmF, dt * (0.9 + 0.6 * calmF)) * (1 - 0.6 * apFxAmt));
         if (slowFade && outWs && outWs.readyState === 1) outWs.send(JSON.stringify({ fade }));
         slowFade = false;
-        // #297: the co-VJ looks at the AI picture now and then – only while the AI dreams from itself (no input picture)
-        const covjLook = $('covj').checked && mode === 'dream' && performance.now() - covjSent > 5000;
+        // #297: the co-VJ looks at the AI picture now and then, #299: the show log keeps a still – only while the AI
+        // dreams from itself (no input picture that may carry a person)
+        const lookEvery = $('covj').checked ? 5000 : $('showlog').checked ? 60000 : 0;
+        const covjLook = lookEvery > 0 && mode === 'dream' && performance.now() - covjSent > lookEvery;
         if (covjLook) covjSent = performance.now();
         if ($('syphon').checked || outViewers || outPreviews || covjLook) sendOut(blob);
         driftWatch(img, dt);
@@ -2273,7 +2291,8 @@
     hue_lamps: 'hue_lamps', hue_lamps_amt: 'hue_lamps_amt',      // #272 (the bridge and the lamps: huecard.js)
     claude: 'claude', claude_month: 'claude_month', claude_day: 'claude_day',   // #294 (the rest: claudecard.js)
     night: 'night', night_follow: 'night_follow', night_live: 'night_live',   // #295 (the plan: nightcard.js)
-    covj: 'covj', covj_every: 'covj_every' };   // #297 (the rest: covjcard.js)   // #295 (the plan: nightcard.js)
+    covj: 'covj', covj_every: 'covj_every',   // #297 (the rest: covjcard.js)
+    showlog: 'showlog' };   // #299 (the rest: showlogcard.js)   // #297 (the rest: covjcard.js)   // #295 (the plan: nightcard.js)
   // #224: the style worlds of Dreamy Eyes and the dream windows – the band of worlds asks, Dream says what is
   const worldBand = WorldBand.mount($('worldband'), { send: set => sendCtl({ set }) });
   const NUM = new Set(['strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'seed', 'interval', 'motion_sens', 'pose_scale', 'drift', 'smooth', 'morph', 'flow', 'touch_amt', 'master', 'auto_level', 'fx_amt', 'edges_scale', 'style_amt', 'style_ref_amt', 'wled_amt', 'hue_lamps_amt', 'claude_month', 'claude_day', 'covj_every']);
@@ -2351,6 +2370,8 @@
   const covjCard = CovjCard.mount({ el: $ });
   const covjEvery = () => { $('v-covj_every').textContent = T('{s} s', { s: $('covj_every').value }); };
   $('covj_every').addEventListener('input', covjEvery);
+  // #299: the show log and the review after the gig
+  const showlogCard = ShowlogCard.mount({ el: $, send: sendCtl, open: url => window.open(url, '_blank', 'noopener') });
   // ---------- #277: the worn devices (wearables.py): a StickS3 on the wrist ----------
   const wearCard = WearCard.mount({ list: $('wearlist'), stat: $('wearstat'), clutch: $('clutchwear'), send: sendCtl });
   let wearNow = { devices: [] };
@@ -2414,6 +2435,7 @@
         if (k === 'night') nightCard.update();          // #295
         if (k === 'covj') covjCard.update();            // #297
         if (k === 'covj_every') covjEvery();
+        if (k === 'showlog') showlogCard.update();      // #299
         if (k === 'dance_set') setsSync();
         if (k === 'dance_profile') profileSync();
         if (k === 'flow_profile') { $('flow_profile').dataset.want = String(v || ''); profilesSync(); }
@@ -4347,6 +4369,7 @@
       if (m.night) nightCard.show(m.night);            // #295
       if (m.wish) wishCard.show(m.wish);               // #296
       if (m.covj) covjCard.show(m.covj);               // #297
+      if (m.showlog) showlogCard.show(m.showlog);      // #299
       if (m.wear) wearShow(m.wear);                    // #277: the worn devices
       if (m.set && 'clutch' in m.set && (m.by === 'wear' || m.by === 'receiver')) wearPressed(m.set.clutch, m.by);   // … the clutch moved on the wrist or the receiver
       if (m.eyes_cfg) $('trancefreqm').value = String(m.eyes_cfg.trance_every);

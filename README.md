@@ -82,6 +82,7 @@ The whole interface is available in English and German (switch **DE | EN** at th
   - [Tell Dream what you want](#tell-dream-what-you-want)
   - [The co-VJ](#the-co-vj)
   - [The night's plan (dramaturgy)](#the-nights-plan-dramaturgy)
+  - [Show log and review after the gig](#show-log-and-review-after-the-gig)
   - [Without Claude](#without-claude)
 
 **Help and more**
@@ -2788,6 +2789,23 @@ the night**: the acts' colours, as wide as each lasts, taller with more energy, 
   peak or fire, and their German counterparts); the plan plays without shading.
 - The plan is kept in `~/.local/state/dream/claude/plan.json` (mode 0600); its notes reach only this Mac and Dream
   Control.
+
+### Show log and review after the gig
+
+The card **Show log and review (Claude)**: while Dream plays and **“Keep a log of the show”** is on (the default), Dream
+writes a lean log of the night into `~/.local/state/dream/showlog/<night>/` – once a minute what played (prompt, style
+world, effects, transformation, input, act of the night's plan) and the room's numbers (tempo, music energy, break or
+drop, movement), the pictures per second, and at once what went wrong and when it was well again (the stage gone, no
+pictures for 30 s, Claude unreachable, the cloud lost). Every 5 minutes a still of the AI picture (512 px) – only while
+the input is “Dream only”, never a camera's picture or an AI picture made from one. A night runs from noon to noon;
+the last 14 nights are kept.
+
+- **✨ Review:** choose a night, and Claude (Opus, once, a few cents) reads the log and up to 8 stills spread over the
+  night and writes one page in the stage's language: what ran when, what carried, what got stuck, what to do next time.
+  **📄 Open the review** shows it (with the stills) in a new tab.
+- **🗑 Delete** removes the night's log, stills and review. Everything stays on this Mac; only the panel and the
+  routes for this Mac and Dream Control reach it.
+- Without Claude the log is kept as usual; the review waits until Claude can be reached.
 
 ### Without Claude
 

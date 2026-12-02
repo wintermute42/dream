@@ -37,6 +37,7 @@ This file only puts the parts together (#189):
                sense.py        what the stage tells of the room: the music's numbers, the movement's energy
                wish.py         a wish in words: Claude sets the settings that do it, "Undo" (#296)
                covj.py         the co-VJ: Claude looks at Dream's own picture and steers along (#297)
+               showlog.py      the show log, stills of the AI's picture, the review after the gig (#299)
                measure.py      measurement runs
                media.py        uploads, the gallery, style reference pictures
                voice.py        voice to prompt, energy words
@@ -98,6 +99,7 @@ if config.ROLE == "app":
     import scenes
     import sense
     import settings
+    import showlog
     import voice
     import wearables
     import windows
@@ -120,6 +122,7 @@ if config.ROLE == "app":
     _background("wled", wled.keep)                     # #212
     app.router.on_shutdown.append(wled.stop)           # #212: WLED back to its own program at once
     _background("hue", hue.keep)                       # #272
+    _background("showlog", showlog.loop)               # #299: the show log
     _background("covj", covj.loop)                     # #297: the co-VJ's looks
     _background("night", dramaturgy.loop)              # #295: the night's plan by the clock, its live shading
     app.router.on_shutdown.append(hue.stop)            # #272: the Hue lamps get their previous state back
