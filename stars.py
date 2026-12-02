@@ -10,32 +10,31 @@ the one-time setup wrote (`tuya.json` in Dream's config folder, mode 0600); a pa
 how they answer – never a key. Dream talks only to addresses in the home network.
 
 The devices react within half a second to a second, so this is mood, not beat: a projector changes at most once a
-second (EVERY) – a blackout, the laser and a turn of the mood at once. When a projector joins, what it shows (the DPs
-Dream changes) is read and kept; when it leaves – unchosen, switched off, the stage silent, Dream stops – it gets that
-back. Every request runs beside the event loop with short timeouts, one at a time per device; a device that does not
-answer is asked again later (ever more rarely) and slows nothing down."""
+second (EVERY) – the laser and a turn of the mood after TURN_GAP, a blackout at once. When a projector joins, what it
+shows (the DPs Dream changes) is read and kept; when it leaves – unchosen, switched off, the stage silent, its mapping
+changed, Dream stops – it gets that back. Every request runs beside the event loop with short timeouts, one at a time
+per device; a device that does not answer is asked again later (ever more rarely) and slows nothing down."""
 import asyncio
 import colorsys
 import concurrent.futures
 import contextlib
-import json
 import time
 
 import hub
 import net
-import outbox
-import rights
 import roomlight
 import tuya
 
 TICK = 0.2                       # the sender looks five times a second …
 EVERY = 1.0                      # … a projector changes at most once a second
-TURN_GAP = 0.5                   # … a turn of the mood comes at once, but never sooner than this after the last change
+TURN_GAP = 0.5                   # … the laser and a turn of the mood come sooner, never sooner than this after the last
+#                                  change; only on and off (a blackout) at once
 ACCENT_TURN, ACCENT_SECS = 120.0, 8.0   # degrees the nebula turns on a drop or a new scene, seconds it takes back
 ACCENT_SAT = 700                 # the turn shows even on a grey picture: at least this colourful (of 1000) at first
 MIN_V = 10                       # Tuya's lowest value: a dark picture dims the nebula; only the master or 0 % darken it
 RETRY, RETRY_MAX = 2.0, 30.0     # seconds before a device that did not answer is asked again (doubling)
 DOWN_AFTER = 2                   # failures in a row before the panel shows a device as not answering
+HEARD_FOR = 30.0                 # seconds the panel shows what the last "Find" heard
 
 pool = concurrent.futures.ThreadPoolExecutor(max_workers=4, thread_name_prefix="stars")   # never the loop's own
 
@@ -66,8 +65,13 @@ def differs(a: dict | None, b: dict) -> bool:
 
 
 def at_once(a: dict | None, b: dict) -> bool:
-    """A change that does not wait for the second: on or off (a blackout), the laser."""
-    return a is None or a["on"] != b["on"] or (b["on"] and a["laser"] != b["laser"])
+    """A change that waits for nothing: the first, on or off (a blackout)."""
+    return a is None or a["on"] != b["on"]
+
+
+def soon(a: dict, b: dict) -> bool:
+    """A change that does not wait for the second (only for TURN_GAP): the laser."""
+    return a is not None and a["on"] and b["on"] and a["laser"] != b["laser"]
 
 
 # ---------- one projector ----------
@@ -83,9 +87,10 @@ class Projector:
         self.told: dict | None = None      # the last want it got
         self.told_at = -1e9
         self.turn_seen = -1e9           # the turn of the mood it showed last
-        self.busy = False
+        self.job = None                 # the request on its way (a future of the pool), None: none
         self.fails, self.pause_until = 0, 0.0
-        self.nodps = False              # it answered, but Dream knows none of its DPs (README: the mapping)
+        self.unknown = False            # it answered, but Dream knows none of its DPs (README: the mapping)
+        self.remap = False              # its mapping changed in the file: it leaves (its state back) and joins anew
 
     def state(self, target: bool) -> str:
         """For the page: how the projector is."""
@@ -93,7 +98,7 @@ class Projector:
             return "noip"
         if not net.home_address(self.d["ip"]):
             return "public"
-        if self.nodps:
+        if self.unknown:
             return "nodps"
         if self.fails >= DOWN_AFTER:
             return "down"
@@ -101,13 +106,16 @@ class Projector:
             return "live"
         return "joining" if target else "off"
 
+    @property
+    def busy(self) -> bool:
+        return self.job is not None
+
     def _fire(self, job, on_ok) -> None:
-        self.busy = True
-        fut = asyncio.get_running_loop().run_in_executor(pool, job)
-        fut.add_done_callback(lambda f: self._done(f, on_ok))
+        self.job = pool.submit(job)
+        asyncio.wrap_future(self.job).add_done_callback(lambda f: self._done(f, on_ok))
 
     def _done(self, fut, on_ok) -> None:
-        self.busy = False
+        self.job = None
         try:
             got = fut.result()
         except (Exception, asyncio.CancelledError):    # no answer, not in time, wrong key or version: later again
@@ -123,17 +131,19 @@ class Projector:
         if self.busy or now < self.pause_until or not net.home_address(self.d["ip"] or "-"):
             return
         d = dict(self.d)
-        if not target:
+        if not target or self.remap:
             if self.before is not None:                # it leaves: its own state back
                 back = dict(self.before)
                 self._fire(lambda: tuya.send(d, back), lambda _: self._left())
+            else:
+                self.remap = False
             return
         if self.before is None:                        # it joins: what it shows now is kept
             self._fire(lambda: tuya.query(d), self._joined)
             return
         w = want()
-        turned = turn_at > self.turn_seen and now - self.told_at >= TURN_GAP
-        if not (at_once(self.told, w) or turned or (now - self.told_at >= EVERY and differs(self.told, w))):
+        sooner = (turn_at > self.turn_seen or soon(self.told, w)) and now - self.told_at >= TURN_GAP
+        if not (at_once(self.told, w) or sooner or (now - self.told_at >= EVERY and differs(self.told, w))):
             return
         dps = tuya.dps_of(self.mapping, w)
         self.told, self.told_at, self.turn_seen = w, now, max(self.turn_seen, turn_at)
@@ -142,10 +152,10 @@ class Projector:
     def _joined(self, dps: dict) -> None:
         self.mapping = tuya.mapping_of(self.d, dps)
         if not self.mapping:
-            self.nodps = True
+            self.unknown = True
             self.pause_until = time.monotonic() + RETRY_MAX
             return
-        self.nodps = False
+        self.unknown = False
         roles = [v[0] if r == "mode" else v for r, v in self.mapping.items()]
         self.before = {dp: dps[dp] for dp in roles if dp in dps}
         self.told = None
@@ -159,19 +169,15 @@ class Projector:
 status: dict = {"st": "off"}
 projectors: dict = {}                   # id → Projector, in the order of the device file
 file_stamp = {"at": -1.0}
-finding: dict = {"task": None, "heard": None}
+finding: dict = {"task": None, "heard": None, "at": 0.0}
+
+
+stopping: dict = {"on": False}          # Dream stops: nothing more is sent but the previous states
 
 
 def _say(**st) -> None:
     """The status to every page that may change it (the panel, Dream Control) – only when it changed."""
-    if st == status:
-        return
-    status.clear()
-    status.update(st)
-    text = json.dumps(msg(), ensure_ascii=False)
-    for c, r in list(hub.roles.items()):
-        if rights.can(r, "control"):
-            outbox.post(c, text)
+    hub.tell_control("stars", status, st)
 
 
 def msg() -> dict:
@@ -180,11 +186,6 @@ def msg() -> dict:
 
 def chosen() -> set:
     return {k for k in str(hub.state.get("stars_sel") or "").split("+") if k}
-
-
-def level(now: float) -> float:
-    amt = max(0.0, min(1.0, float(hub.state.get("stars_amt", 1.0))))
-    return roomlight.light.master(now, hub.state.get("master", 1.0)) * amt
 
 
 def reload() -> None:
@@ -199,13 +200,16 @@ def reload() -> None:
         if p is None:
             projectors[d["id"]] = Projector(d)
         else:
-            if (p.d["ip"], p.d["key"], p.d["version"]) != (d["ip"], d["key"], d["version"]):
-                p.fails, p.pause_until = 0, 0.0        # a new address or key: asked at once
-            p.d, p.gone, p.nodps = d, False, False
+            if any(p.d.get(k) != d.get(k) for k in ("ip", "key", "version", "profile", "dps")):
+                p.fails, p.pause_until, p.unknown = 0, 0.0, False   # a new address, key or mapping: asked at once
+                p.remap = p.remap or (p.before is not None and any(p.d.get(k) != d.get(k) for k in ("profile", "dps")))
+            p.d, p.gone = d, False
 
 
 def step(now: float) -> None:
     """One look: the file, every projector, the status."""
+    if stopping["on"]:
+        return
     if tuya.stamp() != file_stamp["at"]:
         reload()
     on, fresh, sel = bool(hub.state.get("stars")), roomlight.light.fresh(now), chosen()
@@ -214,7 +218,7 @@ def step(now: float) -> None:
     def want():
         nonlocal rgb, lv
         if rgb is None:
-            rgb, lv = roomlight.light.colour(now), level(now)
+            rgb, lv = roomlight.light.colour(now), hub.light_level(now, "stars_amt")
         return want_of(rgb, lv, laser, turned)
     for pid, p in list(projectors.items()):
         target = on and fresh and pid in sel and not p.gone
@@ -224,12 +228,13 @@ def step(now: float) -> None:
     rows = [{"id": pid, "name": p.d["name"], "product": p.d["product"], "ip": p.d["ip"],
              "state": p.state(on and fresh and pid in sel)} for pid, p in projectors.items() if not p.gone]
     live = sum(r["state"] == "live" for r in rows)
-    st = ("nokeys" if not rows else "live" if live else "wait" if on and sel & {r["id"] for r in rows} and not fresh
-          else "ready")
+    picked = [r for r in rows if r["id"] in sel]
+    st = ("nokeys" if not rows else "live" if live else "wait" if on and picked and not fresh
+          else "trouble" if on and picked and not any(r["state"] == "joining" for r in picked) else "ready")
     extra = {"n": live} if live else {}
     if finding["task"] is not None:
         extra["finding"] = True
-    elif finding["heard"] is not None:
+    elif finding["heard"] is not None and now - finding["at"] < HEARD_FOR:
         extra["heard"] = finding["heard"]
     _say(st=st, devices=rows, **extra)
 
@@ -258,12 +263,14 @@ async def find() -> None:
     except OSError:
         finding["heard"] = 0
     finally:
-        finding["task"] = None
+        finding["task"], finding["at"] = None, time.monotonic()
 
 
 def stop() -> None:
-    """Dream stops (server.py): the projectors that dream along get their previous state back at once (blocking, at
-    most a few seconds)."""
+    """Dream stops (server.py): nothing more is sent, the requests on their way are waited for, and the projectors that
+    dream along get their previous state back at once (blocking, at most a few seconds)."""
+    stopping["on"] = True
+    concurrent.futures.wait([p.job for p in projectors.values() if p.job], timeout=2 * tuya.TIMEOUT + 0.5)
     back = {p: dict(p.before) for p in projectors.values() if p.before is not None}
     if not back:
         return

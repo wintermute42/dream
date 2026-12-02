@@ -19,6 +19,7 @@ test('the status line says what to do next, step by step', () => {
   assert.match(S.say({ st: 'ready', devices }, true, A), /Connecting/);
   assert.match(S.say({ st: 'ready', devices }, true, 'bf00000000000000gone'), /Tick the projectors/);   // chosen, but not in the file
   assert.match(S.say({ st: 'wait', devices }, true, A), /Waiting for the picture/);
+  assert.match(S.say({ st: 'trouble', devices }, true, A), /None of the chosen projectors answers/);
   assert.equal(S.say({ st: 'live', n: 1 }), 'Live: one projector dreams along');
   assert.equal(S.say({ st: 'live', n: 2 }), 'Live: 2 projectors dream along');
   assert.equal(S.say({ st: 'something new' }), '');

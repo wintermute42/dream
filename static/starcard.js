@@ -32,6 +32,7 @@
     switch (s.st) {
       case 'nokeys': return T('No star projectors known yet – run the setup once: uv run python tuya.py (README: Star projectors).');
       case 'wait': return T('Waiting for the picture of the stage …');
+      case 'trouble': return T('None of the chosen projectors answers – see the list.');
       case 'live': return s.n === 1 ? T('Live: one projector dreams along') : T('Live: {n} projectors dream along', { n: s.n });
       case 'ready':
         if (!known.length) return T('Tick the projectors that dream along.');
@@ -68,6 +69,7 @@
           const small = document.createElement('small');
           row.className = 'starlamp'; box.type = 'checkbox'; box.dataset.id = r.id;
           box.setAttribute('aria-label', T('{name} dreams along', { name: r.name }));
+          small.id = `starnote-${r.id}`; box.setAttribute('aria-describedby', small.id);   // how it answers, read out too
           name.textContent = `🌌 ${r.name}`; name.title = r.name; small.className = 'muted';
           row.append(box, name, small);
           box.onchange = () => { sel = toggled(sel, r.id, box.checked); send({ set: { stars_sel: sel } }); update(); };

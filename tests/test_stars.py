@@ -38,11 +38,12 @@ STATES = {   # what each shows before Dream: the galaxy one with its nebula blue
 class FakeTuya:
     """Tuya devices as far as Dream uses them, protocol 3.3 on one TCP port: DP_QUERY (10) and CONTROL (7), each message
     encrypted with the device's Local Key – one that no key here opens is not answered (the connection closes, as a real
-    device does). Every request is kept: (time, device id, cmd, dps). slow[id]: seconds that device waits first."""
+    device does). Every request is kept: (time, device id, cmd, dps). slow[id]: seconds that device waits first; a device
+    in garbled answers in a key Dream does not have (tinytuya cannot read it: its "is the local key right?" path)."""
 
     def __init__(self):
         self.dps = {k: dict(v) for k, v in STATES.items()}
-        self.requests, self.slow, self.refused, self.lock = [], {}, 0, threading.Lock()
+        self.requests, self.slow, self.garbled, self.refused, self.lock = [], {}, set(), 0, threading.Lock()
         fake = self
 
         class Handler(socketserver.BaseRequestHandler):
@@ -91,7 +92,7 @@ class FakeTuya:
                     out, cmd, head = {"devId": dev, "dps": body["dps"]}, 8, b"3.3" + b"\0" * 12
                 else:
                     out, cmd, head = {"devId": dev, "dps": dict(self.dps[dev])}, msg.cmd, b""
-            data = head + AESCipher(key.encode()).encrypt(json.dumps(out).encode(), False)
+            data = head + AESCipher((b"0th3r-k3y-of-n0ne" if dev in self.garbled else key.encode())[:16]).encrypt(json.dumps(out).encode(), False)
             return M.pack_message(M.TuyaMessage(msg.seqno, cmd, 0, struct.pack(">I", 0) + data, 0, True, H.PREFIX_55AA_VALUE, None))
         self.refused += 1
         return None
@@ -126,10 +127,11 @@ def stars(server, monkeypatch, fake):
     monkeypatch.setattr(s, "status", {"st": "off"})
     monkeypatch.setattr(s, "projectors", {})
     monkeypatch.setattr(s, "file_stamp", {"at": -1.0})
-    monkeypatch.setattr(s, "finding", {"task": None, "heard": None})
+    monkeypatch.setattr(s, "finding", {"task": None, "heard": None, "at": 0.0})
+    monkeypatch.setattr(s, "stopping", {"on": False})
     monkeypatch.setattr(server.tuya, "PORT", fake.port)
     said = []
-    monkeypatch.setattr(s.outbox, "post", lambda sock, text: said.append((sock, text)) or True)
+    monkeypatch.setattr(server.hub.outbox, "post", lambda sock, text: said.append((sock, text)) or True)
     monkeypatch.setitem(server.hub.roles, "panel", "control")
     monkeypatch.setitem(server.hub.roles, "guest-page", "guest")
     s.said = said
@@ -268,9 +270,9 @@ def test_blackout_at_once_master_dims_and_the_laser_follows(server, stars, fake,
         server.hub.state["master"] = 0.5
         await until(lambda: hsv(fake.dps[GALAXY]["24"])[2] < 600 and fake.dps[GALAXY]["54"] < 600)
         t0 = time.monotonic()
-        server.hub.state["star_laser"] = False             # a scene switched the laser off: at once
-        await until(lambda: fake.dps[GALAXY]["53"] is False, secs=1.0)
-        assert time.monotonic() - t0 < 0.6
+        server.hub.state["star_laser"] = False             # a scene switched the laser off: soon (TURN_GAP)
+        await until(lambda: fake.dps[GALAXY]["53"] is False, secs=1.5)
+        assert time.monotonic() - t0 < stars.TURN_GAP + 0.5
         t0 = time.monotonic()
         server.hub.state["master"] = 0.0                   # blackout: at once
         await until(lambda: fake.dps[GALAXY]["20"] is False, secs=1.0)
@@ -338,12 +340,14 @@ def test_after_the_end_the_projectors_get_their_previous_state_back(server, star
             os.utime(server.tuya.device_file(), (time.time() + 5, time.time() + 5))
         else:
             stars.stop()                                   # Dream stops: at once, before the loop ends
-        await until(lambda: all(p.before is None for p in stars.projectors.values()) and stars.status["st"] != "live")
+        await until(lambda: all(p.before is None for p in stars.projectors.values()) and (end == "stop" or stars.status["st"] != "live"))
     run(stars, go)
     for dev in (GALAXY, MOES):
         got = {k: fake.dps[dev][k] for k in STATES[dev]}
         assert got == STATES[dev], dev                     # every DP Dream changed is as it was
-    if end != "stop":
+    if end == "stop":
+        assert stars.stopping["on"] and all(p.job is None for p in stars.projectors.values())   # nothing more sent
+    else:
         assert stars.status["st"] == ("ready" if end != "silent" else "wait")
 
 
@@ -374,15 +378,18 @@ def test_a_device_that_is_slow_or_gone_slows_nothing(server, stars, fake, rl, sa
 def test_a_projector_with_another_key_gets_nothing_and_no_key_is_ever_told(server, stars, fake, rl, saved_state, monkeypatch,
                                                                          capsys, caplog):
     caplog.set_level(logging.DEBUG)                        # even with every logger at DEBUG: tinytuya says nothing
-    live(server, stars, rl, saved_state, monkeypatch)
+    live(server, stars, rl, saved_state, monkeypatch, sel=(GALAXY, MOES, PLAIN))
     server.tuya.save(devices(GALAXY, MOES, PLAIN, **{MOES: {"key": "an-0ld-l0cal-k3y"}}))   # set up anew in the app
+    fake.garbled.add(PLAIN)                                # answers, but not readably: tinytuya would log the key here
     monkeypatch.setattr(stars, "RETRY_MAX", 1.0)
 
     async def go():
         await until(lambda: len(fake.sets(GALAXY)) >= 1)
-        await until(lambda: {d["id"]: d["state"] for d in stars.status["devices"]}[MOES] == "down", secs=6.0)
+        states = lambda: {d["id"]: d["state"] for d in stars.status["devices"]}   # noqa: E731
+        await until(lambda: states()[MOES] == "down" and states()[PLAIN] == "down", secs=6.0)
     run(stars, go)
-    assert fake.refused >= 2 and fake.sets(MOES) == []
+    assert fake.refused >= 2 and fake.sets(MOES) == [] and fake.sets(PLAIN) == []
+    assert [r for r in fake.requests if r[1] == PLAIN]     # it was asked (and its answer could not be read)
     out = capsys.readouterr()
     for key in [*KEYS.values(), "an-0ld-l0cal-k3y"]:
         assert key not in out.out + out.err and key not in caplog.text      # never in a log or a test's output
@@ -487,3 +494,82 @@ def test_a_guest_page_hears_nothing_of_the_projectors(server, saved_state):
     collect("control")
     assert not any("stars" in m for r, m in first if r == "guest")
     assert any("stars" in m for r, m in first if r == "control")
+
+
+def test_the_status_says_when_no_chosen_projector_answers(server, stars, fake, rl, saved_state, monkeypatch):
+    live(server, stars, rl, saved_state, monkeypatch, sel=(MOES,))
+    server.tuya.save(devices(GALAXY, MOES, **{MOES: {"key": "an-0ld-l0cal-k3y"}}))
+    monkeypatch.setattr(stars, "RETRY", 0.2)
+
+    async def go():
+        await until(lambda: stars.status.get("st") == "trouble", secs=6.0)   # never "connecting …" for ever
+    run(stars, go)
+
+
+def test_a_mapping_changed_in_the_file_reaches_a_projector_that_dreams_along(server, stars, fake, rl, saved_state, monkeypatch):
+    live(server, stars, rl, saved_state, monkeypatch, sel=(GALAXY,))
+
+    async def go():
+        await until(lambda: len(fake.sets(GALAXY)) >= 1 and fake.dps[GALAXY]["53"] is True)
+        n = len(fake.sets(GALAXY))
+        await asyncio.sleep(0.05)
+        server.tuya.save(devices(GALAXY, MOES, PLAIN, **{GALAXY: {"dps": {"laser": "62"}}}))   # the owner's own laser DP
+        os.utime(server.tuya.device_file(), (time.time() + 5, time.time() + 5))
+        await until(lambda: any("62" in (r[3] or {}) for r in fake.sets(GALAXY)[n:]), secs=4.0)
+    run(stars, go)
+    assert fake.dps[GALAXY]["53"] is False                 # the old laser DP got its state back first
+    assert stars.projectors[GALAXY].before["62"] == 40     # and what the new one showed is kept
+
+
+def test_the_laser_waits_half_a_second_a_blackout_nothing(server, stars, fake, rl, saved_state, monkeypatch):
+    live(server, stars, rl, saved_state, monkeypatch, sel=(GALAXY,))
+
+    async def go():
+        await until(lambda: len(fake.sets(GALAXY)) >= 1)
+        for i in range(12):                                # a laser switched on and off quickly (MIDI, scenes)
+            server.hub.state["star_laser"] = bool(i % 2)
+            await asyncio.sleep(0.1)
+    run(stars, go)
+    t = [r[0] for r in fake.sets(GALAXY)]
+    assert all(b - a >= stars.TURN_GAP - 0.05 for a, b in zip(t, t[1:])), t
+
+
+def test_the_setup_keeps_the_keys_only_in_the_file_and_never_the_secret(server, sandbox, monkeypatch, capsys):
+    t = server.tuya
+    secret = "s3cret-0f-the-cloud-project"
+    t.save(devices(GALAXY, **{GALAXY: {"ip": "192.0.2.11", "profile": "moes", "dps": {"laser": "106"}}}))
+    answers = iter(["invented-access-id", "europe", "eu"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(answers))
+    monkeypatch.setattr(t.getpass, "getpass", lambda prompt="": secret)
+    asked = []
+
+    class Cloud:
+        def __init__(self, **kw):
+            asked.append(kw)
+            self.apiSecret = kw["apiSecret"]
+
+        def getdevices(self):
+            return [{"id": GALAXY, "name": "Ceiling", "key": KEYS[GALAXY], "ip": "203.0.113.7", "product_name": "Star projector"},
+                    {"id": MOES, "name": "Shelf", "key": KEYS[MOES], "product_name": "Star projector"},
+                    {"id": "bf00000000000000nokey", "name": "Hub", "key": ""}]
+    monkeypatch.setattr(t.tinytuya, "Cloud", Cloud)
+    monkeypatch.setattr(t, "find", lambda: {MOES: {"ip": "192.0.2.12", "version": "3.4"}})
+    assert t.setup() == 0
+    assert asked[0]["apiRegion"] == "eu" and asked[0]["configFile"] == os.devnull   # "europe" asked again; no tinytuya.json
+    got = {d["id"]: d for d in t.load()}
+    assert set(got) == {GALAXY, MOES} and got[GALAXY]["ip"] == "192.0.2.11"           # the cloud's public address: never
+    assert (got[GALAXY]["profile"], got[GALAXY]["dps"]) == ("moes", {"laser": "106"})   # the owner's mapping stays
+    assert (got[MOES]["ip"], got[MOES]["version"]) == ("192.0.2.12", "3.4")
+    assert stat.S_IMODE(os.stat(t.device_file()).st_mode) == 0o600
+    out = capsys.readouterr()
+    for k in [secret, *KEYS.values()]:
+        assert k not in out.out + out.err
+    for folder, _, files in os.walk(sandbox["HOME"] if sandbox["DREAM_CONFIG_DIR"].startswith(sandbox["HOME"]) else os.path.dirname(sandbox["DREAM_CONFIG_DIR"])):
+        for f in files:
+            with open(os.path.join(folder, f), "rb") as fh:
+                assert secret.encode() not in fh.read(), f                      # the Secret: kept nowhere
+    # the cloud knows no device (the app account is not linked): the file and its keys stay
+    answers = iter(["invented-access-id", "eu"])
+    Cloud.getdevices = lambda self: []
+    before = open(t.device_file()).read()
+    assert t.setup() == 1 and open(t.device_file()).read() == before

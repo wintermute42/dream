@@ -885,8 +885,9 @@ Everything stays at home while Dream runs: Dream talks to the projectors directl
 [tinytuya](https://github.com/jasonacox/tinytuya) (Tuya's local protocol) – no cloud. Only the one-time setup asks the
 Tuya cloud once for the projectors' **Local Keys** (each device's own key for the local protocol).
 
-**The limit: mood, not beat.** The projectors react about half a second to a second late, so they change at most once a
-second (blackout, laser and a drop or a new scene at once). For the beat there is the WLED chain.
+**The limit: mood, not beat.** The projectors react about half a second to a second late, so the colour changes at most
+once a second; the laser and a drop or a new scene come after half a second at the latest, a blackout at once. For the
+beat there is the WLED chain.
 
 ### Set up once (about 30 minutes)
 
@@ -907,11 +908,13 @@ second (blackout, laser and a drop or a new scene at once). For the beat there i
    uv run python tuya.py
    ```
 
-   It asks for the Access ID, the Access Secret (not shown while you type) and the data centre (`eu`), fetches the
+   It asks for the Access ID, the Access Secret (not shown while you type) and the data centre (`eu`; it takes only
+   Tuya's data centres: `eu`, `eu-w`, `us`, `us-e`, `in`, `sg`, `cn`), fetches the
    devices of your Smart Life account with their Local Keys and listens about seven seconds for their addresses in the
    Wi-Fi. Dream keeps the result only on this Mac, in `~/.config/dream/tuya.json` (readable only by you, mode 0600) –
    never in the repository, a log or any page. The Access Secret is kept nowhere; you can delete the cloud project
-   afterwards (Dream does not need it while it runs).
+   afterwards (Dream does not need it while it runs). If the cloud knows no device (the app account is not linked yet),
+   the file stays as it was.
 8. **In Dream:** panel → card **Output** → **“Star projectors dream along”**: the projectors stand in the list – tick the
    ones that dream along (“dreams along”), then switch the card on.
 9. **A projector set up anew in the app** (reset, new Wi-Fi) gets a **new Local Key** – run step 7 again. Dream reads the
@@ -919,7 +922,8 @@ second (blackout, laser and a drop or a new scene at once). For the beat there i
 
 ### In Dream
 
-- The **list** shows every device of the file with how it answers: its address, “✨ dreams along”, “connecting …”,
+- The **list** shows every device of your Smart Life account (colour bulbs of the app can dream along too; a plug or
+  another device without a colour says “model unknown” when ticked) with how it answers: its address, “✨ dreams along”, “connecting …”,
   “no address”, “does not answer”, “model unknown”. A tick makes it dream along.
 - **🔍 Find** listens about seven seconds for the projectors' broadcasts in the Wi-Fi and keeps their new addresses (when a
   projector got another IP). Dream only listens; it talks only to addresses in the home network.
@@ -959,6 +963,8 @@ of tuya-local, often know a model too) – and add your own mapping to the devic
 
 ### If something does not work
 
+- **“None of the chosen projectors answers”:** the list says why for each one (no address, does not answer, model
+  unknown) – see the points below.
 - **“No star projectors known yet”:** step 7 has not run (or found no devices with a Local Key – is the app account linked,
   step 6?).
 - **“no address” / “No projector answered”:** the projector is off, in another Wi-Fi (guest network, 5 GHz only) or
@@ -3064,6 +3070,6 @@ python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, tinytuya, �
 Apache 2.0, MIT-CMU, Unlicense). The firmware of the worn devices (`firmware/`, AGPL like the rest) builds on the
 Arduino core for the ESP32 (LGPL 2.1) and the libraries M5Unified, M5GFX and WiFiManager (all three under the MIT licence).
 The star projectors (#271) are spoken to with [tinytuya](https://github.com/jasonacox/tinytuya) (MIT licence, commercial
-use allowed). This list is a guide, not legal advice; the model cards are what counts.
+use allowed; it brings requests, Apache 2.0, and colorama, BSD). This list is a guide, not legal advice; the model cards are what counts.
 
 <sub>[↑ Contents](#contents)</sub>

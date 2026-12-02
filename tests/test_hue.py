@@ -176,7 +176,7 @@ def hue(server, monkeypatch, fake):
     monkeypatch.setattr(h, "PORT", fake.port)
     monkeypatch.setattr(h, "PAIR_EVERY", 0.05)
     said = []
-    monkeypatch.setattr(server.hue.outbox, "post", lambda sock, text: said.append((sock, text)) or True)
+    monkeypatch.setattr(server.hub.outbox, "post", lambda sock, text: said.append((sock, text)) or True)
     monkeypatch.setitem(server.hub.roles, "panel", "control")
     monkeypatch.setitem(server.hub.roles, "guest-page", "guest")
     h.said = said

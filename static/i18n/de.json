@@ -2125,5 +2125,8 @@
  "{n} devices with a Local Key. Listening for them in the Wi-Fi ({s} s) …": "{n} Geräte mit Local Key. Horche im WLAN nach ihnen ({s} s) …",
  "not heard – is it on and in this Wi-Fi?": "nicht gehört – ist es an und in diesem WLAN?",
  "Kept in {path} (only you can read it). Now in Dream: panel → Output → “Star projectors dream along”.": "Gespeichert in {path} (nur du kannst es lesen). Jetzt in Dream: Panel → Ausgabe → „Sternprojektoren träumen mit“.",
- "no address – 🔍 Find": "keine Adresse – 🔍 Suchen"
+ "no address – 🔍 Find": "keine Adresse – 🔍 Suchen",
+ "None of the chosen projectors answers – see the list.": "Keiner der gewählten Projektoren antwortet – siehe die Liste.",
+ "One of: {list}": "Eines von: {list}",
+ "The cloud project knows no device with a Local Key – is the Smart Life account linked (README, step 6)?": "Das Cloud-Projekt kennt kein Gerät mit Local Key – ist das Smart-Life-Konto verknüpft (README, Schritt 6)?"
 }

@@ -921,9 +921,9 @@ Alles bleibt zu Hause, solange Dream läuft: Dream spricht direkt im WLAN mit de
 fragt die Tuya-Cloud einmal nach den **Local Keys** der Projektoren (der eigene Schlüssel jedes Geräts für das lokale
 Protokoll).
 
-**Die Grenze: Stimmung, nicht Takt.** Die Projektoren reagieren etwa eine halbe bis eine Sekunde später, deshalb ändern
-sie sich höchstens einmal pro Sekunde (Blackout, Laser und ein Drop oder eine neue Szene sofort). Für den Takt gibt es die
-WLED-Kette.
+**Die Grenze: Stimmung, nicht Takt.** Die Projektoren reagieren etwa eine halbe bis eine Sekunde später, deshalb ändert
+sich die Farbe höchstens einmal pro Sekunde; Laser und ein Drop oder eine neue Szene kommen spätestens nach einer halben
+Sekunde, ein Blackout sofort. Für den Takt gibt es die WLED-Kette.
 
 ### Einmal einrichten (etwa 30 Minuten)
 
@@ -944,11 +944,13 @@ WLED-Kette.
    uv run python tuya.py
    ```
 
-   Es fragt nach Access ID, Access Secret (wird beim Tippen nicht angezeigt) und Rechenzentrum (`eu`), holt die Geräte
+   Es fragt nach Access ID, Access Secret (wird beim Tippen nicht angezeigt) und Rechenzentrum (`eu`; es nimmt nur Tuyas
+   Rechenzentren: `eu`, `eu-w`, `us`, `us-e`, `in`, `sg`, `cn`), holt die Geräte
    deines Smart-Life-Kontos mit ihren Local Keys und horcht etwa sieben Sekunden im WLAN nach ihren Adressen. Dream
    behält das Ergebnis nur auf diesem Mac, in `~/.config/dream/tuya.json` (nur für dich lesbar, Modus 0600) – nie im
    Repository, in einem Log oder auf einer Seite. Das Access Secret wird nirgends gespeichert; das Cloud-Projekt kannst
-   du danach löschen (Dream braucht es im Betrieb nicht).
+   du danach löschen (Dream braucht es im Betrieb nicht). Kennt die Cloud kein Gerät (das App-Konto ist noch nicht
+   verknüpft), bleibt die Datei, wie sie war.
 8. **In Dream:** Panel → Karte **Ausgabe** → **„Sternprojektoren träumen mit“**: die Projektoren stehen in der Liste – die
    ankreuzen, die mitträumen („träumt mit“), dann die Karte einschalten.
 9. **Ein Projektor, der in der App neu eingerichtet wird** (zurückgesetzt, neues WLAN), bekommt einen **neuen Local
@@ -956,7 +958,8 @@ WLED-Kette.
 
 ### In Dream
 
-- Die **Liste** zeigt jedes Gerät der Datei und wie es antwortet: seine Adresse, „✨ träumt mit“, „verbinde …“, „keine
+- Die **Liste** zeigt jedes Gerät deines Smart-Life-Kontos (Farblampen der App können auch mitträumen; eine Steckdose
+  oder ein anderes Gerät ohne Farbe sagt angekreuzt „Modell unbekannt“) und wie es antwortet: seine Adresse, „✨ träumt mit“, „verbinde …“, „keine
   Adresse“, „antwortet nicht“, „Modell unbekannt“. Ein Haken lässt es mitträumen.
 - **🔍 Suchen** horcht etwa sieben Sekunden im WLAN nach den Rundrufen der Projektoren und merkt sich ihre neuen Adressen
   (wenn ein Projektor eine andere IP bekam). Dream horcht nur; es spricht nur mit Adressen im Heimnetz.
@@ -997,6 +1000,8 @@ tuya-local, kennen ein Modell oft auch) – und trage dem Gerät in `~/.config/d
 
 ### Wenn etwas nicht klappt
 
+- **„Keiner der gewählten Projektoren antwortet“:** die Liste sagt bei jedem, warum (keine Adresse, antwortet nicht,
+  Modell unbekannt) – siehe die Punkte unten.
 - **„Noch keine Sternprojektoren bekannt“:** Schritt 7 ist nicht gelaufen (oder hat keine Geräte mit Local Key gefunden –
   ist das App-Konto verknüpft, Schritt 6?).
 - **„keine Adresse“ / „Kein Projektor hat sich gemeldet“:** der Projektor ist aus, in einem anderen WLAN (Gästenetz,
@@ -3271,6 +3276,6 @@ python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, tinytuya, �
 Apache 2.0, MIT-CMU, Unlicense). Die Firmware der getragenen Geräte (`firmware/`, AGPL wie der Rest) baut auf dem
 Arduino-Kern für den ESP32 (LGPL 2.1) und den Bibliotheken M5Unified, M5GFX und WiFiManager (alle drei unter der MIT-Lizenz).
 Mit den Sternprojektoren (#271) spricht Dream über [tinytuya](https://github.com/jasonacox/tinytuya) (MIT-Lizenz,
-kommerzielle Nutzung erlaubt). Diese Liste ist eine Orientierung, keine Rechtsberatung; maßgeblich sind die Modellkarten.
+kommerzielle Nutzung erlaubt; es bringt requests, Apache 2.0, und colorama, BSD, mit). Diese Liste ist eine Orientierung, keine Rechtsberatung; maßgeblich sind die Modellkarten.
 
 <sub>[↑ Inhalt](#inhalt)</sub>

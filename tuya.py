@@ -42,6 +42,7 @@ TIMEOUT = 1.5                    # seconds for one request (connect, and every a
 VERSIONS = ("3.1", "3.2", "3.3", "3.4", "3.5")
 DEVICE_ID = settings.STAR_ID      # a device id, as the setting stars_sel keeps them
 DP = re.compile(r"\d{1,3}")
+REGIONS = ("eu", "eu-w", "us", "us-e", "in", "sg", "cn")   # the Tuya cloud's data centres (tinytuya takes any other as "cn")
 
 # The DP families of aurora/star projectors (Smart Life). Roles: power (the whole device), colour_on (the nebula),
 # colour (the nebula's colour, "hhhhssssvvvv": hue 0–360, saturation and value 0–1000), mode (the mode the colour shows
@@ -156,11 +157,11 @@ def heard(packet: bytes) -> tuple | None:
     return dev, {"ip": ip, "version": version if version in VERSIONS else "3.3"}
 
 
-def find(secs: float = FIND_SECS, ports=None) -> dict:
-    """Listens secs seconds for the devices' broadcasts (blocking): {id: {"ip", "version"}}."""
+def find() -> dict:
+    """Listens FIND_SECS seconds for the devices' broadcasts (blocking): {id: {"ip", "version"}}."""
     socks = []
     try:
-        for port in ports or FIND_PORTS:
+        for port in FIND_PORTS:
             s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
             s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             with contextlib.suppress(AttributeError, OSError):
@@ -171,7 +172,7 @@ def find(secs: float = FIND_SECS, ports=None) -> dict:
             except OSError:                             # the port is taken (another program listens): the other one
                 socks.remove(s)
                 s.close()
-        found, end = {}, time.monotonic() + secs
+        found, end = {}, time.monotonic() + FIND_SECS
         while socks and (left := end - time.monotonic()) > 0:
             ready, _, _ = select.select(socks, [], [], left)
             for s in ready:
@@ -208,7 +209,7 @@ def query(d: dict) -> dict:
         raise Unreachable("noip")
     dps = _checked(_device(d).status()).get("dps")
     if not isinstance(dps, dict) or not dps:
-        raise Unreachable("nodps")
+        raise Unreachable("empty")
     return {str(k): v for k, v in dps.items()}
 
 
@@ -243,8 +244,10 @@ def dps_of(m: dict, want: dict) -> dict:
     if "power" in m:
         out[m["power"]] = bool(want["on"])
     if not want["on"]:
-        if "power" not in m:
-            out[m["colour"]] = hsv_hex(*(want.get("hsv") or (0, 0, 0))[:2], 0)
+        if "power" not in m:                            # no switch: as dark as Tuya goes, the laser off
+            out[m["colour"]] = hsv_hex(0, 0, 10)
+            if "laser" in m:
+                out[m["laser"]] = False
         return out
     if "colour_on" in m:
         out[m["colour_on"]] = True
@@ -267,14 +270,17 @@ def setup() -> int:
     try:
         api_id = input(i18n.t("Access ID: ")).strip()
         secret = getpass.getpass(i18n.t("Access Secret (not shown): ")).strip()
-        region = input(i18n.t("Data centre [eu]: ")).strip().lower() or "eu"
+        while (region := input(i18n.t("Data centre [eu]: ")).strip().lower() or "eu") not in REGIONS:
+            print(i18n.t("One of: {list}", list=", ".join(REGIONS)))
     except (EOFError, KeyboardInterrupt):
         return 1
+    got = None
     try:
-        got = tinytuya.Cloud(apiRegion=region, apiKey=api_id, apiSecret=secret, configFile=os.devnull).getdevices()
-    except Exception as e:                              # the type only: its text could carry the Secret's signature
-        got = {"Err": type(e).__name__}
-    del secret
+        cloud = tinytuya.Cloud(apiRegion=region, apiKey=api_id, apiSecret=secret, configFile=os.devnull)
+        got = cloud.getdevices()
+        cloud.apiSecret = None
+    except Exception:                                   # its text could carry the Secret's signature: not shown
+        pass
     if not isinstance(got, list):
         print(i18n.t("The Tuya cloud refused: check Access ID, Access Secret, data centre and the linked app account (README)."))
         return 1
@@ -285,6 +291,9 @@ def setup() -> int:
         if d:
             old = before.get(d["id"], {})
             devices.append({**d, **{k: old[k] for k in ("ip", "version", "profile", "dps") if k in old}})
+    if not devices:                                     # nothing to keep: the file (and its keys) stays as it is
+        print(i18n.t("The cloud project knows no device with a Local Key – is the Smart Life account linked (README, step 6)?"))
+        return 1
     print(i18n.t("{n} devices with a Local Key. Listening for them in the Wi-Fi ({s} s) …", n=len(devices), s=round(FIND_SECS)))
     devices = placed(devices, find())
     save(devices)
