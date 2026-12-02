@@ -2747,7 +2747,7 @@ the night**: the acts' colours, as wide as each lasts, taller with more energy, 
   people move (the stage sends these numbers every 5 s; never a sound, never a picture). The act's own energy moves by
   at most 0.3. The line under the switch says what Claude did last. Off: “Claude shades the act …”.
 - **Without Claude:** “Plan the night” makes one act per line (the words as motif, the energy from words like calm,
-  ruhig, peak, Höhepunkt, fire); the plan plays without shading.
+  peak or fire, and their German counterparts); the plan plays without shading.
 - The plan is kept in `~/.local/state/dream/claude/plan.json` (mode 0600); its notes reach only this Mac and Dream
   Control.
 
