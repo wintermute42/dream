@@ -83,6 +83,7 @@ The whole interface is available in English and German (switch **DE | EN** at th
   - [The co-VJ](#the-co-vj)
   - [The night's plan (dramaturgy)](#the-nights-plan-dramaturgy)
   - [Show log and review after the gig](#show-log-and-review-after-the-gig)
+  - [Why is it stuttering?](#why-is-it-stuttering)
   - [Without Claude](#without-claude)
 
 **Help and more**
@@ -2807,6 +2808,21 @@ the last 14 nights are kept.
   routes for this Mac and Dream Control reach it.
 - Without Claude the log is kept as usual; the review waits until Claude can be reached.
 
+### Why is it stuttering?
+
+In the card **Computing** (panel and Dream Control): **🩺 Why is it stuttering?** Claude (Haiku, about 0.1 ct) reads
+Dream's own numbers right now and answers in two short sentences in the stage's language – what is most likely wrong,
+with the number that shows it, and the one step to take now – and the lamp shows how bad it is (green fine, yellow
+tight, red bad). The numbers: pictures per second, GPU time and the way of a picture, this Mac's load, memory and swap,
+model, size, quality and format, local or cloud and the cloud's state, whether a model loads or compiles, and the
+troubles of the last half hour from the show log. Numbers and setting names only – never a picture, an address or a
+name.
+
+- Smooth is about 2 or more pictures a second locally and 6 or more in the cloud; the stage morphs between pictures, so
+  fewer still look alive but stutter below about 1.
+- Without Claude, plain rules on the same numbers answer (the line says “by rules”): no stage, paused, the model
+  loading, memory running out, a long way to the cloud, or a size, quality or model too big for the pictures per second.
+
 ### Without Claude
 
 Switched off, not signed in, no network, Claude busy, the budget spent, a declined request: Dream carries on without
@@ -3111,7 +3127,7 @@ use, and each comes with its own licence:
 | Style LoRA: sticker | style | MIT | yes |
 | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MLX) | speech | MIT | yes |
 | [Llama 3.2 3B](https://www.llama.com/llama3_2/license/) via Ollama (optional) | prompt ideas, playlists | Llama 3.2 Community License | yes (below 700 million monthly users; “Built with Llama”) |
-| [Claude](https://www.anthropic.com/legal/commercial-terms) via Anthropic's API (optional, nothing downloaded) | dramaturgy, speaking instead of sliders, co-VJ | Anthropic's Commercial Terms (a paid service, per request) | yes (the output is yours; Anthropic's usage policies apply) |
+| [Claude](https://www.anthropic.com/legal/commercial-terms) via Anthropic's API (optional, nothing downloaded) | dramaturgy, speaking instead of sliders, co-VJ, show review, why it stutters | Anthropic's Commercial Terms (a paid service, per request) | yes (the output is yours; Anthropic's usage policies apply) |
 | [MediaPipe](https://ai.google.dev/edge/mediapipe) models (pose, hands, face, segmentation) | movement, Dreamy Eyes | Apache 2.0 | yes |
 
 The Python libraries (PyTorch, diffusers, transformers, FastAPI, uvicorn, Pillow, NumPy, cryptography, qrcode,

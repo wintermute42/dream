@@ -16,6 +16,7 @@ import config
 import covj
 import dance
 import danceprofiles
+import diagnose
 import dramaturgy
 import eyes
 import hub
@@ -114,6 +115,7 @@ async def ctl(sock: WebSocket):
             outbox.post(sock, json.dumps(wish.msg(), ensure_ascii=False))         # #296: the last wish in words
             outbox.post(sock, json.dumps(covj.msg(), ensure_ascii=False))         # #297: what the co-VJ does
             outbox.post(sock, json.dumps(showlog.msg(), ensure_ascii=False))      # #299: the nights logged, the review
+            outbox.post(sock, json.dumps(diagnose.msg(), ensure_ascii=False))     # #305: the last diagnosis
         await hub.broadcast(hub.status_msg())
         while True:
             raw = await sock.receive()
@@ -190,6 +192,8 @@ async def ctl(sock: WebSocket):
                     hub.live["review"] = asyncio.create_task(showlog.review(msg["showlog_review"]))   # #299: costs (Opus)
                 if isinstance(msg.get("showlog_delete"), str):
                     showlog.delete(msg["showlog_delete"])
+                if msg.get("diagnose") is True and (not hub.live.get("diagnose") or hub.live["diagnose"].done()):
+                    hub.live["diagnose"] = asyncio.create_task(diagnose.run())   # #305: costs (Haiku, ~0.1 ct)
                 if msg.get("claude_check") is True and (not hub.live.get("claude_check") or hub.live["claude_check"].done()):
                     hub.live["claude_check"] = asyncio.create_task(claude.check_async())   # #294: free, no tokens
             if "glow" in msg:                          # #237: the phone that lends its motion glows as a light marker
@@ -270,6 +274,8 @@ async def ctl(sock: WebSocket):
                 lv = msg["live"]
                 hub.live["fps"] = rate(lv.get("fps"), hub.live["fps"])
                 hub.live["flow_rate"] = rate(lv.get("flow_rate"), 0.0)
+                hub.live["gpu_ms"] = round(min(rate(lv.get("gpu_ms"), 0.0), 600000.0))   # #305: for the diagnosis
+                hub.live["way_ms"] = round(min(rate(lv.get("way_ms"), 0.0), 600000.0))
                 await hub.broadcast(hub.status_msg())
     except (WebSocketDisconnect, RuntimeError, ValueError):
         pass

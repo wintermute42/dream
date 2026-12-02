@@ -38,6 +38,7 @@ This file only puts the parts together (#189):
                wish.py         a wish in words: Claude sets the settings that do it, "Undo" (#296)
                covj.py         the co-VJ: Claude looks at Dream's own picture and steers along (#297)
                showlog.py      the show log, stills of the AI's picture, the review after the gig (#299)
+               diagnose.py     "Why is it stuttering?": Claude reads Dream's own numbers (#305)
                measure.py      measurement runs
                media.py        uploads, the gallery, style reference pictures
                voice.py        voice to prompt, energy words
@@ -79,6 +80,7 @@ if config.ROLE == "app":
     import dancelab
     import dancefaders
     import dancemoves
+    import diagnose
     import dramaturgy
     import eyes
     import flowprofiles

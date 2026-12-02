@@ -958,6 +958,12 @@
   <details class="sec" data-sec="compute">
     <summary>Computing (local/cloud, model, quality)</summary>
   <div id="computing" class="compute"></div><!-- #238: who computes right now, drawn by DreamCompute -->
+  <!-- #305: why it stutters – Claude reads Dream's own numbers (diagnose.py, diagnosecard.js) -->
+  <div class="row diagcard" id="diagcard">
+    <div class="btns"><button class="btn" id="diagnose" title="Claude reads Dream's own numbers (no pictures) and says what is wrong and what to do – about 0.1 ct">🩺 Why is it stuttering?</button>
+      <span id="diaglamp" class="claudelamp" data-st="off" aria-hidden="true"></span></div>
+    <div id="diagsay" class="muted" role="status" aria-live="polite" style="margin-top:4px"></div>
+  </div>
   <div class="row">
     <label>Compute on</label>
     <div class="seg" id="backends" style="grid-template-columns:1fr 1fr">
@@ -1023,6 +1029,7 @@
 <script src="/static/wishcard.js"></script>
 <script src="/static/covjcard.js"></script>
 <script src="/static/showlogcard.js"></script>
+<script src="/static/diagnosecard.js"></script>
 <script src="/static/dreamface.js" data-detect defer></script><!-- #214: where the painted faces have their eyes and mouth, for the dream windows: found here once per face, in a worker, when Dream asks -->
 <script>
   // #132: the page in the chosen language (the markup is English; I18N.apply translates it once, T() the rest)
@@ -2371,6 +2378,8 @@
   $('covj_every').addEventListener('input', covjEvery);
   // #299: the show log and the review after the gig
   const showlogCard = ShowlogCard.mount({ el: $, send: sendCtl, open: url => window.open(url, '_blank', 'noopener') });
+  // #305: why it stutters
+  const diagCard = DiagnoseCard.mount({ el: $, send: sendCtl });
   // ---------- #277: the worn devices (wearables.py): a StickS3 on the wrist ----------
   const wearCard = WearCard.mount({ list: $('wearlist'), stat: $('wearstat'), clutch: $('clutchwear'), send: sendCtl });
   let wearNow = { devices: [] };
@@ -4369,6 +4378,7 @@
       if (m.wish) wishCard.show(m.wish);               // #296
       if (m.covj) covjCard.show(m.covj);               // #297
       if (m.showlog) showlogCard.show(m.showlog);      // #299
+      if (m.diagnose) diagCard.show(m.diagnose);       // #305
       if (m.wear) wearShow(m.wear);                    // #277: the worn devices
       if (m.set && 'clutch' in m.set && (m.by === 'wear' || m.by === 'receiver')) wearPressed(m.set.clutch, m.by);   // … the clutch moved on the wrist or the receiver
       if (m.eyes_cfg) $('trancefreqm').value = String(m.eyes_cfg.trance_every);
@@ -4425,7 +4435,8 @@
     sendCtl({ room_now: { music, move } });
   }, 5000);
   ctlConnect();
-  setInterval(() => sendCtl({ live: { fps: Math.round(fps * 10) / 10, flow_rate: flowOn() && mo ? Math.round(mo.rate) : 0 } }), 2000);
+  setInterval(() => sendCtl({ live: { fps: Math.round(fps * 10) / 10, flow_rate: flowOn() && mo ? Math.round(mo.rate) : 0,
+    gpu_ms: Math.round(lastMs || 0), way_ms: Math.round(wayMs || 0) } }), 2000);   // #305: GPU time and way of a picture
 
   // ---------- phone remote: the guests' QR code (button, key Q, "QR on the stage" in Dream Control; only with --lan) ----------
   // It stands small in a corner of the stage, for the audience: the dream goes on and the keys keep working.

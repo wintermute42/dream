@@ -80,6 +80,7 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
   - [Der Co-VJ](#der-co-vj)
   - [Der Plan der Nacht (Dramaturgie)](#der-plan-der-nacht-dramaturgie)
   - [Show-Protokoll und Rückblick nach dem Gig](#show-protokoll-und-rückblick-nach-dem-gig)
+  - [Warum ruckelt es?](#warum-ruckelt-es)
   - [Ohne Claude](#ohne-claude)
 
 **Hilfe und mehr**
@@ -2997,6 +2998,22 @@ Mittag; die letzten 14 Nächte bleiben.
   Bedienfeld und die Routen für diesen Mac und Dream Control kommen heran.
 - Ohne Claude läuft das Protokoll weiter; der Rückblick wartet, bis Claude erreichbar ist.
 
+### Warum ruckelt es?
+
+In der Karte **Rechnen** (Panel und Dream Control): **🩺 Warum ruckelt es?** Claude (Haiku, etwa 0,1 ct) liest Dreams
+eigene Zahlen von jetzt und antwortet in zwei kurzen Sätzen in der Sprache der Bühne – was am wahrscheinlichsten nicht
+stimmt, mit der Zahl, die es zeigt, und der eine Schritt, den du jetzt tun kannst –, und die Lampe zeigt, wie schlimm
+es ist (grün gut, gelb knapp, rot schlecht). Die Zahlen: Bilder pro Sekunde, GPU-Zeit und Weg eines Bildes, Last,
+Speicher und Swap dieses Macs, Modell, Größe, Qualität und Format, lokal oder Cloud und der Zustand der Cloud, ob ein
+Modell lädt oder kompiliert, und die Störungen der letzten halben Stunde aus dem Show-Protokoll. Nur Zahlen und Namen
+von Einstellungen – nie ein Bild, eine Adresse oder ein Name.
+
+- Flüssig sind etwa 2 oder mehr Bilder pro Sekunde lokal und 6 oder mehr in der Cloud; die Bühne morpht zwischen den
+  Bildern, weniger wirken noch lebendig, ruckeln aber unter etwa 1.
+- Ohne Claude antworten einfache Regeln auf dieselben Zahlen (die Zeile sagt „nach Regeln“): keine Bühne, pausiert,
+  das Modell lädt, der Speicher geht aus, ein langer Weg zur Cloud, oder Größe, Qualität oder Modell zu groß für die
+  Bilder pro Sekunde.
+
 ### Ohne Claude
 
 Ausgeschaltet, nicht angemeldet, kein Netz, Claude ausgelastet, Budget aufgebraucht, eine abgelehnte Anfrage: Dream
@@ -3319,7 +3336,7 @@ Gebrauch herunter, und jedes hat seine eigene Lizenz:
 | Stil-LoRA: Sticker | Stil | MIT | ja |
 | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MLX) | Sprache | MIT | ja |
 | [Llama 3.2 3B](https://www.llama.com/llama3_2/license/) über Ollama (optional) | Prompt-Ideen, Playlists | Llama 3.2 Community License | ja (unter 700 Mio. Nutzern im Monat; „Built with Llama“) |
-| [Claude](https://www.anthropic.com/legal/commercial-terms) über die Anthropic-API (optional, kein Download) | Dramaturgie, Sprechen statt Regler, Co-VJ | Anthropics Commercial Terms (bezahlter Dienst, pro Anfrage) | ja (das Ergebnis gehört dir; Anthropics Nutzungsrichtlinien gelten) |
+| [Claude](https://www.anthropic.com/legal/commercial-terms) über die Anthropic-API (optional, kein Download) | Dramaturgie, Sprechen statt Regler, Co-VJ, Rückblick, Warum ruckelt es | Anthropics Commercial Terms (bezahlter Dienst, pro Anfrage) | ja (das Ergebnis gehört dir; Anthropics Nutzungsrichtlinien gelten) |
 | [MediaPipe](https://ai.google.dev/edge/mediapipe)-Modelle (Pose, Hände, Gesicht, Freistellen) | Bewegung, Dreamy Eyes | Apache 2.0 | ja |
 
 Die Python-Bibliotheken (PyTorch, diffusers, transformers, FastAPI, uvicorn, Pillow, NumPy, cryptography, qrcode,

@@ -456,6 +456,12 @@
   <section data-sec="computing" data-only="control">
     <h2>Computing</h2>
     <div id="computing" class="compute"></div><!-- #238: who computes right now, drawn by DreamCompute -->
+    <!-- #305: why it stutters – Claude reads Dream's own numbers -->
+    <div class="row diagcard" id="diagcard" style="align-items:center">
+      <button id="diagnose">🩺 Why is it stuttering?</button>
+      <span id="diaglamp" class="claudelamp" data-st="off" aria-hidden="true"></span>
+    </div>
+    <div id="diagsay" class="hint" role="status" aria-live="polite"></div>
     <div class="seg" id="backends" style="--n:2"><button data-b="local">Local (Mac)</button><button data-b="cloud">Cloud GPU</button></div>
     <label class="check"><input type="checkbox" id="cloud_bridge"> Bridge on the Mac automatically (while the cloud prepares or does not answer)</label>
     <div id="cloudstate" class="hint"></div>
@@ -493,6 +499,7 @@
 <script src="/static/nightcard.js"></script>
 <script src="/static/wishcard.js"></script>
 <script src="/static/covjcard.js"></script>
+<script src="/static/diagnosecard.js"></script>
 <script>
   // #132: the page in the chosen language (markup in English, I18N.apply translates it)
   const T = I18N.t;
@@ -1039,6 +1046,7 @@
       if (m.night) nightCard.show(m.night);            // #295
       if (m.wish) wishCard.show(m.wish);               // #296
       if (m.covj) covjCard.show(m.covj);               // #297
+      if (m.diagnose) diagCard.show(m.diagnose);       // #305
       if (m.eyes_cfg) tranceSeg(m.eyes_cfg.trance_every);
       if (m.feeds_mine) feedsMine(m.feeds_mine);
       if (m.feeds) feedsOther(m.feeds, m.feeds_mine || []);
@@ -1090,6 +1098,7 @@
   const nightCard = NightCard.mount({ el: $, send, full: false });   // #295: what plays, the next act
   const wishCard = WishCard.mount({ el: $, send });   // #296: a wish in words
   const covjCard = CovjCard.mount({ el: $ });          // #297: the co-VJ's lamp and line
+  const diagCard = DiagnoseCard.mount({ el: $, send }); // #305: why it stutters
   // the bar's sliders move the card's sliders (which send), and follow them when the value comes from elsewhere
   for (const k of ['strength', 'master']) {
     bar[k].addEventListener('input', () => { $(k).value = bar[k].value; $(k).dispatchEvent(new Event('input', { bubbles: true })); });
