@@ -74,6 +74,13 @@ The whole interface is available in English and German (switch **DE | EN** at th
   - [RunPod: set up once](#runpod-set-up-once)
   - [Scaleway (currently unavailable)](#scaleway-currently-unavailable)
 
+**Claude**
+
+- [Claude](#claude)
+  - [Sign in once](#sign-in-once)
+  - [Budget and what it cost](#budget-and-what-it-cost)
+  - [Without Claude](#without-claude)
+
 **Help and more**
 
 - [When something gets stuck](#when-something-gets-stuck)
@@ -2674,6 +2681,68 @@ L4-1-24G, fr-par-2, quota 1”. Prices: L4 (24 GB) about €0.79 per hour, L40S 
 
 ---
 
+## Claude
+
+Dream can ask **Claude** (Anthropic's AI) for what needs judgement rather than speed: planning a night, turning a
+spoken wish into settings, steering along with the music. It is optional and paid per use from your own Anthropic
+account; without it everything works as before (the small local model via Ollama, the rules of the autopilot).
+
+The card **Claude** in the panel (and in Dream Control) shows it all: the switch **“Dream may ask Claude”**, a lamp
+(green: ready · yellow: waits · red: cannot · grey: off) with one sentence on what Claude does or why it cannot, and two
+bars with what it cost **this month** and **today** against the budgets.
+
+### Sign in once
+
+Either (recommended) the sign-in of Anthropic's command-line tool – nothing to copy anywhere:
+
+```sh
+brew install anthropics/tap/ant     # once (or see platform.claude.com/docs for other ways)
+ant auth login                       # opens the browser; the SDK finds the sign-in by itself
+```
+
+or an API key from the [Claude Console](https://platform.claude.com/) as a line in `~/.config/dream/dream.env`
+(`chmod 600` that file):
+
+```sh
+DREAM_ANTHROPIC_API_KEY=sk-ant-…
+```
+
+Then **🔌 Check the sign-in** on the card: it asks Anthropic whether the sign-in works, **without cost** (it reads the
+list of models, no tokens). The key is never shown, logged, written into the ledger or sent to a page.
+
+### Budget and what it cost
+
+- **Budget per month** and **per day** (panel, sliders; defaults 20 $ and 5 $): a request goes out only while what
+  this month and today cost, plus what requests under way may still cost, plus this request's **worst case** (every
+  character a token, the full answer length) stay below both. A request that does not fit is not made – the lamp turns
+  red, “The budget is spent”.
+- Every answered request is written at once to the **ledger** `~/.local/state/dream/claude/ledger.jsonl` (time, what
+  for, model, tokens, dollars – never a text, a picture or the key). The sums on the card are read from it; a new month
+  starts at zero by itself. A test copy (`--test-copy`) keeps a ledger and budgets of its own.
+- The models (as of 2026-12): live work (co-VJ, speaking instead of sliders) **Claude Haiku 5.5** at low effort – about
+  0.1 ct per request; planning and writing **Claude Opus 5.5**. Other models by environment variable in `dream.env`:
+  `DREAM_CLAUDE_LIVE`, `DREAM_CLAUDE_WORDS`, `DREAM_CLAUDE_PLAN`, `DREAM_CLAUDE_WRITE` (a model Dream does not know
+  is priced like the dearest one, so the budget stays safe).
+- The same system text of a kind of request is cached (prompt caching): repeated requests cost a fraction.
+
+### Without Claude
+
+Switched off, not signed in, no network, Claude busy, the budget spent, a declined request: Dream carries on without
+it – each part has its way without (named in its section), and the card says why. Nothing waits for Claude on stage.
+
+**Pictures:** Claude only ever gets Dream's own output pictures (what the AI painted), never a camera's picture.
+
+### If something does not work
+
+| The card says | What to do |
+|---|---|
+| “The Claude SDK is missing on this Mac” | `uv sync` in the Dream folder, then start Dream again. |
+| “Not signed in” | `ant auth login` in the Terminal (or the key in `dream.env`), then **Check the sign-in**. |
+| “Claude cannot be reached” | No internet (hall Wi-Fi?). Dream carries on; check again later. |
+| “The budget is spent” | Raise the budget on the card – or wait for tomorrow / next month. |
+
+<sub>[↑ Contents](#contents)</sub>
+
 ## When something gets stuck
 
 - **A picture that turns, races or flickers and you don't know why:** look for the orange and red sliders and card
@@ -2953,10 +3022,11 @@ use, and each comes with its own licence:
 | Style LoRA: sticker | style | MIT | yes |
 | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MLX) | speech | MIT | yes |
 | [Llama 3.2 3B](https://www.llama.com/llama3_2/license/) via Ollama (optional) | prompt ideas, playlists | Llama 3.2 Community License | yes (below 700 million monthly users; “Built with Llama”) |
+| [Claude](https://www.anthropic.com/legal/commercial-terms) via Anthropic's API (optional, nothing downloaded) | dramaturgy, speaking instead of sliders, co-VJ | Anthropic's Commercial Terms (a paid service, per request) | yes (the output is yours; Anthropic's usage policies apply) |
 | [MediaPipe](https://ai.google.dev/edge/mediapipe) models (pose, hands, face, segmentation) | movement, Dreamy Eyes | Apache 2.0 | yes |
 
 The Python libraries (PyTorch, diffusers, transformers, FastAPI, uvicorn, Pillow, NumPy, cryptography, qrcode,
-python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, …) are under permissive licences (BSD, MIT,
+python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, anthropic, …) are under permissive licences (BSD, MIT,
 Apache 2.0, MIT-CMU, Unlicense). The firmware of the worn devices (`firmware/`, AGPL like the rest) builds on the
 Arduino core for the ESP32 (LGPL 2.1) and the libraries M5Unified, M5GFX and WiFiManager (all three under the MIT licence). This list is a guide, not legal advice; the model cards are what counts.
 

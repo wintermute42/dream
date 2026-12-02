@@ -32,6 +32,7 @@ This file only puts the parts together (#189):
                hue.py          Hue lamps in that colour as a mood (the bridge's local API)
                mdns.py         devices that announce themselves in the home network (WLED, Hue Bridge)
                cloud.py        the cloud GPU through ./dream-cloud
+               claude.py       Claude: the sign-in, the budget and its ledger, one request (#294)
                measure.py      measurement runs
                media.py        uploads, the gallery, style reference pictures
                voice.py        voice to prompt, energy words
@@ -65,6 +66,7 @@ if config.ROLE == "app":
     app.mount("/static", Static(directory=os.path.join(config.HERE, "static")), name="static")
     # every part of the app (each hangs its routes on `app` when it is loaded), also the ones only other parts use:
     # `server.<part>` is where a test or a script finds it
+    import claude
     import cloud
     import ctl
     import dance

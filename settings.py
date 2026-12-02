@@ -260,6 +260,11 @@ SETTINGS: dict[str, Setting] = {
     "world_to": text("classic", choices=WORLDS),
     "world_mix": num(0.0, 0.0, 1.0, target=True),
     "world_auto": num(120, 0, 900),
+    # #294: Claude – whether Dream may ask it at all, and how many US dollars it may spend this month and today (the
+    # ledger counts every call, claude.py); never a guest's
+    "claude": flag(True),
+    "claude_month": num(20.0, 0.0, 100.0),
+    "claude_day": num(5.0, 0.0, 50.0),
 }
 
 # ---------- what the rest of Dream reads: views of the table ----------

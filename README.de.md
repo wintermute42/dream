@@ -71,6 +71,13 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
 - [RunPod-GPU](#runpod-gpu)
 - [Scaleway-GPU (zurzeit nicht verfügbar)](#scaleway-gpu-zurzeit-nicht-verfügbar)
 
+**Claude**
+
+- [Claude](#claude)
+  - [Einmal anmelden](#einmal-anmelden)
+  - [Budget und was es gekostet hat](#budget-und-was-es-gekostet-hat)
+  - [Ohne Claude](#ohne-claude)
+
 **Hilfe und mehr**
 
 - [Wenn etwas hakt](#wenn-etwas-hakt)
@@ -2858,6 +2865,72 @@ steht bei L4-1-24G mindestens 1, geht es. Sonst freischalten lassen: oben **„V
 
 ---
 
+## Claude
+
+Dream kann **Claude** (die KI von Anthropic) fragen, wo Urteil wichtiger ist als Tempo: eine Nacht planen, einen
+gesprochenen Wunsch in Einstellungen übersetzen, mit der Musik mitsteuern. Das ist freiwillig und wird pro Anfrage über
+dein eigenes Anthropic-Konto bezahlt; ohne Claude läuft alles wie bisher (das kleine lokale Modell über Ollama, die
+Regeln des Autopiloten).
+
+Die Karte **Claude** im Bedienfeld (und in Dream Control) zeigt alles: den Schalter **„Dream darf Claude fragen“**, eine
+Lampe (grün: bereit · gelb: wartet · rot: geht nicht · grau: aus) mit einem Satz, was Claude gerade tut oder warum es
+nicht geht, und zwei Balken, was es **diesen Monat** und **heute** gekostet hat, gemessen am Budget.
+
+### Einmal anmelden
+
+Entweder (empfohlen) die Anmeldung des Kommandozeilen-Werkzeugs von Anthropic – nichts muss irgendwohin kopiert werden:
+
+```sh
+brew install anthropics/tap/ant     # einmalig (andere Wege: platform.claude.com/docs)
+ant auth login                       # öffnet den Browser; das SDK findet die Anmeldung selbst
+```
+
+oder ein API-Key aus der [Claude Console](https://platform.claude.com/) als Zeile in `~/.config/dream/dream.env`
+(die Datei mit `chmod 600` schützen):
+
+```sh
+DREAM_ANTHROPIC_API_KEY=sk-ant-…
+```
+
+Danach auf der Karte **🔌 Anmeldung prüfen**: fragt bei Anthropic, ob die Anmeldung klappt, **kostenlos** (es liest nur
+die Liste der Modelle, keine Tokens). Der Key wird nie angezeigt, geloggt, ins Kassenbuch geschrieben oder an eine
+Seite geschickt.
+
+### Budget und was es gekostet hat
+
+- **Budget pro Monat** und **pro Tag** (Bedienfeld, Regler; Standard 20 $ und 5 $): Eine Anfrage geht nur raus, solange
+  das bisher in diesem Monat und heute Ausgegebene plus das, was laufende Anfragen noch kosten können, plus der
+  **schlimmste Fall** dieser Anfrage (jedes Zeichen ein Token, die volle Antwortlänge) unter beiden bleibt. Passt sie
+  nicht, wird sie nicht gestellt – die Lampe wird rot, „Das Budget ist aufgebraucht“.
+- Jede beantwortete Anfrage steht sofort im **Kassenbuch** `~/.local/state/dream/claude/ledger.jsonl` (Zeit, wofür,
+  Modell, Tokens, Dollar – nie ein Text, ein Bild oder der Key). Die Summen auf der Karte kommen daraus; ein neuer Monat
+  beginnt von selbst bei null. Eine Testkopie (`--test-copy`) hat ihr eigenes Kassenbuch und Budget.
+- Die Modelle (Stand 2026-12): live (Co-VJ, Sprechen statt Regler) **Claude Haiku 5.5** mit wenig Aufwand – etwa 0,1 ct
+  pro Anfrage; Planen und Schreiben **Claude Opus 5.5**. Andere Modelle per Umgebungsvariable in `dream.env`:
+  `DREAM_CLAUDE_LIVE`, `DREAM_CLAUDE_WORDS`, `DREAM_CLAUDE_PLAN`, `DREAM_CLAUDE_WRITE` (ein Modell, das Dream nicht
+  kennt, wird wie das teuerste berechnet – das Budget bleibt sicher).
+- Der gleiche Systemtext einer Art von Anfrage wird zwischengespeichert (Prompt Caching): Wiederholungen kosten einen
+  Bruchteil.
+
+### Ohne Claude
+
+Ausgeschaltet, nicht angemeldet, kein Netz, Claude ausgelastet, Budget aufgebraucht, eine abgelehnte Anfrage: Dream
+macht ohne weiter – jeder Teil hat seinen Weg ohne (steht in seinem Abschnitt), und die Karte sagt, warum. Auf der Bühne
+wartet nichts auf Claude.
+
+**Bilder:** Claude bekommt nur Dreams eigene Ausgabebilder (was die KI gemalt hat), nie ein Kamerabild.
+
+### Wenn etwas nicht klappt
+
+| Die Karte sagt | Was tun |
+|---|---|
+| „Das Claude-SDK fehlt auf diesem Mac“ | `uv sync` im Dream-Ordner, dann Dream neu starten. |
+| „Nicht angemeldet“ | `ant auth login` im Terminal (oder der Key in `dream.env`), dann **Anmeldung prüfen**. |
+| „Claude ist nicht erreichbar“ | Kein Internet (Hallen-WLAN?). Dream macht weiter; später erneut prüfen. |
+| „Das Budget ist aufgebraucht“ | Budget auf der Karte erhöhen – oder bis morgen / nächsten Monat warten. |
+
+<sub>[↑ Inhalt](#inhalt)</sub>
+
 ## Wenn etwas hakt
 
 - **Das Bild dreht, rast oder flackert, und du weißt nicht, warum:** Such die orangen und roten Regler und
@@ -3154,10 +3227,11 @@ Gebrauch herunter, und jedes hat seine eigene Lizenz:
 | Stil-LoRA: Sticker | Stil | MIT | ja |
 | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MLX) | Sprache | MIT | ja |
 | [Llama 3.2 3B](https://www.llama.com/llama3_2/license/) über Ollama (optional) | Prompt-Ideen, Playlists | Llama 3.2 Community License | ja (unter 700 Mio. Nutzern im Monat; „Built with Llama“) |
+| [Claude](https://www.anthropic.com/legal/commercial-terms) über die Anthropic-API (optional, kein Download) | Dramaturgie, Sprechen statt Regler, Co-VJ | Anthropics Commercial Terms (bezahlter Dienst, pro Anfrage) | ja (das Ergebnis gehört dir; Anthropics Nutzungsrichtlinien gelten) |
 | [MediaPipe](https://ai.google.dev/edge/mediapipe)-Modelle (Pose, Hände, Gesicht, Freistellen) | Bewegung, Dreamy Eyes | Apache 2.0 | ja |
 
 Die Python-Bibliotheken (PyTorch, diffusers, transformers, FastAPI, uvicorn, Pillow, NumPy, cryptography, qrcode,
-python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, …) stehen unter freizügigen Lizenzen (BSD, MIT,
+python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, anthropic, …) stehen unter freizügigen Lizenzen (BSD, MIT,
 Apache 2.0, MIT-CMU, Unlicense). Die Firmware der getragenen Geräte (`firmware/`, AGPL wie der Rest) baut auf dem
 Arduino-Kern für den ESP32 (LGPL 2.1) und den Bibliotheken M5Unified, M5GFX und WiFiManager (alle drei unter der MIT-Lizenz). Diese Liste ist eine Orientierung, keine Rechtsberatung; maßgeblich sind die Modellkarten.
 

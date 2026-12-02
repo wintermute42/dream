@@ -64,6 +64,8 @@ jobs:
         run: node --test tests/js/dancerec.test.mjs
       - name: Worn devices in the panel (StickS3)
         run: node --test tests/js/wearcard.test.mjs
+      - name: The card Claude (sign-in, budget)
+        run: node --test tests/js/claudecard.test.mjs
       - name: How much of a face shows (mostly only the eyes, never a nose)
         run: node --test tests/js/vis.test.mjs
       - name: Brushes of the style worlds

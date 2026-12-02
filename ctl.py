@@ -10,6 +10,7 @@ import time
 
 from fastapi import WebSocket, WebSocketDisconnect
 
+import claude
 import cloud
 import config
 import dance
@@ -103,6 +104,7 @@ async def ctl(sock: WebSocket):
             outbox.post(sock, json.dumps(hue.msg(), ensure_ascii=False))   # #272: the Hue lamps' (never the bridge's key)
             recording.greet(sock)                      # #276: whether the output is recorded, the room left
             outbox.post(sock, json.dumps(inputs.wear_msg()))   # #277: the worn devices (never a token)
+            outbox.post(sock, json.dumps(claude.msg(), ensure_ascii=False))   # #294: Claude's state and what it cost
         await hub.broadcast(hub.status_msg())
         while True:
             raw = await sock.receive()
@@ -161,6 +163,8 @@ async def ctl(sock: WebSocket):
                     hue.unpair()
                 if "wear" in msg:                      # #277: allow a StickS3's button to move the clutch, or not
                     inputs.wear_op(msg["wear"])
+                if msg.get("claude_check") is True and (not hub.live.get("claude_check") or hub.live["claude_check"].done()):
+                    hub.live["claude_check"] = asyncio.create_task(claude.check_async())   # #294: free, no tokens
             if "glow" in msg:                          # #237: the phone that lends its motion glows as a light marker
                 await glow_set(sock, msg["glow"])
             if rights.can(hub.roles.get(sock), "control"):    # #172: Dream Control sends the eyes into trance / sets how often
