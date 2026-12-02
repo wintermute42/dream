@@ -2101,7 +2101,6 @@
  "Laser (stars) on": "Laser (Sterne) an",
  "The stars of the projectors; a playlist scene can switch them (laser=on or laser=off)": "Die Sterne der Projektoren; eine Szene der Playlist kann sie schalten (laser=on oder laser=off)",
  "Projector strength": "Projektorstärke",
- "no address yet – 🔍 Find": "noch keine Adresse – 🔍 Suchen",
  "not in the home network": "nicht im Heimnetz",
  "model unknown – README: DP mapping": "Modell unbekannt – README: DP-Zuordnung",
  "does not answer – Dream tries again": "antwortet nicht – Dream versucht es wieder",
@@ -2125,5 +2124,6 @@
  "The Tuya cloud refused: check Access ID, Access Secret, data centre and the linked app account (README).": "Die Tuya-Cloud hat abgelehnt: Access ID, Access Secret, Rechenzentrum und das verknüpfte App-Konto prüfen (README).",
  "{n} devices with a Local Key. Listening for them in the Wi-Fi ({s} s) …": "{n} Geräte mit Local Key. Horche im WLAN nach ihnen ({s} s) …",
  "not heard – is it on and in this Wi-Fi?": "nicht gehört – ist es an und in diesem WLAN?",
- "Kept in {path} (only you can read it). Now in Dream: panel → Output → “Star projectors dream along”.": "Gespeichert in {path} (nur du kannst es lesen). Jetzt in Dream: Panel → Ausgabe → „Sternprojektoren träumen mit“."
+ "Kept in {path} (only you can read it). Now in Dream: panel → Output → “Star projectors dream along”.": "Gespeichert in {path} (nur du kannst es lesen). Jetzt in Dream: Panel → Ausgabe → „Sternprojektoren träumen mit“.",
+ "no address – 🔍 Find": "keine Adresse – 🔍 Suchen"
 }

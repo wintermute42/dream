@@ -17,7 +17,7 @@
   // tables of words are Maps, read through `pick`: a word that came over the connection never reaches an object's own properties
   const pick = (table, key, otherwise = '') => { const f = table.get(key); return typeof f === 'function' ? f() : otherwise; };
   const NOTES = new Map([
-    ['noip', () => T('no address yet – 🔍 Find')],
+    ['noip', () => T('no address – 🔍 Find')],
     ['public', () => T('not in the home network')],
     ['nodps', () => T('model unknown – README: DP mapping')],
     ['down', () => T('does not answer – Dream tries again')],
@@ -68,7 +68,7 @@
           const small = document.createElement('small');
           row.className = 'starlamp'; box.type = 'checkbox'; box.dataset.id = r.id;
           box.setAttribute('aria-label', T('{name} dreams along', { name: r.name }));
-          name.textContent = `🌌 ${r.name}`; small.className = 'muted';
+          name.textContent = `🌌 ${r.name}`; name.title = r.name; small.className = 'muted';
           row.append(box, name, small);
           box.onchange = () => { sel = toggled(sel, r.id, box.checked); send({ set: { stars_sel: sel } }); update(); };
           return row;

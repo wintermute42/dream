@@ -956,8 +956,8 @@ WLED-Kette.
 
 ### In Dream
 
-- Die **Liste** zeigt jedes Gerät der Datei und wie es antwortet: seine Adresse, „✨ träumt mit“, „verbinde …“, „noch
-  keine Adresse“, „antwortet nicht“, „Modell unbekannt“. Ein Haken lässt es mitträumen.
+- Die **Liste** zeigt jedes Gerät der Datei und wie es antwortet: seine Adresse, „✨ träumt mit“, „verbinde …“, „keine
+  Adresse“, „antwortet nicht“, „Modell unbekannt“. Ein Haken lässt es mitträumen.
 - **🔍 Suchen** horcht etwa sieben Sekunden im WLAN nach den Rundrufen der Projektoren und merkt sich ihre neuen Adressen
   (wenn ein Projektor eine andere IP bekam). Dream horcht nur; es spricht nur mit Adressen im Heimnetz.
 - **Laser (Sterne) an:** die Sterne leuchten (so hell, wie Stärke und Master es lassen) oder sind aus. Eine Szene einer
@@ -999,7 +999,7 @@ tuya-local, kennen ein Modell oft auch) – und trage dem Gerät in `~/.config/d
 
 - **„Noch keine Sternprojektoren bekannt“:** Schritt 7 ist nicht gelaufen (oder hat keine Geräte mit Local Key gefunden –
   ist das App-Konto verknüpft, Schritt 6?).
-- **„noch keine Adresse“ / „Kein Projektor hat sich gemeldet“:** der Projektor ist aus, in einem anderen WLAN (Gästenetz,
+- **„keine Adresse“ / „Kein Projektor hat sich gemeldet“:** der Projektor ist aus, in einem anderen WLAN (Gästenetz,
   nur 5 GHz) oder der Mac darf nicht ins Netz: ab macOS 15 braucht das Programm, das Dream gestartet hat,
   **Systemeinstellungen → Datenschutz & Sicherheit → Lokales Netzwerk**. Bei fester IP kannst du sie auch in die Datei
   schreiben (`"ip"`).

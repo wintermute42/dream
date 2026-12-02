@@ -35,7 +35,7 @@ test('the list: each projector with its switch and how it answers', () => {
   const rows = S.rows({ devices: [...devices, { id: 'bf00000000000000off3', name: 'Desk', ip: '192.0.2.13', state: 'off' },
     { id: 'bf00000000000000odd4', name: 'Odd', ip: '', state: '__proto__' }] }, A);
   assert.deepEqual(rows.map(r => [r.name, r.checked, r.note]), [['Ceiling', true, '✨ dreams along'],
-    ['Shelf', false, 'no address yet – 🔍 Find'], ['Desk', false, '192.0.2.13'], ['Odd', false, '']]);
+    ['Shelf', false, 'no address – 🔍 Find'], ['Desk', false, '192.0.2.13'], ['Odd', false, '']]);
   for (const [state, note] of [['down', /does not answer/], ['nodps', /DP mapping/], ['public', /not in the home network/], ['joining', /connecting/]])
     assert.match(S.rows({ devices: [{ id: A, name: 'x', state }] }, '')[0].note, note);
   assert.deepEqual(S.rows({}, ''), []);

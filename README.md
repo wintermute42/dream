@@ -920,7 +920,7 @@ second (blackout, laser and a drop or a new scene at once). For the beat there i
 ### In Dream
 
 - The **list** shows every device of the file with how it answers: its address, “✨ dreams along”, “connecting …”,
-  “no address yet”, “does not answer”, “model unknown”. A tick makes it dream along.
+  “no address”, “does not answer”, “model unknown”. A tick makes it dream along.
 - **🔍 Find** listens about seven seconds for the projectors' broadcasts in the Wi-Fi and keeps their new addresses (when a
   projector got another IP). Dream only listens; it talks only to addresses in the home network.
 - **Laser (stars) on:** the stars shine (as bright as strength and master let them) or are off. A scene of a playlist
@@ -961,7 +961,7 @@ of tuya-local, often know a model too) – and add your own mapping to the devic
 
 - **“No star projectors known yet”:** step 7 has not run (or found no devices with a Local Key – is the app account linked,
   step 6?).
-- **“no address yet” / “No projector answered”:** the projector is off, in another Wi-Fi (guest network, 5 GHz only) or
+- **“no address” / “No projector answered”:** the projector is off, in another Wi-Fi (guest network, 5 GHz only) or
   the Mac may not reach the network: on macOS 15 and later the program that started Dream needs **System Settings →
   Privacy & Security → Local Network**. With a fixed IP you can also write it into the file (`"ip"`).
 - **“does not answer – Dream tries again”:** the projector is off or got another address (🔍 Find), or its Local Key
