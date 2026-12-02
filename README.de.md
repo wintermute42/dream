@@ -1213,6 +1213,23 @@ träumende Augen**, die zum Herantreten und Mitspielen einladen:
     Auge 23 → 32 Bilder pro Sekunde und das Mandala 23 → 39 bei vierfach gebremstem Prozessor, 15 → 23 und 15 → 25
     bei sechsfach gebremstem (das Augenpaar 33 → 40 und 21 → 25, eine unmögliche Figur 36 → 45 und 23 → 28); Dreamy
     Eyes bleiben, wo sie waren (29 → 29 und 21 → 23) – dort kostet die Seite selbst, nicht die Welt.
+  - **Unmögliche Geometrie** (#300) – ein Druck in drei Farben (Cyan, Magenta, Gelb) und Weiß auf Schwarz, jede Form
+    hart und mit dem Lineal gezogen: unmögliche Figuren (das Penrose-Dreieck, die endlose Treppe, der Würfel, dessen
+    Ecke nach innen und außen kippt) und die Täuschungen der Op-Art (feine Ringe übereinander, bis sie flimmern –
+    Moiré –, Reihen von Kacheln, die schief wirken, obwohl sie gerade liegen – die Café-Wand –, Tunnel aus Quadraten).
+    Das Auge ist mit dem Lineal gezeichnet, die Iris von einem Würfel gerahmt, der auf seiner Ecke steht, Moiré-Ringe
+    über dem Traum darin, Wimpern in den drei Farben; die Braue ist ein geknickter Balken aus drei Linien. Um die Augen:
+    Quadrate, die sich auffalten, ein wachsender Pythagoras-Baum, ein taumelnder Tesserakt, ein Band, das sich durch
+    sich selbst dreht, aufsteigende Sechsecke, treibende kleine Würfel. Die Lichtgesichter heißen *tribar*, *necker* und
+    *cafe* (ein kleines Penrose-Dreieck, ein kippender Drahtwürfel oder eine Café-Wand-Raute auf der Stirn und, zarter,
+    der Kiefer als gerade Stücke mit Quadraten an den Gelenken mit den Andeutungen; Treppen, Linien oder Kachelreihen, wo
+    Haar fiele, ein flacher geschlossener Mund und die Nase – zwei gerade Linien und eine kleine Raute – nur im seltenen
+    Moment). Im Fenster sind die unmöglichen Figuren der Traum in drei Farben mit gezogenen Kanten (auf der endlosen
+    Treppe läuft ein kleiner Würfel), das dritte Auge sitzt in einem Würfel auf seiner Ecke zwischen Moiré-Ringen, das
+    Mandala ist der Traum in einem Sechseck zwischen sich drehenden Dreiecken. Die Nacht hinter den Augen sind treibende
+    Würfel, Moiré oder eine Café-Wand; Feuer sind flackernde Säulen aus Dreiecken; die Trance ein Tunnel aus Quadraten
+    mit einem aufrecht stehenden Rautenauge. Wo Klassisch ein Herz zeigt, steht ein Penrose-Dreieck, wo es Sterne zeigt,
+    blitzen Quadrate, im Schlaf steigen Quadrate auf.
 - **Stilwelten überblenden (#224):** Zwei Stilwelten können gleichzeitig zu sehen sein, eine blendet in die andere über
   – dieselbe Szene wird in beiden gezeichnet und addiert, wie eine Doppelbelichtung: Augen, Lichtgesichter und das
   Motiv eines Fensters liegen genau übereinander. Die Überblendung hat eine erste Welt, eine zweite und wie weit das

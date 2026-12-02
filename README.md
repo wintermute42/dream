@@ -1156,6 +1156,21 @@ eyes** that invite people to step up and play:
     33 → 40 and 21 → 25, an impossible shape 36 → 45 and 23 → 28); Dreamy Eyes stay where they were (29 → 29 and
     21 → 23) – there the page itself, not the world, is what costs.
     the page lowering its resolution on a weak device.
+  - **Impossible geometry** (#300) – a print in three inks (cyan, magenta, yellow) and white on black, every form
+    hard-edged and ruled: impossible figures (the tribar, the endless stairs, the cube whose corner flips in and out)
+    and the illusions of op-art (fine rings laid over each other until they shimmer – moiré –, rows of tiles that seem
+    to tilt – the café wall –, tunnels of squares). The eye is drawn with a ruler, its iris framed by a cube seen on its
+    corner, moiré rings over the dream in it, lashes in the three inks; the brow is a bent bar of three lines. Around
+    the eyes: squares unfolding, a Pythagoras tree growing, a tesseract tumbling, a band twisting through itself,
+    hexagons rising, a drift of small cubes. The faces of light are *tribar*, *necker* and *cafe* (a small tribar, a
+    flipping wire cube or a café-wall diamond on the forehead and, fainter, the jaw as ruled pieces with squares at the
+    joints with the hints; stairs, ruled lines or rows of tiles where hair would fall, a flat closed mouth and the nose –
+    two ruled lines and a small diamond – only in the rare moment). In a window the impossible shapes are the dream in
+    three inks with ruled edges (a small cube walks the endless stairs), the third eye sits in a cube seen on its
+    corner inside moiré rings, the mandala is the dream folded in a hexagon between turning triangles. The night behind
+    the eyes is drifting cubes, moiré or a café wall; fire is columns of triangles flickering; the trance a tunnel of
+    squares with an upright diamond eye. Where Classic shows a heart there is a tribar, where it shows stars squares
+    flash, in sleep squares rise.
 - **Crossfading the worlds (#224):** two style worlds can show at once, one fading into the other – the same scene
   drawn in both and added up, like a double exposure: the eyes, the faces of light and a window's motif sit exactly on
   each other. The crossfade has a first world, a second one and how far the picture is on its way between them (0 % all
