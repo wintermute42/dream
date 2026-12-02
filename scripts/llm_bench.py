@@ -115,7 +115,7 @@ PROMPTS = {
         "- calm / wild: 3 to 6 words each, elements of this very picture that make it still or stormy (Dream blends "
         "them with the performers' movement).\n"
         "- world: the style world for the eyes and windows: classic (neon), deepsea (bioluminescence), ink, etching "
-        "(copper engraving), aurora.\n"
+        "(copper engraving), aurora, mushroom (glowing caps, mycelium, neon).\n"
         "- fx: a picture effect or \"\" for none: " + ", ".join(playlists.FX) + "; fx_amt 0..1.\n"
         "- strength 0.2..0.8: how far each new picture departs from the last (low = smooth morph, high = jumps).\n"
         "- zoom -0.04..0.06 per picture (positive flies in), rot -3..3 degrees per picture, hue 0..20 colour drift.\n"

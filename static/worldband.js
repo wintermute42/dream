@@ -19,14 +19,16 @@
     ink: () => T('Ink & watercolour'),
     etching: () => T('Engraving'),
     aurora: () => T('Aurora'),
+    mushroom: () => T('Magic mushrooms'),
   };
-  const SHORT = { ink: () => T('Ink') };
+  const SHORT = { ink: () => T('Ink'), mushroom: () => T('Mushrooms') };
   const ABOUT = {                                      // … and what it looks like, in a few words
     classic: () => T('Classic – glowing lines and soft light'),
     deepsea: () => T('Bioluminescence – lights of the deep sea, no outlines'),
     ink: () => T('Ink & watercolour – light pigment on black paper, brushed lines'),
     etching: () => T('Engraving – an old engraved plate come alive, Art Nouveau lines'),
     aurora: () => T('Aurora – curtains of northern light over a field of stars'),
+    mushroom: () => T('Magic mushrooms – glowing caps, mycelium and spores, everything breathes in neon'),
   };
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const plain = w => String(w).charAt(0).toUpperCase() + String(w).slice(1);   // a world without a line of its own: its name as it is

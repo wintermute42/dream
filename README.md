@@ -1156,6 +1156,21 @@ eyes** that invite people to step up and play:
     33 → 40 and 21 → 25, an impossible shape 36 → 45 and 23 → 28); Dreamy Eyes stay where they were (29 → 29 and
     21 → 23) – there the page itself, not the world, is what costs.
     the page lowering its resolution on a weak device.
+  - **Magic mushrooms** (#301) – a glowing forest floor seen in a trance: caps with spots and gills, threads of
+    mycelium, clouds of spores; outlines breathe and waver, rings ripple outwards, colours run through the rainbow in
+    neon (magenta, violet, green, orange). Only the pictures, nothing of taking anything. The eye has a wavering rainbow
+    lid, the gills of a cap seen from below around the iris, ripples over the dream in it and lashes of mycelium with a
+    spore at each tip; the brow is a wavering rainbow line. Around the eyes: mushrooms pushing up, a fairy ring, mycelium
+    spreading, a cap floating like a jellyfish, spores rising, a rainbow wave. The faces of light are *amanita*,
+    *mycel* and *ripple* (a spotted cap, a knot of threads or rainbow ripples on the forehead and, fainter, the jaw as a
+    wavering rainbow line with spores with the hints; mushrooms, mycelium or rainbow bands where hair would fall, a
+    closed mouth and the nose – two wavering lines and a spore – only in the rare moment). In a window the third eye
+    looks out of the gills of a great cap, the mandala is the dream folded in a breathing circle inside rainbow ripples
+    and a fairy ring, the impossible shapes run through the rainbow and a small mushroom walks the stairs. The night
+    behind the eyes is great mushrooms rising, ripples or the spots of a cap; fire is tongues of colour; the trance is
+    ripples flowing into an upright eye with a rainbow rim. Where Classic shows a heart there is a small spotted cap,
+    where it shows stars spores burst, in sleep small caps rise. Around "you in the dream" no pure green is drawn (a
+    phone may take it for the room behind the person).
 - **Crossfading the worlds (#224):** two style worlds can show at once, one fading into the other – the same scene
   drawn in both and added up, like a double exposure: the eyes, the faces of light and a window's motif sit exactly on
   each other. The crossfade has a first world, a second one and how far the picture is on its way between them (0 % all
