@@ -3130,6 +3130,13 @@ Firmware** wird von Hand übersetzt, nicht in der CI (deren Minuten kosten, ein 
 `firmware/sticks3` und in `firmware/atoms3-receiver` muss mit „SUCCESS“ enden, bevor eine Änderung an `firmware/`
 gemergt wird.
 
+**Sprachmodelle im Vergleich** (`scripts/llm_bench.py`, optional, kostet etwas Geld): welches Claude-Modell gute
+Live-Anweisungen fürs Bild schreibt (Prompt, Ruhig/Wild-Wörter, Welt, Effekt, Regler als JSON), wie schnell und zu
+welchen Kosten – Methode, Tabelle und Empfehlung stehen (englisch) in [docs/llm-comparison.md](docs/llm-comparison.md).
+Kurz: Haiku 5.5 mit Aufwand „low“ für den Live-Betrieb (etwa 2 s, wenige Cent pro Stunde), Sonnet 5.5, wenn die
+Qualität mehr zählt, Opus 5.5 für die Planung vorab. Braucht `ant auth login` (oder `DREAM_ANTHROPIC_API_KEY` in
+`dream.env`) und hört vor seinem Budget auf (`--budget`, Standard 30 USD, über alle Läufe gezählt).
+
 <sub>[↑ Inhalt](#inhalt)</sub>
 
 ## Lizenzen
