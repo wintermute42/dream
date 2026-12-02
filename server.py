@@ -30,6 +30,7 @@ This file only puts the parts together (#189):
                roomlight.py    the dream's colour for the room light (what the stage samples, smoothed; master)
                wled.py         the room light's LED chain: a WLED device in that colour (DDP)
                hue.py          Hue lamps in that colour as a mood (the bridge's local API)
+               stars.py        star projectors (Smart Life / Tuya) in that colour as a mood (tuya.py: locally, tinytuya)
                mdns.py         devices that announce themselves in the home network (WLED, Hue Bridge)
                cloud.py        the cloud GPU through ./dream-cloud
                measure.py      measurement runs
@@ -89,6 +90,8 @@ if config.ROLE == "app":
     import roomlight
     import scenes
     import settings
+    import stars
+    import tuya
     import voice
     import wearables
     import windows
@@ -111,6 +114,8 @@ if config.ROLE == "app":
     app.router.on_shutdown.append(wled.stop)           # #212: WLED back to its own program at once
     _background("hue", hue.keep)                       # #272
     app.router.on_shutdown.append(hue.stop)            # #272: the Hue lamps get their previous state back
+    _background("stars", stars.keep)                   # #271
+    app.router.on_shutdown.append(stars.stop)          # #271: the star projectors get their previous state back
     _background("recording", recording.keep)           # #276: the time left, the room left, a stage that went away
     app.router.on_shutdown.append(wearables.stop_advert)   # #277: the mDNS announcement of the sensor port ends
     app.router.on_shutdown.append(receiver.stop)          # #278: the USB receivers' ports are let go
