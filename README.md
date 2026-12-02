@@ -3015,6 +3015,13 @@ peer table (`firmware/lib/DreamRadio/src/DreamRadio.h`) for this computer and ch
 by hand, not in the CI (its minutes are paid, a build fetches a toolchain): `pio run` in `firmware/sticks3` and in
 `firmware/atoms3-receiver` must end with “SUCCESS” before a change to `firmware/` is merged.
 
+**Language models compared** (`scripts/llm_bench.py`, optional, costs a little money): which Claude model writes good
+live visual directions (prompt, calm/wild words, world, effect, sliders as JSON), how fast and at what cost – the method,
+the table and the recommendation are in [docs/llm-comparison.md](docs/llm-comparison.md). In short: Haiku 5.5 at
+effort low for live use (about 2 s, a few cents an hour), Sonnet 5.5 when quality counts more, Opus 5.5 for planning
+offline. It needs `ant auth login` (or `DREAM_ANTHROPIC_API_KEY` in `dream.env`) and stops before its budget
+(`--budget`, default 30 USD, counted over all runs).
+
 <sub>[↑ Contents](#contents)</sub>
 
 ## Translations
