@@ -269,6 +269,9 @@ SETTINGS: dict[str, Setting] = {
     "night": flag(False),
     "night_follow": text("clock", choices=("clock", "hand")),
     "night_live": flag(True),
+    # #297: the co-VJ looks at Dream's own picture and steers along (covj.py), one look every so many seconds
+    "covj": flag(False),
+    "covj_every": num(20, 15, 60),
 }
 
 # ---------- what the rest of Dream reads: views of the table ----------

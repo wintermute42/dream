@@ -13,6 +13,7 @@ from fastapi import WebSocket, WebSocketDisconnect
 import claude
 import cloud
 import config
+import covj
 import dance
 import danceprofiles
 import dramaturgy
@@ -110,6 +111,7 @@ async def ctl(sock: WebSocket):
             outbox.post(sock, json.dumps(claude.msg(), ensure_ascii=False))   # #294: Claude's state and what it cost
             outbox.post(sock, json.dumps(dramaturgy.msg(), ensure_ascii=False))   # #295: the night's plan (the owner's notes)
             outbox.post(sock, json.dumps(wish.msg(), ensure_ascii=False))         # #296: the last wish in words
+            outbox.post(sock, json.dumps(covj.msg(), ensure_ascii=False))         # #297: what the co-VJ does
         await hub.broadcast(hub.status_msg())
         while True:
             raw = await sock.receive()

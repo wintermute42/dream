@@ -36,6 +36,7 @@ This file only puts the parts together (#189):
                dramaturgy.py   the night's plan: made by Claude (or by rules), played act by act, shaded live (#295)
                sense.py        what the stage tells of the room: the music's numbers, the movement's energy
                wish.py         a wish in words: Claude sets the settings that do it, "Undo" (#296)
+               covj.py         the co-VJ: Claude looks at Dream's own picture and steers along (#297)
                measure.py      measurement runs
                media.py        uploads, the gallery, style reference pictures
                voice.py        voice to prompt, energy words
@@ -71,6 +72,7 @@ if config.ROLE == "app":
     # `server.<part>` is where a test or a script finds it
     import claude
     import cloud
+    import covj
     import ctl
     import dance
     import dancelab
@@ -118,6 +120,7 @@ if config.ROLE == "app":
     _background("wled", wled.keep)                     # #212
     app.router.on_shutdown.append(wled.stop)           # #212: WLED back to its own program at once
     _background("hue", hue.keep)                       # #272
+    _background("covj", covj.loop)                     # #297: the co-VJ's looks
     _background("night", dramaturgy.loop)              # #295: the night's plan by the clock, its live shading
     app.router.on_shutdown.append(hue.stop)            # #272: the Hue lamps get their previous state back
     _background("recording", recording.keep)           # #276: the time left, the room left, a stage that went away

@@ -6,3 +6,5 @@
 .wishchip { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line, rgba(255,255,255,.25));
   max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wishchip.up { border-color: #3ddc84; } .wishchip.down { border-color: #56a0ff; }
+/* #297: the co-VJ's row (covjcard.js): its pace dimmed while it is off */
+.covjcard.off :is(input[type=range], #covjstat) { opacity: .55; }

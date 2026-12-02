@@ -31,7 +31,7 @@ syph = {"prev": None, "cur": None, "t_prev": 0.0, "t_cur": 0.0, "thread": None, 
 announced = {"n": 0, "field": None}        # what the stage said about the picture that comes next
 
 
-shown = {"frame": None}     # the last picture the stage showed (JPEG)
+shown = {"frame": None, "t": 0.0}   # the last picture the stage showed (JPEG) and when (#297: the co-VJ looks at it)
 
 
 def syphon_worker():
@@ -228,8 +228,8 @@ async def out(sock: WebSocket):
             data = msg.get("bytes")
             if not data:
                 continue
-            shown["frame"] = data
             now = time.time()
+            shown.update(frame=data, t=now)
             if hub.previews and not preview["busy"] and now - preview["at"] >= PREVIEW_EVERY:   # #141: 4 pictures a second
                 preview.update(at=now, busy=True)
                 preview["task"] = asyncio.create_task(preview_send(data))

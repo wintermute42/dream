@@ -77,6 +77,7 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
   - [Einmal anmelden](#einmal-anmelden)
   - [Budget und was es gekostet hat](#budget-und-was-es-gekostet-hat)
   - [Sag Dream, was du willst](#sag-dream-was-du-willst)
+  - [Der Co-VJ](#der-co-vj)
   - [Der Plan der Nacht (Dramaturgie)](#der-plan-der-nacht-dramaturgie)
   - [Ohne Claude](#ohne-claude)
 
@@ -2916,7 +2917,7 @@ Seite geschickt.
 
 ### Sag Dream, was du willst
 
-Oben im Bedienfeld die Karte **Sag es Dream (Claude)**: tippe, was sich ändern soll – „langsamer und blauer, mehr
+Oben im Bedienfeld die Karte **Claude live: Wunsch und Co-VJ**: tippe, was sich ändern soll – „langsamer und blauer, mehr
 Tusche“, „schneller hineinfliegen“, „dunkler, Wellen-Effekt im Takt“ – und **Los** (oder Enter), oder halte **🎙** und
 sprich (Whisper auf diesem Mac). In Dream Control dieselbe Karte; sprechen mit dem Mikrofon der Handy-Tastatur.
 
@@ -2931,6 +2932,25 @@ sprich (Whisper auf diesem Mac). In Dream Control dieselbe Karte; sprechen mit d
 - **Ohne Claude:** Deine Worte werden wie bisher der Prompt (vom kleinen lokalen Modell über Ollama ins Englische
   umformuliert); die Zeile sagt, warum.
 - Wünschen können nur dieser Mac und Dream Control; ein Gast (Dream Remote) nie.
+
+### Der Co-VJ
+
+In derselben Karte **👁 Co-VJ steuert mit**: Claude (Haiku) schaut, was Dream zeigt, und steuert mit, damit die Show
+auch ohne deine Hand lebendig und stimmig bleibt. Alle **15 bis 60 s** (Regler „Schaut alle“, Standard 20 s; etwa
+0,1 ct pro Blick, also rund 20 ct pro Stunde) bekommt Claude Dreams eigenes KI-Bild verkleinert (320 px), die
+Einstellungen, die es formen, und die Zahlen des Raums (Musik, Bewegung), und antwortet mit einer Regie: ein Prompt nah
+am aktuellen, eine Energie (ruhig … wild: daraus folgen Verwandlung, Zoom, Drehung, Farbdrift, Drift) und selten eine
+andere Stilwelt. Dream gleitet dorthin.
+
+- **Bilder:** nur Dreams eigenes KI-Bild, und nur, solange die KI aus sich selbst träumt (Eingabe „Nur Traum“). Mit
+  Kamera, Bild, Clip oder Lichtspuren als Eingabe steuert der Co-VJ nur nach den Zahlen – ein KI-Bild einer Kamera kann
+  eine Person zeigen. Nie ein Kamerabild. Die Zeile zeigt 👁 (hat das Bild gesehen) oder ♪ (nur Zahlen).
+- **Er tritt zurück** und sagt warum: deine Hand an einem Regler (Bedienfeld, Dream Control, MIDI, ein Wunsch, ein
+  getragenes Gerät) lässt ihn eine Minute warten; ebenso die eingelegte Kupplung, der Autopilot, der Plan der Nacht mit
+  Live-Einfärben und ein angehaltener Traum.
+- **Ohne Claude** (kein Internet, Budget aufgebraucht, nicht angemeldet): Er pausiert, die Lampe wird rot, alle
+  2 Minuten ein neuer Versuch.
+- Dream Control hat Schalter, Lampe und Zeile; das Tempo stellst du im Bedienfeld ein.
 
 ### Der Plan der Nacht (Dramaturgie)
 

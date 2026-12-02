@@ -80,6 +80,7 @@ The whole interface is available in English and German (switch **DE | EN** at th
   - [Sign in once](#sign-in-once)
   - [Budget and what it cost](#budget-and-what-it-cost)
   - [Tell Dream what you want](#tell-dream-what-you-want)
+  - [The co-VJ](#the-co-vj)
   - [The night's plan (dramaturgy)](#the-nights-plan-dramaturgy)
   - [Without Claude](#without-claude)
 
@@ -2729,7 +2730,7 @@ list of models, no tokens). The key is never shown, logged, written into the led
 
 ### Tell Dream what you want
 
-At the top of the panel, the card **Tell Dream (Claude)**: type what should change – “slower and bluer, more ink”,
+At the top of the panel, the card **Claude live: wish and co-VJ**: type what should change – “slower and bluer, more ink”,
 “fly in faster”, “darker, the waves effect on the beat” – and **Do it** (or Enter), or hold **🎙** and speak (Whisper on
 this Mac). In Dream Control the same card; speak with the microphone of the phone keyboard.
 
@@ -2744,6 +2745,24 @@ this Mac). In Dream Control the same card; speak with the microphone of the phon
 - **Without Claude:** your words become the prompt, as before (rewritten into English by the small local model via
   Ollama); the line says why.
 - Only this Mac and Dream Control can wish; a guest (Dream Remote) never.
+
+### The co-VJ
+
+In the same card, **👁 Co-VJ steers along**: Claude (Haiku) looks at what Dream shows and steers along, so the show
+stays alive and of one piece without your hand. Every **15 to 60 s** (slider “Looks every”, default 20 s; about 0.1 ct
+a look, so roughly 20 ct an hour) it gets Dream's own AI picture made small (320 px), the settings that shape it and
+the room's numbers (music, movement), and answers a direction: a prompt close to the one in use, an energy (calm …
+wild: transformation, zoom, rotation, colour drift, drift follow from it) and, rarely, another style world. Dream
+glides there.
+
+- **Pictures:** only Dream's own AI picture, and only while the AI dreams from itself (input “Dream only”). With a
+  camera, a picture, a clip or light trails as input the co-VJ steers by the numbers alone – an AI picture of a camera
+  can carry a person. Never a camera's picture. The line shows 👁 (it saw the picture) or ♪ (numbers only).
+- **It steps back** and says why: your hand on a slider (panel, Dream Control, MIDI, a wish, a worn device) makes it
+  wait a minute; so do the engaged clutch, the autopilot, the night's plan with its live shading, and a paused dream.
+- **Without Claude** (no internet, budget spent, not signed in): it pauses, the lamp turns red, and it tries again
+  every 2 minutes.
+- Dream Control has the switch, the lamp and the line; the pace is set in the panel.
 
 ### The night's plan (dramaturgy)
 

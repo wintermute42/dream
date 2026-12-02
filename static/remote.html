@@ -405,9 +405,9 @@
   </section>
 
 
-  <!-- #296: a wish in words – Claude sets the settings that do it (to speak: the keyboard's microphone) -->
+  <!-- #296: a wish in words – Claude sets the settings that do it (to speak: the keyboard's microphone); #297: the co-VJ -->
   <section data-sec="wish" data-only="control" class="wishcard" id="wishcard">
-    <h2>Tell Dream</h2>
+    <h2>Claude live</h2>
     <div class="wishline">
       <input type="text" id="wishtext" maxlength="500" placeholder="slower and bluer, more ink" aria-label="What should change?">
       <button class="btn" id="wishgo">Do it</button>
@@ -416,6 +416,12 @@
     <div id="wishsay" class="hint" role="status" aria-live="polite"></div>
     <div id="wishchanges" class="wishchips"></div>
     <div class="row"><button class="btn" id="wishundo" disabled>↶ Undo</button></div>
+    <!-- #297: the co-VJ (its pace: in the panel on the Mac) -->
+    <div class="row covjcard" id="covjcard" style="align-items:center">
+      <label class="check" style="flex:1 1 auto"><input type="checkbox" id="covj"> 👁 Co-VJ steers along</label>
+      <span id="covjlamp" class="claudelamp" data-st="off" aria-hidden="true"></span>
+    </div>
+    <div id="covjstat" class="hint" role="status" aria-live="polite"></div>
   </section>
 
   <!-- #295: the night's plan – what plays, the arc, the next act (making and changing the plan: in the panel) -->
@@ -486,6 +492,7 @@
 <script src="/static/claudecard.js"></script>
 <script src="/static/nightcard.js"></script>
 <script src="/static/wishcard.js"></script>
+<script src="/static/covjcard.js"></script>
 <script>
   // #132: the page in the chosen language (markup in English, I18N.apply translates it)
   const T = I18N.t;
@@ -527,7 +534,7 @@
   setNight(uiPref('night') === '1'); setShow(uiPref('show') === '1');
   const $ = id => document.getElementById(id);
   const NUM = new Set(['strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'seed', 'interval', 'motion_sens', 'drift', 'master']);
-  const FIELDS = ['cloud_bridge', 'prompt', 'strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'model', 'playlist', 'interval', 'shuffle', 'motion_sens', 'move_mode', 'drift', 'smooth', 'drift_prompt', 'music_patterns', 'music_drop', 'beat_snap', 'aspect', 'syphon', 'master', 'auto', 'music_pattern', 'auto_level', 'auto_media', 'auto_cam', 'auto_flow', 'cam_device', 'clutch', 'dance_set', 'claude', 'night'];
+  const FIELDS = ['cloud_bridge', 'prompt', 'strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'model', 'playlist', 'interval', 'shuffle', 'motion_sens', 'move_mode', 'drift', 'smooth', 'drift_prompt', 'music_patterns', 'music_drop', 'beat_snap', 'aspect', 'syphon', 'master', 'auto', 'music_pattern', 'auto_level', 'auto_media', 'auto_cam', 'auto_flow', 'cam_device', 'clutch', 'dance_set', 'claude', 'night', 'covj'];
   // #224: the style worlds of Dreamy Eyes and the dream windows – the band of worlds asks, Dream says what is
   const worldBand = WorldBand.mount(document.getElementById('worldband'), { send: set => { Object.assign(state, set); send({ set }); } });   // (one word for all of them)
   let ws = null, state = {}, applying = false;
@@ -608,6 +615,7 @@
     if ('clutch' in st || 'move_mode' in st) glowClutch();   // #237: the clutch on the glowing screen
     if ('claude' in st) claudeCard.update();         // #294
     if ('night' in st) nightCard.update();           // #295
+    if ('covj' in st) covjCard.update();             // #297
     if ('dance_set' in st) MoveCard.fillSets($('dance_set'), danceSets, st.dance_set);
     if ('backend' in st) seg('backends', 'b', st.backend);
     if ('backend' in st || 'cloud_bridge' in st) showComputing();
@@ -1030,6 +1038,7 @@
       if (m.claude) claudeCard.show(m.claude);         // #294
       if (m.night) nightCard.show(m.night);            // #295
       if (m.wish) wishCard.show(m.wish);               // #296
+      if (m.covj) covjCard.show(m.covj);               // #297
       if (m.eyes_cfg) tranceSeg(m.eyes_cfg.trance_every);
       if (m.feeds_mine) feedsMine(m.feeds_mine);
       if (m.feeds) feedsOther(m.feeds, m.feeds_mine || []);
@@ -1080,6 +1089,7 @@
   const claudeCard = ClaudeCard.mount({ el: $, send });   // #294: the switch, what Claude does, what it cost
   const nightCard = NightCard.mount({ el: $, send, full: false });   // #295: what plays, the next act
   const wishCard = WishCard.mount({ el: $, send });   // #296: a wish in words
+  const covjCard = CovjCard.mount({ el: $ });          // #297: the co-VJ's lamp and line
   // the bar's sliders move the card's sliders (which send), and follow them when the value comes from elsewhere
   for (const k of ['strength', 'master']) {
     bar[k].addEventListener('input', () => { $(k).value = bar[k].value; $(k).dispatchEvent(new Event('input', { bubbles: true })); });

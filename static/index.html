@@ -401,7 +401,7 @@
   <div id="secs">
   <!-- #296: a wish in words – Claude sets the settings that do it (wish.py, wishcard.js) -->
   <details class="sec" data-sec="wish" open>
-    <summary>Tell Dream (Claude)</summary>
+    <summary>Claude live: wish and co-VJ</summary>
   <div class="row wishcard" id="wishcard">
     <label for="wishtext">What should change?</label>
     <div class="wishline">
@@ -412,6 +412,16 @@
     <div id="wishsay" class="muted" role="status" aria-live="polite" style="margin-top:4px"></div>
     <div id="wishchanges" class="wishchips"></div>
     <div class="btns"><button class="btn" id="wishundo" disabled title="Brings the values from before the last wish back">↶ Undo</button></div>
+  </div>
+  <!-- #297: the co-VJ – Claude looks at Dream's own picture and steers along (covj.py, covjcard.js) -->
+  <div class="row covjcard" id="covjcard">
+    <div style="display:flex;align-items:center;gap:8px">
+      <label style="display:flex;align-items:center;gap:6px;margin:0;flex:1 1 auto" title="Claude looks at the AI picture (never a camera's) and the music, and steers prompt, energy and world along"><input type="checkbox" id="covj"> 👁 Co-VJ steers along</label>
+      <span id="covjlamp" class="claudelamp" data-st="off" aria-hidden="true"></span>
+    </div>
+    <div id="covjstat" class="muted" role="status" aria-live="polite" style="margin-top:4px"></div>
+    <label for="covj_every" style="margin-top:6px">Looks every <span class="val" id="v-covj_every">20 s</span></label>
+    <input type="range" id="covj_every" min="15" max="60" step="5" value="20">
   </div>
   </details>
   <details class="sec" data-sec="auto" open>
@@ -996,6 +1006,7 @@
 <script src="/static/claudecard.js"></script>
 <script src="/static/nightcard.js"></script>
 <script src="/static/wishcard.js"></script>
+<script src="/static/covjcard.js"></script>
 <script src="/static/dreamface.js" data-detect defer></script><!-- #214: where the painted faces have their eyes and mouth, for the dream windows: found here once per face, in a worker, when Dream asks -->
 <script>
   // #132: the page in the chosen language (the markup is English; I18N.apply translates it once, T() the rest)
@@ -1255,7 +1266,10 @@
         const fade = slowFade ? 2500 : Math.round(Math.min(700 + 900 * calmF, dt * (0.9 + 0.6 * calmF)) * (1 - 0.6 * apFxAmt));
         if (slowFade && outWs && outWs.readyState === 1) outWs.send(JSON.stringify({ fade }));
         slowFade = false;
-        if ($('syphon').checked || outViewers || outPreviews) sendOut(blob);
+        // #297: the co-VJ looks at the AI picture now and then – only while the AI dreams from itself (no input picture)
+        const covjLook = $('covj').checked && mode === 'dream' && performance.now() - covjSent > 5000;
+        if (covjLook) covjSent = performance.now();
+        if ($('syphon').checked || outViewers || outPreviews || covjLook) sendOut(blob);
         driftWatch(img, dt);
         view.show(front, { fade: passThrough() ? Math.min(fade, 60) : fade, flow });
         if (passThrough()) status(T('AI off – picture direct · {fps} pictures/s', { fps: fps.toFixed(0) }));
@@ -1278,7 +1292,7 @@
   }
   // Syphon: every shown frame also goes to the server, which publishes it for Resolume
   let outWs = null;
-  let outViewers = 0, outPreviews = 0, outBeats = 0;  // open output windows (/output) and remote previews (#141) – they show what the stage shows
+  let outViewers = 0, outPreviews = 0, outBeats = 0, covjSent = -1e9;  // open output windows (/output) and remote previews (#141) – they show what the stage shows
   $('openout').onclick = () => window.open('/output', 'dream-output', 'popup,width=960,height=540');
   // #206: the QR codes of the panel open in the lightbox (qrbox.js): loaded on opening, gone on closing – so is their key
   // output on a second device in the WLAN: address with the key as link and QR code (only with dream.sh --lan)
@@ -2258,10 +2272,11 @@
     wled: 'wled', wled_amt: 'wled_amt', wled_beat: 'wled_beat',   // #212 (the device's address: on "change", below)
     hue_lamps: 'hue_lamps', hue_lamps_amt: 'hue_lamps_amt',      // #272 (the bridge and the lamps: huecard.js)
     claude: 'claude', claude_month: 'claude_month', claude_day: 'claude_day',   // #294 (the rest: claudecard.js)
-    night: 'night', night_follow: 'night_follow', night_live: 'night_live' };   // #295 (the plan: nightcard.js)
+    night: 'night', night_follow: 'night_follow', night_live: 'night_live',   // #295 (the plan: nightcard.js)
+    covj: 'covj', covj_every: 'covj_every' };   // #297 (the rest: covjcard.js)   // #295 (the plan: nightcard.js)
   // #224: the style worlds of Dreamy Eyes and the dream windows – the band of worlds asks, Dream says what is
   const worldBand = WorldBand.mount($('worldband'), { send: set => sendCtl({ set }) });
-  const NUM = new Set(['strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'seed', 'interval', 'motion_sens', 'pose_scale', 'drift', 'smooth', 'morph', 'flow', 'touch_amt', 'master', 'auto_level', 'fx_amt', 'edges_scale', 'style_amt', 'style_ref_amt', 'wled_amt', 'hue_lamps_amt', 'claude_month', 'claude_day']);
+  const NUM = new Set(['strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'seed', 'interval', 'motion_sens', 'pose_scale', 'drift', 'smooth', 'morph', 'flow', 'touch_amt', 'master', 'auto_level', 'fx_amt', 'edges_scale', 'style_amt', 'style_ref_amt', 'wled_amt', 'hue_lamps_amt', 'claude_month', 'claude_day', 'covj_every']);
   let ctl = null, applying = false;
   const sendCtl = m => { if (ctl && ctl.readyState === 1) ctl.send(JSON.stringify(m)); };
   // ---------- #212: the room light – the stage tells Dream the colour of what the audience sees (roomlight.js) ----------
@@ -2332,6 +2347,10 @@
   const nightCard = NightCard.mount({ el: $, send: sendCtl, full: true });
   // #296: a wish in words (typed, or held 🎙 and spoken)
   const wishCard = WishCard.mount({ el: $, send: sendCtl });
+  // #297: the co-VJ – the switch and the pace are settings; the lamp and the line say what it does
+  const covjCard = CovjCard.mount({ el: $ });
+  const covjEvery = () => { $('v-covj_every').textContent = T('{s} s', { s: $('covj_every').value }); };
+  $('covj_every').addEventListener('input', covjEvery);
   // ---------- #277: the worn devices (wearables.py): a StickS3 on the wrist ----------
   const wearCard = WearCard.mount({ list: $('wearlist'), stat: $('wearstat'), clutch: $('clutchwear'), send: sendCtl });
   let wearNow = { devices: [] };
@@ -2393,6 +2412,8 @@
         if (k === 'flow_auto') flowAutoSync();
         if (k === 'claude' || k === 'claude_month' || k === 'claude_day') claudeCard.update();   // #294
         if (k === 'night') nightCard.update();          // #295
+        if (k === 'covj') covjCard.update();            // #297
+        if (k === 'covj_every') covjEvery();
         if (k === 'dance_set') setsSync();
         if (k === 'dance_profile') profileSync();
         if (k === 'flow_profile') { $('flow_profile').dataset.want = String(v || ''); profilesSync(); }
@@ -4325,6 +4346,7 @@
       if (m.claude) claudeCard.show(m.claude);         // #294
       if (m.night) nightCard.show(m.night);            // #295
       if (m.wish) wishCard.show(m.wish);               // #296
+      if (m.covj) covjCard.show(m.covj);               // #297
       if (m.wear) wearShow(m.wear);                    // #277: the worn devices
       if (m.set && 'clutch' in m.set && (m.by === 'wear' || m.by === 'receiver')) wearPressed(m.set.clutch, m.by);   // … the clutch moved on the wrist or the receiver
       if (m.eyes_cfg) $('trancefreqm').value = String(m.eyes_cfg.trance_every);
