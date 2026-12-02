@@ -34,6 +34,7 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
 - [Aufnehmen, was das Publikum sieht](#aufnehmen-was-das-publikum-sieht)
 - [Raumlicht (WLED)](#raumlicht-wled)
 - [Hue-Lampen träumen mit](#hue-lampen-träumen-mit)
+- [Sternprojektoren träumen mit](#sternprojektoren-träumen-mit)
 
 **Handys und Tablets**
 
@@ -900,6 +901,115 @@ Story; für den Takt gibt es die WLED-Kette.
   Wandschalter aus), kann nicht mitträumen.
 - **Die Lampen sind in Dreams Farbe geblieben:** wurde Dream hart beendet (nicht gestoppt), konnte es den Lampen ihr
   Licht nicht zurückgeben – in der Hue-App einstellen.
+
+<sub>[↑ Inhalt](#inhalt)</sub>
+
+---
+
+## Sternprojektoren träumen mit
+
+Aurora- und Sternprojektoren der **Smart-Life**-App (Tuya-Geräte, z. B. SK20-ähnliche Galaxy-Projektoren) lassen ihren
+**Nebel** die Farbe des Traums annehmen – dieselbe geglättete Farbe dessen, was das Publikum sieht, die auch die
+Hue-Lampen bekommen –, so hell, wie das Bild, die **Projektorstärke** und der Master-Regler sagen; **Blackout** schaltet
+sie sofort aus. Ihr **Laser** (die Sterne) ist an oder aus nach dem Schalter „Laser (Sterne) an“, und eine Szene der
+Playlist kann ihn schalten (`laser=on`, `laser=off`). Ein **Drop**, eine Trance der Dreamy Eyes oder eine **neue Szene**
+dreht die Farbe des Nebels sofort um ein Drittel des Farbkreises; in etwa acht Sekunden gleitet sie zur Farbe des
+Traums zurück.
+
+Alles bleibt zu Hause, solange Dream läuft: Dream spricht direkt im WLAN mit den Projektoren, mit
+[tinytuya](https://github.com/jasonacox/tinytuya) (Tuyas lokales Protokoll) – keine Cloud. Nur die einmalige Einrichtung
+fragt die Tuya-Cloud einmal nach den **Local Keys** der Projektoren (der eigene Schlüssel jedes Geräts für das lokale
+Protokoll).
+
+**Die Grenze: Stimmung, nicht Takt.** Die Projektoren reagieren etwa eine halbe bis eine Sekunde später, deshalb ändern
+sie sich höchstens einmal pro Sekunde (Blackout, Laser und ein Drop oder eine neue Szene sofort). Für den Takt gibt es die
+WLED-Kette.
+
+### Einmal einrichten (etwa 30 Minuten)
+
+1. Die Projektoren wie gewohnt in der **Smart-Life**-App einrichten, im WLAN zu Hause – **2,4 GHz**, nicht das Gäste-WLAN
+   (der Mac muss sie erreichen).
+2. **Jedem Projektor eine feste IP geben** im Router – z. B. in einer FRITZ!Box: Heimnetz → Netzwerk → der Projektor →
+   bearbeiten → „Diesem Netzwerkgerät immer die gleiche IPv4-Adresse zuweisen“.
+3. **Tuya-Entwicklerkonto:** kostenlos registrieren auf [iot.tuya.com](https://iot.tuya.com).
+4. **Cloud-Projekt anlegen:** Cloud → Development → **Create Cloud Project**; Entwicklungsmethode **„Smart Home“**,
+   Rechenzentrum **Central Europe**. **Access ID** und **Access Secret** notieren (Reiter Overview) – nie weitergeben.
+5. **API-Dienste:** das Projekt braucht **„IoT Core“** und **„Authorization Token Management“** (Service API → Go to
+   authorize; die kostenlose Testphase reicht – die Schlüssel braucht es nur dieses eine Mal).
+6. **App verknüpfen:** im Projekt → Devices → **Link App Account** → Add App Account → den QR-Code mit der Smart-Life-App
+   scannen (Ich → das Scan-Symbol oben). Die Projektoren stehen dann in der Geräteliste des Projekts.
+7. **Schlüssel holen:** im Dream-Ordner
+
+   ```bash
+   uv run python tuya.py
+   ```
+
+   Es fragt nach Access ID, Access Secret (wird beim Tippen nicht angezeigt) und Rechenzentrum (`eu`), holt die Geräte
+   deines Smart-Life-Kontos mit ihren Local Keys und horcht etwa sieben Sekunden im WLAN nach ihren Adressen. Dream
+   behält das Ergebnis nur auf diesem Mac, in `~/.config/dream/tuya.json` (nur für dich lesbar, Modus 0600) – nie im
+   Repository, in einem Log oder auf einer Seite. Das Access Secret wird nirgends gespeichert; das Cloud-Projekt kannst
+   du danach löschen (Dream braucht es im Betrieb nicht).
+8. **In Dream:** Panel → Karte **Ausgabe** → **„Sternprojektoren träumen mit“**: die Projektoren stehen in der Liste – die
+   ankreuzen, die mitträumen („träumt mit“), dann die Karte einschalten.
+9. **Ein Projektor, der in der App neu eingerichtet wird** (zurückgesetzt, neues WLAN), bekommt einen **neuen Local
+   Key** – Schritt 7 wiederholen. Dream liest die Datei von selbst neu.
+
+### In Dream
+
+- Die **Liste** zeigt jedes Gerät der Datei und wie es antwortet: seine Adresse, „✨ träumt mit“, „verbinde …“, „noch
+  keine Adresse“, „antwortet nicht“, „Modell unbekannt“. Ein Haken lässt es mitträumen.
+- **🔍 Suchen** horcht etwa sieben Sekunden im WLAN nach den Rundrufen der Projektoren und merkt sich ihre neuen Adressen
+  (wenn ein Projektor eine andere IP bekam). Dream horcht nur; es spricht nur mit Adressen im Heimnetz.
+- **Laser (Sterne) an:** die Sterne leuchten (so hell, wie Stärke und Master es lassen) oder sind aus. Eine Szene einer
+  Playlist schaltet ihn mit `laser=on` oder `laser=off` hinter dem „|“, z. B. `deep space nebula | laser=off`.
+- **Projektorstärke:** wie hell Nebel und Sterne höchstens sind (Master-Regler und Blackout wirken obendrauf). Ein
+  MIDI-Controller kann sie lernen („Sternprojektoren: Stärke“).
+- **Danach bekommen die Projektoren ihren eigenen Zustand zurück:** wenn ein Projektor dazukommt, merkt sich Dream, was er
+  zeigte (an oder aus, seine Farbe, Laser, Modus), und gibt genau das zurück, wenn er geht – du nimmst den Haken weg,
+  schaltest die Karte aus, die Bühne schließt oder Dream stoppt. Blackout dunkelt nur ab.
+- Gäste (Dream Remote) können nichts davon ändern; Dream Control kann es.
+
+### Die DP-Zuordnung (kann je Modell Anpassung brauchen)
+
+Tuya-Geräte werden über nummerierte **Datenpunkte (DPs)** gesteuert, und die unterscheiden sich je Modell. Dream kennt
+drei Familien und nimmt die, deren DPs ein Projektor meldet, wenn er dazukommt:
+
+| Familie | Strom | Nebel an | Modus | Nebelfarbe | Laser | Laser-Helligkeit |
+|---|---|---|---|---|---|---|
+| `galaxy` (SK17/SK20-ähnliche Galaxy-Projektoren) | 20 | 52 | – | 24 | 53 | 54 |
+| `moes` (Moes-ähnliche Sternprojektoren) | 20 | 103 | 21 = `colour` | 24 | 102 | 22 |
+| `light` (Rückfall: eine Tuya-Farblampe, kein Laser) | 20 | – | 21 = `colour` | 24 | – | – |
+
+Die Farbe ist Tuyas `hhhhssssvvvv` (Farbton 0–360, Sättigung und Wert 0–1000, je vier Hex-Ziffern); die Helligkeit des
+Nebels ist ihr Wert. Einen DP, den der Projektor nicht meldet, lässt Dream weg. **Macht dein Modell etwas anderes** (die
+Liste sagt „Modell unbekannt“, der Laser schaltet nicht, die Farbe landet woanders), finde seine DPs – im Tuya-Projekt:
+Devices → der Projektor → **Debug Device** listet sie mit Nummern und Namen (die Gerätelisten der Community, z. B. von
+tuya-local, kennen ein Modell oft auch) – und trage dem Gerät in `~/.config/dream/tuya.json` eine eigene Zuordnung ein
+(Modus 0600 der Datei lassen), z. B.
+
+```json
+{"id": "…", "name": "Decke", "key": "…", "ip": "192.0.2.10", "version": "3.3",
+ "profile": "moes", "dps": {"laser": "106", "laser_bri": "107"}}
+```
+
+`profile` nennt eine Familie, `dps` überschreibt einzelne Rollen (`power`, `colour_on`, `mode` als `["21", "colour"]`,
+`colour`, `laser`, `laser_bri`). Dream liest die Datei neu, wenn sie sich ändert.
+
+### Wenn etwas nicht klappt
+
+- **„Noch keine Sternprojektoren bekannt“:** Schritt 7 ist nicht gelaufen (oder hat keine Geräte mit Local Key gefunden –
+  ist das App-Konto verknüpft, Schritt 6?).
+- **„noch keine Adresse“ / „Kein Projektor hat sich gemeldet“:** der Projektor ist aus, in einem anderen WLAN (Gästenetz,
+  nur 5 GHz) oder der Mac darf nicht ins Netz: ab macOS 15 braucht das Programm, das Dream gestartet hat,
+  **Systemeinstellungen → Datenschutz & Sicherheit → Lokales Netzwerk**. Bei fester IP kannst du sie auch in die Datei
+  schreiben (`"ip"`).
+- **„antwortet nicht – Dream versucht es wieder“:** der Projektor ist aus oder hat eine andere Adresse (🔍 Suchen), oder
+  sein Local Key hat sich geändert (in der App neu eingerichtet: Schritt 7). Sonst bremst nichts in Dream; Dream fragt
+  immer seltener wieder nach.
+- **Smart-Life-App und Dream gleichzeitig:** viele Projektoren nehmen nur eine lokale Verbindung auf einmal – die App
+  schließen, solange Dream sie steuert.
+- **Die Projektoren sind in Dreams Farbe geblieben:** wurde Dream hart beendet (nicht gestoppt), konnte es ihnen ihren
+  Zustand nicht zurückgeben – in der Smart-Life-App einstellen.
 
 <sub>[↑ Inhalt](#inhalt)</sub>
 
@@ -2949,7 +3059,7 @@ gleichzeitig, eine Pause – und prüft, dass sich auf der Bühne nie etwas zur�
 (#195) an synthetischer Musik (House mit Raumgeräusch, punktierte Kick bei 100 BPM, ein Halftime-Teil, ein Break über
 4 Takte mit Drop, Drum & Bass mit Tippen, Musik ohne Schlagzeug, ein 120-Hz-Bildschirm) und das Taktraster.
 `node --test tests/js/soft.test.mjs` (#211) prüft die Anteile der weichen Wechsel (altes Eingangsbild, alter und
-neuer Prompt, ein Wechsel während einer laufenden Überblendung). `tests/test_wled.py` und `node --test tests/js/roomlight.test.mjs` (#212) prüfen das Raumlicht gegen einen nachgebauten WLED-Empfänger (ein UDP-Socket auf 127.0.0.1): die DDP-Pakete (Kopf, Push-Flag, LED-Zahl, mehrere Pakete für eine lange Kette), die geglättete Farbe, Stärke, Master und Blackout, den Takt-Puls und das Aufblitzen, #270 das Dimmen, Aufleuchten und Lauflicht des Tanzes (einmal pro Geste, seine Richtung, unter Master und Blackout, Pakete am nachgebauten Empfänger), dass ein Gerät, das nicht antwortet, nichts bremst, dass Licht nur ins Heimnetz geht, dass Gäste nichts davon ändern, und die mDNS-Antworten (`tests/test_mdns.py`). `tests/test_hue.py` und `node --test tests/js/huecard.test.mjs` (#272) prüfen die Hue-Lampen gegen eine nachgebaute Hue Bridge (ein https-Server auf 127.0.0.1 mit eigenem Zertifikat): Koppeln mit und ohne Knopfdruck, den Schlüssel (nur im Konfigurationsordner, Modus 0600, nie in einem Log oder einer Nachricht an eine Seite, nie an ein Gerät, dessen Zertifikat nicht das der Bridge ist), Räume, Zonen und Lampen, die Farbe im Farbraum jeder Lampe, höchstens eine Änderung pro Sekunde und Lampe und zehn pro Sekunde insgesamt, Master und Blackout, den vorherigen Zustand nach jeder Art von Ende, dass eine langsame oder verschwundene Bridge nichts bremst, und dass Gäste nichts davon ändern. `tests/test_recording.py` und `node --test tests/js/recorder.test.mjs` (#276) prüfen das Aufnehmen der Ausgabe: die Stücke in der richtigen Reihenfolge angehängt (ein doppelt geschicktes nicht doppelt, ein fehlendes abgewiesen), das Ende nach 15 Minuten – durch die Bühne, sonst durch Dream –, eine weggefallene Bühne (die Datei bleibt und spielt), die Plattengrenze (Stopp vor dem Vollwerden, kein Start mit zu wenig Platz), Größe und Bitrate, sichere Dateinamen, die Dream selbst vergibt, dass nur die Bühne an diesem Mac Video abgibt und nur dieser Mac und Dream Control starten oder stoppen (Gäste weder starten noch davon hören), und – wenn ffmpeg da ist – ein echtes WebM und MP4, in Stücke geschnitten, zusammengesetzt und mit ffprobe geprüft, ganz und abgebrochen; die Aufnahme der Bühne mit nachgebautem MediaRecorder und nachgebautem Dream (Formatwahl, das letzte Stück beim Stopp, die 15 Minuten, Dreams Stopp, ein scheiterndes oder nachhinkendes Hochladen) und die Worte des Knopfes (ein Knopf: die Laufzeit, die letzte Minute, was gespeichert wurde; keine Einstellungen, keine Taste). `node --test tests/js/gl-stage.test.mjs` (#204) öffnet `tests/js/gl-stage.html` in einem Chrome oder Chromium ohne
+neuer Prompt, ein Wechsel während einer laufenden Überblendung). `tests/test_wled.py` und `node --test tests/js/roomlight.test.mjs` (#212) prüfen das Raumlicht gegen einen nachgebauten WLED-Empfänger (ein UDP-Socket auf 127.0.0.1): die DDP-Pakete (Kopf, Push-Flag, LED-Zahl, mehrere Pakete für eine lange Kette), die geglättete Farbe, Stärke, Master und Blackout, den Takt-Puls und das Aufblitzen, #270 das Dimmen, Aufleuchten und Lauflicht des Tanzes (einmal pro Geste, seine Richtung, unter Master und Blackout, Pakete am nachgebauten Empfänger), dass ein Gerät, das nicht antwortet, nichts bremst, dass Licht nur ins Heimnetz geht, dass Gäste nichts davon ändern, und die mDNS-Antworten (`tests/test_mdns.py`). `tests/test_hue.py` und `node --test tests/js/huecard.test.mjs` (#272) prüfen die Hue-Lampen gegen eine nachgebaute Hue Bridge (ein https-Server auf 127.0.0.1 mit eigenem Zertifikat): Koppeln mit und ohne Knopfdruck, den Schlüssel (nur im Konfigurationsordner, Modus 0600, nie in einem Log oder einer Nachricht an eine Seite, nie an ein Gerät, dessen Zertifikat nicht das der Bridge ist), Räume, Zonen und Lampen, die Farbe im Farbraum jeder Lampe, höchstens eine Änderung pro Sekunde und Lampe und zehn pro Sekunde insgesamt, Master und Blackout, den vorherigen Zustand nach jeder Art von Ende, dass eine langsame oder verschwundene Bridge nichts bremst, und dass Gäste nichts davon ändern. `tests/test_stars.py` und `node --test tests/js/starcard.test.mjs` (#271) prüfen die Sternprojektoren gegen nachgebaute Tuya-Geräte (Tuyas lokales Protokoll 3.3 auf einem TCP-Port von 127.0.0.1, verschlüsselt mit dem Local Key jedes Geräts – das echte tinytuya spricht mit ihnen – und ihre Rundrufe nur an 127.0.0.1): die Gerätedatei (nur im Konfigurationsordner, Modus 0600, wieder privat gemacht, wenn jemand sie gelockert hat), die DP-Familien und eine eigene Zuordnung, die Farbe mit Stärke, Master und einer Wendung der Stimmung, höchstens eine Änderung pro Sekunde und Projektor, Blackout und Laser sofort, das `laser=…` einer Szene, den vorherigen Zustand nach jeder Art von Ende, dass ein langsamer Projektor oder einer mit anderem Schlüssel nichts bremst, dass die Local Keys nie in einem Log (auch nicht mit jedem Logger auf DEBUG), der Ausgabe eines Tests oder einer Nachricht an eine Seite stehen, dass nichts an eine Adresse außerhalb des Heimnetzes geht, das Finden der Geräte an ihren Rundrufen, und dass Gäste nichts davon ändern. `tests/test_recording.py` und `node --test tests/js/recorder.test.mjs` (#276) prüfen das Aufnehmen der Ausgabe: die Stücke in der richtigen Reihenfolge angehängt (ein doppelt geschicktes nicht doppelt, ein fehlendes abgewiesen), das Ende nach 15 Minuten – durch die Bühne, sonst durch Dream –, eine weggefallene Bühne (die Datei bleibt und spielt), die Plattengrenze (Stopp vor dem Vollwerden, kein Start mit zu wenig Platz), Größe und Bitrate, sichere Dateinamen, die Dream selbst vergibt, dass nur die Bühne an diesem Mac Video abgibt und nur dieser Mac und Dream Control starten oder stoppen (Gäste weder starten noch davon hören), und – wenn ffmpeg da ist – ein echtes WebM und MP4, in Stücke geschnitten, zusammengesetzt und mit ffprobe geprüft, ganz und abgebrochen; die Aufnahme der Bühne mit nachgebautem MediaRecorder und nachgebautem Dream (Formatwahl, das letzte Stück beim Stopp, die 15 Minuten, Dreams Stopp, ein scheiterndes oder nachhinkendes Hochladen) und die Worte des Knopfes (ein Knopf: die Laufzeit, die letzte Minute, was gespeichert wurde; keine Einstellungen, keine Taste). `node --test tests/js/gl-stage.test.mjs` (#204) öffnet `tests/js/gl-stage.html` in einem Chrome oder Chromium ohne
 Fenster (findet ihn selbst, oder `CHROME_BIN` nennt ihn; ein WebGL in Software genügt) und vergleicht Bild für Bild,
 was die WebGL-2-Kette und das Canvas-2D-Zeichnen aus jedem Effekt und jedem Schritt der Kette machen (Überblendung,
 Bewegung, Glättung, Berührungs-Ebenen, Farben, Master; #215: dass das geglättete Bild an seinem Platz bleibt, wenn
@@ -3091,7 +3201,7 @@ darf), die Einstellungen (`settings.py`: eine Tabelle mit jeder Einstellung, ihr
 darf), den gemeinsamen Zustand (`hub.py`), die Steuerleitung (`ctl.py`), Playlists (`scenes.py`), MIDI und Sensoren
 (`inputs.py`), die Tanz-Zuordnungstabelle (`dance.py`; die Erkennung selbst ist `static/dance.js`, die Zuordnung
 `static/dancemap.js`, die Karte `static/dancepanel.js`), das Tanz-Labor (`dancelab.py` hält die Sessions;
-`static/dancerec.js` ist ihr Format, Aufnahme und Wiedergabe, `static/dancelab.js` das Labor), die Ausgaben (`output.py`), Dreamy Eyes (`eyes.py`), Traum-Fenster (`windows.py`), das Raumlicht (`roomlight.py` die Farbe des Traums, `wled.py` die LED-Kette, `hue.py` und `static/huecard.js` die Hue-Lampen, `mdns.py` das Finden von Geräten, `static/roomlight.js` der Teil der Bühne), die Cloud-GPU
+`static/dancerec.js` ist ihr Format, Aufnahme und Wiedergabe, `static/dancelab.js` das Labor), die Ausgaben (`output.py`), Dreamy Eyes (`eyes.py`), Traum-Fenster (`windows.py`), das Raumlicht (`roomlight.py` die Farbe des Traums, `wled.py` die LED-Kette, `hue.py` und `static/huecard.js` die Hue-Lampen, `stars.py`, `tuya.py` und `static/starcard.js` die Sternprojektoren, `mdns.py` das Finden von Geräten, `static/roomlight.js` der Teil der Bühne), die Cloud-GPU
 (`cloud.py`), das Messen (`measure.py`), Uploads und die Galerie (`media.py`), Sprache (`voice.py`) und die Seiten mit
 ihren Links (`pages.py`, `net.py`). Die Seiten liegen in `static/`; was sie teilen, steht in `static/common.js`. Die Regler des
 Bedienfelds und von Dream Control zeichnet `static/sliders.js` (aus der Einstellungstabelle: Standard, Bereich und
@@ -3157,8 +3267,10 @@ Gebrauch herunter, und jedes hat seine eigene Lizenz:
 | [MediaPipe](https://ai.google.dev/edge/mediapipe)-Modelle (Pose, Hände, Gesicht, Freistellen) | Bewegung, Dreamy Eyes | Apache 2.0 | ja |
 
 Die Python-Bibliotheken (PyTorch, diffusers, transformers, FastAPI, uvicorn, Pillow, NumPy, cryptography, qrcode,
-python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, …) stehen unter freizügigen Lizenzen (BSD, MIT,
+python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, tinytuya, …) stehen unter freizügigen Lizenzen (BSD, MIT,
 Apache 2.0, MIT-CMU, Unlicense). Die Firmware der getragenen Geräte (`firmware/`, AGPL wie der Rest) baut auf dem
-Arduino-Kern für den ESP32 (LGPL 2.1) und den Bibliotheken M5Unified, M5GFX und WiFiManager (alle drei unter der MIT-Lizenz). Diese Liste ist eine Orientierung, keine Rechtsberatung; maßgeblich sind die Modellkarten.
+Arduino-Kern für den ESP32 (LGPL 2.1) und den Bibliotheken M5Unified, M5GFX und WiFiManager (alle drei unter der MIT-Lizenz).
+Mit den Sternprojektoren (#271) spricht Dream über [tinytuya](https://github.com/jasonacox/tinytuya) (MIT-Lizenz,
+kommerzielle Nutzung erlaubt). Diese Liste ist eine Orientierung, keine Rechtsberatung; maßgeblich sind die Modellkarten.
 
 <sub>[↑ Inhalt](#inhalt)</sub>
