@@ -237,13 +237,16 @@
   /* #212: the room light – the lamp glows in the colour the chain gets (before the device's own correction) */
   .ledlamp { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; background: #000; border: 2px solid var(--line, rgba(255,255,255,.25));
     opacity: .25; box-shadow: 0 0 10px 2px currentColor; color: transparent; }
-  .ledrow.off .ledset :is(input, button), .huerow.off .hueset input[type=range] { opacity: .55; }   /* only the controls: the words stay readable */
+  .ledrow.off .ledset :is(input, button), .huerow.off .hueset input[type=range], .starrow.off .starset input[type=range] { opacity: .55; }   /* only the controls: the words stay readable */
   .ledstat { margin-top: 4px; min-height: 1.3em; }
   /* #272: the Hue lamps – the bridge, pairing, the rooms and lamps that dream along */
-  .huerow { border-top: 1px solid var(--line); padding-top: 10px; }
-  .huelist { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 10px; margin-top: 6px; }
-  .huelamp { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--text); font-size: .9em; min-height: 28px; }
-  .huelamp small { margin-left: auto; }
+  .huerow, .starrow { border-top: 1px solid var(--line); padding-top: 10px; }
+  .huelist, .starlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 10px; margin-top: 6px; }
+  .huelamp, .starlamp { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--text); font-size: .9em; min-height: 28px; }
+  .huelamp small, .starlamp small { margin-left: auto; }
+  /* #271: the star projectors – one per line: the name and how it answers need the room */
+  .starlist { grid-template-columns: 1fr; }
+  .starlamp small { text-align: right; }
   #huepair.on { background: var(--accent); color: #140b1f; border-color: transparent; }
   /* #277: the worn devices – a StickS3 on the wrist (wearcard.js) */
   .wearlist { display: grid; gap: 6px; margin-top: 4px; }
@@ -572,7 +575,7 @@
     <div id="pleditor" style="display:none;margin-top:6px">
       <input id="plname" placeholder="Name of the playlist" style="width:100%;margin-bottom:4px;background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 8px;font:inherit">
       <textarea id="pltext" style="height:150px" placeholder="One scene per line (in English). Optional: | strength=0.6 drift=0.4 hue=6 pattern=Flow secs=40. First line “# Journey” = dream journey (fixed order, long transitions)."></textarea>
-      <div class="hint" style="margin-top:2px">One scene per line. Optional after “|”: strength, drift, hue, zoom, rot, mix, fx (e.g. tunnel+waves or off), fx_amt, style (e.g. watercolour or off), style_amt, style_ref (picture id or off), style_ref_amt, pattern (Pulse/Jolt/Jump/Flow), secs. “# Journey” as the first line = dream journey.</div>
+      <div class="hint" style="margin-top:2px">One scene per line. Optional after “|”: strength, drift, hue, zoom, rot, mix, fx (e.g. tunnel+waves or off), fx_amt, style (e.g. watercolour or off), style_amt, style_ref (picture id or off), style_ref_amt, laser (on/off: the star projectors' stars), pattern (Pulse/Jolt/Jump/Flow), secs. “# Journey” as the first line = dream journey.</div>
       <div class="btns" style="margin-top:6px">
         <button class="btn on" id="plsave">Save</button>
         <button class="btn" id="pldelete" title="Delete your own version">Delete</button>
@@ -705,7 +708,7 @@
     <label>MIDI controller</label>
     <div id="midistate" style="font-size:12px;color:var(--muted)">no MIDI device</div>
     <div class="btns" style="margin-top:4px">
-      <select id="miditarget" style="width:62%"><option value="strength">Transformation</option><option value="mix">Dream share</option><option value="zoom">Zoom pull</option><option value="rot">Rotation</option><option value="hue">Colour drift</option><option value="drift">Drift</option><option value="sens">Music reaction</option><option value="motion_sens">Movement: strength</option><option value="pose_scale">Pose strength</option><option value="master">Master brightness</option><option value="wled_amt">Room light: strength</option><option value="hue_lamps_amt">Hue lamps: strength</option><option value="fx_amt">Effect strength</option><option value="world_mix">Style worlds: crossfade</option><option value="pause">Button: pause/start</option><option value="next">Button: next scene</option><option value="restart">Button: new</option><option value="reseed">Button: new seed</option><option value="blackout">Button: blackout on/off</option><option value="tap">Button: tap tempo</option><option value="pattern">Button: next pattern</option><option value="world">Button: next style world</option><option value="fx_new">Button: roll effects anew</option><option value="fx_off">Button: effects off</option><option value="fx_kaleido">Button: kaleidoscope</option><option value="fx_mandala">Button: mandala</option><option value="fx_mirror">Button: mirror</option><option value="fx_tunnel">Button: tunnel</option><option value="fx_waves">Button: waves</option><option value="fx_feedback">Button: feedback</option><option value="fx_trails">Button: afterglow</option><option value="fx_pixel">Button: pixel</option><option value="fx_raster">Button: grid</option><option value="fx_rgb">Button: RGB shift</option><option value="fx_glitch">Button: glitch</option><option value="fx_hue">Button: colour rotation</option><option value="dance_good">Button: dance lab – good</option><option value="dance_bad">Button: dance lab – bad</option><option value="clutch">Button: clutch in/out</option><option value="dance_set">Button: next movement set</option><option value="rec">Button: record the output on/off</option></select>
+      <select id="miditarget" style="width:62%"><option value="strength">Transformation</option><option value="mix">Dream share</option><option value="zoom">Zoom pull</option><option value="rot">Rotation</option><option value="hue">Colour drift</option><option value="drift">Drift</option><option value="sens">Music reaction</option><option value="motion_sens">Movement: strength</option><option value="pose_scale">Pose strength</option><option value="master">Master brightness</option><option value="wled_amt">Room light: strength</option><option value="hue_lamps_amt">Hue lamps: strength</option><option value="stars_amt">Star projectors: strength</option><option value="fx_amt">Effect strength</option><option value="world_mix">Style worlds: crossfade</option><option value="pause">Button: pause/start</option><option value="next">Button: next scene</option><option value="restart">Button: new</option><option value="reseed">Button: new seed</option><option value="blackout">Button: blackout on/off</option><option value="tap">Button: tap tempo</option><option value="pattern">Button: next pattern</option><option value="world">Button: next style world</option><option value="fx_new">Button: roll effects anew</option><option value="fx_off">Button: effects off</option><option value="fx_kaleido">Button: kaleidoscope</option><option value="fx_mandala">Button: mandala</option><option value="fx_mirror">Button: mirror</option><option value="fx_tunnel">Button: tunnel</option><option value="fx_waves">Button: waves</option><option value="fx_feedback">Button: feedback</option><option value="fx_trails">Button: afterglow</option><option value="fx_pixel">Button: pixel</option><option value="fx_raster">Button: grid</option><option value="fx_rgb">Button: RGB shift</option><option value="fx_glitch">Button: glitch</option><option value="fx_hue">Button: colour rotation</option><option value="dance_good">Button: dance lab – good</option><option value="dance_bad">Button: dance lab – bad</option><option value="clutch">Button: clutch in/out</option><option value="dance_set">Button: next movement set</option><option value="rec">Button: record the output on/off</option></select>
       <button class="btn" id="midilearn" title="Choose a target, click, then turn or press on the controller">🎛 Learn</button>
     </div>
     <div id="midimap" style="font-size:12px;margin-top:4px"></div>
@@ -867,6 +870,24 @@
     </div>
     <div id="huestat" class="muted ledstat" role="status"></div>
   </div>
+  <!-- #271: star projectors (Smart Life / Tuya) take the dream's colour for their nebula – locally (stars.py, starcard.js) -->
+  <div class="row starrow" id="starrow">
+    <div class="btns" style="align-items:center">
+      <label style="display:flex;align-items:center;gap:6px;margin:0;flex:1 1 auto"><input type="checkbox" id="stars"> Star projectors dream along</label>
+      <span id="starglow" class="ledlamp" aria-hidden="true"></span>
+    </div>
+    <div class="starset">
+      <div id="starlist" class="starlist" hidden role="group" aria-label="Star projectors that dream along"></div>
+      <div class="btns" style="margin-top:6px;align-items:center">
+        <button class="btn" id="starfind" title="Listen for the projectors' addresses in the Wi-Fi (about seven seconds)">🔍 Find</button>
+        <span id="starfound" class="muted" role="status"></span>
+      </div>
+      <label style="display:flex;align-items:center;gap:6px;margin:6px 0 0" title="The stars of the projectors; a playlist scene can switch them (laser=on or laser=off)"><input type="checkbox" id="star_laser" checked> Laser (stars) on</label>
+      <label for="stars_amt" style="margin-top:6px">Projector strength <span class="val" id="v-stars_amt">100 %</span></label>
+      <input type="range" id="stars_amt" min="0" max="1" step="0.01" value="1">
+    </div>
+    <div id="starstat" class="muted ledstat" role="status"></div>
+  </div>
   </details>
   <details class="sec" data-sec="compute">
     <summary>Computing (local/cloud, model, quality)</summary>
@@ -928,6 +949,7 @@
 <script src="/static/soft.js"></script>
 <script src="/static/roomlight.js"></script>
 <script src="/static/huecard.js"></script>
+<script src="/static/starcard.js"></script>
 <script src="/static/reccard.js"></script>
 <script src="/static/recorder.js"></script>
 <script src="/static/wearcard.js"></script>
@@ -2187,10 +2209,11 @@
     music_pattern: 'music_pattern', auto: 'auto', auto_level: 'auto_level', auto_media: 'auto_media', auto_cam: 'auto_cam', auto_flow: 'auto_flow',
     cloud_bridge: 'cloud_bridge', fx: 'fx', fx_amt: 'fx_amt', fx_beat: 'fx_beat', cam_device: 'cam_device', flow_device: 'flow_device', flow_unproject: 'flow_unproject', fast: 'fast', edges: 'edges', edges_scale: 'edges_scale', flow_color: 'flow_color', flow_short: 'flow_short', clutch: 'clutch', dance_set: 'dance_set', dance_profile: 'dance_profile', flow_auto: 'flow_auto', flow_profile: 'flow_profile', flow_markers: 'flow_markers', marker_l: 'marker_l', marker_r: 'marker_r', style: 'style', style_amt: 'style_amt', style_ref: 'style_ref', style_ref_amt: 'style_ref_amt',
     wled: 'wled', wled_amt: 'wled_amt', wled_beat: 'wled_beat',   // #212 (the device's address: on "change", below)
-    hue_lamps: 'hue_lamps', hue_lamps_amt: 'hue_lamps_amt' };     // #272 (the bridge and the lamps: huecard.js)
+    hue_lamps: 'hue_lamps', hue_lamps_amt: 'hue_lamps_amt',       // #272 (the bridge and the lamps: huecard.js)
+    stars: 'stars', stars_amt: 'stars_amt', star_laser: 'star_laser' };   // #271 (the projectors: starcard.js)
   // #224: the style worlds of Dreamy Eyes and the dream windows – the band of worlds asks, Dream says what is
   const worldBand = WorldBand.mount($('worldband'), { send: set => sendCtl({ set }) });
-  const NUM = new Set(['strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'seed', 'interval', 'motion_sens', 'pose_scale', 'drift', 'smooth', 'morph', 'flow', 'touch_amt', 'master', 'auto_level', 'fx_amt', 'edges_scale', 'style_amt', 'style_ref_amt', 'wled_amt', 'hue_lamps_amt']);
+  const NUM = new Set(['strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'seed', 'interval', 'motion_sens', 'pose_scale', 'drift', 'smooth', 'morph', 'flow', 'touch_amt', 'master', 'auto_level', 'fx_amt', 'edges_scale', 'style_amt', 'style_ref_amt', 'wled_amt', 'hue_lamps_amt', 'stars_amt']);
   let ctl = null, applying = false;
   const sendCtl = m => { if (ctl && ctl.readyState === 1) ctl.send(JSON.stringify(m)); };
   // ---------- #212: the room light – the stage tells Dream the colour of what the audience sees (roomlight.js) ----------
@@ -2205,14 +2228,14 @@
     },
   });
   function ledLamp(rgb) {
-    for (const [id, amt, on] of [['ledlamp', 'wled_amt', 'wled'], ['hueglow', 'hue_lamps_amt', 'hue_lamps']]) {
+    for (const [id, amt, on] of [['ledlamp', 'wled_amt', 'wled'], ['hueglow', 'hue_lamps_amt', 'hue_lamps'], ['starglow', 'stars_amt', 'stars']]) {
       const lamp = $(id), lit = rgb && $(on).checked;
       lamp.style.background = lamp.style.color = lit ? `rgb(${rgb.join(',')})` : '#000';
       lamp.style.opacity = lit ? (0.25 + 0.75 * +$(amt).value * look.master).toFixed(2) : '.25';
     }
   }
-  // the stage looks at its picture for the room light while one of its outputs is on (#212 WLED, #272 Hue)
-  const lightOn = () => { roomLight.on = $('wled').checked || $('hue_lamps').checked; if (!roomLight.on) ledLamp(null); };
+  // the stage looks at its picture for the room light while one of its outputs is on (#212 WLED, #272 Hue, #271 stars)
+  const lightOn = () => { roomLight.on = $('wled').checked || $('hue_lamps').checked || $('stars').checked; if (!roomLight.on) ledLamp(null); };
   let ledSt = { st: 'off' };
   function ledShow(st) {
     if (st) ledSt = st;
@@ -2255,6 +2278,8 @@
   $('wled_amt').addEventListener('input', () => ledShow());
   // #272: the Hue lamps – the bridge, pairing, the rooms and lamps that dream along
   const hueCard = HueCard.mount({ el: $, send: sendCtl });
+  // #271: the star projectors – each with its switch, finding their addresses
+  const starCard = StarCard.mount({ el: $, send: sendCtl });
   // ---------- #277: the worn devices (wearables.py): a StickS3 on the wrist ----------
   const wearCard = WearCard.mount({ list: $('wearlist'), stat: $('wearstat'), clutch: $('clutchwear'), send: sendCtl });
   let wearNow = { devices: [] };
@@ -2267,6 +2292,7 @@
     else status(on ? T('⌚ Clutch engaged on the wrist') : T('⌚ Clutch released on the wrist'));
   }
   $('hue_lamps').addEventListener('change', lightOn);
+  $('stars').addEventListener('change', lightOn);
   const readEl = (k, el) => el.type === 'checkbox' ? el.checked : (NUM.has(k) ? +el.value : el.value);
   const timers = {};
   Object.entries(BIND).forEach(([k, id]) => {
@@ -2326,6 +2352,8 @@
         if (k === 'hue_bridge' && document.activeElement !== $('hue_bridge')) $('hue_bridge').value = v;   // #272
         if (k === 'hue_lamps_sel') hueCard.choose(v);
         if (k === 'hue_lamps' || k === 'hue_lamps_amt') { lightOn(); hueCard.update(); }
+        if (k === 'stars_sel') starCard.choose(v);                                                          // #271
+        if (k === 'stars' || k === 'stars_amt') { lightOn(); starCard.update(); }
       }
       if (['move_mode', 'move_off', 'move_cam', 'flow_kind', 'dance_kind'].some(k => k in st)) { moveSync(); lightSync(); }   // #249: once, with all of them in place
       show();
@@ -4242,6 +4270,7 @@
       if (m.cloud) showCloud(m.cloud);                 // #176: pushed by the server
       if (m.wled) { ledShow(m.wled); if (m.wled.found) ledFound(m.wled.found); }   // #212
       if (m.hue) { hueCard.show(m.hue); if (m.hue.found) hueCard.found(m.hue.found); }   // #272
+      if (m.stars) starCard.show(m.stars);                                                 // #271
       if (m.rec) recCard.show(m.rec);                  // #276
       if (m.wear) wearShow(m.wear);                    // #277: the worn devices
       if (m.set && 'clutch' in m.set && (m.by === 'wear' || m.by === 'receiver')) wearPressed(m.set.clutch, m.by);   // … the clutch moved on the wrist or the receiver
