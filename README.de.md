@@ -1213,6 +1213,22 @@ träumende Augen**, die zum Herantreten und Mitspielen einladen:
     Auge 23 → 32 Bilder pro Sekunde und das Mandala 23 → 39 bei vierfach gebremstem Prozessor, 15 → 23 und 15 → 25
     bei sechsfach gebremstem (das Augenpaar 33 → 40 und 21 → 25, eine unmögliche Figur 36 → 45 und 23 → 28); Dreamy
     Eyes bleiben, wo sie waren (29 → 29 und 21 → 23) – dort kostet die Seite selbst, nicht die Welt.
+  - **Yantra** (#227) – Rangoli und Kolam: die Farben von Pulver auf dem Boden (Safran, Zinnober, Magenta, Türkis,
+    Blattgrün) mit Linien aus Gold und Reihen weißer Reismehl-Punkte; keine Götter, nur Muster (vor öffentlichem
+    Einsatz von jemandem mit Kenntnis der Tradition prüfen lassen). Das Auge hat ein dünnes goldenes Lid mit
+    Kajal-Schwung, einen Ring aus Blütenblättern um die Iris, goldene Ringe darin und feine goldene Wimpern mit einem
+    farbigen Punkt an jeder Spitze; die Braue ist ein goldener Bogen mit Reismehl-Punkten. Um die Augen: ein Lotus, der
+    sich öffnet, ein kleines sich drehendes Rangoli, eine Ranke mit Paisley-Blättern, ein schwimmendes Paisley,
+    aufsteigende Ringelblumen, eine schwingende Girlande. Die Lichtgesichter heißen *lotus*, *kolam* und *paisley* (ein
+    kleiner Lotus, ein Kolam aus Punkten oder zwei Paisleys auf der Stirn und, zarter, der Kiefer als goldene Linie mit
+    Punkten mit den Andeutungen; ein Bogen aus Blütenblättern, Punktreihen oder Paisleys, wo Haar fiele, ein
+    geschlossener Mund und die Nase – zwei feine goldene Linien und ein Punkt – nur im seltenen Moment). Im Fenster sitzt
+    das dritte Auge in der Mitte eines Yantra (ein Quadrat mit vier Toren, Ringe aus Blütenblättern, Dreiecke nach oben
+    und unten), das Mandala ist der Traum in einem Kreis zwischen Ringen aus Blütenblättern, die unmöglichen Figuren
+    haben goldene Kanten, und auf der Treppe läuft eine Lampenflamme; Yantra und Mandala atmen mit der Musik. Die Nacht
+    hinter den Augen sind treibende Lotusblüten, ein großes Rangoli oder ein Kolam; Feuer ist eine Reihe von Lampen; die
+    Trance sind Ringe aus Blütenblättern, die in ein aufrecht stehendes Auge fließen. Wo Klassisch ein Herz zeigt, steht
+    eine Lotusknospe, wo es Sterne zeigt, öffnen sich kleine Blüten, im Schlaf steigen Ringe aus Reismehl-Punkten auf.
 - **Stilwelten überblenden (#224):** Zwei Stilwelten können gleichzeitig zu sehen sein, eine blendet in die andere über
   – dieselbe Szene wird in beiden gezeichnet und addiert, wie eine Doppelbelichtung: Augen, Lichtgesichter und das
   Motiv eines Fensters liegen genau übereinander. Die Überblendung hat eine erste Welt, eine zweite und wie weit das

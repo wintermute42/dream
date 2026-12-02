@@ -1156,6 +1156,20 @@ eyes** that invite people to step up and play:
     33 → 40 and 21 → 25, an impossible shape 36 → 45 and 23 → 28); Dreamy Eyes stay where they were (29 → 29 and
     21 → 23) – there the page itself, not the world, is what costs.
     the page lowering its resolution on a weak device.
+  - **Yantra** (#227) – rangoli and kolam: the colours of powder laid out on a floor (saffron, vermilion, magenta,
+    turquoise, leaf green) with lines of gold and rows of white rice-flour dots; no deity is drawn, only patterns (to be
+    checked by someone who knows the tradition before public use). The eye has a thin gold lid with a kohl wing, a ring
+    of petals around the iris, gold rings in it and fine gold lashes with a coloured dot at each tip; the brow is a gold
+    arc with rice-flour dots. Around the eyes: a lotus opening, a small rangoli turning, a vine with paisley leaves, a
+    paisley swimming, marigolds rising, a garland swinging. The faces of light are *lotus*, *kolam* and *paisley* (a
+    small lotus, a kolam of dots or two paisleys on the forehead and, fainter, the jaw as a gold line with dots with the
+    hints; an arch of petals, rows of dots or paisleys where hair would fall, a closed mouth and the nose – two fine gold
+    lines and a dot – only in the rare moment). In a window the third eye sits in the middle of a yantra (a square with
+    four gates, rings of petals, triangles up and down), the mandala is the dream folded in a circle inside rings of
+    petals, the impossible shapes have gold edges and a lamp flame walks the stairs; the yantra and the mandala breathe
+    with the music. The night behind the eyes is drifting lotus flowers, a great rangoli or a kolam; fire is a row of
+    lamps; the trance is rings of petals flowing into an upright eye. Where Classic shows a heart there is a lotus bud,
+    where it shows stars small flowers open, in sleep rings of rice-flour dots rise.
 - **Crossfading the worlds (#224):** two style worlds can show at once, one fading into the other – the same scene
   drawn in both and added up, like a double exposure: the eyes, the faces of light and a window's motif sit exactly on
   each other. The crossfade has a first world, a second one and how far the picture is on its way between them (0 % all
