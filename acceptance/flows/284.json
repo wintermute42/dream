@@ -1,0 +1,54 @@
+{
+  "$schema": "../flow.schema.json",
+  "story": 284,
+  "title": "Leuchtende Poi in Flowtrack",
+  "intro": "Dream liest die Bahnen und Farben leuchtender LED-Poi über die Kamera: Lichtspuren in der Poi-Farbe, Drehung der Effekte, Lichtblitz bei Richtungswechsel, der Traum nimmt die Poi-Farbe an, zuschaltbare Lichtmalerei. Braucht einen dunklen Raum.",
+  "steps": [
+    {
+      "title": "Raum und Kamera",
+      "do": "Mach den Raum so dunkel wie möglich und schalte die Poi ein. Die Kamera steht fest auf Brusthöhe und sieht die ganze Reichweite der Poi (Arme ausgestreckt plus Schnüre, über dem Kopf bis zu den Knien) mit etwas Rand. Wenn die Projektion auf den Bahnen liegen soll: einmal kalibrieren (📐)."
+    },
+    {
+      "title": "Flowtrack mit Feuer/LED",
+      "do": "Der Runner hat eingestellt: Eingang „Nur Traum“, Bewegung „Flowtrack“, Erkennung „Feuer/LED“ mit Licht-Farbe „alles Helle“, die Automatik an, Effekt Kaleidoskop, Autopilot aus. Stell dich mit den Poi ins Bild, noch ohne zu drehen.",
+      "see": "Die Karte Bewegung zeigt „Flowtrack“ mit „Feuer/LED“; die Automatik bleibt im dunklen Raum bei Feuer/LED und setzt die Person zwischen die beiden Poi, nicht auf einen davon.",
+      "set": {"mode": "dream", "move_mode": "flowtrack", "flow_kind": "on", "flow_color": "", "flow_auto": true, "fx": "kaleido", "auto": false}
+    },
+    {
+      "title": "Die Karte Poi",
+      "do": "Panel → Karte Bewegung → „Seite ↗“ öffnet die Seite von Flowtrack. Dreh die Poi in Kreisen, erst in die eine, dann in die andere Richtung.",
+      "see": "Die Karte „Poi“ zeigt die Farbmischung in der Mitte und die Farben beider Poi auf einem Ring, der sich so schnell und in dieselbe Richtung dreht wie die Poi; dazu die Umdrehungen pro Sekunde, woraus sie gelesen sind („Kamera“), und den letzten Akzent.",
+      "new": {"page": "/flowtrack", "selector": "#poicard", "label": "Neu: die Karte Poi auf der Seite von Flowtrack"}
+    },
+    {
+      "title": "Spuren in der Poi-Farbe, Drehung der Effekte",
+      "do": "Dreh weiter Kreise, wechsel dann das Tempo.",
+      "see": "Die Lichtspuren folgen den Bahnen in der eigenen Farbe der Poi. Das Kaleidoskop dreht sich mit den Poi – Richtung und Tempo wie sie."
+    },
+    {
+      "title": "Richtungswechsel und Ebene",
+      "do": "Dreh eine Weile in eine Richtung und kehr dann um; kipp danach die Ebene (von vorn nach seitlich). Zum Schluss eine Blume oder Acht.",
+      "see": "Beim Umkehren und beim Kippen der Ebene blitzt das Bild einmal auf. Eine Blume oder Acht ist kein Dauerfeuer von Blitzen."
+    },
+    {
+      "title": "Die Farbe der Poi",
+      "do": "Stell die Poi auf eine Farbe (z. B. Blau), dann auf eine andere (z. B. Rot); zum Schluss ein Muster, das schnell durch alle Farben läuft.",
+      "see": "Der Traum nimmt die Farbmischung der Poi an (Rot und Blau ergeben Violett), sanft geglättet. Ein deutlicher Farbwechsel gibt einen Stoß auf die Effekte. Ein schneller Regenbogen liest sich als Mischung, nicht als Dauerfeuer. Tiefblau und Rot werden im Dunkeln genauso gefunden wie Weiß."
+    },
+    {
+      "title": "Lichtmalerei",
+      "do": "Schalte auf der Seite von Flowtrack unter „Wirkung“ die Zeile „Lichtmalerei: die Poi-Streifen bauen ein Bild auf“ ein und dreh Kreise und Blumen. (Diese Zeile kann der Runner nicht für dich schalten.)",
+      "see": "Jeder Poi-Streifen bleibt und verblasst über etwa zweieinhalb Sekunden; Kreise und Blumen bauen sich in den Farben der Poi zu einem Lichtbild über dem Traum auf – auch im Ausgabefenster. Sind die Poi kurz weg, verblasst das Gemalte von selbst."
+    },
+    {
+      "title": "Armband am Poi-Arm (wenn vorhanden)",
+      "do": "StickS3 an das Handgelenk der drehenden Hand. Dreh, dann geh kurz mit den Poi hinter den Körper oder aus dem Bild. Zum Schluss: Arm ruhig, nur die Poi drehen. Ohne Stick: überspringen.",
+      "see": "Die Karte Poi sagt „vom Armband geschärft“ bzw. „Armband – die Kamera hat die Poi verloren“; die Drehung hält, während die Kamera die Poi nicht sieht. Ein ruhender Arm schwächt die Drehung der Kamera nicht."
+    },
+    {
+      "title": "Aufräumen",
+      "do": "Schalte die Zeile „Lichtmalerei“ wieder aus, wenn sie vorher aus war (Einstellungen stellt der Runner am Ende selbst zurück, Zeilen der Tabelle nicht).",
+      "see": "Die Zeile Lichtmalerei ist aus."
+    }
+  ]
+}
