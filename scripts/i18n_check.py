@@ -95,7 +95,8 @@ STOP = {"und", "nicht", "oder", "der", "die", "das", "ist", "wird", "mit", "für
 # #179: single words that are German only (one is enough) – leftovers like a regex on a German text or a fixed label
 GERMAN_WORDS = {"abschalten", "abschaltung", "gewechselt", "modell", "bitte", "verbunden", "abbrechen", "speichern",
                 "löschen", "schließen", "zurück", "automatische", "fehler", "läuft", "starten", "gestartet"}
-GERMAN_OK = ("static/i18n/", "README.de.md", ".venv/", ".git/", "uv.lock", "scripts/i18n_check.py")
+# #315: the flows of the acceptance are the owner's German script (acceptance/flows/<story>.json)
+GERMAN_OK = ("static/i18n/", "README.de.md", ".venv/", ".git/", "uv.lock", "scripts/i18n_check.py", "acceptance/flows/")
 
 
 def german_lines():
