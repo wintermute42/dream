@@ -67,7 +67,7 @@ def test_claude_sets_the_settings_of_a_wish(wish, server):
     assert ["zoom", 0.008, 0.002] in m["changes"] and ["world", "classic", "ink"] in m["changes"]
     call = wish.fake.calls[0]
     assert call["model"] == server.claude.TIERS["words"][0]
-    assert call["tool_choice"] == {"type": "any"} and [t["name"] for t in call["tools"]] == ["set_settings", "diagnose"]
+    assert call["tool_choice"] == {"type": "any"} and [t["name"] for t in call["tools"]] == ["set_settings", "diagnose", "question"]
     tool = call["tools"][0]
     fields = tool["input_schema"]["properties"]["changes"]["properties"]
     assert fields["zoom"]["minimum"] == -0.04 and fields["zoom"]["maximum"] == 0.06 and fields["world"]["enum"][0] == "classic"
@@ -203,3 +203,97 @@ def test_without_claude_the_rules_answer_a_problem(wish, server, monkeypatch, ca
     m = wish.mod.msg()["wish"]
     assert wish.fake.calls == [] and m["st"] == "rules" and m["error"] == "off"
     assert m["level"] == level and word in m["said"].lower()
+
+
+# ---------- #308: a question, answered from the README ----------
+class Seq(Fake):
+    """Answers one reply after the other (the wish's request, then the manual's)."""
+    def _create(self, **kw):
+        self.calls.append(kw)
+        if self.error:
+            raise self.error
+        return self.reply.pop(0) if isinstance(self.reply, list) else self.reply
+
+
+def asked(about="output on the projector"):
+    return answer(blocks=[{"type": "tool_use", "id": "t1", "name": "question", "input": {"about": about}}], stop="tool_use")
+
+
+def answered(**inp):
+    return answer(blocks=[{"type": "tool_use", "id": "t2", "name": "answer", "input": inp}], stop="tool_use")
+
+
+@pytest.fixture
+def ask(wish, server, monkeypatch):
+    fake = Seq()
+    server.claude.use_client(fake)
+    monkeypatch.setitem(server.wish.i18n.fallback, "lang", "en")
+    wish.fake = fake
+    wish.mod.last.update(section="", offer={})
+    yield wish
+
+
+def test_a_question_is_answered_from_the_readme(ask, server):
+    ask.fake.reply = [asked(), answered(said="Open the output window and drag it onto the projector.",
+                                       section="Output on a projector or second monitor (16:9)", open="output",
+                                       changes={"master": 0.8, "backend": "cloud"})]
+    asyncio.run(ask.mod.wish("How do I get the picture onto the projector?"))
+    m = ask.mod.msg()["wish"]
+    assert m["st"] == "answer" and m["said"].startswith("Open the output window")
+    assert m["section"] == "Output on a projector or second monitor (16:9)"
+    assert m["offer"] == {"changes": [["master", 1.0, 0.8]], "open": "output"}      # never the cloud
+    first, second = ask.fake.calls
+    assert [t["name"] for t in first["tools"]] == ["set_settings", "diagnose", "question"]
+    system = second["system"][0]
+    assert "## Output on a projector or second monitor (16:9)" in system["text"]    # the whole manual …
+    assert system["cache_control"] == {"type": "ephemeral"}                         # … cached
+    assert second["tool_choice"] == {"type": "tool", "name": "answer"}
+    assert second["model"] == server.claude.TIERS["words"][0]
+    assert server.hub.state["master"] == 1.0 and ask.told == []                     # nothing done before "Do it"
+    asyncio.run(ask.mod.do_offer())
+    m = ask.mod.msg()["wish"]
+    assert server.hub.state["master"] == 0.8 and m["st"] == "done" and m["undo"] is True
+    assert m["section"] == "Output on a projector or second monitor (16:9)"
+    asyncio.run(ask.mod.undo())
+    assert server.hub.state["master"] == 1.0
+
+
+def test_the_stage_language_chooses_the_manual_and_a_wrong_section_is_dropped(ask, server, monkeypatch):
+    monkeypatch.setitem(server.wish.i18n.fallback, "lang", "de")
+    ask.fake.reply = [asked(), answered(said="Gibt es nicht.", section="Kaffee kochen")]
+    asyncio.run(ask.mod.wish("Kann Dream Kaffee kochen?"))
+    m = ask.mod.msg()["wish"]
+    assert "## Ausgabe auf Beamer oder zweitem Monitor (16:9)" in ask.fake.calls[1]["system"][0]["text"]   # the German manual
+    assert m["st"] == "answer" and m["section"] == "" and m["offer"] == {}
+    asyncio.run(ask.mod.do_offer())                                                 # nothing to do
+    assert ask.mod.msg()["wish"]["st"] == "answer"
+
+
+@pytest.mark.parametrize("off", ["switch", "second"])
+def test_without_claude_a_question_gets_the_sections(ask, server, monkeypatch, off):
+    monkeypatch.setitem(server.wish.i18n.fallback, "lang", "de")
+    if off == "switch":
+        server.hub.state["claude"] = False
+    else:
+        ask.fake.reply = [asked(), answer("no tool")]
+    asyncio.run(ask.mod.wish("Wie kommt die Ausgabe auf den Beamer?"))   # a German question
+    m = ask.mod.msg()["wish"]
+    assert m["st"] == "hint" and "Ausgabe auf Beamer oder zweitem Monitor (16:9)" in m["section"].split(" · ")   # the German manual
+    assert server.hub.state["prompt"] == "glowing fractal flowers"                  # a question never becomes the prompt
+
+
+def test_the_sections_of_the_manual(server):
+    w = server.wish
+    s = w.sections("# Top\n## One\ntext\n```\n## not a heading\n```\n### Two\nmore\n")
+    assert [t for t, _ in s] == ["One", "Two"] and "not a heading" in s[0][1]
+    assert w.hint("how does the output reach the projector", "en")[0] == "Output on a projector or second monitor (16:9)"
+    assert w.hint("", "en") == []
+
+
+def test_the_offer_is_control_only(ask, server):
+    ask.fake.reply = [asked(), answered(said="Dimmer.", section="", changes={"master": 0.5})]
+    asyncio.run(ask.mod.wish("how can I dim the output?"))
+    ctl_session(server, "guest", [{"wish_do": True}], lambda: True)
+    time.sleep(0.2)
+    assert server.hub.state["master"] == 1.0
+    ctl_session(server, "control", [{"wish_do": True}], lambda: server.hub.state["master"] == 0.5)

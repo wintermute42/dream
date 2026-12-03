@@ -2176,9 +2176,14 @@
  "More than one stage is open – they paint against each other.": "Mehr als eine Bühne ist offen – sie malen gegeneinander.",
  "the Claude field": "das Claude-Feld",
  "Tell Claude": "Sag es Claude",
- "slower and bluer · a lighthouse at night · it stutters": "langsamer und blauer · ein Leuchtturm bei Nacht · es ruckelt",
  "Brings the values (and the input) from before the last wish back": "Holt die Werte (und den Eingang) von vor dem letzten Wunsch zurück",
  "Fine points": "Feinheiten",
  "A fresh picture is being painted …": "Ein neues Bild wird gemalt …",
- "(by rules – without Claude)": "(nach Regeln – ohne Claude)"
+ "(by rules – without Claude)": "(nach Regeln – ohne Claude)",
+ "slower and bluer · a lighthouse at night · it stutters · how do I record?": "langsamer und blauer · ein Leuchtturm bei Nacht · es ruckelt · wie nehme ich auf?",
+ "Does what the answer offers": "Macht, was die Antwort anbietet",
+ "✓ Do that": "✓ Machen",
+ "More in the manual: “{s}”.": "Mehr im Handbuch: „{s}“.",
+ "perhaps in the manual: “{s}”.": "vielleicht im Handbuch: „{s}“.",
+ "the manual has no section that fits.": "im Handbuch passt kein Abschnitt."
 }

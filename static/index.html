@@ -411,14 +411,15 @@
   </div>
   <div class="row wishcard" id="wishcard">
     <div class="wishline">
-      <input type="text" id="wishtext" maxlength="500" aria-label="Tell Claude" placeholder="slower and bluer · a lighthouse at night · it stutters">
+      <input type="text" id="wishtext" maxlength="500" aria-label="Tell Claude" placeholder="slower and bluer · a lighthouse at night · it stutters · how do I record?">
       <button class="btn" id="wishvoice" title="Hold and speak">🎙</button>
       <button class="btn" id="wishgo">Do it</button>
     </div>
     <div class="wishsayline"><span id="wishlamp" class="claudelamp" data-st="off" aria-hidden="true" hidden></span>
       <div id="wishsay" class="muted" role="status" aria-live="polite"></div></div>
     <div id="wishchanges" class="wishchips"></div>
-    <div class="btns"><button class="btn" id="wishundo" disabled title="Brings the values (and the input) from before the last wish back">↶ Undo</button></div>
+    <div class="btns"><button class="btn" id="wishdo" hidden title="Does what the answer offers">✓ Do that</button>
+      <button class="btn" id="wishundo" disabled title="Brings the values (and the input) from before the last wish back">↶ Undo</button></div>
     <div id="claudemoney" class="muted" style="font-size:12px"></div>
   </div>
   <details class="sub" id="claudemore">
@@ -2304,7 +2305,8 @@
   // #294: Claude – the switch, what it does, what it cost
   const claudeCard = ClaudeCard.mount({ el: $, send: sendCtl });
   // #296, #307: the Claude field – a wish, a new picture, a problem (typed, or held 🎙 and spoken)
-  const wishCard = WishCard.mount({ el: $, send: sendCtl });
+  const wishCard = WishCard.mount({ el: $, send: sendCtl, open: page =>      // #308: a page the answer offers
+    ({ output: () => $('openout').click(), dance: openDancePage, flowtrack: openFlowPage })[page]?.() });
   // ---------- #277: the worn devices (wearables.py): a StickS3 on the wrist ----------
   const wearCard = WearCard.mount({ list: $('wearlist'), stat: $('wearstat'), clutch: $('clutchwear'), send: sendCtl });
   let wearNow = { devices: [] };

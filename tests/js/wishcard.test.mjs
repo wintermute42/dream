@@ -50,3 +50,25 @@ test('both pages carry the card; the 🎙 is the panel’s', () => {
   }
   assert.ok(html.includes('id="wishvoice"') && !remote.includes('id="wishvoice"'));
 });
+
+// #308: a question answered from the manual – the section's name, what "Do that" offers, and the way without Claude
+test('an answer from the manual and its offer', () => {
+  const a = { st: 'answer', said: 'Open the output window.', section: 'Output on a projector', offer: { changes: [['master', 1, 0.8]], open: 'output' } };
+  assert.equal(W.say(a), 'Open the output window. More in the manual: “Output on a projector”.');
+  assert.equal(W.say({ ...a, section: '' }), 'Open the output window.');
+  assert.deepEqual(W.chips(a).map(c => [c.key, c.dir]), [['master', 'down']]);
+  assert.deepEqual(W.offer(a, true), { changes: true, page: 'output' });
+  assert.deepEqual(W.offer(a, false), { changes: true, page: '' });                 // Dream Control opens no page
+  assert.equal(W.offer({ ...a, offer: { changes: [], open: 'output' } }, false), null);
+  assert.equal(W.offer({ st: 'done', offer: a.offer }, true), null);
+  assert.equal(W.say({ st: 'hint', error: 'off', section: 'One · Two' }), 'Claude is switched off – perhaps in the manual: “One · Two”.');
+  assert.equal(W.say({ st: 'hint', error: 'error', section: '' }), 'Without Claude – the manual has no section that fits.');
+});
+
+test('both pages have "Do that"; only the panel opens a page with it', () => {
+  const html = readFileSync(new URL('../../static/index.html', import.meta.url), 'utf8');
+  const remote = readFileSync(new URL('../../static/remote.html', import.meta.url), 'utf8');
+  for (const page of [html, remote]) assert.ok(page.includes('id="wishdo"'));
+  assert.match(html, /WishCard\.mount\(\{ el: \$, send: sendCtl, open:/);
+  assert.ok(!/WishCard\.mount\([^)]*open:/.test(remote));
+});

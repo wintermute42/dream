@@ -8,19 +8,27 @@
   – and the input – from before.
 - A problem ("it stutters", "no picture"): Claude reads Dream's own numbers (diagnose.py) and answers with a lamp, what
   is wrong and what to do.
+- A question ("how do I get the output onto the projector?", #308): a second request reads the README in the stage's
+  language (cached: prompt caching) and answers in one or two sentences with the section's name; when Dream can do it
+  itself – settings a wish may change, or a page of this Mac – the answer offers one "Do it" (`do_offer`), with "Undo"
+  as for a wish. Nothing that costs money or changes the owner's files is ever offered: those settings are not among
+  the ones a wish may change, and the pages offered only show.
 Only this Mac and Dream Control may use it (the `/ctl` filter, ctl.py); a guest never. Never a camera's picture: Claude
 gets the words, the current settings and the numbers.
 
 Without Claude (off, not signed in, offline, budget spent): words of a problem get the plain rules (diagnose.rules);
-any other words become the prompt, rewritten into English by the small local model (voice.to_english_prompt)."""
+a question gets the README's sections whose words match best (`hint`); any other words become the prompt, rewritten into English by the small local model (voice.to_english_prompt)."""
 import asyncio
+import functools
 import json
+import os
 import re
 import time
 
 import claude
 import diagnose
 import hub
+import i18n
 import outbox
 import playlists
 import rights
@@ -69,7 +77,10 @@ a new subject, scene or look, write the new prompt and set picture to true: Drea
 the new motif is really seen (the loop alone keeps the old picture for a long time). Then say in one short sentence,
 in the language of the wish, what you changed. If the wish is unclear or nothing fits, change nothing and say so.
 
-""" + diagnose.GUIDE + """ Use the tool diagnose for that, in the language of the VJ's words."""
+""" + diagnose.GUIDE + """ Use the tool diagnose for that, in the language of the VJ's words.
+
+A question how something in Dream works, where to find it or how to set it up (not a wish to change the picture now,
+not a problem): use the tool question; the answer comes from Dream's manual."""
 
 
 def _field(k: str) -> dict:
@@ -111,13 +122,161 @@ DIAGNOSE = {
 TROUBLE = re.compile(r"ruckel|stotter|hakt|hängt|langsam|kein bild|schwarz|stutter|jerk|lag|slow|no picture|frozen|freez",   # German and English words
                      re.I)
 
+# ---------- #308: a question, answered from the README ----------
+QUESTION = {
+    "name": "question",
+    "description": "The VJ asks how something in Dream works, where it is or how to set it up. Dream's manual answers.",
+    "input_schema": {"type": "object", "properties": {"about": {"type": "string", "maxLength": 200,
+                                                                "description": "The question in a few words."}},
+                     "required": ["about"]},
+}
+# pages of this Mac an answer may offer to open – they only show; the panel opens them as its own buttons do
+PAGES = {"output": "the output window for a projector or a second screen",
+         "dance": "the page of Dream Dance (the dancer's sentences, the dance lab)",
+         "flowtrack": "the page of Flowtrack (the automatic, the calibration)"}
+HERE = os.path.dirname(os.path.abspath(__file__))
+ANSWER_SYSTEM = """You answer the VJ's question about Dream, a live AI dream machine, from its manual below – nothing
+else. Answer with the tool answer: one or two short sentences in the language of the question, plain and concrete
+(which card, which button), and the exact title of the manual's section that tells more (as written in the manual,
+without the #). If the manual does not say it, say so in one sentence and give no section.
+
+When Dream can do it right now by itself, offer it: either the settings to change (only those, within their ranges),
+or one page to open. Offer nothing that costs money (the cloud GPU, Claude's budget) or changes the owner's files
+(saving, deleting, recording, installing) – name those only in the sentence. Offer nothing when the question only asks
+how something works.
+
+The manual:
+
+"""
+ANSWER = {
+    "name": "answer",
+    "description": "The answer to the VJ's question, the manual's section, and perhaps one offer Dream can do itself.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "said": {"type": "string", "description": "One or two short sentences, in the language of the question."},
+            "section": {"type": "string", "description": "The exact title of the manual's section; empty if none."},
+            "changes": TOOL["input_schema"]["properties"]["changes"],
+            "open": {"type": "string", "enum": ["", *PAGES], "description": "A page of this Mac to open: "
+                     + "; ".join(f"{k}: {v}" for k, v in PAGES.items()) + ". Empty: none."},
+        },
+        "required": ["said", "section"],
+    },
+}
+QUESTION_WORDS = re.compile(r"\?\s*$|^\s*(wie|wo|was|wann|warum|wieso|weshalb|welche[rsnm]?|kann|darf|gibt|muss|soll|"
+                            r"how|where|what|when|why|which|can|could|is there|are there|does|do i|should)\b", re.I)
+
+
+def lang() -> str:
+    return i18n.current.get() or i18n.fallback["lang"]
+
+
+@functools.lru_cache(maxsize=4)
+def manual(language: str) -> str:
+    """The README in the language (README.de.md for German, else README.md); "" when it cannot be read."""
+    name = "README.de.md" if language == "de" else "README.md"
+    try:
+        with open(os.path.join(HERE, name), encoding="utf-8") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def sections(text: str) -> list:
+    """The manual's sections: [title, text] for every heading of level 2 to 4 (code blocks are not headings)."""
+    out, code = [], False
+    for line in text.splitlines():
+        if line.startswith("```"):
+            code = not code
+        m = None if code else re.match(r"#{2,4} (.+)", line)
+        if m:
+            out.append([m.group(1).strip(), ""])
+        elif out:
+            out[-1][1] += line + "\n"
+    return out
+
+
+def _words(text: str) -> set:
+    return {w for w in re.findall(r"\w{4,}", text.lower()) if w not in STOP}
+
+
+STOP = {"what", "where", "when", "which", "there", "does", "with", "that", "this", "have", "from", "your", "into",
+        "wie", "kann", "nicht", "eine", "einen", "einem", "einer", "dass", "wenn", "auch", "noch", "dream", "mein",   # German words too
+        "meine", "beim", "gibt", "macht", "geht"}
+
+
+def hint(question: str, language: str, n: int = 2) -> list:
+    """Without Claude: the titles of the sections whose words match the question best (a title counts three times)."""
+    want = _words(question)
+    if not want:
+        return []
+    scored = []
+    for title, body in sections(manual(language)):
+        t, b = _words(title), _words(body)
+        score = 3 * len(want & t) + len(want & b)
+        if score:
+            scored.append((-score, len(scored), title))
+    return [t for _, _, t in sorted(scored)[:n]]
+
+
+def _section(title, language: str) -> str:
+    """Claude's section, only when the manual has it (compared without case and #)."""
+    want = str(title or "").strip().lstrip("#").strip().lower()
+    return next((t for t, _ in sections(manual(language)) if t.lower() == want), "") if want else ""
+
+
+async def ask_manual(heard: str) -> bool:
+    """The second request: the question against the manual. False when Claude did not answer (the caller goes on
+    without)."""
+    language = lang()
+    text = manual(language)
+    if not text:
+        return False
+    out = await claude.ask_async("question", "words", ANSWER_SYSTEM + text, "The VJ's question: " + heard
+                                 + "\nThe current settings: " + json.dumps({k: hub.state.get(k) for k in WHAT},
+                                                                            ensure_ascii=False),
+                                 tools=[ANSWER], tool_choice={"type": "tool", "name": "answer"}, max_tokens=700,
+                                 timeout=30.0)
+    call = next((b for b in (out or {}).get("blocks", ()) if b["type"] == "tool_use" and b["name"] == "answer"), None)
+    if call is None or not isinstance(call["input"].get("said"), str) or not call["input"]["said"].strip():
+        return False
+    inp = call["input"]
+    changes = changes_of(inp)
+    page = inp.get("open") if inp.get("open") in PAGES else ""
+    offer = {"changes": [[k, hub.state.get(k), v] for k, v in changes.items()], "open": page} if changes or page else {}
+    last.update(st="answer", heard=heard, said=inp["said"][:400], section=_section(inp.get("section"), language),
+                offer=offer, error="", before={}, changes=[], picture=False, level="", do="", t=time.time())
+    tell()
+    return True
+
+
+def _hint(heard: str, error: str) -> None:
+    found = hint(heard, lang())
+    last.update(st="hint", heard=heard, said="", section=" · ".join(found), offer={}, error=error, before={},
+                changes=[], picture=False, level="", do="", t=time.time())
+    tell()
+
+
+async def do_offer() -> None:
+    """ "Do it" under an answer: the settings it offered (as a wish, with "Undo"); a page is opened by the panel."""
+    offer = last.get("offer") or {}
+    changes = changes_of({"changes": {k: v for k, _, v in offer.get("changes") or ()}})
+    if last["st"] != "answer" or not changes:
+        return
+    heard, said, section = last["heard"], last["said"], last["section"]
+    await _take(changes, heard, said, "done")
+    last.update(section=section)
+    tell()
+
+
 # the last wish: what it heard, what it changed ([key, before, after]), the sentence, and what "Undo" brings back
 last: dict = {"st": "none", "heard": "", "said": "", "changes": [], "error": "", "before": {}, "t": 0.0,
-              "picture": False, "level": "", "do": ""}
+              "picture": False, "level": "", "do": "", "section": "", "offer": {}}
 
 
 def msg() -> dict:
-    return {"wish": {k: last[k] for k in ("st", "heard", "said", "changes", "error", "picture", "level", "do")}
+    return {"wish": {k: last[k] for k in ("st", "heard", "said", "changes", "error", "picture", "level", "do",
+                                       "section", "offer")}
             | {"undo": bool(last["before"])}}
 
 
@@ -150,8 +309,8 @@ async def _take(changes: dict, heard: str, said: str, st: str, error: str = "", 
     picture = picture and bool(str(changes.get("prompt", hub.state.get("prompt", ""))).strip())
     if picture:
         before.setdefault("mode", hub.state.get("mode"))   # the picture becomes the input: "Undo" brings the old one back
-    last.update(st=st, heard=heard, said=said[:300], error=error, before=before, t=time.time(), picture=picture,
-                level="", do="", changes=[[k, before[k], v] for k, v in changes.items()])
+    last.update(st=st, heard=heard, said=said[:400], error=error, before=before, t=time.time(), picture=picture,
+                level="", do="", section="", offer={}, changes=[[k, before[k], v] for k, v in changes.items()])
     if changes:
         await hub.apply(changes, by="wish")
     if picture:   # the stage paints it, as with "✨ Picture", and feeds it in
@@ -161,7 +320,7 @@ async def _take(changes: dict, heard: str, said: str, st: str, error: str = "", 
 
 def _answer(heard: str, d: dict, by: str, error: str = "") -> None:
     last.update(st="diagnose" if by == "claude" else "rules", heard=heard, said=str(d["what"])[:240],
-                do=str(d["do"])[:240], level=d["level"], error=error, before={}, changes=[], picture=False, t=time.time())
+                do=str(d["do"])[:240], level=d["level"], error=error, section="", offer={}, before={}, changes=[], picture=False, t=time.time())
     tell()
 
 
@@ -178,17 +337,23 @@ async def wish(text: str) -> None:
     heard = " ".join(str(text or "").split())[:MAX_TEXT]
     if not heard:
         return
-    last.update(st="working", heard=heard, said="", changes=[], error="", before={}, picture=False, level="", do="")
+    last.update(st="working", heard=heard, said="", changes=[], error="", before={}, picture=False, level="", do="",
+                section="", offer={})
     tell()
     n = await asyncio.get_running_loop().run_in_executor(None, diagnose.numbers)
     current = {k: hub.state.get(k) for k in WHAT}
     ask = ("The VJ's words: " + heard + "\nThe current settings: " + json.dumps(current, ensure_ascii=False)
            + "\nDream's numbers now: " + json.dumps(n, ensure_ascii=False, default=str))
-    out = await claude.ask_async("wish", "words", SYSTEM, ask, tools=[TOOL, DIAGNOSE], tool_choice={"type": "any"},
-                                 max_tokens=800, timeout=20.0)
+    out = await claude.ask_async("wish", "words", SYSTEM, ask, tools=[TOOL, DIAGNOSE, QUESTION],
+                                 tool_choice={"type": "any"}, max_tokens=800, timeout=20.0)
     if out is not None:
-        call = next((b for b in out["blocks"] if b["type"] == "tool_use" and b["name"] in ("set_settings", "diagnose")),
-                    None)
+        call = next((b for b in out["blocks"] if b["type"] == "tool_use"
+                     and b["name"] in ("set_settings", "diagnose", "question")), None)
+        if call is not None and call["name"] == "question":
+            if await ask_manual(heard):
+                return
+            _hint(heard, claude.status["st"] if claude.status["st"] != "ready" else "error")
+            return
         if call is not None and call["name"] == "diagnose" and _diagnosis(call["input"]):
             _answer(heard, call["input"], "claude")
             return
@@ -201,6 +366,9 @@ async def wish(text: str) -> None:
     error = claude.status["st"] if out is None else "error"
     if TROUBLE.search(heard):   # without Claude: the rules on the same numbers
         _answer(heard, diagnose.rules(n), "rules", error)
+        return
+    if QUESTION_WORDS.search(heard):   # without Claude: where the manual may say it
+        _hint(heard, error)
         return
     # without Claude: today's way – the words become the prompt (rewritten into English by the local model)
     prompt = await asyncio.get_running_loop().run_in_executor(None, voice.to_english_prompt, heard)

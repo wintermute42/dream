@@ -9,3 +9,4 @@
 /* #307: the answer's line, with a lamp for an answer to a problem */
 .wishsayline { display: flex; gap: 8px; align-items: flex-start; margin-top: 4px; }
 .wishsayline .claudelamp { margin-top: 2px; }
+.wishcard [hidden] { display: none !important; }   /* #308: "Do that" only under an answer that offers something */

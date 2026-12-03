@@ -14,7 +14,7 @@
   // tables of words are Maps, read through `pick`: a word that came over the connection never reaches an object's own properties
   const pick = (table, key, otherwise = '') => { const f = table.get(key); return typeof f === 'function' ? f() : otherwise; };
 
-  const WHAT = new Map([['check', () => T('the sign-in check')], ['wish', () => T('the Claude field')]]);
+  const WHAT = new Map([['check', () => T('the sign-in check')], ['wish', () => T('the Claude field')], ['question', () => T('the Claude field')]]);
   const SAY = new Map([
     ['off', () => T('Off – Dream asks no one; voice and playlists use the local model.')],
     ['unknown', () => T('Not asked yet. “Check the sign-in” tries it without cost.')],

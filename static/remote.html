@@ -414,14 +414,15 @@
     </div>
     <div id="claudestat" class="hint" role="status" aria-live="polite"></div>
     <div class="wishline" id="wishcard">
-      <input type="text" id="wishtext" maxlength="500" placeholder="slower and bluer · a lighthouse at night · it stutters" aria-label="Tell Claude">
+      <input type="text" id="wishtext" maxlength="500" placeholder="slower and bluer · a lighthouse at night · it stutters · how do I record?" aria-label="Tell Claude">
       <button class="btn" id="wishgo">Do it</button>
     </div>
     <div class="hint">To speak: use the microphone symbol of the phone keyboard (dictation).</div>
     <div class="wishsayline"><span id="wishlamp" class="claudelamp" data-st="off" aria-hidden="true" hidden></span>
       <div id="wishsay" class="hint" role="status" aria-live="polite"></div></div>
     <div id="wishchanges" class="wishchips"></div>
-    <div class="row"><button class="btn" id="wishundo" disabled>↶ Undo</button></div>
+    <div class="row"><button class="btn" id="wishdo" hidden title="Does what the answer offers">✓ Do that</button>
+      <button class="btn" id="wishundo" disabled>↶ Undo</button></div>
     <div id="claudemoney" class="hint"></div>
     <div class="claudebars" aria-hidden="true">
       <span>Month</span><meter id="claudemonthbar" min="0" max="1" low="0.7" high="0.9" optimum="0" value="0"></meter>
