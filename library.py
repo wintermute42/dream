@@ -37,8 +37,17 @@ def folder() -> str:
     return os.path.join(paths.save_dir(), "Library")
 
 
+def _inside(name: str) -> str:
+    """A file of the library by its name – never anything outside the folder (the names come from requests)."""
+    base = os.path.realpath(folder())
+    path = os.path.realpath(os.path.join(base, name))
+    if not path.startswith(base + os.sep):
+        raise ValueError("not a file of the library")
+    return path
+
+
 def _path(cid: str, ext: str) -> str:
-    return os.path.join(folder(), cid + ext)
+    return _inside(cid + ext)
 
 
 def new_id(prompt: str, style: str) -> str:
@@ -130,7 +139,7 @@ def library_list():
 def library_file(name: str):
     if not FILE.fullmatch(name or ""):
         return Response(status_code=404)
-    path = os.path.join(folder(), name)
+    path = _inside(name)
     if not os.path.isfile(path):
         return Response(status_code=404)
     return FileResponse(path, media_type="image/jpeg" if name.endswith(".jpg") else "video/mp4")
