@@ -16,22 +16,61 @@ const flameRgb = q => [255 * ramp(q, 0.1, 0.45), 235 * ramp(q, 0.3, 0.9), 180 * 
 // i the picture's number. The picture is drawn three times finer and averaged, as a camera's lens and a browser's
 // scaling do, plus sensor noise.
 // gain(i): the camera's exposure, a factor on the whole picture
+// #304: a thing may also tell its box (after prep): [x0, y0, x1, y1], outside which it is always null, and that it is
+// `still` (the same in every picture). Only the things whose box touches a pixel are asked there, and what the still
+// things at the bottom of the list make of a pixel is drawn once and kept – the same picture, bit for bit, in a fraction
+// of the time.
 export function scene({ back = [12, 12, 18], noise = 3, seed = 1, things = [], face = null, gain = null }) {
   const prep = things.map(t => t.prep ? t : { prep: () => {}, at: t });
+  const n = prep.length, box = new Float64Array(n * 4), near = new Int32Array(n);
+  let P = 0; while (P < n && prep[P].still) P++;      // the still things at the bottom
+  const kept = new Map();                              // w×h×S -> the colour of every sample after the still things, and the sums
+  const still = (w, h, S, sc) => {
+    const key = `${w}×${h}×${S}`;
+    if (kept.has(key)) return kept.get(key);
+    const c = new Float64Array(w * h * S * S * 3), sum = P === n ? new Float64Array(w * h * 3) : null;
+    for (let y = 0, o = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let r = 0, g = 0, b = 0;
+      for (let sy = 0; sy < S; sy++) for (let sx = 0; sx < S; sx++, o += 3) {
+        const px = (x + (sx + 0.5) / S) * sc, py = (y + (sy + 0.5) / S) * sc;
+        let c0 = back[0], c1 = back[1], c2 = back[2];
+        for (let j = 0; j < P; j++) { const q = prep[j].at(px, py, 0); if (q) { const a = q[3]; c0 = c0 + (q[0] - c0) * a; c1 = c1 + (q[1] - c1) * a; c2 = c2 + (q[2] - c2) * a; } }
+        c[o] = c0; c[o + 1] = c1; c[o + 2] = c2;
+        r += c0; g += c1; b += c2;
+      }
+      if (sum) { const k = (y * w + x) * 3; sum[k] = r; sum[k + 1] = g; sum[k + 2] = b; }
+    }
+    kept.set(key, { c, sum });
+    return kept.get(key);
+  };
   return {
     face: i => face ? face(i) : null,
     frame(i, w = W, h = H, S = 3) {                   // larger pictures (a film) need no finer drawing: S = 1
       const rnd = rng(seed * 7919 + i), d = new Uint8ClampedArray(w * h * 4), sc = W / w;
       for (const t of prep) t.prep(i);
+      for (let j = P; j < n; j++) {
+        const b = prep[j].box ? prep[j].box() : null;
+        box.set(b || [-Infinity, -Infinity, Infinity, Infinity], j * 4);
+      }
+      const { c, sum } = still(w, h, S, sc);
+      const k = (gain ? gain(i) : 1) / (S * S), nz = () => (rnd() + rnd() + rnd() - 1.5) * 2 * noise;
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const p = y * w + x;
         let r = 0, g = 0, b = 0;
-        for (let sy = 0; sy < S; sy++) for (let sx = 0; sx < S; sx++) {
-          const px = (x + (sx + 0.5) / S) * sc, py = (y + (sy + 0.5) / S) * sc;
-          let c = back;
-          for (const t of prep) { const q = t.at(px, py, i); if (q) { const a = q[3]; c = [c[0] + (q[0] - c[0]) * a, c[1] + (q[1] - c[1]) * a, c[2] + (q[2] - c[2]) * a]; } }
-          r += c[0]; g += c[1]; b += c[2];
+        if (sum) { r = sum[p * 3]; g = sum[p * 3 + 1]; b = sum[p * 3 + 2]; } else {
+          const x0 = x * sc, x1 = (x + 1) * sc, y0 = y * sc, y1 = (y + 1) * sc;
+          let m = 0;
+          for (let j = P; j < n; j++) if (box[j * 4] <= x1 && box[j * 4 + 2] >= x0 && box[j * 4 + 1] <= y1 && box[j * 4 + 3] >= y0) near[m++] = j;
+          for (let sy = 0, o = p * S * S * 3; sy < S; sy++) for (let sx = 0; sx < S; sx++, o += 3) {
+            let c0 = c[o], c1 = c[o + 1], c2 = c[o + 2];
+            if (m) {
+              const px = (x + (sx + 0.5) / S) * sc, py = (y + (sy + 0.5) / S) * sc;
+              for (let j = 0; j < m; j++) { const q = prep[near[j]].at(px, py, i); if (q) { const a = q[3]; c0 = c0 + (q[0] - c0) * a; c1 = c1 + (q[1] - c1) * a; c2 = c2 + (q[2] - c2) * a; } }
+            }
+            r += c0; g += c1; b += c2;
+          }
         }
-        const o = (y * w + x) * 4, k = (gain ? gain(i) : 1) / (S * S), nz = () => (rnd() + rnd() + rnd() - 1.5) * 2 * noise;
+        const o = p * 4;
         d[o] = r * k + nz(); d[o + 1] = g * k + nz(); d[o + 2] = b * k + nz(); d[o + 3] = 255;
       }
       return d;
@@ -54,6 +93,11 @@ export function flame({ cx = 48, cy = 50, wd = 10, ht = 24, lively = 1, seed = 5
       [x0, y0] = path ? path(i) : [cx, cy]; size = grow ? grow(i) : 1;
       this.off = i < from || i >= until;
     },
+    box() {                                            // a tongue reaches q >= 0.1 only within sqrt(2 ln(10 bright)) of its width
+      if (this.off || bright <= 0.1) return [0, 0, -1, -1];
+      const s = wd * size, reach = s * (0.3 + 0.5 * lively * 0.5 * 1.1 + 0.33 * Math.sqrt(2 * Math.log(10 * bright))) + 1;
+      return [x0 - reach, y0 - 1.1 * ht * size - 1, x0 + reach, y0 + 0.15 * ht * size + 1];
+    },
     at(x, y) {
       if (this.off) return null;
       const up = (y0 - y) / (ht * size);
@@ -61,8 +105,11 @@ export function flame({ cx = 48, cy = 50, wd = 10, ht = 24, lively = 1, seed = 5
       let q = 0;
       for (const t of tongues) {
         const tall = Math.max(0, 1 - Math.max(0, up) / t.h), dx = (x - x0 - t.off * size - t.sway * wd * size * 0.5 * Math.max(0, up)) / (wd * size * 0.33 * (0.45 + 0.55 * tall));
+        if (dx * dx > 40) continue;                    // #304: under e^-20, never the flame's q >= 0.1
+        const e = Math.exp(-dx * dx / 2);
+        if (e <= q) continue;                          // #304: cannot raise the maximum (the rest is a factor <= 1)
         const foot = up < 0 ? Math.exp(-up * up * 90) : 1;
-        q = Math.max(q, Math.exp(-dx * dx / 2) * Math.pow(tall, 0.6) * foot);
+        q = Math.max(q, e * Math.pow(tall, 0.6) * foot);
       }
       q *= glow * bright;
       if (q < 0.1) return null;
@@ -76,6 +123,8 @@ export function blob({ cx = 48, cy = 36, rx = 8, ry = rx, rgb = [255, 160, 50], 
   let x0 = cx, y0 = cy, k = 1;
   return {
     prep(i) { [x0, y0] = path ? path(i) : [cx, cy]; k = grow ? grow(i) : 1; },
+    still: !path && !grow,
+    box: () => [x0 - rx * k - 1, y0 - ry * k - 1, x0 + rx * k + 1, y0 + ry * k + 1],
     at(x, y) {
       const u = (x - x0) / (rx * k), v = (y - y0) / (ry * k), q = Math.sqrt(u * u + v * v);
       if (q >= 1) return null;
@@ -87,11 +136,11 @@ export function blob({ cx = 48, cy = 36, rx = 8, ry = rx, rgb = [255, 160, 50], 
 
 const TAU = Math.PI * 2, sec = i => i / FPS;
 // a thing whose brightness changes: lit(x, y, i) -> factor (a dimmer, an LED's beat with the camera's shutter)
-const glowing = (thing, lit) => { let n = 0; return { prep(i) { thing.prep(i); n = i; }, at(x, y) { const q = thing.at(x, y); if (!q) return null; const k = lit(x, y, n); return [Math.min(255, q[0] * k), Math.min(255, q[1] * k), Math.min(255, q[2] * k), q[3]]; } }; };
+const glowing = (thing, lit) => { let n = 0; return { prep(i) { thing.prep(i); n = i; }, box: () => thing.box(), at(x, y) { const q = thing.at(x, y); if (!q) return null; const k = lit(x, y, n); return [Math.min(255, q[0] * k), Math.min(255, q[1] * k), Math.min(255, q[2] * k), q[3]]; } }; };
 // a screen showing something warm that moves: a sunset panning, two bright things drifting, a cut every 2.5 s
 function screen({ x0 = 28, y0 = 20, w = 44, h = 26, seed = 3 }) {
   let n = 0, cut = 0, bright = 1; const r = rng(seed), looks = Array.from({ length: 40 }, () => [0.75 + 0.3 * r(), r(), r()]);
-  return { prep(i) { n = i; cut = Math.floor(sec(i) / 2.5) % 40; bright = looks[cut][0]; },
+  return { prep(i) { n = i; cut = Math.floor(sec(i) / 2.5) % 40; bright = looks[cut][0]; }, box: () => [x0, y0, x0 + w, y0 + h],
     at(x, y) {
       if (x < x0 || x > x0 + w || y < y0 || y > y0 + h) return null;
       const t = sec(n), u = (x - x0) / w, v = (y - y0) / h, [, a, b] = looks[cut];
@@ -110,18 +159,19 @@ const shake = (seed, amp) => { const r = rng(seed), p = []; return i => { while 
 // (`tex`, how strong; `grain`, how fine) – and in front of it, dark things that move: they tear the wall's warm light
 // apart and join it again. A camera that hunts a little for its exposure (`drift`).
 function warmWall({ base, hot, tex, grain, top, side, g = 0.65, b = 0.43 }) {
-  return { prep() {}, at(x, y) {
+  return { prep() {}, still: true, at(x, y) {
     const a = Math.max(ramp(top - y, -2, 2), ramp(x - side, -2, 2));
     if (!a) return null;
     const r = base + hot * ramp(x * 0.6 - y * 0.8, -40, 50) + tex * Math.sin(x / grain + y / 7.1) * Math.sin(y / (grain * 0.8) - x / 9.7);
     return [r, r * g, r * b, a];
   } };
 }
-const SHELF = { prep() {}, at: (x, y) => x < 10 && y < 50 ? [32, 26, 22, 1] : null };   // a dark shelf at the left
+const SHELF = { prep() {}, still: true, box: () => [-Infinity, -Infinity, 10, 50], at: (x, y) => x < 10 && y < 50 ? [32, 26, 22, 1] : null };   // a dark shelf at the left
 // a person in front of the camera: dark hair (at x(t), y(t), its width w(t) as the head turns) over grey shoulders (at sx(t))
 function person({ x, y, w = () => 1, sx = x }) {
   let hx = 0, hy = 0, rx = 11, bx = 0;
   return { prep(i) { const t = sec(i); hx = x(t); hy = y(t); rx = 11 * w(t); bx = sx(t); },
+    box: () => [Math.min(hx - Math.abs(rx), bx - 28) - 1, hy - 15, Math.max(hx + Math.abs(rx), bx + 28) + 1, hy + 59],
     at(px, py) {
       const q = Math.hypot((px - hx) / rx, (py - hy) / 14);
       if (q < 1) return [38, 30, 26, ramp(1 - q, 0, 0.2)];
@@ -150,7 +200,7 @@ export const SCENES = {
   // ---- no fire ----
   // what a real room showed (#218, the owner's test): warm light everywhere, a camera that hunts for its exposure
   'dim warm room, noisy camera': { fire: false, make: () => scene({ seed: 70, back: [150, 112, 74], noise: 7, things: [blob({ cx: 66, cy: 24, rx: 16, ry: 12, rgb: [236, 184, 112], edge: 9 }), blob({ cx: 20, cy: 50, rx: 12, ry: 16, rgb: [205, 150, 96], edge: 6 })] }) },
-  'warm wall in dim light': { fire: false, make: () => { const wall = { prep() {}, at: (x, y) => [150 + 0.95 * x, 100 + 0.6 * x, 52 + 0.3 * x + 0.1 * y, 1] }; return scene({ seed: 71, noise: 7, things: [wall] }); } },
+  'warm wall in dim light': { fire: false, make: () => { const wall = { prep() {}, still: true, at: (x, y) => [150 + 0.95 * x, 100 + 0.6 * x, 52 + 0.3 * x + 0.1 * y, 1] }; return scene({ seed: 71, noise: 7, things: [wall] }); } },
   'warm wall, lamp-lit spot': { fire: false, make: () => scene({ seed: 72, back: [170, 118, 70], noise: 6, things: [blob({ cx: 40, cy: 30, rx: 22, ry: 18, rgb: [255, 196, 96], edge: 16 })] }) },
   'exposure pumping': { fire: false, make: () => scene({ seed: 73, back: [140, 104, 70], noise: 4, gain: i => 1 + 0.16 * Math.sin(TAU * 0.8 * sec(i)) + 0.05 * Math.sign(Math.sin(TAU * 2.3 * sec(i))),
     things: [blob({ cx: 60, cy: 28, rx: 13, rgb: [250, 170, 70], edge: 6 }), blob({ cx: 22, cy: 50, rx: 7, rgb: [240, 150, 60], edge: 3 })] }) },

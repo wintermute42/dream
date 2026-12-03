@@ -29,7 +29,7 @@ dependencies = [
 
 [dependency-groups]
 # `uv run pytest` (the dev group is installed by default)
-dev = ["pytest>=8", "httpx2>=2.16.2"]
+dev = ["pytest>=8", "httpx2>=2.16.2", "pytest-xdist>=3.6"]   # #304: xdist runs the tests on every core (`-n auto`)
 # #186: the CI's Linux job – only what the tests import; no torch, no image models (the tests use a stand-in for torch)
 ci = [
     "fastapi>=0.165.0",
