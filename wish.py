@@ -110,7 +110,8 @@ The VJ says in a few words what they want, or what is wrong. Use exactly one too
 A wish: change the settings that do it with set_settings – only the settings the wish needs, by a fitting amount within
 their ranges (a little: about a fifth of the range; much: half), starting from their current values. If the wish names
 a new subject, scene or look, write the new prompt and set picture to true: Dream then paints a fresh picture of it, so
-the new motif is really seen (the loop alone keeps the old picture for a long time). Then say in one short sentence,
+the new motif is really seen (the loop alone keeps the old picture for a long time). A wish for a new picture of the
+same motif: picture true and no changes. Otherwise picture stays false. Then say in one short sentence,
 in the language of the wish, what you changed – never claim a change you did not make. If the wish is unclear or
 nothing fits, change nothing and say so. If you will not do a wish, change nothing at all and say so in one sentence:
 never darken the dream, change its input or anything else instead – the show belongs to the VJ. You never pause the
@@ -144,8 +145,9 @@ TOOL = {
         "type": "object",
         "properties": {"changes": {"type": "object", "properties": {k: _field(k) for k in WHAT},
                                    "additionalProperties": False},
-                       "picture": {"type": "boolean", "description": "True when the wish names a new subject or look: "
-                                                                     "Dream paints a fresh picture of the new prompt."},
+                       "picture": {"type": "boolean", "description": "True when the wish names a new subject or look, or asks "
+                                                                     "for a new picture: Dream paints a fresh picture of "
+                                                                     "the (new) prompt. Not a setting."},
                        "said": {"type": "string", "description": "One short sentence, in the language of the wish: "
                                                                  "what was changed (or why nothing)."}},
         "required": ["changes", "said"],
@@ -353,12 +355,23 @@ def changes_of(tool_input) -> dict:
     return out
 
 
+def wants_picture(tool_input) -> bool:
+    """A fresh picture: a new motif, or the same one painted anew ("paint a new picture"). Claude sometimes puts the
+    flag among the changes (test on the Mac, 2026-12-03: "not possible by words: picture") – it counts there too."""
+    if not isinstance(tool_input, dict):
+        return False
+    raw = tool_input.get("changes")
+    return tool_input.get("picture") is True or (isinstance(raw, dict) and raw.get("picture") is True)
+
+
 def refused_of(tool_input) -> list:
     """What Claude asked to change that Dream does not let words change (or not to that value) – shown, so the
     sentence never claims more than was done."""
     raw = tool_input.get("changes") if isinstance(tool_input, dict) else None
     out = []
     for k, v in (raw.items() if isinstance(raw, dict) else ()):
+        if k == "picture":                                  # the painting, not a setting (wants_picture)
+            continue
         try:
             ok = k in WHAT and settings.coerce(k, v) is not None
         except (ValueError, TypeError, OverflowError):
@@ -426,8 +439,9 @@ async def wish(text: str) -> None:
             asked = changes_of(call["input"])
             changes = guarded(asked, heard)
             held = [k for k in asked if k not in changes]      # a blackout: never by words
-            picture = call["input"].get("picture") is True and "prompt" in changes
-            await _take(changes, heard, "" if held else said or "", "done" if changes else "nothing", picture=picture)
+            picture = wants_picture(call["input"])
+            await _take(changes, heard, "" if held else said or "", "done" if changes or picture else "nothing",
+                        picture=picture)
             if refused_of(call["input"]) or held:
                 last.update(refused=refused_of(call["input"]), held=held)
                 tell()

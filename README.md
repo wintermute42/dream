@@ -2833,7 +2833,7 @@ In Dream Control speak with the microphone of the phone keyboard. Claude decides
   never pause the dream, and the master brightness never goes below 10 % by words – also not when Claude declines a wish.
 - **A new motif** – “a lighthouse at night”, “black and white, film noir”: besides the prompt Dream **paints a fresh
   picture** of it (as **✨ Picture** does) and dreams on from there – so the new motif is really seen at once, not only
-  nudged into the old picture.
+  nudged into the old picture. “Paint a new picture” paints a fresh one of the same prompt.
 - **A problem** – “it stutters”, “no picture”: Claude reads Dream's own numbers right now and answers what is most
   likely wrong, with the number that shows it, and the one step to take; the lamp beside the answer shows how bad it is
   (green fine, yellow tight, red bad). The numbers: pictures per second, GPU time and the way of a picture, this Mac's

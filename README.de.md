@@ -3030,7 +3030,7 @@ darauf, sprich und tippe nochmal (Whisper auf diesem Mac; das 🎙 ist rot, sola
   ablehnt.
 - **Ein neues Motiv** – „ein Leuchtturm bei Nacht“, „schwarz-weiß, Film noir“: Außer dem Prompt **malt Dream ein frisches
   Bild** davon (wie **✨ Bild**) und träumt von dort weiter – so ist das neue Motiv sofort wirklich zu sehen, statt nur
-  ins alte Bild hineingeschoben zu werden.
+  ins alte Bild hineingeschoben zu werden. „Mal ein neues Bild“ malt ein frisches vom selben Prompt.
 - **Ein Problem** – „es ruckelt“, „kein Bild“: Claude liest Dreams eigene Zahlen von jetzt und antwortet, was am
   wahrscheinlichsten nicht stimmt, mit der Zahl, die es zeigt, und dem einen Schritt, der jetzt hilft; die Lampe neben
   der Antwort zeigt, wie schlimm es ist (grün gut, gelb knapp, rot schlecht). Die Zahlen: Bilder pro Sekunde, GPU-Zeit

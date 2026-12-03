@@ -166,8 +166,19 @@ def test_a_new_motif_paints_a_picture_and_undo_brings_the_input_back(wish):
     assert wish.hub.state["mode"] == "dream" and wish.hub.state["prompt"] == "glowing fractal flowers"
 
 
-def test_a_picture_only_with_a_new_prompt(wish):
-    wish.fake.reply = called({"zoom": 0.002}, "Slower.", picture=True)
+def test_a_new_picture_of_the_same_motif(wish):
+    """Test on the Mac, 2026-12-03: "paint a new picture" – Claude put the flag among the changes, Dream refused it."""
+    for reply in (called({}, "A new picture.", picture=True), called({"picture": True}, "A new picture.")):
+        wish.told.clear()
+        wish.fake.reply = reply
+        asyncio.run(wish.mod.wish("mal ein neues Bild"))
+        m = wish.mod.msg()["wish"]
+        assert m["picture"] is True and m["st"] == "done" and m["refused"] == []
+        assert wish.told == [{"cmd": "make", "arg": {"kind": "img", "prompt": "glowing fractal flowers"}}]
+
+
+def test_no_picture_unless_asked(wish):
+    wish.fake.reply = called({"zoom": 0.002}, "Slower.")
     asyncio.run(wish.mod.wish("langsamer"))
     assert wish.told == [] and wish.mod.msg()["wish"]["picture"] is False
 
