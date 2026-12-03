@@ -1357,9 +1357,24 @@
     $('outcount').textContent = parts.join(' · ');
   };
   function sendOut(blob) {
-    if (!outWs || outWs.readyState > 1) { outWs = new WebSocket(`ws://${location.host}/out`); outWs.binaryType = 'blob'; return; }
+    if (!outWs || outWs.readyState > 1) {
+      outWs = new WebSocket(`ws://${location.host}/out`); outWs.binaryType = 'blob';
+      // #306: the outputs show one stage only – the one the owner used last; this window hears whether it is that one
+      outWs.onopen = () => { if (document.hasFocus()) outLead(); };
+      outWs.onmessage = ev => {
+        let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+        if ('feeds' in m) { outFeeds = !!m.feeds; outStages = +m.stages || 1; chips(); }
+      };
+      outWs.onclose = () => { outFeeds = true; outStages = 1; };
+      return;
+    }
     if (outWs.readyState === 1 && outWs.bufferedAmount < 2e6) outWs.send(blob);
   }
+  // #306: a stage window that gets the focus feeds the outputs (a forgotten second one stops feeding them)
+  let outFeeds = true, outStages = 1;
+  const outLead = () => { if (outWs && outWs.readyState === 1) outWs.send('{"lead":true}'); };
+  addEventListener('focus', outLead);
+  addEventListener('pointerdown', () => { if (!outFeeds) outLead(); });
 
   // ---------- building the next input frame ----------
   // Picture size: the chosen resolution is the height; 16:9 widens it (multiple of 64, as the model likes it).
@@ -3440,6 +3455,9 @@
     if ($('playlist').value) c.push(['', '▶ ' + I18N.name($('playlist').value)]);
     if ($('music').value !== 'off') c.push(['ok', T('♪ Music')]);
     if ($('syphon').checked) c.push(['', 'Syphon']);
+    // #306: another stage window feeds the outputs – a click here takes them over
+    if (!outFeeds) c.push(['warn', T('⚠ The output shows another stage window – click here')]);
+    else if (outStages > 1) c.push(['warn', T('⚠ {n} stage windows open – the output shows this one', { n: outStages })]);
     if (+$('master').value < 0.05) c.push(['warn', '■ Blackout']); else if (+$('master').value < 0.98) c.push(['', 'Master ' + Math.round($('master').value * 100) + ' %']);
     if (midiPorts) c.push(['ok', '🎛 MIDI']);   // #179: by the state, not by a (German) text
     if (sensLive) c.push(['ok', '📡 Sensor']);

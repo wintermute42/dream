@@ -88,6 +88,7 @@ The whole interface is available in English and German (switch **DE | EN** at th
 
 - [When something gets stuck](#when-something-gets-stuck)
 - [Disk space and removal](#disk-space-and-removal)
+- [Acceptance](#acceptance)
 - [Tests](#tests)
 - [Translations](#translations)
 - [Licences](#licences)
@@ -652,6 +653,14 @@ Good to know:
   picture, without controls and mouse pointer, and does **not** compute itself: it shows exactly what the stage on the
   Mac shows. Drag the window to the projector, **F** (or a click) for fullscreen, a double click ends it. The panel on
   the Mac must stay open for it.
+  - **One stage only (#306):** every open panel or stage window would send its pictures. The output shows one: the
+    window you clicked into last. If a second one is open (an old tab, a second `--open`), the panel shows
+    “⚠ 2 stage windows open – the output shows this one”; the other window says “⚠ The output shows another stage
+    window – click here” – a click there takes the output over. Close the window you don't need: each one also
+    computes pictures and halves the AI's pace. `dream.sh --open` and `--stage` open no browser window when a stage
+    is already open (an old tab connects again by itself after a restart: reload it).
+  - **Format:** the output shows the whole picture, letterboxed: a square picture gets black bars left and right in a
+    16:9 window, a 16:9 picture fills it. Nothing is cut off; the stage shows the same picture.
 - **Output over Wi-Fi (optional):** instead of an HDMI cable from the Mac, a **second device at the projector** can
   show the picture (old notebook, mini PC, Raspberry Pi, Android TV box or Fire TV stick with a browser – Apple TV
   does not work, it has no browser). Start Dream with `./dream.sh --lan`, tap **“📶 Output over Wi-Fi”** in the panel
@@ -3221,6 +3230,55 @@ rm -rf <Dream folder> ~/.cache/huggingface/hub/models--stabilityai--sd-turbo ~/.
 ```
 
 <sub>[↑ Contents](#contents)</sub>
+
+## Acceptance
+
+`./acceptance/run 282` leads you step by step through the acceptance of a story – with several stories one after the
+other: `./acceptance/run 282 279 284`. It is a tool beside Dream, used only for acceptances: Dream itself is not
+changed for it, and it needs nothing but a running Dream on this Mac (port `DREAM_PORT`, default 7860).
+
+**What happens**
+- A small **guide window** opens beside Dream (a window of its own – Google Chrome when it is there, else your default
+  browser – never a tab beside the stage). Per step it says what you do and what you should see; at the top a dot per
+  step (a click jumps there) and whether Dream is connected.
+- **Every step sets Dream itself**: the runner connects to Dream's control line like the panel does and sends the
+  step's settings – input, movement mode, detection, sliders, switches. You do not hunt for settings; the guide lists
+  what it set. Steps with **Compare** have buttons (A, B, …) to switch between variants live, e.g. a slider at 0 and at
+  0.5. Going back takes a later step's settings back too.
+- **What is new** is shown as a screenshot of the panel (or the page of Flowtrack, Dream Dance, Dream Control) with the
+  new element framed in pink – made in the background in a headless Chrome that shows the panel with your current
+  settings but talks to nobody else (it is not a second stage; your Dream does not notice it). A click enlarges it.
+- **✓ Fits / ✗ Does not fit** and a **note** per step. "Fits" goes on to the next step; "Does not fit" puts the
+  cursor into the note. ← and → on the keyboard go back and forth.
+- **At the end** – "Done ✓" on the last step, **End** at the top, closing the window, or Ctrl-C in the terminal –
+  Dream's settings go back to how they were before the acceptance – also what Dream changed by itself along the way
+  (e.g. the values "⚡ Fast" replaces) and what you changed by hand during the acceptance. What you set up while following a step stays: device addresses and
+  selections (WLED, Hue, star projectors), the calibration, cameras, profiles and movement sets, the marker colours,
+  the cloud and Claude's budget, and the style worlds. When the next story starts, Dream is first put back to how it
+  was too, so every story starts from the same Dream.
+- **The result** is written to `~/.local/state/dream/acceptance/<date>-<time>-<stories>.md` (to read) and `.json`
+  (for Claude), after every verdict: each story "fits", "does not fit" (a step did not fit) or "open", every step
+  with its verdict and note, the version of Dream (git commit, code fingerprint). Screenshots lie beside it.
+- **When something goes wrong:** if Dream restarts during an acceptance (e.g. #262 asks you to), the guide waits and
+  goes on. If the runner itself was cut off (killed, crashed), the next `./acceptance/run` first brings back what it
+  had set and what still stands as it set it – nothing you changed since. `./acceptance/run --restore` brings back
+  everything of that acceptance, as the end of a normal run does.
+  `./acceptance/run --list` lists the stories that have a flow.
+
+Steps you do yourself – getting keys, flashing a device, holding poi, darkening the room – are steps with text only.
+What the runner cannot set (rows of a mode's table, buttons like Blackout) is a text step too and says so.
+
+**Flow files.** Each story's branch carries its flow, `acceptance/flows/<story>.json` (schema:
+`acceptance/flow.schema.json`): the story's number, title and intro, and its steps – `title`, `do` (what you do),
+`see` (what you should see; a step without it is an instruction), `set` (Dream setting keys and values exactly as the
+panel sends them, kept for the story's later steps), `compare` (2–4 variants, each with a `label` and a `set`, only
+for this step) and `new` (`selector`: a CSS selector of the new element – every match is framed; `label`; `page`:
+`/`, `/remote`, `/flowtrack` or `/dance`). The texts of a flow are German (they are the owner's script); everything else
+is English. `tests/test_acceptance.py` checks every flow file against the schema and against Dream's settings table
+(a key Dream does not have, or a value Dream would clamp or refuse, fails), and runs the runner against a stand-in for
+Dream's control line on 127.0.0.1 (never a real Dream): each step's settings, back and forth, variants, the next story
+starting from how Dream was, a Dream that restarts, Ctrl-C, a run that was cut off, a Dream that does not answer at the
+end, and a screenshot in the runner's own Chrome (skipped without one).
 
 ## Tests
 

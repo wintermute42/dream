@@ -32,6 +32,20 @@ announced = {"n": 0, "field": None}        # what the stage said about the pictu
 
 
 shown = {"frame": None}     # the last picture the stage showed (JPEG)
+# #306: the outputs show one stage only. Every open stage window sends what it shows; a second one (a forgotten tab,
+# another browser) used to feed the same outputs, so the beamer showed another camera than the stage in front of the
+# owner. The stage that feeds them is the one the owner used last: it claims the outputs when its window gets the
+# focus ({"lead": true}); a stage that connects while another one feeds waits; when the feeding stage leaves, the
+# next one that sends takes over. Every stage hears whether it feeds ({"feeds": true|false}).
+feed = {"sock": None}
+stages: set = set()         # the stages connected to /out
+
+
+def feed_set(sock) -> None:
+    """sock now feeds the outputs; every stage on /out hears whether it is the one."""
+    feed["sock"] = sock
+    for s in list(stages):
+        outbox.post(s, json.dumps({"feeds": s is sock, "stages": len(stages)}))
 
 
 def syphon_worker():
@@ -210,14 +224,25 @@ async def out(sock: WebSocket):
         await sock.close(code=4403)
         return
     await sock.accept()
+    outbox.box(sock)
+    stages.add(sock)
+    feed_set(feed["sock"] if feed["sock"] in stages else sock)   # #306: the first stage feeds; a later one waits
     try:
         while True:
             msg = await sock.receive()
             if msg.get("type") == "websocket.disconnect":
                 break
+            if feed["sock"] is None:               # #306: the stage that fed has gone – whoever sends now takes over
+                feed_set(sock)
             if msg.get("text"):                    # {"fade": …} at a model switch, {"fx": …} the autopilot's effects
                 text = msg["text"]
                 if len(text) > 6000:               # far more than these ever are (the largest carries a flow field): not passed on
+                    continue
+                if text == '{"lead":true}':        # #306: the owner works in this stage window: it feeds the outputs
+                    if feed["sock"] is not sock:
+                        feed_set(sock)
+                    continue
+                if feed["sock"] is not sock:       # #306: another stage feeds the outputs
                     continue
                 if '"morph"' in text:              # #205: what the next picture is, for the Syphon source
                     announce(text)
@@ -227,7 +252,7 @@ async def out(sock: WebSocket):
                     beat_tell(text)
                 continue
             data = msg.get("bytes")
-            if not data:
+            if not data or feed["sock"] is not sock:   # #306: only the stage that feeds the outputs
                 continue
             shown["frame"] = data
             now = time.time()
@@ -251,6 +276,20 @@ async def out(sock: WebSocket):
                 syphon_sync()
     except (WebSocketDisconnect, RuntimeError):
         pass
+    finally:
+        stages.discard(sock)
+        outbox.drop(sock)
+        if feed["sock"] is sock:                   # #306: the next stage that sends takes over
+            feed["sock"] = None
+            for s in list(stages):
+                outbox.post(s, json.dumps({"feeds": False, "stages": len(stages)}))
+
+
+@app.get("/stages")
+def stages_open():
+    """#306: how many stage windows (panel or stage) are connected – dream.sh --open opens none when one is already
+    there (an old tab connects again by itself after a restart). Only this Mac asks."""
+    return {"stages": sum(1 for k in hub.clients.values() if k == "stage")}
 
 
 @app.get("/output")

@@ -1,0 +1,39 @@
+{
+  "$schema": "../flow.schema.json",
+  "story": 315,
+  "title": "Geführte Abnahme",
+  "intro": "Der Runner führt dich Schritt für Schritt durch eine Abnahme, stellt Dream für jeden Schritt richtig ein und stellt am Ende alles zurück. Diese Abnahme probiert ihn an sich selbst aus.",
+  "steps": [
+    {
+      "title": "Das Abnahme-Fenster",
+      "do": "Stell dieses Fenster neben Dream (Bühne mit Panel). Oben siehst du, ob Dream verbunden ist, und die Punkte zeigen alle Schritte – ein Klick auf einen Punkt springt dorthin.",
+      "see": "Oben steht „Dream verbunden · Port 7860“ (oder dein Port). Die Punkte zeigen 5 Schritte, der erste ist umrandet."
+    },
+    {
+      "title": "Eine Einstellung pro Schritt",
+      "do": "Schau ins Panel, Karte „Traum“: Der Runner hat für diesen Schritt das Glätten auf 80 % gestellt – du musst nichts suchen. Das Bild unten zeigt dir, wo der Regler ist.",
+      "see": "Der Regler „Glätten – gegen Flackern“ steht auf 80 %, das Bild wird weicher und ruhiger. Im Bild unten ist er pink umrahmt.",
+      "set": {"smooth": 0.8},
+      "new": {"selector": "label[for=smooth], #smooth", "label": "Glätten – vom Runner auf 80 % gestellt"}
+    },
+    {
+      "title": "Zwei Varianten vergleichen",
+      "do": "Schalte mit den Knöpfen unter „Vergleichen“ ein paar Mal zwischen A und B hin und her und schau dabei auf die Bühne.",
+      "see": "Mit A dreht sich das Bild nicht, mit B dreht es sich deutlich. Das Glätten bleibt dabei auf 80 %.",
+      "compare": [
+        {"label": "A: Drehung aus", "set": {"rot": 0.0}},
+        {"label": "B: Drehung schnell", "set": {"rot": 1.5}}
+      ]
+    },
+    {
+      "title": "Zurück und wieder vor",
+      "do": "Geh mit „← Zurück“ zwei Schritte zurück und dann wieder hierher. Schreib bei einem Schritt eine kurze Notiz.",
+      "see": "Zurück bei Schritt 2 dreht sich das Bild wieder wie vor der Abnahme (die Drehung gehört nur zu Schritt 3). Deine Notiz steht wieder da, wenn du zu ihrem Schritt zurückkommst."
+    },
+    {
+      "title": "Ende: alles wie vorher",
+      "do": "Drück „Fertig ✓“. Danach zeigt das Fenster die Zusammenfassung, und im Terminal steht, wo das Ergebnis liegt. Probier ein anderes Mal auch Ctrl-C im Terminal oder das Schließen des Fensters mitten in einer Abnahme.",
+      "see": "Glätten und Drehung stehen wieder wie vor der Abnahme. Die Zusammenfassung zeigt deine Urteile und Notizen; die Datei liegt in ~/.local/state/dream/acceptance/ (als .md und .json)."
+    }
+  ]
+}
