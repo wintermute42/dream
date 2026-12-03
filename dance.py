@@ -177,8 +177,11 @@ SLOT_FX = playlists.FX + tuple(LED_LANE)
 GROUPS = {"symmetry": ("kaleido", "mandala", "mirror"), "space": ("tunnel", "waves"), "afterglow": ("trails", "feedback"),
           "disturbance": ("rgb", "glitch", "pixel", "raster"), "colour": ("hue",)}
 GROUP_OF = {e: g for g, effects in GROUPS.items() for e in effects}
-BASE_SOURCES = ("energy", "open", "turn", "height")
+BASE_SOURCES = ("energy", "open", "turn", "height")   # the camera's – each measured per dancer (#266, danceprofiles.py)
 ACCENT_SOURCES = ("g.throw", "g.accordion", "g.push", "g.circle", "g.wave")
+# #279: what a motion sensor on the arm (a StickS3) feels: its rotation as a base movement, its jolt as an accent –
+# without one they are offered but never act (static/dance.js: not known, confidence 0)
+ARM_BASE, ARM_ACCENTS = ("spin",), ("g.jolt",)
 OWN_MOVE = re.compile(r"g\.m[0-9a-f]{8}")             # #236: a taught move (dancemoves.ID)
 OWN_FADER = re.compile(r"f\.f[0-9a-f]{8}")            # #267: a taught base movement (dancefaders.ID)
 HANDS = ("paint", "warp", "impulse", "light")
@@ -188,7 +191,7 @@ STEPS = (0.0, 0.5, 1.0)                              # light, medium, strong –
 TOLERANCES = ("tight", "normal", "loose")             # how sure an accent's detection must be (dance.js TOL)
 # what Dream picks for a continuous movement: from where to where it counts, its curve, its smoothing
 BASE_SHAPE = {"energy": (0.1, 0.8, "soft", 0.25), "open": (0.45, 0.95, "s", 0.3), "turn": (-1.0, 1.0, "v", 0.3),
-              "height": (0.55, 1.0, "hard", 0.2)}
+              "height": (0.55, 1.0, "hard", 0.2), "spin": (-1.0, 1.0, "v", 0.2)}
 FADER_SHAPE = (0.0, 1.0, "lin", 0.2)                 # #267: a taught base movement is 0 … 1 already, its states evenly
 
 
@@ -236,12 +239,12 @@ def slot_conflict(slots: dict, where: str, i: int, fx: str) -> str | None:
 
 
 def _accent_source(src) -> bool:
-    return src in ACCENT_SOURCES or (isinstance(src, str) and OWN_MOVE.fullmatch(src) is not None)
+    return src in ACCENT_SOURCES or src in ARM_ACCENTS or (isinstance(src, str) and OWN_MOVE.fullmatch(src) is not None)
 
 
 def _base_source(src) -> bool:
-    """#267: a built-in base movement or one the dancer taught ("f.<its id>")."""
-    return src in BASE_SOURCES or (isinstance(src, str) and OWN_FADER.fullmatch(src) is not None)
+    """#267: a built-in base movement or one the dancer taught ("f.<its id>"); #279: or the arm's rotation."""
+    return src in BASE_SOURCES or src in ARM_BASE or (isinstance(src, str) and OWN_FADER.fullmatch(src) is not None)
 
 
 def clean_slots(data) -> dict | None:

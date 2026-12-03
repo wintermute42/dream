@@ -504,7 +504,7 @@
       const rv = R.review(s);
       if (!rv.length) marksList.append(el('li', 'dl-what', T('No feedback in this session.')));
       for (const m of rv) {
-        const li = el('li'), what = `${m.mark === 'good' ? '👍' : '👎'} ${clock(m.t)} · ${m.gesture ? T('{g} · {p} % sure', { g: label('g.' + m.gesture), p: Math.round(m.sure * 100) }) : T('no gesture')}${m.targets.length ? ' → ' + m.targets.map(([k]) => label(k)).join(', ') : ''}`;
+        const li = el('li'), what = `${m.mark === 'good' ? '👍' : '👎'} ${clock(m.t)} · ${m.gesture ? (m.once ? T('{g} · fired once', { g: label('g.' + m.gesture) }) : T('{g} · {p} % sure', { g: label('g.' + m.gesture), p: Math.round(m.sure * 100) })) : T('no gesture')}${m.targets.length ? ' → ' + m.targets.map(([k]) => label(k)).join(', ') : ''}`;
         const b = btn(what, T('Jump there and loop over its seconds')); b.classList.add('dl-jump');
         b.onclick = () => { player.setLoop(Math.max(0, m.t - m.secs), m.t); player.seek(Math.max(0, m.t - m.secs)); player.play(); };
         li.append(b); marksList.append(li);
@@ -543,7 +543,7 @@
     // #196: the sensor's raw values that came since the last frame, timed on this window's clock (tape: the stage's
     // numbered values on its own clock, raw.now that clock – the lab's window counts its time from elsewhere). The
     // recording keeps those of the frames it leaves out (it keeps at most RATE a second) for the next one it keeps.
-    let rawN = 0, recRaw = [];
+    let rawN = 0, recRaw = [], lastHit = null;
     function newRaw(raw, at) {
       if (!raw || !Array.isArray(raw.tape) || !raw.tape.length) return [];
       const out = raw.tape.filter(v => v[0] > rawN).map(v => [at + v[1] - raw.now, v[2], v[3], v[4], v[5]]);
@@ -566,7 +566,10 @@
         const s = opts.live();
         if (s && now - lastPack >= 1000 / R.RATE - 2) {
           const at = now / 1000, raw = newRaw(s.raw, at);
-          lastPack = now; liveSrc = s.rec.src; const f = R.pack(at, keys, s.rec, s.input, s.landmarks, s.out, rawAt(raw, at)); rng.push(f);
+          // #279: a single accent that fired since the frame before – by its running number, so none is lost or kept twice
+          const hit = s.rec.hit, accent = hit && lastHit != null && hit.n !== lastHit ? hit.g : null;
+          lastHit = hit ? hit.n : 0;
+          lastPack = now; liveSrc = s.rec.src; const f = R.pack(at, keys, s.rec, s.input, s.landmarks, s.out, rawAt(raw, at), accent); rng.push(f);
           if (rec) {
             recRaw = recRaw.concat(raw);
             const kept = rec.frames, keep = t => { const r = R.rawPack(rawAt(recRaw, at)), i = { ...f.i }; delete i.r; return { ...f, t: Math.round(t * 1e5) / 1e5, i: r.length ? { ...i, r } : i }; };

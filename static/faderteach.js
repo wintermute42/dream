@@ -57,7 +57,7 @@
 
   // opts: {live() → the lab's live frame ({rec, input}), sure() → the stage's live record ({v: {"f.<id>": value}}),
   //        faders() → [{id, name, states, model}], changed() – a base movement was kept, renamed or deleted,
-  //        keep({src, fx, i, fresh}) – put what was taught on a base sentence, pictogram(src) → svg (danceslots.js)}
+  //        keep({src, fx, i, fresh}) – put what was taught on a base sentence, pictogram(src) → svg (dancefigure.js)}
   function mount(box, opts) {
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     const btn = (text, title, cls = '') => { const b = el('button', 'btn ' + cls, text); b.type = 'button'; if (title) b.title = title; return b; };

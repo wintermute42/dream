@@ -2007,6 +2007,19 @@ wave** (one hand up while the other goes down). A gesture counts after two or th
 little delay when you stop (hysteresis) – walking, waving to someone, talking with your hands, reaching for something
 once or swaying set nothing off. Its size becomes the effect's strength, its tempo the beat that pushes the effects.
 
+**Single accents (#279): once is enough.** Three of the gestures also fire **at once on a single clear stroke** – and
+again with every stroke: **throwing up** (both hands fast from below up above the shoulders), **pushing** (both hands
+fast to the same side, keeping their distance) and **flinging open** (both hands together in front, then fast wide
+apart – the accordion's half). A stroke is measured on your body in shoulder widths: it needs a way (for the throw the
+hands' mean rise, normal tolerance 0.9 shoulder widths) and a speed (the slower hand's best tenth of a second, normal
+2.4 shoulder widths a second), both hands together, and it must end in its place (a throw above the shoulders, an
+opening wide). The accent's tolerance moves both: *tight* wants 25 % more, *loose* 25 % less. Walking, talking,
+scratching your head, a shrug, clapping, a slow stretch and one arm alone fire nothing. A hit acts fully for a quarter
+of a second and fades within a second; the next stroke of the same movement counts from where the last one ended, so a
+throw needs the arms to come down again. **Circling and the arm wave stay rhythmic** – half a circle or one stroke of a
+wave is no clear gesture. Single accents need the skeleton (its shoulders are their measure): with LED markers alone
+only the rhythmic gestures count.
+
 **“What a movement does”** in the Movement card:
 - It shows and changes **the table of the mode in use** (Mood, Flowtrack or Dream Dance; with movement off: the
   table of Dream Dance). The mode is the switch for all of it.
@@ -2051,11 +2064,15 @@ Movement card shows the choice of the mode in use.
 - **LED markers beside the hand AI** (checkbox, with “Hands (AI)”): both at once – where they agree they confirm
   each other; in the dark and on fast moves the marker leads.
 - **Fire/LED:** the two largest lights count as two hands (energy, tempo, throwing up, circling – e.g. poi).
-- **Motion sensor** (the Dream Control phone in your hand with “🧭 Motion”, any phone app sending OSC, later a
-  wristband – see “Sensor input”): fast and independent of light. Alone it gives energy, stillness, tempo and beat,
-  and its strikes are the source “Strike (sensor)”; position, opening and the gestures need the camera. Together:
-  a sensor swinging in the tempo the camera sees confirms a gesture (a small movement then counts sooner), an arm at
-  rest doubts it, and when one source fails the other carries on.
+- **Motion sensor** (a StickS3 on the wrist, the Dream Control phone in your hand with “🧭 Motion”, any phone app
+  sending OSC – see “Sensor input” and “Worn devices”): fast and independent of light. Alone it gives energy,
+  stillness, tempo and beat, the **arm's rotation** (“Arm rotation (sensor)”, a base movement of the sentences) and
+  its **jolt** – a short, hard jerk read from its raw acceleration, the accent “Jolt of the arm (sensor)” and the
+  source “Strike (sensor)”; position, opening and the camera's gestures need the camera. Together: a sensor swinging
+  in the tempo the camera sees confirms a gesture (a small movement then counts sooner); a jolt eases the camera's
+  single accents for a quarter of a second (their threshold ×0.7 – the sensor feels the stroke before the camera has
+  seen all of it, so it fires sooner); and when one source fails the other carries on. A sensor at rest (on the
+  table, or on the other arm) changes nothing – without a sensor everything is as with the camera alone.
 - **Fingers (hand AI, 21 points per hand)** (a second model, downloaded once, about 8 MB, it costs some of the
   graphics chip; it runs by itself while Dream Dance detects with “Hands (AI)”, never in Flowtrack – the checkbox only
   shows it): per hand **fist ↔ open hand**, **fingers spread**, **pinch** (thumb on
@@ -2139,11 +2156,13 @@ are on hover (and for screen readers).
 
 **Sentences in three lanes.** Every sentence says one thing, e.g. **“When I [throw my arms up] → [trails follow]”**:
 - **Base movement** (warm yellow, *as long as you move*) – 2 sentences. A continuous movement (moving a lot, opening
-  the arms, circling the hands, raising the arms) or a base movement of your own (see
+  the arms, circling the hands, raising the arms, #279: turning the arm with a motion sensor on it) or a base movement of your own (see
   [Base movements of your own](#base-movements-of-your-own--a-fader-by-showing)) sets one effect: “When I move a lot →
   the waves grow stronger”.
-- **Accents** (cold blue, *a short moment*) – 4 sentences. A gesture (throwing the arms up, the accordion, pushing,
-  drawing a circle, a wave) or a move of your own sets off one effect: “When I draw a circle → a mandala blooms”.
+- **Accents** (cold blue, *a short moment*) – 4 sentences. A gesture (throwing the arms up, flinging them open,
+  pushing both hands to the side, drawing circles, making waves, #279: a jolt of the arm with the stick) or a move of
+  your own sets off one effect: “When I draw circles → a mandala blooms”. Throwing up, flinging open, pushing and the
+  jolt fire **at once, every time** (see [single accents](#dance)); circles and waves after two or three in a row.
 - **Hands in the picture** (green, *where your hands are*) – one sentence of switches: “My hands [paint trails of
   light] [stir the picture] [send impulses] [light up the dark]”, at most two at once.
 
@@ -2152,11 +2171,23 @@ for an accent, **Brightness** for a base movement – the LED chain dances along
 [Room light (WLED)](#the-leds-dance-along-dream-dance).
 
 The magenta half of a sentence is your movement, the other half (edged in the colour of its effect group) is what
-happens in the picture. **Click a half to change it:** the movement opens a choice of movements of that lane, each with
-a small figure; the effect opens a choice of effects by group – effects that would not fit are greyed out, and the
+happens in the picture. **Click a half to change it:** the movement opens a choice of movements of that lane; the
+effect opens a choice of effects by group – effects (and movements) that would not fit are greyed out, and the
 card says why (already in “When I …” – which sentence has it, the same group as the other base movement, the same group as a base
 movement). Esc closes without a change. **✕** removes a sentence (with “Undo”), **＋ Sentence** adds one while the lane
-has room. Every sentence starts with a small figure of its movement.
+has room.
+
+**A stick figure for every movement (#279).** Every sentence starts with a small animated stick figure of its
+movement, and the movement choice shows it larger, with a line on how the movement is meant – so you know without
+trying what Dream detects. The figure does exactly what the detection expects: the **throw** goes from the hips up
+over the head in a sixth of a second, pauses and comes down slowly (once is enough); the **push** takes both hands
+from in front of the belly to one side together; **flinging open** throws the hands from together to wide apart;
+**circles** run on in front of the shoulder about once a second and the **wave** see-saws a hundred times a minute
+(rhythmic: two or three before they count); the base movements go slowly back and forth; the arm's **rotation** and
+**jolt** show the stick on the wrist; a move or base movement of your own shows a generic figure. The choice says it
+in words too: “Once is enough: …”, “Rhythmic: … – half a circle is not enough”, “Needs a motion sensor on the arm
+(StickS3)” – and while no motion sensor sends, the arm's two movements say so on their card. With reduced motion (system setting) the figure stands still in the movement's pose and arrows say the
+movement. The same figure shows the steps of [your measures](#your-measures--calm-and-wild).
 
 **Strength: three steps.** Each sentence has **mild · medium · strong** – each clearly different, and even “mild” is
 clearly seen (a sentence is there or not, never “almost nothing”). Dream picks the curve, the range and the smoothing
@@ -2166,11 +2197,13 @@ it scales all effects of the dance (0 = nothing, 1 = as the steps say, up to 3).
 
 **Tolerance of an accent.** Under each accent: **detect tight · normal · loose** and a bar of how sure Dream is of
 that movement right now, with a mark where it counts. Tight takes only a clear movement (fewer false alarms), loose
-takes a hint of it (it comes more easily, now and then by mistake). The mark moves with the tolerance. The teaching
-wizard (below) sets it for you.
+takes a hint of it (it comes more easily, now and then by mistake). The mark moves with the tolerance. For a single
+accent the bar is the stroke: how far and how fast it went against what counts (a throw passes the mark at normal
+with 0.9 shoulder widths at 2.4 a second; the jolt with about 30 m/s²). The teaching wizard (below) sets it for you.
 
 **See it act.** A sentence glows in its lane's colour while it acts, with a level bar (a sentence held back by its
-group or the budget glows less); an accent flashes when its gesture is recognised. On the left the live figure: the
+group or the budget glows less); an accent flashes when its gesture is recognised – and with every single accent
+that fires. On the left the live figure: the
 skeleton or the markers, each hand glowing in the colour of the effect that acts most.
 
 **A new sentence by showing it.** **＋ New sentence: show it** – 1. tap the effect that should happen, 2. move: Dream
@@ -2243,7 +2276,8 @@ saw nothing it knows.
 3. **Counter-check: 30 seconds dancing freely – without the movement.** Dream counts how often it would take something
    else for it (that prevents false alarms). **Skip** goes on earlier.
 4. **Check.** Dance with and without it: every time Dream takes it, a dot appears and asks – **👍 recognised right**
-   (key **G**) or **👎 recognised wrongly** (key **B**). **Done → result** when you have enough.
+   (key **G**) or **👎 recognised wrongly** (key **B**) – #279: for throwing up, pushing and flinging open every single
+   stroke that fires is a dot of its own. **Done → result** when you have enough.
 5. **Result.** Dots for hits, missed ones and false alarms, and the **tolerance** Dream chose from them (the loosest
    one without a false alarm; if every one has some, the one with the fewest). **Keep** puts it on the accent with
    this movement – a new move becomes an accent then, with the effect you chose before or the first one that fits
@@ -2404,7 +2438,8 @@ dancing:
   figure, the hands and the curves running along. The time line shows the recognised gestures and the feedback marks;
   play/pause, **1× · ½× · ¼×**, a position slider (a click on the band jumps there), **[ from here** / **to here ]**
   loop over a stretch (the multiple exposure then shows the poses of that stretch), **↩ Live** ends it. **Feedback
-  moments of this session** lists each mark with what was recognised and what the movement steered; a click jumps
+  moments of this session** lists each mark with what was recognised (a rhythmic gesture that was on for a good part of
+  it, else – #279 – the last single accent that fired in it) and what the movement steered; a click jumps
   there and loops over its seconds. **⬇** writes a session as a **test file** for the detection to `~/.local/state/dream/dance/exports/` on the Mac (real movement: keep it private, never in the public repository – see “Tests”), **🗑**
   deletes it (asks once more on the button).
 
@@ -2479,7 +2514,8 @@ than the sensor's noise) – learn them again for the steadiest result.
 
 **Movement modes:** while a mode listens to it (and its kind of source is not switched off), the gyroscope (an address with `gyro` or `rotation_rate` in it)
 also goes to the dance detection as it comes – energy, tempo and beat without a camera, and a second opinion with
-one (see [Dance](#dance)). Nothing has to be mapped for that. This also works when port 7020 is taken by another
+one (see [Dance](#dance)) – and with it the leading sensor's raw acceleration, from which the stage reads the arm's
+jolt (#279: the accent “Jolt of the arm”, the source “Strike (sensor)”). Nothing has to be mapped for that. This also works when port 7020 is taken by another
 program: the Dream Control device's own motion comes over its connection.
 
 **A wristband's button:** an address with `btn` or `button` in it (value 1 while pressed, e.g. `/band/1/btn`) is a
@@ -2658,6 +2694,14 @@ button) gives the [dance lab](#dance-lab) its feedback: one press “good”, tw
 Its motion goes into the [sensor input](#sensor-input-movement-in-the-dark-phone-on-the-arm-later-a-wristband) as
 `/sticks3/<id>/accelerometer` and `/sticks3/<id>/gyroscope` – learnable onto sliders, strikes, swing, and the dance
 detection, exactly like a phone on the arm – and, with its own timestamps, into the dance lab's sessions (below).
+
+**In Dream Dance (#279)** the stick gives the sentences two movements of their own: **“When I turn my arm with the
+stick → …”** (a base movement: the arm's rotation about its liveliest axis, either way) and **“When I jolt my arm with
+the stick → …”** (an accent: a short, hard jerk – it works in the dark and comes faster than the camera). Its jolt also
+helps the camera: for a quarter of a second after it, a throw, push or flinging open counts from 70 % of its
+threshold, so it fires sooner. Choose them in the movement choice of a sentence (their stick figure wears the stick).
+Without a stick they are offered but do nothing; a stick that rests – on the table, or on the arm that does not
+move – changes nothing of what the camera detects.
 
 **What the panel shows of it** (Control → Worn devices, and a badge in the status line): whether the stick is there
 (values a second) or gone (for how long), its battery – from 15 % on as a warning, line and badge in red – and its last
@@ -3071,8 +3115,12 @@ flaring up, dying down, the gaze following within two samples, the moods taking 
 fire. `node --test tests/js/eye.test.mjs` tests how often which hypnotic pupil comes. `node --test tests/js/dance.test.mjs`
 (#235) tests the dance detection (`static/dance.js`) on a simulated dancer (`tests/js/dance-sim.mjs`): every gesture in
 144 variants of size, tempo, place and size of the body, jitter and frame rate (it prints the hit rate and how soon a
-gesture is recognised), the false alarms on standing, walking, waving, talking hands, a single reach, cheering and
-swaying (none), the movement clock against known tempos, markers alone, one hand alone, the sensor alone and with the
+gesture is recognised), the false alarms on standing, walking, waving, talking hands, a single reach, a slow stretch and
+swaying (none); #279: single throws, pushes and openings in 90–108 variants of way, speed, height, body size, jitter and
+frame rate (each must fire once, within 0.75 s of the stroke's start), repeated strokes (each fires), the tolerance's
+thresholds, everyday movements that must fire no single accent at any tolerance (walking, talking, scratching, a shrug,
+clapping, a stretch, one arm), half a circle and one stroke of a wave (nothing), the arm's jolt from raw acceleration
+(a sharp jolt fires, a swing that builds up and a resting arm do not) and how it eases the camera's stroke; the movement clock against known tempos, markers alone, one hand alone, the sensor alone and with the
 camera, LED markers in painted pictures (lamps and fire are none) and the finger values on painted hands of every
 size and turn. `node --test tests/js/dancemap.test.mjs` tests the mapping table (`static/dancemap.js`: curve, ranges,
 smoothing, letting go when a source is not known) and what the table's display makes of a hand on a row.
@@ -3153,7 +3201,12 @@ detector was fed, and per feedback mark what is expected: after a “good” the
 the public repository.** Move it to a private place of your own – for this project the private board repository,
 folder `testdaten/dance-sessions/` – and let the same test run over that folder by naming it:
 `DREAM_DANCE_SESSIONS=/path/to/dream-board/testdaten/dance-sessions node --test tests/js/dancerec.test.mjs`
-(without the variable that test is skipped; a file with no `want` yet is listed, not failed). `node --test tests/js/poi.test.mjs` (#284)
+(without the variable that test is skipped; a file with no `want` yet is listed, not failed). The folder may hold
+folders (one per day, say), and #279: besides test files it may hold the lab's sessions as they are kept
+(`<id>.json` with its `.meta.json`): each is played through the detector, which lists the single accents that fired
+in it (gesture and second) – to tune the thresholds on real dancing. `node --test tests/js/dancefigure.test.mjs`
+(#279) checks the stick figures: one for every movement, only transform and opacity animated, and each single accent's
+stroke as far and as fast as the detection wants it. `node --test tests/js/poi.test.mjs` (#284)
 tests the poi with a simulated poi spinner (`tests/js/poi-sim.mjs`: circles, a change of direction or plane, flowers,
 figures of eight, one or two colours, colour changes, a quick rainbow, dropouts, a wristband that turns or rests): the
 turning's way and speed, one accent per change and none for steady figures, the wristband keeping the turning through a

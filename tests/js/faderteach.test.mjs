@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 const require = createRequire(import.meta.url);
-const FT = require('../../static/faderteach.js'), S = require('../../static/danceslots.js'), F = require('../../static/dancefaders.js');
+const FT = require('../../static/faderteach.js'), S = require('../../static/danceslots.js'), F = require('../../static/dancefaders.js'), FIG = require('../../static/dancefigure.js');
 const de = JSON.parse(readFileSync(new URL('../../static/i18n/de.json', import.meta.url), 'utf8'));
 
 test('the states are spread evenly from 0 to 1 – two of them, or with steps between', () => {
@@ -37,14 +37,14 @@ test('what is sent to Dream: the name, the states with their values, the regress
   for (const p of Object.values(F.PART)) assert.ok(de[p], p);
 });
 
-test('a base movement of one’s own stands in a sentence like a built-in one: its words, its pictogram', () => {
+test('a base movement of one’s own stands in a sentence like a built-in one: its words, its stick figure', () => {
   const faders = { f0a1b2c3d: { name: 'Knees', to: 'deep in the knees' } };
   assert.deepEqual(S.phrase('base', { src: 'f.f0a1b2c3d', fx: 'waves', amt: 1 }, {}, faders), { lead: 'When I', move: 'go towards “deep in the knees”', fx: 'the waves grow stronger' });
   assert.equal(S.phrase('base', { src: 'f.f0a1b2c3d', fx: 'waves', amt: 1 }).move, 'a base movement of yours', 'one the page does not know (yet)');
   assert.ok(de['go towards “{n}”'] && de['a base movement of yours']);
   assert.ok(S.OWN_BASE.test('f.f0a1b2c3d') && !S.OWN_BASE.test('g.m0a1b2c3d') && !S.OWN_BASE.test('f.f0a1b2c3'));
-  const p = S.pictogram('f.f0a1b2c3d');
-  assert.notEqual(p, S.pictogram('energy')); assert.notEqual(p, S.pictogram('g.m0a1b2c3d')); assert.ok(p.includes('aria-hidden="true"'));
+  const p = FIG.svg('f.f0a1b2c3d');
+  assert.notEqual(p, FIG.svg('energy')); assert.notEqual(p, FIG.svg('g.m0a1b2c3d')); assert.ok(p.includes('aria-hidden="true"'));
   // shown, Dream takes the clearest continuous value – a base movement of one's own too
   const still = { g: {}, v: { energy: 0.05, open: 0.5, turn: 0, height: 0.4, 'f.f0a1b2c3d': 0.1 } };
   assert.deepEqual(S.strongest([still, { g: {}, v: { ...still.v, 'f.f0a1b2c3d': 0.95 } }], { base: [...S.BASE, 'f.f0a1b2c3d'] }), { src: 'f.f0a1b2c3d', where: 'base', sure: 0.85 });
