@@ -313,7 +313,10 @@ mit der GPU gestoppt, deshalb ist der Lauf selbst etwas langsamer als sonst. Sta
   Musik**, grau ein laufender **Prompt-Wechsel** (eine Szene oder ein Wechsel von Hand). Ein ✕ im Chip schaltet den Zusatz sofort ab (dasselbe wie der Haken
   an seinem Platz; für die Musik-Wörter neu in der Karte Autopilot: „Wörter zur Musik an den Prompt hängen“). Steht
   dort „genau den Prompt oben, nichts dazu“, mischt niemand etwas hinein. Stil-Modell und Referenzbild (#123)
-  ändern den Prompt nie; „in Englisch umformulieren“ wirkt nur beim Sprechen – das Ergebnis steht dann schon im Textfeld.
+  ändern den Prompt nie; „in Englisch umformulieren“ wirkt nur beim Sprechen – das Ergebnis steht dann schon im Textfeld. Lehnt das kleine
+  lokale Modell, das umformuliert, ab oder fragt zurück, statt einen Prompt zu schreiben, bleiben deine Worte so, wie
+  gesprochen, der Prompt (die Zeile unter „Sprechen“ sagt es); eine Ablehnung wird nie zum Prompt. Die Bildmodelle
+  selbst filtern nichts.
 - **Jetzt läuft:** Unter der Vorschau steht immer, woraus die KI gerade malt und womit – z. B. „Eingang: Bild aus der
   Galerie „lighthouse …“ · KI malt: „raining cats and dogs“ · Verwandlung 0,40“, mit „(Autopilot)“, wenn er die
   Quelle gewählt hat –, daneben ein kleines Bild des Eingangs (was in die KI hineingeht). Dieselbe Zeile steht am
@@ -2964,7 +2967,8 @@ steht bei L4-1-24G mindestens 1, geht es. Sonst freischalten lassen: oben **„V
 ## Claude
 
 Dream kann **Claude** (die KI von Anthropic) fragen, wo Urteil wichtiger ist als Tempo: einen Wunsch in Worten in
-Einstellungen oder ein neues Bild übersetzen und herausfinden, warum das Bild ruckelt. Das ist freiwillig und wird pro
+Einstellungen oder ein neues Bild übersetzen, herausfinden, warum das Bild ruckelt, und Fragen zu Dream aus diesem
+Handbuch beantworten. Das ist freiwillig und wird pro
 Anfrage über dein eigenes Anthropic-Konto bezahlt; ohne Claude läuft alles wie bisher (das kleine lokale Modell über
 Ollama, einfache Regeln).
 
@@ -3009,18 +3013,24 @@ eine Seite geschickt.
 
 ### Das Claude-Feld
 
-Eine Zeile für alles: Tippe, was du willst – und **Los** (oder Enter), oder halte **🎙** und sprich (Whisper auf diesem
-Mac). In Dream Control sprichst du mit dem Mikrofon der Handy-Tastatur. Claude entscheidet, was die Worte sind:
+Eine Zeile für alles: Tippe, was du willst – und **Los** (oder Enter), oder halte **🎙** und sprich – oder tippe
+darauf, sprich und tippe nochmal (Whisper auf diesem Mac; das 🎙 ist rot, solange es aufnimmt). In Dream Control sprichst du mit dem Mikrofon der Handy-Tastatur. Claude entscheidet, was die Worte sind:
 
 - **Eine Änderung** – „langsamer und blauer, mehr Tusche“, „schneller hineinfliegen“, „dunkler, der Wellen-Effekt im
   Takt“: Claude (etwa 0,1 ct) bekommt die Einstellungen, die ein Wunsch ändern darf – die Zahlen des Bilds (Verwandlung,
   Zoom, Drehung, Farbwandern, Drift, Glättung, Morph, Musik- und Bewegungs-Empfindlichkeit), den Prompt, die Effekte und
-  ihre Stärke, Stil, Stilwelt und Überblendung, die Master-Helligkeit – jeweils mit Bereich und aktuellem Wert – und
-  ändert nur, was der Wunsch braucht. Dream prüft jeden Wert gegen seinen Bereich, bevor er übernommen wird; Kameras,
-  Cloud, Modell, Größe, Geräte, Bewegungserkennung und Claudes Budget sind nie dabei.
+  ihre Stärke, Stil, Stilwelt und Überblendung, die Master-Helligkeit – und jede andere Einstellung, die man gefahrlos
+  per Wort ändern kann: den Eingang („schalte auf Kamera“), Qualität und Format, Musik an/aus und ihre Muster,
+  das Tempo der Playlist, den Bewegungsmodus und die Kupplung, den Autopiloten, Umrisse und Pose, Syphon, LED-Kette und
+  Hue-Lampen an/aus und ihre Helligkeit – jeweils mit Bereich und aktuellem Wert – und ändert nur, was der Wunsch
+  braucht. Dream prüft jeden Wert gegen seinen Bereich, bevor er übernommen wird. Nie dabei: Cloud, Modell, Größe,
+  Geräte und Adressen, Dateien (Playlists, Referenzbilder, Kalibrierung), Namen, die Art der Bewegungserkennung und
+  Claudes Budget. Was Claude will, aber per Wort nicht geht, sagt die Zeile („Per Wort nicht möglich: …“). **Pause und Blackout bleiben deine Knöpfe:** Per Wort wird der
+  Traum nie angehalten, und die Master-Helligkeit geht per Wort nie unter 10 % – auch nicht, wenn Claude einen Wunsch
+  ablehnt.
 - **Ein neues Motiv** – „ein Leuchtturm bei Nacht“, „schwarz-weiß, Film noir“: Außer dem Prompt **malt Dream ein frisches
   Bild** davon (wie **✨ Bild**) und träumt von dort weiter – so ist das neue Motiv sofort wirklich zu sehen, statt nur
-  ins alte Bild hineingeschoben zu werden.
+  ins alte Bild hineingeschoben zu werden. „Mal ein neues Bild“ malt ein frisches vom selben Prompt.
 - **Ein Problem** – „es ruckelt“, „kein Bild“: Claude liest Dreams eigene Zahlen von jetzt und antwortet, was am
   wahrscheinlichsten nicht stimmt, mit der Zahl, die es zeigt, und dem einen Schritt, der jetzt hilft; die Lampe neben
   der Antwort zeigt, wie schlimm es ist (grün gut, gelb knapp, rot schlecht). Die Zahlen: Bilder pro Sekunde, GPU-Zeit
@@ -3028,6 +3038,15 @@ Mac). In Dream Control sprichst du mit dem Mikrofon der Handy-Tastatur. Claude e
   Zustand der Cloud, wie viele Bühnen offen sind, ob ein Modell lädt, und was in der letzten halben Stunde schiefging
   (30 s keine Bilder, Bühne weg, Claude oder Cloud weg – nur im Speicher). Nur Zahlen und Namen von Einstellungen – nie
   ein Bild, eine Adresse oder ein Name. Flüssig ist etwa ab 2 Bildern pro Sekunde lokal und ab 6 in der Cloud.
+- **Eine Frage** – „wie kommt die Ausgabe auf den Beamer?“, „wo nehme ich auf?“: Claude liest dieses Handbuch (in der
+  Sprache der Bühne) und antwortet in ein, zwei Sätzen, mit dem Namen des Abschnitts, der mehr sagt. Kann Dream es
+  selbst – Einstellungen, die ein Wunsch ändern darf, oder das Ausgabefenster, die Seite von Dream Dance oder von
+  Flowtrack auf diesem Mac öffnen –, zeigt die Antwort als Chips, was sie setzen würde, und einen Knopf **✓ Machen**;
+  **↶ Rückgängig** holt die Werte zurück. Was Geld kostet (die Cloud-GPU, Claudes Budget) oder deine Dateien ändert
+  (speichern, löschen, aufnehmen), wird nie angeboten – der Satz nennt es nur. Dream Control bietet nur Einstellungen an,
+  nie eine Seite. Das Handbuch geht zwischengespeichert an Claude (Prompt Caching): Die erste Frage kostet etwa 1 ct,
+  weitere innerhalb von fünf Minuten etwa 0,1 ct (geschätzt aus der Länge des Handbuchs; das Kassenbuch zeigt die
+  echten Kosten).
 
 Zurück kommt ein Satz (in der Sprache, in der du gesprochen hast) und ein Chip pro geänderter Einstellung: ▲ hoch,
 ▼ runter, von → nach. **↶ Rückgängig** holt die Werte – und nach einem frischen Bild auch den Eingang – von vor dem
@@ -3035,7 +3054,9 @@ letzten Wunsch zurück.
 
 - **Ohne Claude:** Worte über ein Problem beantworten einfache Regeln auf dieselben Zahlen (die Zeile sagt „nach
   Regeln“): mehr als eine Bühne offen, keine Bühne, pausiert, das Modell lädt, der Speicher geht aus, ein langer Weg zur
-  Cloud, oder Größe, Qualität oder Modell zu groß für die Bilder pro Sekunde. Alle anderen Worte werden wie bisher der
+  Cloud, oder Größe, Qualität oder Modell zu groß für die Bilder pro Sekunde. Eine Frage (ein Fragezeichen oder Wörter
+  wie wie, wo, kann) bekommt die Titel der Abschnitte, deren Wörter am besten passen („vielleicht im Handbuch: …“). Alle
+  anderen Worte werden wie bisher der
   Prompt (vom kleinen lokalen Modell über Ollama ins Englische übertragen); die Zeile sagt, warum.
 - Nur dieser Mac und Dream Control können das Feld nutzen; ein Gast (Dream Remote) nie.
 
@@ -3045,7 +3066,7 @@ Ausgeschaltet, nicht angemeldet, kein Netz, Claude ausgelastet, Budget aufgebrau
 macht ohne Claude weiter – das Feld nimmt seine Wege ohne (siehe oben), und die Karte sagt, warum. Auf der Bühne
 wartet nichts auf Claude.
 
-**Bilder:** Claude bekommt nie ein Bild – nur Worte, Einstellungen und Dreams eigene Zahlen.
+**Bilder:** Claude bekommt nie ein Bild – nur Worte, Einstellungen, Dreams eigene Zahlen und dieses Handbuch.
 
 ### Wenn etwas nicht klappt
 
@@ -3361,7 +3382,7 @@ Gebrauch herunter, und jedes hat seine eigene Lizenz:
 | Stil-LoRA: Sticker | Stil | MIT | ja |
 | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MLX) | Sprache | MIT | ja |
 | [Llama 3.2 3B](https://www.llama.com/llama3_2/license/) über Ollama (optional) | Prompt-Ideen, Playlists | Llama 3.2 Community License | ja (unter 700 Mio. Nutzern im Monat; „Built with Llama“) |
-| [Claude](https://www.anthropic.com/legal/commercial-terms) über die Anthropic-API (optional, kein Download) | das Claude-Feld: Wünsche, neue Motive, Warum ruckelt es | Anthropics Commercial Terms (bezahlter Dienst, pro Anfrage) | ja (das Ergebnis gehört dir; Anthropics Nutzungsrichtlinien gelten) |
+| [Claude](https://www.anthropic.com/legal/commercial-terms) über die Anthropic-API (optional, kein Download) | das Claude-Feld: Wünsche, neue Motive, Warum ruckelt es, Fragen | Anthropics Commercial Terms (bezahlter Dienst, pro Anfrage) | ja (das Ergebnis gehört dir; Anthropics Nutzungsrichtlinien gelten) |
 | [MediaPipe](https://ai.google.dev/edge/mediapipe)-Modelle (Pose, Hände, Gesicht, Freistellen) | Bewegung, Dreamy Eyes | Apache 2.0 | ja |
 
 Die Python-Bibliotheken (PyTorch, diffusers, transformers, FastAPI, uvicorn, Pillow, NumPy, cryptography, qrcode,

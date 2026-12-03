@@ -411,14 +411,15 @@
   </div>
   <div class="row wishcard" id="wishcard">
     <div class="wishline">
-      <input type="text" id="wishtext" maxlength="500" aria-label="Tell Claude" placeholder="slower and bluer · a lighthouse at night · it stutters">
-      <button class="btn" id="wishvoice" title="Hold and speak">🎙</button>
+      <input type="text" id="wishtext" maxlength="500" aria-label="Tell Claude" placeholder="slower and bluer · a lighthouse at night · it stutters · how do I record?">
+      <button class="btn" id="wishvoice" title="Hold and speak – or tap, speak, tap again">🎙</button>
       <button class="btn" id="wishgo">Do it</button>
     </div>
     <div class="wishsayline"><span id="wishlamp" class="claudelamp" data-st="off" aria-hidden="true" hidden></span>
       <div id="wishsay" class="muted" role="status" aria-live="polite"></div></div>
     <div id="wishchanges" class="wishchips"></div>
-    <div class="btns"><button class="btn" id="wishundo" disabled title="Brings the values (and the input) from before the last wish back">↶ Undo</button></div>
+    <div class="btns"><button class="btn" id="wishdo" hidden title="Does what the answer offers">✓ Do that</button>
+      <button class="btn" id="wishundo" disabled title="Brings the values (and the input) from before the last wish back">↶ Undo</button></div>
     <div id="claudemoney" class="muted" style="font-size:12px"></div>
   </div>
   <details class="sub" id="claudemore">
@@ -1621,9 +1622,15 @@
     failed: T('Whisper just stumbled. Please try again.'),
   };
   let rec = null, chunks = [], voiceBusy = false, voiceStopWanted = false, recStart = 0, voiceTarget = 'prompt';
+  // #307: the button that records shows it (not always the prompt's 🎙), and the Claude field's words go to its own line;
+  // a short tap on the Claude field's 🎙 starts, a second tap stops (holding works as before)
+  const voiceBtn = () => $({ wish: 'wishvoice', topic: 'pltopicvoice' }[voiceTarget] || 'voice');
+  const heard = text => { if (voiceTarget === 'wish' && $('wishsay')) $('wishsay').textContent = text; else $('heard').textContent = text; };
+  let voiceTap = false, pressAt = 0;
   async function startVoice(e, target = 'prompt') {
+    if (rec && rec.state === 'recording' && voiceTap) { voiceTap = false; stopVoice(); return; }
     if (voiceBusy) return;
-    voiceTarget = target;
+    voiceTarget = target; voiceTap = false; pressAt = performance.now();
     voiceBusy = true; voiceStopWanted = false;
     let st;
     try {
@@ -1634,7 +1641,7 @@
     } catch (e) {
       if (st) st.getTracks().forEach(t => t.stop());
       voiceBusy = false; rec = null;
-      $('heard').textContent = T('Microphone not available: {e}', { e: e.message });
+      heard(T('Microphone not available: {e}', { e: e.message }));
       return;
     }
     rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
@@ -1643,18 +1650,19 @@
       const mime = rec.mimeType || (chunks[0] && chunks[0].type) || 'audio/webm';
       const blob = new Blob(chunks, { type: mime });
       const ms = performance.now() - recStart;
-      rec = null; voiceBusy = false;
-      $('voice').classList.remove('rec');
-      if (ms < VOICE_MIN_MS || blob.size < 1000) { $('heard').textContent = VOICE_ERRORS.too_short; return; }
+      rec = null; voiceBusy = false; voiceTap = false;
+      voiceBtn().classList.remove('rec');
+      if (ms < VOICE_MIN_MS || blob.size < 1000) { heard(VOICE_ERRORS.too_short); return; }
       sendVoice(blob, mime);
     };
     rec.start(); recStart = performance.now();
-    $('voice').classList.add('rec'); $('heard').textContent = T('Recording … let go to take it');
+    voiceBtn().classList.add('rec');
+    heard(voiceTarget === 'wish' ? T('Recording … let go, or tap again, to take it') : T('Recording … let go to take it'));
     // Released while the microphone was still being opened (e.g. the first permission prompt): stop right away.
     if (voiceStopWanted) stopVoice();
   }
   async function sendVoice(blob, mime) {
-    $('heard').textContent = T('Listening … (Whisper, local)');
+    heard(T('Listening … (Whisper, local)'));
     const fd = new FormData();
     fd.append('audio', blob, 'voice.' + (mime.includes('mp4') ? 'mp4' : mime.includes('ogg') ? 'ogg' : 'webm'));
     fd.append('rewrite', $('rewrite').checked && voiceTarget === 'prompt' ? '1' : '0');
@@ -1664,13 +1672,18 @@
       if (r.text && voiceTarget === 'feedback') { $('heard').textContent = T('“{t}”', { t: r.text }); danceLab.voice(r.text); }
       else if (r.text && voiceTarget === 'wish') { $('heard').textContent = ''; $('wishtext').value = r.text; wishCard.ask(r.text); }
       else if (r.text && voiceTarget === 'topic') { $('heard').textContent = T('“{t}”', { t: r.text }); $('pltopic').value = r.text.replace(/[.!?]+$/, ''); }
-      else if (r.text) { $('heard').textContent = T('“{t}”', { t: r.text }); ui.prompt.value = r.prompt || r.text; softPrompt(); tick(); }
-      else if (r.error) $('heard').textContent = VOICE_ERRORS[r.error] || VOICE_ERRORS.failed;
-      else if (!res.ok) $('heard').textContent = T('Speech recognition not reachable (error {s}).', { s: res.status });
-      else $('heard').textContent = T('Nothing understood.');
-    } catch (e) { $('heard').textContent = T('Speech recognition not reachable: {e}', { e: e.message }); }
+      else if (r.text) {                                 // #309: "kept" – not rewritten (the model declined): the words as spoken
+        $('heard').textContent = r.kept && $('rewrite').checked ? T('“{t}” – taken as spoken, without rewriting.', { t: r.text }) : T('“{t}”', { t: r.text });
+        ui.prompt.value = r.prompt || r.text; softPrompt(); tick();
+      }
+      else if (r.error) heard(VOICE_ERRORS[r.error] || VOICE_ERRORS.failed);
+      else if (!res.ok) heard(T('Speech recognition not reachable (error {s}).', { s: res.status }));
+      else heard(T('Nothing understood.'));
+    } catch (e) { heard(T('Speech recognition not reachable: {e}', { e: e.message })); }
   }
   const stopVoice = () => {
+    if (voiceTarget === 'wish' && voiceBusy && !voiceTap && performance.now() - pressAt < 400) { voiceTap = true; return; }
+    if (voiceTap) return;                                    // tapped: the next tap stops
     if (rec && rec.state === 'recording') rec.stop();
     else if (voiceBusy) voiceStopWanted = true;
   };
@@ -1679,7 +1692,7 @@
   $('voice').addEventListener('mouseleave', stopVoice);
   $('wishvoice').addEventListener('mousedown', e => startVoice(e, 'wish'));   // #296: a wish, spoken
   $('wishvoice').addEventListener('mouseup', stopVoice);
-  $('wishvoice').addEventListener('mouseleave', stopVoice);
+  $('wishvoice').addEventListener('mouseleave', () => { if (!voiceTap) stopVoice(); });
   $('pltopicvoice').addEventListener('mousedown', e => startVoice(e, 'topic'));
   $('pltopicvoice').addEventListener('mouseup', stopVoice);
   $('pltopicvoice').addEventListener('mouseleave', stopVoice);
@@ -2304,7 +2317,8 @@
   // #294: Claude – the switch, what it does, what it cost
   const claudeCard = ClaudeCard.mount({ el: $, send: sendCtl });
   // #296, #307: the Claude field – a wish, a new picture, a problem (typed, or held 🎙 and spoken)
-  const wishCard = WishCard.mount({ el: $, send: sendCtl });
+  const wishCard = WishCard.mount({ el: $, send: sendCtl, open: page =>      // #308: a page the answer offers
+    ({ output: () => $('openout').click(), dance: openDancePage, flowtrack: openFlowPage })[page]?.() });
   // ---------- #277: the worn devices (wearables.py): a StickS3 on the wrist ----------
   const wearCard = WearCard.mount({ list: $('wearlist'), stat: $('wearstat'), clutch: $('clutchwear'), send: sendCtl });
   let wearNow = { devices: [] };

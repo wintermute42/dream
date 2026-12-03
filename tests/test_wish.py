@@ -67,11 +67,11 @@ def test_claude_sets_the_settings_of_a_wish(wish, server):
     assert ["zoom", 0.008, 0.002] in m["changes"] and ["world", "classic", "ink"] in m["changes"]
     call = wish.fake.calls[0]
     assert call["model"] == server.claude.TIERS["words"][0]
-    assert call["tool_choice"] == {"type": "any"} and [t["name"] for t in call["tools"]] == ["set_settings", "diagnose"]
+    assert call["tool_choice"] == {"type": "any"} and [t["name"] for t in call["tools"]] == ["set_settings", "diagnose", "question"]
     tool = call["tools"][0]
     fields = tool["input_schema"]["properties"]["changes"]["properties"]
     assert fields["zoom"]["minimum"] == -0.04 and fields["zoom"]["maximum"] == 0.06 and fields["world"]["enum"][0] == "classic"
-    assert "backend" not in fields and "claude_month" not in fields and "mode" not in fields
+    assert "backend" not in fields and "claude_month" not in fields and "size" not in fields and "mode" in fields
     text = call["messages"][0]["content"][0]["text"]
     assert "mehr Tusche" in text and '"zoom": 0.008' in text                # the wish and the current values
     assert '"pictures_per_s": 0.4' in text and "203.0.113.7" not in text    # Dream's numbers, never the cloud's address
@@ -87,6 +87,7 @@ def test_only_allowed_settings_inside_their_ranges(wish):
     assert s["zoom"] == 0.06 and s["rot"] == 0.2 and s["fx"] == "tunnel"   # clamped, refused, only known effects
     assert s["backend"] == "local" and s["claude_month"] == 20.0 and s["world"] == "classic"
     assert sorted(c[0] for c in wish.mod.msg()["wish"]["changes"]) == ["fx", "zoom"]   # master did not change
+    assert sorted(wish.mod.msg()["wish"]["refused"]) == ["backend", "claude_month", "rot", "world"]   # shown, not claimed
 
 
 def test_undo_brings_the_values_back(wish):
@@ -147,8 +148,11 @@ def test_control_wishes_a_guest_neither_hears_nor_wishes(wish, server, monkeypat
 def test_every_wishable_setting_is_described(server):
     w = server.wish
     assert all(w.WHAT[k] for k in w.WHAT) and "prompt" in w.WHAT
-    assert not set(w.WHAT) & {"backend", "model", "mode", "cam_device", "flow_kind", "dance_kind", "claude", "claude_month",
-                              "claude_day", "wled_host", "hue_bridge", "move_mode", "size"}
+    assert not set(w.WHAT) & {"backend", "cloud_bridge", "model", "size", "cam_device", "flow_device", "flow_kind",
+                              "dance_kind", "claude", "claude_month", "claude_day", "wled_host", "hue_bridge", "playlist",
+                              "style_ref", "calib", "dance_set", "dance_profile", "flow_profile", "seed"}
+    assert {"mode", "move_mode", "auto", "music", "wled", "hue_lamps"} <= set(w.WHAT)   # all uncritical ones
+    assert "running" not in w.WHAT                                          # never pause (the owner, 2026-12-03)
 
 
 def test_a_new_motif_paints_a_picture_and_undo_brings_the_input_back(wish):
@@ -162,8 +166,19 @@ def test_a_new_motif_paints_a_picture_and_undo_brings_the_input_back(wish):
     assert wish.hub.state["mode"] == "dream" and wish.hub.state["prompt"] == "glowing fractal flowers"
 
 
-def test_a_picture_only_with_a_new_prompt(wish):
-    wish.fake.reply = called({"zoom": 0.002}, "Slower.", picture=True)
+def test_a_new_picture_of_the_same_motif(wish):
+    """Test on the Mac, 2026-12-03: "paint a new picture" – Claude put the flag among the changes, Dream refused it."""
+    for reply in (called({}, "A new picture.", picture=True), called({"picture": True}, "A new picture.")):
+        wish.told.clear()
+        wish.fake.reply = reply
+        asyncio.run(wish.mod.wish("mal ein neues Bild"))
+        m = wish.mod.msg()["wish"]
+        assert m["picture"] is True and m["st"] == "done" and m["refused"] == []
+        assert wish.told == [{"cmd": "make", "arg": {"kind": "img", "prompt": "glowing fractal flowers"}}]
+
+
+def test_no_picture_unless_asked(wish):
+    wish.fake.reply = called({"zoom": 0.002}, "Slower.")
     asyncio.run(wish.mod.wish("langsamer"))
     assert wish.told == [] and wish.mod.msg()["wish"]["picture"] is False
 
@@ -203,3 +218,129 @@ def test_without_claude_the_rules_answer_a_problem(wish, server, monkeypatch, ca
     m = wish.mod.msg()["wish"]
     assert wish.fake.calls == [] and m["st"] == "rules" and m["error"] == "off"
     assert m["level"] == level and word in m["said"].lower()
+
+
+# ---------- #308: a question, answered from the README ----------
+class Seq(Fake):
+    """Answers one reply after the other (the wish's request, then the manual's)."""
+    def _create(self, **kw):
+        self.calls.append(kw)
+        if self.error:
+            raise self.error
+        return self.reply.pop(0) if isinstance(self.reply, list) else self.reply
+
+
+def asked(about="output on the projector"):
+    return answer(blocks=[{"type": "tool_use", "id": "t1", "name": "question", "input": {"about": about}}], stop="tool_use")
+
+
+def answered(**inp):
+    return answer(blocks=[{"type": "tool_use", "id": "t2", "name": "answer", "input": inp}], stop="tool_use")
+
+
+@pytest.fixture
+def ask(wish, server, monkeypatch):
+    fake = Seq()
+    server.claude.use_client(fake)
+    monkeypatch.setitem(server.wish.i18n.fallback, "lang", "en")
+    wish.fake = fake
+    wish.mod.last.update(section="", offer={})
+    yield wish
+
+
+def test_a_question_is_answered_from_the_readme(ask, server):
+    ask.fake.reply = [asked(), answered(said="Open the output window and drag it onto the projector.",
+                                       section="Output on a projector or second monitor (16:9)", open="output",
+                                       changes={"master": 0.8, "backend": "cloud"})]
+    asyncio.run(ask.mod.wish("How do I get the picture onto the projector?"))
+    m = ask.mod.msg()["wish"]
+    assert m["st"] == "answer" and m["said"].startswith("Open the output window")
+    assert m["section"] == "Output on a projector or second monitor (16:9)"
+    assert m["offer"] == {"changes": [["master", 1.0, 0.8]], "open": "output"}      # never the cloud
+    first, second = ask.fake.calls
+    assert [t["name"] for t in first["tools"]] == ["set_settings", "diagnose", "question"]
+    system = second["system"][0]
+    assert "## Output on a projector or second monitor (16:9)" in system["text"]    # the whole manual …
+    assert system["cache_control"] == {"type": "ephemeral"}                         # … cached
+    assert second["tool_choice"] == {"type": "tool", "name": "answer"}
+    assert second["model"] == server.claude.TIERS["words"][0]
+    assert server.hub.state["master"] == 1.0 and ask.told == []                     # nothing done before "Do it"
+    asyncio.run(ask.mod.do_offer())
+    m = ask.mod.msg()["wish"]
+    assert server.hub.state["master"] == 0.8 and m["st"] == "done" and m["undo"] is True
+    assert m["section"] == "Output on a projector or second monitor (16:9)"
+    asyncio.run(ask.mod.undo())
+    assert server.hub.state["master"] == 1.0
+
+
+def test_the_stage_language_chooses_the_manual_and_a_wrong_section_is_dropped(ask, server, monkeypatch):
+    monkeypatch.setitem(server.wish.i18n.fallback, "lang", "de")
+    ask.fake.reply = [asked(), answered(said="Gibt es nicht.", section="Kaffee kochen")]
+    asyncio.run(ask.mod.wish("Kann Dream Kaffee kochen?"))
+    m = ask.mod.msg()["wish"]
+    assert "## Ausgabe auf Beamer oder zweitem Monitor (16:9)" in ask.fake.calls[1]["system"][0]["text"]   # the German manual
+    assert m["st"] == "answer" and m["section"] == "" and m["offer"] == {}
+    asyncio.run(ask.mod.do_offer())                                                 # nothing to do
+    assert ask.mod.msg()["wish"]["st"] == "answer"
+
+
+@pytest.mark.parametrize("off", ["switch", "second"])
+def test_without_claude_a_question_gets_the_sections(ask, server, monkeypatch, off):
+    monkeypatch.setitem(server.wish.i18n.fallback, "lang", "de")
+    if off == "switch":
+        server.hub.state["claude"] = False
+    else:
+        ask.fake.reply = [asked(), answer("no tool")]
+    asyncio.run(ask.mod.wish("Wie kommt die Ausgabe auf den Beamer?"))   # a German question
+    m = ask.mod.msg()["wish"]
+    assert m["st"] == "hint" and "Ausgabe auf Beamer oder zweitem Monitor (16:9)" in m["section"].split(" · ")   # the German manual
+    assert server.hub.state["prompt"] == "glowing fractal flowers"                  # a question never becomes the prompt
+
+
+def test_the_sections_of_the_manual(server):
+    w = server.wish
+    s = w.sections("# Top\n## One\ntext\n```\n## not a heading\n```\n### Two\nmore\n")
+    assert [t for t, _ in s] == ["One", "Two"] and "not a heading" in s[0][1]
+    assert w.hint("how does the output reach the projector", "en")[0] == "Output on a projector or second monitor (16:9)"
+    assert w.hint("", "en") == []
+
+
+def test_the_offer_is_control_only(ask, server):
+    ask.fake.reply = [asked(), answered(said="Dimmer.", section="", changes={"master": 0.5})]
+    asyncio.run(ask.mod.wish("how can I dim the output?"))
+    ctl_session(server, "guest", [{"wish_do": True}], lambda: True)
+    time.sleep(0.2)
+    assert server.hub.state["master"] == 1.0
+    ctl_session(server, "control", [{"wish_do": True}], lambda: server.hub.state["master"] == 0.5)
+
+
+def test_words_switch_the_input_and_the_autopilot(wish):
+    wish.fake.reply = called({"mode": "cam", "auto": True}, "Camera, autopilot on.")
+    asyncio.run(wish.mod.wish("Schalte auf Kamera, Autopilot an"))
+    s = wish.hub.state
+    assert s["mode"] == "cam" and s["auto"] is True
+    assert wish.mod.msg()["wish"]["refused"] == []
+    asyncio.run(wish.mod.undo())
+    assert s["mode"] == "dream" and s["auto"] is False
+
+
+def test_claude_never_pauses_or_blacks_out(wish):
+    """The owner, 2026-12-03: Claude declined a wish and paused the dream instead – pause and blackout are never
+    Claude's (not even when asked)."""
+    wish.fake.reply = called({"running": False, "master": 0.0}, "I won't make that, so I paused Dream.")
+    asyncio.run(wish.mod.wish("pausiere und mach Blackout"))
+    s, m = wish.hub.state, wish.mod.msg()["wish"]
+    assert s["running"] is True and s["master"] == 1.0
+    assert m["st"] == "nothing" and m["said"] == "" and m["held"] == ["master"] and m["refused"] == ["running"]
+    assert "running" not in wish.fake.calls[0]["tools"][0]["input_schema"]["properties"]["changes"]["properties"]
+    assert "never pause the" in wish.fake.calls[0]["system"][0]["text"]
+    wish.fake.reply = called({"master": 0.4}, "Darker.")
+    asyncio.run(wish.mod.wish("dunkler"))
+    assert s["master"] == 0.4
+
+
+def test_claude_is_told_how_to_show_more_of_the_camera():
+    """Test on the Mac, 2026-12-03: "more of the camera picture" – Claude did not find the settings for it."""
+    import wish as w
+    assert "mix up and transformation down" in w.SYSTEM
+    assert "source stays recognisable" in w.WHAT["strength"] and "transformation is low" in w.WHAT["mix"]
