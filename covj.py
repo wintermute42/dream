@@ -146,10 +146,10 @@ async def tick() -> None:
         return
     if now["st"] == "waits":
         _set("on")
-    if time.monotonic() < now["next"] or (hub.live.get("covj") and not hub.live["covj"].done()):
+    if time.monotonic() < now["next"] or (hub.live.get("covj_look") and not hub.live["covj_look"].done()):
         return
     now["next"] = time.monotonic() + float(hub.state.get("covj_every", 20))
-    hub.live["covj"] = asyncio.create_task(look())
+    hub.live["covj_look"] = asyncio.create_task(look())   # not "covj": that is the loop itself (server._background)
 
 
 async def loop() -> None:
