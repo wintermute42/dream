@@ -218,8 +218,8 @@ async def ws(sock: WebSocket):
             except Exception as e:                     # #177: never swallowed – logged, and the stage is told what to do
                 print("render error:", repr(e)[:300], flush=True)
                 oom = "out of memory" in str(e).lower()
-                if oom:
-                    render.free_after_error()
+                if oom:                                # under the GPU lock, so not in the event loop
+                    await loop.run_in_executor(None, render.free_after_error)
                 if sending:
                     await asyncio.gather(sending, return_exceptions=True)
                     sending = None

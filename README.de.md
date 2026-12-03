@@ -71,10 +71,19 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
 - [RunPod-GPU](#runpod-gpu)
 - [Scaleway-GPU (zurzeit nicht verfügbar)](#scaleway-gpu-zurzeit-nicht-verfügbar)
 
+**Claude**
+
+- [Claude](#claude)
+  - [Einmal anmelden](#einmal-anmelden)
+  - [Budget und was es gekostet hat](#budget-und-was-es-gekostet-hat)
+  - [Das Claude-Feld](#das-claude-feld)
+  - [Ohne Claude](#ohne-claude)
+
 **Hilfe und mehr**
 
 - [Wenn etwas hakt](#wenn-etwas-hakt)
 - [Platz und Entfernen](#platz-und-entfernen)
+- [Abnahme](#abnahme)
 - [Tests](#tests)
 - [Lizenzen](#lizenzen)
 
@@ -305,7 +314,10 @@ mit der GPU gestoppt, deshalb ist der Lauf selbst etwas langsamer als sonst. Sta
   Musik**, grau ein laufender **Prompt-Wechsel** (eine Szene oder ein Wechsel von Hand). Ein ✕ im Chip schaltet den Zusatz sofort ab (dasselbe wie der Haken
   an seinem Platz; für die Musik-Wörter neu in der Karte Autopilot: „Wörter zur Musik an den Prompt hängen“). Steht
   dort „genau den Prompt oben, nichts dazu“, mischt niemand etwas hinein. Stil-Modell und Referenzbild (#123)
-  ändern den Prompt nie; „in Englisch umformulieren“ wirkt nur beim Sprechen – das Ergebnis steht dann schon im Textfeld.
+  ändern den Prompt nie; „in Englisch umformulieren“ wirkt nur beim Sprechen – das Ergebnis steht dann schon im Textfeld. Lehnt das kleine
+  lokale Modell, das umformuliert, ab oder fragt zurück, statt einen Prompt zu schreiben, bleiben deine Worte so, wie
+  gesprochen, der Prompt (die Zeile unter „Sprechen“ sagt es); eine Ablehnung wird nie zum Prompt. Die Bildmodelle
+  selbst filtern nichts.
 - **Jetzt läuft:** Unter der Vorschau steht immer, woraus die KI gerade malt und womit – z. B. „Eingang: Bild aus der
   Galerie „lighthouse …“ · KI malt: „raining cats and dogs“ · Verwandlung 0,40“, mit „(Autopilot)“, wenn er die
   Quelle gewählt hat –, daneben ein kleines Bild des Eingangs (was in die KI hineingeht). Dieselbe Zeile steht am
@@ -652,6 +664,15 @@ Gut zu wissen:
   Bild, ohne Bedienelemente und Mauszeiger, und rechnet **nicht** selbst: Es zeigt genau, was die Bühne am Mac zeigt.
   Fenster auf den Beamer ziehen, **F** (oder Klick) für Vollbild, Doppelklick beendet es. Das Bedienfeld am Mac muss
   dafür offen bleiben.
+  - **Nur eine Bühne (#306):** Jedes offene Bedienfeld- oder Bühnenfenster würde seine Bilder schicken. Die Ausgabe
+    zeigt eines: das Fenster, in das du zuletzt geklickt hast. Ist ein zweites offen (ein alter Tab, ein zweites
+    `--open`), zeigt das Bedienfeld „⚠ 2 Bühnenfenster offen – die Ausgabe zeigt dieses“; das andere Fenster sagt
+    „⚠ Die Ausgabe zeigt ein anderes Bühnenfenster – hier klicken“ – ein Klick dort holt die Ausgabe zu ihm. Das
+    überflüssige Fenster schließen: Jedes rechnet auch Bilder und halbiert das Tempo der KI. `dream.sh --open` und
+    `--stage` öffnen kein Browserfenster, wenn schon eine Bühne offen ist (ein alter Tab verbindet sich nach einem
+    Neustart von selbst wieder: ihn neu laden).
+  - **Format:** Die Ausgabe zeigt das ganze Bild mit schwarzen Rändern: ein quadratisches Bild bekommt im 16:9-Fenster
+    Balken links und rechts, ein 16:9-Bild füllt es. Abgeschnitten wird nichts; die Bühne zeigt dasselbe Bild.
 - **Ausgabe im WLAN (optional):** Statt eines HDMI-Kabels vom Mac kann ein **zweites Gerät am Beamer** das Bild zeigen
   (altes Notebook, Mini-PC, Raspberry Pi, Android-TV-Box oder Fire TV Stick mit Browser – Apple TV geht nicht, es hat
   keinen Browser). Dream mit `./dream.sh --lan` starten, im Bedienfeld unter „Ausgabe“ **„📶 Ausgabe im WLAN“**
@@ -1221,6 +1242,101 @@ träumende Augen**, die zum Herantreten und Mitspielen einladen:
     Auge 23 → 32 Bilder pro Sekunde und das Mandala 23 → 39 bei vierfach gebremstem Prozessor, 15 → 23 und 15 → 25
     bei sechsfach gebremstem (das Augenpaar 33 → 40 und 21 → 25, eine unmögliche Figur 36 → 45 und 23 → 28); Dreamy
     Eyes bleiben, wo sie waren (29 → 29 und 21 → 23) – dort kostet die Seite selbst, nicht die Welt.
+  - **Rauch & Wachstum** (#228) – Rauch und Flechten: Formen entstehen und vergehen. Rauch steigt auf, kräuselt sich,
+    wird dünner und ist fort; Flechten wachsen – eine Kruste feiner Verzweigungen, die sich von einem Punkt ausbreitet,
+    an ihren Spitzen kleine leuchtende Becher – und vergehen wieder. Gedämpftes Blaugrau, Flechtengrün, Ocker und ein
+    warmes Glutlicht. Rauch besteht aus weichen Schwaden, die eine Linie entlangziehen und dabei anschwellen; Wachstum
+    ist eine verzweigte Kruste, die sich zeichnet, während sie wächst. Das Auge ist eine Höhlung im Rauch: Rauch liegt
+    an beiden Lidern, feine Verzweigungen wachsen als Wimpern aus dem Oberlid, ein Ring aus Wachstum steht um die Iris;
+    die Braue ist ein kurzer Rauchschleier mit einem Zweig darüber. Um die Augen: eine kleine Rauchbank, eine
+    Flechtenrosette, die herauswächst, ein Rauchring mit einer Rosette darin, ein Gewächs, das aus einer Kruste
+    aufsteigt, ein vorbeiziehender Rauchring, aufsteigende Sporen, ein langes Rauchband. Die Lichtgesichter heißen
+    *mist*, *lichen* und *incense* (ein Zeichen auf der Stirn – ein kleiner Rauchring, eine Rosette mit warmem Becher,
+    ein Räucherfaden – und, zarter, Rauch oder Wachstum an der Kieferlinie – der Umriss des Gesichts – mit den
+    Andeutungen; Rauch, Wachstum oder Fäden, wo Haar fiele, ein warmer Rauch als Mund und die Nase – ein feiner
+    Rauchfaden den Rücken hinab mit einem kleinen Becher auf der Spitze – nur im seltenen Moment). Im Fenster scheint
+    der Traum durch ziehende Rauchbänke, das dritte Auge und das Mandala sitzen in einem Kranz aus Wachstum, die
+    unmöglichen Figuren haben Lichtkanten, an deren Ecken es wächst und an manchen Rauch aufsteigt, und ein warmer
+    Becher steigt die Treppe hinauf. Feuer schwelt: ein warmes Glühen am Boden, dichter Rauch, wo die Flamme ist. Wo
+    Klassisch ein Herz zeigt, ist ein kleiner warmer Flechtenbecher, wo es Sterne zeigt, glitzern Sporen, und Schlaf
+    sind dünne Räucherfäden, die sich aufkräuseln. Alles sind gestempelte Schwaden und gezogene Linien – keine
+    Unschärfe, kein Filter, nichts wird beim Zeichnen pro Pixel gerechnet; auf einem schwachen Gerät stehen die Schwaden
+    weiter auseinander und Linien verlieren ihren breiten, zarten Schein. Gemessen als ein Bild nur der Szenen
+    (Chromium ohne Grafikkarte, Prozessor vierfach gebremst): das Augenpaar mit seinen Lebewesen etwa 29 ms pro Bild
+    (Aurora 33), ein Fenstermotiv 30–41 ms (Aurora 40–74); sechsfach gebremst 43 ms und 51–56 ms (Aurora 53 und
+    60–110). Die echten Seiten kosten selbst noch etwas dazu; auf einem echten alten Handy wurde nichts gemessen.
+  - **Fraktal** (#234) – selbstähnliche Formen, die scheinbar endlos weiterzoomen: die Ränder von Julia- und
+    Mandelbrotmengen, Farne und Bäume, die sich wieder und wieder verzweigen, Spiralen aus Spiralen; die Farben kommen
+    aus dem Traum. Die Iris ist eine Julia-Menge, die über dem Traum langsam ihre Form ändert; im Weiß des Auges zoomt
+    die Mandelbrotmenge langsam in sich hinein, und ein Ring kleiner Spiralen dreht sich um die Iris; Wimpern sind
+    Linien, die sich zweimal verzweigen, die Braue eine Reihe Spiralen, die von klein nach groß wachsen. Um die Augen:
+    die Mandelbrotmenge treibt vorbei, eine Julia-Menge öffnet sich, Spiralen drehen sich, ein Baum wächst Ebene für
+    Ebene, zwei Julia-Flügel schlagen, Cantor-Staub steigt auf, eine Koch-Linie zittert quer durch, ein Lichttropfen
+    blüht dort, wo er landet, zu einer Julia-Menge auf. Die Lichtgesichter heißen *julia*, *fern* und *spiral* (ein
+    Zeichen auf der Stirn – eine kleine Julia-Menge, ein Farnwedel, eine Spirale – und, zarter, Koch-Linien, kleine
+    Bäume oder Spiralen an der Kieferlinie mit den Andeutungen; Julia-Mengen, Farne oder Spiralen, wo Haar fiele, und
+    die Nase – eine Linie den Rücken hinab mit einer kleinen Spirale auf der Spitze – und der Mund nur im seltenen
+    Moment). Im Fenster scheint der Traum durch einen endlosen Zoom der Mandelbrotmenge, das dritte Auge öffnet sich
+    tief in so einem Zoom, das Mandala dreht sich in Spiralen aus Spiralen, die unmöglichen Figuren haben Kanten aus
+    Koch-Linien, an deren Ecken kleine Bäume wachsen, und der warme Körper der Mandelbrotmenge steigt die Treppe
+    hinauf. Feuer sind aufsteigende Flammenbäume, am höchsten, wo die Flamme ist. Wo Klassisch ein Herz zeigt, ist der
+    herzförmige Körper der Mandelbrotmenge (eine Kardioide), wo es Sterne zeigt, glitzert Cantor-Staub, und Schlaf
+    sind Spiralen, die in die Tiefe sinken. Beim Zeichnen wird nichts pro Pixel gerechnet: Die Mengen werden einmal
+    als kleine Bilder gemacht (die Julia-Menge in 24 Schritten ihrer Veränderung, höchstens ein neuer Schritt pro Bild)
+    und nur aufgelegt, gefärbt, gedreht und skaliert; ein Zoom ist dasselbe Bild in wachsenden Größen, jede Kopie
+    verblasst, während sie wächst. Auf einem schwachen Gerät haben die Zooms weniger Kopien, die Bäume weniger Ebenen,
+    und Linien verlieren ihren breiten, zarten Schein. Gemessen als ein Bild nur der Szenen, genauso wie bei Rauch &
+    Wachstum (Prozessor vierfach gebremst): das Augenpaar etwa 6 ms, ein Fenstermotiv 4–12 ms – deutlich unter Aurora
+    (36 ms und 42–83 ms im selben Lauf). Auf einem echten Handy wurde nichts gemessen.
+  - **Yantra** (#227) – Rangoli und Kolam: die Farben von Pulver auf dem Boden (Safran, Zinnober, Magenta, Türkis,
+    Blattgrün) mit Linien aus Gold und Reihen weißer Reismehl-Punkte; keine Götter, nur Muster (vor öffentlichem
+    Einsatz von jemandem mit Kenntnis der Tradition prüfen lassen). Das Auge hat ein dünnes goldenes Lid mit
+    Kajal-Schwung, einen Ring aus Blütenblättern um die Iris, goldene Ringe darin und feine goldene Wimpern mit einem
+    farbigen Punkt an jeder Spitze; die Braue ist ein goldener Bogen mit Reismehl-Punkten. Um die Augen: ein Lotus, der
+    sich öffnet, ein kleines sich drehendes Rangoli, eine Ranke mit Paisley-Blättern, ein schwimmendes Paisley,
+    aufsteigende Ringelblumen, eine schwingende Girlande. Die Lichtgesichter heißen *lotus*, *kolam* und *paisley* (ein
+    kleiner Lotus, ein Kolam aus Punkten oder zwei Paisleys auf der Stirn und, zarter, der Kiefer als goldene Linie mit
+    Punkten mit den Andeutungen; ein Bogen aus Blütenblättern, Punktreihen oder Paisleys, wo Haar fiele, ein
+    geschlossener Mund und die Nase – zwei feine goldene Linien und ein Punkt – nur im seltenen Moment). Im Fenster sitzt
+    das dritte Auge in der Mitte eines Yantra (ein Quadrat mit vier Toren, Ringe aus Blütenblättern, Dreiecke nach oben
+    und unten), das Mandala ist der Traum in einem Kreis zwischen Ringen aus Blütenblättern, die unmöglichen Figuren
+    haben goldene Kanten, und auf der Treppe läuft eine Lampenflamme; Yantra und Mandala atmen mit der Musik. Die Nacht
+    hinter den Augen sind treibende Lotusblüten, ein großes Rangoli oder ein Kolam; Feuer ist eine Reihe von Lampen; die
+    Trance sind Ringe aus Blütenblättern, die in ein aufrecht stehendes Auge fließen. Wo Klassisch ein Herz zeigt, steht
+    eine Lotusknospe, wo es Sterne zeigt, öffnen sich kleine Blüten, im Schlaf steigen Ringe aus Reismehl-Punkten auf.
+  - **Unmögliche Geometrie** (#300) – ein Druck in drei Farben (Cyan, Magenta, Gelb) und Weiß auf Schwarz, jede Form
+    hart und mit dem Lineal gezogen: unmögliche Figuren (das Penrose-Dreieck, die endlose Treppe, der Würfel, dessen
+    Ecke nach innen und außen kippt) und die Täuschungen der Op-Art (feine Ringe übereinander, bis sie flimmern –
+    Moiré –, Reihen von Kacheln, die schief wirken, obwohl sie gerade liegen – die Café-Wand –, Tunnel aus Quadraten).
+    Das Auge ist mit dem Lineal gezeichnet, die Iris von einem Würfel gerahmt, der auf seiner Ecke steht, Moiré-Ringe
+    über dem Traum darin, Wimpern in den drei Farben; die Braue ist ein geknickter Balken aus drei Linien. Um die Augen:
+    Quadrate, die sich auffalten, ein wachsender Pythagoras-Baum, ein taumelnder Tesserakt, ein Band, das sich durch
+    sich selbst dreht, aufsteigende Sechsecke, treibende kleine Würfel. Die Lichtgesichter heißen *tribar*, *necker* und
+    *cafe* (ein kleines Penrose-Dreieck, ein kippender Drahtwürfel oder eine Café-Wand-Raute auf der Stirn und, zarter,
+    der Kiefer als gerade Stücke mit Quadraten an den Gelenken mit den Andeutungen; Treppen, Linien oder Kachelreihen, wo
+    Haar fiele, ein flacher geschlossener Mund und die Nase – zwei gerade Linien und eine kleine Raute – nur im seltenen
+    Moment). Im Fenster sind die unmöglichen Figuren der Traum in drei Farben mit gezogenen Kanten (auf der endlosen
+    Treppe läuft ein kleiner Würfel), das dritte Auge sitzt in einem Würfel auf seiner Ecke zwischen Moiré-Ringen, das
+    Mandala ist der Traum in einem Sechseck zwischen sich drehenden Dreiecken. Die Nacht hinter den Augen sind treibende
+    Würfel, Moiré oder eine Café-Wand; Feuer sind flackernde Säulen aus Dreiecken; die Trance ein Tunnel aus Quadraten
+    mit einem aufrecht stehenden Rautenauge. Wo Klassisch ein Herz zeigt, steht ein Penrose-Dreieck, wo es Sterne zeigt,
+    blitzen Quadrate, im Schlaf steigen Quadrate auf.
+  - **Zauberpilze** (#301) – ein leuchtender Waldboden, in Trance gesehen: Pilzhüte mit Punkten und Lamellen, Fäden aus
+    Myzel, Sporenwolken; Umrisse atmen und wabern, Ringe breiten sich aus, Farben laufen in Neon durch den Regenbogen
+    (Magenta, Violett, Grün, Orange). Nur die Bildwelt, nichts vom Konsum. Das Auge hat ein waberndes Regenbogen-Lid,
+    um die Iris die Lamellen eines Pilzhuts von unten, Wellen über dem Traum darin und Wimpern aus Myzel mit einer Spore
+    an jeder Spitze; die Braue ist eine wabernde Regenbogenlinie. Um die Augen: aufsprießende Pilze, ein Hexenring, sich
+    ausbreitendes Myzel, ein Hut, der wie eine Qualle schwebt, aufsteigende Sporen, eine Regenbogenwelle. Die
+    Lichtgesichter heißen *amanita*, *mycel* und *ripple* (ein gepunkteter Hut, ein Knoten aus Fäden oder
+    Regenbogenwellen auf der Stirn und, zarter, der Kiefer als wabernde Regenbogenlinie mit Sporen mit den Andeutungen;
+    Pilze, Myzel oder Regenbogenbänder, wo Haar fiele, ein geschlossener Mund und die Nase – zwei wabernde Linien und
+    eine Spore – nur im seltenen Moment). Im Fenster schaut das dritte Auge aus den Lamellen eines großen Huts, das
+    Mandala ist der Traum in einem atmenden Kreis zwischen Regenbogenwellen und einem Hexenring, die unmöglichen Figuren
+    laufen durch den Regenbogen, und auf der Treppe läuft ein kleiner Pilz. Die Nacht hinter den Augen sind aufsteigende
+    große Pilze, Wellen oder die Punkte eines Huts; Feuer sind Farbzungen; die Trance sind Wellen, die in ein aufrecht
+    stehendes Auge mit Regenbogenrand fließen. Wo Klassisch ein Herz zeigt, steht ein kleiner gepunkteter Hut, wo es
+    Sterne zeigt, platzen Sporen, im Schlaf steigen kleine Hüte auf. Um „Du im Traum“ gibt es kein reines Grün (ein
+    Handy könnte es für den Raum hinter der Person halten).
 - **Stilwelten überblenden (#224):** Zwei Stilwelten können gleichzeitig zu sehen sein, eine blendet in die andere über
   – dieselbe Szene wird in beiden gezeichnet und addiert, wie eine Doppelbelichtung: Augen, Lichtgesichter und das
   Motiv eines Fensters liegen genau übereinander. Die Überblendung hat eine erste Welt, eine zweite und wie weit das
@@ -2885,6 +3001,121 @@ steht bei L4-1-24G mindestens 1, geht es. Sonst freischalten lassen: oben **„V
 
 ---
 
+## Claude
+
+Dream kann **Claude** (die KI von Anthropic) fragen, wo Urteil wichtiger ist als Tempo: einen Wunsch in Worten in
+Einstellungen oder ein neues Bild übersetzen, herausfinden, warum das Bild ruckelt, und Fragen zu Dream aus diesem
+Handbuch beantworten. Das ist freiwillig und wird pro
+Anfrage über dein eigenes Anthropic-Konto bezahlt; ohne Claude läuft alles wie bisher (das kleine lokale Modell über
+Ollama, einfache Regeln).
+
+Alles, was Claude tut, steckt in **einer Karte, „Claude“**, oben im Bedienfeld (und dieselbe Karte in Dream Control):
+der Schalter **„Dream darf Claude fragen“**, eine Lampe (grün: bereit · gelb: wartet · rot: geht nicht · grau: aus) mit
+einem Satz, was Claude gerade tut oder warum es nicht geht, das **Claude-Feld** und was es diesen Monat gekostet hat.
+Budgets und die Anmeldeprüfung sind unter **Feinheiten** eingeklappt.
+
+### Einmal anmelden
+
+Entweder (empfohlen) die Anmeldung von Anthropics Kommandozeilen-Werkzeug – nichts muss irgendwohin kopiert werden:
+
+```sh
+brew install anthropics/tap/ant     # einmalig (andere Wege: platform.claude.com/docs)
+ant auth login                       # öffnet den Browser; das SDK findet die Anmeldung selbst
+```
+
+oder ein API-Key aus der [Claude Console](https://platform.claude.com/) als Zeile in `~/.config/dream/dream.env`
+(die Datei mit `chmod 600` schützen):
+
+```sh
+DREAM_ANTHROPIC_API_KEY=sk-ant-…
+```
+
+Danach **🔌 Anmeldung prüfen** (unter **Feinheiten**): fragt bei Anthropic, ob die Anmeldung klappt, **kostenlos** (es
+liest nur die Liste der Modelle, keine Tokens). Der Key wird nie angezeigt, geloggt, ins Kassenbuch geschrieben oder an
+eine Seite geschickt.
+
+### Budget und was es gekostet hat
+
+- **Budget pro Monat** und **pro Tag** (unter **Feinheiten**; Standard 20 $ und 5 $): Eine Anfrage geht nur raus,
+  solange das bisher in diesem Monat und heute Ausgegebene plus das, was laufende Anfragen noch kosten können, plus der
+  **schlimmste Fall** dieser Anfrage (jedes Zeichen ein Token, die volle Antwortlänge) unter beiden bleibt. Passt sie
+  nicht, wird sie nicht gestellt – die Lampe wird rot, „Das Budget ist aufgebraucht“.
+- Jede beantwortete Anfrage steht sofort im **Kassenbuch** `~/.local/state/dream/claude/ledger.jsonl` (Zeit, wofür,
+  Modell, Tokens, Dollar – nie ein Text, ein Bild oder der Key). Die Summen auf der Karte kommen daraus; ein neuer Monat
+  beginnt von selbst bei null. Eine Testkopie (`--test-copy`) hat ihr eigenes Kassenbuch und eigene Budgets.
+- Das Modell (Stand 2026-12): **Claude Haiku 5.5** mit wenig Aufwand – etwa 0,1 ct pro Anfrage. Ein anderes Modell per
+  Umgebungsvariable in `dream.env`: `DREAM_CLAUDE_WORDS` (das Feld) und `DREAM_CLAUDE_LIVE` (die Anmeldeprüfung); ein
+  Modell, das Dream nicht kennt, wird wie das teuerste berechnet, damit das Budget sicher bleibt.
+- Derselbe Systemtext wird zwischengespeichert (Prompt Caching): Wiederholte Anfragen kosten nur einen Bruchteil.
+
+### Das Claude-Feld
+
+Eine Zeile für alles: Tippe, was du willst – und **Los** (oder Enter), oder halte **🎙** und sprich – oder tippe
+darauf, sprich und tippe nochmal (Whisper auf diesem Mac; das 🎙 ist rot, solange es aufnimmt). In Dream Control sprichst du mit dem Mikrofon der Handy-Tastatur. Claude entscheidet, was die Worte sind:
+
+- **Eine Änderung** – „langsamer und blauer, mehr Tusche“, „schneller hineinfliegen“, „dunkler, der Wellen-Effekt im
+  Takt“: Claude (etwa 0,1 ct) bekommt die Einstellungen, die ein Wunsch ändern darf – die Zahlen des Bilds (Verwandlung,
+  Zoom, Drehung, Farbwandern, Drift, Glättung, Morph, Musik- und Bewegungs-Empfindlichkeit), den Prompt, die Effekte und
+  ihre Stärke, Stil, Stilwelt und Überblendung, die Master-Helligkeit – und jede andere Einstellung, die man gefahrlos
+  per Wort ändern kann: den Eingang („schalte auf Kamera“), Qualität und Format, Musik an/aus und ihre Muster,
+  das Tempo der Playlist, den Bewegungsmodus und die Kupplung, den Autopiloten, Umrisse und Pose, Syphon, LED-Kette und
+  Hue-Lampen an/aus und ihre Helligkeit – jeweils mit Bereich und aktuellem Wert – und ändert nur, was der Wunsch
+  braucht. Dream prüft jeden Wert gegen seinen Bereich, bevor er übernommen wird. Nie dabei: Cloud, Modell, Größe,
+  Geräte und Adressen, Dateien (Playlists, Referenzbilder, Kalibrierung), Namen, die Art der Bewegungserkennung und
+  Claudes Budget. Was Claude will, aber per Wort nicht geht, sagt die Zeile („Per Wort nicht möglich: …“). **Pause und Blackout bleiben deine Knöpfe:** Per Wort wird der
+  Traum nie angehalten, und die Master-Helligkeit geht per Wort nie unter 10 % – auch nicht, wenn Claude einen Wunsch
+  ablehnt.
+- **Ein neues Motiv** – „ein Leuchtturm bei Nacht“, „schwarz-weiß, Film noir“: Außer dem Prompt **malt Dream ein frisches
+  Bild** davon (wie **✨ Bild**) und träumt von dort weiter – so ist das neue Motiv sofort wirklich zu sehen, statt nur
+  ins alte Bild hineingeschoben zu werden. „Mal ein neues Bild“ malt ein frisches vom selben Prompt.
+- **Ein Problem** – „es ruckelt“, „kein Bild“: Claude liest Dreams eigene Zahlen von jetzt und antwortet, was am
+  wahrscheinlichsten nicht stimmt, mit der Zahl, die es zeigt, und dem einen Schritt, der jetzt hilft; die Lampe neben
+  der Antwort zeigt, wie schlimm es ist (grün gut, gelb knapp, rot schlecht). Die Zahlen: Bilder pro Sekunde, GPU-Zeit
+  und Weg eines Bilds, Last, Speicher und Auslagerung dieses Macs, Modell, Größe, Qualität, lokal oder Cloud und der
+  Zustand der Cloud, wie viele Bühnen offen sind, ob ein Modell lädt, und was in der letzten halben Stunde schiefging
+  (30 s keine Bilder, Bühne weg, Claude oder Cloud weg – nur im Speicher). Nur Zahlen und Namen von Einstellungen – nie
+  ein Bild, eine Adresse oder ein Name. Flüssig ist etwa ab 2 Bildern pro Sekunde lokal und ab 6 in der Cloud.
+- **Eine Frage** – „wie kommt die Ausgabe auf den Beamer?“, „wo nehme ich auf?“: Claude liest dieses Handbuch (in der
+  Sprache der Bühne) und antwortet in ein, zwei Sätzen, mit dem Namen des Abschnitts, der mehr sagt. Kann Dream es
+  selbst – Einstellungen, die ein Wunsch ändern darf, oder das Ausgabefenster, die Seite von Dream Dance oder von
+  Flowtrack auf diesem Mac öffnen –, zeigt die Antwort als Chips, was sie setzen würde, und einen Knopf **✓ Machen**;
+  **↶ Rückgängig** holt die Werte zurück. Was Geld kostet (die Cloud-GPU, Claudes Budget) oder deine Dateien ändert
+  (speichern, löschen, aufnehmen), wird nie angeboten – der Satz nennt es nur. Dream Control bietet nur Einstellungen an,
+  nie eine Seite. Das Handbuch geht zwischengespeichert an Claude (Prompt Caching): Die erste Frage kostet etwa 1 ct,
+  weitere innerhalb von fünf Minuten etwa 0,1 ct (geschätzt aus der Länge des Handbuchs; das Kassenbuch zeigt die
+  echten Kosten).
+
+Zurück kommt ein Satz (in der Sprache, in der du gesprochen hast) und ein Chip pro geänderter Einstellung: ▲ hoch,
+▼ runter, von → nach. **↶ Rückgängig** holt die Werte – und nach einem frischen Bild auch den Eingang – von vor dem
+letzten Wunsch zurück.
+
+- **Ohne Claude:** Worte über ein Problem beantworten einfache Regeln auf dieselben Zahlen (die Zeile sagt „nach
+  Regeln“): mehr als eine Bühne offen, keine Bühne, pausiert, das Modell lädt, der Speicher geht aus, ein langer Weg zur
+  Cloud, oder Größe, Qualität oder Modell zu groß für die Bilder pro Sekunde. Eine Frage (ein Fragezeichen oder Wörter
+  wie wie, wo, kann) bekommt die Titel der Abschnitte, deren Wörter am besten passen („vielleicht im Handbuch: …“). Alle
+  anderen Worte werden wie bisher der
+  Prompt (vom kleinen lokalen Modell über Ollama ins Englische übertragen); die Zeile sagt, warum.
+- Nur dieser Mac und Dream Control können das Feld nutzen; ein Gast (Dream Remote) nie.
+
+### Ohne Claude
+
+Ausgeschaltet, nicht angemeldet, kein Netz, Claude ausgelastet, Budget aufgebraucht, eine abgelehnte Anfrage: Dream
+macht ohne Claude weiter – das Feld nimmt seine Wege ohne (siehe oben), und die Karte sagt, warum. Auf der Bühne
+wartet nichts auf Claude.
+
+**Bilder:** Claude bekommt nie ein Bild – nur Worte, Einstellungen, Dreams eigene Zahlen und dieses Handbuch.
+
+### Wenn etwas nicht klappt
+
+| Die Karte sagt | Was tun |
+|---|---|
+| „Das Claude-SDK fehlt auf diesem Mac“ | `uv sync` im Dream-Ordner, dann Dream neu starten. |
+| „Nicht angemeldet“ | `ant auth login` im Terminal (oder der Key in `dream.env`), dann **Anmeldung prüfen**. |
+| „Claude ist nicht erreichbar“ | Kein Internet (Hallen-WLAN?). Dream macht weiter; später erneut prüfen. |
+| „Das Budget ist aufgebraucht“ | Budget auf der Karte erhöhen – oder bis morgen / nächsten Monat warten. |
+
+<sub>[↑ Inhalt](#inhalt)</sub>
+
 ## Wenn etwas hakt
 
 - **Das Bild dreht, rast oder flackert, und du weißt nicht, warum:** Such die orangen und roten Regler und
@@ -2958,9 +3189,84 @@ Lizenzen: SD-Turbo und SDXL-Turbo stehen unter der Stability AI Community Licens
 
 <sub>[↑ Inhalt](#inhalt)</sub>
 
+## Abnahme
+
+Mit `./acceptance/run 282` begleitet dich der Presenter Schritt für Schritt durch die Abnahme einer Story – mehrere nacheinander mit
+`./acceptance/run 282 279 284`. Es ist ein Werkzeug neben Dream, nur für Abnahmen: Dream selbst wird dafür nicht
+geändert, und es braucht nur ein laufendes Dream auf diesem Mac (Port `DREAM_PORT`, sonst 7860).
+
+**Was passiert**
+- Neben Dream öffnet sich ein kleines Fenster: der **Presenter** (ein eigenes Fenster – Google Chrome, wenn es da ist,
+  sonst dein Standard-Browser – nie ein Tab neben der Bühne). Jede Story beginnt mit **„So soll es wirken“**: was das
+  Feature erreichen soll, in ein, zwei Sätzen, und was du dafür brauchst (Geräte, dunkler Raum, Musik). Dann folgen 3–6
+  kurze Schritte, jeder mit einer Zeile **Tu** und einer Zeile **Du siehst**, groß; Hintergrund, was zu tun ist, wenn
+  es nicht klappt, und die Liste der gestellten Einstellungen stehen hinter **Mehr …**. Oben ein Punkt je Schritt (ein
+  Klick springt dorthin) und ob Dream verbunden ist.
+- **Zuerst der Showcase:** Der erste Schritt jeder Story stellt Dream so ein, dass das Feature seine stärkste,
+  überzeugendste Wirkung zeigt (Eingang, KI an mit passendem Prompt und passender Verwandlung, Modus, Effekte,
+  Raumlicht) – danach nur die wenigen Prüfungen, auf die es ankommt, wo es hilft mit einer kurzen Gegenprobe.
+- **Jeder Schritt stellt Dream selbst ein:** Der Runner verbindet sich mit Dreams Steuerleitung wie das Panel und
+  schickt die Einstellungen des Schritts – Eingang, Bewegungs-Modus, Erkennung, Regler, Schalter. Du suchst keine
+  Einstellungen, und kein Schritt hängt davon ab, wie du Dream hinterlassen hast: Was ein Schritt vergleicht, wirkt mit
+  allem, was es braucht, vom Flow gestellt (z. B. Drehung nur mit KI an). Schritte mit **Vergleichen** haben Knöpfe (A,
+  B, …), um live zwischen Varianten zu wechseln, z. B. ein Regler auf 0 und auf 0,6. Gehst du zurück, nimmt das auch die
+  Einstellungen späterer Schritte zurück.
+- **Was neu ist**, zeigt ein Bildschirmfoto des Panels (oder von Dream Control) mit dem neuen
+  Element pink umrahmt – im Hintergrund in einem unsichtbaren Chrome gemacht, das das Panel mit deinen
+  aktuellen Einstellungen zeigt, aber mit niemandem sonst spricht (es ist keine zweite Bühne; dein Dream merkt nichts
+  davon). Ein Klick zeigt es größer.
+- **✓ Passt / ✗ Passt nicht** und eine **Notiz** je Schritt. „Passt“ geht zum nächsten Schritt; „Passt nicht“ setzt
+  den Cursor in die Notiz. ← und → auf der Tastatur blättern.
+- **Schritte ohne Urteil** listet der Presenter vor dem Ende („Fertig ✓“ oder **Beenden**) auf: einen antippen, um
+  zu ihm zurückzugehen, oder **✓ Alle ohne Notiz: passt** – ein Schritt mit Notiz bleibt offen, die Notiz sagt, dass
+  etwas nicht ganz stimmt.
+- **Am Ende** – „Fertig ✓“ im letzten Schritt, **Beenden** oben, das Fenster schließen oder Ctrl-C im Terminal –
+  stehen Dreams Einstellungen wieder wie vor der Abnahme – auch was Dream unterwegs selbst geändert hat (z. B. die
+  Werte, die „⚡ Schnell“ ersetzt) und was du während der Abnahme von Hand geändert hast. Was du beim Befolgen eines Schritts eingerichtet hast, bleibt: Adressen und Auswahl
+  der Geräte (WLED, Hue, Sternprojektoren), die Kalibrierung, Kameras, Profile und Bewegungs-Sets, die Marker-Farben,
+  Cloud und Claude-Budget und die Stilwelten. Beginnt die nächste Story, wird Dream auch zuerst zurückgestellt – jede
+  Story beginnt beim selben Dream.
+- **Das Ergebnis** steht in `~/.local/state/dream/acceptance/<Datum>-<Uhrzeit>-<Stories>.md` (zum Lesen) und `.json`
+  (für Claude), nach jedem Urteil neu geschrieben: jede Story „passt“, „passt nicht“ (ein Schritt passte nicht) oder
+  „offen“, jeder Schritt mit Urteil und Notiz, der Stand von Dream (git-Commit, Fingerabdruck des Codes). Die
+  Bildschirmfotos liegen daneben.
+- **Wenn etwas schiefgeht:** Startet Dream während einer Abnahme neu (z. B. weil #262 darum bittet), wartet der
+  Presenter und macht weiter. Wurde der Runner selbst abgewürgt (beendet, abgestürzt), stellt der nächste
+  `./acceptance/run` zuerst zurück, was er eingestellt hatte und was noch so steht – nichts, was du seitdem geändert
+  hast. `./acceptance/run --restore` stellt alles dieser Abnahme zurück, wie das Ende eines normalen Laufs.
+  `./acceptance/run --list` nennt die Stories, die einen Flow haben.
+
+Schritte, die du selbst machst – Schlüssel holen, ein Gerät flashen, Poi halten, den Raum abdunkeln –, sind Schritte
+nur mit Text. Was der Runner nicht einstellen kann (Zeilen der Tabelle eines Modus, Knöpfe wie Blackout), ist auch ein
+Textschritt und sagt das.
+
+**Flow-Dateien.** Der Branch jeder Story bringt ihren Flow mit, `acceptance/flows/<Story>.json` (Schema:
+`acceptance/flow.schema.json`): Nummer und Titel der Story, `effect` (was das Feature erreichen soll – ein, zwei Sätze,
+gezeigt als „So soll es wirken“), `needs` (wahlweise: was der Runner nicht stellen kann) und 3–6 Schritte – `title`,
+`showcase` (`true` beim ersten Schritt und nur dort), `do` (was du tust, eine Zeile mit höchstens 180 Zeichen), `see`
+(was du sehen solltest, höchstens 220; ein Schritt ohne ist eine Anleitung), `more` (Hintergrund hinter „Mehr …“),
+`set` (Schlüssel und Werte von Dreams Einstellungen, genau wie das Panel sie schickt, gültig auch für die späteren
+Schritte der Story), `compare` (2–4 Varianten, je mit `label` und `set`, nur für diesen Schritt) und `new` (`selector`:
+ein CSS-Selektor des neuen Elements – jeder Treffer wird umrahmt; `label`; `page`: `/` oder `/remote` – die Seiten von
+Flowtrack und Dream Dance leben nur von der Bühne, die sie geöffnet hat; ihre neuen Elemente nennt der Text).
+**Schritte für sich:** Jede Story beginnt bei `BASE`
+in `acceptance/flow.py` (nicht pausiert, Master oben, kein Autopilot, keine Playlist, kein Stil, kein Bewegungs-Modus,
+kein Effekt – ein Flow stellt seinen eigenen Wert, wo er einen braucht), und ein Schritt oder eine Variante, die eine
+Einstellung ändert, die nur über andere wirkt, stellt diese mit (in sich oder in einem früheren Schritt) und verlässt
+sich nie auf Dreams aktuellen Zustand – die Tabelle `NEEDS` dort (z. B. braucht Drehung die KI an: einen Eingang, einen
+Prompt und Verwandlung > 0), sonst das `needs` der Einstellung in `settings.SETTINGS`. Die
+Texte eines Flows sind deutsch (sie sind das Drehbuch des Besitzers); alles andere ist englisch.
+`tests/test_acceptance.py` prüft jede Flow-Datei gegen das Schema, gegen Dreams Einstellungstabelle (ein Schlüssel, den
+Dream nicht hat, oder ein Wert, den Dream begrenzen oder ablehnen würde, fällt durch) und gegen `NEEDS` (ein Schritt,
+der vom Zustand des Besitzers abhinge, fällt durch), dass er 3–6 Schritte hat und mit seinem Showcase beginnt, und lässt den Runner gegen eine nachgebaute Steuerleitung
+auf 127.0.0.1 laufen (nie ein echtes Dream): die Einstellungen jedes Schritts, vor und zurück, Varianten, die nächste
+Story beginnt beim alten Dream, ein Dream, das neu startet, Ctrl-C, ein abgewürgter Lauf, ein Dream, das am Ende nicht
+antwortet, und ein Bildschirmfoto im eigenen Chrome (ohne Chrome übersprungen).
+
 ## Tests
 
-`uv run pytest` startet die automatischen Tests (wenige Sekunden; kein Modell, keine GPU, kein Netz – sie nehmen einen
+`uv run pytest -n auto` startet die automatischen Tests auf allen Kernen des Macs (etwa eine halbe Minute; `uv run pytest`
+nacheinander; kein Modell, keine GPU, kein Netz – sie nehmen einen
 Ersatz für torch und einen temporären Home-Ordner, deine Einstellungen, Schlüssel und Bilder bleiben unberührt). Sie
 prüfen, wer was darf (jede Route des Servers für diesen Mac, Dream Control, Gäste, Dreamy Eyes und Geräte ohne
 Schlüssel), die Herkunftsprüfung, die Grenzen jeder Einstellung (eine Bildgröße, die Dream nicht kennt, wird für Bühne,
@@ -3098,7 +3404,13 @@ oder Chromium, gestartet mit `--use-fake-device-for-media-stream --use-fake-ui-f
 --use-file-for-fake-video-capture=fire.y4m`, zeigt ihn den Dreamy Eyes als Kamera (ein nur dafür gestartetes Dream:
 mit `DREAM_AIMASK=0`, sonst lassen die Augen es für ihre gemalten Gesichter das Bildmodell laden). GitHub lässt die Tests alle auf Linux
 und macOS bei jedem Pull-Request auf `main` und nach jedem Merge laufen (`.github/workflows/tests.yml`); ein
-Pull-Request lässt sich erst mergen, wenn beide grün sind. Die echte KI auf einer Grafikkarte und die 📏-Messungen
+Pull-Request lässt sich erst mergen, wenn beide grün sind. Alle JavaScript-Tests auf einmal, nebeneinander:
+`node --test tests/js/*.test.mjs` (die CI lässt die Dateien ohne Browser auf allen Kernen laufen und die in Chrome zu
+zweit; #304: etwa 5 Minuten auf GitHubs macOS-Runner, unter 4 auf Linux, vorher 9–15 und 7; eine neue Datei in
+`tests/js/` läuft mit, ohne irgendwo genannt zu werden). Die gemalten Kamerabilder des Feuertests sind dieselben Pixel
+wie vor #304, nur schneller gemalt (ein Ding sagt, in welchem Kasten es bleibt, Stillstehendes wird einmal gemalt), und
+eine eigene Bewegung wird mit denselben Zahlen verglichen, jeder Abstand nur einmal gerechnet – nichts ist dafür
+kürzer, übersprungen oder abgeschwächt. Die echte KI auf einer Grafikkarte und die 📏-Messungen
 gehören nicht dazu – die laufen auf dem eigenen Mac, wie unten.
 
 Was das Zeichnen die KI kostet, wird von Hand gemessen (#210), mit dem echten Modell: ein zweites Dream in einem
@@ -3157,6 +3469,13 @@ Firmware** wird von Hand übersetzt, nicht in der CI (deren Minuten kosten, ein 
 `firmware/sticks3` und in `firmware/atoms3-receiver` muss mit „SUCCESS“ enden, bevor eine Änderung an `firmware/`
 gemergt wird.
 
+**Sprachmodelle im Vergleich** (`scripts/llm_bench.py`, optional, kostet etwas Geld): welches Claude-Modell gute
+Live-Anweisungen fürs Bild schreibt (Prompt, Ruhig/Wild-Wörter, Welt, Effekt, Regler als JSON), wie schnell und zu
+welchen Kosten – Methode, Tabelle und Empfehlung stehen (englisch) in [docs/llm-comparison.md](docs/llm-comparison.md).
+Kurz: Haiku 5.5 mit Aufwand „low“ für den Live-Betrieb (etwa 2 s, wenige Cent pro Stunde), Sonnet 5.5, wenn die
+Qualität mehr zählt, Opus 5.5 für die Planung vorab. Braucht `ant auth login` (oder `DREAM_ANTHROPIC_API_KEY` in
+`dream.env`) und hört vor seinem Budget auf (`--budget`, Standard 30 USD, über alle Läufe gezählt).
+
 <sub>[↑ Inhalt](#inhalt)</sub>
 
 ## Lizenzen
@@ -3181,10 +3500,11 @@ Gebrauch herunter, und jedes hat seine eigene Lizenz:
 | Stil-LoRA: Sticker | Stil | MIT | ja |
 | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MLX) | Sprache | MIT | ja |
 | [Llama 3.2 3B](https://www.llama.com/llama3_2/license/) über Ollama (optional) | Prompt-Ideen, Playlists | Llama 3.2 Community License | ja (unter 700 Mio. Nutzern im Monat; „Built with Llama“) |
+| [Claude](https://www.anthropic.com/legal/commercial-terms) über die Anthropic-API (optional, kein Download) | das Claude-Feld: Wünsche, neue Motive, Warum ruckelt es, Fragen | Anthropics Commercial Terms (bezahlter Dienst, pro Anfrage) | ja (das Ergebnis gehört dir; Anthropics Nutzungsrichtlinien gelten) |
 | [MediaPipe](https://ai.google.dev/edge/mediapipe)-Modelle (Pose, Hände, Gesicht, Freistellen) | Bewegung, Dreamy Eyes | Apache 2.0 | ja |
 
 Die Python-Bibliotheken (PyTorch, diffusers, transformers, FastAPI, uvicorn, Pillow, NumPy, cryptography, qrcode,
-python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, …) stehen unter freizügigen Lizenzen (BSD, MIT,
+python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, anthropic, …) stehen unter freizügigen Lizenzen (BSD, MIT,
 Apache 2.0, MIT-CMU, Unlicense). Die Firmware der getragenen Geräte (`firmware/`, AGPL wie der Rest) baut auf dem
 Arduino-Kern für den ESP32 (LGPL 2.1) und den Bibliotheken M5Unified, M5GFX und WiFiManager (alle drei unter der MIT-Lizenz). Diese Liste ist eine Orientierung, keine Rechtsberatung; maßgeblich sind die Modellkarten.
 
