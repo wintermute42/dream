@@ -85,7 +85,7 @@ def _fx(v: str) -> str:
 
 # #221: the style worlds Dreamy Eyes and the dream windows can be drawn in. Each is one file `static/world-<name>.js`
 # that registers itself with the style layer (static/dreamstyle.js); the first is today's look. A test compares.
-WORLDS = ("classic", "deepsea", "ink", "etching", "aurora")
+WORLDS = ("classic", "deepsea", "ink", "etching", "aurora", "smoke", "fractal", "yantra", "geometry", "mushroom")
 
 
 # #249: movement is one engine with one mode at a time – a mode is a preset of the mapping table (dance.py: which
@@ -276,6 +276,11 @@ SETTINGS: dict[str, Setting] = {
     "world_to": text("classic", choices=WORLDS),
     "world_mix": num(0.0, 0.0, 1.0, target=True),
     "world_auto": num(120, 0, 900),
+    # #294: Claude – whether Dream may ask it at all, and how many US dollars it may spend this month and today (the
+    # ledger counts every call, claude.py); never a guest's
+    "claude": flag(True),
+    "claude_month": num(20.0, 0.0, 100.0),
+    "claude_day": num(5.0, 0.0, 50.0),
 }
 
 # ---------- what the rest of Dream reads: views of the table ----------

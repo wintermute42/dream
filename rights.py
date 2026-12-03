@@ -187,7 +187,7 @@ CONTROL_ONLY = [("POST", r"/cloud/(start|stop)"), ("GET", r"/cloud"), ("POST", r
 # #251, #252: the pages of Dream Dance and Flowtrack are this Mac's (they steer the stage in the window that opened them)
 # #276: recording the output – the stage on this Mac hands its video in and shows the file in the Finder
 # #291: the new panel (a prototype) is this Mac's too
-LOCAL_ONLY = [("POST", r"/gallery"), ("GET", r"/dance"), ("GET", r"/flowtrack"), ("GET", r"/console"),
+LOCAL_ONLY = [("POST", r"/gallery"), ("GET", r"/dance"), ("GET", r"/flowtrack"), ("GET", r"/stages"), ("GET", r"/console"),
               ("POST", r"/rec/(start|reveal)"), ("POST", r"/rec/(chunk|end)/[^/]+")]
 
 

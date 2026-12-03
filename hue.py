@@ -616,9 +616,9 @@ async def pair() -> None:
             left = end - time.monotonic()
             _say(**_base(st="pairing", left=max(0, math.ceil(left))))
             try:
-                code, got = await ask(ip, "POST", "/api", {"devicetype": DEVICE_TYPE, "generateclientkey": True}, bridge=bid)
+                _, got = await ask(ip, "POST", "/api", {"devicetype": DEVICE_TYPE, "generateclientkey": True}, bridge=bid)
             except (Unreachable, Refused):
-                code, got = 0, None
+                got = None
             first = got[0] if isinstance(got, list) and got and isinstance(got[0], dict) else {}
             ok = first.get("success") if isinstance(first.get("success"), dict) else None
             if ok and isinstance(ok.get("username"), str) and ok["username"]:

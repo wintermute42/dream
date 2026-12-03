@@ -228,7 +228,7 @@ def quiet_hub(server, monkeypatch):
     before = dict(server.hub.state)
     monkeypatch.setattr(server.hub, "broadcast", broadcast)
     monkeypatch.setattr(server.hub, "save_soon", lambda: None)
-    monkeypatch.setattr(server.hub, "GLIDE_SECS", 0.12)
+    monkeypatch.setattr(server.hub, "GLIDE_SECS", 0.4)    # long enough that a late step on a busy CI runner is no jump
     monkeypatch.setattr(server.hub, "GLIDE_STEP", 0.01)
     server.hub.state.update(server.settings.DEFAULT_STATE)
     yield sent

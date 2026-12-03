@@ -15,6 +15,8 @@
 <link rel="stylesheet" href="/static/signs.css">
 <link rel="stylesheet" href="/static/compute.css">
 <link rel="stylesheet" href="/static/reccard.css">
+<link rel="stylesheet" href="/static/claudecard.css">
+<link rel="stylesheet" href="/static/wishcard.css">
 <style>
   :root { --ap: rgba(80,190,255,.16); --apline: rgba(80,190,255,.55); --idle: #35353e; --idle2: #24242a; --bg: #0b0a10; --panel: rgba(20,18,30,.9); --panelsolid: #141220; --text: #f2eefb; --muted: #b9b1cf; --accent: #c78bff; --line: rgba(255,255,255,.16);
     --fs: 16px; --warn: #ff6b7d; --ok: #7fe3a0; }
@@ -399,6 +401,45 @@
     </div>
   </div>
   <div id="secs">
+  <!-- #307: Claude in one card – one field for a wish, a new picture or a problem (wish.py, wishcard.js); whether Dream
+       may ask it and what it cost (claude.py, claudecard.js) -->
+  <details class="sec" data-sec="claude" open>
+    <summary>Claude</summary>
+  <div class="row claudecard" id="claudecard">
+    <div style="display:flex;align-items:center;gap:8px">
+      <label style="display:flex;align-items:center;gap:6px;margin:0;flex:1 1 auto"><input type="checkbox" id="claude" checked> Dream may ask Claude</label>
+      <span id="claudelamp" class="claudelamp" data-st="wait" aria-hidden="true"></span>
+    </div>
+    <div id="claudestat" class="muted" role="status" aria-live="polite" style="margin-top:4px"></div>
+  </div>
+  <div class="row wishcard" id="wishcard">
+    <div class="wishline">
+      <input type="text" id="wishtext" maxlength="500" aria-label="Tell Claude" placeholder="slower and bluer · a lighthouse at night · it stutters · how do I record?">
+      <button class="btn" id="wishvoice" title="Hold and speak – or tap, speak, tap again">🎙</button>
+      <button class="btn" id="wishgo">Do it</button>
+    </div>
+    <div class="wishsayline"><span id="wishlamp" class="claudelamp" data-st="off" aria-hidden="true" hidden></span>
+      <div id="wishsay" class="muted" role="status" aria-live="polite"></div></div>
+    <div id="wishchanges" class="wishchips"></div>
+    <div class="btns"><button class="btn" id="wishdo" hidden title="Does what the answer offers">✓ Do that</button>
+      <button class="btn" id="wishundo" disabled title="Brings the values (and the input) from before the last wish back">↶ Undo</button></div>
+    <div id="claudemoney" class="muted" style="font-size:12px"></div>
+  </div>
+  <details class="sub" id="claudemore">
+    <summary>Fine points</summary>
+  <div class="row">
+    <div class="claudebars" aria-hidden="true">
+      <span>Month</span><meter id="claudemonthbar" min="0" max="1" low="0.7" high="0.9" optimum="0" value="0"></meter>
+      <span>Today</span><meter id="claudedaybar" min="0" max="1" low="0.7" high="0.9" optimum="0" value="0"></meter>
+    </div>
+    <label for="claude_month" style="margin-top:6px">Budget per month <span class="val" id="v-claude_month">20 $</span></label>
+    <input type="range" id="claude_month" min="0" max="100" step="1" value="20">
+    <label for="claude_day">Budget per day <span class="val" id="v-claude_day">5 $</span></label>
+    <input type="range" id="claude_day" min="0" max="50" step="0.5" value="5">
+    <div class="btns" style="margin-top:6px"><button class="btn" id="claudecheck" title="Asks Anthropic whether the sign-in works – costs nothing">🔌 Check the sign-in</button></div>
+  </div>
+  </details>
+  </details>
   <details class="sec" data-sec="auto" open>
     <summary>Autopilot</summary>
   <div class="row keep">
@@ -938,6 +979,8 @@
 <script src="/static/reccard.js"></script>
 <script src="/static/recorder.js"></script>
 <script src="/static/wearcard.js"></script>
+<script src="/static/claudecard.js"></script>
+<script src="/static/wishcard.js"></script>
 <script src="/static/dreamface.js" data-detect defer></script><!-- #214: where the painted faces have their eyes and mouth, for the dream windows: found here once per face, in a worker, when Dream asks -->
 <script>
   // #132: the page in the chosen language (the markup is English; I18N.apply translates it once, T() the rest)
@@ -1294,9 +1337,24 @@
     $('outcount').textContent = parts.join(' · ');
   };
   function sendOut(blob) {
-    if (!outWs || outWs.readyState > 1) { outWs = new WebSocket(`ws://${location.host}/out`); outWs.binaryType = 'blob'; return; }
+    if (!outWs || outWs.readyState > 1) {
+      outWs = new WebSocket(`ws://${location.host}/out`); outWs.binaryType = 'blob';
+      // #306: the outputs show one stage only – the one the owner used last; this window hears whether it is that one
+      outWs.onopen = () => { if (document.hasFocus()) outLead(); };
+      outWs.onmessage = ev => {
+        let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+        if ('feeds' in m) { outFeeds = !!m.feeds; outStages = +m.stages || 1; chips(); }
+      };
+      outWs.onclose = () => { outFeeds = true; outStages = 1; };
+      return;
+    }
     if (outWs.readyState === 1 && outWs.bufferedAmount < 2e6) outWs.send(blob);
   }
+  // #306: a stage window that gets the focus feeds the outputs (a forgotten second one stops feeding them)
+  let outFeeds = true, outStages = 1;
+  const outLead = () => { if (outWs && outWs.readyState === 1) outWs.send('{"lead":true}'); };
+  addEventListener('focus', outLead);
+  addEventListener('pointerdown', () => { if (!outFeeds) outLead(); });
 
   // ---------- building the next input frame ----------
   // Picture size: the chosen resolution is the height; 16:9 widens it (multiple of 64, as the model likes it).
@@ -1594,9 +1652,15 @@
     failed: T('Whisper just stumbled. Please try again.'),
   };
   let rec = null, chunks = [], voiceBusy = false, voiceStopWanted = false, recStart = 0, voiceTarget = 'prompt';
+  // #307: the button that records shows it (not always the prompt's 🎙), and the Claude field's words go to its own line;
+  // a short tap on the Claude field's 🎙 starts, a second tap stops (holding works as before)
+  const voiceBtn = () => $({ wish: 'wishvoice', topic: 'pltopicvoice' }[voiceTarget] || 'voice');
+  const heard = text => { if (voiceTarget === 'wish' && $('wishsay')) $('wishsay').textContent = text; else $('heard').textContent = text; };
+  let voiceTap = false, pressAt = 0;
   async function startVoice(e, target = 'prompt') {
+    if (rec && rec.state === 'recording' && voiceTap) { voiceTap = false; stopVoice(); return; }
     if (voiceBusy) return;
-    voiceTarget = target;
+    voiceTarget = target; voiceTap = false; pressAt = performance.now();
     voiceBusy = true; voiceStopWanted = false;
     let st;
     try {
@@ -1607,7 +1671,7 @@
     } catch (e) {
       if (st) st.getTracks().forEach(t => t.stop());
       voiceBusy = false; rec = null;
-      $('heard').textContent = T('Microphone not available: {e}', { e: e.message });
+      heard(T('Microphone not available: {e}', { e: e.message }));
       return;
     }
     rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
@@ -1616,18 +1680,19 @@
       const mime = rec.mimeType || (chunks[0] && chunks[0].type) || 'audio/webm';
       const blob = new Blob(chunks, { type: mime });
       const ms = performance.now() - recStart;
-      rec = null; voiceBusy = false;
-      $('voice').classList.remove('rec');
-      if (ms < VOICE_MIN_MS || blob.size < 1000) { $('heard').textContent = VOICE_ERRORS.too_short; return; }
+      rec = null; voiceBusy = false; voiceTap = false;
+      voiceBtn().classList.remove('rec');
+      if (ms < VOICE_MIN_MS || blob.size < 1000) { heard(VOICE_ERRORS.too_short); return; }
       sendVoice(blob, mime);
     };
     rec.start(); recStart = performance.now();
-    $('voice').classList.add('rec'); $('heard').textContent = T('Recording … let go to take it');
+    voiceBtn().classList.add('rec');
+    heard(voiceTarget === 'wish' ? T('Recording … let go, or tap again, to take it') : T('Recording … let go to take it'));
     // Released while the microphone was still being opened (e.g. the first permission prompt): stop right away.
     if (voiceStopWanted) stopVoice();
   }
   async function sendVoice(blob, mime) {
-    $('heard').textContent = T('Listening … (Whisper, local)');
+    heard(T('Listening … (Whisper, local)'));
     const fd = new FormData();
     fd.append('audio', blob, 'voice.' + (mime.includes('mp4') ? 'mp4' : mime.includes('ogg') ? 'ogg' : 'webm'));
     fd.append('rewrite', $('rewrite').checked && voiceTarget === 'prompt' ? '1' : '0');
@@ -1635,20 +1700,29 @@
       const res = await fetch('/voice', { method: 'POST', body: fd });
       const r = (res.headers.get('content-type') || '').includes('json') ? await res.json() : {};
       if (r.text && voiceTarget === 'feedback') { $('heard').textContent = T('“{t}”', { t: r.text }); danceLab.voice(r.text); }
+      else if (r.text && voiceTarget === 'wish') { $('heard').textContent = ''; $('wishtext').value = r.text; wishCard.ask(r.text); }
       else if (r.text && voiceTarget === 'topic') { $('heard').textContent = T('“{t}”', { t: r.text }); $('pltopic').value = r.text.replace(/[.!?]+$/, ''); }
-      else if (r.text) { $('heard').textContent = T('“{t}”', { t: r.text }); ui.prompt.value = r.prompt || r.text; softPrompt(); tick(); }
-      else if (r.error) $('heard').textContent = VOICE_ERRORS[r.error] || VOICE_ERRORS.failed;
-      else if (!res.ok) $('heard').textContent = T('Speech recognition not reachable (error {s}).', { s: res.status });
-      else $('heard').textContent = T('Nothing understood.');
-    } catch (e) { $('heard').textContent = T('Speech recognition not reachable: {e}', { e: e.message }); }
+      else if (r.text) {                                 // #309: "kept" – not rewritten (the model declined): the words as spoken
+        $('heard').textContent = r.kept && $('rewrite').checked ? T('“{t}” – taken as spoken, without rewriting.', { t: r.text }) : T('“{t}”', { t: r.text });
+        ui.prompt.value = r.prompt || r.text; softPrompt(); tick();
+      }
+      else if (r.error) heard(VOICE_ERRORS[r.error] || VOICE_ERRORS.failed);
+      else if (!res.ok) heard(T('Speech recognition not reachable (error {s}).', { s: res.status }));
+      else heard(T('Nothing understood.'));
+    } catch (e) { heard(T('Speech recognition not reachable: {e}', { e: e.message })); }
   }
   const stopVoice = () => {
+    if (voiceTarget === 'wish' && voiceBusy && !voiceTap && performance.now() - pressAt < 400) { voiceTap = true; return; }
+    if (voiceTap) return;                                    // tapped: the next tap stops
     if (rec && rec.state === 'recording') rec.stop();
     else if (voiceBusy) voiceStopWanted = true;
   };
   $('voice').addEventListener('mousedown', startVoice);
   $('voice').addEventListener('mouseup', stopVoice);
   $('voice').addEventListener('mouseleave', stopVoice);
+  $('wishvoice').addEventListener('mousedown', e => startVoice(e, 'wish'));   // #296: a wish, spoken
+  $('wishvoice').addEventListener('mouseup', stopVoice);
+  $('wishvoice').addEventListener('mouseleave', () => { if (!voiceTap) stopVoice(); });
   $('pltopicvoice').addEventListener('mousedown', e => startVoice(e, 'topic'));
   $('pltopicvoice').addEventListener('mouseup', stopVoice);
   $('pltopicvoice').addEventListener('mouseleave', stopVoice);
@@ -1961,7 +2035,6 @@
     danceOut = mover.step({ mode: moveMode(), tables, rec, cam: camEnergy(), remote: moveRemote, strength: +$('motion_sens').value, clutch: clutchOn(), cal: danceCal, dt });
     return danceOut;
   }
-  const poseOn = () => flowOn() && $('pose').checked && typeof poseBlob !== 'undefined' && poseBlob && performance.now() - poseAt < 2000;
   // #249: the Mac's camera runs only for a mode that needs it (flowtrack, dance; the mood when asked): off = no work
   const flowOn = () => DreamMove.cameraOn(moveMode(), moveOpts());
   // what the camera detects in the mode in use: the dance has its own choice (DreamMove.camKind)
@@ -2213,10 +2286,11 @@
     music_pattern: 'music_pattern', auto: 'auto', auto_level: 'auto_level', auto_media: 'auto_media', auto_cam: 'auto_cam', auto_flow: 'auto_flow',
     cloud_bridge: 'cloud_bridge', fx: 'fx', fx_amt: 'fx_amt', fx_beat: 'fx_beat', cam_device: 'cam_device', flow_device: 'flow_device', flow_unproject: 'flow_unproject', fast: 'fast', edges: 'edges', edges_scale: 'edges_scale', flow_color: 'flow_color', flow_short: 'flow_short', clutch: 'clutch', dance_set: 'dance_set', dance_profile: 'dance_profile', flow_auto: 'flow_auto', flow_profile: 'flow_profile', flow_markers: 'flow_markers', marker_l: 'marker_l', marker_r: 'marker_r', style: 'style', style_amt: 'style_amt', style_ref: 'style_ref', style_ref_amt: 'style_ref_amt',
     wled: 'wled', wled_amt: 'wled_amt', wled_beat: 'wled_beat',   // #212 (the device's address: on "change", below)
-    hue_lamps: 'hue_lamps', hue_lamps_amt: 'hue_lamps_amt' };     // #272 (the bridge and the lamps: huecard.js)
+    hue_lamps: 'hue_lamps', hue_lamps_amt: 'hue_lamps_amt',      // #272 (the bridge and the lamps: huecard.js)
+    claude: 'claude', claude_month: 'claude_month', claude_day: 'claude_day' };   // #294 (the rest: claudecard.js)
   // #224: the style worlds of Dreamy Eyes and the dream windows – the band of worlds asks, Dream says what is
   const worldBand = WorldBand.mount($('worldband'), { send: set => sendCtl({ set }) });
-  const NUM = new Set(['strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'seed', 'interval', 'motion_sens', 'pose_scale', 'drift', 'smooth', 'morph', 'flow', 'touch_amt', 'master', 'auto_level', 'fx_amt', 'edges_scale', 'style_amt', 'style_ref_amt', 'wled_amt', 'hue_lamps_amt']);
+  const NUM = new Set(['strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'seed', 'interval', 'motion_sens', 'pose_scale', 'drift', 'smooth', 'morph', 'flow', 'touch_amt', 'master', 'auto_level', 'fx_amt', 'edges_scale', 'style_amt', 'style_ref_amt', 'wled_amt', 'hue_lamps_amt', 'claude_month', 'claude_day']);
   let ctl = null, applying = false;
   const sendCtl = m => { if (ctl && ctl.readyState === 1) ctl.send(JSON.stringify(m)); };
   // ---------- #212: the room light – the stage tells Dream the colour of what the audience sees (roomlight.js) ----------
@@ -2281,6 +2355,11 @@
   $('wled_amt').addEventListener('input', () => ledShow());
   // #272: the Hue lamps – the bridge, pairing, the rooms and lamps that dream along
   const hueCard = HueCard.mount({ el: $, send: sendCtl });
+  // #294: Claude – the switch, what it does, what it cost
+  const claudeCard = ClaudeCard.mount({ el: $, send: sendCtl });
+  // #296, #307: the Claude field – a wish, a new picture, a problem (typed, or held 🎙 and spoken)
+  const wishCard = WishCard.mount({ el: $, send: sendCtl, open: page =>      // #308: a page the answer offers
+    ({ output: () => $('openout').click(), dance: openDancePage, flowtrack: openFlowPage })[page]?.() });
   // ---------- #277: the worn devices (wearables.py): a StickS3 on the wrist ----------
   const wearCard = WearCard.mount({ list: $('wearlist'), stat: $('wearstat'), clutch: $('clutchwear'), send: sendCtl });
   let wearNow = { devices: [] };
@@ -2340,6 +2419,7 @@
         if (k === 'marker_l' || k === 'marker_r' || k === 'flow_markers') danceSync(k);
         if (k === 'clutch') clutchSync();
         if (k === 'flow_auto') flowAutoSync();
+        if (k === 'claude' || k === 'claude_month' || k === 'claude_day') claudeCard.update();   // #294
         if (k === 'dance_set') setsSync();
         if (k === 'dance_profile') profileSync();
         if (k === 'flow_profile') { $('flow_profile').dataset.want = String(v || ''); profilesSync(); }
@@ -3250,6 +3330,9 @@
     if ($('playlist').value) c.push(['', '▶ ' + I18N.name($('playlist').value)]);
     if ($('music').value !== 'off') c.push(['ok', T('♪ Music')]);
     if ($('syphon').checked) c.push(['', 'Syphon']);
+    // #306: another stage window feeds the outputs – a click here takes them over
+    if (!outFeeds) c.push(['warn', T('⚠ The output shows another stage window – click here')]);
+    else if (outStages > 1) c.push(['warn', T('⚠ {n} stage windows open – the output shows this one', { n: outStages })]);
     if (+$('master').value < 0.05) c.push(['warn', '■ Blackout']); else if (+$('master').value < 0.98) c.push(['', 'Master ' + Math.round($('master').value * 100) + ' %']);
     if (midiPorts) c.push(['ok', '🎛 MIDI']);   // #179: by the state, not by a (German) text
     if (sensLive) c.push(['ok', '📡 Sensor']);
@@ -4294,6 +4377,8 @@
       if (m.wled) { ledShow(m.wled); if (m.wled.found) ledFound(m.wled.found); }   // #212
       if (m.hue) { hueCard.show(m.hue); if (m.hue.found) hueCard.found(m.hue.found); }   // #272
       if (m.rec) recCard.show(m.rec);                  // #276
+      if (m.claude) claudeCard.show(m.claude);         // #294
+      if (m.wish) wishCard.show(m.wish);               // #296
       if (m.wear) wearShow(m.wear);                    // #277: the worn devices
       if (m.set && 'clutch' in m.set && (m.by === 'wear' || m.by === 'receiver')) wearPressed(m.set.clutch, m.by);   // … the clutch moved on the wrist or the receiver
       if (m.eyes_cfg) $('trancefreqm').value = String(m.eyes_cfg.trance_every);
@@ -4343,7 +4428,8 @@
   }
   renderGallery([]);                                  // five empty places right away (the row never grows later)
   ctlConnect();
-  setInterval(() => sendCtl({ live: { fps: Math.round(fps * 10) / 10, flow_rate: flowOn() && mo ? Math.round(mo.rate) : 0 } }), 2000);
+  setInterval(() => sendCtl({ live: { fps: Math.round(fps * 10) / 10, flow_rate: flowOn() && mo ? Math.round(mo.rate) : 0,
+    gpu_ms: Math.round(lastMs || 0), way_ms: Math.round(wayMs || 0) } }), 2000);   // #305: GPU time and way of a picture ("it stutters")
 
   // ---------- phone remote: the guests' QR code (button, key Q, "QR on the stage" in Dream Control; only with --lan) ----------
   // It stands small in a corner of the stage, for the audience: the dream goes on and the keys keep working.

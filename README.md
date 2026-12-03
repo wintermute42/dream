@@ -75,6 +75,14 @@ The whole interface is available in English and German (switch **DE | EN** at th
   - [RunPod: set up once](#runpod-set-up-once)
   - [Scaleway (currently unavailable)](#scaleway-currently-unavailable)
 
+**Claude**
+
+- [Claude](#claude)
+  - [Sign in once](#sign-in-once)
+  - [Budget and what it cost](#budget-and-what-it-cost)
+  - [The Claude field](#the-claude-field)
+  - [Without Claude](#without-claude)
+
 **Help and more**
 
 - [When something gets stuck](#when-something-gets-stuck)
@@ -297,7 +305,9 @@ together with the GPU, which makes the run itself a little slower than usual. On
   a running **prompt change** (a scene, or a change by hand). A ✕ in the chip switches that addition off at once (the same as the checkbox at its
   place; for the music words: “Add words for the music to the prompt” in the Autopilot card). When it says “exactly
   the prompt above, nothing added”, nobody mixes anything in. Style model and reference picture never change the
-  prompt; “rephrase in English” only acts on speaking – its result already stands in the text field.
+  prompt; “rephrase in English” only acts on speaking – its result already stands in the text field. If the small local model
+  that rephrases declines or asks back instead of writing a prompt, your words stay the prompt as spoken (the line
+  under “Speak” says so); a refusal never becomes the prompt. The picture models themselves filter nothing.
 - **Now running:** below the preview it always says what the AI paints from and with – e.g. “Input: Picture from the
   gallery “lighthouse …” · AI paints: “raining cats and dogs” · transformation 0.40”, with “(Autopilot)” when the
   autopilot chose the input – next to a small picture of what goes into the AI. The same line is on the phone below
@@ -678,6 +688,14 @@ Good to know:
   picture, without controls and mouse pointer, and does **not** compute itself: it shows exactly what the stage on the
   Mac shows. Drag the window to the projector, **F** (or a click) for fullscreen, a double click ends it. The panel on
   the Mac must stay open for it.
+  - **One stage only (#306):** every open panel or stage window would send its pictures. The output shows one: the
+    window you clicked into last. If a second one is open (an old tab, a second `--open`), the panel shows
+    “⚠ 2 stage windows open – the output shows this one”; the other window says “⚠ The output shows another stage
+    window – click here” – a click there takes the output over. Close the window you don't need: each one also
+    computes pictures and halves the AI's pace. `dream.sh --open` and `--stage` open no browser window when a stage
+    is already open (an old tab connects again by itself after a restart: reload it).
+  - **Format:** the output shows the whole picture, letterboxed: a square picture gets black bars left and right in a
+    16:9 window, a 16:9 picture fills it. Nothing is cut off; the stage shows the same picture.
 - **Output over Wi-Fi (optional):** instead of an HDMI cable from the Mac, a **second device at the projector** can
   show the picture (old notebook, mini PC, Raspberry Pi, Android TV box or Fire TV stick with a browser – Apple TV
   does not work, it has no browser). Start Dream with `./dream.sh --lan`, tap **“📶 Output over Wi-Fi”** in the panel
@@ -1210,7 +1228,93 @@ eyes** that invite people to step up and play:
     the mandala 23 → 39 with the processor slowed four times, 15 → 23 and 15 → 25 slowed six times (the pair of eyes
     33 → 40 and 21 → 25, an impossible shape 36 → 45 and 23 → 28); Dreamy Eyes stay where they were (29 → 29 and
     21 → 23) – there the page itself, not the world, is what costs.
+  - **Smoke & growth** (#228) – smoke and lichen: forms come and go. Smoke rises, curls, thins out and is gone; lichen
+    grows – a crust of fine branches spreading from a point, little glowing cups at its tips – and fades again. Muted
+    blue-greys, lichen greens, ochre and a warm ember light. Smoke is made of soft puffs streaming along a line and
+    swelling as they go; growth is a branching crust that draws itself as it grows. The eye is a hollow in the smoke:
+    smoke lies along both lids, fine branches grow from the upper lid for lashes, a ring of growth stands around the
+    iris; the brow is a short drift of smoke with a branch over it. Around the eyes: a small bank of smoke, a lichen
+    rosette growing out, a smoke ring with a rosette inside, a growth rising from a crust, a smoke ring flying past,
+    spores rising, a long ribbon of smoke. The faces of light are *mist*, *lichen* and *incense* (a sign on the forehead
+    – a small smoke ring, a rosette with a warm cup, a thread of incense – and, fainter, smoke or growth along the jaw –
+    the face's outline – with the hints; smoke, growth or threads where hair would fall, a warm smoke for the mouth and
+    the nose – a fine thread of smoke down its ridge with a small cup on its tip – only in the rare moment). In a
+    window the dream is seen in drifting banks of smoke, the third eye and the mandala sit in a wreath of growth, the
+    impossible shapes have edges of light overgrown at their corners, smoke rising from some of them, and a warm cup
+    climbs the stairs. Fire smoulders: a warm glow along the ground, smoke rising thick where the flame is. Where
+    Classic shows a heart there is a small warm lichen cup, where it shows stars spores glitter, and sleep is thin
+    threads of incense curling up. Everything is stamped puffs and stroked lines – no blur, no filter, nothing computed
+    per pixel while drawing; on a weak device the puffs stand wider apart and lines lose their faint wide pass. Measured
+    as a frame of the scenes alone (headless Chromium without a graphics card, processor slowed four times): the pair
+    of eyes with their living things about 29 ms a frame (Aurora 33), a window's motif 30–41 ms (Aurora 40–74); slowed
+    six times 43 ms and 51–56 ms (Aurora 53 and 60–110). The real pages add their own cost on top; nothing was measured
+    on a real old phone.
+  - **Fractal** (#234) – self-similar forms that seem to zoom on for ever: the edges of Julia and Mandelbrot sets,
+    ferns and trees that branch and branch again, spirals made of spirals; the colours come from the dream. The iris is
+    a Julia set that slowly changes its form over the dream; in the white of the eye the Mandelbrot set zooms slowly
+    into itself and a ring of small spirals turns round the iris; lashes are lines that branch twice, the brow a row of
+    spirals growing from small to large. Around the eyes: the Mandelbrot set drifting, a Julia set opening, spirals
+    turning, a tree growing level by level, two Julia wings beating, Cantor dust rising, a Koch line wavering across,
+    a drop of light that blooms into a Julia set where it lands. The faces of light are *julia*, *fern* and *spiral* (a
+    sign on the forehead – a small Julia set, a fern's frond, a spiral – and, fainter, Koch lines, small trees or
+    spirals along the jaw with the hints; Julia sets, ferns or spirals where hair would fall, and the nose – a line down
+    its ridge with a small spiral on its tip – and the mouth only in the rare moment). In a window the dream is seen in
+    an endless zoom of the Mandelbrot set, the third eye opens deep in such a zoom, the mandala turns in spirals made of
+    spirals, the impossible shapes have edges of Koch lines with small trees growing from their corners, and the
+    Mandelbrot set's warm body climbs the stairs. Fire is trees of flame rising, tallest where the flame is. Where
+    Classic shows a heart there is the Mandelbrot set's heart-shaped body (a cardioid), where it shows stars Cantor
+    dust glitters, and sleep is spirals sinking into the depth. Nothing is computed per pixel while drawing: the sets
+    are made once as small pictures (the Julia set at 24 steps of its change, one new step per frame at most) and only
+    laid on, tinted, turned and scaled; a zoom is the same picture at growing sizes, each copy fading as it grows. On a
+    weak device the zooms have fewer copies, the trees fewer levels and lines lose their faint wide pass. Measured as a
+    frame of the scenes alone, the same way as Smoke & growth (processor slowed four times): the pair of eyes about
+    6 ms, a window's motif 4–12 ms – clearly below Aurora (36 ms and 42–83 ms in the same run). Nothing was measured on
+    a real phone.
     the page lowering its resolution on a weak device.
+  - **Yantra** (#227) – rangoli and kolam: the colours of powder laid out on a floor (saffron, vermilion, magenta,
+    turquoise, leaf green) with lines of gold and rows of white rice-flour dots; no deity is drawn, only patterns (to be
+    checked by someone who knows the tradition before public use). The eye has a thin gold lid with a kohl wing, a ring
+    of petals around the iris, gold rings in it and fine gold lashes with a coloured dot at each tip; the brow is a gold
+    arc with rice-flour dots. Around the eyes: a lotus opening, a small rangoli turning, a vine with paisley leaves, a
+    paisley swimming, marigolds rising, a garland swinging. The faces of light are *lotus*, *kolam* and *paisley* (a
+    small lotus, a kolam of dots or two paisleys on the forehead and, fainter, the jaw as a gold line with dots with the
+    hints; an arch of petals, rows of dots or paisleys where hair would fall, a closed mouth and the nose – two fine gold
+    lines and a dot – only in the rare moment). In a window the third eye sits in the middle of a yantra (a square with
+    four gates, rings of petals, triangles up and down), the mandala is the dream folded in a circle inside rings of
+    petals, the impossible shapes have gold edges and a lamp flame walks the stairs; the yantra and the mandala breathe
+    with the music. The night behind the eyes is drifting lotus flowers, a great rangoli or a kolam; fire is a row of
+    lamps; the trance is rings of petals flowing into an upright eye. Where Classic shows a heart there is a lotus bud,
+    where it shows stars small flowers open, in sleep rings of rice-flour dots rise.
+  - **Impossible geometry** (#300) – a print in three inks (cyan, magenta, yellow) and white on black, every form
+    hard-edged and ruled: impossible figures (the tribar, the endless stairs, the cube whose corner flips in and out)
+    and the illusions of op-art (fine rings laid over each other until they shimmer – moiré –, rows of tiles that seem
+    to tilt – the café wall –, tunnels of squares). The eye is drawn with a ruler, its iris framed by a cube seen on its
+    corner, moiré rings over the dream in it, lashes in the three inks; the brow is a bent bar of three lines. Around
+    the eyes: squares unfolding, a Pythagoras tree growing, a tesseract tumbling, a band twisting through itself,
+    hexagons rising, a drift of small cubes. The faces of light are *tribar*, *necker* and *cafe* (a small tribar, a
+    flipping wire cube or a café-wall diamond on the forehead and, fainter, the jaw as ruled pieces with squares at the
+    joints with the hints; stairs, ruled lines or rows of tiles where hair would fall, a flat closed mouth and the nose –
+    two ruled lines and a small diamond – only in the rare moment). In a window the impossible shapes are the dream in
+    three inks with ruled edges (a small cube walks the endless stairs), the third eye sits in a cube seen on its
+    corner inside moiré rings, the mandala is the dream folded in a hexagon between turning triangles. The night behind
+    the eyes is drifting cubes, moiré or a café wall; fire is columns of triangles flickering; the trance a tunnel of
+    squares with an upright diamond eye. Where Classic shows a heart there is a tribar, where it shows stars squares
+    flash, in sleep squares rise.
+  - **Magic mushrooms** (#301) – a glowing forest floor seen in a trance: caps with spots and gills, threads of
+    mycelium, clouds of spores; outlines breathe and waver, rings ripple outwards, colours run through the rainbow in
+    neon (magenta, violet, green, orange). Only the pictures, nothing of taking anything. The eye has a wavering rainbow
+    lid, the gills of a cap seen from below around the iris, ripples over the dream in it and lashes of mycelium with a
+    spore at each tip; the brow is a wavering rainbow line. Around the eyes: mushrooms pushing up, a fairy ring, mycelium
+    spreading, a cap floating like a jellyfish, spores rising, a rainbow wave. The faces of light are *amanita*,
+    *mycel* and *ripple* (a spotted cap, a knot of threads or rainbow ripples on the forehead and, fainter, the jaw as a
+    wavering rainbow line with spores with the hints; mushrooms, mycelium or rainbow bands where hair would fall, a
+    closed mouth and the nose – two wavering lines and a spore – only in the rare moment). In a window the third eye
+    looks out of the gills of a great cap, the mandala is the dream folded in a breathing circle inside rainbow ripples
+    and a fairy ring, the impossible shapes run through the rainbow and a small mushroom walks the stairs. The night
+    behind the eyes is great mushrooms rising, ripples or the spots of a cap; fire is tongues of colour; the trance is
+    ripples flowing into an upright eye with a rainbow rim. Where Classic shows a heart there is a small spotted cap,
+    where it shows stars spores burst, in sleep small caps rise. Around "you in the dream" no pure green is drawn (a
+    phone may take it for the room behind the person).
 - **Crossfading the worlds (#224):** two style worlds can show at once, one fading into the other – the same scene
   drawn in both and added up, like a double exposure: the eyes, the faces of light and a window's motif sit exactly on
   each other. The crossfade has a first world, a second one and how far the picture is on its way between them (0 % all
@@ -2730,6 +2834,114 @@ L4-1-24G, fr-par-2, quota 1”. Prices: L4 (24 GB) about €0.79 per hour, L40S 
 
 ---
 
+## Claude
+
+Dream can ask **Claude** (Anthropic's AI) for what needs judgement rather than speed: turning a wish in words into
+settings or a new picture, finding out why the picture stutters, and answering questions about Dream from this manual. It is optional and paid per use from your own
+Anthropic account; without it everything works as before (the small local model via Ollama, plain rules).
+
+Everything Claude does is in **one card, “Claude”**, at the top of the panel (and the same card in Dream Control): the
+switch **“Dream may ask Claude”**, a lamp (green: ready · yellow: waits · red: cannot · grey: off) with one sentence on
+what Claude does or why it cannot, the **Claude field**, and what it cost this month. Budgets and the sign-in check are
+folded away under **Fine points**.
+
+### Sign in once
+
+Either (recommended) the sign-in of Anthropic's command-line tool – nothing to copy anywhere:
+
+```sh
+brew install anthropics/tap/ant     # once (or see platform.claude.com/docs for other ways)
+ant auth login                       # opens the browser; the SDK finds the sign-in by itself
+```
+
+or an API key from the [Claude Console](https://platform.claude.com/) as a line in `~/.config/dream/dream.env`
+(`chmod 600` that file):
+
+```sh
+DREAM_ANTHROPIC_API_KEY=sk-ant-…
+```
+
+Then **🔌 Check the sign-in** (under **Fine points**): it asks Anthropic whether the sign-in works, **without cost** (it
+reads the list of models, no tokens). The key is never shown, logged, written into the ledger or sent to a page.
+
+### Budget and what it cost
+
+- **Budget per month** and **per day** (under **Fine points**; defaults 20 $ and 5 $): a request goes out only while what
+  this month and today cost, plus what requests under way may still cost, plus this request's **worst case** (every
+  character a token, the full answer length) stay below both. A request that does not fit is not made – the lamp turns
+  red, “The budget is spent”.
+- Every answered request is written at once to the **ledger** `~/.local/state/dream/claude/ledger.jsonl` (time, what
+  for, model, tokens, dollars – never a text, a picture or the key). The sums on the card are read from it; a new month
+  starts at zero by itself. A test copy (`--test-copy`) keeps a ledger and budgets of its own.
+- The model (as of 2026-12): **Claude Haiku 5.5** at low effort – about 0.1 ct per request. Another model by
+  environment variable in `dream.env`: `DREAM_CLAUDE_WORDS` (the field) and `DREAM_CLAUDE_LIVE` (the sign-in check); a
+  model Dream does not know is priced like the dearest one, so the budget stays safe.
+- The same system text is cached (prompt caching): repeated requests cost a fraction.
+
+### The Claude field
+
+One line for everything: type what you want – and **Do it** (or Enter), or hold **🎙** and speak – or tap it, speak, and
+tap again (Whisper on this Mac; the 🎙 turns red while it records).
+In Dream Control speak with the microphone of the phone keyboard. Claude decides what the words are:
+
+- **A change** – “slower and bluer, more ink”, “fly in faster”, “darker, the waves effect on the beat”: Claude (about
+  0.1 ct) gets the settings a wish may change – the picture's numbers (transformation, zoom, rotation, colour drift,
+  drift, smoothing, morph, music and movement sensitivity), the prompt, the effects and their strength, style, style
+  world and crossfade, master brightness – and every other setting that is safe to change by words: the input (“switch
+  to the camera”), quality and format, music on/off and its patterns, the playlist's pace, the movement mode and
+  the clutch, the autopilot, outlines and pose, Syphon, the LED chain and the Hue lamps on/off and their brightness –
+  each with its range and current value, and changes only those the wish needs. Dream checks every value against its
+  range before it is taken. Never among them: the cloud, the model, the size, devices and addresses, files (playlists,
+  reference pictures, calibration), names, the movement detection kind and Claude's budget. What Claude asks for that
+  words may not change, the line says (“Not possible by words: …”). **Pause and blackout stay your buttons:** words
+  never pause the dream, and the master brightness never goes below 10 % by words – also not when Claude declines a wish.
+- **A new motif** – “a lighthouse at night”, “black and white, film noir”: besides the prompt Dream **paints a fresh
+  picture** of it (as **✨ Picture** does) and dreams on from there – so the new motif is really seen at once, not only
+  nudged into the old picture. “Paint a new picture” paints a fresh one of the same prompt.
+- **A problem** – “it stutters”, “no picture”: Claude reads Dream's own numbers right now and answers what is most
+  likely wrong, with the number that shows it, and the one step to take; the lamp beside the answer shows how bad it is
+  (green fine, yellow tight, red bad). The numbers: pictures per second, GPU time and the way of a picture, this Mac's
+  load, memory and swap, model, size, quality, local or cloud and the cloud's state, how many stages are open, whether a
+  model loads, and what went wrong in the last half hour (no pictures for 30 s, the stage gone, Claude or the cloud
+  lost – kept in memory only). Numbers and setting names only – never a picture, an address or a name. Smooth is about
+  2 or more pictures a second locally and 6 or more in the cloud.
+- **A question** – “how do I get the output onto the projector?”, “where do I record?”: Claude reads this manual (in the
+  stage's language) and answers in one or two sentences, with the name of the section that tells more. When Dream can
+  do it itself – settings a wish may change, or opening the output window, the page of Dream Dance or of Flowtrack on
+  this Mac – the answer shows what it would set as chips and a button **✓ Do that**; **↶ Undo** brings the values back.
+  Nothing that costs money (the cloud GPU, Claude's budget) or changes your files (saving, deleting, recording) is ever
+  offered – the sentence only names it. Dream Control offers settings only, never a page. The manual goes to Claude
+  cached (prompt caching): the first question costs about 1 ct, further ones within five minutes about 0.1 ct
+  (estimated from the manual's length; the ledger shows the real cost).
+
+One sentence comes back (in the language you spoke) and a chip per changed setting: ▲ up, ▼ down, from → to.
+**↶ Undo** brings the values – and the input, after a fresh picture – from before the last wish back.
+
+- **Without Claude:** words about a problem get plain rules on the same numbers (the line says “by rules”): more than one
+  stage open, no stage, paused, the model loading, memory running out, a long way to the cloud, or a size, quality or
+  model too big for the pictures per second. A question (a question mark, or words like how, where, can) gets the
+  titles of the sections whose words match best (“perhaps in the manual: …”). Any other words become the prompt, as before (rewritten into English by
+  the small local model via Ollama); the line says why.
+- Only this Mac and Dream Control can use the field; a guest (Dream Remote) never.
+
+### Without Claude
+
+Switched off, not signed in, no network, Claude busy, the budget spent, a declined request: Dream carries on without
+it – the field uses its ways without (above), and the card says why. Nothing waits for Claude on stage.
+
+**Pictures:** Claude never gets a picture – only words, settings, Dream's own numbers and this manual.
+
+### If something does not work
+
+| The card says | What to do |
+|---|---|
+| “The Claude SDK is missing on this Mac” | `uv sync` in the Dream folder, then start Dream again. |
+| “Not signed in” | `ant auth login` in the Terminal (or the key in `dream.env`), then **Check the sign-in**. |
+| “Claude cannot be reached” | No internet (hall Wi-Fi?). Dream carries on; check again later. |
+| “The budget is spent” | Raise the budget on the card – or wait for tomorrow / next month. |
+
+<sub>[↑ Contents](#contents)</sub>
+
 ## When something gets stuck
 
 - **A picture that turns, races or flickers and you don't know why:** look for the orange and red sliders and card
@@ -2798,7 +3010,8 @@ rm -rf <Dream folder> ~/.cache/huggingface/hub/models--stabilityai--sd-turbo ~/.
 
 ## Tests
 
-`uv run pytest` runs the automated tests (a few seconds; no model, no GPU, no network – they use a stand-in for torch and
+`uv run pytest -n auto` runs the automated tests on every core of the Mac (about half a minute; `uv run pytest` runs them one after
+the other; no model, no GPU, no network – they use a stand-in for torch and
 a temporary home folder, so your own settings, keys and pictures are never touched). They check who may do what (every
 route of the server for this Mac, Dream Control, guests, Dreamy Eyes and devices without a key), the origin check, the
 ranges of every setting, the folders, the home-network certificates, the MIDI, sensor and playlist helpers, the
@@ -2928,7 +3141,11 @@ and a Chrome or Chromium started with `--use-fake-device-for-media-stream --use-
 --use-file-for-fake-video-capture=fire.y4m` shows it to Dreamy Eyes as its camera (a Dream started only for that:
 with `DREAM_AIMASK=0`, or the eyes make it load the image model for their painted faces). GitHub runs all of the tests on
 Linux and macOS for every pull request to `main` and after every merge (`.github/workflows/tests.yml`); a pull request
-can only be merged when both are green. The real AI on a graphics card and the 📏 measurements are not part of it –
+can only be merged when both are green. All JavaScript tests at once, side by side: `node --test tests/js/*.test.mjs` (the CI runs the files that need no
+browser on every core and the ones in Chrome two at a time; #304: about 5 minutes on GitHub's macOS runner, under 4 on Linux, before 9–15 and 7; a new file in `tests/js/`
+runs without being named anywhere). The painted camera pictures of the fire test are the same pixels as before #304,
+only drawn faster (a thing tells the box it stays in, still things are drawn once), and a taught move is matched with
+the same numbers, each distance worked out once – nothing is shorter, skipped or weakened for the speed. The real AI on a graphics card and the 📏 measurements are not part of it –
 they run on your own Mac, as below.
 
 What the drawing costs the AI is measured by hand (#210), with the real model: start a second Dream in a sandbox HOME
@@ -2981,6 +3198,13 @@ peer table (`firmware/lib/DreamRadio/src/DreamRadio.h`) for this computer and ch
 by hand, not in the CI (its minutes are paid, a build fetches a toolchain): `pio run` in `firmware/sticks3` and in
 `firmware/atoms3-receiver` must end with “SUCCESS” before a change to `firmware/` is merged.
 
+**Language models compared** (`scripts/llm_bench.py`, optional, costs a little money): which Claude model writes good
+live visual directions (prompt, calm/wild words, world, effect, sliders as JSON), how fast and at what cost – the method,
+the table and the recommendation are in [docs/llm-comparison.md](docs/llm-comparison.md). In short: Haiku 5.5 at
+effort low for live use (about 2 s, a few cents an hour), Sonnet 5.5 when quality counts more, Opus 5.5 for planning
+offline. It needs `ant auth login` (or `DREAM_ANTHROPIC_API_KEY` in `dream.env`) and stops before its budget
+(`--budget`, default 30 USD, counted over all runs).
+
 <sub>[↑ Contents](#contents)</sub>
 
 ## Translations
@@ -3014,10 +3238,11 @@ use, and each comes with its own licence:
 | Style LoRA: sticker | style | MIT | yes |
 | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MLX) | speech | MIT | yes |
 | [Llama 3.2 3B](https://www.llama.com/llama3_2/license/) via Ollama (optional) | prompt ideas, playlists | Llama 3.2 Community License | yes (below 700 million monthly users; “Built with Llama”) |
+| [Claude](https://www.anthropic.com/legal/commercial-terms) via Anthropic's API (optional, nothing downloaded) | the Claude field: wishes, new motifs, why it stutters, questions | Anthropic's Commercial Terms (a paid service, per request) | yes (the output is yours; Anthropic's usage policies apply) |
 | [MediaPipe](https://ai.google.dev/edge/mediapipe) models (pose, hands, face, segmentation) | movement, Dreamy Eyes | Apache 2.0 | yes |
 
 The Python libraries (PyTorch, diffusers, transformers, FastAPI, uvicorn, Pillow, NumPy, cryptography, qrcode,
-python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, …) are under permissive licences (BSD, MIT,
+python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, anthropic, …) are under permissive licences (BSD, MIT,
 Apache 2.0, MIT-CMU, Unlicense). The firmware of the worn devices (`firmware/`, AGPL like the rest) builds on the
 Arduino core for the ESP32 (LGPL 2.1) and the libraries M5Unified, M5GFX and WiFiManager (all three under the MIT licence). This list is a guide, not legal advice; the model cards are what counts.
 
