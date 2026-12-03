@@ -40,12 +40,16 @@
   function stage(opts) {
     const box = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'box' }));
     const el = tag => box.appendChild(document.createElement(tag));
-    const s = { box, a: el('img'), b: el('img'), smooth: el('canvas'), warp: el('canvas'), paint: el('canvas'), fx: el('canvas'), gl: el('canvas'), layersOn: false };
+    const s = { box, a: el('img'), b: el('img'), smooth: el('canvas'), warp: el('canvas'), paint: el('canvas'), fx: el('canvas'),
+      poiTint: el('div'), poiPaint: el('canvas'), gl: el('canvas'), layersOn: false };
+    s.poiPaint.style.mixBlendMode = 'screen'; s.poiTint.style.mixBlendMode = 'color';   // as the stage lays them (#284)
+    s.poiPaint.style.display = s.poiTint.style.display = 'none';
     for (const cv of [s.warp, s.paint]) { cv.width = W; cv.height = H; cv.style.display = 'none'; }
     const w = s.warp.getContext('2d'); w.fillStyle = 'rgba(40, 200, 90, .6)'; w.fillRect(30, 20, 120, 90);
     const p = s.paint.getContext('2d'); p.strokeStyle = 'rgba(255, 220, 120, .7)'; p.lineWidth = 14; p.beginPath(); p.moveTo(20, 150); p.lineTo(300, 40); p.stroke();
     s.layers = [{ el: s.warp, on: () => s.layersOn }, { el: s.paint, screen: true, on: () => s.layersOn }];
-    s.view = DreamStage.create({ box, a: s.a, b: s.b, smooth: s.smooth, fx: s.fx, gl: s.gl, layers: s.layers, fxMax: 720, smoothMax: 960, random: rng(7), ...opts });
+    s.view = DreamStage.create({ box, a: s.a, b: s.b, smooth: s.smooth, fx: s.fx, gl: s.gl, layers: s.layers, poi: { paint: s.poiPaint, tint: s.poiTint },
+      fxMax: 720, smoothMax: 960, random: rng(7), ...opts });
     return s;
   }
   const loaded = (img, src) => new Promise(done => { img.onload = done; img.src = src; });
@@ -65,6 +69,11 @@
     if (s.smooth.style.display === 'block') moved(f.front, 1, () => c.drawImage(s.smooth, 0, 0, W, H));
     if (s.layersOn) { c.drawImage(s.warp, 0, 0); c.globalCompositeOperation = 'screen'; c.drawImage(s.paint, 0, 0); c.globalCompositeOperation = 'source-over'; }
     if (+s.fx.style.opacity > 0) moved(f.front, +s.fx.style.opacity, () => { c.filter = s.fx.style.filter || 'none'; c.drawImage(s.fx, 0, 0, W, H); });
+    c.filter = 'none';
+    // #284: the poi's colour ("color") and the light painting over it ("screen")
+    if (s.poiTint.style.display === 'block') { c.globalAlpha = +s.poiTint.style.opacity; c.globalCompositeOperation = 'color'; c.fillStyle = s.poiTint.style.backgroundColor; c.fillRect(0, 0, W, H); }
+    if (s.poiPaint.style.display === 'block') { c.globalAlpha = +s.poiPaint.style.opacity; c.globalCompositeOperation = 'screen'; c.drawImage(s.poiPaint, 0, 0, W, H); }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     const out = canvas(), o = out.getContext('2d');
     o.fillStyle = '#000'; o.fillRect(0, 0, W, H);
     o.filter = s.box.style.filter || 'none'; o.globalAlpha = +s.box.style.opacity; o.drawImage(flat, 0, 0);
@@ -72,7 +81,14 @@
   }
   const P = extra => ({ pulse: 0.3, bass: 0.5, spin: 0.7, t: 1.3, seed: 1, dir: 1, cx: 0.5, cy: 0.5, loc: 0, ang: 0, hue: 0, inv: 0, ...extra });
   const one = (name, extra = {}, amt = 0.8) => [{ fx: P({ amts: { [name]: amt }, ...extra }), k: 1 }];
-  // a case is a list of frames: {pics: [a, b] (indexes), front, fade (the front picture's opacity), motion, fx, k, …}
+  // #284: strips of two poi over three frames (poi.js: x0, y0, x1, y1, r, g, b, half width in picture heights) – a
+  // circle and a dot, a long one, more than one pass holds (the chain draws them PAINT_N at a time)
+  const STROKES = [
+    [[0.2, 0.3, 0.3, 0.25, 1, 0.2, 0.3, 0.02], [0.7, 0.6, 0.7, 0.6, 0.2, 0.4, 1, 0.03]],
+    [[0.3, 0.25, 0.42, 0.33, 1, 0.2, 0.3, 0.02], [0.7, 0.6, 0.62, 0.7, 0.2, 0.4, 1, 0.03], [0.05, 0.9, 0.95, 0.85, 0.3, 1, 0.4, 0.012]],
+    Array.from({ length: 20 }, (_, i) => [0.1 + i * 0.04, 0.5, 0.12 + i * 0.04, 0.52, 1, 0.9, 0.3, 0.01]),
+  ];
+  // a case is a list of frames: {pics: [a, b] (indexes), front, fade (the front picture's opacity), motion, fx, k, poi, …}
   const CASES = {
     mirror: one('mirror'), 'mirror fourfold': one('mirror', { seed: 2 }, 0.6).map(f => ({ ...f, fx: { ...f.fx, seed: 3 } })),
     kaleido: one('kaleido'), 'kaleido at the hand': one('kaleido', { cx: 0.3, cy: 0.62, spin: -1.9 }, 1),
@@ -106,6 +122,13 @@
     'touch layers': [{ layers: true }],
     'touch layers under effects': [{ layers: true, fx: P({ amts: { rgb: 0.8 } }), k: 0.5 }],
     'brightness and saturation': [{ br: 1.35, sat: 1.3 }],
+    // #284: the poi – the dream takes on their colour, and the light painting piles their strips up and lets them fade
+    'poi colour': [{ poi: { tint: [1, 0.25, 0.35, 0.6], paint: null } }],
+    'poi colour under effects': [{ poi: { tint: [0.3, 0.5, 1, 0.8], paint: null }, fx: P({ amts: { kaleido: 0.7 } }), k: 0.8, br: 1.2 }],
+    'light painting': STROKES.map(st => ({ dt: 0.05, poi: { tint: null, paint: { strips: st, k: 0.9, life: 2 } } })),
+    'light painting fades': [...STROKES, ...Array(6).fill([])].map(st => ({ dt: 0.12, poi: { tint: null, paint: { strips: st, k: 1, life: 0.8 } } })),
+    'light painting with colour and effects': STROKES.map(st => ({ dt: 0.05, poi: { tint: [1, 0.6, 0.1, 0.4], paint: { strips: st, k: 0.7, life: 2 } },
+      fx: P({ amts: { waves: 0.6 } }), k: 0.7 })),
     master: [{ master: 0.45, br: 1.1, dt: 1 }],
   };
   async function play(s, frames) {
@@ -123,7 +146,8 @@
       // motion: how far the picture is moved in this frame ({z, r, px, py}: zoomed by 1 + z, turned by r degrees)
       for (const k of ['a', 'b']) { const m = step.motion && step.motion[k]; Fx.morph.start(s[k], m ? { r0: m.r, l0: Math.log(1 + m.z), vr: 0, vl: 0, period: 400, px: m.px, py: m.py } : null, 1000); }
       s.layersOn = !!step.layers; for (const l of s.layers) l.el.style.display = s.layersOn ? 'block' : 'none';
-      f = { front, now: 1300, dt: step.dt || 0.016, tau: step.tau || 0, fx: step.fx || null, k: step.k || 0, sc: 1, br: step.br || 1, sat: step.sat || 1, master: step.master == null ? 1 : step.master };
+      f = { front, now: 1300, dt: step.dt || 0.016, tau: step.tau || 0, fx: step.fx || null, k: step.k || 0, sc: 1, br: step.br || 1, sat: step.sat || 1, master: step.master == null ? 1 : step.master,
+        poi: step.poi || null };
       s.view.draw(f);
     }
     return f;
