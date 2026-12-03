@@ -337,3 +337,10 @@ def test_claude_never_pauses_or_blacks_out(wish):
     wish.fake.reply = called({"master": 0.4}, "Darker.")
     asyncio.run(wish.mod.wish("dunkler"))
     assert s["master"] == 0.4
+
+
+def test_claude_is_told_how_to_show_more_of_the_camera():
+    """Test on the Mac, 2026-12-03: "more of the camera picture" – Claude did not find the settings for it."""
+    import wish as w
+    assert "mix up and transformation down" in w.SYSTEM
+    assert "source stays recognisable" in w.WHAT["strength"] and "transformation is low" in w.WHAT["mix"]

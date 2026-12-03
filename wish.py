@@ -47,8 +47,11 @@ WHAT = {
             "chosen or made last), vid (the video), flow (light trails from the movement).",
     "prompt": "What the AI paints: one short, vivid English image prompt (visual details only). Change it only when the "
               "wish names a new subject, scene or look; keep the rest of the current prompt when only a detail changes.",
-    "strength": "Transformation: how much each new picture departs from the last (low: calm and steady, high: wild).",
-    "mix": "How much of the source (camera, picture, clip) shows through the dream.",
+    "strength": "Transformation: how far the AI paints away from what it is given (the last picture with the source "
+                "mixed in). Low: calm, and the source stays recognisable; high: wild, the source dissolves; 0: the AI is "
+                "off and the source shows unchanged.",
+    "mix": "How much of the source (camera, picture, clip) is mixed into each picture the AI is given. Higher: more of "
+           "the source and less of the old dream; it only shows if transformation is low enough.",
     "zoom": "Flight per picture: positive flies in, negative out, 0 stands still.",
     "rot": "Turning per picture in degrees: positive clockwise, negative the other way, 0 still.",
     "hue": "How fast the colours wander (0: they stay).",
@@ -112,8 +115,9 @@ their ranges (a little: about a fifth of the range; much: half), starting from t
 a new subject, scene or look, write the new prompt and set picture to true: Dream then paints a fresh picture of it, so
 the new motif is really seen (the loop alone keeps the old picture for a long time). A wish for a new picture of the
 same motif: picture true and no changes. Otherwise picture stays false. Then say in one short sentence,
-in the language of the wish, what you changed – never claim a change you did not make. If the wish is unclear or
-nothing fits, change nothing and say so. If you will not do a wish, change nothing at all and say so in one sentence:
+in the language of the wish, what you changed – never claim a change you did not make. To see more of the camera (or picture, video): the
+input must be that source, mix up and transformation down – both, mix alone hardly shows; less of it: the other way
+round. If the wish is unclear or nothing fits, change nothing and say so. If you will not do a wish, change nothing at all and say so in one sentence:
 never darken the dream, change its input or anything else instead – the show belongs to the VJ. You never pause the
 dream or black it out (master brightness stays at 0.1 or more): that is the VJ's own button.
 
