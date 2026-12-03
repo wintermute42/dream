@@ -2,72 +2,86 @@
   "$schema": "../flow.schema.json",
   "story": 282,
   "title": "Bewegung sofort im Bild",
-  "intro": "Zwischen zwei KI-Bildern verbiegt sich das gezeigte Bild sofort dort, wo du dich bewegst; die KI zieht mit ihrem nächsten Bild nach. Dazu Schärfe beim Vergrößern. Wichtig: Eingang ist „Nur Traum“, nicht die Kamera – mit der Kamera als Eingang sieht es nur nach Wackeln aus.",
+  "effect": "Das Traumbild folgt deinem Körper sofort: Zwischen zwei langsamen KI-Bildern biegt sich das gezeigte Bild schon dort, wo du dich bewegst – flüssig statt ruckelig.",
+  "needs": "Die Kamera sieht dich von Kopf bis Knie, gutes Licht (für die Hände-KI), die Bühne gut im Blick.",
   "steps": [
     {
-      "title": "Vorbereitung",
-      "do": "Stell die Kamera so, dass sie dich von Kopf bis Knie sieht, und mach Licht an (die Hände-KI braucht Licht). Die Bühne (Projektion oder Bildschirm) muss für dich gut sichtbar sein."
-    },
-    {
-      "title": "Nur Traum, Flowtrack mit Hände (KI)",
-      "do": "Nichts zu tun – der Runner hat eingestellt: Eingang „Nur Traum“ mit einem Prompt aus großen, ruhigen Formen, Bewegung „Flowtrack“ mit Automatik aus und Erkennung „Hände (KI)“, Autopilot aus, „Bewegung sofort im Bild“ auf 50 % und „⚡ Schnell“ an. Warte, bis die ersten Bilder mit großen Formen da sind.",
-      "see": "Im Panel: Eingang „Nur Traum“, Karte Bewegung auf „Flowtrack“, Erkennung „Hände (KI)“, „⚡ Schnell (Tanz/Flow): AN“ und der Regler „Bewegung sofort im Bild“ auf 50 % (im Bild unten umrahmt). Auf der Bühne große, weiche Formen – kein Kamerabild.",
+      "title": "Große Formen, die mit dir mitgehen",
+      "showcase": true,
+      "do": "Warte, bis große weiche Formen da sind. Zieh dann einen Arm langsam, danach schnell quer durchs Bild.",
+      "see": "Die Formen biegen sich sofort dort mit, wo dein Arm ist – lange bevor das nächste KI-Bild kommt.",
+      "more": "Gestellt: Eingang „Nur Traum“ (kein Kamerabild – mit der Kamera als Eingang sähe es nur nach Wackeln aus), ein Prompt aus großen weichen Formen, Qualität 3 und 768 px (die KI-Bilder kommen langsam, die Lücke dazwischen wird sichtbar), Flowtrack mit „Hände (KI)“, Automatik und Autopilot aus, Malen der Hände aus (Direktheit 0 – nur die neue Bewegung wirkt), „Bewegung sofort im Bild“ auf 80 %.\nPassiert nichts: Panel → Karte Bewegung → „Seite ↗“ → Wirkung: Zeile „Jemand ist da → Bild bewegt sich sofort mit“ einschalten (und notieren).",
       "set": {
         "mode": "dream",
         "prompt": "huge soft glowing spheres and broad flowing ribbons of light, a few large simple shapes, strong contrast, dark background",
+        "strength": 0.55,
+        "mix": 0.35,
+        "quality": 3,
+        "size": 768,
+        "fast": false,
+        "auto": false,
         "move_mode": "flowtrack",
         "flow_auto": false,
         "flow_kind": "hand",
-        "auto": false,
-        "move_now": 0.5,
-        "fast": true
+        "move_now": 0.8,
+        "touch_amt": 0.0
       },
-      "new": {"selector": "label[for=move_now], #move_now", "label": "Neu: Bewegung sofort im Bild"}
+      "new": {
+        "selector": "label[for=move_now], #move_now",
+        "label": "Neu: Bewegung sofort im Bild (Karte Bewegung)"
+      }
     },
     {
-      "title": "Die Zeile in der Tabelle",
-      "do": "Panel → Karte Bewegung → „Seite ↗“ öffnet die Seite von Flowtrack. Schau unter „Wirkung“ nach der Zeile „Jemand ist da → Bild bewegt sich sofort mit“.",
-      "see": "Die Zeile ist da und eingeschaltet. Wenn nicht: einschalten (und das in der Notiz sagen)."
-    },
-    {
-      "title": "Bewegen: das Bild folgt sofort",
-      "do": "Beweg einen Arm erst langsam, dann schnell quer durchs Bild. Dann halte ganz still.",
-      "see": "Das Bild verbiegt sich sofort dort, wo dein Arm ist, ein Stück voraus in deine Richtung – nicht das ganze Bild auf einmal. Keine Verschiebung ist länger als etwa 8 % des Bildes. Hältst du still, schwingt es in etwa einer halben Sekunde zurück; die KI zieht mit ihrem nächsten Bild nach."
-    },
-    {
-      "title": "Vergleich: aus gegen 0,5",
-      "do": "Schalte unter „Vergleichen“ zwischen A und B hin und her und mach bei beiden dieselbe Armbewegung.",
-      "see": "Mit A (0) reagiert das Bild nur über die KI – spürbar später und in Sprüngen. Mit B (0,5) geht das Bild sofort mit deiner Bewegung mit und wirkt flüssig.",
+      "title": "Mit und ohne",
+      "do": "Schalte zwischen A und B und mach jedes Mal dieselbe Armbewegung.",
+      "see": "A: Das Bild reagiert nur mit jedem KI-Bild, spät und in Sprüngen. B: Es geht sofort und flüssig mit.",
       "compare": [
-        {"label": "A: aus (0)", "set": {"move_now": 0.0}},
-        {"label": "B: 0,5", "set": {"move_now": 0.5}}
+        {
+          "label": "A: aus (0)",
+          "set": {
+            "move_now": 0.0
+          }
+        },
+        {
+          "label": "B: 80 %",
+          "set": {
+            "move_now": 0.8
+          }
+        }
       ]
     },
     {
-      "title": "Stillstehen bewegt nichts",
-      "do": "Steh ein paar Sekunden still und atme normal; dann geh einmal aus dem Bild und wieder hinein.",
-      "see": "Beim Stillstehen bleibt das Bild ruhig – das Zittern der Erkennung verbiegt nichts. Beim Hinein- und Hinausgehen springt nichts quer über das Bild."
+      "title": "Gegenprobe: Stillstand",
+      "do": "Steh ein paar Sekunden still und atme normal; geh dann einmal aus dem Bild und wieder hinein.",
+      "see": "Im Stillstand bleibt das Bild ruhig. Beim Hinaus- und Hineingehen springt nichts quer übers Bild.",
+      "more": "Keine Verschiebung ist länger als etwa 8 % des Bildes; nach dem Stillhalten schwingt es in etwa einer halben Sekunde zurück."
     },
     {
       "title": "Schärfe beim Vergrößern",
-      "do": "Schalte zwischen A, B und C hin und her und schau auf Kanten und glatte Flächen.",
-      "see": "Mit B und C werden Kanten knackiger, ohne helle Ränder (Lichthöfe); glatte Flächen bleiben, wie sie sind. A ist das Bild ohne Schärfen, etwas weicher.",
+      "do": "Schalte zwischen A und B und schau auf Kanten und glatte Flächen.",
+      "see": "B: Kanten deutlich knackiger, ohne helle Ränder; glatte Flächen bleiben glatt. A ist weicher.",
+      "more": "Der Presenter hat „⚡ Schnell“ eingeschaltet: kleines KI-Bild (384 px), viele Bilder pro Sekunde – genau da lohnt das Schärfen. Das Ausgabefenster biegt und schärft genauso, die Syphon-Quelle bleibt unverändert. D auf der Bühne zeigt „sofort ≈ … ms“ gegen „über die KI ≈ … ms“.",
+      "set": {
+        "fast": true
+      },
       "compare": [
-        {"label": "A: aus", "set": {"sharpen": 0.0}},
-        {"label": "B: 40 %", "set": {"sharpen": 0.4}},
-        {"label": "C: 80 %", "set": {"sharpen": 0.8}}
+        {
+          "label": "A: aus",
+          "set": {
+            "sharpen": 0.0
+          }
+        },
+        {
+          "label": "B: 80 %",
+          "set": {
+            "sharpen": 0.8
+          }
+        }
       ],
-      "new": {"selector": "label[for=sharpen], #sharpen", "label": "Neu: Schärfe beim Vergrößern (Karte Traum)"}
-    },
-    {
-      "title": "Diagnose",
-      "do": "Drück D auf der Bühne und schau auf die letzten Zeilen der Diagnose; beweg dabei einen Arm. Danach wieder D.",
-      "see": "Die Zeilen zeigen KI-Bilder pro Sekunde und die fps der Anzeige, „sofort ≈ … ms“ und „über die KI ≈ … ms“ und wie stark das Bild gerade verbogen ist; die Karte zeigt das Bewegungsfeld als türkise Pfeile."
-    },
-    {
-      "title": "Ausgabefenster (wenn eins offen ist)",
-      "do": "Schau auf das Ausgabefenster (Beamer), während du dich bewegst. Ohne Ausgabefenster: Schritt überspringen.",
-      "see": "Das Ausgabefenster verbiegt und schärft genauso wie die Bühne (die Syphon-Quelle bleibt unverbogen)."
+      "new": {
+        "selector": "label[for=sharpen], #sharpen",
+        "label": "Neu: Schärfe beim Vergrößern (Karte Traum)"
+      }
     }
   ]
 }
