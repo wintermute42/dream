@@ -28,7 +28,7 @@ test('the dream look is drawn, not computed by a model: no AI, no worker, no blu
 });
 
 test('you in the dream, drawn in a browser', { skip: chrome ? false : 'no Chrome or Chromium found (CHROME_BIN names one)' }, async t => {
-  const r = await runPage(chrome, 'you.html');
+  const r = await runPage(chrome, 'you.html', { gl: false });
   assert.equal(r.error, '');
 
   await t.test('the person is cut out, mirrored like a mirror, the face in the picture', () => {

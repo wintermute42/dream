@@ -5,6 +5,10 @@
 # The beat tracker (#195) is tested with the runner's own Node (no packages, no browser); the picture chain (#204:
 # WebGL 2 against Canvas 2D) with the runner's own Chrome and its software WebGL – nothing is downloaded for it.
 # The dream windows (#214) run in the same Chrome, four of them side by side; the test itself is their Dream.
+# #304: pytest runs on every core of the runner (pytest-xdist); every JavaScript test file in tests/js/ runs, side by side
+# (a file's own tests stay in order): the files that need no browser on every core, the ones that open the runner's
+# Chrome (they name it) two at a time – together the two steps take every *.test.mjs, so a new file runs without being
+# named here.
 name: tests
 
 on:
@@ -29,7 +33,7 @@ jobs:
         os: [ubuntu-latest, macos-latest]
     name: tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 20   # #304: about 5 min on macOS, under 4 on Linux; before, the macOS runner needed 9-15 min
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
@@ -38,47 +42,11 @@ jobs:
           cache-dependency-glob: uv.lock
       - name: Install (only what the tests need)
         run: uv sync --locked --only-group ci
-      - name: pytest
-        run: uv run --no-sync pytest -q
+      - name: pytest (on every core)
+        run: uv run --no-sync pytest -q -n auto
       - name: Translations
         run: python3 scripts/i18n_check.py
-      - name: Cloud GPUs on offer, and who computes right now (the badge in the runner's Chrome)
-        run: node --test tests/js/cloud-gpus.test.mjs tests/js/compute.test.mjs
-      - name: Beat tracker
-        run: node --test tests/js/beat.test.mjs
-      - name: Sliders (rules, and the drawing in a headless Chrome)
-        run: node --test tests/js/sliders.test.mjs
-      - name: Signs of the sliders and the shape of the picture's character
-        run: node --test tests/js/signs.test.mjs
-      - name: Motion between the pictures
-        run: node --test tests/js/morph.test.mjs
-      - name: Soft switches
-        run: node --test tests/js/soft.test.mjs
-      - name: Fire seen by Dreamy Eyes (painted camera pictures)
-        run: node --test tests/js/fire.test.mjs
-      - name: Hypnotic pupils take turns
-        run: node --test tests/js/eye.test.mjs
-      - name: Dance detection (synthetic trajectories) and its mapping table
-        run: node --test tests/js/dance.test.mjs tests/js/dancemap.test.mjs
-      - name: Dance lab – sessions, playback, feedback moments, test files
-        run: node --test tests/js/dancerec.test.mjs
-      - name: Worn devices in the panel (StickS3)
-        run: node --test tests/js/wearcard.test.mjs
-      - name: How much of a face shows (mostly only the eyes, never a nose)
-        run: node --test tests/js/vis.test.mjs
-      - name: Brushes of the style worlds
-        run: node --test tests/js/brush.test.mjs
-      - name: Style layer (today's look stays today's look; in the runner's Chrome)
-        run: node --test tests/js/style.test.mjs
-      - name: The other style worlds (full vocabulary, face rule, no borrowed signs; in the runner's Chrome)
-        run: node --test tests/js/worlds.test.mjs
-      - name: Crossfade between two style worlds (the plan of a frame; the real pages in the runner's Chrome)
-        run: node --test tests/js/blend.test.mjs
-      - name: Picture chain (WebGL 2 against Canvas 2D)
-        run: node --test tests/js/gl-stage.test.mjs
-      - name: You in the dream (the face stays the camera's picture; in the runner's Chrome)
-        run: node --test tests/js/you.test.mjs
-      - name: Dream windows (several of them in the runner's Chrome)
-        run: node --test tests/js/window.test.mjs
-      - name: Dreamy Eyes move the painted face in their pupils (in the runner's Chrome)
-        run: node --test tests/js/eyes-face.test.mjs
+      - name: JavaScript tests without a browser – side by side
+        run: node --test $(grep -iL chrome tests/js/*.test.mjs)
+      - name: JavaScript tests in the runner's Chrome – two at a time (software drawing is slow when the cores are shared)
+        run: node --test --test-concurrency=2 $(grep -il chrome tests/js/*.test.mjs)
