@@ -147,3 +147,13 @@ test('in a browser: every kind of control, labelled, sending and showing – and
   assert.deepEqual(r.errors, []);
   for (const [name, ok] of Object.entries(r.checks)) assert.ok(ok === true, `${name}: ${JSON.stringify(ok)}`);
 });
+
+test('the drawn controls answer the hand: hover, press and a ring for the keyboard – on every page that draws them', () => {
+  const css = readFileSync(path.join(ROOT, 'static', 'ui', 'ui.css'), 'utf8');
+  for (const sel of ['button[data-setting]:hover', 'button[data-setting]:active', 'button[data-apply]:hover', 'button[data-apply]:active',
+    'select[data-setting]:hover', 'label.check:hover', '[data-setting]:focus-visible', '[data-card] > h2:focus-visible']) assert.ok(css.includes(sel), sel);
+  assert.match(css, /prefers-reduced-motion/);
+  assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /animation|@keyframes/);
+  const remote = readFileSync(path.join(ROOT, 'static', 'remote.html'), 'utf8');
+  assert.ok(remote.includes('<link rel="stylesheet" href="/static/ui/ui.css">') && remote.includes("from '/static/ui/remote.js'"));
+});

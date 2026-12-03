@@ -51,8 +51,8 @@ export function Setting({ store, name, as, id = name, only, texts, options, cls 
   if (kind === 'select') return html`<${Select} store=${store} name=${name} e=${e} id=${id} sig=${sig} label=${label} help=${help} options=${options} />`;
   if (kind === 'number') {
     return html`<label for=${id} title=${help}>${label}</label>
-      <input type="number" id=${id} data-setting=${name} min=${e.lo} max=${e.hi} step=${e.step} inputmode="numeric" value=${sig}
-        onInput=${ev => ev.currentTarget.value !== '' && store.set(name, ev.currentTarget.value)} />${e.fmt === 's' ? ' s' : ''}`;
+      <span class="ui-num"><input type="number" id=${id} data-setting=${name} min=${e.lo} max=${e.hi} step=${e.step} inputmode="numeric" value=${sig}
+        onInput=${ev => ev.currentTarget.value !== '' && store.set(name, ev.currentTarget.value)} />${e.fmt === 's' ? html`<span aria-hidden="true">s</span>` : null}</span>`;
   }
   return html`<${Text} store=${store} name=${name} id=${id} sig=${sig} label=${label} help=${help} area=${kind === 'area'} />`;
 }
