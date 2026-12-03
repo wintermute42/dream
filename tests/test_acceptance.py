@@ -256,7 +256,7 @@ def test_settings_this_dream_does_not_know_are_named_not_sent(tmp_path):
             link, task = await linked(dream.port)
             s = runner.Session([story(1, step(set={"smooth": 0.8, "rot": 1.0}))], link, base=str(tmp_path / "run"))
             await s.apply()
-            assert s.unknown == ["smooth"] and s.view("t")["unknown"] == ["smooth"]
+            assert s.unknown == ["smooth"] and s.view()["unknown"] == ["smooth"]
             await settle(lambda: dream.got == [{"rot": 1.0}])
             await s.finish()
             await link.close()
