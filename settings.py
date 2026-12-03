@@ -223,7 +223,7 @@ SETTINGS: dict[str, Setting] = {
     "smooth": num(0.3, 0.0, 1.0, guest=True, target=True, weight=0.5),      # smoothing: moving average of the shown pictures (0 = off)
     "morph": num(1.0, 0.0, 1.0, weight=0.5),                                # #194: motion between two AI pictures (0 = off)
     "flow": num(1.0, 0.0, 1.0, weight=0.4),                     # #205: shapes travel between two AI pictures (0 = off)
-    "sharpen": num(0.4, 0.0, 1.0, weight=0.3),                  # #282: the stage sharpens the AI picture as it enlarges it (0 = off)
+    "sharpen": num(0.0, 0.0, 1.0, weight=0.3),                  # #282: the stage sharpens the AI picture as it enlarges it (0 = off, the default)
     # auto, or a fixed pattern (Pulse, Jolt, Jump, Flow; #133: old German names too)
     "music_pattern": text("auto", choices=("auto", *playlists.PATTERNS), guest=True,
                           clean=lambda v: playlists.OLD_PATTERNS.get(v, v)),
@@ -232,7 +232,7 @@ SETTINGS: dict[str, Setting] = {
     "touch_amt": num(0.6, 0.0, 1.0, weight=0.5, needs="move_mode"),
     # #282: movement bends the shown picture at once, between the AI pictures (how much; the mode's table says when:
     # its target "stage.move")
-    "move_now": num(0.6, 0.0, 1.0, weight=0.5, needs="move_mode"),
+    "move_now": num(0.0, 0.0, 1.0, weight=0.5, needs="move_mode"),   # off by default: groundwork for #245
     "touch_mirror": flag(False),
     "master": num(1.0, 0.0, 1.0, target=True),                  # master brightness (MIDI fader, blackout): 0 = black
     "auto": flag(False),                                        # autopilot steers Dream by itself, led by the music

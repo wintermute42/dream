@@ -443,7 +443,7 @@ together with the GPU, which makes the run itself a little slower than usual. On
 - **Sharpness when enlarging** (Dream card, #282): the stage sharpens the AI picture as it enlarges it to the screen –
   a contrast-limited unsharp mask on the graphics card, never brighter or darker than a pixel's neighbours, so edges
   get crisp without halos and flat areas stay as they are. It pays off most with a small picture (384 px, “⚡ Fast”):
-  the AI paints more pictures per second and the projector still shows a crisp picture. 40 % (default), 0 = off. The
+  the AI paints more pictures per second and the projector still shows a crisp picture. Off by default (0); 40 % is a good value to try. The
   output window sharpens alike; it needs WebGL 2 (Canvas 2D and the Syphon source show the picture unsharpened).
 - **Smoothing – against flicker** (Dream card, also on the phone and as a MIDI target): the AI paints every picture
   anew, so fine details jump a little from picture to picture – that looks like flicker. Smoothing blends each new AI
@@ -1576,8 +1576,8 @@ prediction.
   shown picture itself bends where you move – what lies around a hand, an elbow or a knee is pushed the way it goes
   (a little ahead, so it makes up for the camera's delay) and settles back within about half a second when you stop;
   the AI follows with its next picture. With “Hands (AI)” the skeleton's joints push (nose, shoulders, elbows, wrists,
-  hips, knees, ankles), with lights and markers the points the detection sees. The slider sets how far (60 %
-  default, 0 = off); when it acts is a row of the mode's table, “Someone is there → Picture moves with you at once”
+  hips, knees, ankles), with lights and markers the points the detection sees. The slider sets how far (off by default – it is the
+  groundwork for the datamosh, #245; pull it up to try it); when it acts is a row of the mode's table, “Someone is there → Picture moves with you at once”
   (Flowtrack, and every set of Dream Dance – there only while the clutch is in). A still body moves nothing (the
   detection's jitter is ignored), no shift is longer than 8 % of the picture, and a point that jumps (a light lost and
   found elsewhere) is taken for a new one, not for a fast movement. The output windows bend alike (the field travels

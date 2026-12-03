@@ -458,7 +458,7 @@ mit der GPU gestoppt, deshalb ist der Lauf selbst etwas langsamer als sonst. Sta
   vergrößert – eine kontrastbegrenzte Unschärfemaske auf der Grafikkarte, nie heller oder dunkler als die Nachbarn
   eines Pixels: Kanten werden knackig ohne Lichthöfe, glatte Flächen bleiben, wie sie sind. Am meisten bringt es bei
   einem kleinen Bild (384 px, „⚡ Schnell“): Die KI malt mehr Bilder pro Sekunde, und der Beamer zeigt trotzdem ein
-  scharfes Bild. 40 % (Standard), 0 = aus. Das Ausgabefenster schärft genauso; es braucht WebGL 2 (Canvas 2D und die
+  scharfes Bild. Standardmäßig aus (0); 40 % ist ein guter Wert zum Ausprobieren. Das Ausgabefenster schärft genauso; es braucht WebGL 2 (Canvas 2D und die
   Syphon-Quelle zeigen das Bild ungeschärft).
 - **Glätten – gegen Flackern** (Karte Traum, auch am Handy und als MIDI-Ziel): Die KI malt jedes Bild neu, feine
   Details springen deshalb von Bild zu Bild leicht – das wirkt wie Flackern. Glätten mischt jedes neue KI-Bild mit
@@ -1670,7 +1670,7 @@ die Vorhersage.
   in dessen Richtung geschoben (ein Stück voraus, damit es die Verzögerung der Kamera ausgleicht) und schwingt in etwa
   einer halben Sekunde zurück, wenn du stillhältst; die KI zieht mit ihrem nächsten Bild nach. Mit „Hände (KI)“
   schieben die Gelenke des Skeletts (Nase, Schultern, Ellenbogen, Handgelenke, Hüften, Knie, Knöchel), mit Lichtern und
-  Markern die Punkte, die die Erkennung sieht. Der Regler sagt, wie weit (60 % Standard, 0 = aus); wann es wirkt, ist
+  Markern die Punkte, die die Erkennung sieht. Der Regler sagt, wie weit (standardmäßig aus – es ist die Grundlage für den Datamosh, #245; zum Ausprobieren hochziehen); wann es wirkt, ist
   eine Zeile der Tabelle des Modus, „Jemand ist da → Bild bewegt sich sofort mit“ (Flowtrack und jeder Satz von Dream
   Dance – dort nur bei eingelegter Kupplung). Ein ruhiger Körper bewegt nichts (das Zittern der Erkennung zählt nicht),
   keine Verschiebung ist länger als 8 % des Bildes, und ein Punkt, der springt (ein Licht verloren und anderswo
