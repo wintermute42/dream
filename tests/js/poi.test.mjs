@@ -39,18 +39,47 @@ test('a change of direction is one accent, at the change – a change of plane t
     assert.equal(flips[0].e, 'poi.flip:direction');
     assert.ok(flips[0].t > 4 && flips[0].t < 4.8, `soon after the change (${flips[0].t})`);
     const at = turn.find(r => r.t >= flips[0].t);
-    assert.ok(at.v['poi.flip'] > 0.9 && after(turn, flips[0].t + 1, flips[0].t + 1.1)[0].v['poi.flip'] < 0.05, 'an accent: there at once, gone soon');
-    assert.ok(after(turn, 5.5).every(r => swirl(r) < -0.5), 'the swirl turns the new way');
+    // a soft accent (#284 after the acceptance: calmer): it swells over a few frames to about two thirds, never jumps,
+    // and ebbs away over a second or two
+    const accent = after(turn, flips[0].t - 0.1, flips[0].t + 3), peak = Math.max(...accent.map(r => r.v['poi.flip']));
+    assert.ok(at.v['poi.flip'] < 0.35, `it swells, it does not jump (${at.v['poi.flip']})`);
+    assert.ok(peak > 0.55 && peak < 0.8, `peak about two thirds (${peak.toFixed(2)})`);
+    accent.slice(1).forEach((r, i) => assert.ok(Math.abs(r.v['poi.flip'] - accent[i].v['poi.flip']) <= 0.3, `${r.t}: no jump from one frame to the next`));
+    assert.ok(after(turn, flips[0].t + 0.6, flips[0].t + 0.7)[0].v['poi.flip'] > 0.25, 'it ebbs away slowly');
+    assert.ok(after(turn, flips[0].t + 2.5, flips[0].t + 2.6)[0].v['poi.flip'] < 0.05, 'and is gone after a couple of seconds');
+    assert.ok(after(turn, 6).every(r => swirl(r) < -0.5), 'the swirl turns the new way');
     const plane = run({ pattern: 'plane', t0: 4, seed, seconds: 8 }), pf = events(plane, 'flip');
     assert.equal(pf.length, 1, `seed ${seed}: the circle turned edge-on is one accent (${JSON.stringify(pf)})`);
     assert.equal(pf[0].e, 'poi.flip:plane'); assert.ok(pf[0].t > 4 && pf[0].t < 5.4, `at the change (${pf[0].t})`);
   }
 });
 
+test('the swirl the effects get glides: never more than a small step from one frame to the next, even when the poi turn round', () => {
+  for (const o of [{ pattern: 'reverse', t0: 4, seconds: 8 }, { pattern: 'flower', seconds: 8 }, { seconds: 8, drop: [[3, 4]] }, { seconds: 8, jitter: 0.01 }]) {
+    const recs = run(o), steps = recs.slice(1).map((r, i) => Math.abs(swirl(r) - swirl(recs[i])));
+    assert.ok(Math.max(...steps) <= 1.2 / 30 + 1e-3, `${JSON.stringify(o)}: at most 1.2 a second (${(Math.max(...steps) * 30).toFixed(2)})`);
+  }
+  // a turn of the poi that only lasts a moment (a wobble of the tracking) hardly moves it
+  const calm = run({ seconds: 6, jitter: 0.01 }), late = after(calm, 3).map(swirl);
+  assert.ok(Math.max(...late) - Math.min(...late) < 0.2, `a steady spin with a jittery tracking stays steady (${Math.min(...late).toFixed(2)} … ${Math.max(...late).toFixed(2)})`);
+});
+
+test('accents never stack: turning round and straight back is one soft accent, two turns further apart two', () => {
+  const once = run({ pattern: 'reverse', t0: 4, seconds: 9 }), peakOf = recs => Math.max(...recs.map(r => r.v['poi.flip']));
+  const quick = run({ pattern: 'twice', t0: 4, gap: 1.2, seconds: 9 });
+  assert.equal(events(quick, 'flip').length, 1, `back again at once: one accent (${JSON.stringify(events(quick, 'flip'))})`);
+  assert.ok(peakOf(quick) <= peakOf(once) + 0.02, `no brighter than one accent (${peakOf(quick).toFixed(2)})`);
+  const apart = run({ pattern: 'twice', t0: 3, gap: 2.5, seconds: 9 }), two = events(apart, 'flip');
+  assert.equal(two.length, 2, `two changes further apart: two accents (${JSON.stringify(two)})`);
+  assert.ok(peakOf(apart) <= peakOf(once) + 0.02, `the second does not stack on the first (${peakOf(apart).toFixed(2)})`);
+});
+
 test('flowers and figures of eight are no stream of accents', () => {
   for (const pattern of ['flower', 'weave']) for (const seed of [1, 2]) {
     const recs = run({ pattern, seed, seconds: 12 }), n = events(recs, 'flip').length;
     assert.ok(n <= 4, `${pattern}, seed ${seed}: at most one accent in three seconds (${n} in 12 s)`);
+    const gaps = events(recs, 'flip').slice(1).map((e, i, a) => e.t - events(recs, 'flip')[i].t);
+    assert.ok(gaps.every(g => g >= 1.5 - 1e-6), `${pattern}, seed ${seed}: one and a half seconds between two accents at least (${gaps})`);
   }
   const flower = after(run({ pattern: 'flower', seconds: 10 }), 3);
   assert.ok(flower.filter(r => Math.abs(swirl(r)) > 0.15).length > 0.6 * flower.length, 'a flower turns: the swirl knows it');
@@ -59,7 +88,7 @@ test('flowers and figures of eight are no stream of accents', () => {
 test('a short dropout keeps the swirl a moment, a long one lets it go – no accent either way', () => {
   const recs = run({ seconds: 9, drop: [[3, 5]] }), before = swirl(after(recs, 2.9)[0]);
   assert.ok(after(recs, 3, 4.1).every(r => swirl(r) >= 0.8 * before), 'kept for about a second (behind the body)');
-  assert.ok(swirl(after(recs, 4.9)[0]) < 0.3 * before, 'then it fades');
+  assert.ok(swirl(after(recs, 5.2)[0]) < 0.35 * before, 'then it fades');
   assert.ok(after(recs, 6.5).every(r => swirl(r) > 0.5), 'and comes back with the poi');
   assert.equal(events(recs, 'flip').length, 0);
 });
@@ -75,7 +104,7 @@ test('the wristband on the poi arm keeps the swirl going while the camera loses 
   }
   // the poi turn round behind the body: the band tells the new way at once, one accent
   const turn = run({ pattern: 'reverse', t0: 4.5, seconds: 9, drop: [[3.5, 5.5]], stick: 'arm' });
-  assert.ok(after(turn, 4.8, 5.5).every(r => swirl(r) < -0.4), 'the new way, while the camera still sees nothing');
+  assert.ok(after(turn, 5.2, 5.5).every(r => swirl(r) < 0) && after(turn, 5.6, 6).every(r => swirl(r) < -0.4), 'the new way, gliding over to it while the camera still sees nothing');
   assert.equal(events(turn, 'flip').length, 1);
 });
 
@@ -117,25 +146,51 @@ test('the colour stays through a dropout and goes when the poi are gone for good
   assert.equal(events(run({ colours: 'change', t0: 4, seconds: 8, drop: [[3.5, 4.5]] }), 'change').length, 1, 'a change behind the body: one accent when they are back');
 });
 
-test('the strips of the light painting: one per poi and frame, each going on where the last one ended', () => {
+test('the strips of the light painting: a few short pieces per poi and frame, each going on where the last one ended', () => {
   const recs = run({ colours: 'pair', seconds: 4, drop: [[2, 2.5]] });
   for (const r of recs) for (const s of r.poi.strips) {
     assert.equal(s.length, 8); assert.ok(s.every(Number.isFinite));
     assert.ok(s.slice(4, 7).every(c => c >= 0 && c <= 1) && Math.max(...s.slice(4, 7)) === 1, 'the poi’s colour at full brightness');
   }
   const seen = recs.filter(r => r.t < 2 || r.t >= 2.5);
-  assert.ok(seen.every(r => r.poi.strips.length === 2), 'two poi, two strips');
+  assert.ok(seen.every(r => r.poi.strips.length === 2 || r.poi.strips.length === 6), 'two poi: a dot each where they appear, then three pieces of their path each');
   assert.ok(after(recs, 2, 2.5).every(r => !r.poi.strips.length), 'nothing seen, nothing painted');
   for (let i = 1; i < recs.length; i++) {
     if (recs[i].t < 0.1 || (recs[i].t >= 2 && recs[i].t < 2.6)) continue;
     for (const s of recs[i].poi.strips) {
-      const ends = recs[i - 1].poi.strips.map(q => Math.hypot(q[2] - s[0], q[3] - s[1]));
+      const ends = [...recs[i - 1].poi.strips, ...recs[i].poi.strips].map(q => Math.hypot(q[2] - s[0], q[3] - s[1]));
       assert.ok(Math.min(...ends) < 1e-3, `frame ${i}: the strip starts where one ended`);
     }
   }
   const back = after(recs, 2.5)[0].poi.strips;
   assert.ok(back.every(s => Math.hypot(s[2] - s[0], s[3] - s[1]) < 0.02), 'after a gap no line across the picture to where it was');
   assert.ok(Poi.vivid([1, 0.36, 0.38])[1] < 0.2 && Poi.vivid([1, 1, 1]).every(c => c === 1), 'the dream takes on a livelier colour, white stays white');
+});
+
+test('the light painting follows a smooth path: the tracking’s jitter is taken out, a stray spot draws no line across', () => {
+  // steady circles seen by a jittery tracking: the painted path wavers less about the poi's true circle than the spots
+  // the camera saw, and hardly cuts it short (the circle is the same, a frame behind)
+  const sd = a => { const m = a.reduce((x, y) => x + y, 0) / a.length; return [m, Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length)]; };
+  for (const jitter of [0.004, 0.008]) {
+    const frames = session({ seconds: 4, jitter, seed: 3 }), poi = Poi.create(), dance = D.create(), raw = [], drawn = [];
+    const off = (x, y) => { const d = [-1, 1].map(side => Math.hypot((x - 0.5) * 16 / 9 - side * 0.3, y - 0.5) - 0.16); return Math.abs(d[0]) < Math.abs(d[1]) ? d[0] : d[1]; };
+    let breaks = 0;
+    for (const fr of frames) {
+      const r = poi.step(dance.step(fr.input), fr.lights);
+      if (fr.t < 1) continue;
+      for (const l of fr.lights) raw.push(off(l.x, l.y));
+      for (const q of r.poi.strips) { drawn.push(off(q[2], q[3])); if (Math.hypot(q[2] - q[0], q[3] - q[1]) < 1e-4) breaks++; }
+    }
+    const [, rs] = sd(raw), [dm, ds] = sd(drawn);
+    assert.ok(ds < 0.8 * rs, `jitter ${jitter}: steadier than the spots (${ds.toFixed(4)} against ${rs.toFixed(4)})`);
+    assert.ok(Math.abs(dm) < 0.004, `the circle stays as large (${dm.toFixed(4)} picture heights off)`);
+    assert.equal(breaks, 0, 'one unbroken stroke per poi');
+  }
+  // a spot followed for a while that suddenly lies far off its path (a reflection, a swap) starts a stroke of its own
+  const one = Poi.create(), at = (t, x, y) => one.step({ t, v: {}, c: {}, src: {} }, [{ x, y, a: 0.01, rgb: [0, 0, 255], len: 0, ang: 0 }]).poi.strips;
+  for (let i = 0; i < 10; i++) at(i / 30, 0.3 + 0.01 * i, 0.5);
+  const jump = at(10 / 30, 0.3 + 0.1 + 0.08, 0.6);
+  assert.ok(jump.length === 1 && Math.hypot(jump[0][2] - jump[0][0], jump[0][3] - jump[0][1]) < 1e-3, `no line across to it (${jump})`);
 });
 
 // ---------- the detection: a light's colour from its own bright pixels (motion.js) ----------
@@ -196,20 +251,26 @@ test('a session of the lab keeps the spots with their colour – played back, th
   assert.equal(R.input(R.pack(0, [], { v: {}, c: {} }, { hands: { l: null, r: null } }, null, {}, [])).lights, null);
 });
 
-test('the poi’s rows reach their targets through the table – and rest while no poi are seen', () => {
+test('the poi’s rows reach their targets through the table, calmly – and rest while no poi are seen', () => {
+  // flowtrack's rows as dance.py POI_ROWS has them (tests/test_dance.py pins the same numbers)
   const rows = [
-    { id: 'poiswirl', on: true, src: 'poi.swirl', dst: 'fx.spin', curve: 'lin', in: [-1, 1], out: [-0.8, 0.8], smooth: 0.2 },
-    { id: 'poiflip', on: true, src: 'poi.flip', dst: 'stage.flash', curve: 'lin', in: [0.3, 1], out: [0, 0.5], smooth: 0 },
-    { id: 'poitint', on: true, src: 'poi.colour', dst: 'stage.tint', curve: 'lin', in: [0.1, 0.7], out: [0, 0.5], smooth: 0.5 },
+    { id: 'poiswirl', on: true, src: 'poi.swirl', dst: 'fx.spin', curve: 'lin', in: [-1, 1], out: [-0.5, 0.5], smooth: 0.5 },
+    { id: 'poiflip', on: true, src: 'poi.flip', dst: 'stage.flash', curve: 'lin', in: [0.2, 1], out: [0, 0.3], smooth: 0.2 },
+    { id: 'poitint', on: true, src: 'poi.colour', dst: 'stage.tint', curve: 'lin', in: [0.1, 0.7], out: [0, 0.35], smooth: 0.5 },
+    { id: 'poichange', on: true, src: 'poi.change', dst: 'fx.pulse', curve: 'lin', in: [0.2, 1], out: [0, 0.4], smooth: 0.2 },
   ];
   const known = Map_.targets([]);
   for (const r of rows) assert.equal(known[r.dst], 'instant', r.dst);
   assert.equal(known['touch.lightpaint'], 'instant');
   const m = Map_.create(), recs = run({ pattern: 'reverse', t0: 4, seconds: 8 });
-  let flash = 0, spin = [];
-  for (const r of recs) { const o = m.apply(rows, r, 1 / 30); flash = Math.max(flash, o['stage.flash'] || 0); spin.push(o['fx.spin'] || 0); }
-  assert.ok(flash > 0.4, `the change of direction flashes (${flash})`);
-  assert.ok(spin[90] > 0.3 && spin[spin.length - 1] < -0.3, 'the effects turn the poi’s way');
+  const flash = [], spin = [];
+  for (const r of recs) { const o = m.apply(rows, r, 1 / 30); flash.push(o['stage.flash'] || 0); spin.push(o['fx.spin'] || 0); }
+  const top = Math.max(...flash), most = list => Math.max(...list.slice(1).map((v, i) => Math.abs(v - list[i])));
+  assert.ok(top > 0.1 && top < 0.25, `the change of direction flashes, softly (${top.toFixed(3)})`);
+  assert.ok(most(flash) < 0.05, `the flash swells and ebbs, it never jumps (${most(flash).toFixed(3)} a frame)`);
+  assert.ok(flash.filter(v => v > 0.5 * top).length >= 10, 'and lasts long enough to be seen as a soft glow, not a flicker');
+  assert.ok(spin[90] > 0.25 && spin[spin.length - 1] < -0.25, 'the effects turn the poi’s way');
+  assert.ok(Math.max(...spin.map(Math.abs)) <= 0.5 + 1e-9 && most(spin) < 0.02, `calmly: at most half the effects' turning, small steps (${most(spin).toFixed(3)} a frame)`);
   const none = m.apply(rows, { t: 0, v: {}, c: {}, src: {} }, 5);
   assert.ok(!Object.values(none).some(v => Math.abs(v) > 1e-3), 'nothing seen, nothing moves');
 });
@@ -237,7 +298,7 @@ test('the sessions of a private folder (DREAM_POI_SESSIONS) read as poi', { skip
 test('with the poi read, the wristband turns the effects only the poi’s way – its own row rests, however it lies on the arm', () => {
   // flowtrack's two rows to the turning of the effects (dance.py BAND_ROWS "armspin", POI_ROWS "poiswirl")
   const rows = [{ id: 'armspin', on: true, src: 'spin', dst: 'fx.spin', curve: 'lin', in: [-1, 1], out: [-0.8, 0.8], smooth: 0.25 },
-    { id: 'poiswirl', on: true, src: 'poi.swirl', dst: 'fx.spin', curve: 'lin', in: [-1, 1], out: [-0.8, 0.8], smooth: 0.2 }];
+    { id: 'poiswirl', on: true, src: 'poi.swirl', dst: 'fx.spin', curve: 'lin', in: [-1, 1], out: [-0.5, 0.5], smooth: 0.5 }];
   for (const stickSign of [1, -1]) {
     const m = Map_.create(), recs = run({ seconds: 8, stick: 'arm', stickSign, drop: [[5, 6]] });
     const spin = recs.map(r => m.apply(rows, r, 1 / 30)['fx.spin'] || 0).slice(60);
@@ -246,14 +307,17 @@ test('with the poi read, the wristband turns the effects only the poi’s way �
   }
 });
 
-test('a smeared spot: its strip runs on the way it moved, not back', () => {
-  const poi = Poi.create(), at = (t, x) => poi.step({ t, v: {}, c: {}, src: {} }, [{ x, y: 0.5, a: 0.01, rgb: [255, 0, 0], len: 0.04, ang: 0 }]);
-  at(0, 0.3);
-  for (const [t, x] of [[1 / 30, 0.34], [2 / 30, 0.38]]) {
-    const [s] = at(t, x).poi.strips;
-    assert.ok(s[2] > s[0] && s[2] > x, `it ends ahead of the spot (${s})`);
+test('a smeared spot: seen anew it is painted as its streak; followed, its path runs on the way it moved, never back', () => {
+  const spot = x => [{ x, y: 0.5, a: 0.01, rgb: [255, 0, 0], len: 0.04, ang: 0 }];
+  const poi = Poi.create(), [first] = poi.step({ t: 0, v: {}, c: {}, src: {} }, spot(0.3)).poi.strips;
+  assert.ok(Math.abs(first[2] - first[0] - 0.04) < 1e-3, `its streak (${first})`);
+  let end = -1;
+  for (const [t, x] of [[1 / 30, 0.34], [2 / 30, 0.38], [3 / 30, 0.42]]) {
+    const pieces = poi.step({ t, v: {}, c: {}, src: {} }, spot(x)).poi.strips;
+    assert.ok(pieces.every(q => q[2] >= q[0] - 1e-9) && pieces[pieces.length - 1][2] >= end, `on to the right (${pieces.map(q => q.slice(0, 4))})`);
+    end = pieces[pieces.length - 1][2];
   }
-  const back = Poi.create(); back.step({ t: 0, v: {}, c: {}, src: {} }, [{ x: 0.5, y: 0.5, a: 0.01, rgb: [255, 0, 0], len: 0.04, ang: 0 }]);
-  const [s] = back.step({ t: 1 / 30, v: {}, c: {}, src: {} }, [{ x: 0.46, y: 0.5, a: 0.01, rgb: [255, 0, 0], len: 0.04, ang: 0 }]).poi.strips;
-  assert.ok(s[2] < 0.46, `moving left, it ends left of the spot (${s})`);
+  const back = Poi.create(); back.step({ t: 0, v: {}, c: {}, src: {} }, spot(0.5));
+  const pieces = back.step({ t: 1 / 30, v: {}, c: {}, src: {} }, spot(0.46)).poi.strips;
+  assert.ok(pieces.every(q => q[2] <= q[0] + 1e-9), `moving left, it runs left (${pieces.map(q => q.slice(0, 4))})`);
 });

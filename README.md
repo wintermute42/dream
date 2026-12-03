@@ -1820,12 +1820,12 @@ does” in the panel), each with its switch and strength; they rest while no poi
 
 | Row | What it does |
 |---|---|
-| **Paint, Touch, Impulses, Light in the dark** (as before) | the poi are the “hands”: their paths draw light trails – **in the poi's own colour** with Fire/LED –, push and swirl the picture, set off waves at a fast hit or stop |
-| **Poi turning → Turning of the effects** | the way and the speed the poi circle turn kaleidoscope, mandala and the other turning effects (both ways). Read from how round their paths are: a circle seen edge-on (a line) does not tell its way round |
-| **Poi change direction or plane → Flash of the picture** | an accent when the poi turn round after circling one way for a while, or when their plane turns (a circle seen face-on becomes a line or back). A figure of eight or a flower is no stream of accents |
+| **Paint, Touch, Impulses, Light in the dark** (as before) | the poi are the “hands”: their paths draw short light trails – **in the poi's own colour** with Fire/LED – and push and swirl the picture. A poi's fast circle is no whip: while poi are read they set off no impulse waves and no jolts of the effects, they push the picture no harder than a quick hand, and the effects settle on the middle of their circles instead of swinging round with every turn |
+| **Poi turning → Turning of the effects** | the way and the speed the poi circle turn kaleidoscope, mandala and the other turning effects (both ways) – calmly: at most half as fast as the effects can turn, gliding over about half a second (a turn round of the poi takes the effects a second or two to follow, never a jerk). Read from how round their paths are: a circle seen edge-on (a line) does not tell its way round |
+| **Poi change direction or plane → Flash of the picture** | a soft glow when the poi turn round after circling one way for a while, or when their plane turns (a circle seen face-on becomes a line or back): the picture brightens a little (about a third of a full flash), swelling in a tenth of a second and ebbing over one or two; at most one every one and a half seconds, and turning round and straight back is one glow, never a flicker. A figure of eight or a flower is no stream of accents |
 | **Poi colour → The dream takes on the poi colour** | the dream's picture takes on the colour mix of the poi – their colours added up as the eye adds them (red and blue make violet), gently smoothed (about a second); white poi leave the picture as it is |
-| **Poi change colour → Push on the beat** | a clear change of colour (not a pattern that runs through all colours quickly) pushes the effects, and the colour follows quickly for a moment |
-| **Light painting: the poi strips pile up** (off) | switch it on: every poi strip stays and fades over about two and a half seconds, so the circles, flowers and the poi's colours build up into a picture of light over the dream – on the stage and in the output windows. The row's strength is its brightness; when the poi are out of sight for a moment, what was painted stays and fades by itself; “Directness” 0 switches it off with the other effects of the hands |
+| **Poi change colour → Push on the beat** | a clear change of colour (not a pattern that runs through all colours quickly) gives the effects a gentle push (at most one every one and a half seconds), and the colour follows quickly for a moment |
+| **Light painting: the poi strips pile up** (off) | switch it on: painting with light – the poi's paths become long, soft lines that stay and fade slowly (to about a third in five seconds), so the circles, flowers and the poi's colours build up into a picture of light over the dream – on the stage and in the output windows. The lines run along a smooth curve a frame behind the poi (the detection's jitter is taken out; a spot far off its path starts a new line instead of a line across the picture). While it paints, the hands' short trails and impulses give way to it. The row's strength is its brightness; when the poi are out of sight for a moment, what was painted stays and fades by itself; “Directness” 0 switches it off with the other effects of the hands |
 
 The **Poi** card on the page of Flowtrack shows what Dream reads: the colour mix in the middle, the two poi's colours on
 a ring that turns as fast and the same way as the poi, the turning in turns a second and what it was read from
@@ -1863,6 +1863,9 @@ data: export it with **⬇** and keep it privately (see [Tests](#tests)) – nev
 - *The dream turns grey or one colour:* the poi are white or run through all colours – lower the row “The dream takes
   on the poi colour”, or switch it off.
 - *The light painting smears the picture:* lower its strength, or switch it off for a calm part.
+- *The effects still feel too restless:* lower the rows “Poi turning” and “Poi change direction or plane” in Flowtrack's
+  table, or raise their smoothing. A table kept before the calmer rows got them by itself, unless a row had been
+  changed by hand.
 - *The camera takes the projected trails for poi* (the projection falls on the performer or the wall behind):
   calibrate (📐) and tick **Subtract the projection** – Dream then takes its own picture, light painting included, out
   of what the camera sees.
@@ -2947,7 +2950,10 @@ folder `testdaten/dance-sessions/` – and let the same test run over that folde
 tests the poi with a simulated poi spinner (`tests/js/poi-sim.mjs`: circles, a change of direction or plane, flowers,
 figures of eight, one or two colours, colour changes, a quick rainbow, dropouts, a wristband that turns or rests): the
 turning's way and speed, one accent per change and none for steady figures, the wristband keeping the turning through a
-dropout and never weakening it, the colour mix and its changes, the strips of the light painting, a deep blue or red LED
+dropout and never weakening it, how calm it is (the turning the effects get moves at most 1.2 a second, an accent swells
+and ebbs without a jump and never stacks, the table's rows keep the flash soft and the turning at half), the colour mix
+and its changes, the strips of the light painting (a smooth path steadier than the spots, no line across to a stray
+spot), a deep blue or red LED
 found in the dark with its colour, and a recorded session playing the poi back. Recordings of real poi stay private
 like the dance's: export a session of the page of Flowtrack with **⬇**, keep it for example in `testdaten/poi-sessions/`
 of the private board repository and run `DREAM_POI_SESSIONS=/path/to/dream-board/testdaten/poi-sessions node --test

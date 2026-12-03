@@ -2,15 +2,15 @@
   "$schema": "../flow.schema.json",
   "story": 284,
   "title": "Leuchtende Poi in Flowtrack",
-  "effect": "Leuchtende Poi malen den Traum: Lichtspuren in ihrer eigenen Farbe, das Kaleidoskop dreht mit ihnen, und der Traum nimmt ihre Farbe an.",
+  "effect": "Leuchtende Poi malen den Traum ruhig mit: Das Kaleidoskop gleitet in ihrer Richtung mit, der Traum nimmt ihre Farbe an, und die Lichtmalerei baut aus ihren Bahnen ein Bild aus Licht.",
   "needs": "Ein möglichst dunkler Raum, LED-Poi an, die Kamera fest auf Brusthöhe und sieht die ganze Reichweite der Poi.",
   "steps": [
     {
-      "title": "Poi drehen – der Traum dreht mit",
+      "title": "Poi drehen – der Traum dreht ruhig mit",
       "showcase": true,
       "do": "Dreh die Poi in großen Kreisen, erst in die eine, dann in die andere Richtung.",
-      "see": "Lichtspuren in der Farbe der Poi; das Kaleidoskop dreht so schnell und so herum wie die Poi; der Traum färbt sich in ihrer Farbe.",
-      "more": "Gestellt: Nur Traum mit einem fast schwarzen Weltraum als Prompt (die Poi-Farben leuchten darin), Flowtrack mit „Feuer/LED“ und Licht-Farbe „alles Helle“, Automatik aus (bleibt sicher bei Feuer/LED), Direktheit 80 % (die Spuren malen kräftig), Kaleidoskop 80 %, Autopilot aus.\nSoll die Projektion auf den Bahnen liegen: einmal kalibrieren (📐).",
+      "see": "Das Kaleidoskop dreht ruhig so herum und ungefähr so schnell wie die Poi – es gleitet, nichts zuckt; kurze Lichtspuren in der Farbe der Poi; der Traum färbt sich sanft in ihrer Farbe.",
+      "more": "Gestellt: Nur Traum mit einem fast schwarzen Weltraum als Prompt (die Poi-Farben leuchten darin), Flowtrack mit „Feuer/LED“ und Licht-Farbe „alles Helle“, Automatik aus (bleibt sicher bei Feuer/LED), Direktheit 80 % (die Spuren malen kräftig), Kaleidoskop 70 %, Autopilot aus.\nRuhig gewollt: Die Effekte drehen höchstens halb so schnell, wie sie können, und folgen den Poi über etwa eine halbe Sekunde; schnelle Poi-Kreise lösen keine Impuls-Wellen oder Stöße mehr aus.\nSoll die Projektion auf den Bahnen liegen: einmal kalibrieren (📐).",
       "set": {
         "mode": "dream",
         "prompt": "deep dark cosmic space with faint mist and a few soft distant stars, almost black",
@@ -21,7 +21,7 @@
         "flow_color": "",
         "flow_auto": false,
         "fx": "kaleido",
-        "fx_amt": 0.8,
+        "fx_amt": 0.7,
         "touch_amt": 0.8
       }
     },
@@ -33,19 +33,35 @@
     },
     {
       "title": "Richtungswechsel blitzt",
-      "do": "Dreh eine Weile in eine Richtung und kehr um; kipp dann die Ebene. Zum Schluss eine Blume oder Acht.",
-      "see": "Umkehren und Kippen lassen das Bild einmal aufblitzen; Blume oder Acht sind kein Dauerfeuer."
+      "do": "Dreh eine Weile in eine Richtung und kehr um; dann schnell hin und her; kipp zum Schluss die Ebene.",
+      "see": "Umkehren und Kippen lassen das Bild einmal sanft aufleuchten – kurz etwas heller, langsam abklingend, kein Zucken; das Kaleidoskop gleitet in ein, zwei Sekunden in die neue Richtung. Hin und her flackert nicht.",
+      "more": "Ein Aufleuchten schwillt in etwa einer Zehntelsekunde an und klingt über ein bis zwei Sekunden ab; höchstens eines alle anderthalb Sekunden. Blume oder Acht geben kein Dauerfeuer."
     },
     {
       "title": "Die Farbe der Poi",
       "do": "Stell die Poi auf Blau, dann auf Rot; zum Schluss ein schneller Regenbogen.",
-      "see": "Der Traum nimmt die Farbmischung sanft an (Rot und Blau ergeben Violett); ein Farbwechsel gibt einen Stoß, der Regenbogen liest sich als Mischung."
+      "see": "Der Traum nimmt die Farbmischung sanft an (Rot und Blau ergeben Violett); ein Farbwechsel gibt einen sanften Stoß, der Regenbogen liest sich als Mischung."
     },
     {
-      "title": "Lichtmalerei",
-      "do": "Seite von Flowtrack → Wirkung: Zeile „Lichtmalerei“ einschalten, Kreise und Blumen drehen. Danach wieder aus.",
-      "see": "Die Poi-Streifen bleiben etwa zweieinhalb Sekunden und bauen sich zu einem Lichtbild über dem Traum auf.",
-      "more": "Diese Zeile der Tabelle kann der Presenter nicht schalten – schalte sie am Ende selbst wieder aus, wenn sie vorher aus war. Sind die Poi kurz weg, verblasst das Gemalte von selbst; das Ausgabefenster malt mit."
+      "title": "Lichtmalerei – malen mit Licht",
+      "do": "Seite von Flowtrack → Wirkung: Zeile „Lichtmalerei“ einschalten, ruhig Kreise und Blumen drehen; unten zwischen A und B wechseln.",
+      "see": "Anders als in Schritt 1: lange, weiche Lichtlinien, die stehen bleiben und über etwa fünf Sekunden langsam verblassen – Kreise und Blumen bauen sich zu einem ruhigen Lichtbild auf.",
+      "more": "A zeigt die Lichtmalerei allein über dem Traum, B mit dem Kaleidoskop dazu. Solange die Lichtmalerei malt, treten die kurzen Spuren und Impulse der Hände zurück; die Linien laufen auf einer glatten Kurve kurz hinter den Poi (das Zittern der Erkennung ist herausgenommen). Diese Zeile der Tabelle kann der Presenter nicht schalten – schalte sie am Ende selbst wieder aus, wenn sie vorher aus war. Sind die Poi kurz weg, verblasst das Gemalte von selbst; das Ausgabefenster malt mit.",
+      "compare": [
+        {
+          "label": "A: nur Lichtmalerei",
+          "set": {
+            "fx": ""
+          }
+        },
+        {
+          "label": "B: mit Kaleidoskop",
+          "set": {
+            "fx": "kaleido",
+            "fx_amt": 0.7
+          }
+        }
+      ]
     }
   ]
 }

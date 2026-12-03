@@ -9,14 +9,16 @@
 // - the sources of the mapping table (dancemap.js), added to the record like a profile's (flowprofile.js):
 //   "poi.swirl" – how the poi turn, −1 … 1 (two turns a second either way): the stream's turning of the spots, kept
 //     going by the wristband's rotation while the camera loses them, and sharpened by it while both see them – never
-//     weakened by it (a resting arm leaves the camera's turning as it is);
-//   "poi.flip" – an accent (1, gone in a quarter of a second) when a poi changes its direction or its plane;
+//     weakened by it (a resting arm leaves the camera's turning as it is). It glides (SWIRL_TAU, at most SWIRL_SLEW a
+//     second): the effects it turns follow the poi calmly, never frame by frame;
+//   "poi.flip" – a soft accent when a poi changes its direction or its plane: it swells in about a tenth of a second to
+//     about two thirds and ebbs away over a second or two; one at most every AFTER seconds, a second never stacks;
 //   "poi.colour" – how colourful the poi are (0: white or nothing seen … 1: one clear colour);
-//   "poi.change" – an accent when their colour changes clearly.
+//   "poi.change" – the same soft accent when their colour changes clearly.
 // - `poi`: the colour mix (the spots' colours added up as light adds up in the eye, gently smoothed), the colours of
 //   the two largest spots, the strips of this frame (for the light painting: from where each spot was a frame ago to
-//   where it is now, in its colour), what the swirl was read from and the last accent (a change of direction, of plane
-//   or of colour).
+//   where it is now, in its colour – along its smoothed path, see OFF), what the swirl was read from and the last
+//   accent (a change of direction, of plane or of colour).
 (function (root) {
   'use strict';
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -32,10 +34,24 @@
   const TURNING = 0.15;                                // a poi turns from here on (a quarter of the way to one turn a second)
   // the colour: the mix glides over SLOW seconds; a clear change (the quick mix far from the slow one for CLEAR seconds)
   // is an accent, and the mix then follows in BLEND seconds for a moment
-  const SLOW = 1.2, QUICK = 0.12, BLEND = 0.3, CLEAR = 0.15, FAR = 0.45, AGAIN = 0.8;
+  const SLOW = 1.2, QUICK = 0.12, BLEND = 0.3, CLEAR = 0.15, FAR = 0.45, AGAIN = 1.5;
   const PATH = 0.8;                                    // seconds of a poi's path its plane is read from
   // an accent: the way round or the plane before it held this long at least; one accent at most every AFTER seconds
-  const STEADY = 0.8, AFTER = 0.8;
+  const STEADY = 0.8, AFTER = 1.5;
+  // an accent's shape: it swells over ATTACK seconds and ebbs away over EBB seconds (to about a third) – no frame jumps
+  const ATTACK = 0.12, EBB = 0.6;
+  // the swirl the effects get: it follows the one read over SWIRL_TAU seconds, and by at most SWIRL_SLEW a second
+  const SWIRL_TAU = 0.5, SWIRL_SLEW = 1.2;
+  // a spot's path for the strips runs a frame behind it along a smooth curve near its last four places (bspline), in
+  // PIECES short strips a frame; a spot far off where its last step pointed (OFF picture heights, or half a step more
+  // than that step) is a new stroke, not a line across
+  const OFF = 0.15, PIECES = 3;
+  // the point u (0 … 1) of the smoothed path between the middle two of four places (a uniform cubic B-spline): it runs
+  // near them, not through them – the jitter of the detection is taken out, a poi's circle stays nearly as large
+  function bspline(P, u) {
+    const v = 1 - u, b0 = v * v * v / 6, b1 = (3 * u * u * u - 6 * u * u + 4) / 6, b2 = (-3 * u * u * u + 3 * u * u + 3 * u + 1) / 6, b3 = u * u * u / 6;
+    return [0, 1].map(i => b0 * P[0][i] + b1 * P[1][i] + b2 * P[2][i] + b3 * P[3][i]);
+  }
   const ROUND = 0.35;                                  // a path this round (half a second of it) shows its way round
 
   // The colour of a spot as light: its pixels' colour scaled to full brightness (0 … 1 per channel), and how colourful.
@@ -53,6 +69,8 @@
     const mx = Math.max(r, g, b);
     return mx > 0 ? [r / mx, g / mx, b / mx] : null;
   }
+  // an accent's value: it swells towards its kick (set to 1 by the accent, ebbing away) – softly, never a jump
+  const swell = (now, kick, dt) => { const v = now + (kick - now) * Math.min(1, dt / ATTACK); return v < 1e-4 && kick < 1e-4 ? 0 : v; };
   // a colour's name, for the pages: the hue as a word (white: hardly any colour)
   const NAMES = [[15, 'red'], [45, 'orange'], [70, 'yellow'], [160, 'green'], [195, 'cyan'], [255, 'blue'], [305, 'violet'], [340, 'pink'], [360, 'red']];
   function colourName(c) {
@@ -95,9 +113,9 @@
   function create() {
     let st;
     function reset() {
-      st = { t: null, spots: [], swirl: 0, swirlAt: -1e9, from: '', known: false, gain: 0, rel: 0, camGone: null, camBack: -1e9, camWas: null, lightAt: -1e9,
+      st = { t: null, spots: [], swirl: 0, swirlOut: 0, swirlAt: -1e9, from: '', known: false, gain: 0, rel: 0, camGone: null, camBack: -1e9, camWas: null, lightAt: -1e9,
         dir: 0, dirSince: -1e9, dirNew: 0, dirNewAt: -1e9,
-        flip: 0, flipAt: -1e9, last: null, slow: null, quick: null, far: 0, change: 0, changeAt: -1e9, blendTill: -1e9,
+        flip: 0, flipKick: 0, flipAt: -1e9, last: null, slow: null, quick: null, far: 0, change: 0, changeKick: 0, changeAt: -1e9, blendTill: -1e9,
         seenAt: -1e9, colours: [], paths: { l: [], r: [] }, planes: { l: null, r: null }, cand: { l: null, r: null }, planeAt: { l: -1e9, r: -1e9 }, lookAt: -1e9 };
     }
     reset();
@@ -113,23 +131,35 @@
       st.t = t;
       const events = [], strips = [];
 
-      // ---- the spots: each is the one nearest to where a spot was a frame ago; a strip from there to here ----
+      // ---- the spots: each is the one nearest to where a spot was a frame ago; strips from there to here ----
       if (Array.isArray(lights)) {
         const now = lights.filter(l => l && Number.isFinite(l.x) && Number.isFinite(l.y)).slice(0, MAX), next = [];
         const free = st.spots.filter(s => t - s.t <= GAP);
         for (const l of now) {
           let best = -1, bd = NEAR;
           free.forEach((s, i) => { const d = Math.hypot((l.x - s.x) * aspect, l.y - s.y); if (d < bd) { bd = d; best = i; } });
-          const was = best >= 0 ? free.splice(best, 1)[0] : null, col = light(l.rgb);
+          let was = best >= 0 ? free.splice(best, 1)[0] : null;
+          const col = light(l.rgb);
+          // its last places, the oldest first; one far off where its last step pointed is a new stroke
+          if (was && was.trail.length > 1) {
+            const [a, b] = was.trail.slice(-2), step = Math.hypot((b[0] - a[0]) * aspect, b[1] - a[1]);
+            if (Math.hypot((l.x - 2 * b[0] + a[0]) * aspect, l.y - 2 * b[1] + a[1]) > Math.max(OFF, 1.5 * step)) was = null;
+          }
+          const trail = [...(was ? was.trail.slice(-3) : []), [l.x, l.y]];
           // the strip is narrower than the spot the camera sees: an LED's light blooms in the camera, a strip in the eye is fine
           const w = clamp(0.6 * (+l.a || 0.01), 0.003, 0.05), c = col ? col.c : [1, 1, 1];
-          // a streak is the way the spot went while the shutter was open: the strip covers it too
-          // (a streak has no head and tail: its forward end is the one in the direction the spot went)
-          let sx = (l.len || 0) / 2 * Math.cos(l.ang || 0), sy = (l.len || 0) / 2 * Math.sin(l.ang || 0) * aspect;
-          if (was && sx * (l.x - was.x) + sy * (l.y - was.y) < 0) { sx = -sx; sy = -sy; }
-          const from = was ? [was.x, was.y] : [l.x - sx, l.y - sy], to = [l.x + sx, l.y + sy];
-          strips.push([r4(from[0]), r4(from[1]), r4(to[0]), r4(to[1]), r3(c[0]), r3(c[1]), r3(c[2]), r4(w)]);
-          next.push({ x: l.x, y: l.y, t, col, w });
+          const put = (a, b) => strips.push([r4(a[0]), r4(a[1]), r4(b[0]), r4(b[1]), r3(c[0]), r3(c[1]), r3(c[2]), r4(w)]);
+          if (!was) {
+            // a spot seen anew: its streak, the way it went while the shutter was open (or a dot)
+            const sx = (l.len || 0) / 2 * Math.cos(l.ang || 0), sy = (l.len || 0) / 2 * Math.sin(l.ang || 0) * aspect;
+            put([l.x - sx, l.y - sy], [l.x + sx, l.y + sy]);
+          } else {
+            // followed: the piece of its smoothed path from a frame ago to now (a frame behind the spot), in PIECES
+            const P = [...Array(4 - trail.length).fill(trail[0]), ...trail];
+            let from = bspline(P, 0);
+            for (let k = 1; k <= PIECES; k++) { const to = bspline(P, k / PIECES); put(from, to); from = to; }
+          }
+          next.push({ x: l.x, y: l.y, trail, t, col, w });
         }
         st.spots = [...next, ...free];                 // one lost a moment ago may still be found again
         if (next.length) st.seenAt = t;
@@ -144,11 +174,11 @@
           if (!st.slow) { st.slow = now; st.quick = now; }
           st.quick = glide(st.quick, now, Math.min(1, dt / QUICK));
           st.far = apart(st.quick, st.slow) > FAR ? st.far + dt : 0;
-          if (st.far >= CLEAR && t - st.changeAt > AGAIN) { st.changeAt = t; st.change = 1; st.blendTill = t + 2 * BLEND; st.last = { kind: 'colour', t }; events.push('change'); }
+          if (st.far >= CLEAR && t - st.changeAt > AGAIN) { st.changeAt = t; st.changeKick = 1; st.blendTill = t + 2 * BLEND; st.last = { kind: 'colour', t }; events.push('change'); }
           st.slow = glide(st.slow, st.quick, Math.min(1, dt / (t < st.blendTill ? BLEND : SLOW)));
         }
       }
-      st.change *= Math.exp(-dt / 0.4);
+      st.change = swell(st.change, st.changeKick, dt); st.changeKick *= Math.exp(-dt / EBB);
       const colourKnown = st.slow && t - st.seenAt < 1.5 ? 1 : st.slow ? clamp(1 - (t - st.seenAt - 1.5) / 1.5, 0, 1) : 0;
 
       // ---- the paths of the two poi (the stream's two hands, in body units): their plane, and whether they are round ----
@@ -197,12 +227,16 @@
       else if (t - st.swirlAt > HOLD) st.swirl *= Math.exp(-dt / FADE);
       const held = t - st.swirlAt, swirlC = held <= HOLD ? 0.9 : 0.9 * Math.exp(-(held - HOLD) / FADE);
       if (Math.abs(st.swirl) < 1e-3 && held > HOLD) st.swirl = 0;
+      // what the effects get: the swirl, gliding and slew-limited (the way round below still reads the swirl itself)
+      const glideTo = st.swirlOut + (st.swirl - st.swirlOut) * (1 - Math.exp(-dt / SWIRL_TAU));
+      st.swirlOut += clamp(glideTo - st.swirlOut, -SWIRL_SLEW * dt, SWIRL_SLEW * dt);
+      if (Math.abs(st.swirlOut) < 1e-3 && !st.swirl) st.swirlOut = 0;
 
       // ---- the accents: a change of direction (the swirl turns round) or of plane (a path's shape) ----
-      st.flip *= Math.exp(-dt / 0.25);
+      st.flip = swell(st.flip, st.flipKick, dt); st.flipKick *= Math.exp(-dt / EBB);
       const flip = kind => {
         if (t - st.flipAt < AFTER) return;
-        st.flipAt = t; st.flip = 1; st.last = { kind, t }; events.push('flip:' + kind);
+        st.flipAt = t; st.flipKick = 1; st.last = { kind, t }; events.push('flip:' + kind);
       };
       // a way round counts once it held for a moment; a turn round after turning one way for a while is a change –
       // a figure of eight (its loops turn either way, quickly one after the other) is none
@@ -232,7 +266,7 @@
       // ---- into the record ----
       const out = rec ? { ...rec, v: { ...rec.v }, c: { ...rec.c }, src: { ...rec.src } } : { t, v: {}, c: {}, src: {}, hands: { l: null, r: null }, events: [] };
       const set = (k, val, conf, src) => { out.v[k] = r4(val); out.c[k] = r3(clamp(conf, 0, 1)); out.src[k] = conf > 0 ? src : ''; };
-      set('poi.swirl', st.swirl, swirlC > 0.01 ? swirlC : 0, st.from);
+      set('poi.swirl', st.swirlOut, swirlC > 0.01 ? swirlC : 0, st.from);
       set('poi.flip', st.flip, swirlC > 0.01 || colourKnown ? 0.9 : 0, 'light');
       set('poi.colour', st.slow ? satOf(st.slow) * colourKnown : 0, colourKnown * 0.9, 'light');
       set('poi.change', st.change, colourKnown * 0.9, 'light');
@@ -241,7 +275,7 @@
       if (out.c.spin > 0) { out.c.spin = 0; out.src.spin = ''; }
       out.events = [...(rec && rec.events ? rec.events : []), ...events.map(e => 'poi.' + e)];
       out.poi = { rgb: st.slow ? st.slow.map(r3) : null, known: r3(colourKnown), colours: colourKnown ? st.colours : [], strips,
-        swirl: r4(st.swirl), from: st.from, last: st.last ? { ...st.last } : null };
+        swirl: r4(st.swirlOut), from: st.from, last: st.last ? { ...st.last } : null };
       return out;
     }
     return { step, reset };

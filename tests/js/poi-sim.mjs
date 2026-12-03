@@ -18,6 +18,8 @@ export const PATTERNS = {
   circles: (t, o) => circle(t, o, o.dir),
   // the direction turns round at t0
   reverse: (t, o) => circle(t, o, t < o.t0 ? o.dir : -o.dir),
+  // the direction turns round at t0 and back again `gap` seconds later
+  twice: (t, o) => circle(t, o, t < o.t0 || t >= o.t0 + o.gap ? o.dir : -o.dir),
   // the plane turns at t0: the same circle seen edge-on – an upright line (the wheel plane)
   plane: (t, o) => {
     const [x, y] = circle(t, o, o.dir);
@@ -59,18 +61,18 @@ function hsv(h) {
 
 // The frames of a session: {t, lights, input}. lights: what poi.js gets (the spots in the picture); input: what the
 // stream (dance.js) gets – the spots as the two hands, and the stick's gyroscope. opts: pattern, colours, seconds, fps,
-// f (turns a second), R, dir, t0, at ([x, y] of the performer in the picture), poi (1 or 2), stick ('arm': it turns
+// f (turns a second), R, dir, t0, gap (the pattern "twice"), at ([x, y] of the performer in the picture), poi (1 or 2), stick ('arm': it turns
 // with the poi | 'rest': it lies still | null: none), stickSign (which way its axis lies against the camera),
 // drop ([[from, to], …]: seconds the camera sees no poi), jitter (picture heights), seed.
 export function session(opts = {}) {
-  const { pattern = 'circles', colours = 'red', seconds = 8, fps = 30, f = 1.5, R = 0.16, dir = 1, t0 = 4, at = [0.5, 0.55],
+  const { pattern = 'circles', colours = 'red', seconds = 8, fps = 30, f = 1.5, R = 0.16, dir = 1, t0 = 4, gap = 1.2, at = [0.5, 0.55],
     poi = 2, stick = null, stickSign = -1, drop = [], jitter = 0.002, seed = 1, white = 0.3 } = opts;
   const rnd = rng(seed), band = rng(seed + 7919), out = [], fn = PATTERNS[pattern], col = COLOURS[colours];
   const sides = poi === 2 ? [-1, 1] : [1];
   for (let i = 0; i < seconds * fps; i++) {
     const t = i / fps, gone = drop.some(([a, b]) => t >= a && t < b), lights = [];
     if (!gone) for (const side of sides) {
-      const [u, v] = fn(t, { f, R, dir, side, t0 }), x = at[0] + u / ASPECT + jitter * gauss(rnd), y = at[1] + v + jitter * gauss(rnd);
+      const [u, v] = fn(t, { f, R, dir, side, t0, gap }), x = at[0] + u / ASPECT + jitter * gauss(rnd), y = at[1] + v + jitter * gauss(rnd);
       // the camera: the LED core clips to white, so a spot's pixels are part colour, part white
       const c = col(t, side, { t0 }).map(k => Math.round(k * (1 - white) + 255 * white));
       lights.push({ x, y, a: 0.012, rgb: c, len: 0, ang: 0 });
@@ -82,7 +84,7 @@ export function session(opts = {}) {
     let sensor = null;
     if (stick) {
       // the arm turns with the poi it carries (rad/s about the axis the band lies along), plus the band's own tremble
-      const way = pattern === 'reverse' && t >= t0 ? -dir : dir;
+      const way = (pattern === 'reverse' && t >= t0) || (pattern === 'twice' && t >= t0 && t < t0 + gap) ? -dir : dir;
       const w = stick === 'arm' ? stickSign * way * TAU * f : 0;
       sensor = { g: [0.05 * gauss(band), 0.05 * gauss(band), w + 0.08 * gauss(band)], age: 0 };   // (its own random numbers: the poi move the same with and without it)
     }

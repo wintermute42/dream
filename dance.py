@@ -29,8 +29,9 @@ import settings
 
 MAP_FILE = os.path.join(paths.config_dir(), "dance.json")
 # of the file: 2 – a table per mode (#249), 3 – the dance's table is its sets, the old table became a set (#265),
-# 4 – flowtrack's table has the rows of a performer's profile (#253), 5 – … and the rows of the poi (#284)
-VERSION = 5
+# 4 – flowtrack's table has the rows of a performer's profile (#253), 5 – … and the rows of the poi (#284), 6 – the
+# poi's rows calmer (#284 after its acceptance)
+VERSION = 6
 MAX_ROWS = 64
 CURVES = ("lin", "soft", "hard", "s", "v")            # #265: "v" – a source that goes both ways acts by how far it goes
 ORIGINS = ("fixed", "own", "taught", "learned", "slot")
@@ -101,16 +102,24 @@ PROFILE_ROWS = [
 # and sharpened by a wristband on the poi arm) turns the effects; a change of direction or plane ("poi.flip") flashes
 # the picture; the dream takes on their colour mix ("poi.colour": how colourful they are) and a clear change of colour
 # ("poi.change") pushes the effects. The light painting waits to be switched on. The rows rest while no poi are seen
-# (their sources are not known then: the detection "Fire/LED" in the dark).
+# (their sources are not known then: the detection "Fire/LED" in the dark). Calm on purpose (the owner's acceptance):
+# the effects turn at most half as fast as they can and follow the poi over half a second, the flash is a soft glow.
 POI_ROWS = [
-    {**_row("poiswirl", "poi.swirl", "fx.spin", lo=-1.0, hi=1.0, smooth=0.2), "out": [-0.8, 0.8]},
-    _row("poiflip", "poi.flip", "stage.flash", lo=0.3, out=0.5, smooth=0.0),
+    {**_row("poiswirl", "poi.swirl", "fx.spin", lo=-1.0, hi=1.0, smooth=0.5), "out": [-0.5, 0.5]},
+    _row("poiflip", "poi.flip", "stage.flash", lo=0.2, out=0.3, smooth=0.2),
     _row("poitint", "poi.colour", "stage.tint", lo=0.1, hi=0.7, out=0.35, smooth=0.5),
-    _row("poichange", "poi.change", "fx.pulse", lo=0.2, out=0.8, smooth=0.0),
+    _row("poichange", "poi.change", "fx.pulse", lo=0.2, out=0.4, smooth=0.2),
     _row("lightpaint", "present", "touch.lightpaint", out=0.8, smooth=0.3, on=False),
 ]
 # rows a version of the file added to flowtrack's table: a table kept before that version gets them once
 ADDED_ROWS = ((4, PROFILE_ROWS), (5, POI_ROWS))
+# built-in rows a version of the file retuned: a row a table kept before that version still has exactly as it was
+# built in then (not changed by the owner) becomes the new one, once
+RETUNED_ROWS = ((6, [
+    {**_row("poiswirl", "poi.swirl", "fx.spin", lo=-1.0, hi=1.0, smooth=0.2), "out": [-0.8, 0.8]},
+    _row("poiflip", "poi.flip", "stage.flash", lo=0.3, out=0.5, smooth=0.0),
+    _row("poichange", "poi.change", "fx.pulse", lo=0.2, out=0.8, smooth=0.0),
+]),)
 MAX_SETS = 24
 
 
@@ -509,6 +518,12 @@ def load() -> tuple:
         if version < since:
             have = {r["id"] for r in out["flowtrack"]}
             out["flowtrack"] = (out["flowtrack"] + [dict(r) for r in rows if r["id"] not in have])[:MAX_ROWS]
+    for since, old in RETUNED_ROWS:                  # #284: built-in rows retuned – unless the owner changed them
+        if version < since:
+            now = {r["id"]: r for r in default_tables()["flowtrack"]}
+            was = {r["id"]: {k: v for k, v in r.items() if k != "on"} for r in old}
+            out["flowtrack"] = [{**now[r["id"]], "on": r["on"]} if was.get(r["id"]) == {k: v for k, v in r.items() if k != "on"} else r
+                                for r in out["flowtrack"]]
     return out, own, use or "standard", version < VERSION
 
 

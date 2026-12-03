@@ -250,5 +250,5 @@ def test_the_rows_of_a_profile_are_part_of_flowtracks_table_and_join_a_table_kep
     monkeypatch.setattr(dance, "tables", dance.load_tables())
     dance.set_rows([r for r in got if r["id"] != "round"], "flowtrack")
     with open(dance.MAP_FILE) as f:
-        assert json.load(f)["version"] == dance.VERSION == 5
+        assert json.load(f)["version"] == dance.VERSION == 6
     assert [r["id"] for r in dance.load_tables()["flowtrack"]] == [r["id"] for r in old] + ["figure"] + [r["id"] for r in dance.POI_ROWS]

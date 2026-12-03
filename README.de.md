@@ -1932,12 +1932,12 @@ Bewegung bewirkt“ im Bedienfeld), jede mit Schalter und Stärke; sie ruhen, so
 
 | Zeile | Was sie tut |
 |---|---|
-| **Malen, Anfassen, Impulse, Licht in der Dunkelheit** (wie bisher) | die Poi sind die „Hände“: Ihre Bahnen ziehen Lichtspuren – mit Feuer/LED **in der eigenen Farbe der Poi** –, schieben und verwirbeln das Bild, lösen bei einem schnellen Schlag oder Stopp Wellen aus |
-| **Drehung der Poi → Drehung der Effekte** | Richtung und Tempo, in dem die Poi kreisen, drehen Kaleidoskop, Mandala und die anderen drehenden Effekte (in beide Richtungen). Gelesen daraus, wie rund ihre Bahnen sind: Ein Kreis, der von der Kante gesehen wird (eine Linie), verrät seine Richtung nicht |
-| **Poi wechseln Richtung oder Ebene → Lichtblitz im Bild** | ein Akzent, wenn die Poi umkehren, nachdem sie eine Weile in eine Richtung gekreist sind, oder wenn ihre Ebene kippt (ein Kreis von vorn wird zur Linie oder zurück). Eine Acht oder eine Blume ist kein Dauerfeuer von Akzenten |
+| **Malen, Anfassen, Impulse, Licht in der Dunkelheit** (wie bisher) | die Poi sind die „Hände“: Ihre Bahnen ziehen kurze Lichtspuren – mit Feuer/LED **in der eigenen Farbe der Poi** – und schieben und verwirbeln das Bild. Ein schneller Poi-Kreis ist kein Peitschenschlag: Solange Poi gelesen werden, lösen sie keine Impuls-Wellen und keine Stöße der Effekte aus, schieben das Bild nicht stärker als eine schnelle Hand, und die Effekte setzen sich in die Mitte ihrer Kreise, statt mit jeder Runde mitzuschwingen |
+| **Drehung der Poi → Drehung der Effekte** | Richtung und Tempo, in dem die Poi kreisen, drehen Kaleidoskop, Mandala und die anderen drehenden Effekte (in beide Richtungen) – ruhig: höchstens halb so schnell, wie die Effekte drehen können, gleitend über etwa eine halbe Sekunde (kehren die Poi um, folgen die Effekte in ein bis zwei Sekunden, nie ruckartig). Gelesen daraus, wie rund ihre Bahnen sind: Ein Kreis, der von der Kante gesehen wird (eine Linie), verrät seine Richtung nicht |
+| **Poi wechseln Richtung oder Ebene → Lichtblitz im Bild** | ein sanftes Aufleuchten, wenn die Poi umkehren, nachdem sie eine Weile in eine Richtung gekreist sind, oder wenn ihre Ebene kippt (ein Kreis von vorn wird zur Linie oder zurück): Das Bild wird ein wenig heller (etwa ein Drittel eines vollen Blitzes), schwillt in einer Zehntelsekunde an und klingt über ein bis zwei Sekunden ab; höchstens eines alle anderthalb Sekunden, und Umkehren und gleich wieder Zurück ist ein Aufleuchten, nie ein Flackern. Eine Acht oder eine Blume ist kein Dauerfeuer von Akzenten |
 | **Farbe der Poi → Der Traum nimmt die Poi-Farbe an** | das Bild des Traums nimmt die Farbmischung der Poi an – ihre Farben addiert, wie das Auge sie addiert (Rot und Blau ergeben Violett), sanft geglättet (etwa eine Sekunde); weiße Poi lassen das Bild, wie es ist |
-| **Poi wechseln die Farbe → Stoß auf den Schlag** | ein deutlicher Farbwechsel (kein Muster, das schnell durch alle Farben läuft) stößt die Effekte an, und die Farbe folgt für einen Moment schnell |
-| **Lichtmalerei: die Poi-Streifen bauen ein Bild auf** (aus) | einschalten: Jeder Poi-Streifen bleibt und verblasst über etwa zweieinhalb Sekunden, so bauen sich Kreise, Blumen und die Farben der Poi zu einem Lichtbild über dem Traum auf – auf der Bühne und in den Ausgabefenstern. Die Stärke der Zeile ist ihre Helligkeit; sind die Poi kurz nicht zu sehen, bleibt das Gemalte und verblasst von selbst; „Direktheit“ 0 schaltet sie mit den anderen Wirkungen der Hände aus |
+| **Poi wechseln die Farbe → Stoß auf den Schlag** | ein deutlicher Farbwechsel (kein Muster, das schnell durch alle Farben läuft) stößt die Effekte sanft an (höchstens einmal alle anderthalb Sekunden), und die Farbe folgt für einen Moment schnell |
+| **Lichtmalerei: die Poi-Streifen bauen ein Bild auf** (aus) | einschalten: Malen mit Licht – die Bahnen der Poi werden zu langen, weichen Linien, die stehen bleiben und langsam verblassen (in fünf Sekunden auf etwa ein Drittel), so bauen sich Kreise, Blumen und die Farben der Poi zu einem Lichtbild über dem Traum auf – auf der Bühne und in den Ausgabefenstern. Die Linien laufen eine Bildzeit hinter den Poi auf einer glatten Kurve (das Zittern der Erkennung ist herausgenommen; ein Lichtpunkt weit neben seiner Bahn beginnt eine neue Linie statt eines Strichs quer durchs Bild). Solange sie malt, treten die kurzen Lichtspuren und Impulse der Hände zurück. Die Stärke der Zeile ist ihre Helligkeit; sind die Poi kurz nicht zu sehen, bleibt das Gemalte und verblasst von selbst; „Direktheit“ 0 schaltet sie mit den anderen Wirkungen der Hände aus |
 
 Die Karte **Poi** auf der Seite von Flowtrack zeigt, was Dream liest: die Farbmischung in der Mitte, die Farben der
 beiden Poi auf einem Ring, der sich so schnell und in dieselbe Richtung dreht wie die Poi, die Drehung in Umdrehungen
@@ -1978,6 +1978,9 @@ Repository.
 - *Der Traum wird grau oder einfarbig:* Die Poi sind weiß oder laufen durch alle Farben – die Zeile „Der Traum nimmt die
   Poi-Farbe an“ leiser stellen oder ausschalten.
 - *Die Lichtmalerei verschmiert das Bild:* ihre Stärke senken oder sie für einen ruhigen Teil ausschalten.
+- *Die Effekte sind noch zu unruhig:* die Zeilen „Drehung der Poi“ und „Poi wechseln Richtung oder Ebene“ in der
+  Flowtrack-Tabelle leiser stellen oder ihre Glättung erhöhen. Eine Tabelle von vor den ruhigeren Zeilen hat sie von
+  selbst bekommen, außer eine Zeile war von Hand geändert.
 - *Die Kamera hält die projizierten Spuren für Poi* (die Projektion fällt auf die Person oder die Wand dahinter):
   kalibrieren (📐) und **Projektion abziehen** ankreuzen – Dream nimmt dann sein eigenes Bild samt Lichtmalerei aus dem
   heraus, was die Kamera sieht.
@@ -3155,7 +3158,10 @@ Fehler gezählt). `node --test tests/js/poi.test.mjs` (#284) prüft die Poi mit 
 Poi-Spieler (`tests/js/poi-sim.mjs`: Kreise, ein Wechsel von Richtung oder Ebene, Blumen, Achten, eine oder zwei Farben,
 Farbwechsel, ein schneller Regenbogen, Aussetzer, ein Armband, das dreht oder ruht): Richtung und Tempo der Drehung, ein
 Akzent je Wechsel und keiner für gleichbleibende Figuren, das Armband, das die Drehung durch einen Aussetzer hält und
-nie schwächt, die Farbmischung und ihre Wechsel, die Streifen der Lichtmalerei, eine tiefblaue oder rote LED, die im
+nie schwächt, wie ruhig alles ist (die Drehung, die die Effekte bekommen, ändert sich höchstens um 1,2 pro Sekunde, ein
+Akzent schwillt an und ab ohne Sprung und stapelt sich nie, die Zeilen der Tabelle halten den Blitz sanft und die
+Drehung bei der Hälfte), die Farbmischung und ihre Wechsel, die Streifen der Lichtmalerei (eine glatte Bahn, ruhiger
+als die Lichtpunkte, kein Strich zu einem verirrten Punkt), eine tiefblaue oder rote LED, die im
 Dunkeln mit ihrer Farbe gefunden wird, und eine aufgenommene Session, die die Poi wieder abspielt. Aufnahmen echter
 Poi bleiben privat wie die des Tanzes: eine Session der Seite von Flowtrack mit **⬇** exportieren, zum Beispiel in
 `testdaten/poi-sessions/` des privaten Board-Repositorys ablegen und `DREAM_POI_SESSIONS=/pfad/zu/dream-board/testdaten/poi-sessions

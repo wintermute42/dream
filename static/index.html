@@ -1952,8 +1952,10 @@
   // mix as far as the table says ("stage.tint"; a clear change of colour leans in a little more for a moment), and the
   // light painting piles their strips up ("touch.lightpaint", like all the hands do only while "Directness" is above 0).
   // While its row is on, the painting stays when the poi are out of sight for a moment: its brightness falls no faster
-  // than the strips fade, and what was painted fades by itself.
-  const POI_LIFE = 2.5;                                // seconds a strip of the light painting lasts (to about a third)
+  // than the strips fade, and what was painted fades by itself. It is meant to look unlike the hands' short paint
+  // strokes: long, soft lines of light that build up into a picture – so while it paints, the hands' strokes and
+  // impulses give way to it (touchLoop).
+  const POI_LIFE = 5;                                  // seconds a strip of the light painting lasts (to about a third)
   let poiPaintK = 0;
   function poiShow(dt) {
     const rec = danceNow(), p = rec && rec.poi, pure = bodyHas('pure');
@@ -1965,6 +1967,13 @@
     if (!out.paint) poiStrips.length = 0;
     return out.tint || out.paint ? out : null;
   }
+  // #284: whether glowing poi are read right now – their fast circles are no whips of a hand: the hands' impulses and
+  // the effects' jolts rest, the warp feels them only as fast as a hand (the poi have their own soft accents)
+  const poiRead = () => {
+    const rec = poiOn() && danceNow();
+    return !!(rec && rec.poi && rec.poi.known > 0);
+  };
+  const POI_HAND = 1.2;                                // picture heights a second: the poi push the warp no harder than a quick hand
   // #196: the sensor's raw values as they came (inputs.sensor_dance: "r", each [seconds ago, kind, x, y, z]), numbered
   // and timed on this page's clock – the dance lab's sessions take the ones that are new since their last frame
   const sensTape = [];
@@ -2493,8 +2502,10 @@
   function touchLoop() {
     requestAnimationFrame(touchLoop);
     if (performance.now() - (touch.lastDraw || 0) < 30) return;          // at most ~30 times a second
-    const { w, h } = dims(), amt = touchAmt(), paintOn = touchOn('touch_paint'), warpOn = touchOn('touch_warp');
-    const impulseOn = touchOn('touch_impulse'), lightOn = touchOn('touch_light'), contentOn = touchOn('touch_content');
+    const { w, h } = dims(), amt = touchAmt(), poi = poiRead(), lightPainting = poiPaintK > 0.05;
+    // #284: the poi's light painting takes the hands' strokes' place; a poi's spin sets off no impulses
+    const paintOn = touchOn('touch_paint') && !lightPainting, warpOn = touchOn('touch_warp');
+    const impulseOn = touchOn('touch_impulse') && !poi, lightOn = touchOn('touch_light'), contentOn = touchOn('touch_content');
     // nothing to do (flowtrack or the touch effects switched off): no canvas work at all
     if (!flowOn() || !amt || (!paintOn && !warpOn && !impulseOn && !lightOn && !contentOn)) {
       touch.ink = 0; touch.warping = false; touch.energy = 0; touch.rings = [];
@@ -2556,12 +2567,12 @@
     let energy = 0;
     if (touch.warping || moving.length) for (let i = 0; i < f.length; i++) { f[i] *= 0.93; energy += Math.abs(f[i]); }
     if (warpOn) for (const m of moving) {
-      const rad = 0.12 + 0.08 * amt;
+      const rad = 0.12 + 0.08 * amt, sp = Math.hypot(m.vx, m.vy), cap = poi && sp > POI_HAND ? POI_HAND / sp : 1;
       for (let j = 0; j <= R; j++) for (let i = 0; i <= C; i++) {
         const dx = i / C - m.x, dy = j / R - m.y, d2 = (dx * dx + dy * dy) / (rad * rad);
         if (d2 > 1) continue;
         const k = (1 - d2) * (1 - d2) * amt * dt * 1.6, n = (j * (C + 1) + i) * 2;
-        f[n] = clamp(f[n] + m.vx * k, -0.25, 0.25); f[n + 1] = clamp(f[n + 1] + m.vy * k, -0.25, 0.25);
+        f[n] = clamp(f[n] + m.vx * cap * k, -0.25, 0.25); f[n + 1] = clamp(f[n + 1] + m.vy * cap * k, -0.25, 0.25);
       }
     }
     touch.warping = energy / f.length > 0.0004;
@@ -3975,21 +3986,27 @@
   }
   // ---------- movement shapes the effects (#83): where the hand is, how fast and which way it moves, a whip ----------
   const mf = { x: 0.5, y: 0.5, on: 0, sp: 0, ax: 1, ay: 0, dir: 1, imp: 0, prev: null, prevSp: 0, ptAt: 0, whipAt: 0 };
+  // #284: glowing poi circle all the time – read the way a hand is, the effects would swing round with every turn and
+  // jolt on every fast stretch. While poi are read the effects settle on the middle of their circles, turn the poi's way
+  // round (their swirl), take their tempo in slowly and set off no jolts (the poi's accents are their own, soft).
   function motionFx(dt, D) {
-    const h = D ? handPoints()[0] : null, now = performance.now();
+    const h = D ? handPoints()[0] : null, now = performance.now(), poi = poiRead(), rec = poi ? danceNow() : null;
     if (h && mf.prev && (h[0] !== mf.prev[0] || h[1] !== mf.prev[1])) {   // a new position from the detection
       const dtp = Math.max(0.016, (now - mf.ptAt) / 1000), vx = (h[0] - mf.prev[0]) / dtp, vy = (h[1] - mf.prev[1]) / dtp, sp = Math.hypot(vx, vy);
       if (sp < 8) {                                    // faster is a jump to another hand, no movement
-        mf.sp += (Math.min(1, sp / 2.2) - mf.sp) * (sp / 2.2 > mf.sp ? 0.4 : 0.08);
-        if (sp > 0.4) { mf.ax += (vx / sp - mf.ax) * 0.3; mf.ay += (vy / sp - mf.ay) * 0.3; if (Math.abs(vx) > 0.4) mf.dir = vx > 0 ? 1 : -1; }
-        if (now - mf.whipAt > 300 && isWhip(sp, mf.prevSp)) { mf.imp = 1; mf.whipAt = now; }
+        mf.sp += (Math.min(1, sp / 2.2) - mf.sp) * (poi ? 0.03 : sp / 2.2 > mf.sp ? 0.4 : 0.08);
+        const turn = poi ? 0.03 : 0.3;
+        if (sp > 0.4) { mf.ax += (vx / sp - mf.ax) * turn; mf.ay += (vy / sp - mf.ay) * turn; if (!poi && Math.abs(vx) > 0.4) mf.dir = vx > 0 ? 1 : -1; }
+        if (!poi && now - mf.whipAt > 300 && isWhip(sp, mf.prevSp)) { mf.imp = 1; mf.whipAt = now; }
         mf.prevSp = sp;
       }
     }
+    const swirl = rec ? rec.v['poi.swirl'] || 0 : 0;
+    if (poi && Math.abs(swirl) > 0.1) mf.dir = swirl > 0 ? 1 : -1;
     if (h && (!mf.prev || h[0] !== mf.prev[0] || h[1] !== mf.prev[1])) { mf.prev = h; mf.ptAt = now; }
     if (!h) { mf.prev = null; mf.prevSp = 0; }
     if (!h || now - mf.ptAt > 250) mf.sp *= Math.pow(0.9, dt * 60);   // no new position: the hand rests
-    const tx = h ? h[0] : 0.5, ty = h ? h[1] : 0.5, f = Math.min(1, dt * (h ? 8 : 1.5));
+    const tx = h ? h[0] : 0.5, ty = h ? h[1] : 0.5, f = Math.min(1, dt * (h ? (poi ? 1.2 : 8) : 1.5));
     mf.x += (tx - mf.x) * f; mf.y += (ty - mf.y) * f;
     mf.on += ((h ? 1 : 0) - mf.on) * Math.min(1, dt * 3);
     mf.imp *= Math.pow(0.86, dt * 60);

@@ -415,3 +415,37 @@ def test_a_table_kept_before_the_poi_gets_their_rows_once(table, tmp_path):
     with open(dance.MAP_FILE) as f:
         assert json.load(f)["version"] == dance.VERSION
     assert "poiflip" not in [r["id"] for r in dance.load_tables()["flowtrack"]]
+
+
+def test_the_poi_rows_are_calm():
+    """After the owner's acceptance (#284): the effects follow the poi calmly – the turning at most half of what the
+    effects can do and smoothed over half a second, the flash of a change of direction a soft glow (a third of the
+    whole picture's flash at most, swelling and ebbing), a change of colour a gentle push. tests/js/poi.test.mjs plays
+    the same numbers through the table."""
+    rows = {r["id"]: r for r in dance.POI_ROWS}
+    assert max(abs(v) for v in rows["poiswirl"]["out"]) <= 0.5 and rows["poiswirl"]["smooth"] >= 0.5
+    assert rows["poiflip"]["out"][1] <= 0.3 and rows["poiflip"]["smooth"] >= 0.2
+    assert rows["poichange"]["out"][1] <= 0.4 and rows["poichange"]["smooth"] >= 0.2
+
+
+def test_a_table_kept_with_the_first_poi_rows_gets_the_calmer_ones_unless_the_owner_changed_them(table, tmp_path):
+    """A flowtrack table of version 5 with the poi's rows as they were first built in gets the calmer ones, once – a
+    row switched off stays off, a row the owner changed stays as the owner left it."""
+    old = {r["id"]: r for r in dance.RETUNED_ROWS[0][1]}
+    mine = {**old["poichange"], "out": [0.0, 0.6]}
+    rows = [dict(r) for r in dance.default_tables()["flowtrack"] if r["id"] not in old]
+    rows += [old["poiswirl"], {**old["poiflip"], "on": False}, mine]
+    os.makedirs(os.path.dirname(dance.MAP_FILE), exist_ok=True)
+    with open(dance.MAP_FILE, "w") as f:
+        json.dump({"version": 5, "tables": {"flowtrack": rows}}, f)
+    got = {r["id"]: r for r in dance.load_tables()["flowtrack"]}
+    new = {r["id"]: r for r in dance.POI_ROWS}
+    assert got["poiswirl"] == new["poiswirl"]
+    assert got["poiflip"] == {**new["poiflip"], "on": False}
+    assert got["poichange"] == mine
+    # saved again, the file is of the new version and the rows stay as they are
+    table.tables = dance.load_tables()
+    dance.set_rows(list(got.values()), "flowtrack")
+    with open(dance.MAP_FILE) as f:
+        assert json.load(f)["version"] == dance.VERSION
+    assert {r["id"]: r for r in dance.load_tables()["flowtrack"]}["poichange"] == mine
