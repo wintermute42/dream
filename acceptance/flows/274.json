@@ -1,0 +1,76 @@
+{
+  "$schema": "../flow.schema.json",
+  "story": 274,
+  "title": "Raumlicht folgt der Stimmung des Autopiloten",
+  "effect": "Das Raumlicht spielt die Stimmung des Autopiloten mit: ruhig atmet es sanft, wild pulsiert es kräftig und jeder Drop blitzt bis weiß.",
+  "needs": "Die WLED-Kette (und wenn da die Hue-Lampen) in Karte Ausgabe eingerichtet; Musik mit deutlichen Drops, die das Mikrofon des Macs hört.",
+  "steps": [
+    {
+      "title": "Wild: der Raum bebt mit",
+      "showcase": true,
+      "do": "Hör zwei, drei Drops lang zu und schau auf das Raumlicht.",
+      "see": "Kräftiger Puls auf dem Takt, jeder Drop blitzt bis weiß, die Farbe folgt dem Bild schnell.",
+      "more": "Gestellt: Nur Traum mit kräftigen Farbflächen als Prompt (das Licht hat klare Farben zu zeigen), Musik übers Mikrofon, Raumlicht (WLED) an mit voller Stärke und Takt-Puls, Hue-Lampen an, Master 100 %, Autopilot an mit Lebendigkeit 90 %.",
+      "set": {
+        "mode": "dream",
+        "prompt": "vivid saturated colour fields of magenta, orange and electric blue, bold large shapes, high contrast",
+        "strength": 0.55,
+        "music": "mic",
+        "wled": true,
+        "wled_amt": 1.0,
+        "wled_beat": true,
+        "hue_lamps": true,
+        "hue_lamps_amt": 1.0,
+        "master": 1.0,
+        "auto": true,
+        "auto_level": 0.9
+      },
+      "new": {
+        "selector": "label[for=auto_level], #auto_level",
+        "label": "Die Lebendigkeit steuert jetzt auch das Licht"
+      }
+    },
+    {
+      "title": "Ruhig, Mitte, wild",
+      "do": "Schalte zwischen A, B und C und hör bei jeder Stufe einen Drop lang zu.",
+      "see": "A: kein Blitz, nur sanftes Atmen, langsame Farbe. B: sanfter Puls, ein heller Blitz beim Drop. C: kräftiger Puls, Blitz bis weiß.",
+      "more": "Die Hue-Lampen pulsieren und blitzen nie – sie bleiben Stimmung; nur das Tempo ihrer Farbwechsel folgt der Lebendigkeit. An/aus, Stärke, Takt-Puls und Lampenauswahl ändert der Autopilot nie.",
+      "compare": [
+        {
+          "label": "A: ruhig",
+          "set": {
+            "auto_level": 0.1
+          }
+        },
+        {
+          "label": "B: Mitte",
+          "set": {
+            "auto_level": 0.5
+          }
+        },
+        {
+          "label": "C: wild",
+          "set": {
+            "auto_level": 0.9
+          }
+        }
+      ]
+    },
+    {
+      "title": "Trance blitzt auch ruhig (Dreamy Eyes)",
+      "do": "Mit Dreamy Eyes: in Dream Control „Trance“ auslösen. Ohne Dreamy Eyes: überspringen.",
+      "see": "Der Blitz der Trance kommt trotz ruhiger Stimmung – eine Trance ist kein Drop.",
+      "set": {
+        "auto_level": 0.1
+      }
+    },
+    {
+      "title": "Gegenprobe: Autopilot aus",
+      "do": "Hör einen Drop lang zu.",
+      "see": "Sanfter Puls und heller Blitz beim Drop wie bei B; die Schalter des Raumlichts stehen, wie sie standen.",
+      "set": {
+        "auto": false
+      }
+    }
+  ]
+}
