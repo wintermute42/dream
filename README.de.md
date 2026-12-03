@@ -71,6 +71,14 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
 - [RunPod-GPU](#runpod-gpu)
 - [Scaleway-GPU (zurzeit nicht verfügbar)](#scaleway-gpu-zurzeit-nicht-verfügbar)
 
+**Claude**
+
+- [Claude](#claude)
+  - [Einmal anmelden](#einmal-anmelden)
+  - [Budget und was es gekostet hat](#budget-und-was-es-gekostet-hat)
+  - [Das Claude-Feld](#das-claude-feld)
+  - [Ohne Claude](#ohne-claude)
+
 **Hilfe und mehr**
 
 - [Wenn etwas hakt](#wenn-etwas-hakt)
@@ -2953,6 +2961,103 @@ steht bei L4-1-24G mindestens 1, geht es. Sonst freischalten lassen: oben **„V
 
 ---
 
+## Claude
+
+Dream kann **Claude** (die KI von Anthropic) fragen, wo Urteil wichtiger ist als Tempo: einen Wunsch in Worten in
+Einstellungen oder ein neues Bild übersetzen und herausfinden, warum das Bild ruckelt. Das ist freiwillig und wird pro
+Anfrage über dein eigenes Anthropic-Konto bezahlt; ohne Claude läuft alles wie bisher (das kleine lokale Modell über
+Ollama, einfache Regeln).
+
+Alles, was Claude tut, steckt in **einer Karte, „Claude“**, oben im Bedienfeld (und dieselbe Karte in Dream Control):
+der Schalter **„Dream darf Claude fragen“**, eine Lampe (grün: bereit · gelb: wartet · rot: geht nicht · grau: aus) mit
+einem Satz, was Claude gerade tut oder warum es nicht geht, das **Claude-Feld** und was es diesen Monat gekostet hat.
+Budgets und die Anmeldeprüfung sind unter **Feinheiten** eingeklappt.
+
+### Einmal anmelden
+
+Entweder (empfohlen) die Anmeldung von Anthropics Kommandozeilen-Werkzeug – nichts muss irgendwohin kopiert werden:
+
+```sh
+brew install anthropics/tap/ant     # einmalig (andere Wege: platform.claude.com/docs)
+ant auth login                       # öffnet den Browser; das SDK findet die Anmeldung selbst
+```
+
+oder ein API-Key aus der [Claude Console](https://platform.claude.com/) als Zeile in `~/.config/dream/dream.env`
+(die Datei mit `chmod 600` schützen):
+
+```sh
+DREAM_ANTHROPIC_API_KEY=sk-ant-…
+```
+
+Danach **🔌 Anmeldung prüfen** (unter **Feinheiten**): fragt bei Anthropic, ob die Anmeldung klappt, **kostenlos** (es
+liest nur die Liste der Modelle, keine Tokens). Der Key wird nie angezeigt, geloggt, ins Kassenbuch geschrieben oder an
+eine Seite geschickt.
+
+### Budget und was es gekostet hat
+
+- **Budget pro Monat** und **pro Tag** (unter **Feinheiten**; Standard 20 $ und 5 $): Eine Anfrage geht nur raus,
+  solange das bisher in diesem Monat und heute Ausgegebene plus das, was laufende Anfragen noch kosten können, plus der
+  **schlimmste Fall** dieser Anfrage (jedes Zeichen ein Token, die volle Antwortlänge) unter beiden bleibt. Passt sie
+  nicht, wird sie nicht gestellt – die Lampe wird rot, „Das Budget ist aufgebraucht“.
+- Jede beantwortete Anfrage steht sofort im **Kassenbuch** `~/.local/state/dream/claude/ledger.jsonl` (Zeit, wofür,
+  Modell, Tokens, Dollar – nie ein Text, ein Bild oder der Key). Die Summen auf der Karte kommen daraus; ein neuer Monat
+  beginnt von selbst bei null. Eine Testkopie (`--test-copy`) hat ihr eigenes Kassenbuch und eigene Budgets.
+- Das Modell (Stand 2026-12): **Claude Haiku 5.5** mit wenig Aufwand – etwa 0,1 ct pro Anfrage. Ein anderes Modell per
+  Umgebungsvariable in `dream.env`: `DREAM_CLAUDE_WORDS` (das Feld) und `DREAM_CLAUDE_LIVE` (die Anmeldeprüfung); ein
+  Modell, das Dream nicht kennt, wird wie das teuerste berechnet, damit das Budget sicher bleibt.
+- Derselbe Systemtext wird zwischengespeichert (Prompt Caching): Wiederholte Anfragen kosten nur einen Bruchteil.
+
+### Das Claude-Feld
+
+Eine Zeile für alles: Tippe, was du willst – und **Los** (oder Enter), oder halte **🎙** und sprich (Whisper auf diesem
+Mac). In Dream Control sprichst du mit dem Mikrofon der Handy-Tastatur. Claude entscheidet, was die Worte sind:
+
+- **Eine Änderung** – „langsamer und blauer, mehr Tusche“, „schneller hineinfliegen“, „dunkler, der Wellen-Effekt im
+  Takt“: Claude (etwa 0,1 ct) bekommt die Einstellungen, die ein Wunsch ändern darf – die Zahlen des Bilds (Verwandlung,
+  Zoom, Drehung, Farbwandern, Drift, Glättung, Morph, Musik- und Bewegungs-Empfindlichkeit), den Prompt, die Effekte und
+  ihre Stärke, Stil, Stilwelt und Überblendung, die Master-Helligkeit – jeweils mit Bereich und aktuellem Wert – und
+  ändert nur, was der Wunsch braucht. Dream prüft jeden Wert gegen seinen Bereich, bevor er übernommen wird; Kameras,
+  Cloud, Modell, Größe, Geräte, Bewegungserkennung und Claudes Budget sind nie dabei.
+- **Ein neues Motiv** – „ein Leuchtturm bei Nacht“, „schwarz-weiß, Film noir“: Außer dem Prompt **malt Dream ein frisches
+  Bild** davon (wie **✨ Bild**) und träumt von dort weiter – so ist das neue Motiv sofort wirklich zu sehen, statt nur
+  ins alte Bild hineingeschoben zu werden.
+- **Ein Problem** – „es ruckelt“, „kein Bild“: Claude liest Dreams eigene Zahlen von jetzt und antwortet, was am
+  wahrscheinlichsten nicht stimmt, mit der Zahl, die es zeigt, und dem einen Schritt, der jetzt hilft; die Lampe neben
+  der Antwort zeigt, wie schlimm es ist (grün gut, gelb knapp, rot schlecht). Die Zahlen: Bilder pro Sekunde, GPU-Zeit
+  und Weg eines Bilds, Last, Speicher und Auslagerung dieses Macs, Modell, Größe, Qualität, lokal oder Cloud und der
+  Zustand der Cloud, wie viele Bühnen offen sind, ob ein Modell lädt, und was in der letzten halben Stunde schiefging
+  (30 s keine Bilder, Bühne weg, Claude oder Cloud weg – nur im Speicher). Nur Zahlen und Namen von Einstellungen – nie
+  ein Bild, eine Adresse oder ein Name. Flüssig ist etwa ab 2 Bildern pro Sekunde lokal und ab 6 in der Cloud.
+
+Zurück kommt ein Satz (in der Sprache, in der du gesprochen hast) und ein Chip pro geänderter Einstellung: ▲ hoch,
+▼ runter, von → nach. **↶ Rückgängig** holt die Werte – und nach einem frischen Bild auch den Eingang – von vor dem
+letzten Wunsch zurück.
+
+- **Ohne Claude:** Worte über ein Problem beantworten einfache Regeln auf dieselben Zahlen (die Zeile sagt „nach
+  Regeln“): mehr als eine Bühne offen, keine Bühne, pausiert, das Modell lädt, der Speicher geht aus, ein langer Weg zur
+  Cloud, oder Größe, Qualität oder Modell zu groß für die Bilder pro Sekunde. Alle anderen Worte werden wie bisher der
+  Prompt (vom kleinen lokalen Modell über Ollama ins Englische übertragen); die Zeile sagt, warum.
+- Nur dieser Mac und Dream Control können das Feld nutzen; ein Gast (Dream Remote) nie.
+
+### Ohne Claude
+
+Ausgeschaltet, nicht angemeldet, kein Netz, Claude ausgelastet, Budget aufgebraucht, eine abgelehnte Anfrage: Dream
+macht ohne Claude weiter – das Feld nimmt seine Wege ohne (siehe oben), und die Karte sagt, warum. Auf der Bühne
+wartet nichts auf Claude.
+
+**Bilder:** Claude bekommt nie ein Bild – nur Worte, Einstellungen und Dreams eigene Zahlen.
+
+### Wenn etwas nicht klappt
+
+| Die Karte sagt | Was tun |
+|---|---|
+| „Das Claude-SDK fehlt auf diesem Mac“ | `uv sync` im Dream-Ordner, dann Dream neu starten. |
+| „Nicht angemeldet“ | `ant auth login` im Terminal (oder der Key in `dream.env`), dann **Anmeldung prüfen**. |
+| „Claude ist nicht erreichbar“ | Kein Internet (Hallen-WLAN?). Dream macht weiter; später erneut prüfen. |
+| „Das Budget ist aufgebraucht“ | Budget auf der Karte erhöhen – oder bis morgen / nächsten Monat warten. |
+
+<sub>[↑ Inhalt](#inhalt)</sub>
+
 ## Wenn etwas hakt
 
 - **Das Bild dreht, rast oder flackert, und du weißt nicht, warum:** Such die orangen und roten Regler und
@@ -3256,10 +3361,11 @@ Gebrauch herunter, und jedes hat seine eigene Lizenz:
 | Stil-LoRA: Sticker | Stil | MIT | ja |
 | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MLX) | Sprache | MIT | ja |
 | [Llama 3.2 3B](https://www.llama.com/llama3_2/license/) über Ollama (optional) | Prompt-Ideen, Playlists | Llama 3.2 Community License | ja (unter 700 Mio. Nutzern im Monat; „Built with Llama“) |
+| [Claude](https://www.anthropic.com/legal/commercial-terms) über die Anthropic-API (optional, kein Download) | das Claude-Feld: Wünsche, neue Motive, Warum ruckelt es | Anthropics Commercial Terms (bezahlter Dienst, pro Anfrage) | ja (das Ergebnis gehört dir; Anthropics Nutzungsrichtlinien gelten) |
 | [MediaPipe](https://ai.google.dev/edge/mediapipe)-Modelle (Pose, Hände, Gesicht, Freistellen) | Bewegung, Dreamy Eyes | Apache 2.0 | ja |
 
 Die Python-Bibliotheken (PyTorch, diffusers, transformers, FastAPI, uvicorn, Pillow, NumPy, cryptography, qrcode,
-python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, …) stehen unter freizügigen Lizenzen (BSD, MIT,
+python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, anthropic, …) stehen unter freizügigen Lizenzen (BSD, MIT,
 Apache 2.0, MIT-CMU, Unlicense). Die Firmware der getragenen Geräte (`firmware/`, AGPL wie der Rest) baut auf dem
 Arduino-Kern für den ESP32 (LGPL 2.1) und den Bibliotheken M5Unified, M5GFX und WiFiManager (alle drei unter der MIT-Lizenz). Diese Liste ist eine Orientierung, keine Rechtsberatung; maßgeblich sind die Modellkarten.
 

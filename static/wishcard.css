@@ -1,0 +1,11 @@
+/* Dream – the Claude field (#296, #307): the line to type, a chip per changed setting (wishcard.js). */
+.wishline { display: flex; gap: 6px; align-items: center; }
+.wishline input { flex: 1 1 auto; min-width: 0; }
+.wishline .btn { flex: 0 0 auto; white-space: nowrap; }
+.wishchips { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 2px; }
+.wishchip { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line, rgba(255,255,255,.25));
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wishchip.up { border-color: #3ddc84; } .wishchip.down { border-color: #56a0ff; }
+/* #307: the answer's line, with a lamp for an answer to a problem */
+.wishsayline { display: flex; gap: 8px; align-items: flex-start; margin-top: 4px; }
+.wishsayline .claudelamp { margin-top: 2px; }

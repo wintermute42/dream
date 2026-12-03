@@ -32,6 +32,10 @@ This file only puts the parts together (#189):
                hue.py          Hue lamps in that colour as a mood (the bridge's local API)
                mdns.py         devices that announce themselves in the home network (WLED, Hue Bridge)
                cloud.py        the cloud GPU through ./dream-cloud
+               claude.py       Claude: the sign-in, the budget and its ledger, one request (#294)
+               wish.py         the Claude field: a wish, a new picture, a problem – one line in words (#296, #307)
+               diagnose.py     Dream's own numbers for a problem, and the plain rules without Claude (#305)
+               troubles.py     what went wrong lately (stage gone, no pictures, Claude, cloud), kept in memory (#307)
                measure.py      measurement runs
                media.py        uploads, the gallery, style reference pictures
                voice.py        voice to prompt, energy words
@@ -65,12 +69,14 @@ if config.ROLE == "app":
     app.mount("/static", Static(directory=os.path.join(config.HERE, "static")), name="static")
     # every part of the app (each hangs its routes on `app` when it is loaded), also the ones only other parts use:
     # `server.<part>` is where a test or a script finds it
+    import claude
     import cloud
     import ctl
     import dance
     import dancelab
     import dancefaders
     import dancemoves
+    import diagnose
     import eyes
     import flowprofiles
     import hub
@@ -89,9 +95,11 @@ if config.ROLE == "app":
     import roomlight
     import scenes
     import settings
+    import troubles
     import voice
     import wearables
     import windows
+    import wish
     import wled
 
     app.middleware("http")(rights.guard)               # in front of every request: origin, role, what the role may ask
@@ -110,6 +118,7 @@ if config.ROLE == "app":
     _background("wled", wled.keep)                     # #212
     app.router.on_shutdown.append(wled.stop)           # #212: WLED back to its own program at once
     _background("hue", hue.keep)                       # #272
+    _background("troubles", troubles.loop)             # #307: what went wrong lately, for "it stutters"
     app.router.on_shutdown.append(hue.stop)            # #272: the Hue lamps get their previous state back
     _background("recording", recording.keep)           # #276: the time left, the room left, a stage that went away
     app.router.on_shutdown.append(wearables.stop_advert)   # #277: the mDNS announcement of the sensor port ends
