@@ -2,51 +2,75 @@
   "$schema": "../flow.schema.json",
   "story": 274,
   "title": "Raumlicht folgt der Stimmung des Autopiloten",
-  "intro": "Solange der Autopilot an ist, folgt das Raumlicht seiner Lebendigkeit: ruhig = kein Blitz beim Drop, sanftes Atmen, langsame Farbwechsel; wild = kräftiger Puls, Drop blitzt bis weiß, Farbe folgt schnell; Mitte und Autopilot aus = wie bisher. Braucht die WLED-Kette (und wenn vorhanden die Hue-Lampen) und Musik.",
+  "effect": "Das Raumlicht spielt die Stimmung des Autopiloten mit: ruhig atmet es sanft, wild pulsiert es kräftig und jeder Drop blitzt bis weiß.",
+  "needs": "Die WLED-Kette (und wenn da die Hue-Lampen) in Karte Ausgabe eingerichtet; Musik mit deutlichen Drops, die das Mikrofon des Macs hört.",
   "steps": [
     {
-      "title": "Licht und Musik",
-      "do": "Die WLED-Kette (und wenn vorhanden die Hue-Lampen) sind im Panel unter Karte Ausgabe eingerichtet und erreichbar. Lass Musik mit deutlichen Drops laufen, die das Mikrofon des Macs hört."
+      "title": "Wild: der Raum bebt mit",
+      "showcase": true,
+      "do": "Hör zwei, drei Drops lang zu und schau auf das Raumlicht.",
+      "see": "Kräftiger Puls auf dem Takt, jeder Drop blitzt bis weiß, die Farbe folgt dem Bild schnell.",
+      "more": "Gestellt: Nur Traum mit kräftigen Farbflächen als Prompt (das Licht hat klare Farben zu zeigen), Musik übers Mikrofon, Raumlicht (WLED) an mit voller Stärke und Takt-Puls, Hue-Lampen an, Master 100 %, Autopilot an mit Lebendigkeit 90 %.",
+      "set": {
+        "mode": "dream",
+        "prompt": "vivid saturated colour fields of magenta, orange and electric blue, bold large shapes, high contrast",
+        "strength": 0.55,
+        "music": "mic",
+        "wled": true,
+        "wled_amt": 1.0,
+        "wled_beat": true,
+        "hue_lamps": true,
+        "hue_lamps_amt": 1.0,
+        "master": 1.0,
+        "auto": true,
+        "auto_level": 0.9
+      },
+      "new": {
+        "selector": "label[for=auto_level], #auto_level",
+        "label": "Die Lebendigkeit steuert jetzt auch das Licht"
+      }
     },
     {
-      "title": "Autopilot an, Lebendigkeit in der Mitte",
-      "do": "Der Runner hat eingestellt: Musik über das Mikrofon, Raumlicht (WLED) an mit Takt-Puls, Hue-Lampen an, Autopilot an mit Lebendigkeit 50 %. Hör ein, zwei Drops lang zu.",
-      "see": "Das Licht verhält sich wie bisher: Puls auf dem Takt, ein Blitz beim Drop, die Farbe folgt dem Bild.",
-      "set": {"music": "mic", "wled": true, "wled_beat": true, "hue_lamps": true, "auto": true, "auto_level": 0.5},
-      "new": {"selector": "label[for=auto_level], #auto_level", "label": "Nicht neu – die Lebendigkeit steuert jetzt auch das Licht"}
-    },
-    {
-      "title": "Ruhig gegen wild",
-      "do": "Schalte zwischen A, B und C und hör bei jeder Stufe mindestens einen Drop lang zu.",
-      "see": "A (ruhig): kein Blitz beim Drop, der Puls ist nur ein sanftes Atmen, die Farbe wechselt langsam. B (Mitte): wie bisher. C (wild): kräftiger Puls, ein Drop blitzt bis weiß, die Farbe folgt dem Bild schnell.",
+      "title": "Ruhig, Mitte, wild",
+      "do": "Schalte zwischen A, B und C und hör bei jeder Stufe einen Drop lang zu.",
+      "see": "A: kein Blitz, nur sanftes Atmen, langsame Farbe. B: sanfter Puls, ein heller Blitz beim Drop. C: kräftiger Puls, Blitz bis weiß.",
+      "more": "Die Hue-Lampen pulsieren und blitzen nie – sie bleiben Stimmung; nur das Tempo ihrer Farbwechsel folgt der Lebendigkeit. An/aus, Stärke, Takt-Puls und Lampenauswahl ändert der Autopilot nie.",
       "compare": [
-        {"label": "A: ruhig", "set": {"auto_level": 0.1}},
-        {"label": "B: Mitte", "set": {"auto_level": 0.5}},
-        {"label": "C: wild", "set": {"auto_level": 0.9}}
+        {
+          "label": "A: ruhig",
+          "set": {
+            "auto_level": 0.1
+          }
+        },
+        {
+          "label": "B: Mitte",
+          "set": {
+            "auto_level": 0.5
+          }
+        },
+        {
+          "label": "C: wild",
+          "set": {
+            "auto_level": 0.9
+          }
+        }
       ]
     },
     {
-      "title": "Hue bleibt Stimmung",
-      "do": "Schau bei „wild“ auf die Hue-Lampen (ohne Hue: überspringen).",
-      "see": "Die Hue-Lampen pulsieren nicht und blitzen nicht – sie bleiben eine ruhige Stimmung; nur das Tempo ihrer Farbwechsel ist schneller als bei „ruhig“.",
-      "set": {"auto_level": 0.9}
+      "title": "Trance blitzt auch ruhig (Dreamy Eyes)",
+      "do": "Mit Dreamy Eyes: in Dream Control „Trance“ auslösen. Ohne Dreamy Eyes: überspringen.",
+      "see": "Der Blitz der Trance kommt trotz ruhiger Stimmung – eine Trance ist kein Drop.",
+      "set": {
+        "auto_level": 0.1
+      }
     },
     {
-      "title": "Die Licht-Schalter bleiben, wie sie sind",
-      "do": "Schau in der Karte Ausgabe auf die Schalter und Regler des Raumlichts, während der Autopilot läuft.",
-      "see": "An/aus, Stärke, Takt-Puls und Lampenauswahl ändert der Autopilot nie – sie stehen, wie du sie gestellt hast."
-    },
-    {
-      "title": "Trance der Dreamy Eyes (wenn vorhanden)",
-      "do": "Der Runner hat die Lebendigkeit auf ganz ruhig gestellt (Autopilot an). Mit Dreamy Eyes: löse in Dream Control „Trance“ aus. Ohne Dreamy Eyes: überspringen.",
-      "see": "Der Blitz der Trance kommt auch bei ruhiger Stimmung – eine Trance ist kein Drop.",
-      "set": {"auto_level": 0.1}
-    },
-    {
-      "title": "Autopilot aus: wie bisher",
-      "do": "Hör bei ausgeschaltetem Autopiloten einen Drop lang zu.",
-      "see": "Das Licht verhält sich wieder wie bisher (wie in der Mitte).",
-      "set": {"auto": false}
+      "title": "Gegenprobe: Autopilot aus",
+      "do": "Hör einen Drop lang zu.",
+      "see": "Sanfter Puls und heller Blitz beim Drop wie bei B; die Schalter des Raumlichts stehen, wie sie standen.",
+      "set": {
+        "auto": false
+      }
     }
   ]
 }
