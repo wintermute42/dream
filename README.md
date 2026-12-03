@@ -633,6 +633,14 @@ Good to know:
   picture, without controls and mouse pointer, and does **not** compute itself: it shows exactly what the stage on the
   Mac shows. Drag the window to the projector, **F** (or a click) for fullscreen, a double click ends it. The panel on
   the Mac must stay open for it.
+  - **One stage only (#306):** every open panel or stage window would send its pictures. The output shows one: the
+    window you clicked into last. If a second one is open (an old tab, a second `--open`), the panel shows
+    “⚠ 2 stage windows open – the output shows this one”; the other window says “⚠ The output shows another stage
+    window – click here” – a click there takes the output over. Close the window you don't need: each one also
+    computes pictures and halves the AI's pace. `dream.sh --open` and `--stage` open no browser window when a stage
+    is already open (an old tab connects again by itself after a restart: reload it).
+  - **Format:** the output shows the whole picture, letterboxed: a square picture gets black bars left and right in a
+    16:9 window, a 16:9 picture fills it. Nothing is cut off; the stage shows the same picture.
 - **Output over Wi-Fi (optional):** instead of an HDMI cable from the Mac, a **second device at the projector** can
   show the picture (old notebook, mini PC, Raspberry Pi, Android TV box or Fire TV stick with a browser – Apple TV
   does not work, it has no browser). Start Dream with `./dream.sh --lan`, tap **“📶 Output over Wi-Fi”** in the panel
