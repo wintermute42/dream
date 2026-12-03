@@ -821,6 +821,13 @@ Panel → Karte **Ausgabe** → **„Raumlicht (WLED) träumt mit“**:
   aber WLED antwortet nicht unter der Adresse), „im Netz nicht zu finden“, „liegt nicht im Heimnetz“.
 - Gäste (Dream Remote) können nichts davon ändern; die Einstellung bleibt nach einem Neustart, wie sie war.
 
+**Mit dem Autopiloten** (#274) folgt das Licht seiner Lebendigkeit, wie das Bild: Richtung **ruhig** bringt ein Drop
+keinen Blitz, der Takt-Puls ist nur ein sanftes Atmen und die Farbe wechselt langsam; Richtung **wild** pulsiert es
+kräftig, ein Drop blitzt heller und die Farbe folgt dem Bild schnell; in der Mitte (und ohne Autopilot) bleibt alles wie
+oben beschrieben. Die Hue-Lampen (unten) bleiben eine ruhige Stimmung – nur das Tempo ihrer Farbwechsel folgt ihm. Die
+Einstellungen des Raumlichts (an/aus, Stärke, Takt, Lampen) ändert der Autopilot nie, und der Blitz einer Trance der
+Dreamy Eyes ist kein Drop: Er bleibt.
+
 ### Die LEDs tanzen mit (Dream Dance)
 
 Solange das Raumlicht an ist und ein Gerät eingetragen ist, bietet Dream Dance neben den Wirkungen im Bild eine
@@ -2053,6 +2060,20 @@ Wiederholungen und endet mit etwas Nachlauf, wenn du aufhörst (Hysterese) – G
 Reden, einmal nach etwas Greifen oder Schunkeln lösen nichts aus. Ihre Größe wird zur Stärke des Effekts, ihr Tempo
 zum Schlag, der die Effekte anstößt.
 
+**Einzel-Akzente (#279): einmal genügt.** Drei der Gesten lösen auch **sofort bei einem einzelnen, deutlichen
+Schwung** aus – und mit jedem weiteren wieder: **Hochwerfen** (beide Hände schnell von unten bis über die Schultern),
+**Schieben** (beide Hände schnell zur selben Seite, im gleichen Abstand) und **Aufreißen** (beide Hände vorn zusammen,
+dann schnell weit auseinander – die halbe Ziehharmonika). Ein Schwung wird an deinem Körper in Schulterbreiten
+gemessen: Er braucht einen Weg (beim Hochwerfen der mittlere Anstieg der Hände, bei Toleranz normal 0,9
+Schulterbreiten) und ein Tempo (die beste Zehntelsekunde der langsameren Hand, normal 2,4 Schulterbreiten pro Sekunde),
+beide Hände zusammen, und er muss an seinem Ziel enden (Hochwerfen über den Schultern, Aufreißen weit offen). Die
+Toleranz des Akzents verschiebt beides: *genau* will 25 % mehr, *locker* 25 % weniger. Gehen, Reden, sich am Kopf
+kratzen, Schulterzucken, Klatschen, langsames Strecken und ein Arm allein lösen nichts aus. Ein Treffer wirkt eine
+Viertelsekunde voll und klingt in einer Sekunde aus; der nächste Schwung derselben Bewegung zählt ab dort, wo der letzte
+endete – zum nächsten Hochwerfen müssen die Arme also erst wieder runter. **Kreisen und Schlängeln bleiben rhythmisch**
+– ein halber Kreis oder ein einzelner Schlenker ist keine deutliche Geste. Einzel-Akzente brauchen das Skelett (seine
+Schultern sind ihr Maß): mit Leucht-Markern allein zählen nur die rhythmischen Gesten.
+
 **„Was eine Bewegung bewirkt“** in der Karte Bewegung:
 - Sie zeigt und ändert **die Tabelle des gewählten Modus** (Stimmung, Flowtrack oder Dream Dance; bei Bewegung aus:
   die Tabelle von Dream Dance). Der Modus ist der Schalter für alles.
@@ -2098,11 +2119,16 @@ stünde. Die Karte „Bewegung“ zeigt die Wahl des Modus, der gerade läuft.
 - **Leucht-Marker zusätzlich zur Hand-KI** (Häkchen, bei „Hände (KI)“): beides zugleich – wo sie übereinstimmen,
   bestätigen sie sich; im Dunkeln und bei schnellen Bewegungen hat der Marker Vorrang.
 - **Feuer/LED:** die zwei größten Lichter zählen als zwei Hände (Energie, Tempo, Hochwerfen, Kreisen – z. B. Poi).
-- **Bewegungssensor** (das Dream-Control-Handy in der Hand mit „🧭 Bewegung“, eine Handy-App, die OSC schickt, später
-  ein Armband – siehe „Sensor-Eingang“): schnell und unabhängig vom Licht. Allein liefert er Energie, Ruhe, Tempo und
-  Schlag, und seine Schläge sind die Quelle „Schlag (Sensor)“; Lage, Öffnung und die Gesten brauchen die Kamera.
-  Zusammen: Ein Sensor, der im Tempo schwingt, das die Kamera sieht, bestätigt eine Geste (eine kleine Bewegung zählt
-  dann eher), ein ruhender Arm bezweifelt sie, und fällt eine Quelle aus, macht die andere weiter.
+- **Bewegungssensor** (ein StickS3 am Handgelenk, das Dream-Control-Handy in der Hand mit „🧭 Bewegung“, eine
+  Handy-App, die OSC schickt – siehe „Sensor-Eingang“ und „Getragene Geräte“): schnell und unabhängig vom Licht.
+  Allein liefert er Energie, Ruhe, Tempo und Schlag, die **Drehung des Arms** („Drehung des Arms (Sensor)“, eine
+  Grundbewegung der Sätze) und seinen **Ruck** – ein kurzer, harter Ruck, gelesen aus der rohen Beschleunigung, der
+  Akzent „Ruck des Arms (Sensor)“ und die Quelle „Schlag (Sensor)“; Lage, Öffnung und die Gesten der Kamera brauchen
+  die Kamera. Zusammen: Ein Sensor, der im Tempo schwingt, das die Kamera sieht, bestätigt eine Geste (eine kleine
+  Bewegung zählt dann eher); ein Ruck macht es den Einzel-Akzenten der Kamera eine Viertelsekunde lang leichter (ihre
+  Schwelle ×0,7 – der Sensor spürt den Schwung, bevor die Kamera ihn ganz gesehen hat, also löst er früher aus); und
+  fällt eine Quelle aus, macht die andere weiter. Ein ruhender Sensor (auf dem Tisch oder am anderen Arm) ändert
+  nichts – ohne Sensor ist alles wie mit der Kamera allein.
 - **Finger (Hand-KI, 21 Punkte je Hand)** (ein zweites Modell, einmal heruntergeladen, etwa 8 MB, es kostet etwas
   Grafikchip; es läuft von selbst, solange Dream Dance mit „Hände (KI)“ erkennt, nie bei Flowtrack – das Häkchen zeigt
   es nur): je Hand **Faust ↔ offene Hand**, **Finger gespreizt**, **Greifen** (Daumen
@@ -2189,12 +2215,14 @@ keiner ist zu sehen. Die Worte dazu stehen beim Darüberfahren (und für Screenr
 
 **Sätze in drei Spuren.** Jeder Satz sagt eine Sache, z. B. **„Wenn ich [die Arme hochwerfe] → [ziehen Spuren nach]“**:
 - **Grundbewegung** (warmes Gelb, *solange du dich bewegst*) – 2 Sätze. Eine fließende Bewegung (viel bewegen, die
-  Arme öffnen, mit den Händen kreisen, die Arme heben) oder eine eigene Grundbewegung (siehe
+  Arme öffnen, mit den Händen kreisen, die Arme heben, #279: den Arm mit einem Bewegungssensor daran drehen) oder eine eigene Grundbewegung (siehe
   [Eigene Grundbewegungen](#eigene-grundbewegungen--ein-regler-durch-vormachen)) steuert eine Wirkung: „Wenn ich mich
   viel bewege → werden die Wellen stärker“.
-- **Akzente** (kaltes Blau, *ein kurzer Moment*) – 4 Sätze. Eine Geste (die Arme hochwerfen, Akkordeon spielen, nach
-  vorn schieben, einen Kreis ziehen, eine Welle machen) oder eine eigene Bewegung löst eine Wirkung aus: „Wenn ich
-  einen Kreis ziehe → blüht ein Mandala auf“.
+- **Akzente** (kaltes Blau, *ein kurzer Moment*) – 4 Sätze. Eine Geste (die Arme hochwerfen, die Arme aufreißen,
+  beide Hände zur Seite schieben, Kreise ziehen, Wellen machen, #279: mit dem Stick einen Ruck machen) oder eine
+  eigene Bewegung löst eine Wirkung aus: „Wenn ich Kreise ziehe → blüht ein Mandala auf“. Hochwerfen, Aufreißen,
+  Schieben und der Ruck lösen **sofort und jedes Mal** aus (siehe [Einzel-Akzente](#tanz)); Kreise und Wellen nach
+  zwei, drei hintereinander.
 - **Hände im Bild** (grün, *wo deine Hände sind*) – ein Satz aus Schaltern: „Meine Hände [malen Lichtspuren]
   [rühren das Bild um] [senden Impulse] [machen das Dunkel hell]“, höchstens zwei gleichzeitig.
 
@@ -2204,11 +2232,23 @@ Ist das Raumlicht an, hat die Auswahl der Wirkungen auch die Gruppe **Raumlicht*
 
 Die magentafarbene Hälfte eines Satzes ist deine Bewegung, die andere (in der Farbe ihrer Effekt-Gruppe umrandet) ist
 das, was im Bild passiert. **Klick auf eine Hälfte ändert sie:** Die Bewegung öffnet eine Auswahl der Bewegungen
-dieser Spur, jede mit einer kleinen Figur; die Wirkung öffnet eine Auswahl der Wirkungen nach Gruppen – was nicht passt,
+dieser Spur; die Wirkung öffnet eine Auswahl der Wirkungen nach Gruppen – was nicht passt (Wirkung wie Bewegung),
 ist ausgegraut, und auf der Karte steht, warum (schon in „Wenn ich …“ – welcher Satz sie hat, dieselbe Gruppe wie die andere
 Grundbewegung, dieselbe Gruppe wie eine Grundbewegung). Esc schließt ohne Änderung. **✕** entfernt einen Satz (mit
-„Rückgängig“), **＋ Satz** fügt einen hinzu, solange die Spur nicht voll ist. Jeder Satz beginnt mit einer kleinen Figur
-seiner Bewegung.
+„Rückgängig“), **＋ Satz** fügt einen hinzu, solange die Spur nicht voll ist.
+
+**Ein Strichmännchen für jede Bewegung (#279).** Jeder Satz beginnt mit einem kleinen, bewegten Strichmännchen seiner
+Bewegung, und die Bewegungsauswahl zeigt es größer, mit einer Zeile, wie die Bewegung gemeint ist – so weißt du ohne
+Ausprobieren, was Dream erkennt. Das Männchen macht genau, was die Erkennung erwartet: Das **Hochwerfen** geht in
+einer Sechstelsekunde von den Hüften bis über den Kopf, hält kurz und kommt langsam zurück (einmal genügt); beim
+**Schieben** gehen beide Hände zusammen von vor dem Bauch zur Seite; beim **Aufreißen** fliegen die Hände von
+zusammen weit auseinander; **Kreise** laufen vor der Schulter etwa einmal pro Sekunde weiter, und die **Welle** wippt
+hundertmal pro Minute (rhythmisch: zwei, drei, bevor sie zählen); die Grundbewegungen gehen langsam hin und her;
+**Drehung** und **Ruck des Arms** tragen den Stick am Handgelenk; eine eigene Bewegung oder Grundbewegung zeigt ein
+allgemeines Männchen. Die Auswahl sagt es auch in Worten: „Einmal genügt: …“, „Rhythmisch: … – ein halber Kreis reicht
+nicht“, „Braucht einen Bewegungssensor am Arm (StickS3)“ – und solange kein Bewegungssensor sendet, sagen es die beiden Bewegungen des Arms auf ihrer Karte. Mit reduzierter Bewegung (Systemeinstellung) steht das
+Männchen still in der Pose der Bewegung, und Pfeile sagen, wie sie geht. Dasselbe Männchen zeigt die Schritte von
+[Deine Maße](#deine-maße--ruhig-und-wild).
 
 **Stärke: drei Stufen.** Jeder Satz hat **leicht · mittel · stark** – jede Stufe deutlich anders, und auch „leicht“
 sieht man klar (ein Satz ist da oder nicht, „fast nichts“ gibt es nicht). Kurve, Bereich und Glättung wählt Dream je
@@ -2219,10 +2259,13 @@ Glied): Sie skaliert alle Wirkungen des Tanzes (0 = nichts, 1 = wie die Stufen s
 **Toleranz eines Akzents.** Unter jedem Akzent: **erkennen genau · normal · locker** und ein Balken, wie sicher Dream
 diese Bewegung gerade erkennt, mit einem Strich, ab dem sie zählt. Genau nimmt nur eine deutliche Bewegung (weniger
 Fehlalarme), locker schon eine Andeutung (kommt leichter, ab und zu auch aus Versehen). Der Strich wandert mit der
-Toleranz. Der Lern-Wizard (unten) stellt sie für dich ein.
+Toleranz. Bei einem Einzel-Akzent ist der Balken der Schwung: wie weit und wie schnell er ging, gemessen an dem, was
+zählt (ein Hochwerfen erreicht den Strich bei normal mit 0,9 Schulterbreiten bei 2,4 pro Sekunde; der Ruck mit etwa
+30 m/s²). Der Lern-Wizard (unten) stellt sie für dich ein.
 
 **Sehen, wie es wirkt.** Ein Satz leuchtet in der Farbe seiner Spur, solange er wirkt, mit einem Pegel (ein Satz, den
-seine Gruppe oder das Budget zurückhält, leuchtet schwächer); ein Akzent blitzt, wenn seine Geste erkannt wird. Links die
+seine Gruppe oder das Budget zurückhält, leuchtet schwächer); ein Akzent blitzt, wenn seine Geste erkannt wird – und
+mit jedem Einzel-Akzent, der auslöst. Links die
 Live-Figur: Skelett bzw. Marker, jede Hand leuchtet in der Farbe der Wirkung, die gerade am stärksten wirkt.
 
 **Ein neuer Satz durch Vormachen.** **＋ Neuer Satz: vormachen** – 1. die Wirkung antippen, die passieren soll,
@@ -2300,7 +2343,8 @@ eine Bewegung beibringt – eine eingebaute genauer oder eine eigene. Starten mi
 3. **Gegenprobe: 30 Sekunden frei tanzen – ohne die Bewegung.** Dream zählt, wie oft es etwas anderes dafür halten
    würde (das verhindert Fehlalarme). **Überspringen** geht früher weiter.
 4. **Prüfen.** Tanz mit und ohne sie: Jedes Mal, wenn Dream sie erkennt, erscheint ein Punkt und fragt –
-   **👍 richtig erkannt** (Taste **G**) oder **👎 falsch erkannt** (Taste **B**). **Fertig → Ergebnis**, wenn du genug
+   **👍 richtig erkannt** (Taste **G**) oder **👎 falsch erkannt** (Taste **B**) – #279: bei Hochwerfen, Schieben und
+   Aufreißen ist jeder einzelne Schwung, der auslöst, ein eigener Punkt. **Fertig → Ergebnis**, wenn du genug
    hast.
 5. **Ergebnis.** Punkte für Treffer, verpasste und Fehlalarme, und die **Toleranz**, die Dream daraus gewählt hat (die
    lockerste ohne Fehlalarm; haben alle welche, die mit den wenigsten). **Behalten** setzt sie auf den Akzent mit
@@ -2476,7 +2520,8 @@ beim Tanzen abstimmen lässt:
   Feedback-Marken; Abspielen/Pause, **1× · ½× · ¼×**, ein Regler für die Stelle (ein Klick auf das Band springt
   dorthin), **[ ab hier** / **bis hier ]** spielen einen Ausschnitt in Schleife (die Mehrfachbelichtung zeigt dann die
   Posen dieses Ausschnitts), **↩ Live** beendet es. **Feedback-Momente dieser Session** listet jede Marke mit dem, was
-  erkannt wurde und was die Bewegung gesteuert hat; ein Klick springt dorthin und spielt ihre Sekunden in Schleife.
+  erkannt wurde (eine rhythmische Geste, die einen guten Teil davon an war, sonst – #279 – der letzte Einzel-Akzent
+  darin) und was die Bewegung gesteuert hat; ein Klick springt dorthin und spielt ihre Sekunden in Schleife.
   **⬇** schreibt eine Session als **Testdatei** für die Erkennung nach `~/.local/state/dream/dance/exports/` auf dem Mac (echte Bewegung: privat halten, nie ins öffentliche Repository – siehe „Tests“), **🗑** löscht sie (fragt auf dem
   Knopf noch einmal nach).
 
@@ -2554,7 +2599,8 @@ Ergebnis neu lernen.
 
 **Bewegungs-Modi:** Solange ein Modus darauf hört (und diese Art von Quelle nicht abgeschaltet ist), geht das Gyroskop (eine Adresse mit `gyro` oder `rotation_rate`
 darin) zusätzlich unverändert an die Tanz-Erkennung – Energie, Tempo und Schlag ohne Kamera und eine zweite Meinung
-mit Kamera (siehe [Tanz](#tanz)). Zuordnen muss man dafür nichts. Das geht auch, wenn Port 7020 von einem anderen
+mit Kamera (siehe [Tanz](#tanz)) – und mit ihm die rohe Beschleunigung des führenden Sensors, aus der die Bühne den
+Ruck des Arms liest (#279: der Akzent „Ruck des Arms“, die Quelle „Schlag (Sensor)“). Zuordnen muss man dafür nichts. Das geht auch, wenn Port 7020 von einem anderen
 Programm belegt ist: Die Bewegung des Dream-Control-Geräts kommt über dessen Verbindung.
 
 **Die Taste eines Armbands:** Eine Adresse mit `btn` oder `button` darin (Wert 1 solange gedrückt, z. B.
@@ -2743,6 +2789,14 @@ Seine Bewegung geht in den [Sensor-Eingang](#sensor-eingang-bewegung-im-dunkeln-
 `/sticks3/<id>/accelerometer` und `/sticks3/<id>/gyroscope` – lernbar auf Regler, Schläge, Schwung und die
 Tanz-Erkennung, genau wie ein Handy am Arm – und, mit ihren eigenen Zeitstempeln, in die Sessions des Tanz-Labors
 (unten).
+
+**In Dream Dance (#279)** gibt der Stick den Sätzen zwei eigene Bewegungen: **„Wenn ich den Arm mit dem Stick drehe →
+…“** (eine Grundbewegung: die Drehung des Arms um seine lebhafteste Achse, in beide Richtungen) und **„Wenn ich mit
+dem Stick einen Ruck mache → …“** (ein Akzent: ein kurzer, harter Ruck – er geht im Dunkeln und kommt schneller als
+die Kamera). Sein Ruck hilft auch der Kamera: eine Viertelsekunde danach zählt ein Hochwerfen, Schieben oder Aufreißen
+schon ab 70 % seiner Schwelle und löst so früher aus. Wähle sie in der Bewegungsauswahl eines Satzes (ihr
+Strichmännchen trägt den Stick). Ohne Stick werden sie angeboten, tun aber nichts; ein Stick, der ruht – auf dem
+Tisch oder am Arm, der sich nicht bewegt –, ändert nichts an dem, was die Kamera erkennt.
 
 **Was das Bedienfeld von ihm zeigt** (Steuerung → Getragene Geräte und ein Abzeichen in der Statuszeile): ob der Stick
 da ist (Werte pro Sekunde) oder weg (seit wann), seinen Akku – ab 15 % als Warnung, Zeile und Abzeichen rot – und
@@ -3268,7 +3322,7 @@ gleichzeitig, eine Pause – und prüft, dass sich auf der Bühne nie etwas zur�
 (#195) an synthetischer Musik (House mit Raumgeräusch, punktierte Kick bei 100 BPM, ein Halftime-Teil, ein Break über
 4 Takte mit Drop, Drum & Bass mit Tippen, Musik ohne Schlagzeug, ein 120-Hz-Bildschirm) und das Taktraster.
 `node --test tests/js/soft.test.mjs` (#211) prüft die Anteile der weichen Wechsel (altes Eingangsbild, alter und
-neuer Prompt, ein Wechsel während einer laufenden Überblendung). `tests/test_wled.py` und `node --test tests/js/roomlight.test.mjs` (#212) prüfen das Raumlicht gegen einen nachgebauten WLED-Empfänger (ein UDP-Socket auf 127.0.0.1): die DDP-Pakete (Kopf, Push-Flag, LED-Zahl, mehrere Pakete für eine lange Kette), die geglättete Farbe, Stärke, Master und Blackout, den Takt-Puls und das Aufblitzen, #270 das Dimmen, Aufleuchten und Lauflicht des Tanzes (einmal pro Geste, seine Richtung, unter Master und Blackout, Pakete am nachgebauten Empfänger), dass ein Gerät, das nicht antwortet, nichts bremst, dass Licht nur ins Heimnetz geht, dass Gäste nichts davon ändern, und die mDNS-Antworten (`tests/test_mdns.py`). `tests/test_hue.py` und `node --test tests/js/huecard.test.mjs` (#272) prüfen die Hue-Lampen gegen eine nachgebaute Hue Bridge (ein https-Server auf 127.0.0.1 mit eigenem Zertifikat): Koppeln mit und ohne Knopfdruck, den Schlüssel (nur im Konfigurationsordner, Modus 0600, nie in einem Log oder einer Nachricht an eine Seite, nie an ein Gerät, dessen Zertifikat nicht das der Bridge ist), Räume, Zonen und Lampen, die Farbe im Farbraum jeder Lampe, höchstens eine Änderung pro Sekunde und Lampe und zehn pro Sekunde insgesamt, Master und Blackout, den vorherigen Zustand nach jeder Art von Ende, dass eine langsame oder verschwundene Bridge nichts bremst, und dass Gäste nichts davon ändern. `tests/test_recording.py` und `node --test tests/js/recorder.test.mjs` (#276) prüfen das Aufnehmen der Ausgabe: die Stücke in der richtigen Reihenfolge angehängt (ein doppelt geschicktes nicht doppelt, ein fehlendes abgewiesen), das Ende nach 15 Minuten – durch die Bühne, sonst durch Dream –, eine weggefallene Bühne (die Datei bleibt und spielt), die Plattengrenze (Stopp vor dem Vollwerden, kein Start mit zu wenig Platz), Größe und Bitrate, sichere Dateinamen, die Dream selbst vergibt, dass nur die Bühne an diesem Mac Video abgibt und nur dieser Mac und Dream Control starten oder stoppen (Gäste weder starten noch davon hören), und – wenn ffmpeg da ist – ein echtes WebM und MP4, in Stücke geschnitten, zusammengesetzt und mit ffprobe geprüft, ganz und abgebrochen; die Aufnahme der Bühne mit nachgebautem MediaRecorder und nachgebautem Dream (Formatwahl, das letzte Stück beim Stopp, die 15 Minuten, Dreams Stopp, ein scheiterndes oder nachhinkendes Hochladen) und die Worte des Knopfes (ein Knopf: die Laufzeit, die letzte Minute, was gespeichert wurde; keine Einstellungen, keine Taste). `node --test tests/js/gl-stage.test.mjs` (#204) öffnet `tests/js/gl-stage.html` in einem Chrome oder Chromium ohne
+neuer Prompt, ein Wechsel während einer laufenden Überblendung). `tests/test_wled.py` und `node --test tests/js/roomlight.test.mjs` (#212) prüfen das Raumlicht gegen einen nachgebauten WLED-Empfänger (ein UDP-Socket auf 127.0.0.1): die DDP-Pakete (Kopf, Push-Flag, LED-Zahl, mehrere Pakete für eine lange Kette), die geglättete Farbe, Stärke, Master und Blackout, den Takt-Puls und das Aufblitzen, #270 das Dimmen, Aufleuchten und Lauflicht des Tanzes (einmal pro Geste, seine Richtung, unter Master und Blackout, Pakete am nachgebauten Empfänger), dass ein Gerät, das nicht antwortet, nichts bremst, dass Licht nur ins Heimnetz geht, dass Gäste nichts davon ändern, und die mDNS-Antworten (`tests/test_mdns.py`); `tests/test_roomlight_mood.py` (#274) das Licht mit der Stimmung des Autopiloten (ruhig: kein Blitz beim Drop, sanfter Puls, langsame Farbwechsel; wild: kräftiger Puls und hellerer Blitz; in der Mitte und ohne Autopilot wie bisher; der Blitz einer Trance bleibt; die Einstellungen des Raumlichts unberührt). `tests/test_hue.py` und `node --test tests/js/huecard.test.mjs` (#272) prüfen die Hue-Lampen gegen eine nachgebaute Hue Bridge (ein https-Server auf 127.0.0.1 mit eigenem Zertifikat): Koppeln mit und ohne Knopfdruck, den Schlüssel (nur im Konfigurationsordner, Modus 0600, nie in einem Log oder einer Nachricht an eine Seite, nie an ein Gerät, dessen Zertifikat nicht das der Bridge ist), Räume, Zonen und Lampen, die Farbe im Farbraum jeder Lampe, höchstens eine Änderung pro Sekunde und Lampe und zehn pro Sekunde insgesamt, Master und Blackout, den vorherigen Zustand nach jeder Art von Ende, dass eine langsame oder verschwundene Bridge nichts bremst, und dass Gäste nichts davon ändern. `tests/test_recording.py` und `node --test tests/js/recorder.test.mjs` (#276) prüfen das Aufnehmen der Ausgabe: die Stücke in der richtigen Reihenfolge angehängt (ein doppelt geschicktes nicht doppelt, ein fehlendes abgewiesen), das Ende nach 15 Minuten – durch die Bühne, sonst durch Dream –, eine weggefallene Bühne (die Datei bleibt und spielt), die Plattengrenze (Stopp vor dem Vollwerden, kein Start mit zu wenig Platz), Größe und Bitrate, sichere Dateinamen, die Dream selbst vergibt, dass nur die Bühne an diesem Mac Video abgibt und nur dieser Mac und Dream Control starten oder stoppen (Gäste weder starten noch davon hören), und – wenn ffmpeg da ist – ein echtes WebM und MP4, in Stücke geschnitten, zusammengesetzt und mit ffprobe geprüft, ganz und abgebrochen; die Aufnahme der Bühne mit nachgebautem MediaRecorder und nachgebautem Dream (Formatwahl, das letzte Stück beim Stopp, die 15 Minuten, Dreams Stopp, ein scheiterndes oder nachhinkendes Hochladen) und die Worte des Knopfes (ein Knopf: die Laufzeit, die letzte Minute, was gespeichert wurde; keine Einstellungen, keine Taste). `node --test tests/js/gl-stage.test.mjs` (#204) öffnet `tests/js/gl-stage.html` in einem Chrome oder Chromium ohne
 Fenster (findet ihn selbst, oder `CHROME_BIN` nennt ihn; ein WebGL in Software genügt) und vergleicht Bild für Bild,
 was die WebGL-2-Kette und das Canvas-2D-Zeichnen aus jedem Effekt und jedem Schritt der Kette machen (Überblendung,
 Bewegung, Glättung, Berührungs-Ebenen, Farben, Master; #215: dass das geglättete Bild an seinem Platz bleibt, wenn
@@ -3297,7 +3351,13 @@ ein ruhiges Feuer. `node --test tests/js/eye.test.mjs`
 prüft, wie oft welche hypnotische Pupille kommt. `node --test tests/js/dance.test.mjs` (#235) prüft die Tanz-Erkennung
 (`static/dance.js`) an einem simulierten Tänzer (`tests/js/dance-sim.mjs`): jede Geste in 144 Varianten von Größe,
 Tempo, Ort und Größe des Körpers, Zittern und Bildrate (er gibt die Trefferquote aus und wie schnell eine Geste erkannt
-wird), die Fehlalarme bei Stehen, Gehen, Winken, Gestikulieren, einmal Greifen, Jubeln und Schunkeln (keine), die
+wird), die Fehlalarme bei Stehen, Gehen, Winken, Gestikulieren, einmal Greifen, langsamem Strecken und Schunkeln
+(keine); #279: einzelnes Hochwerfen, Schieben und Aufreißen in 90–108 Varianten von Weg, Tempo, Höhe, Körpergröße,
+Zittern und Bildrate (jedes muss einmal auslösen, binnen 0,75 s nach Beginn des Schwungs), wiederholte Schwünge (jeder
+löst aus), die Schwellen der Toleranz, Alltagsbewegungen, die bei keiner Toleranz einen Einzel-Akzent auslösen dürfen
+(Gehen, Reden, Kratzen, Schulterzucken, Klatschen, Strecken, ein Arm), ein halber Kreis und ein einzelner Schlenker
+(nichts), der Ruck des Arms aus roher Beschleunigung (ein scharfer Ruck löst aus, ein aufschaukelnder Schwung und ein
+ruhender Arm nicht) und wie er den Schwung der Kamera erleichtert; die
 Bewegungsuhr an bekannten Tempi, Marker allein, eine Hand allein, den Sensor allein und mit der Kamera, Leucht-Marker
 in gemalten Bildern (Lampen und Feuer sind keine) und die Fingerwerte an gemalten Händen jeder Größe und Drehung.
 `node --test tests/js/dancemap.test.mjs` prüft die Zuordnungstabelle (`static/dancemap.js`: Kurve, Bereiche, Glättung,
@@ -3389,7 +3449,11 @@ hätte sein sollen (oder `"none"`). Die Datei enthält die echten Bahnen deiner 
 Board-Repository, Ordner `testdaten/dance-sessions/` – und lass denselben Test über diesen Ordner laufen, indem du ihn
 nennst: `DREAM_DANCE_SESSIONS=/pfad/zu/dream-board/testdaten/dance-sessions node --test tests/js/dancerec.test.mjs`
 (ohne die Variable wird dieser Test übersprungen; eine Datei, in der noch kein `want` steht, wird genannt, nicht als
-Fehler gezählt). Die Augen mit Feuer sehen, ohne eines anzuzünden:
+Fehler gezählt). Der Ordner darf Ordner enthalten (einen je Tag etwa), und #279: neben Testdateien auch die Sessions
+des Labors, wie es sie ablegt (`<id>.json` mit seiner `.meta.json`): Jede wird durch die Erkennung gespielt, die die
+ausgelösten Einzel-Akzente nennt (Geste und Sekunde) – um die Schwellen an echtem Tanz abzustimmen.
+`node --test tests/js/dancefigure.test.mjs` (#279) prüft die Strichmännchen: eines für jede Bewegung, nur transform und
+opacity animiert, und der Schwung jedes Einzel-Akzents so weit und so schnell, wie die Erkennung ihn will. Die Augen mit Feuer sehen, ohne eines anzuzünden:
 `node scripts/fire_video.mjs fire.y4m` schreibt einen 70-s-Film desselben gemalten Feuers (etwa 90 MB), und ein Chrome
 oder Chromium, gestartet mit `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream
 --use-file-for-fake-video-capture=fire.y4m`, zeigt ihn den Dreamy Eyes als Kamera (ein nur dafür gestartetes Dream:

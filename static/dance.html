@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="/static/danceslots.css">
 <link rel="stylesheet" href="/static/moveteach.css">
 <link rel="stylesheet" href="/static/dancecal.css">
+<link rel="stylesheet" href="/static/dancefigure.css">
 </head>
 <body class="mp-body">
 <!-- #251: the page of the mode Dream Dance – on this Mac only, in a window of its own beside the stage. Everything
@@ -74,6 +75,7 @@
 <script src="/static/dancepanel.js"></script>
 <script src="/static/dancerec.js"></script>
 <script src="/static/dancelab.js"></script>
+<script src="/static/dancefigure.js"></script>
 <script src="/static/danceslots.js"></script>
 <script src="/static/dancemoves.js"></script>
 <script src="/static/moveteach.js"></script>
@@ -118,11 +120,11 @@
       // #236, #265: teaching a movement – a built-in one more exactly, or one of your own, which becomes an accent
       teach = MoveTeach.mount($('moveteach'), { keys: b.lab.keys, fxNames: b.lab.fxNames, live: b.lab.live, sure: () => b.live(), colours: b.lab.colours, moves,
         clutch: () => { try { return b.state().clutch; } catch (e) { return false; } }, changed: () => { try { b.movesChanged(); } catch (e) { /* the stage is reloading */ } },
-        levels: () => b.levels(), probe: name => b.probe(name), gestures: DanceSlots.ACCENTS.map(g => g.slice(2)), pictogram: DanceSlots.pictogram, keep: taught });
+        levels: () => b.levels(), probe: name => b.probe(name), gestures: DanceSlots.ACCENTS.map(g => g.slice(2)), pictogram: DanceFigure.svg, keep: taught });
       // #266: measuring the dancer – their calm and their wild per base movement, kept as their own measures
-      cal = DanceCal.mount($('dancecal'), { bridge: b, label: n => DancePanel.label(n, b.lab.fxNames), pictogram: DanceSlots.pictogram });
+      cal = DanceCal.mount($('dancecal'), { bridge: b, label: n => DancePanel.label(n, b.lab.fxNames) });
       // #267: teaching a base movement of one's own – it becomes a base sentence
-      fteach = FaderTeach.mount($('faderteach'), { live: b.lab.live, sure: () => b.live(), faders: faderList, pictogram: DanceSlots.pictogram, keep: taughtBase,
+      fteach = FaderTeach.mount($('faderteach'), { live: b.lab.live, sure: () => b.live(), faders: faderList, pictogram: DanceFigure.svg, keep: taughtBase,
         changed: () => { try { b.fadersChanged(); } catch (e) { /* the stage is reloading */ } } });
       slots.draw();
       setTimeout(() => intro.start(), 400);            // once the page has its size
