@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="/static/compute.css">
 <link rel="stylesheet" href="/static/reccard.css">
 <link rel="stylesheet" href="/static/claudecard.css">
+<link rel="stylesheet" href="/static/library.css">
 <link rel="stylesheet" href="/static/wishcard.css">
 <style>
   :root { --ap: rgba(80,190,255,.16); --apline: rgba(80,190,255,.55); --idle: #35353e; --idle2: #24242a; --bg: #0b0a10; --panel: rgba(20,18,30,.9); --panelsolid: #141220; --text: #f2eefb; --muted: #b9b1cf; --accent: #c78bff; --line: rgba(255,255,255,.16);
@@ -511,6 +512,12 @@
     <div id="promptmix" role="status" aria-live="off" aria-label="What the AI really gets"></div>
   </div>
   </details>
+  <!-- #316: the clip library – a new job, the queue (computed only while the dream rests), the clips kept for good
+       (library.js draws it all; the same area is in Dream Control) -->
+  <details class="sec" data-sec="library">
+    <summary>🎞 Clip library</summary>
+    <div class="row"><div id="library"></div></div>
+  </details>
   <details class="sec" data-sec="dream" open>
     <summary>Dream</summary>
   <div class="row">
@@ -973,6 +980,7 @@
 <script src="/static/recorder.js"></script>
 <script src="/static/wearcard.js"></script>
 <script src="/static/claudecard.js"></script>
+<script src="/static/library.js"></script>
 <script src="/static/wishcard.js"></script>
 <script src="/static/dreamface.js" data-detect defer></script><!-- #214: where the painted faces have their eyes and mouth, for the dream windows: found here once per face, in a worker, when Dream asks -->
 <script>
@@ -1768,7 +1776,7 @@
     if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('hide');
     if (e.key === 'f' || e.key === 'F') full();
     if (e.key === 's' || e.key === 'S') save();
-    if (e.key === ' ') { e.preventDefault(); toggleRun(); }
+    if (e.key === ' ') { e.preventDefault(); toggleRun(); sendCtl({ set: { running } }); }   // #316: Dream knows the dream rests
     if (e.key === 'v' || e.key === 'V') startVoice(null, danceLab.open ? 'feedback' : 'prompt');   // #243: in the dance lab a spoken "good"/"bad"
   });
   addEventListener('keyup', e => { if (e.key === 'v' || e.key === 'V') stopVoice(); });
@@ -2331,6 +2339,8 @@
   const hueCard = HueCard.mount({ el: $, send: sendCtl });
   // #294: Claude – the switch, what it does, what it cost
   const claudeCard = ClaudeCard.mount({ el: $, send: sendCtl });
+  // #316: the clip library – jobs, the queue, the clips kept for good; 📂 shows a clip in this Mac's Finder
+  const library = DreamLibrary.mount($('library'), { btn: 'btn', finder: true });
   // #296, #307: the Claude field – a wish, a new picture, a problem (typed, or held 🎙 and spoken)
   const wishCard = WishCard.mount({ el: $, send: sendCtl, open: page =>      // #308: a page the answer offers
     ({ output: () => $('openout').click(), dance: openDancePage, flowtrack: openFlowPage })[page]?.() });
@@ -4327,6 +4337,8 @@
       if (m.hue) { hueCard.show(m.hue); if (m.hue.found) hueCard.found(m.hue.found); }   // #272
       if (m.rec) recCard.show(m.rec);                  // #276
       if (m.claude) claudeCard.show(m.claude);         // #294
+      if (m.clipq) library.queue(m.clipq);             // #316
+      if (m.library) library.changed();
       if (m.wish) wishCard.show(m.wish);               // #296
       if (m.wear) wearShow(m.wear);                    // #277: the worn devices
       if (m.set && 'clutch' in m.set && (m.by === 'wear' || m.by === 'receiver')) wearPressed(m.set.clutch, m.by);   // … the clutch moved on the wrist or the receiver

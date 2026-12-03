@@ -66,6 +66,8 @@ jobs:
         run: node --test tests/js/wearcard.test.mjs
       - name: The cards Claude (sign-in, budget), the night’s plan, a wish in words, the co-VJ, the show log and why it stutters
         run: node --test tests/js/claudecard.test.mjs tests/js/wishcard.test.mjs
+      - name: The clip library (the queue's words, the batch, the filters)
+        run: node --test tests/js/library.test.mjs
       - name: How much of a face shows (mostly only the eyes, never a nose)
         run: node --test tests/js/vis.test.mjs
       - name: Brushes of the style worlds

@@ -32,6 +32,7 @@ The whole interface is available in English and German (switch **DE | EN** at th
 - [Using Dream](#using-dream)
   - [Autopilot](#autopilot)
   - [Pictures and clips on request](#pictures-and-clips-on-request)
+  - [Clip library](#clip-library)
 - [Playlists and autostart](#playlists-and-autostart)
 - [Output on a projector or second monitor (16:9)](#output-on-a-projector-or-second-monitor-169)
 - [As a source in Resolume (Syphon)](#as-a-source-in-resolume-syphon)
@@ -588,6 +589,41 @@ Good to know:
 - The stage or panel must be open, also when you tap “Make” on the phone.
 - Clips need **ffmpeg** on the Mac (`brew install ffmpeg`); if it is missing, Dream says so in the card.
 - It is not a real video model: the movement is a camera ride through the dream.
+
+### Clip library
+
+The gallery keeps the last 5 and forgets them at a restart. The **clip library** keeps clips for good, in many looks,
+and makes them in a **queue** while you do not need the Mac – never beside the live dream. Card **“🎞 Clip library”**
+in the panel (Dream Control has the same area, without 📂).
+
+- **A new job:** the **motif** (leave empty = the dream's prompt), the **method**, one or more **styles**, the
+  **count**. Motif × styles × count is the batch: one motif in 6 styles, 2 each, are 12 clips (at most 30 at once,
+  100 in the queue). Methods: **🎥 Camera ride** (as “✨ Clip”: a picture, then the camera zooms and turns slowly into
+  it while the dream paints on); **🌀 Dream journey** and **🎬 Real motion** are shown and greyed until they come.
+  Styles: **As the dream**, the six style models (watercolour, crayon, pixel art, paper cut, sticker, illustration –
+  they paint with SDXL-Turbo, whatever model the dream uses) and under “more styles” the style words of the playlists,
+  added to the motif.
+- **Queue:** one row per job – a preview while it is computed, method and style, the motif, where (💻 Mac), how far.
+  ✕ removes a job (also the one under way). **⏸ Hold** stops the whole queue (the clip under way goes back to the
+  queue), **▶ Go on** lets it run. The line above says why it waits.
+- **Where and when:** on this Mac, and **only while the dream rests**: paused (⏸, space bar) or no stage open, and no
+  live picture for a few seconds. When the dream paints on this Mac again, the job stops at once (after the step under
+  way, under a second), goes back to the queue from its start and the memory the dream does not use is freed. So
+  the dream's frame rate is the same with a full queue as with an empty one. A job that would need more memory than is
+  free waits and says so. While the dream runs on the cloud GPU the queue waits too (pause the dream to let it run).
+  The queue survives a restart of Dream.
+- **Library:** tiles with a picture, filters by style and method. **Tap a tile** and the clip plays into the dream as
+  input “Video”. ✨ **Sharpen** upscales it to 1080 lines on this Mac (Real-ESRGAN x2, a few minutes, through the
+  queue, so also only while the dream rests; the tile then shows **HD**). ↻ **Roll anew** makes the same motif and
+  style with a new seed; the new clip takes the old one's place when it is done. 📂 shows the file in the Finder (for
+  Resolume; the sharpened one when there is one). 🗑 deletes it (asks once).
+- **Files:** `~/Pictures/Dream/Library/` (the save folder, `DREAM_SAVE_DIR`): per clip `<date>-<motif>-<style>-<id>.mp4`
+  (5 s, 12 frames a second, a seamless loop, H.264), a `.jpg` for the tile and a `.json` with motif, style, method,
+  model, licence, seed, date and size; “Sharpen” adds `…-1080p.mp4`. No DXV: Resolume's Alley converts when needed.
+- **Guests** (Dream Remote) make single clips as before, but no batches and nothing of the queue or the library.
+
+Needs **ffmpeg** (`brew install ffmpeg`). “Sharpen” downloads the upscaler once (67 MB, checked) into
+`~/.cache/dream/`.
 
 ## Playlists and autostart
 
@@ -2944,7 +2980,8 @@ asks for.
 
 Locally: the Python environment `.venv` in the Dream folder (about 1.2 GB) and the models in the Hugging Face cache
 (SD-Turbo about 2.6 GB, SDXL-Turbo about 7 GB if used locally, style models 10–320 MB each, the reference adapter about
-3 GB). Saved pictures and clips lie in `~/Pictures/Dream/`. To remove:
+3 GB, the upscaler of the clip library 67 MB in `~/.cache/dream/`). Saved pictures and clips lie in `~/Pictures/Dream/`,
+the clip library in `~/Pictures/Dream/Library/`. To remove:
 
 ```bash
 rm -rf <Dream folder> ~/.cache/huggingface/hub/models--stabilityai--sd-turbo ~/.cache/huggingface/hub/models--stabilityai--sdxl-turbo ~/.cache/huggingface/hub/models--madebyollin--taesd*
@@ -2966,7 +3003,7 @@ not have becomes the nearest one for the stage, Dream Control and whoever sent i
 that nothing on the stage ever moves back. `node --test tests/js/beat.test.mjs` tests the beat detection (#195) on synthesised music (house with
 room noise, a dotted kick at 100 BPM, a half-time section, a 4-bar break with a drop, drum & bass with taps, music
 without drums, a 120 Hz display) and the beat grid. `node --test tests/js/soft.test.mjs` (#211) tests the shares of the soft switches
-(old input picture, old and new prompt, a change during a running fade). `tests/test_wled.py` and `node --test tests/js/roomlight.test.mjs` (#212) test the room light against a fake WLED receiver (a UDP socket on 127.0.0.1): the DDP packets (header, push flag, LED count, several packets for a long chain), the smoothed colour, strength, master and blackout, the beat pulse and the flash, #270 the dance's dimming, flash and running pulse (one per gesture, its direction, under master and blackout, packets at the fake receiver), that a device that does not answer slows nothing, that light goes only to the home network, that guests change none of it, and the mDNS answers (`tests/test_mdns.py`). `tests/test_hue.py` and `node --test tests/js/huecard.test.mjs` (#272) test the Hue lamps against a fake Hue Bridge (an https server on 127.0.0.1 with a certificate of its own): pairing with and without the link button, the key (only in the config folder, mode 0600, never in a log or a message to a page, never to a device whose certificate is not the bridge's), the rooms, zones and lamps, the colour in each lamp's gamut, at most one change a second per lamp and ten a second in all, master and blackout, the previous state back after every kind of end, that a slow or gone bridge slows nothing, and that guests change none of it. `tests/test_recording.py` and `node --test tests/js/recorder.test.mjs` (#276) test recording the output: the pieces appended in order (a piece sent twice is not written twice, a missing one is refused), the end after 15 minutes – by the stage, else by Dream –, a stage that went away (the file stays and plays), the disk limit (the stop before it is full, no start with too little room), size and bit rate, path-safe names Dream gives itself, that only the stage on this Mac hands video in and only this Mac and Dream Control start or stop (guests neither start nor hear it), and – with ffmpeg at hand – a real WebM and MP4 cut into pieces, joined and checked with ffprobe, whole and broken off; the engine of the stage with a fake MediaRecorder and a fake Dream (format choice, the stop's last piece, the 15 minutes, Dream's stop, a failing or lagging upload) and the button's words (one button: the running time, the last minute, what was saved; no settings, no hotkey). `node --test tests/js/gl-stage.test.mjs` (#204) opens
+(old input picture, old and new prompt, a change during a running fade). `tests/test_wled.py` and `node --test tests/js/roomlight.test.mjs` (#212) test the room light against a fake WLED receiver (a UDP socket on 127.0.0.1): the DDP packets (header, push flag, LED count, several packets for a long chain), the smoothed colour, strength, master and blackout, the beat pulse and the flash, #270 the dance's dimming, flash and running pulse (one per gesture, its direction, under master and blackout, packets at the fake receiver), that a device that does not answer slows nothing, that light goes only to the home network, that guests change none of it, and the mDNS answers (`tests/test_mdns.py`). `tests/test_hue.py` and `node --test tests/js/huecard.test.mjs` (#272) test the Hue lamps against a fake Hue Bridge (an https server on 127.0.0.1 with a certificate of its own): pairing with and without the link button, the key (only in the config folder, mode 0600, never in a log or a message to a page, never to a device whose certificate is not the bridge's), the rooms, zones and lamps, the colour in each lamp's gamut, at most one change a second per lamp and ten a second in all, master and blackout, the previous state back after every kind of end, that a slow or gone bridge slows nothing, and that guests change none of it. `tests/test_recording.py` and `node --test tests/js/recorder.test.mjs` (#276) test recording the output: the pieces appended in order (a piece sent twice is not written twice, a missing one is refused), the end after 15 minutes – by the stage, else by Dream –, a stage that went away (the file stays and plays), the disk limit (the stop before it is full, no start with too little room), size and bit rate, path-safe names Dream gives itself, that only the stage on this Mac hands video in and only this Mac and Dream Control start or stop (guests neither start nor hear it), and – with ffmpeg at hand – a real WebM and MP4 cut into pieces, joined and checked with ffprobe, whole and broken off; the engine of the stage with a fake MediaRecorder and a fake Dream (format choice, the stop's last piece, the 15 minutes, Dream's stop, a failing or lagging upload) and the button's words (one button: the running time, the last minute, what was saved; no settings, no hotkey). `tests/test_library.py` and `node --test tests/js/library.test.mjs` (#316) test the clip library and its queue with stand-ins for the painter (no model, no GPU): a batch is motif × styles × count, what is refused, that a job starts only while the dream rests and nothing of the GPU is touched while a stage dreams, that a live picture stops a job at once (back to the queue from its start, nothing half made in the library, the unused models freed), the memory check, hold and ✕, a failed job, a restart, the files (video, picture, description), playing, deleting, rolling anew, that guests reach none of it, and – with ffmpeg at hand – a real 5 s clip and its sharpened 1080p version checked with ffprobe; the area's words, the batch and the filters. `node --test tests/js/gl-stage.test.mjs` (#204) opens
 `tests/js/gl-stage.html` in a headless Chrome or Chromium (found by itself, or named with `CHROME_BIN`; a software
 WebGL is enough) and compares picture by picture what the WebGL 2 chain and the Canvas 2D drawing make of every effect
 and every step of the chain (cross-fade, motion, smoothing, touch layers, colours, master; #215: that the smoothed
@@ -3170,6 +3207,7 @@ use, and each comes with its own licence:
 | Style LoRAs: watercolour, crayon ([ostris](https://huggingface.co/ostris)), illustration | styles | Apache 2.0 | yes |
 | Style LoRAs: pixel art, paper cut | styles | CreativeML OpenRAIL-M | yes, with its use restrictions |
 | Style LoRA: sticker | style | MIT | yes |
+| [Real-ESRGAN x2plus](https://github.com/xinntao/Real-ESRGAN) | “Sharpen” in the clip library (upscaling to 1080p) | BSD-3-Clause | yes |
 | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MLX) | speech | MIT | yes |
 | [Llama 3.2 3B](https://www.llama.com/llama3_2/license/) via Ollama (optional) | prompt ideas, playlists | Llama 3.2 Community License | yes (below 700 million monthly users; “Built with Llama”) |
 | [Claude](https://www.anthropic.com/legal/commercial-terms) via Anthropic's API (optional, nothing downloaded) | the Claude field: wishes, new motifs, why it stutters, questions | Anthropic's Commercial Terms (a paid service, per request) | yes (the output is yours; Anthropic's usage policies apply) |

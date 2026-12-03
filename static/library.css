@@ -1,0 +1,51 @@
+/* Dream – the clip library of the panel and of Dream Control (#316, library.js): a new job, the queue, the tiles.
+   #library: the pages' own button sizes (the panel's are 40 px high) are made smaller for chips and small buttons. */
+.lib { display: flex; flex-direction: column; gap: 10px; }
+.lib button { cursor: pointer; transition: background .15s, border-color .15s, transform .05s; }
+.lib button:hover:not(:disabled) { border-color: var(--accent, #c78bff); }
+.lib button:active:not(:disabled) { transform: scale(.96); }
+.lib button:disabled { opacity: .4; cursor: not-allowed; }
+.lib button.on, .lib button[aria-pressed="true"] { background: var(--accent, #c78bff); color: #140b1f; border-color: transparent; }
+.libnew textarea { width: 100%; box-sizing: border-box; }
+.libmethods, .libstyles, .libcount { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; align-items: center; }
+#library .libmethod.libmethod, .lib .libmethod { flex: 1 1 0; min-width: 0; padding: 5px 3px; font-size: .85em; }
+#library .libchip.libchip, .lib .libchip { padding: 3px 9px; min-height: 0; border-radius: 999px; font-size: .85em; border: 1px solid var(--line, rgba(255,255,255,.16)); }
+#library .libx.libx, #library .libcount > button:not(.libadd), .lib .libx, .lib .libcount > button:not(.libadd) { padding: 2px 8px; min-height: 0; }
+.libmore { margin-top: 4px; } .libmore > summary { cursor: pointer; color: var(--muted, #b9b1cf); font-size: .85em; }
+.libnum { min-width: 2.6em; text-align: center; font-variant-numeric: tabular-nums; }
+.libadd { margin-left: auto; font-weight: 700; }
+.libnote, .libwhy { font-size: 12px; color: var(--muted, #b9b1cf); min-height: 1.2em; margin-top: 4px; }
+.libwhy[data-why="dream"], .libwhy[data-why="memory"] { color: #f2c94c; }
+.libwhy[data-why="running"] { color: #3ddc84; }
+.libhead { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.libtitle { font-weight: 700; margin-right: auto; }
+.libhead select { max-width: 40%; }
+.librows { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.librow { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto; gap: 6px; align-items: center;
+  border: 1px solid var(--line, rgba(255,255,255,.16)); border-radius: 8px; padding: 3px 5px; font-size: 12px; }
+.librow[data-state="running"] { border-color: #3ddc84; }
+.librow[data-state="failed"] { border-color: #eb5757; }
+.libpv { width: 40px; height: 40px; border-radius: 6px; overflow: hidden; display: grid; place-items: center; font-size: 20px;
+  background: rgba(255,255,255,.05); }
+.libpv img { width: 100%; height: 100%; object-fit: cover; }
+.libwhat { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.libmotif { color: var(--muted, #b9b1cf); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.libbar { height: 3px; background: rgba(255,255,255,.08); border-radius: 2px; margin-top: 2px; }
+.libbar i { display: block; height: 100%; background: #3ddc84; border-radius: 2px; transition: width .4s; }
+.libside { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.libplace, .libstate { color: var(--muted, #b9b1cf); white-space: nowrap; font-size: 11px; }
+.librow[data-state="running"] .libstate { color: #3ddc84; font-weight: 700; }
+.librow[data-state="failed"] .libstate { color: #eb5757; }
+.libgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; margin-top: 6px; }
+.libtile { position: relative; border: 1px solid var(--line, rgba(255,255,255,.16)); border-radius: 8px; overflow: hidden;
+  background: rgba(255,255,255,.03); }
+.libplay { display: block; width: 100%; padding: 0; border: 0; background: none; aspect-ratio: 1; }
+.libplay img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.libplay:hover img { filter: brightness(1.15); }
+.libbadges { position: absolute; top: 3px; left: 3px; right: 3px; display: flex; gap: 3px; flex-wrap: wrap; pointer-events: none; }
+.libbadges span { background: rgba(0,0,0,.65); border-radius: 5px; padding: 0 4px; font-size: 11px; max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.libbadges .libhd { background: #3ddc84; color: #0b0a10; font-weight: 700; }
+.libacts { display: flex; justify-content: space-between; gap: 2px; padding: 2px; }
+#library .libacts button.btn, #library .libacts button, .libacts button { flex: 1 1 0; padding: 2px 0; min-width: 0; min-height: 30px; }
+.libempty { grid-column: 1 / -1; color: var(--muted, #b9b1cf); font-size: 12px; }

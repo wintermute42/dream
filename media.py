@@ -79,8 +79,9 @@ async def gallery_add(entry: dict):
     await hub.broadcast({"gallery": gallery_list()})
 
 
-def encode_clip(frames: list, fps: int, out: str):
-    """Frames forth and back (a seamless loop) → H.264 MP4 that every browser plays."""
+def encode_clip(frames: list, fps: int, out: str, loop: str = "pingpong"):
+    """Frames forth and back (a seamless loop) → H.264 MP4 that every browser plays. #316: loop "plain" – the frames
+    are a loop already (they end where they began) and play once, forward."""
     with tempfile.TemporaryDirectory() as tmp:
         size = Image.open(io.BytesIO(frames[-1])).size
         for i, data in enumerate(frames):            # all frames in one size (the first picture may be larger)
@@ -89,14 +90,14 @@ def encode_clip(frames: list, fps: int, out: str):
                 buf = io.BytesIO()
                 im.convert("RGB").resize(size, Image.LANCZOS).save(buf, "JPEG", quality=92)
                 frames[i] = buf.getvalue()
-        seq = frames + frames[-2:0:-1]
+        seq = frames + frames[-2:0:-1] if loop == "pingpong" else frames
         for i, data in enumerate(seq):
             with open(os.path.join(tmp, f"f{i:04d}.jpg"), "wb") as f:
                 f.write(data)
         subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-framerate", str(fps), "-i",
                         os.path.join(tmp, "f%04d.jpg"), "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2",
-                        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-movflags", "+faststart", out],
-                       check=True, timeout=120)
+                        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-movflags", "+faststart", "-f", "mp4", out],
+                       check=True, timeout=max(120, len(seq)))
 
 
 @app.post("/gallery")

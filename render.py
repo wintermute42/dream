@@ -686,9 +686,34 @@ def _decoder(p, key):
         p.vae = fast
 
 
-def make_picture(key, prompt, w, h, seed, refine=True, steps=4):
+def _look_now(key, look):
+    """#316: a style model for a picture on request (SDXL only; the picture generator shares the model's weights). Under
+    the GPU lock – the next live picture sets its own style again."""
+    if look and models.MODELS[key][2]:
+        styles.apply(_pipes[key], look.get("style"), look.get("sa", 0))
+        if look.get("style") and styles.state["key"] != look.get("style"):   # never a clip without the style it was asked for
+            raise RuntimeError(f"style {look.get('style')} is not ready")
+
+
+def style_ready(key, stop=None, wait=900.0) -> bool:
+    """#316: a style model downloaded before a picture on request paints with it (the live dream dreams on meanwhile;
+    a clip of the library waits). False: it could not be loaded, or stop was set."""
+    if not key or key not in styles.LORAS or key in styles._paths:
+        return True
+    if styles.state["loading"] != key:
+        styles._download(key)
+    t0 = time.time()
+    while styles.state["loading"] == key and time.time() - t0 < wait:
+        if stop is not None and stop.is_set():
+            return False
+        time.sleep(0.2)
+    return key in styles._paths
+
+
+def make_picture(key, prompt, w, h, seed, refine=True, steps=4, look=None):
     """One picture from text: 4 steps at the live size, then a light pass at 1.5× size for detail.
-    #160: steps=1 for a quick sketch (a Dreamy Eyes mask) that holds the stage only a moment."""
+    #160: steps=1 for a quick sketch (a Dreamy Eyes mask) that holds the stage only a moment.
+    #316: look – a style model for the clip library's pictures (SDXL-Turbo)."""
     key = key if _ready(key) else (model_state["active"] or key)
     key = key if key in models.MODELS else "sd-turbo"
     t = _maker(key)
@@ -696,6 +721,7 @@ def make_picture(key, prompt, w, h, seed, refine=True, steps=4):
     t0 = time.time()
     try:
         with gpu_lock, torch.no_grad(), _decoder(t, key):
+            _look_now(key, look)
             img = t(prompt=prompt, width=w, height=h, num_inference_steps=steps, guidance_scale=0.0,
                     generator=gen, output_type="pil").images[0]
         if refine:
@@ -727,17 +753,43 @@ def _view_at(img, zoom, rot, i):
     return out.crop((dx, dy, w - dx, h - dy)).resize((w, h), Image.BICUBIC)
 
 
-def make_clip(key, start, prompt, frames, zoom, rot, strength, seed, emit):
+def make_clip(key, start, prompt, frames, zoom, rot, strength, seed, emit, look=None):
     """A clip from a picture: the view moves in while the dream keeps painting. Each frame grows out of the one
-    before (smooth), held half-way to the first picture seen from the same place (no drift into mush)."""
+    before (smooth), held half-way to the first picture seen from the same place (no drift into mush).
+    emit(i, picture) may raise to stop it (#316: the clip queue gives way to the live dream)."""
     key = key if _ready(key) else (model_state["active"] or key)
     key = key if key in models.MODELS else "sd-turbo"
     pipeline(key)
     img = start
     for i in range(1, frames + 1):
         moved = Image.blend(_step_view(img, zoom, rot), _view_at(start, zoom, rot, i), 0.5)
-        img = _render(key, moved, prompt, strength, 4, seed)
+        img = _render(key, moved, prompt, strength, 4, seed, look=look)
         emit(i - 1, img)
+
+
+def release_unused():
+    """#316: after the clip queue (or when the live dream comes back): every model the live dream does not paint with
+    goes, and the upscaler too – the memory is the dream's again."""
+    for key in [k for k in list(_pipes) if k != model_state["active"] and k != model_state["loading"]]:
+        release(key)
+    if _upscaler:
+        with gpu_lock:
+            _upscaler.clear()
+        _free_memory()
+
+
+_upscaler: dict = {}
+
+
+def upscale(img, height):
+    """#316 "Sharpen": a picture at twice its size with Real-ESRGAN (upscale.py), then to the wanted height."""
+    import upscale as up
+    with gpu_lock:
+        if "net" not in _upscaler:
+            _upscaler["net"] = up.load(device, dtype)
+        big = up.run(_upscaler["net"], img, device, dtype)
+    w = round(big.width * height / big.height / 2) * 2
+    return big.resize((w, height), Image.LANCZOS)
 
 
 def _jpeg(img, q=92) -> bytes:

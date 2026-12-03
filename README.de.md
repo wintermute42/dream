@@ -28,6 +28,7 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
 - [Bedienung](#bedienung)
   - [Autopilot](#autopilot)
   - [Bilder und Clips per Prompt](#bilder-und-clips-per-prompt)
+  - [Clip-Library](#clip-library)
 - [Playlists und Autostart](#playlists-und-autostart)
 - [Ausgabe auf Beamer oder zweitem Monitor (16:9)](#ausgabe-auf-beamer-oder-zweitem-monitor-169)
 - [Als Quelle in Resolume (Syphon)](#als-quelle-in-resolume-syphon)
@@ -609,8 +610,45 @@ Gut zu wissen:
   weil sich beide die GPU teilen.
 - Die Bühne bzw. das Bedienfeld muss offen sein, auch wenn du am Handy auf „Erzeugen“ tippst.
 - Clips brauchen **ffmpeg** auf dem Mac (`brew install ffmpeg`); fehlt es, sagt Dream das in der Karte.
-- Es ist kein echtes Videomodell: Die Bewegung ist eine Kamerafahrt durch den Traum. Clips mit echter, erfundener
-  Bewegung (Stable Video Diffusion) stehen als eigenes Ticket im Backlog (#57), sinnvoll auf der Cloud-GPU.
+- Es ist kein echtes Videomodell: Die Bewegung ist eine Kamerafahrt durch den Traum. Clips für die Dauer sammelt die
+  [Clip-Library](#clip-library).
+
+### Clip-Library
+
+Die Galerie behält die letzten 5 und vergisst sie beim Neustart. Die **Clip-Library** behält Clips dauerhaft, in vielen
+Looks, und rechnet sie in einer **Warteschlange**, während du den Mac nicht brauchst – nie neben dem Live-Traum. Karte
+**„🎞 Clip-Library“** im Bedienfeld (Dream Control hat denselben Bereich, ohne 📂).
+
+- **Neuer Auftrag:** das **Motiv** (leer lassen = Prompt des Traums), die **Machart**, ein oder mehrere **Stile**, die
+  **Anzahl**. Motiv × Stile × Anzahl ergibt den Stapel: ein Motiv in 6 Stilen, je 2, sind 12 Clips (höchstens 30 auf
+  einmal, 100 in der Warteschlange). Macharten: **🎥 Kamerafahrt** (wie „✨ Clip“: ein Bild, dann zoomt und dreht die
+  Kamera langsam hinein, während der Traum weitermalt); **🌀 Traumreise** und **🎬 Echte Bewegung** sind zu sehen und
+  ausgegraut, bis sie kommen. Stile: **Wie der Traum**, die sechs Stil-Modelle (Aquarell, Wachsmalstift, Pixel-Art,
+  Scherenschnitt, Sticker, Illustration – sie malen mit SDXL-Turbo, egal welches Modell der Traum nutzt) und unter
+  „weitere Stile“ die Stil-Wörter der Playlists, die ans Motiv angehängt werden.
+- **Warteschlange:** eine Zeile pro Auftrag – Vorschau, während er gerechnet wird, Machart und Stil, das Motiv, wo
+  (💻 Mac), wie weit. ✕ entfernt einen Auftrag (auch den laufenden). **⏸ Anhalten** hält die ganze Warteschlange an
+  (der angefangene Clip kommt zurück in die Warteschlange), **▶ Weiter** lässt sie laufen. Die Zeile darüber sagt, warum
+  sie wartet.
+- **Wo und wann:** auf diesem Mac, und **nur, solange der Traum ruht**: pausiert (⏸, Leertaste) oder keine Bühne offen,
+  und seit ein paar Sekunden kein Live-Bild. Malt der Traum wieder auf diesem Mac, hält der Auftrag sofort an (nach dem
+  laufenden Schritt, unter einer Sekunde), kommt von vorn zurück in die Warteschlange, und der Speicher, den der Traum
+  nicht braucht, wird freigegeben. Die Bildrate des Traums ist mit voller Warteschlange also dieselbe wie ohne. Ein
+  Auftrag, der mehr Speicher bräuchte als frei ist, wartet und sagt das. Rechnet der Traum auf der Cloud-GPU, wartet die
+  Warteschlange auch (Traum pausieren, dann läuft sie). Die Warteschlange übersteht einen Neustart von Dream.
+- **Library:** Kacheln mit Bild, Filter nach Stil und Machart. **Kachel antippen**, und der Clip läuft als Quelle
+  „Video“ in den Traum. ✨ **Schärfen** skaliert ihn auf diesem Mac auf 1080 Zeilen hoch (Real-ESRGAN x2, einige
+  Minuten, über die Warteschlange, also auch nur, solange der Traum ruht; die Kachel zeigt dann **HD**). ↻ **Neu
+  würfeln** rechnet dasselbe Motiv im selben Stil mit neuem Startwert; der neue Clip ersetzt den alten, sobald er fertig
+  ist. 📂 zeigt die Datei im Finder (für Resolume; die geschärfte, wenn es sie gibt). 🗑 löscht (fragt einmal nach).
+- **Dateien:** `~/Pictures/Dream/Library/` (der Speicherordner, `DREAM_SAVE_DIR`): pro Clip
+  `<Datum>-<Motiv>-<Stil>-<id>.mp4` (5 s, 12 Bilder pro Sekunde, nahtlose Schleife, H.264), ein `.jpg` für die Kachel
+  und ein `.json` mit Motiv, Stil, Machart, Modell, Lizenz, Startwert, Datum und Größe; „Schärfen“ legt `…-1080p.mp4`
+  dazu. Kein DXV: Resolumes Alley wandelt bei Bedarf um.
+- **Gäste** (Dream Remote) machen wie bisher einzelne Clips, aber keine Stapel und nichts an Warteschlange oder Library.
+
+Braucht **ffmpeg** (`brew install ffmpeg`). „Schärfen“ lädt den Hochskalierer einmal herunter (67 MB, geprüft) nach
+`~/.cache/dream/`.
 
 ## Playlists und Autostart
 
@@ -3151,7 +3189,8 @@ willkommen, siehe `CONTRIBUTING.md`; wer einen schickt, unterschreibt einmal die
 ## Platz und Entfernen
 
 Lokal: Python-Umgebung `.venv` im Dream-Ordner (etwa 1,2 GB) und die Modelle im Hugging-Face-Cache (SD-Turbo etwa 2,6 GB,
-SDXL-Turbo etwa 7 GB, falls lokal benutzt). Gespeicherte Bilder und Clips liegen in `~/Pictures/Dream/`. Entfernen:
+SDXL-Turbo etwa 7 GB, falls lokal benutzt; der Hochskalierer der Clip-Library 67 MB in `~/.cache/dream/`). Gespeicherte
+Bilder und Clips liegen in `~/Pictures/Dream/`, die Clip-Library in `~/Pictures/Dream/Library/`. Entfernen:
 
 ```bash
 rm -rf <Dream-Ordner> ~/.cache/huggingface/hub/models--stabilityai--sd-turbo ~/.cache/huggingface/hub/models--stabilityai--sdxl-turbo ~/.cache/huggingface/hub/models--madebyollin--taesd*
@@ -3179,7 +3218,7 @@ gleichzeitig, eine Pause – und prüft, dass sich auf der Bühne nie etwas zur�
 (#195) an synthetischer Musik (House mit Raumgeräusch, punktierte Kick bei 100 BPM, ein Halftime-Teil, ein Break über
 4 Takte mit Drop, Drum & Bass mit Tippen, Musik ohne Schlagzeug, ein 120-Hz-Bildschirm) und das Taktraster.
 `node --test tests/js/soft.test.mjs` (#211) prüft die Anteile der weichen Wechsel (altes Eingangsbild, alter und
-neuer Prompt, ein Wechsel während einer laufenden Überblendung). `tests/test_wled.py` und `node --test tests/js/roomlight.test.mjs` (#212) prüfen das Raumlicht gegen einen nachgebauten WLED-Empfänger (ein UDP-Socket auf 127.0.0.1): die DDP-Pakete (Kopf, Push-Flag, LED-Zahl, mehrere Pakete für eine lange Kette), die geglättete Farbe, Stärke, Master und Blackout, den Takt-Puls und das Aufblitzen, #270 das Dimmen, Aufleuchten und Lauflicht des Tanzes (einmal pro Geste, seine Richtung, unter Master und Blackout, Pakete am nachgebauten Empfänger), dass ein Gerät, das nicht antwortet, nichts bremst, dass Licht nur ins Heimnetz geht, dass Gäste nichts davon ändern, und die mDNS-Antworten (`tests/test_mdns.py`). `tests/test_hue.py` und `node --test tests/js/huecard.test.mjs` (#272) prüfen die Hue-Lampen gegen eine nachgebaute Hue Bridge (ein https-Server auf 127.0.0.1 mit eigenem Zertifikat): Koppeln mit und ohne Knopfdruck, den Schlüssel (nur im Konfigurationsordner, Modus 0600, nie in einem Log oder einer Nachricht an eine Seite, nie an ein Gerät, dessen Zertifikat nicht das der Bridge ist), Räume, Zonen und Lampen, die Farbe im Farbraum jeder Lampe, höchstens eine Änderung pro Sekunde und Lampe und zehn pro Sekunde insgesamt, Master und Blackout, den vorherigen Zustand nach jeder Art von Ende, dass eine langsame oder verschwundene Bridge nichts bremst, und dass Gäste nichts davon ändern. `tests/test_recording.py` und `node --test tests/js/recorder.test.mjs` (#276) prüfen das Aufnehmen der Ausgabe: die Stücke in der richtigen Reihenfolge angehängt (ein doppelt geschicktes nicht doppelt, ein fehlendes abgewiesen), das Ende nach 15 Minuten – durch die Bühne, sonst durch Dream –, eine weggefallene Bühne (die Datei bleibt und spielt), die Plattengrenze (Stopp vor dem Vollwerden, kein Start mit zu wenig Platz), Größe und Bitrate, sichere Dateinamen, die Dream selbst vergibt, dass nur die Bühne an diesem Mac Video abgibt und nur dieser Mac und Dream Control starten oder stoppen (Gäste weder starten noch davon hören), und – wenn ffmpeg da ist – ein echtes WebM und MP4, in Stücke geschnitten, zusammengesetzt und mit ffprobe geprüft, ganz und abgebrochen; die Aufnahme der Bühne mit nachgebautem MediaRecorder und nachgebautem Dream (Formatwahl, das letzte Stück beim Stopp, die 15 Minuten, Dreams Stopp, ein scheiterndes oder nachhinkendes Hochladen) und die Worte des Knopfes (ein Knopf: die Laufzeit, die letzte Minute, was gespeichert wurde; keine Einstellungen, keine Taste). `node --test tests/js/gl-stage.test.mjs` (#204) öffnet `tests/js/gl-stage.html` in einem Chrome oder Chromium ohne
+neuer Prompt, ein Wechsel während einer laufenden Überblendung). `tests/test_wled.py` und `node --test tests/js/roomlight.test.mjs` (#212) prüfen das Raumlicht gegen einen nachgebauten WLED-Empfänger (ein UDP-Socket auf 127.0.0.1): die DDP-Pakete (Kopf, Push-Flag, LED-Zahl, mehrere Pakete für eine lange Kette), die geglättete Farbe, Stärke, Master und Blackout, den Takt-Puls und das Aufblitzen, #270 das Dimmen, Aufleuchten und Lauflicht des Tanzes (einmal pro Geste, seine Richtung, unter Master und Blackout, Pakete am nachgebauten Empfänger), dass ein Gerät, das nicht antwortet, nichts bremst, dass Licht nur ins Heimnetz geht, dass Gäste nichts davon ändern, und die mDNS-Antworten (`tests/test_mdns.py`). `tests/test_hue.py` und `node --test tests/js/huecard.test.mjs` (#272) prüfen die Hue-Lampen gegen eine nachgebaute Hue Bridge (ein https-Server auf 127.0.0.1 mit eigenem Zertifikat): Koppeln mit und ohne Knopfdruck, den Schlüssel (nur im Konfigurationsordner, Modus 0600, nie in einem Log oder einer Nachricht an eine Seite, nie an ein Gerät, dessen Zertifikat nicht das der Bridge ist), Räume, Zonen und Lampen, die Farbe im Farbraum jeder Lampe, höchstens eine Änderung pro Sekunde und Lampe und zehn pro Sekunde insgesamt, Master und Blackout, den vorherigen Zustand nach jeder Art von Ende, dass eine langsame oder verschwundene Bridge nichts bremst, und dass Gäste nichts davon ändern. `tests/test_recording.py` und `node --test tests/js/recorder.test.mjs` (#276) prüfen das Aufnehmen der Ausgabe: die Stücke in der richtigen Reihenfolge angehängt (ein doppelt geschicktes nicht doppelt, ein fehlendes abgewiesen), das Ende nach 15 Minuten – durch die Bühne, sonst durch Dream –, eine weggefallene Bühne (die Datei bleibt und spielt), die Plattengrenze (Stopp vor dem Vollwerden, kein Start mit zu wenig Platz), Größe und Bitrate, sichere Dateinamen, die Dream selbst vergibt, dass nur die Bühne an diesem Mac Video abgibt und nur dieser Mac und Dream Control starten oder stoppen (Gäste weder starten noch davon hören), und – wenn ffmpeg da ist – ein echtes WebM und MP4, in Stücke geschnitten, zusammengesetzt und mit ffprobe geprüft, ganz und abgebrochen; die Aufnahme der Bühne mit nachgebautem MediaRecorder und nachgebautem Dream (Formatwahl, das letzte Stück beim Stopp, die 15 Minuten, Dreams Stopp, ein scheiterndes oder nachhinkendes Hochladen) und die Worte des Knopfes (ein Knopf: die Laufzeit, die letzte Minute, was gespeichert wurde; keine Einstellungen, keine Taste). `tests/test_library.py` und `node --test tests/js/library.test.mjs` (#316) prüfen die Clip-Library und ihre Warteschlange mit Ersatz für den Maler (kein Modell, keine GPU): ein Stapel ist Motiv × Stile × Anzahl, was abgewiesen wird, dass ein Auftrag nur startet, solange der Traum ruht, und nichts an der GPU passiert, solange eine Bühne träumt, dass ein Live-Bild einen Auftrag sofort anhält (von vorn zurück in die Warteschlange, nichts Halbfertiges in der Library, unbenutzte Modelle freigegeben), die Speicherprüfung, Anhalten und ✕, ein fehlgeschlagener Auftrag, ein Neustart, die Dateien (Video, Bild, Beschreibung), Abspielen, Löschen, Neu würfeln, dass Gäste nichts davon erreichen, und – wenn ffmpeg da ist – ein echter 5-s-Clip und seine geschärfte 1080p-Fassung, mit ffprobe geprüft; die Worte des Bereichs, der Stapel und die Filter. `node --test tests/js/gl-stage.test.mjs` (#204) öffnet `tests/js/gl-stage.html` in einem Chrome oder Chromium ohne
 Fenster (findet ihn selbst, oder `CHROME_BIN` nennt ihn; ein WebGL in Software genügt) und vergleicht Bild für Bild,
 was die WebGL-2-Kette und das Canvas-2D-Zeichnen aus jedem Effekt und jedem Schritt der Kette machen (Überblendung,
 Bewegung, Glättung, Berührungs-Ebenen, Farben, Master; #215: dass das geglättete Bild an seinem Platz bleibt, wenn
@@ -3389,6 +3428,7 @@ Gebrauch herunter, und jedes hat seine eigene Lizenz:
 | Stil-LoRAs: Aquarell, Wachsmalstift ([ostris](https://huggingface.co/ostris)), Illustration | Stile | Apache 2.0 | ja |
 | Stil-LoRAs: Pixel-Art, Scherenschnitt | Stile | CreativeML OpenRAIL-M | ja, mit deren Nutzungsbeschränkungen |
 | Stil-LoRA: Sticker | Stil | MIT | ja |
+| [Real-ESRGAN x2plus](https://github.com/xinntao/Real-ESRGAN) | „Schärfen“ in der Clip-Library (Hochskalieren auf 1080p) | BSD-3-Clause | ja |
 | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MLX) | Sprache | MIT | ja |
 | [Llama 3.2 3B](https://www.llama.com/llama3_2/license/) über Ollama (optional) | Prompt-Ideen, Playlists | Llama 3.2 Community License | ja (unter 700 Mio. Nutzern im Monat; „Built with Llama“) |
 | [Claude](https://www.anthropic.com/legal/commercial-terms) über die Anthropic-API (optional, kein Download) | das Claude-Feld: Wünsche, neue Motive, Warum ruckelt es, Fragen | Anthropics Commercial Terms (bezahlter Dienst, pro Anfrage) | ja (das Ergebnis gehört dir; Anthropics Nutzungsrichtlinien gelten) |

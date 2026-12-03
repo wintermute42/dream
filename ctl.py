@@ -11,6 +11,7 @@ import time
 from fastapi import WebSocket, WebSocketDisconnect
 
 import claude
+import clipqueue
 import cloud
 import config
 import dance
@@ -107,6 +108,7 @@ async def ctl(sock: WebSocket):
             outbox.post(sock, json.dumps(inputs.wear_msg()))   # #277: the worn devices (never a token)
             outbox.post(sock, json.dumps(claude.msg(), ensure_ascii=False))   # #294: Claude's state and what it cost
             outbox.post(sock, json.dumps(wish.msg(), ensure_ascii=False))         # #296, #307: the Claude field's last answer
+            outbox.post(sock, json.dumps({"clipq": clipqueue.status()}, ensure_ascii=False))   # #316: the clip queue
         await hub.broadcast(hub.status_msg())
         while True:
             raw = await sock.receive()

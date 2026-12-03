@@ -93,6 +93,18 @@ HTTP = {
     ("POST", "/flow/profiles/{pid}"): ("/flow/profiles/p0a1b2c3d", LC),
     ("POST", "/flow/profiles/{pid}/export"): ("/flow/profiles/p0a1b2c3d/export", LC),
     ("DELETE", "/flow/profiles/{pid}"): ("/flow/profiles/p0a1b2c3d", LC),
+    # #316: the clip library and its queue – the owner's files and this Mac's computing time: this Mac and Dream Control
+    ("GET", "/library"): ("/library", LC),
+    ("GET", "/library/file/{name}"): ("/library/file/20261203-120000-sea-ab12.mp4", LC),
+    ("POST", "/library/{cid}/use"): ("/library/20261203-120000-sea-ab12/use", LC),
+    ("POST", "/library/{cid}/delete"): ("/library/20261203-120000-sea-ab12/delete", LC),
+    ("POST", "/library/{cid}/reveal"): ("/library/20261203-120000-sea-ab12/reveal", {"local"}),
+    ("POST", "/library/{cid}/replace"): ("/library/20261203-120000-sea-ab12/replace", LC),
+    ("POST", "/library/{cid}/sharpen"): ("/library/20261203-120000-sea-ab12/sharpen", LC),
+    ("POST", "/library/jobs"): ("/library/jobs", LC),
+    ("POST", "/library/jobs/{jid}/delete"): ("/library/jobs/0a1b2c3d4e/delete", LC),
+    ("POST", "/library/hold"): ("/library/hold", LC),
+    ("GET", "/library/jobs/{jid}/preview.jpg"): ("/library/jobs/0a1b2c3d4e/preview.jpg", LC),
 }
 # more requests that are not a route of their own: public files, unknown paths (closed to guests and the eyes)
 EXTRA = [
