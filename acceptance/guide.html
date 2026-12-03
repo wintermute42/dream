@@ -143,7 +143,7 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const token = new URLSearchParams(location.search).get('t') || '';
+  const token = (new URLSearchParams(location.search).get('t') || '').replace(/[^\w-]/g, '');   // the runner's key: letters, digits, - and _
   let ws = null, view = null, shown = -1, noteTimer = null, noteFor = -1;
   const send = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
   const fmt = v => (v === true ? T('on') : v === false ? T('off') : typeof v === 'string' ? `“${v}”` : String(v));
@@ -219,7 +219,9 @@
         missing: T('No screenshot: this Dream does not show that element – is it running the acceptance branch?') };
       $('shotmsg').textContent = s.state === 'error' ? why[s.error] || T('No screenshot: Chrome or the page did not work.')
         : !v.dream.connected ? T('The screenshot waits for Dream.') : T('Taking the screenshot …');
-      if (ok && $('shot').getAttribute('src') !== s.url) { $('shot').src = s.url; $('bigimg').src = s.url; }
+      // the picture's address is made here, of numbers and the page's own key – never taken from a message
+      const url = `/shot/${Number(v.index) | 0}-${Number(st.variant) | 0}.png?t=${token}`;
+      if (ok && $('shot').getAttribute('src') !== url) { $('shot').src = url; $('bigimg').src = url; }
       $('shot').alt = st.new.label;
       $('newlabel').textContent = '';
       $('newlabel').append(Object.assign(document.createElement('b'), { textContent: '▢ ' }), st.new.label);

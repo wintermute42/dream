@@ -276,13 +276,12 @@ class Session:
             f.write(markdown(data, self.lang))
 
     # ---------- what the guide window shows ----------
-    def view(self, token: str) -> dict:
+    def view(self) -> dict:
         fi, si = self.steps[self.index]
         flow, step = self.flows[fi], self.current()
         key = self.shot_key()
         shot_ = dict(self.shots.get(key, {"state": "none" if not step.get("new") else "wait"}))
-        if shot_.pop("file", None):
-            shot_["url"] = f"/shot/{key[0]}-{key[1]}.png?t={token}"
+        shot_.pop("file", None)                 # the window asks for it by step and variant (/shot/<step>-<variant>.png)
         want = dict(step.get("set", {}))
         if step.get("compare"):
             want.update(step["compare"][self.variant.get(self.index, 0)]["set"])
@@ -371,7 +370,7 @@ class Guide:
         if self._closing:
             self._closing.cancel()
         try:
-            await ws.send(json.dumps(self.session.view(self.token), ensure_ascii=False))
+            await ws.send(json.dumps(self.session.view(), ensure_ascii=False))
             async for raw in ws:
                 with contextlib.suppress(ValueError, TypeError, KeyError, OverflowError):
                     await self.act(json.loads(raw))
@@ -387,7 +386,7 @@ class Guide:
         if not isinstance(msg, dict):
             return
         if msg.get("lang") in i18n.LANGS:
-            s.lang = msg["lang"]
+            s.lang = next(lang for lang in i18n.LANGS if lang == msg["lang"])   # Dream's own value, not the message's
         if "go" in msg:
             await s.go(int(msg["go"]))
         if "variant" in msg:
@@ -405,7 +404,7 @@ class Guide:
             await self.session.finish("window closed")
 
     def push(self) -> None:
-        data = json.dumps(self.session.view(self.token), ensure_ascii=False)
+        data = json.dumps(self.session.view(), ensure_ascii=False)
         for ws in list(self.clients):
             asyncio.ensure_future(_send(ws, data))
 
