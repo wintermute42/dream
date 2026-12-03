@@ -532,6 +532,7 @@ ci = [
     { name = "python-multipart" },
     { name = "python-osc" },
     { name = "qrcode" },
+    { name = "websockets" },
 ]
 dev = [
     { name = "httpx2" },
@@ -574,6 +575,7 @@ ci = [
     { name = "python-multipart", specifier = ">=0.0.34" },
     { name = "python-osc", specifier = ">=1.10.3" },
     { name = "qrcode", specifier = ">=8.2" },
+    { name = "websockets", specifier = ">=15" },
 ]
 dev = [
     { name = "httpx2", specifier = ">=2.16.2" },

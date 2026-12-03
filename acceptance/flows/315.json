@@ -1,0 +1,55 @@
+{
+  "$schema": "../flow.schema.json",
+  "story": 315,
+  "title": "Presenter für Abnahmen",
+  "effect": "Du nimmst eine Story in wenigen Minuten ab: Der Presenter stellt Dream für jeden Schritt selbst ein, zeigt das Feature von seiner besten Seite und stellt am Ende alles zurück.",
+  "steps": [
+    {
+      "title": "Der Presenter stellt Dream ein",
+      "showcase": true,
+      "do": "Stell dieses Fenster neben die Bühne und schau auf die Bühne.",
+      "see": "Ohne dass du etwas suchst, träumt Dream leuchtende Quallen in tiefem Blau – egal, welcher Eingang vorher lief.",
+      "more": "Der Presenter hat Eingang „Nur Traum“, einen Prompt und Verwandlung 0,6 gestellt; die Liste darunter zeigt alles, was er für einen Schritt stellt. Oben: ob Dream verbunden ist, und ein Punkt je Schritt (ein Klick springt dorthin; ← und → blättern).",
+      "set": {
+        "mode": "dream",
+        "prompt": "glowing jellyfish drifting in deep blue water, luminous tentacles, high contrast, dark background",
+        "strength": 0.6
+      },
+      "new": {
+        "selector": "label[for=strength], #strength",
+        "label": "Vom Presenter gestellt: Verwandlung 0,6"
+      }
+    },
+    {
+      "title": "A/B live umschalten",
+      "do": "Schalte unten ein paar Mal zwischen A und B.",
+      "see": "B legt sofort ein deutliches Kaleidoskop über das Bild, A nimmt es wieder weg.",
+      "compare": [
+        {
+          "label": "A: ohne Effekt",
+          "set": {
+            "fx": ""
+          }
+        },
+        {
+          "label": "B: Kaleidoskop",
+          "set": {
+            "fx": "kaleido",
+            "fx_amt": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "title": "Zurück, Notiz, wieder vor",
+      "do": "Schreib eine kurze Notiz, geh mit „← Zurück“ zu Schritt 1 und wieder hierher.",
+      "see": "In Schritt 1 ist das Kaleidoskop weg; hier steht deine Notiz wieder da."
+    },
+    {
+      "title": "Ende: alles wie vorher",
+      "do": "Drück „Fertig ✓“.",
+      "see": "Eingang, Prompt, Verwandlung und Effekt stehen wieder wie vor der Abnahme; das Fenster zeigt die Zusammenfassung.",
+      "more": "Das Ergebnis liegt in ~/.local/state/dream/acceptance/ (als .md und .json); das Terminal nennt die Datei. Ctrl-C im Terminal, „Beenden“ oben oder das Schließen des Fensters stellen ebenso alles zurück."
+    }
+  ]
+}

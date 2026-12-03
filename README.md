@@ -86,6 +86,7 @@ The whole interface is available in English and German (switch **DE | EN** at th
 
 - [When something gets stuck](#when-something-gets-stuck)
 - [Disk space and removal](#disk-space-and-removal)
+- [Acceptance](#acceptance)
 - [Tests](#tests)
 - [Translations](#translations)
 - [Licences](#licences)
@@ -2951,6 +2952,73 @@ rm -rf <Dream folder> ~/.cache/huggingface/hub/models--stabilityai--sd-turbo ~/.
 ```
 
 <sub>[↑ Contents](#contents)</sub>
+
+## Acceptance
+
+With `./acceptance/run 282` the Presenter takes you step by step through the acceptance of a story – with several stories one after the
+other: `./acceptance/run 282 279 284`. It is a tool beside Dream, used only for acceptances: Dream itself is not
+changed for it, and it needs nothing but a running Dream on this Mac (port `DREAM_PORT`, default 7860).
+
+**What happens**
+- A small window opens beside Dream: the **Presenter** (a window of its own – Google Chrome when it is there, else your
+  default browser – never a tab beside the stage). Each story starts with **“So soll es wirken”**: what the feature is
+  meant to achieve, in a sentence or two, and what you need for it (devices, a dark room, music). Then come 3–6 short
+  steps, each with one line **Do** and one line **You see**, big; background, what to do when it does not work and the
+  list of settings the step set are behind **More …**. At the top a dot per step (a click jumps there) and whether
+  Dream is connected.
+- **The showcase comes first:** the first step of every story sets Dream up so that the feature shows its strongest,
+  most convincing effect (input, the AI on with a fitting prompt and strength, mode, effects, room light) – then only
+  the few checks that matter, with a short counter-check where it helps.
+- **Every step sets Dream itself**: the runner connects to Dream's control line like the panel does and sends the
+  step's settings – input, movement mode, detection, sliders, switches. You do not hunt for settings, and no step
+  depends on how you left Dream: what a step compares acts with everything it needs set by the flow (e.g. rotation only
+  with the AI on). Steps with **Compare** have buttons (A, B, …) to switch between variants live, e.g. a slider at 0
+  and at 0.6. Going back takes a later step's settings back too.
+- **What is new** is shown as a screenshot of the panel (or of Dream Control) with the new element
+   framed in pink – made in the background in a headless Chrome that shows the panel with your current
+  settings but talks to nobody else (it is not a second stage; your Dream does not notice it). A click enlarges it.
+- **✓ Fits / ✗ Does not fit** and a **note** per step. "Fits" goes on to the next step; "Does not fit" puts the
+  cursor into the note. ← and → on the keyboard go back and forth.
+- **Steps left without a verdict** are listed before the end ("Done ✓" or **End**): tap one to go back to it, or
+  **✓ All without a note fit** – a step with a note stays open, the note says something is not quite right.
+- **At the end** – "Done ✓" on the last step, **End** at the top, closing the window, or Ctrl-C in the terminal –
+  Dream's settings go back to how they were before the acceptance – also what Dream changed by itself along the way
+  (e.g. the values "⚡ Fast" replaces) and what you changed by hand during the acceptance. What you set up while following a step stays: device addresses and
+  selections (WLED, Hue, star projectors), the calibration, cameras, profiles and movement sets, the marker colours,
+  the cloud and Claude's budget, and the style worlds. When the next story starts, Dream is first put back to how it
+  was too, so every story starts from the same Dream.
+- **The result** is written to `~/.local/state/dream/acceptance/<date>-<time>-<stories>.md` (to read) and `.json`
+  (for Claude), after every verdict: each story "fits", "does not fit" (a step did not fit) or "open", every step
+  with its verdict and note, the version of Dream (git commit, code fingerprint). Screenshots lie beside it.
+- **When something goes wrong:** if Dream restarts during an acceptance (e.g. #262 asks you to), the Presenter waits and
+  goes on. If the runner itself was cut off (killed, crashed), the next `./acceptance/run` first brings back what it
+  had set and what still stands as it set it – nothing you changed since. `./acceptance/run --restore` brings back
+  everything of that acceptance, as the end of a normal run does.
+  `./acceptance/run --list` lists the stories that have a flow.
+
+Steps you do yourself – getting keys, flashing a device, holding poi, darkening the room – are steps with text only.
+What the runner cannot set (rows of a mode's table, buttons like Blackout) is a text step too and says so.
+
+**Flow files.** Each story's branch carries its flow, `acceptance/flows/<story>.json` (schema:
+`acceptance/flow.schema.json`): the story's number and title, `effect` (what the feature is meant to achieve – one or
+two sentences, shown as “So soll es wirken”), `needs` (optional: what the runner cannot set) and 3–6 steps – `title`,
+`showcase` (`true` on the first step, and only there), `do` (what you do, one line of at most 180 characters), `see`
+(what you should see, at most 220; a step without it is an instruction), `more` (background behind “More …”), `set`
+(Dream setting keys and values exactly as the panel sends them, kept for the story's later steps), `compare` (2–4
+variants, each with a `label` and a `set`, only for this step) and `new` (`selector`: a CSS selector of the new
+element – every match is framed; `label`; `page`: `/` or `/remote` – the pages of Flowtrack and Dream Dance live only
+from the stage that opened them, so their new elements are named in the text). **Self-contained steps:** every story
+starts from `BASE` in `acceptance/flow.py` (not paused, master up, no autopilot, playlist, style, movement mode or
+effect – a flow sets its own where it needs one), and a step or variant that changes a setting which acts only
+through others sets those too (in itself or an earlier step), never relying on Dream's current state – the table
+`NEEDS` there (e.g. rotation needs the AI on: an input, a prompt and strength > 0), else the `needs` of the setting in
+`settings.SETTINGS`. The texts of a flow are German (they are the owner's
+script); everything else is English. `tests/test_acceptance.py` checks every flow file against the schema, against
+Dream's settings table (a key Dream does not have, or a value Dream would clamp or refuse, fails) and against `NEEDS`
+(a step that would depend on the owner's state fails), that it has 3–6 steps and starts with its showcase, and runs the runner against a stand-in for
+Dream's control line on 127.0.0.1 (never a real Dream): each step's settings, back and forth, variants, the next story
+starting from how Dream was, a Dream that restarts, Ctrl-C, a run that was cut off, a Dream that does not answer at the
+end, and a screenshot in the runner's own Chrome (skipped without one).
 
 ## Tests
 

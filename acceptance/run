@@ -1,0 +1,5 @@
+#!/bin/bash
+# The guided acceptance of Dream stories (#315): ./acceptance/run 282 279 – see acceptance/runner.py and README "Acceptance".
+cd "$(dirname "$0")/.." || exit 1
+UV="$(command -v uv || echo "$HOME/.local/bin/uv")"
+exec "$UV" run --quiet python -m acceptance.runner "$@"
