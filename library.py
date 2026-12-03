@@ -83,11 +83,12 @@ def add(cid: str, frames: list, info: dict, fps: int) -> dict:
     os.makedirs(folder(), exist_ok=True)
     tmp = _path(cid, ".part.mp4")
     try:
-        media.encode_clip(frames, fps, tmp, loop=info.get("loop", "pingpong"))
+        media.encode_clip(frames, fps, tmp, loop=info.get("loop", "pingpong"), smooth=int(info.get("smooth") or 1))
         thumb = Image.open(io.BytesIO(frames[0])).convert("RGB")
         thumb.thumbnail((320, 320))
         thumb.save(_path(cid, ".jpg"), quality=85)
-        m = {k: v for k, v in info.items() if k != "loop"}
+        m = {k: v for k, v in info.items() if k not in ("loop", "smooth")}
+        m["fps"] = fps * int(info.get("smooth") or 1)
         m.update(date=time.strftime("%Y-%m-%dT%H:%M:%S"), secs=SECS,
                  licence=LICENCES.get(str(info.get("model")), ""))
         with open(_path(cid, ".json"), "w", encoding="utf-8") as f:

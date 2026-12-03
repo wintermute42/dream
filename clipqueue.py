@@ -48,7 +48,8 @@ CAMERA = {"frames": 30, "zoom": 0.009, "rot": 0.2, "strength": 0.25}   # the pic
 WORK_GB = {"sd-turbo": 1.5, "sdxl-turbo": 3.0, "sharpen": 2.0}   # memory a job needs beside a loaded model
 STYLE_MODELS = playlists.PICTURE_STYLES           # #123: style models (SDXL-Turbo)
 TEXT_STYLES = tuple(playlists.STYLES)             # words added to the motif (every model)
-READY = ("camera",)                               # the methods that can be queued (#317: journey, #318: motion)
+READY = ("camera", "journey")                     # the methods that can be queued (#318: motion)
+STATIONS = (2, 4)                                 # #317: a dream journey wanders through 2 to 4 motifs
 STATES = ("waiting", "running", "failed")
 
 q = {"jobs": [], "hold": False, "why": ""}
@@ -122,7 +123,8 @@ def need_gb(job) -> float:
     if job["method"] == "sharpen":
         return WORK_GB["sharpen"]
     key = job.get("model", "sd-turbo")
-    return WORK_GB.get(key, 3.0) + (0.0 if key in render._pipes else models.NEED_GB.get(key, 9.0))
+    finer = 1.5 if job["method"] == "journey" else 0.0          # #317: larger pictures than live
+    return WORK_GB.get(key, 3.0) + finer + (0.0 if key in render._pipes else models.NEED_GB.get(key, 9.0))
 
 
 def blocked(job=None) -> str:
@@ -188,7 +190,38 @@ def make_camera(job, stop, report):
     render.make_clip(key, pic, prompt, n, CAMERA["zoom"], CAMERA["rot"], CAMERA["strength"], job["seed"], emit, look=look)
     if stop.is_set():
         raise Stopped
-    return frames, "pingpong"
+    return {"frames": frames, "loop": "pingpong", "fps": FPS}
+
+
+def journey_size(state) -> tuple:
+    """#317: finer than live – 1.5 × the dream's height, at least 768 and at most 1024 lines (SD-Turbo and SDXL-Turbo
+    paint 512 natively; larger repeats shapes from scratch, but a journey always grows out of the picture before)."""
+    _, h = size_of(state)
+    h = min(1024, max(768, round(h * 1.5 / 64) * 64))
+    return (round(h * 16 / 9 / 64) * 64 if state.get("aspect") == "wide" else h), h
+
+
+def make_journey(job, stop, report):
+    """#317: the picture wanders from motif to motif and back (render.make_journey), in-between frames by interpolation."""
+    key, look = job["model"], look_of(job)
+    stations = [prompt_of({**job, "prompt": p}) for p in job["stations"]]
+    render.pipeline(key)
+    if look and not render.style_ready(job["style"], stop):
+        if stop.is_set():
+            raise Stopped
+        raise RuntimeError(f"the style model {job['style']} could not be loaded")
+    frames, keys = [], render.JOURNEY["keys"]
+
+    def emit(i, img):
+        if stop.is_set():
+            raise Stopped
+        frames.append(_jpeg(img))
+        report(0.95 * (i + 1) / keys, img)
+
+    render.make_journey(key, stations, job["w"], job["h"], job["seed"], emit, look=look)
+    if stop.is_set():
+        raise Stopped
+    return {"frames": frames, "loop": "plain", "fps": render.JOURNEY["fps"], "smooth": render.JOURNEY["smooth"]}
 
 
 def sharpen(job, stop, report):
@@ -214,7 +247,7 @@ def sharpen(job, stop, report):
         library.add_sharp(job["clip"], out)
 
 
-MAKERS = {"camera": make_camera}                   # #317 adds "journey"
+MAKERS = {"camera": make_camera, "journey": make_journey}
 
 
 def work(job, stop, report):
@@ -222,10 +255,11 @@ def work(job, stop, report):
     if job["method"] == "sharpen":
         sharpen(job, stop, report)
         return job["clip"]
-    frames, loop = MAKERS[job["method"]](job, stop, report)
+    made = MAKERS[job["method"]](job, stop, report)
     cid = library.new_id(job["prompt"], job["style"])
     info = {k: job.get(k) for k in ("prompt", "style", "method", "model", "seed", "w", "h", "stations")}
-    library.add(cid, frames, {**{k: v for k, v in info.items() if v is not None}, "fps": FPS, "loop": loop}, FPS)
+    library.add(cid, made["frames"], {**{k: v for k, v in info.items() if v is not None}, "loop": made["loop"],
+                                      "smooth": made.get("smooth", 1)}, made["fps"])
     return cid
 
 
@@ -304,7 +338,7 @@ def _error(code: str, status: int = 400):
 
 
 def new_job(method, prompt, style, model, **more) -> dict:
-    w, h = size_of(hub.state)
+    w, h = journey_size(hub.state) if method == "journey" else size_of(hub.state)
     return {"id": uuid.uuid4().hex[:10], "method": method, "prompt": prompt, "style": style, "model": model,
             "seed": random.randrange(1, 2**31), "w": w, "h": h, "state": "waiting", "progress": 0.0, **more}
 
@@ -335,15 +369,23 @@ def batch(body: dict) -> list | str:
         return "batch"
     if len(q["jobs"]) + len(styles_) * count > MAX_JOBS:
         return "full"
-    extra = more_of(method, body)
+    extra = more_of(method, body, prompt)
     if isinstance(extra, str):
         return extra
     return [new_job(method, prompt, s, model_for(s), **extra) for s in styles_ for _ in range(count)]
 
 
-def more_of(method, body) -> dict | str:
-    """What a method needs beyond motif and style (#317: the journey's stations)."""
-    return {}
+def more_of(method, body, prompt) -> dict | str:
+    """What a method needs beyond motif and style – #317: the journey's stations (the first is the motif)."""
+    if method != "journey":
+        return {}
+    rest = body.get("stations") or []
+    if not isinstance(rest, list) or not all(isinstance(x, str) for x in rest):
+        return "stations"
+    stations = [prompt] + [x.strip()[:500] for x in rest if x.strip()]
+    if not STATIONS[0] <= len(stations) <= STATIONS[1]:
+        return "stations"
+    return {"stations": stations}
 
 
 @app.post("/library/jobs")

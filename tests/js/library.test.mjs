@@ -51,3 +51,10 @@ test('three methods, in the order of the tiles', () => {
   assert.equal(L.styleName('papercut'), 'Paper cut');
   assert.equal(L.styleName(''), 'As the dream');
 });
+
+test('#317: a dream journey shows its way through the motifs', () => {
+  assert.equal(L.journeyWay({ prompt: 'sea', stations: ['sea', 'city', 'forest'] }), 'sea → city → forest');
+  assert.equal(L.journeyWay({ prompt: 'sea' }), 'sea');
+  assert.equal(L.jobText({ method: 'journey', style: '', prompt: 'sea', stations: ['sea', 'city'] }).motif, 'sea → city');
+  assert.equal(L.jobText({ method: 'journey', style: '' }).what, 'Dream journey · As the dream');
+});

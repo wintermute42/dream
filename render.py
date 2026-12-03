@@ -5,6 +5,7 @@ named in models.py."""
 import contextlib
 import gc
 import io
+import math
 import os
 import re
 import sys
@@ -765,6 +766,71 @@ def make_clip(key, start, prompt, frames, zoom, rot, strength, seed, emit, look=
         moved = Image.blend(_step_view(img, zoom, rot), _view_at(start, zoom, rot, i), 0.5)
         img = _render(key, moved, prompt, strength, 4, seed, look=look)
         emit(i - 1, img)
+
+
+# #317 "Dream journey": the live dream's morph loop, computed without hurry. Per key picture 8 steps at strength 0.4
+# (3 denoising steps; live: 2 × about 0.5 = 1), 40 key pictures, then 3 frames each by interpolation (media.py):
+# 120 frames at 24 fps = 5 s. The camera moves in a little and turns, the colours drift and come back; in the last
+# fifth the picture is drawn back to the first one, so the end flows into the start.
+JOURNEY = {"keys": 40, "steps": 8, "strength": 0.4, "zoom": 0.008, "rot": 0.12, "hue": 10, "close": 0.2, "fps": 8,
+           "smooth": 3}
+
+
+def _smooth(u):
+    return u * u * (3 - 2 * u)
+
+
+def journey_plan(keys, n):
+    """Per key picture: (station, next station, how far towards it 0…1) – n stations once round, back to the first."""
+    out = []
+    for i in range(keys):
+        t = i * n / keys
+        seg = int(t)
+        out.append((seg % n, (seg + 1) % n, _smooth(t - seg)))
+    return out
+
+
+def journey_hue(i, keys, amount):
+    """The colour drift at key picture i (hue steps of 256): one slow wave that ends where it began."""
+    return round(amount * math.sin(2 * math.pi * i / keys))
+
+
+def _hue_shift(img, d):
+    if not d:
+        return img
+    hsv = np.asarray(img.convert("HSV")).copy()
+    hsv[..., 0] = ((hsv[..., 0].astype(np.int16) + int(d)) % 256).astype(np.uint8)
+    return Image.fromarray(hsv, "HSV").convert("RGB")
+
+
+def journey_closing(i, keys, part):
+    """How strongly key picture i is drawn back to the first picture (0 until the last part, then up to 0.85)."""
+    c = (i / keys - (1 - part)) / part
+    return 0.85 * _smooth(min(1.0, c)) if c > 0 else 0.0
+
+
+def make_journey(key, stations, w, h, seed, emit, look=None, keys=None):
+    """#317: a dream journey – the picture wanders from station to station (the prompt and the start noise blend from
+    one to the next) while the camera moves and the colours drift, and returns to the first: a seamless loop.
+    emit(i, picture) gets every key picture, the first included, and may raise to stop it."""
+    J = JOURNEY
+    keys = keys or J["keys"]
+    key = key if key in models.MODELS else "sd-turbo"
+    pipeline(key)
+    first = make_picture(key, stations[0], w, h, seed, refine=False, look=look).resize((w, h), Image.LANCZOS)
+    emit(0, first)
+    plan, img, hue = journey_plan(keys, len(stations)), first, 0
+    for i in range(1, keys):
+        a, b, u = plan[i]
+        moved = _step_view(img, J["zoom"], J["rot"])
+        now = journey_hue(i, keys, J["hue"])
+        moved, hue = _hue_shift(moved, now - hue), now
+        back = journey_closing(i, keys, J["close"])
+        if back:
+            moved = Image.blend(moved, first, back)
+        img = _render(key, moved, stations[a], J["strength"], J["steps"], seed + a, seed2=seed + b, st=u,
+                      prompt2=stations[b], pt=u, look=look)
+        emit(i, img)
 
 
 def release_unused():

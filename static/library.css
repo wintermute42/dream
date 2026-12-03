@@ -49,3 +49,7 @@
 .libacts { display: flex; justify-content: space-between; gap: 2px; padding: 2px; }
 #library .libacts button.btn, #library .libacts button, .libacts button { flex: 1 1 0; padding: 2px 0; min-width: 0; min-height: 30px; }
 .libempty { grid-column: 1 / -1; color: var(--muted, #b9b1cf); font-size: 12px; }
+.libstations { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.libstations[hidden], .libstation[hidden] { display: none; }
+.libstation { width: 100%; box-sizing: border-box; }
+.libhint { font-size: 12px; color: var(--muted, #b9b1cf); }

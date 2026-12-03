@@ -55,8 +55,10 @@
     const what = s.method === 'sharpen' ? T('Sharpen to 1080p') : `${methodOf(s.method).name()} · ${styleName(s.style)}`;
     const state = s.state === 'running' ? `${Math.round((+s.progress || 0) * 100)} %`
       : s.state === 'failed' ? T('failed') : T('waits');
-    return { what, motif: String(s.prompt || ''), state };
+    return { what, motif: journeyWay(s), state };
   }
+  // the motif, or a journey's way through its motifs
+  const journeyWay = c => (Array.isArray(c.stations) && c.stations.length > 1 ? c.stations.join(' → ') : String(c.prompt || ''));
   const batchCount = (styles, count) => Math.max(1, (styles || []).length) * Math.max(1, Math.min(MAX_COUNT, +count || 1));
   // the clips the filters let through (style "" = every style, "-" = as the dream; method "" = every method)
   function filter(clips, style, method) {
@@ -88,6 +90,15 @@
     const make = el('div', 'libnew');
     const motif = el('textarea'); motif.rows = 2; motif.placeholder = T("Motif – leave empty = the dream's prompt"); motif.setAttribute('aria-label', T('Motif of the clips'));
     const methods = el('div', 'libmethods');
+    // #317: a dream journey wanders through 2 to 4 motifs – the first is the motif above, these are the next ones
+    const stationBox = el('div', 'libstations');
+    const stations = [1, 2, 3].map(n => {
+      const i = el('input', 'libstation'); i.type = 'text';
+      i.placeholder = T('Motif {n}', { n: n + 1 }); i.setAttribute('aria-label', T('Motif {n} of the journey', { n: n + 1 }));
+      i.oninput = () => paintNew();
+      return i;
+    });
+    stationBox.append(el('div', 'libhint', T('The journey goes from the motif above through these and back to the start.')), ...stations);
     const styleBox = el('div', 'libstyles'), more = el('details', 'libmore'), moreSum = el('summary', '', T('more styles (words)'));
     const moreBox = el('div', 'libstyles');
     more.append(moreSum, moreBox);
@@ -97,13 +108,15 @@
     const countNum = el('span', 'libnum');
     const add = button('', '', async () => {
       add.disabled = true;
-      const r = await post('/library/jobs', { prompt: motif.value.trim(), method, styles: [...chosen], count });
+      const body = { prompt: motif.value.trim(), method, styles: [...chosen], count };
+      if (method === 'journey') body.stations = stations.map(i => i.value.trim()).filter(Boolean);
+      const r = await post('/library/jobs', body);
       add.disabled = false;
-      if (r) note(T('{n} clips into the queue.', { n: r.added }));
+      if (r) note(r.added === 1 ? T('1 clip into the queue.') : T('{n} clips into the queue.', { n: r.added }));
     }, 'libadd');
     countBox.append(minus, countNum, plus, add);
     const noteLine = el('div', 'libnote'); noteLine.setAttribute('role', 'status'); noteLine.setAttribute('aria-live', 'polite');
-    make.append(motif, methods, styleBox, more, countBox, noteLine);
+    make.append(motif, methods, stationBox, styleBox, more, countBox, noteLine);
 
     // ---- the queue ----
     const qBox = el('div', 'libq');
@@ -169,11 +182,15 @@
         const on = chosen.has(c.dataset.style);
         c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on));
       }
+      stationBox.hidden = method !== 'journey';
+      // one empty field more than filled ones, at most three
+      const filled = stations.filter(i => i.value.trim()).length;
+      stations.forEach((i, k) => { i.hidden = k > filled; });
       countNum.textContent = `× ${count}`;
       const n = batchCount([...chosen], count);
       add.textContent = n === 1 ? T('➕ 1 clip into the queue') : T('➕ {n} clips into the queue', { n });
       add.title = T('Motif × styles × count – computed on this Mac while the dream rests');
-      add.disabled = n > MAX_BATCH;
+      add.disabled = n > MAX_BATCH || (method === 'journey' && !filled);
       if (opts.onNew) opts.onNew({ method, box: make });
     }
 
@@ -244,7 +261,7 @@
         acts.append(button('↻', T("Roll anew: the same motif and style, the new clip takes this one's place"), () => post(`/library/${encodeURIComponent(c.id)}/replace`).then(r => r && note(T('A new version is in the queue.')))));
         if (opts.finder) acts.append(button('📂', T('Show in the Finder (for Resolume)'), () => post(`/library/${encodeURIComponent(c.id)}/reveal`)));
         acts.append(button('🗑', T('Delete from the library'), () => { if (confirm(T('Delete this clip for good?'))) post(`/library/${encodeURIComponent(c.id)}/delete`); }));
-        it.title = `${c.prompt}\n${(c.date || '').replace('T', ' ')} · ${c.model || ''}`;
+        it.title = `${journeyWay(c)}\n${(c.date || '').replace('T', ' ')} · ${c.model || ''}`;
         it.append(play, badges, acts);
         grid.append(it);
       }
@@ -269,7 +286,7 @@
     };
   }
 
-  const api = { mount, why, jobText, batchCount, filter, styleName, METHODS };
+  const api = { mount, why, jobText, journeyWay, batchCount, filter, styleName, METHODS };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DreamLibrary = api;
 })(typeof window !== 'undefined' ? window : globalThis);

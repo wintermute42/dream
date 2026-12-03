@@ -98,7 +98,9 @@ def test_an_empty_motif_is_the_dreams_prompt(lib, server, monkeypatch):
 
 @pytest.mark.parametrize("body, code", [
     ({"method": "motion", "prompt": "x"}, "method"),                 # #318 is not there yet
-    ({"method": "journey", "prompt": "x"}, "method"),                # #317 neither (in this story)
+    ({"method": "journey", "prompt": "x"}, "stations"),              # #317: a journey needs 2 to 4 motifs
+    ({"method": "journey", "prompt": "x", "stations": ["a", "b", "c", "d"]}, "stations"),
+    ({"method": "journey", "prompt": "x", "stations": "a"}, "stations"),
     ({"method": "camera", "prompt": "x", "styles": ["no such style"]}, "style"),
     ({"method": "camera", "prompt": "x", "styles": "watercolour"}, "style"),
     ({"method": "camera", "prompt": "x", "count": 0}, "count"),
@@ -316,7 +318,7 @@ def test_control_hears_the_queue_when_it_connects(server):
             m = ws.receive_json()
             if "clipq" in m:
                 assert set(m["clipq"]) >= {"hold", "why", "jobs", "ready", "styles"}
-                assert m["clipq"]["ready"] == ["camera"]
+                assert m["clipq"]["ready"] == ["camera", "journey"]
                 break
         else:
             pytest.fail("no clip queue in the greeting")
