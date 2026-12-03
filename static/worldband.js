@@ -19,14 +19,24 @@
     ink: () => T('Ink & watercolour'),
     etching: () => T('Engraving'),
     aurora: () => T('Aurora'),
+    smoke: () => T('Smoke & growth'),
+    fractal: () => T('Fractal'),
+    yantra: () => T('Yantra'),
+    geometry: () => T('Impossible geometry'),
+    mushroom: () => T('Magic mushrooms'),
   };
-  const SHORT = { ink: () => T('Ink') };
+  const SHORT = { ink: () => T('Ink'), smoke: () => T('Smoke'), geometry: () => T('Geometry'), mushroom: () => T('Mushrooms') };
   const ABOUT = {                                      // … and what it looks like, in a few words
     classic: () => T('Classic – glowing lines and soft light'),
     deepsea: () => T('Bioluminescence – lights of the deep sea, no outlines'),
     ink: () => T('Ink & watercolour – light pigment on black paper, brushed lines'),
     etching: () => T('Engraving – an old engraved plate come alive, Art Nouveau lines'),
     aurora: () => T('Aurora – curtains of northern light over a field of stars'),
+    smoke: () => T('Smoke & growth – smoke rising and fading, lichen growing and passing'),
+    fractal: () => T('Fractal – endless zooms, Julia sets and ferns that repeat in themselves'),
+    yantra: () => T('Yantra – rangoli colours, gold and rice-flour lines, lotus, paisley, kolam'),
+    geometry: () => T('Impossible geometry – impossible figures, op-art and optical illusions'),
+    mushroom: () => T('Magic mushrooms – glowing caps, mycelium and spores, everything breathes in neon'),
   };
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const plain = w => String(w).charAt(0).toUpperCase() + String(w).slice(1);   // a world without a line of its own: its name as it is

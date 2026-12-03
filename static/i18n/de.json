@@ -1131,6 +1131,14 @@
  "Ink": "Tusche",
  "Engraving": "Kupfer­stich",
  "Aurora": "Aurora",
+ "Yantra": "Yantra",
+ "Yantra – rangoli colours, gold and rice-flour lines, lotus, paisley, kolam": "Yantra – Rangoli-Farben, Linien aus Gold und Reismehl, Lotus, Paisley, Kolam",
+ "Impossible geometry": "Unmögliche Geometrie",
+ "Geometry": "Geometrie",
+ "Impossible geometry – impossible figures, op-art and optical illusions": "Unmögliche Geometrie – unmögliche Figuren, Op-Art und optische Täuschungen",
+ "Magic mushrooms": "Zauberpilze",
+ "Mushrooms": "Pilze",
+ "Magic mushrooms – glowing caps, mycelium and spores, everything breathes in neon": "Zauberpilze – leuchtende Pilzhüte, Myzel und Sporen, alles atmet in Neon",
  "slow": "langsam",
  "lively": "lebhaft",
  "{a} · wandering off": "{a} · Wandern aus",
@@ -2255,5 +2263,10 @@
  "Claude looks at the numbers …": "Claude schaut auf die Zahlen …",
  "(by rules – Claude was not asked or did not answer)": "(nach Regeln – Claude wurde nicht gefragt oder hat nicht geantwortet)",
  "Claude reads Dream's own numbers (no pictures) and says what is wrong and what to do – about 0.1 ct": "Claude liest Dreams eigene Zahlen (keine Bilder) und sagt, was los ist und was zu tun ist – etwa 0,1 ct",
- "🩺 Why is it stuttering?": "🩺 Warum ruckelt es?"
+ "🩺 Why is it stuttering?": "🩺 Warum ruckelt es?",
+ "Smoke & growth": "Rauch & Wachstum",
+ "Smoke": "Rauch",
+ "Smoke & growth – smoke rising and fading, lichen growing and passing": "Rauch & Wachstum – Rauch steigt auf und vergeht, Flechten wachsen und vergehen",
+ "Fractal": "Fraktal",
+ "Fractal – endless zooms, Julia sets and ferns that repeat in themselves": "Fraktal – endlose Zooms, Julia-Mengen und Farne, die sich in sich selbst wiederholen"
 }

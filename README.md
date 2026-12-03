@@ -1167,7 +1167,93 @@ eyes** that invite people to step up and play:
     the mandala 23 → 39 with the processor slowed four times, 15 → 23 and 15 → 25 slowed six times (the pair of eyes
     33 → 40 and 21 → 25, an impossible shape 36 → 45 and 23 → 28); Dreamy Eyes stay where they were (29 → 29 and
     21 → 23) – there the page itself, not the world, is what costs.
+  - **Smoke & growth** (#228) – smoke and lichen: forms come and go. Smoke rises, curls, thins out and is gone; lichen
+    grows – a crust of fine branches spreading from a point, little glowing cups at its tips – and fades again. Muted
+    blue-greys, lichen greens, ochre and a warm ember light. Smoke is made of soft puffs streaming along a line and
+    swelling as they go; growth is a branching crust that draws itself as it grows. The eye is a hollow in the smoke:
+    smoke lies along both lids, fine branches grow from the upper lid for lashes, a ring of growth stands around the
+    iris; the brow is a short drift of smoke with a branch over it. Around the eyes: a small bank of smoke, a lichen
+    rosette growing out, a smoke ring with a rosette inside, a growth rising from a crust, a smoke ring flying past,
+    spores rising, a long ribbon of smoke. The faces of light are *mist*, *lichen* and *incense* (a sign on the forehead
+    – a small smoke ring, a rosette with a warm cup, a thread of incense – and, fainter, smoke or growth along the jaw –
+    the face's outline – with the hints; smoke, growth or threads where hair would fall, a warm smoke for the mouth and
+    the nose – a fine thread of smoke down its ridge with a small cup on its tip – only in the rare moment). In a
+    window the dream is seen in drifting banks of smoke, the third eye and the mandala sit in a wreath of growth, the
+    impossible shapes have edges of light overgrown at their corners, smoke rising from some of them, and a warm cup
+    climbs the stairs. Fire smoulders: a warm glow along the ground, smoke rising thick where the flame is. Where
+    Classic shows a heart there is a small warm lichen cup, where it shows stars spores glitter, and sleep is thin
+    threads of incense curling up. Everything is stamped puffs and stroked lines – no blur, no filter, nothing computed
+    per pixel while drawing; on a weak device the puffs stand wider apart and lines lose their faint wide pass. Measured
+    as a frame of the scenes alone (headless Chromium without a graphics card, processor slowed four times): the pair
+    of eyes with their living things about 29 ms a frame (Aurora 33), a window's motif 30–41 ms (Aurora 40–74); slowed
+    six times 43 ms and 51–56 ms (Aurora 53 and 60–110). The real pages add their own cost on top; nothing was measured
+    on a real old phone.
+  - **Fractal** (#234) – self-similar forms that seem to zoom on for ever: the edges of Julia and Mandelbrot sets,
+    ferns and trees that branch and branch again, spirals made of spirals; the colours come from the dream. The iris is
+    a Julia set that slowly changes its form over the dream; in the white of the eye the Mandelbrot set zooms slowly
+    into itself and a ring of small spirals turns round the iris; lashes are lines that branch twice, the brow a row of
+    spirals growing from small to large. Around the eyes: the Mandelbrot set drifting, a Julia set opening, spirals
+    turning, a tree growing level by level, two Julia wings beating, Cantor dust rising, a Koch line wavering across,
+    a drop of light that blooms into a Julia set where it lands. The faces of light are *julia*, *fern* and *spiral* (a
+    sign on the forehead – a small Julia set, a fern's frond, a spiral – and, fainter, Koch lines, small trees or
+    spirals along the jaw with the hints; Julia sets, ferns or spirals where hair would fall, and the nose – a line down
+    its ridge with a small spiral on its tip – and the mouth only in the rare moment). In a window the dream is seen in
+    an endless zoom of the Mandelbrot set, the third eye opens deep in such a zoom, the mandala turns in spirals made of
+    spirals, the impossible shapes have edges of Koch lines with small trees growing from their corners, and the
+    Mandelbrot set's warm body climbs the stairs. Fire is trees of flame rising, tallest where the flame is. Where
+    Classic shows a heart there is the Mandelbrot set's heart-shaped body (a cardioid), where it shows stars Cantor
+    dust glitters, and sleep is spirals sinking into the depth. Nothing is computed per pixel while drawing: the sets
+    are made once as small pictures (the Julia set at 24 steps of its change, one new step per frame at most) and only
+    laid on, tinted, turned and scaled; a zoom is the same picture at growing sizes, each copy fading as it grows. On a
+    weak device the zooms have fewer copies, the trees fewer levels and lines lose their faint wide pass. Measured as a
+    frame of the scenes alone, the same way as Smoke & growth (processor slowed four times): the pair of eyes about
+    6 ms, a window's motif 4–12 ms – clearly below Aurora (36 ms and 42–83 ms in the same run). Nothing was measured on
+    a real phone.
     the page lowering its resolution on a weak device.
+  - **Yantra** (#227) – rangoli and kolam: the colours of powder laid out on a floor (saffron, vermilion, magenta,
+    turquoise, leaf green) with lines of gold and rows of white rice-flour dots; no deity is drawn, only patterns (to be
+    checked by someone who knows the tradition before public use). The eye has a thin gold lid with a kohl wing, a ring
+    of petals around the iris, gold rings in it and fine gold lashes with a coloured dot at each tip; the brow is a gold
+    arc with rice-flour dots. Around the eyes: a lotus opening, a small rangoli turning, a vine with paisley leaves, a
+    paisley swimming, marigolds rising, a garland swinging. The faces of light are *lotus*, *kolam* and *paisley* (a
+    small lotus, a kolam of dots or two paisleys on the forehead and, fainter, the jaw as a gold line with dots with the
+    hints; an arch of petals, rows of dots or paisleys where hair would fall, a closed mouth and the nose – two fine gold
+    lines and a dot – only in the rare moment). In a window the third eye sits in the middle of a yantra (a square with
+    four gates, rings of petals, triangles up and down), the mandala is the dream folded in a circle inside rings of
+    petals, the impossible shapes have gold edges and a lamp flame walks the stairs; the yantra and the mandala breathe
+    with the music. The night behind the eyes is drifting lotus flowers, a great rangoli or a kolam; fire is a row of
+    lamps; the trance is rings of petals flowing into an upright eye. Where Classic shows a heart there is a lotus bud,
+    where it shows stars small flowers open, in sleep rings of rice-flour dots rise.
+  - **Impossible geometry** (#300) – a print in three inks (cyan, magenta, yellow) and white on black, every form
+    hard-edged and ruled: impossible figures (the tribar, the endless stairs, the cube whose corner flips in and out)
+    and the illusions of op-art (fine rings laid over each other until they shimmer – moiré –, rows of tiles that seem
+    to tilt – the café wall –, tunnels of squares). The eye is drawn with a ruler, its iris framed by a cube seen on its
+    corner, moiré rings over the dream in it, lashes in the three inks; the brow is a bent bar of three lines. Around
+    the eyes: squares unfolding, a Pythagoras tree growing, a tesseract tumbling, a band twisting through itself,
+    hexagons rising, a drift of small cubes. The faces of light are *tribar*, *necker* and *cafe* (a small tribar, a
+    flipping wire cube or a café-wall diamond on the forehead and, fainter, the jaw as ruled pieces with squares at the
+    joints with the hints; stairs, ruled lines or rows of tiles where hair would fall, a flat closed mouth and the nose –
+    two ruled lines and a small diamond – only in the rare moment). In a window the impossible shapes are the dream in
+    three inks with ruled edges (a small cube walks the endless stairs), the third eye sits in a cube seen on its
+    corner inside moiré rings, the mandala is the dream folded in a hexagon between turning triangles. The night behind
+    the eyes is drifting cubes, moiré or a café wall; fire is columns of triangles flickering; the trance a tunnel of
+    squares with an upright diamond eye. Where Classic shows a heart there is a tribar, where it shows stars squares
+    flash, in sleep squares rise.
+  - **Magic mushrooms** (#301) – a glowing forest floor seen in a trance: caps with spots and gills, threads of
+    mycelium, clouds of spores; outlines breathe and waver, rings ripple outwards, colours run through the rainbow in
+    neon (magenta, violet, green, orange). Only the pictures, nothing of taking anything. The eye has a wavering rainbow
+    lid, the gills of a cap seen from below around the iris, ripples over the dream in it and lashes of mycelium with a
+    spore at each tip; the brow is a wavering rainbow line. Around the eyes: mushrooms pushing up, a fairy ring, mycelium
+    spreading, a cap floating like a jellyfish, spores rising, a rainbow wave. The faces of light are *amanita*,
+    *mycel* and *ripple* (a spotted cap, a knot of threads or rainbow ripples on the forehead and, fainter, the jaw as a
+    wavering rainbow line with spores with the hints; mushrooms, mycelium or rainbow bands where hair would fall, a
+    closed mouth and the nose – two wavering lines and a spore – only in the rare moment). In a window the third eye
+    looks out of the gills of a great cap, the mandala is the dream folded in a breathing circle inside rainbow ripples
+    and a fairy ring, the impossible shapes run through the rainbow and a small mushroom walks the stairs. The night
+    behind the eyes is great mushrooms rising, ripples or the spots of a cap; fire is tongues of colour; the trance is
+    ripples flowing into an upright eye with a rainbow rim. Where Classic shows a heart there is a small spotted cap,
+    where it shows stars spores burst, in sleep small caps rise. Around "you in the dream" no pure green is drawn (a
+    phone may take it for the room behind the person).
 - **Crossfading the worlds (#224):** two style worlds can show at once, one fading into the other – the same scene
   drawn in both and added up, like a double exposure: the eyes, the faces of light and a window's motif sit exactly on
   each other. The crossfade has a first world, a second one and how far the picture is on its way between them (0 % all
