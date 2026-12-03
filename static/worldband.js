@@ -21,6 +21,7 @@
     aurora: () => T('Aurora'),
     smoke: () => T('Smoke & growth'),
     fractal: () => T('Fractal'),
+    yantra: () => T('Yantra'),
   };
   const SHORT = { ink: () => T('Ink'), smoke: () => T('Smoke') };
   const ABOUT = {                                      // … and what it looks like, in a few words
@@ -31,6 +32,7 @@
     aurora: () => T('Aurora – curtains of northern light over a field of stars'),
     smoke: () => T('Smoke & growth – smoke rising and fading, lichen growing and passing'),
     fractal: () => T('Fractal – endless zooms, Julia sets and ferns that repeat in themselves'),
+    yantra: () => T('Yantra – rangoli colours, gold and rice-flour lines, lotus, paisley, kolam'),
   };
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const plain = w => String(w).charAt(0).toUpperCase() + String(w).slice(1);   // a world without a line of its own: its name as it is
