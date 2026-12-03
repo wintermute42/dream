@@ -296,7 +296,9 @@ together with the GPU, which makes the run itself a little slower than usual. On
   a running **prompt change** (a scene, or a change by hand). A ✕ in the chip switches that addition off at once (the same as the checkbox at its
   place; for the music words: “Add words for the music to the prompt” in the Autopilot card). When it says “exactly
   the prompt above, nothing added”, nobody mixes anything in. Style model and reference picture never change the
-  prompt; “rephrase in English” only acts on speaking – its result already stands in the text field.
+  prompt; “rephrase in English” only acts on speaking – its result already stands in the text field. If the small local model
+  that rephrases declines or asks back instead of writing a prompt, your words stay the prompt as spoken (the line
+  under “Speak” says so); a refusal never becomes the prompt. The picture models themselves filter nothing.
 - **Now running:** below the preview it always says what the AI paints from and with – e.g. “Input: Picture from the
   gallery “lighthouse …” · AI paints: “raining cats and dogs” · transformation 0.40”, with “(Autopilot)” when the
   autopilot chose the input – next to a small picture of what goes into the AI. The same line is on the phone below
