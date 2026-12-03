@@ -1176,6 +1176,27 @@ eyes** that invite people to step up and play:
     of eyes with their living things about 29 ms a frame (Aurora 33), a window's motif 30–41 ms (Aurora 40–74); slowed
     six times 43 ms and 51–56 ms (Aurora 53 and 60–110). The real pages add their own cost on top; nothing was measured
     on a real old phone.
+  - **Fractal** (#234) – self-similar forms that seem to zoom on for ever: the edges of Julia and Mandelbrot sets,
+    ferns and trees that branch and branch again, spirals made of spirals; the colours come from the dream. The iris is
+    a Julia set that slowly changes its form over the dream; in the white of the eye the Mandelbrot set zooms slowly
+    into itself and a ring of small spirals turns round the iris; lashes are lines that branch twice, the brow a row of
+    spirals growing from small to large. Around the eyes: the Mandelbrot set drifting, a Julia set opening, spirals
+    turning, a tree growing level by level, two Julia wings beating, Cantor dust rising, a Koch line wavering across,
+    a drop of light that blooms into a Julia set where it lands. The faces of light are *julia*, *fern* and *spiral* (a
+    sign on the forehead – a small Julia set, a fern's frond, a spiral – and, fainter, Koch lines, small trees or
+    spirals along the jaw with the hints; Julia sets, ferns or spirals where hair would fall, and the nose – a line down
+    its ridge with a small spiral on its tip – and the mouth only in the rare moment). In a window the dream is seen in
+    an endless zoom of the Mandelbrot set, the third eye opens deep in such a zoom, the mandala turns in spirals made of
+    spirals, the impossible shapes have edges of Koch lines with small trees growing from their corners, and the
+    Mandelbrot set's warm body climbs the stairs. Fire is trees of flame rising, tallest where the flame is. Where
+    Classic shows a heart there is the Mandelbrot set's heart-shaped body (a cardioid), where it shows stars Cantor
+    dust glitters, and sleep is spirals sinking into the depth. Nothing is computed per pixel while drawing: the sets
+    are made once as small pictures (the Julia set at 24 steps of its change, one new step per frame at most) and only
+    laid on, tinted, turned and scaled; a zoom is the same picture at growing sizes, each copy fading as it grows. On a
+    weak device the zooms have fewer copies, the trees fewer levels and lines lose their faint wide pass. Measured as a
+    frame of the scenes alone, the same way as Smoke & growth (processor slowed four times): the pair of eyes about
+    6 ms, a window's motif 4–12 ms – clearly below Aurora (36 ms and 42–83 ms in the same run). Nothing was measured on
+    a real phone.
 - **Crossfading the worlds (#224):** two style worlds can show at once, one fading into the other – the same scene
   drawn in both and added up, like a double exposure: the eyes, the faces of light and a window's motif sit exactly on
   each other. The crossfade has a first world, a second one and how far the picture is on its way between them (0 % all

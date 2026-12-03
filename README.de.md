@@ -1236,6 +1236,29 @@ träumende Augen**, die zum Herantreten und Mitspielen einladen:
     (Chromium ohne Grafikkarte, Prozessor vierfach gebremst): das Augenpaar mit seinen Lebewesen etwa 29 ms pro Bild
     (Aurora 33), ein Fenstermotiv 30–41 ms (Aurora 40–74); sechsfach gebremst 43 ms und 51–56 ms (Aurora 53 und
     60–110). Die echten Seiten kosten selbst noch etwas dazu; auf einem echten alten Handy wurde nichts gemessen.
+  - **Fraktal** (#234) – selbstähnliche Formen, die scheinbar endlos weiterzoomen: die Ränder von Julia- und
+    Mandelbrotmengen, Farne und Bäume, die sich wieder und wieder verzweigen, Spiralen aus Spiralen; die Farben kommen
+    aus dem Traum. Die Iris ist eine Julia-Menge, die über dem Traum langsam ihre Form ändert; im Weiß des Auges zoomt
+    die Mandelbrotmenge langsam in sich hinein, und ein Ring kleiner Spiralen dreht sich um die Iris; Wimpern sind
+    Linien, die sich zweimal verzweigen, die Braue eine Reihe Spiralen, die von klein nach groß wachsen. Um die Augen:
+    die Mandelbrotmenge treibt vorbei, eine Julia-Menge öffnet sich, Spiralen drehen sich, ein Baum wächst Ebene für
+    Ebene, zwei Julia-Flügel schlagen, Cantor-Staub steigt auf, eine Koch-Linie zittert quer durch, ein Lichttropfen
+    blüht dort, wo er landet, zu einer Julia-Menge auf. Die Lichtgesichter heißen *julia*, *fern* und *spiral* (ein
+    Zeichen auf der Stirn – eine kleine Julia-Menge, ein Farnwedel, eine Spirale – und, zarter, Koch-Linien, kleine
+    Bäume oder Spiralen an der Kieferlinie mit den Andeutungen; Julia-Mengen, Farne oder Spiralen, wo Haar fiele, und
+    die Nase – eine Linie den Rücken hinab mit einer kleinen Spirale auf der Spitze – und der Mund nur im seltenen
+    Moment). Im Fenster scheint der Traum durch einen endlosen Zoom der Mandelbrotmenge, das dritte Auge öffnet sich
+    tief in so einem Zoom, das Mandala dreht sich in Spiralen aus Spiralen, die unmöglichen Figuren haben Kanten aus
+    Koch-Linien, an deren Ecken kleine Bäume wachsen, und der warme Körper der Mandelbrotmenge steigt die Treppe
+    hinauf. Feuer sind aufsteigende Flammenbäume, am höchsten, wo die Flamme ist. Wo Klassisch ein Herz zeigt, ist der
+    herzförmige Körper der Mandelbrotmenge (eine Kardioide), wo es Sterne zeigt, glitzert Cantor-Staub, und Schlaf
+    sind Spiralen, die in die Tiefe sinken. Beim Zeichnen wird nichts pro Pixel gerechnet: Die Mengen werden einmal
+    als kleine Bilder gemacht (die Julia-Menge in 24 Schritten ihrer Veränderung, höchstens ein neuer Schritt pro Bild)
+    und nur aufgelegt, gefärbt, gedreht und skaliert; ein Zoom ist dasselbe Bild in wachsenden Größen, jede Kopie
+    verblasst, während sie wächst. Auf einem schwachen Gerät haben die Zooms weniger Kopien, die Bäume weniger Ebenen,
+    und Linien verlieren ihren breiten, zarten Schein. Gemessen als ein Bild nur der Szenen, genauso wie bei Rauch &
+    Wachstum (Prozessor vierfach gebremst): das Augenpaar etwa 6 ms, ein Fenstermotiv 4–12 ms – deutlich unter Aurora
+    (36 ms und 42–83 ms im selben Lauf). Auf einem echten Handy wurde nichts gemessen.
 - **Stilwelten überblenden (#224):** Zwei Stilwelten können gleichzeitig zu sehen sein, eine blendet in die andere über
   – dieselbe Szene wird in beiden gezeichnet und addiert, wie eine Doppelbelichtung: Augen, Lichtgesichter und das
   Motiv eines Fensters liegen genau übereinander. Die Überblendung hat eine erste Welt, eine zweite und wie weit das
