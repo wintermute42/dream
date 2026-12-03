@@ -1213,6 +1213,29 @@ träumende Augen**, die zum Herantreten und Mitspielen einladen:
     Auge 23 → 32 Bilder pro Sekunde und das Mandala 23 → 39 bei vierfach gebremstem Prozessor, 15 → 23 und 15 → 25
     bei sechsfach gebremstem (das Augenpaar 33 → 40 und 21 → 25, eine unmögliche Figur 36 → 45 und 23 → 28); Dreamy
     Eyes bleiben, wo sie waren (29 → 29 und 21 → 23) – dort kostet die Seite selbst, nicht die Welt.
+  - **Rauch & Wachstum** (#228) – Rauch und Flechten: Formen entstehen und vergehen. Rauch steigt auf, kräuselt sich,
+    wird dünner und ist fort; Flechten wachsen – eine Kruste feiner Verzweigungen, die sich von einem Punkt ausbreitet,
+    an ihren Spitzen kleine leuchtende Becher – und vergehen wieder. Gedämpftes Blaugrau, Flechtengrün, Ocker und ein
+    warmes Glutlicht. Rauch besteht aus weichen Schwaden, die eine Linie entlangziehen und dabei anschwellen; Wachstum
+    ist eine verzweigte Kruste, die sich zeichnet, während sie wächst. Das Auge ist eine Höhlung im Rauch: Rauch liegt
+    an beiden Lidern, feine Verzweigungen wachsen als Wimpern aus dem Oberlid, ein Ring aus Wachstum steht um die Iris;
+    die Braue ist ein kurzer Rauchschleier mit einem Zweig darüber. Um die Augen: eine kleine Rauchbank, eine
+    Flechtenrosette, die herauswächst, ein Rauchring mit einer Rosette darin, ein Gewächs, das aus einer Kruste
+    aufsteigt, ein vorbeiziehender Rauchring, aufsteigende Sporen, ein langes Rauchband. Die Lichtgesichter heißen
+    *mist*, *lichen* und *incense* (ein Zeichen auf der Stirn – ein kleiner Rauchring, eine Rosette mit warmem Becher,
+    ein Räucherfaden – und, zarter, Rauch oder Wachstum an der Kieferlinie – der Umriss des Gesichts – mit den
+    Andeutungen; Rauch, Wachstum oder Fäden, wo Haar fiele, ein warmer Rauch als Mund und die Nase – ein feiner
+    Rauchfaden den Rücken hinab mit einem kleinen Becher auf der Spitze – nur im seltenen Moment). Im Fenster scheint
+    der Traum durch ziehende Rauchbänke, das dritte Auge und das Mandala sitzen in einem Kranz aus Wachstum, die
+    unmöglichen Figuren haben Lichtkanten, an deren Ecken es wächst und an manchen Rauch aufsteigt, und ein warmer
+    Becher steigt die Treppe hinauf. Feuer schwelt: ein warmes Glühen am Boden, dichter Rauch, wo die Flamme ist. Wo
+    Klassisch ein Herz zeigt, ist ein kleiner warmer Flechtenbecher, wo es Sterne zeigt, glitzern Sporen, und Schlaf
+    sind dünne Räucherfäden, die sich aufkräuseln. Alles sind gestempelte Schwaden und gezogene Linien – keine
+    Unschärfe, kein Filter, nichts wird beim Zeichnen pro Pixel gerechnet; auf einem schwachen Gerät stehen die Schwaden
+    weiter auseinander und Linien verlieren ihren breiten, zarten Schein. Gemessen als ein Bild nur der Szenen
+    (Chromium ohne Grafikkarte, Prozessor vierfach gebremst): das Augenpaar mit seinen Lebewesen etwa 29 ms pro Bild
+    (Aurora 33), ein Fenstermotiv 30–41 ms (Aurora 40–74); sechsfach gebremst 43 ms und 51–56 ms (Aurora 53 und
+    60–110). Die echten Seiten kosten selbst noch etwas dazu; auf einem echten alten Handy wurde nichts gemessen.
 - **Stilwelten überblenden (#224):** Zwei Stilwelten können gleichzeitig zu sehen sein, eine blendet in die andere über
   – dieselbe Szene wird in beiden gezeichnet und addiert, wie eine Doppelbelichtung: Augen, Lichtgesichter und das
   Motiv eines Fensters liegen genau übereinander. Die Überblendung hat eine erste Welt, eine zweite und wie weit das
