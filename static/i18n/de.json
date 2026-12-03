@@ -2192,5 +2192,6 @@
  "LED chain": "LED-Kette",
  "Scene every": "Szene alle",
  "Syphon": "Syphon",
- "Not possible by words: {k}.": "Per Wort nicht möglich: {k}."
+ "Not possible by words: {k}.": "Per Wort nicht möglich: {k}.",
+ "“{t}” – taken as spoken, without rewriting.": "„{t}“ – so übernommen, wie gesprochen, ohne Umformulieren."
 }

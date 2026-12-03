@@ -1672,7 +1672,10 @@
       if (r.text && voiceTarget === 'feedback') { $('heard').textContent = T('“{t}”', { t: r.text }); danceLab.voice(r.text); }
       else if (r.text && voiceTarget === 'wish') { $('heard').textContent = ''; $('wishtext').value = r.text; wishCard.ask(r.text); }
       else if (r.text && voiceTarget === 'topic') { $('heard').textContent = T('“{t}”', { t: r.text }); $('pltopic').value = r.text.replace(/[.!?]+$/, ''); }
-      else if (r.text) { $('heard').textContent = T('“{t}”', { t: r.text }); ui.prompt.value = r.prompt || r.text; softPrompt(); tick(); }
+      else if (r.text) {                                 // #309: "kept" – not rewritten (the model declined): the words as spoken
+        $('heard').textContent = r.kept && $('rewrite').checked ? T('“{t}” – taken as spoken, without rewriting.', { t: r.text }) : T('“{t}”', { t: r.text });
+        ui.prompt.value = r.prompt || r.text; softPrompt(); tick();
+      }
       else if (r.error) heard(VOICE_ERRORS[r.error] || VOICE_ERRORS.failed);
       else if (!res.ok) heard(T('Speech recognition not reachable (error {s}).', { s: res.status }));
       else heard(T('Nothing understood.'));
