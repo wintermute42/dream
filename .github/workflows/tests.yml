@@ -5,9 +5,10 @@
 # The beat tracker (#195) is tested with the runner's own Node (no packages, no browser); the picture chain (#204:
 # WebGL 2 against Canvas 2D) with the runner's own Chrome and its software WebGL – nothing is downloaded for it.
 # The dream windows (#214) run in the same Chrome, four of them side by side; the test itself is their Dream.
-# #304: pytest runs on every core of the runner (pytest-xdist), and every JavaScript test file in tests/js/ runs in one
-# `node --test`, which runs the files side by side (a file's own tests stay in order) – a new test file runs without
-# being named here.
+# #304: pytest runs on every core of the runner (pytest-xdist); every JavaScript test file in tests/js/ runs, side by side
+# (a file's own tests stay in order): the files that need no browser on every core, the ones that open the runner's
+# Chrome (they name it) two at a time – together the two steps take every *.test.mjs, so a new file runs without being
+# named here.
 name: tests
 
 on:
@@ -45,5 +46,7 @@ jobs:
         run: uv run --no-sync pytest -q -n auto
       - name: Translations
         run: python3 scripts/i18n_check.py
-      - name: JavaScript tests – every file of tests/js/, side by side (the browser ones in the runner's own Chrome)
-        run: node --test tests/js/*.test.mjs
+      - name: JavaScript tests without a browser – side by side
+        run: node --test $(grep -iL chrome tests/js/*.test.mjs)
+      - name: JavaScript tests in the runner's Chrome – two at a time (software drawing is slow when the cores are shared)
+        run: node --test --test-concurrency=2 $(grep -il chrome tests/js/*.test.mjs)

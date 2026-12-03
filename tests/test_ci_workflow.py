@@ -1,5 +1,6 @@
 """Every JavaScript test in tests/js/ is run by the CI workflow: a new test file that is not named there fails here.
-#304: the workflow runs them all with one `node --test tests/js/*.test.mjs` (side by side), and pytest on every core."""
+#304: the workflow runs them in two `node --test` steps that split tests/js/*.test.mjs by whether a file names Chrome
+(side by side; the browser ones two at a time), and pytest on every core."""
 import pathlib
 import re
 
@@ -15,8 +16,10 @@ def test_every_js_test_runs_in_ci():
     workflow = WORKFLOW.read_text(encoding="utf-8")
     files = sorted(p.name for p in (ROOT / "tests" / "js").glob("*.test.mjs"))
     assert files
-    if "node --test tests/js/*.test.mjs" in runs(workflow):
-        return                                          # the glob: every file, the new ones too
+    lines = runs(workflow)
+    if ("node --test $(grep -iL chrome tests/js/*.test.mjs)" in lines
+            and "node --test --test-concurrency=2 $(grep -il chrome tests/js/*.test.mjs)" in lines):
+        return                                          # -L and -l of one grep: every file exactly once, the new ones too
     missing = [f for f in files if f"tests/js/{f}" not in workflow]
     assert not missing, f"not run in .github/workflows/tests.yml: {missing}"
 

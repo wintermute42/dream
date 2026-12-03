@@ -3080,8 +3080,8 @@ and a Chrome or Chromium started with `--use-fake-device-for-media-stream --use-
 --use-file-for-fake-video-capture=fire.y4m` shows it to Dreamy Eyes as its camera (a Dream started only for that:
 with `DREAM_AIMASK=0`, or the eyes make it load the image model for their painted faces). GitHub runs all of the tests on
 Linux and macOS for every pull request to `main` and after every merge (`.github/workflows/tests.yml`); a pull request
-can only be merged when both are green. All JavaScript tests at once, side by side as the CI runs them:
-`node --test tests/js/*.test.mjs` (#304: about 4 minutes on GitHub's macOS runner, 3 on Linux; a new file in `tests/js/`
+can only be merged when both are green. All JavaScript tests at once, side by side: `node --test tests/js/*.test.mjs` (the CI runs the files that need no
+browser on every core and the ones in Chrome two at a time; #304: about 4 minutes on GitHub's macOS runner, 3 on Linux; a new file in `tests/js/`
 runs without being named anywhere). The painted camera pictures of the fire test are the same pixels as before #304,
 only drawn faster (a thing tells the box it stays in, still things are drawn once), and a taught move is matched with
 the same numbers, each distance worked out once – nothing is shorter, skipped or weakened for the speed. The real AI on a graphics card and the 📏 measurements are not part of it –
