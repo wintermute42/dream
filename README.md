@@ -74,10 +74,19 @@ The whole interface is available in English and German (switch **DE | EN** at th
   - [RunPod: set up once](#runpod-set-up-once)
   - [Scaleway (currently unavailable)](#scaleway-currently-unavailable)
 
+**Claude**
+
+- [Claude](#claude)
+  - [Sign in once](#sign-in-once)
+  - [Budget and what it cost](#budget-and-what-it-cost)
+  - [The Claude field](#the-claude-field)
+  - [Without Claude](#without-claude)
+
 **Help and more**
 
 - [When something gets stuck](#when-something-gets-stuck)
 - [Disk space and removal](#disk-space-and-removal)
+- [Acceptance](#acceptance)
 - [Tests](#tests)
 - [Translations](#translations)
 - [Licences](#licences)
@@ -296,7 +305,9 @@ together with the GPU, which makes the run itself a little slower than usual. On
   a running **prompt change** (a scene, or a change by hand). A ✕ in the chip switches that addition off at once (the same as the checkbox at its
   place; for the music words: “Add words for the music to the prompt” in the Autopilot card). When it says “exactly
   the prompt above, nothing added”, nobody mixes anything in. Style model and reference picture never change the
-  prompt; “rephrase in English” only acts on speaking – its result already stands in the text field.
+  prompt; “rephrase in English” only acts on speaking – its result already stands in the text field. If the small local model
+  that rephrases declines or asks back instead of writing a prompt, your words stay the prompt as spoken (the line
+  under “Speak” says so); a refusal never becomes the prompt. The picture models themselves filter nothing.
 - **Now running:** below the preview it always says what the AI paints from and with – e.g. “Input: Picture from the
   gallery “lighthouse …” · AI paints: “raining cats and dogs” · transformation 0.40”, with “(Autopilot)” when the
   autopilot chose the input – next to a small picture of what goes into the AI. The same line is on the phone below
@@ -623,6 +634,14 @@ Good to know:
   picture, without controls and mouse pointer, and does **not** compute itself: it shows exactly what the stage on the
   Mac shows. Drag the window to the projector, **F** (or a click) for fullscreen, a double click ends it. The panel on
   the Mac must stay open for it.
+  - **One stage only (#306):** every open panel or stage window would send its pictures. The output shows one: the
+    window you clicked into last. If a second one is open (an old tab, a second `--open`), the panel shows
+    “⚠ 2 stage windows open – the output shows this one”; the other window says “⚠ The output shows another stage
+    window – click here” – a click there takes the output over. Close the window you don't need: each one also
+    computes pictures and halves the AI's pace. `dream.sh --open` and `--stage` open no browser window when a stage
+    is already open (an old tab connects again by itself after a restart: reload it).
+  - **Format:** the output shows the whole picture, letterboxed: a square picture gets black bars left and right in a
+    16:9 window, a 16:9 picture fills it. Nothing is cut off; the stage shows the same picture.
 - **Output over Wi-Fi (optional):** instead of an HDMI cable from the Mac, a **second device at the projector** can
   show the picture (old notebook, mini PC, Raspberry Pi, Android TV box or Fire TV stick with a browser – Apple TV
   does not work, it has no browser). Start Dream with `./dream.sh --lan`, tap **“📶 Output over Wi-Fi”** in the panel
@@ -2767,6 +2786,114 @@ L4-1-24G, fr-par-2, quota 1”. Prices: L4 (24 GB) about €0.79 per hour, L40S 
 
 ---
 
+## Claude
+
+Dream can ask **Claude** (Anthropic's AI) for what needs judgement rather than speed: turning a wish in words into
+settings or a new picture, finding out why the picture stutters, and answering questions about Dream from this manual. It is optional and paid per use from your own
+Anthropic account; without it everything works as before (the small local model via Ollama, plain rules).
+
+Everything Claude does is in **one card, “Claude”**, at the top of the panel (and the same card in Dream Control): the
+switch **“Dream may ask Claude”**, a lamp (green: ready · yellow: waits · red: cannot · grey: off) with one sentence on
+what Claude does or why it cannot, the **Claude field**, and what it cost this month. Budgets and the sign-in check are
+folded away under **Fine points**.
+
+### Sign in once
+
+Either (recommended) the sign-in of Anthropic's command-line tool – nothing to copy anywhere:
+
+```sh
+brew install anthropics/tap/ant     # once (or see platform.claude.com/docs for other ways)
+ant auth login                       # opens the browser; the SDK finds the sign-in by itself
+```
+
+or an API key from the [Claude Console](https://platform.claude.com/) as a line in `~/.config/dream/dream.env`
+(`chmod 600` that file):
+
+```sh
+DREAM_ANTHROPIC_API_KEY=sk-ant-…
+```
+
+Then **🔌 Check the sign-in** (under **Fine points**): it asks Anthropic whether the sign-in works, **without cost** (it
+reads the list of models, no tokens). The key is never shown, logged, written into the ledger or sent to a page.
+
+### Budget and what it cost
+
+- **Budget per month** and **per day** (under **Fine points**; defaults 20 $ and 5 $): a request goes out only while what
+  this month and today cost, plus what requests under way may still cost, plus this request's **worst case** (every
+  character a token, the full answer length) stay below both. A request that does not fit is not made – the lamp turns
+  red, “The budget is spent”.
+- Every answered request is written at once to the **ledger** `~/.local/state/dream/claude/ledger.jsonl` (time, what
+  for, model, tokens, dollars – never a text, a picture or the key). The sums on the card are read from it; a new month
+  starts at zero by itself. A test copy (`--test-copy`) keeps a ledger and budgets of its own.
+- The model (as of 2026-12): **Claude Haiku 5.5** at low effort – about 0.1 ct per request. Another model by
+  environment variable in `dream.env`: `DREAM_CLAUDE_WORDS` (the field) and `DREAM_CLAUDE_LIVE` (the sign-in check); a
+  model Dream does not know is priced like the dearest one, so the budget stays safe.
+- The same system text is cached (prompt caching): repeated requests cost a fraction.
+
+### The Claude field
+
+One line for everything: type what you want – and **Do it** (or Enter), or hold **🎙** and speak – or tap it, speak, and
+tap again (Whisper on this Mac; the 🎙 turns red while it records).
+In Dream Control speak with the microphone of the phone keyboard. Claude decides what the words are:
+
+- **A change** – “slower and bluer, more ink”, “fly in faster”, “darker, the waves effect on the beat”: Claude (about
+  0.1 ct) gets the settings a wish may change – the picture's numbers (transformation, zoom, rotation, colour drift,
+  drift, smoothing, morph, music and movement sensitivity), the prompt, the effects and their strength, style, style
+  world and crossfade, master brightness – and every other setting that is safe to change by words: the input (“switch
+  to the camera”), quality and format, music on/off and its patterns, the playlist's pace, the movement mode and
+  the clutch, the autopilot, outlines and pose, Syphon, the LED chain and the Hue lamps on/off and their brightness –
+  each with its range and current value, and changes only those the wish needs. Dream checks every value against its
+  range before it is taken. Never among them: the cloud, the model, the size, devices and addresses, files (playlists,
+  reference pictures, calibration), names, the movement detection kind and Claude's budget. What Claude asks for that
+  words may not change, the line says (“Not possible by words: …”). **Pause and blackout stay your buttons:** words
+  never pause the dream, and the master brightness never goes below 10 % by words – also not when Claude declines a wish.
+- **A new motif** – “a lighthouse at night”, “black and white, film noir”: besides the prompt Dream **paints a fresh
+  picture** of it (as **✨ Picture** does) and dreams on from there – so the new motif is really seen at once, not only
+  nudged into the old picture. “Paint a new picture” paints a fresh one of the same prompt.
+- **A problem** – “it stutters”, “no picture”: Claude reads Dream's own numbers right now and answers what is most
+  likely wrong, with the number that shows it, and the one step to take; the lamp beside the answer shows how bad it is
+  (green fine, yellow tight, red bad). The numbers: pictures per second, GPU time and the way of a picture, this Mac's
+  load, memory and swap, model, size, quality, local or cloud and the cloud's state, how many stages are open, whether a
+  model loads, and what went wrong in the last half hour (no pictures for 30 s, the stage gone, Claude or the cloud
+  lost – kept in memory only). Numbers and setting names only – never a picture, an address or a name. Smooth is about
+  2 or more pictures a second locally and 6 or more in the cloud.
+- **A question** – “how do I get the output onto the projector?”, “where do I record?”: Claude reads this manual (in the
+  stage's language) and answers in one or two sentences, with the name of the section that tells more. When Dream can
+  do it itself – settings a wish may change, or opening the output window, the page of Dream Dance or of Flowtrack on
+  this Mac – the answer shows what it would set as chips and a button **✓ Do that**; **↶ Undo** brings the values back.
+  Nothing that costs money (the cloud GPU, Claude's budget) or changes your files (saving, deleting, recording) is ever
+  offered – the sentence only names it. Dream Control offers settings only, never a page. The manual goes to Claude
+  cached (prompt caching): the first question costs about 1 ct, further ones within five minutes about 0.1 ct
+  (estimated from the manual's length; the ledger shows the real cost).
+
+One sentence comes back (in the language you spoke) and a chip per changed setting: ▲ up, ▼ down, from → to.
+**↶ Undo** brings the values – and the input, after a fresh picture – from before the last wish back.
+
+- **Without Claude:** words about a problem get plain rules on the same numbers (the line says “by rules”): more than one
+  stage open, no stage, paused, the model loading, memory running out, a long way to the cloud, or a size, quality or
+  model too big for the pictures per second. A question (a question mark, or words like how, where, can) gets the
+  titles of the sections whose words match best (“perhaps in the manual: …”). Any other words become the prompt, as before (rewritten into English by
+  the small local model via Ollama); the line says why.
+- Only this Mac and Dream Control can use the field; a guest (Dream Remote) never.
+
+### Without Claude
+
+Switched off, not signed in, no network, Claude busy, the budget spent, a declined request: Dream carries on without
+it – the field uses its ways without (above), and the card says why. Nothing waits for Claude on stage.
+
+**Pictures:** Claude never gets a picture – only words, settings, Dream's own numbers and this manual.
+
+### If something does not work
+
+| The card says | What to do |
+|---|---|
+| “The Claude SDK is missing on this Mac” | `uv sync` in the Dream folder, then start Dream again. |
+| “Not signed in” | `ant auth login` in the Terminal (or the key in `dream.env`), then **Check the sign-in**. |
+| “Claude cannot be reached” | No internet (hall Wi-Fi?). Dream carries on; check again later. |
+| “The budget is spent” | Raise the budget on the card – or wait for tomorrow / next month. |
+
+<sub>[↑ Contents](#contents)</sub>
+
 ## When something gets stuck
 
 - **A picture that turns, races or flickers and you don't know why:** look for the orange and red sliders and card
@@ -2833,9 +2960,77 @@ rm -rf <Dream folder> ~/.cache/huggingface/hub/models--stabilityai--sd-turbo ~/.
 
 <sub>[↑ Contents](#contents)</sub>
 
+## Acceptance
+
+With `./acceptance/run 282` the Presenter takes you step by step through the acceptance of a story – with several stories one after the
+other: `./acceptance/run 282 279 284`. It is a tool beside Dream, used only for acceptances: Dream itself is not
+changed for it, and it needs nothing but a running Dream on this Mac (port `DREAM_PORT`, default 7860).
+
+**What happens**
+- A small window opens beside Dream: the **Presenter** (a window of its own – Google Chrome when it is there, else your
+  default browser – never a tab beside the stage). Each story starts with **“So soll es wirken”**: what the feature is
+  meant to achieve, in a sentence or two, and what you need for it (devices, a dark room, music). Then come 3–6 short
+  steps, each with one line **Do** and one line **You see**, big; background, what to do when it does not work and the
+  list of settings the step set are behind **More …**. At the top a dot per step (a click jumps there) and whether
+  Dream is connected.
+- **The showcase comes first:** the first step of every story sets Dream up so that the feature shows its strongest,
+  most convincing effect (input, the AI on with a fitting prompt and strength, mode, effects, room light) – then only
+  the few checks that matter, with a short counter-check where it helps.
+- **Every step sets Dream itself**: the runner connects to Dream's control line like the panel does and sends the
+  step's settings – input, movement mode, detection, sliders, switches. You do not hunt for settings, and no step
+  depends on how you left Dream: what a step compares acts with everything it needs set by the flow (e.g. rotation only
+  with the AI on). Steps with **Compare** have buttons (A, B, …) to switch between variants live, e.g. a slider at 0
+  and at 0.6. Going back takes a later step's settings back too.
+- **What is new** is shown as a screenshot of the panel (or of Dream Control) with the new element
+   framed in pink – made in the background in a headless Chrome that shows the panel with your current
+  settings but talks to nobody else (it is not a second stage; your Dream does not notice it). A click enlarges it.
+- **✓ Fits / ✗ Does not fit** and a **note** per step. "Fits" goes on to the next step; "Does not fit" puts the
+  cursor into the note. ← and → on the keyboard go back and forth.
+- **Steps left without a verdict** are listed before the end ("Done ✓" or **End**): tap one to go back to it, or
+  **✓ All without a note fit** – a step with a note stays open, the note says something is not quite right.
+- **At the end** – "Done ✓" on the last step, **End** at the top, closing the window, or Ctrl-C in the terminal –
+  Dream's settings go back to how they were before the acceptance – also what Dream changed by itself along the way
+  (e.g. the values "⚡ Fast" replaces) and what you changed by hand during the acceptance. What you set up while following a step stays: device addresses and
+  selections (WLED, Hue, star projectors), the calibration, cameras, profiles and movement sets, the marker colours,
+  the cloud and Claude's budget, and the style worlds. When the next story starts, Dream is first put back to how it
+  was too, so every story starts from the same Dream.
+- **The result** is written to `~/.local/state/dream/acceptance/<date>-<time>-<stories>.md` (to read) and `.json`
+  (for Claude), after every verdict: each story "fits", "does not fit" (a step did not fit) or "open", every step
+  with its verdict and note, the version of Dream (git commit, code fingerprint). Screenshots lie beside it.
+- **When something goes wrong:** if Dream restarts during an acceptance (e.g. #262 asks you to), the Presenter waits and
+  goes on. If the runner itself was cut off (killed, crashed), the next `./acceptance/run` first brings back what it
+  had set and what still stands as it set it – nothing you changed since. `./acceptance/run --restore` brings back
+  everything of that acceptance, as the end of a normal run does.
+  `./acceptance/run --list` lists the stories that have a flow.
+
+Steps you do yourself – getting keys, flashing a device, holding poi, darkening the room – are steps with text only.
+What the runner cannot set (rows of a mode's table, buttons like Blackout) is a text step too and says so.
+
+**Flow files.** Each story's branch carries its flow, `acceptance/flows/<story>.json` (schema:
+`acceptance/flow.schema.json`): the story's number and title, `effect` (what the feature is meant to achieve – one or
+two sentences, shown as “So soll es wirken”), `needs` (optional: what the runner cannot set) and 3–6 steps – `title`,
+`showcase` (`true` on the first step, and only there), `do` (what you do, one line of at most 180 characters), `see`
+(what you should see, at most 220; a step without it is an instruction), `more` (background behind “More …”), `set`
+(Dream setting keys and values exactly as the panel sends them, kept for the story's later steps), `compare` (2–4
+variants, each with a `label` and a `set`, only for this step) and `new` (`selector`: a CSS selector of the new
+element – every match is framed; `label`; `page`: `/` or `/remote` – the pages of Flowtrack and Dream Dance live only
+from the stage that opened them, so their new elements are named in the text). **Self-contained steps:** every story
+starts from `BASE` in `acceptance/flow.py` (not paused, master up, no autopilot, playlist, style, movement mode or
+effect – a flow sets its own where it needs one), and a step or variant that changes a setting which acts only
+through others sets those too (in itself or an earlier step), never relying on Dream's current state – the table
+`NEEDS` there (e.g. rotation needs the AI on: an input, a prompt and strength > 0), else the `needs` of the setting in
+`settings.SETTINGS`. The texts of a flow are German (they are the owner's
+script); everything else is English. `tests/test_acceptance.py` checks every flow file against the schema, against
+Dream's settings table (a key Dream does not have, or a value Dream would clamp or refuse, fails) and against `NEEDS`
+(a step that would depend on the owner's state fails), that it has 3–6 steps and starts with its showcase, and runs the runner against a stand-in for
+Dream's control line on 127.0.0.1 (never a real Dream): each step's settings, back and forth, variants, the next story
+starting from how Dream was, a Dream that restarts, Ctrl-C, a run that was cut off, a Dream that does not answer at the
+end, and a screenshot in the runner's own Chrome (skipped without one).
+
 ## Tests
 
-`uv run pytest` runs the automated tests (a few seconds; no model, no GPU, no network – they use a stand-in for torch and
+`uv run pytest -n auto` runs the automated tests on every core of the Mac (about half a minute; `uv run pytest` runs them one after
+the other; no model, no GPU, no network – they use a stand-in for torch and
 a temporary home folder, so your own settings, keys and pictures are never touched). They check who may do what (every
 route of the server for this Mac, Dream Control, guests, Dreamy Eyes and devices without a key), the origin check, the
 ranges of every setting, the folders, the home-network certificates, the MIDI, sensor and playlist helpers, the
@@ -2960,7 +3155,11 @@ and a Chrome or Chromium started with `--use-fake-device-for-media-stream --use-
 --use-file-for-fake-video-capture=fire.y4m` shows it to Dreamy Eyes as its camera (a Dream started only for that:
 with `DREAM_AIMASK=0`, or the eyes make it load the image model for their painted faces). GitHub runs all of the tests on
 Linux and macOS for every pull request to `main` and after every merge (`.github/workflows/tests.yml`); a pull request
-can only be merged when both are green. The real AI on a graphics card and the 📏 measurements are not part of it –
+can only be merged when both are green. All JavaScript tests at once, side by side: `node --test tests/js/*.test.mjs` (the CI runs the files that need no
+browser on every core and the ones in Chrome two at a time; #304: about 5 minutes on GitHub's macOS runner, under 4 on Linux, before 9–15 and 7; a new file in `tests/js/`
+runs without being named anywhere). The painted camera pictures of the fire test are the same pixels as before #304,
+only drawn faster (a thing tells the box it stays in, still things are drawn once), and a taught move is matched with
+the same numbers, each distance worked out once – nothing is shorter, skipped or weakened for the speed. The real AI on a graphics card and the 📏 measurements are not part of it –
 they run on your own Mac, as below.
 
 What the drawing costs the AI is measured by hand (#210), with the real model: start a second Dream in a sandbox HOME
@@ -3053,10 +3252,11 @@ use, and each comes with its own licence:
 | Style LoRA: sticker | style | MIT | yes |
 | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MLX) | speech | MIT | yes |
 | [Llama 3.2 3B](https://www.llama.com/llama3_2/license/) via Ollama (optional) | prompt ideas, playlists | Llama 3.2 Community License | yes (below 700 million monthly users; “Built with Llama”) |
+| [Claude](https://www.anthropic.com/legal/commercial-terms) via Anthropic's API (optional, nothing downloaded) | the Claude field: wishes, new motifs, why it stutters, questions | Anthropic's Commercial Terms (a paid service, per request) | yes (the output is yours; Anthropic's usage policies apply) |
 | [MediaPipe](https://ai.google.dev/edge/mediapipe) models (pose, hands, face, segmentation) | movement, Dreamy Eyes | Apache 2.0 | yes |
 
 The Python libraries (PyTorch, diffusers, transformers, FastAPI, uvicorn, Pillow, NumPy, cryptography, qrcode,
-python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, …) are under permissive licences (BSD, MIT,
+python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, anthropic, …) are under permissive licences (BSD, MIT,
 Apache 2.0, MIT-CMU, Unlicense). The firmware of the worn devices (`firmware/`, AGPL like the rest) builds on the
 Arduino core for the ESP32 (LGPL 2.1) and the libraries M5Unified, M5GFX and WiFiManager (all three under the MIT licence). This list is a guide, not legal advice; the model cards are what counts.
 

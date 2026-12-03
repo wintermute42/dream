@@ -71,10 +71,19 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
 - [RunPod-GPU](#runpod-gpu)
 - [Scaleway-GPU (zurzeit nicht verfügbar)](#scaleway-gpu-zurzeit-nicht-verfügbar)
 
+**Claude**
+
+- [Claude](#claude)
+  - [Einmal anmelden](#einmal-anmelden)
+  - [Budget und was es gekostet hat](#budget-und-was-es-gekostet-hat)
+  - [Das Claude-Feld](#das-claude-feld)
+  - [Ohne Claude](#ohne-claude)
+
 **Hilfe und mehr**
 
 - [Wenn etwas hakt](#wenn-etwas-hakt)
 - [Platz und Entfernen](#platz-und-entfernen)
+- [Abnahme](#abnahme)
 - [Tests](#tests)
 - [Lizenzen](#lizenzen)
 
@@ -305,7 +314,10 @@ mit der GPU gestoppt, deshalb ist der Lauf selbst etwas langsamer als sonst. Sta
   Musik**, grau ein laufender **Prompt-Wechsel** (eine Szene oder ein Wechsel von Hand). Ein ✕ im Chip schaltet den Zusatz sofort ab (dasselbe wie der Haken
   an seinem Platz; für die Musik-Wörter neu in der Karte Autopilot: „Wörter zur Musik an den Prompt hängen“). Steht
   dort „genau den Prompt oben, nichts dazu“, mischt niemand etwas hinein. Stil-Modell und Referenzbild (#123)
-  ändern den Prompt nie; „in Englisch umformulieren“ wirkt nur beim Sprechen – das Ergebnis steht dann schon im Textfeld.
+  ändern den Prompt nie; „in Englisch umformulieren“ wirkt nur beim Sprechen – das Ergebnis steht dann schon im Textfeld. Lehnt das kleine
+  lokale Modell, das umformuliert, ab oder fragt zurück, statt einen Prompt zu schreiben, bleiben deine Worte so, wie
+  gesprochen, der Prompt (die Zeile unter „Sprechen“ sagt es); eine Ablehnung wird nie zum Prompt. Die Bildmodelle
+  selbst filtern nichts.
 - **Jetzt läuft:** Unter der Vorschau steht immer, woraus die KI gerade malt und womit – z. B. „Eingang: Bild aus der
   Galerie „lighthouse …“ · KI malt: „raining cats and dogs“ · Verwandlung 0,40“, mit „(Autopilot)“, wenn er die
   Quelle gewählt hat –, daneben ein kleines Bild des Eingangs (was in die KI hineingeht). Dieselbe Zeile steht am
@@ -646,6 +658,15 @@ Gut zu wissen:
   Bild, ohne Bedienelemente und Mauszeiger, und rechnet **nicht** selbst: Es zeigt genau, was die Bühne am Mac zeigt.
   Fenster auf den Beamer ziehen, **F** (oder Klick) für Vollbild, Doppelklick beendet es. Das Bedienfeld am Mac muss
   dafür offen bleiben.
+  - **Nur eine Bühne (#306):** Jedes offene Bedienfeld- oder Bühnenfenster würde seine Bilder schicken. Die Ausgabe
+    zeigt eines: das Fenster, in das du zuletzt geklickt hast. Ist ein zweites offen (ein alter Tab, ein zweites
+    `--open`), zeigt das Bedienfeld „⚠ 2 Bühnenfenster offen – die Ausgabe zeigt dieses“; das andere Fenster sagt
+    „⚠ Die Ausgabe zeigt ein anderes Bühnenfenster – hier klicken“ – ein Klick dort holt die Ausgabe zu ihm. Das
+    überflüssige Fenster schließen: Jedes rechnet auch Bilder und halbiert das Tempo der KI. `dream.sh --open` und
+    `--stage` öffnen kein Browserfenster, wenn schon eine Bühne offen ist (ein alter Tab verbindet sich nach einem
+    Neustart von selbst wieder: ihn neu laden).
+  - **Format:** Die Ausgabe zeigt das ganze Bild mit schwarzen Rändern: ein quadratisches Bild bekommt im 16:9-Fenster
+    Balken links und rechts, ein 16:9-Bild füllt es. Abgeschnitten wird nichts; die Bühne zeigt dasselbe Bild.
 - **Ausgabe im WLAN (optional):** Statt eines HDMI-Kabels vom Mac kann ein **zweites Gerät am Beamer** das Bild zeigen
   (altes Notebook, Mini-PC, Raspberry Pi, Android-TV-Box oder Fire TV Stick mit Browser – Apple TV geht nicht, es hat
   keinen Browser). Dream mit `./dream.sh --lan` starten, im Bedienfeld unter „Ausgabe“ **„📶 Ausgabe im WLAN“**
@@ -2960,6 +2981,121 @@ steht bei L4-1-24G mindestens 1, geht es. Sonst freischalten lassen: oben **„V
 
 ---
 
+## Claude
+
+Dream kann **Claude** (die KI von Anthropic) fragen, wo Urteil wichtiger ist als Tempo: einen Wunsch in Worten in
+Einstellungen oder ein neues Bild übersetzen, herausfinden, warum das Bild ruckelt, und Fragen zu Dream aus diesem
+Handbuch beantworten. Das ist freiwillig und wird pro
+Anfrage über dein eigenes Anthropic-Konto bezahlt; ohne Claude läuft alles wie bisher (das kleine lokale Modell über
+Ollama, einfache Regeln).
+
+Alles, was Claude tut, steckt in **einer Karte, „Claude“**, oben im Bedienfeld (und dieselbe Karte in Dream Control):
+der Schalter **„Dream darf Claude fragen“**, eine Lampe (grün: bereit · gelb: wartet · rot: geht nicht · grau: aus) mit
+einem Satz, was Claude gerade tut oder warum es nicht geht, das **Claude-Feld** und was es diesen Monat gekostet hat.
+Budgets und die Anmeldeprüfung sind unter **Feinheiten** eingeklappt.
+
+### Einmal anmelden
+
+Entweder (empfohlen) die Anmeldung von Anthropics Kommandozeilen-Werkzeug – nichts muss irgendwohin kopiert werden:
+
+```sh
+brew install anthropics/tap/ant     # einmalig (andere Wege: platform.claude.com/docs)
+ant auth login                       # öffnet den Browser; das SDK findet die Anmeldung selbst
+```
+
+oder ein API-Key aus der [Claude Console](https://platform.claude.com/) als Zeile in `~/.config/dream/dream.env`
+(die Datei mit `chmod 600` schützen):
+
+```sh
+DREAM_ANTHROPIC_API_KEY=sk-ant-…
+```
+
+Danach **🔌 Anmeldung prüfen** (unter **Feinheiten**): fragt bei Anthropic, ob die Anmeldung klappt, **kostenlos** (es
+liest nur die Liste der Modelle, keine Tokens). Der Key wird nie angezeigt, geloggt, ins Kassenbuch geschrieben oder an
+eine Seite geschickt.
+
+### Budget und was es gekostet hat
+
+- **Budget pro Monat** und **pro Tag** (unter **Feinheiten**; Standard 20 $ und 5 $): Eine Anfrage geht nur raus,
+  solange das bisher in diesem Monat und heute Ausgegebene plus das, was laufende Anfragen noch kosten können, plus der
+  **schlimmste Fall** dieser Anfrage (jedes Zeichen ein Token, die volle Antwortlänge) unter beiden bleibt. Passt sie
+  nicht, wird sie nicht gestellt – die Lampe wird rot, „Das Budget ist aufgebraucht“.
+- Jede beantwortete Anfrage steht sofort im **Kassenbuch** `~/.local/state/dream/claude/ledger.jsonl` (Zeit, wofür,
+  Modell, Tokens, Dollar – nie ein Text, ein Bild oder der Key). Die Summen auf der Karte kommen daraus; ein neuer Monat
+  beginnt von selbst bei null. Eine Testkopie (`--test-copy`) hat ihr eigenes Kassenbuch und eigene Budgets.
+- Das Modell (Stand 2026-12): **Claude Haiku 5.5** mit wenig Aufwand – etwa 0,1 ct pro Anfrage. Ein anderes Modell per
+  Umgebungsvariable in `dream.env`: `DREAM_CLAUDE_WORDS` (das Feld) und `DREAM_CLAUDE_LIVE` (die Anmeldeprüfung); ein
+  Modell, das Dream nicht kennt, wird wie das teuerste berechnet, damit das Budget sicher bleibt.
+- Derselbe Systemtext wird zwischengespeichert (Prompt Caching): Wiederholte Anfragen kosten nur einen Bruchteil.
+
+### Das Claude-Feld
+
+Eine Zeile für alles: Tippe, was du willst – und **Los** (oder Enter), oder halte **🎙** und sprich – oder tippe
+darauf, sprich und tippe nochmal (Whisper auf diesem Mac; das 🎙 ist rot, solange es aufnimmt). In Dream Control sprichst du mit dem Mikrofon der Handy-Tastatur. Claude entscheidet, was die Worte sind:
+
+- **Eine Änderung** – „langsamer und blauer, mehr Tusche“, „schneller hineinfliegen“, „dunkler, der Wellen-Effekt im
+  Takt“: Claude (etwa 0,1 ct) bekommt die Einstellungen, die ein Wunsch ändern darf – die Zahlen des Bilds (Verwandlung,
+  Zoom, Drehung, Farbwandern, Drift, Glättung, Morph, Musik- und Bewegungs-Empfindlichkeit), den Prompt, die Effekte und
+  ihre Stärke, Stil, Stilwelt und Überblendung, die Master-Helligkeit – und jede andere Einstellung, die man gefahrlos
+  per Wort ändern kann: den Eingang („schalte auf Kamera“), Qualität und Format, Musik an/aus und ihre Muster,
+  das Tempo der Playlist, den Bewegungsmodus und die Kupplung, den Autopiloten, Umrisse und Pose, Syphon, LED-Kette und
+  Hue-Lampen an/aus und ihre Helligkeit – jeweils mit Bereich und aktuellem Wert – und ändert nur, was der Wunsch
+  braucht. Dream prüft jeden Wert gegen seinen Bereich, bevor er übernommen wird. Nie dabei: Cloud, Modell, Größe,
+  Geräte und Adressen, Dateien (Playlists, Referenzbilder, Kalibrierung), Namen, die Art der Bewegungserkennung und
+  Claudes Budget. Was Claude will, aber per Wort nicht geht, sagt die Zeile („Per Wort nicht möglich: …“). **Pause und Blackout bleiben deine Knöpfe:** Per Wort wird der
+  Traum nie angehalten, und die Master-Helligkeit geht per Wort nie unter 10 % – auch nicht, wenn Claude einen Wunsch
+  ablehnt.
+- **Ein neues Motiv** – „ein Leuchtturm bei Nacht“, „schwarz-weiß, Film noir“: Außer dem Prompt **malt Dream ein frisches
+  Bild** davon (wie **✨ Bild**) und träumt von dort weiter – so ist das neue Motiv sofort wirklich zu sehen, statt nur
+  ins alte Bild hineingeschoben zu werden. „Mal ein neues Bild“ malt ein frisches vom selben Prompt.
+- **Ein Problem** – „es ruckelt“, „kein Bild“: Claude liest Dreams eigene Zahlen von jetzt und antwortet, was am
+  wahrscheinlichsten nicht stimmt, mit der Zahl, die es zeigt, und dem einen Schritt, der jetzt hilft; die Lampe neben
+  der Antwort zeigt, wie schlimm es ist (grün gut, gelb knapp, rot schlecht). Die Zahlen: Bilder pro Sekunde, GPU-Zeit
+  und Weg eines Bilds, Last, Speicher und Auslagerung dieses Macs, Modell, Größe, Qualität, lokal oder Cloud und der
+  Zustand der Cloud, wie viele Bühnen offen sind, ob ein Modell lädt, und was in der letzten halben Stunde schiefging
+  (30 s keine Bilder, Bühne weg, Claude oder Cloud weg – nur im Speicher). Nur Zahlen und Namen von Einstellungen – nie
+  ein Bild, eine Adresse oder ein Name. Flüssig ist etwa ab 2 Bildern pro Sekunde lokal und ab 6 in der Cloud.
+- **Eine Frage** – „wie kommt die Ausgabe auf den Beamer?“, „wo nehme ich auf?“: Claude liest dieses Handbuch (in der
+  Sprache der Bühne) und antwortet in ein, zwei Sätzen, mit dem Namen des Abschnitts, der mehr sagt. Kann Dream es
+  selbst – Einstellungen, die ein Wunsch ändern darf, oder das Ausgabefenster, die Seite von Dream Dance oder von
+  Flowtrack auf diesem Mac öffnen –, zeigt die Antwort als Chips, was sie setzen würde, und einen Knopf **✓ Machen**;
+  **↶ Rückgängig** holt die Werte zurück. Was Geld kostet (die Cloud-GPU, Claudes Budget) oder deine Dateien ändert
+  (speichern, löschen, aufnehmen), wird nie angeboten – der Satz nennt es nur. Dream Control bietet nur Einstellungen an,
+  nie eine Seite. Das Handbuch geht zwischengespeichert an Claude (Prompt Caching): Die erste Frage kostet etwa 1 ct,
+  weitere innerhalb von fünf Minuten etwa 0,1 ct (geschätzt aus der Länge des Handbuchs; das Kassenbuch zeigt die
+  echten Kosten).
+
+Zurück kommt ein Satz (in der Sprache, in der du gesprochen hast) und ein Chip pro geänderter Einstellung: ▲ hoch,
+▼ runter, von → nach. **↶ Rückgängig** holt die Werte – und nach einem frischen Bild auch den Eingang – von vor dem
+letzten Wunsch zurück.
+
+- **Ohne Claude:** Worte über ein Problem beantworten einfache Regeln auf dieselben Zahlen (die Zeile sagt „nach
+  Regeln“): mehr als eine Bühne offen, keine Bühne, pausiert, das Modell lädt, der Speicher geht aus, ein langer Weg zur
+  Cloud, oder Größe, Qualität oder Modell zu groß für die Bilder pro Sekunde. Eine Frage (ein Fragezeichen oder Wörter
+  wie wie, wo, kann) bekommt die Titel der Abschnitte, deren Wörter am besten passen („vielleicht im Handbuch: …“). Alle
+  anderen Worte werden wie bisher der
+  Prompt (vom kleinen lokalen Modell über Ollama ins Englische übertragen); die Zeile sagt, warum.
+- Nur dieser Mac und Dream Control können das Feld nutzen; ein Gast (Dream Remote) nie.
+
+### Ohne Claude
+
+Ausgeschaltet, nicht angemeldet, kein Netz, Claude ausgelastet, Budget aufgebraucht, eine abgelehnte Anfrage: Dream
+macht ohne Claude weiter – das Feld nimmt seine Wege ohne (siehe oben), und die Karte sagt, warum. Auf der Bühne
+wartet nichts auf Claude.
+
+**Bilder:** Claude bekommt nie ein Bild – nur Worte, Einstellungen, Dreams eigene Zahlen und dieses Handbuch.
+
+### Wenn etwas nicht klappt
+
+| Die Karte sagt | Was tun |
+|---|---|
+| „Das Claude-SDK fehlt auf diesem Mac“ | `uv sync` im Dream-Ordner, dann Dream neu starten. |
+| „Nicht angemeldet“ | `ant auth login` im Terminal (oder der Key in `dream.env`), dann **Anmeldung prüfen**. |
+| „Claude ist nicht erreichbar“ | Kein Internet (Hallen-WLAN?). Dream macht weiter; später erneut prüfen. |
+| „Das Budget ist aufgebraucht“ | Budget auf der Karte erhöhen – oder bis morgen / nächsten Monat warten. |
+
+<sub>[↑ Inhalt](#inhalt)</sub>
+
 ## Wenn etwas hakt
 
 - **Das Bild dreht, rast oder flackert, und du weißt nicht, warum:** Such die orangen und roten Regler und
@@ -3033,9 +3169,84 @@ Lizenzen: SD-Turbo und SDXL-Turbo stehen unter der Stability AI Community Licens
 
 <sub>[↑ Inhalt](#inhalt)</sub>
 
+## Abnahme
+
+Mit `./acceptance/run 282` begleitet dich der Presenter Schritt für Schritt durch die Abnahme einer Story – mehrere nacheinander mit
+`./acceptance/run 282 279 284`. Es ist ein Werkzeug neben Dream, nur für Abnahmen: Dream selbst wird dafür nicht
+geändert, und es braucht nur ein laufendes Dream auf diesem Mac (Port `DREAM_PORT`, sonst 7860).
+
+**Was passiert**
+- Neben Dream öffnet sich ein kleines Fenster: der **Presenter** (ein eigenes Fenster – Google Chrome, wenn es da ist,
+  sonst dein Standard-Browser – nie ein Tab neben der Bühne). Jede Story beginnt mit **„So soll es wirken“**: was das
+  Feature erreichen soll, in ein, zwei Sätzen, und was du dafür brauchst (Geräte, dunkler Raum, Musik). Dann folgen 3–6
+  kurze Schritte, jeder mit einer Zeile **Tu** und einer Zeile **Du siehst**, groß; Hintergrund, was zu tun ist, wenn
+  es nicht klappt, und die Liste der gestellten Einstellungen stehen hinter **Mehr …**. Oben ein Punkt je Schritt (ein
+  Klick springt dorthin) und ob Dream verbunden ist.
+- **Zuerst der Showcase:** Der erste Schritt jeder Story stellt Dream so ein, dass das Feature seine stärkste,
+  überzeugendste Wirkung zeigt (Eingang, KI an mit passendem Prompt und passender Verwandlung, Modus, Effekte,
+  Raumlicht) – danach nur die wenigen Prüfungen, auf die es ankommt, wo es hilft mit einer kurzen Gegenprobe.
+- **Jeder Schritt stellt Dream selbst ein:** Der Runner verbindet sich mit Dreams Steuerleitung wie das Panel und
+  schickt die Einstellungen des Schritts – Eingang, Bewegungs-Modus, Erkennung, Regler, Schalter. Du suchst keine
+  Einstellungen, und kein Schritt hängt davon ab, wie du Dream hinterlassen hast: Was ein Schritt vergleicht, wirkt mit
+  allem, was es braucht, vom Flow gestellt (z. B. Drehung nur mit KI an). Schritte mit **Vergleichen** haben Knöpfe (A,
+  B, …), um live zwischen Varianten zu wechseln, z. B. ein Regler auf 0 und auf 0,6. Gehst du zurück, nimmt das auch die
+  Einstellungen späterer Schritte zurück.
+- **Was neu ist**, zeigt ein Bildschirmfoto des Panels (oder von Dream Control) mit dem neuen
+  Element pink umrahmt – im Hintergrund in einem unsichtbaren Chrome gemacht, das das Panel mit deinen
+  aktuellen Einstellungen zeigt, aber mit niemandem sonst spricht (es ist keine zweite Bühne; dein Dream merkt nichts
+  davon). Ein Klick zeigt es größer.
+- **✓ Passt / ✗ Passt nicht** und eine **Notiz** je Schritt. „Passt“ geht zum nächsten Schritt; „Passt nicht“ setzt
+  den Cursor in die Notiz. ← und → auf der Tastatur blättern.
+- **Schritte ohne Urteil** listet der Presenter vor dem Ende („Fertig ✓“ oder **Beenden**) auf: einen antippen, um
+  zu ihm zurückzugehen, oder **✓ Alle ohne Notiz: passt** – ein Schritt mit Notiz bleibt offen, die Notiz sagt, dass
+  etwas nicht ganz stimmt.
+- **Am Ende** – „Fertig ✓“ im letzten Schritt, **Beenden** oben, das Fenster schließen oder Ctrl-C im Terminal –
+  stehen Dreams Einstellungen wieder wie vor der Abnahme – auch was Dream unterwegs selbst geändert hat (z. B. die
+  Werte, die „⚡ Schnell“ ersetzt) und was du während der Abnahme von Hand geändert hast. Was du beim Befolgen eines Schritts eingerichtet hast, bleibt: Adressen und Auswahl
+  der Geräte (WLED, Hue, Sternprojektoren), die Kalibrierung, Kameras, Profile und Bewegungs-Sets, die Marker-Farben,
+  Cloud und Claude-Budget und die Stilwelten. Beginnt die nächste Story, wird Dream auch zuerst zurückgestellt – jede
+  Story beginnt beim selben Dream.
+- **Das Ergebnis** steht in `~/.local/state/dream/acceptance/<Datum>-<Uhrzeit>-<Stories>.md` (zum Lesen) und `.json`
+  (für Claude), nach jedem Urteil neu geschrieben: jede Story „passt“, „passt nicht“ (ein Schritt passte nicht) oder
+  „offen“, jeder Schritt mit Urteil und Notiz, der Stand von Dream (git-Commit, Fingerabdruck des Codes). Die
+  Bildschirmfotos liegen daneben.
+- **Wenn etwas schiefgeht:** Startet Dream während einer Abnahme neu (z. B. weil #262 darum bittet), wartet der
+  Presenter und macht weiter. Wurde der Runner selbst abgewürgt (beendet, abgestürzt), stellt der nächste
+  `./acceptance/run` zuerst zurück, was er eingestellt hatte und was noch so steht – nichts, was du seitdem geändert
+  hast. `./acceptance/run --restore` stellt alles dieser Abnahme zurück, wie das Ende eines normalen Laufs.
+  `./acceptance/run --list` nennt die Stories, die einen Flow haben.
+
+Schritte, die du selbst machst – Schlüssel holen, ein Gerät flashen, Poi halten, den Raum abdunkeln –, sind Schritte
+nur mit Text. Was der Runner nicht einstellen kann (Zeilen der Tabelle eines Modus, Knöpfe wie Blackout), ist auch ein
+Textschritt und sagt das.
+
+**Flow-Dateien.** Der Branch jeder Story bringt ihren Flow mit, `acceptance/flows/<Story>.json` (Schema:
+`acceptance/flow.schema.json`): Nummer und Titel der Story, `effect` (was das Feature erreichen soll – ein, zwei Sätze,
+gezeigt als „So soll es wirken“), `needs` (wahlweise: was der Runner nicht stellen kann) und 3–6 Schritte – `title`,
+`showcase` (`true` beim ersten Schritt und nur dort), `do` (was du tust, eine Zeile mit höchstens 180 Zeichen), `see`
+(was du sehen solltest, höchstens 220; ein Schritt ohne ist eine Anleitung), `more` (Hintergrund hinter „Mehr …“),
+`set` (Schlüssel und Werte von Dreams Einstellungen, genau wie das Panel sie schickt, gültig auch für die späteren
+Schritte der Story), `compare` (2–4 Varianten, je mit `label` und `set`, nur für diesen Schritt) und `new` (`selector`:
+ein CSS-Selektor des neuen Elements – jeder Treffer wird umrahmt; `label`; `page`: `/` oder `/remote` – die Seiten von
+Flowtrack und Dream Dance leben nur von der Bühne, die sie geöffnet hat; ihre neuen Elemente nennt der Text).
+**Schritte für sich:** Jede Story beginnt bei `BASE`
+in `acceptance/flow.py` (nicht pausiert, Master oben, kein Autopilot, keine Playlist, kein Stil, kein Bewegungs-Modus,
+kein Effekt – ein Flow stellt seinen eigenen Wert, wo er einen braucht), und ein Schritt oder eine Variante, die eine
+Einstellung ändert, die nur über andere wirkt, stellt diese mit (in sich oder in einem früheren Schritt) und verlässt
+sich nie auf Dreams aktuellen Zustand – die Tabelle `NEEDS` dort (z. B. braucht Drehung die KI an: einen Eingang, einen
+Prompt und Verwandlung > 0), sonst das `needs` der Einstellung in `settings.SETTINGS`. Die
+Texte eines Flows sind deutsch (sie sind das Drehbuch des Besitzers); alles andere ist englisch.
+`tests/test_acceptance.py` prüft jede Flow-Datei gegen das Schema, gegen Dreams Einstellungstabelle (ein Schlüssel, den
+Dream nicht hat, oder ein Wert, den Dream begrenzen oder ablehnen würde, fällt durch) und gegen `NEEDS` (ein Schritt,
+der vom Zustand des Besitzers abhinge, fällt durch), dass er 3–6 Schritte hat und mit seinem Showcase beginnt, und lässt den Runner gegen eine nachgebaute Steuerleitung
+auf 127.0.0.1 laufen (nie ein echtes Dream): die Einstellungen jedes Schritts, vor und zurück, Varianten, die nächste
+Story beginnt beim alten Dream, ein Dream, das neu startet, Ctrl-C, ein abgewürgter Lauf, ein Dream, das am Ende nicht
+antwortet, und ein Bildschirmfoto im eigenen Chrome (ohne Chrome übersprungen).
+
 ## Tests
 
-`uv run pytest` startet die automatischen Tests (wenige Sekunden; kein Modell, keine GPU, kein Netz – sie nehmen einen
+`uv run pytest -n auto` startet die automatischen Tests auf allen Kernen des Macs (etwa eine halbe Minute; `uv run pytest`
+nacheinander; kein Modell, keine GPU, kein Netz – sie nehmen einen
 Ersatz für torch und einen temporären Home-Ordner, deine Einstellungen, Schlüssel und Bilder bleiben unberührt). Sie
 prüfen, wer was darf (jede Route des Servers für diesen Mac, Dream Control, Gäste, Dreamy Eyes und Geräte ohne
 Schlüssel), die Herkunftsprüfung, die Grenzen jeder Einstellung (eine Bildgröße, die Dream nicht kennt, wird für Bühne,
@@ -3173,7 +3384,13 @@ oder Chromium, gestartet mit `--use-fake-device-for-media-stream --use-fake-ui-f
 --use-file-for-fake-video-capture=fire.y4m`, zeigt ihn den Dreamy Eyes als Kamera (ein nur dafür gestartetes Dream:
 mit `DREAM_AIMASK=0`, sonst lassen die Augen es für ihre gemalten Gesichter das Bildmodell laden). GitHub lässt die Tests alle auf Linux
 und macOS bei jedem Pull-Request auf `main` und nach jedem Merge laufen (`.github/workflows/tests.yml`); ein
-Pull-Request lässt sich erst mergen, wenn beide grün sind. Die echte KI auf einer Grafikkarte und die 📏-Messungen
+Pull-Request lässt sich erst mergen, wenn beide grün sind. Alle JavaScript-Tests auf einmal, nebeneinander:
+`node --test tests/js/*.test.mjs` (die CI lässt die Dateien ohne Browser auf allen Kernen laufen und die in Chrome zu
+zweit; #304: etwa 5 Minuten auf GitHubs macOS-Runner, unter 4 auf Linux, vorher 9–15 und 7; eine neue Datei in
+`tests/js/` läuft mit, ohne irgendwo genannt zu werden). Die gemalten Kamerabilder des Feuertests sind dieselben Pixel
+wie vor #304, nur schneller gemalt (ein Ding sagt, in welchem Kasten es bleibt, Stillstehendes wird einmal gemalt), und
+eine eigene Bewegung wird mit denselben Zahlen verglichen, jeder Abstand nur einmal gerechnet – nichts ist dafür
+kürzer, übersprungen oder abgeschwächt. Die echte KI auf einer Grafikkarte und die 📏-Messungen
 gehören nicht dazu – die laufen auf dem eigenen Mac, wie unten.
 
 Was das Zeichnen die KI kostet, wird von Hand gemessen (#210), mit dem echten Modell: ein zweites Dream in einem
@@ -3263,10 +3480,11 @@ Gebrauch herunter, und jedes hat seine eigene Lizenz:
 | Stil-LoRA: Sticker | Stil | MIT | ja |
 | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MLX) | Sprache | MIT | ja |
 | [Llama 3.2 3B](https://www.llama.com/llama3_2/license/) über Ollama (optional) | Prompt-Ideen, Playlists | Llama 3.2 Community License | ja (unter 700 Mio. Nutzern im Monat; „Built with Llama“) |
+| [Claude](https://www.anthropic.com/legal/commercial-terms) über die Anthropic-API (optional, kein Download) | das Claude-Feld: Wünsche, neue Motive, Warum ruckelt es, Fragen | Anthropics Commercial Terms (bezahlter Dienst, pro Anfrage) | ja (das Ergebnis gehört dir; Anthropics Nutzungsrichtlinien gelten) |
 | [MediaPipe](https://ai.google.dev/edge/mediapipe)-Modelle (Pose, Hände, Gesicht, Freistellen) | Bewegung, Dreamy Eyes | Apache 2.0 | ja |
 
 Die Python-Bibliotheken (PyTorch, diffusers, transformers, FastAPI, uvicorn, Pillow, NumPy, cryptography, qrcode,
-python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, …) stehen unter freizügigen Lizenzen (BSD, MIT,
+python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, anthropic, …) stehen unter freizügigen Lizenzen (BSD, MIT,
 Apache 2.0, MIT-CMU, Unlicense). Die Firmware der getragenen Geräte (`firmware/`, AGPL wie der Rest) baut auf dem
 Arduino-Kern für den ESP32 (LGPL 2.1) und den Bibliotheken M5Unified, M5GFX und WiFiManager (alle drei unter der MIT-Lizenz). Diese Liste ist eine Orientierung, keine Rechtsberatung; maßgeblich sind die Modellkarten.
 
