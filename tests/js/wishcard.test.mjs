@@ -72,3 +72,17 @@ test('both pages have "Do that"; only the panel opens a page with it', () => {
   assert.match(html, /WishCard\.mount\(\{ el: \$, send: sendCtl, open:/);
   assert.ok(!/WishCard\.mount\([^)]*open:/.test(remote));
 });
+
+// what words may not change is shown, so the sentence never claims more than was done (acceptance 2026-12-03)
+test('what words may not change', () => {
+  assert.equal(W.say({ st: 'nothing', said: 'Switched to the camera.', refused: ['mode_x'] }), 'Switched to the camera. Not possible by words: mode_x.');
+  assert.equal(W.say({ st: 'done', said: 'Paused.', refused: ['backend', 'running'] }), 'Paused. Not possible by words: backend, Running.');
+  assert.equal(W.chips({ changes: [['mode', 'dream', 'cam']] })[0].name, 'Input');
+});
+
+test('the Claude field’s 🎙 shows its own recording and can be tapped', () => {
+  const html = readFileSync(new URL('../../static/index.html', import.meta.url), 'utf8');
+  assert.match(html, /const voiceBtn = \(\) => \$\(\{ wish: 'wishvoice'/);
+  assert.ok(!html.includes("$('voice').classList.add('rec')"));
+  assert.match(html, /voiceTarget === 'wish' && \$\('wishsay'\)/);
+});

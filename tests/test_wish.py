@@ -71,7 +71,7 @@ def test_claude_sets_the_settings_of_a_wish(wish, server):
     tool = call["tools"][0]
     fields = tool["input_schema"]["properties"]["changes"]["properties"]
     assert fields["zoom"]["minimum"] == -0.04 and fields["zoom"]["maximum"] == 0.06 and fields["world"]["enum"][0] == "classic"
-    assert "backend" not in fields and "claude_month" not in fields and "mode" not in fields
+    assert "backend" not in fields and "claude_month" not in fields and "size" not in fields and "mode" in fields
     text = call["messages"][0]["content"][0]["text"]
     assert "mehr Tusche" in text and '"zoom": 0.008' in text                # the wish and the current values
     assert '"pictures_per_s": 0.4' in text and "203.0.113.7" not in text    # Dream's numbers, never the cloud's address
@@ -87,6 +87,7 @@ def test_only_allowed_settings_inside_their_ranges(wish):
     assert s["zoom"] == 0.06 and s["rot"] == 0.2 and s["fx"] == "tunnel"   # clamped, refused, only known effects
     assert s["backend"] == "local" and s["claude_month"] == 20.0 and s["world"] == "classic"
     assert sorted(c[0] for c in wish.mod.msg()["wish"]["changes"]) == ["fx", "zoom"]   # master did not change
+    assert sorted(wish.mod.msg()["wish"]["refused"]) == ["backend", "claude_month", "rot", "world"]   # shown, not claimed
 
 
 def test_undo_brings_the_values_back(wish):
@@ -147,8 +148,10 @@ def test_control_wishes_a_guest_neither_hears_nor_wishes(wish, server, monkeypat
 def test_every_wishable_setting_is_described(server):
     w = server.wish
     assert all(w.WHAT[k] for k in w.WHAT) and "prompt" in w.WHAT
-    assert not set(w.WHAT) & {"backend", "model", "mode", "cam_device", "flow_kind", "dance_kind", "claude", "claude_month",
-                              "claude_day", "wled_host", "hue_bridge", "move_mode", "size"}
+    assert not set(w.WHAT) & {"backend", "cloud_bridge", "model", "size", "cam_device", "flow_device", "flow_kind",
+                              "dance_kind", "claude", "claude_month", "claude_day", "wled_host", "hue_bridge", "playlist",
+                              "style_ref", "calib", "dance_set", "dance_profile", "flow_profile", "seed"}
+    assert {"mode", "running", "move_mode", "auto", "music", "wled", "hue_lamps"} <= set(w.WHAT)   # all uncritical ones
 
 
 def test_a_new_motif_paints_a_picture_and_undo_brings_the_input_back(wish):
@@ -297,3 +300,13 @@ def test_the_offer_is_control_only(ask, server):
     time.sleep(0.2)
     assert server.hub.state["master"] == 1.0
     ctl_session(server, "control", [{"wish_do": True}], lambda: server.hub.state["master"] == 0.5)
+
+
+def test_words_switch_the_input_and_pause(wish):
+    wish.fake.reply = called({"mode": "cam", "running": False, "auto": True}, "Camera, paused, autopilot on.")
+    asyncio.run(wish.mod.wish("Schalte auf Kamera, pausieren, Autopilot an"))
+    s = wish.hub.state
+    assert s["mode"] == "cam" and s["running"] is False and s["auto"] is True
+    assert wish.mod.msg()["wish"]["refused"] == []
+    asyncio.run(wish.mod.undo())
+    assert s["mode"] == "dream" and s["running"] is True

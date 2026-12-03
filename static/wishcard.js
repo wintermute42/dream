@@ -24,15 +24,24 @@
     ['motion_sens', () => T('Movement sensitivity')], ['fx', () => T('Effects')], ['fx_amt', () => T('Effect strength')],
     ['fx_beat', () => T('Effects on the beat')], ['style', () => T('Style')], ['style_amt', () => T('Style strength')],
     ['world', () => T('Style world')], ['world_to', () => T('Crossfade to')], ['world_mix', () => T('Crossfade')],
-    ['master', () => T('Master brightness')]]);
+    ['master', () => T('Master brightness')], ['mode', () => T('Input')], ['running', () => T('Running')],
+    ['quality', () => T('Quality')], ['aspect', () => T('Format')], ['music', () => T('Music')],
+    ['move_mode', () => T('Movement')], ['clutch', () => T('Clutch')], ['auto', () => T('Autopilot')],
+    ['auto_level', () => T('Liveliness')], ['wled', () => T('LED chain')], ['hue_lamps', () => T('Hue lamps')],
+    ['syphon', () => T('Syphon')], ['interval', () => T('Scene every')], ['shuffle', () => T('Random')]]);
   const WHY = new Map([
     ['off', () => T('Claude is switched off')], ['noauth', () => T('Claude is not signed in')],
     ['offline', () => T('Claude cannot be reached')], ['budget', () => T('the Claude budget is spent')],
     ['busy', () => T('Claude is busy')]]);
 
-  // the status line: what happened to the last wish
+  // the status line: what happened to the last wish (and what words may not change, so it never claims more)
   function say(w) {
     const s = w || {};
+    const line = said(s);
+    const no = Array.isArray(s.refused) && s.refused.length ? s.refused.map(k => pick(NAMES, k, k)).join(', ') : '';
+    return no ? (line ? line + ' ' : '') + T('Not possible by words: {k}.', { k: no }) : line;
+  }
+  function said(s) {
     if (s.st === 'working') return T('Claude is on it …');
     if (s.st === 'done') return (s.said || T('Done.')) + (s.picture ? ' ' + T('A fresh picture is being painted …') : '');
     if (s.st === 'diagnose') return s.said + (s.do ? ' → ' + s.do : '');

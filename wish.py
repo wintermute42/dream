@@ -37,9 +37,15 @@ import voice
 
 MAX_TEXT = 500
 
-# what a wish may change, and what it means – the picture's numbers and its look; never the cameras, the cloud, the
-# model, the size, the devices, the movement detection or Claude's own budget
+# what a wish may change, and what it means – every setting that is safe to change by words (the owner, 2026-12-03:
+# "Claude should steer all uncritical functions"): the picture's numbers and look, the input, pause, music, movement
+# mode, autopilot, room light on/off. Never what costs money or strains the Mac (the cloud, the model, the size),
+# devices and addresses, files (playlists, references, calibration), names, the movement detection kind (only the
+# user's own hand, CLAUDE.md) or Claude's own budget.
 WHAT = {
+    "mode": "The input the AI paints from: dream (only the dream itself), cam (the Mac's camera), img (the picture "
+            "chosen or made last), vid (the video), flow (light trails from the movement).",
+    "running": "The dream runs (true) or is paused (false).",
     "prompt": "What the AI paints: one short, vivid English image prompt (visual details only). Change it only when the "
               "wish names a new subject, scene or look; keep the rest of the current prompt when only a detail changes.",
     "strength": "Transformation: how much each new picture departs from the last (low: calm and steady, high: wild).",
@@ -65,6 +71,37 @@ WHAT = {
     "world_to": "The world the crossfade goes to.",
     "world_mix": "How far the crossfade is from 'world' (0) to 'world_to' (1).",
     "master": "Master brightness of the output (0: black).",
+    "quality": "Steps per picture: 1 fluid and fast, 4 finest and slowest.",
+    "aspect": "Picture format: square or wide (16:9).",
+    "music": "Music input: off, mic (the microphone hears the room), file (a music file chosen in the panel).",
+    "music_patterns": "With the automatic music pattern: change the pattern every 16–32 bars.",
+    "music_drop": "On a drop or break in the music: the next scene of the playlist.",
+    "beat_snap": "Changes (scene, drop, new effects) snap to: off (at once), beat, bar or phrase.",
+    "interval": "Seconds between the scenes of a playlist.",
+    "shuffle": "The playlist's scenes in random order.",
+    "move_mode": "What movement does: off, mood (energy of the room calms or wakes the dream), flowtrack (a performer "
+                 "with fire, poi or lights), dance (Dream Dance: the dancer's gestures).",
+    "clutch": "Dream Dance's clutch: engaged (true) the dance steers, released (false) it does nothing.",
+    "touch_amt": "How directly the hands act on the picture.",
+    "touch_mirror": "Mirror the movement left and right.",
+    "pose": "The body's pose shapes the figure in the picture.",
+    "pose_scale": "How big the posed figure is.",
+    "edges": "Keep outlines: the body stays recognisable in the picture.",
+    "edges_scale": "How strong those outlines are.",
+    "style_ref_amt": "Strength of the style reference picture (only when one is chosen).",
+    "auto": "The autopilot steers Dream by itself, led by the music.",
+    "auto_level": "The autopilot's liveliness (0 calm, 1 wild).",
+    "auto_media": "The autopilot also makes pictures and clips and works them in.",
+    "auto_cam": "The autopilot may include the camera.",
+    "auto_flow": "The autopilot may include light trails.",
+    "ap_words": "The autopilot adds words for the music to the prompt.",
+    "world_auto": "Seconds per style world when Dream wanders through the worlds by itself (0: it stays).",
+    "syphon": "Send the picture to Resolume over Syphon.",
+    "wled": "The LED chain (WLED) dreams along in the picture's colour.",
+    "wled_amt": "Brightness of the LED chain.",
+    "wled_beat": "The LED chain pulses on the beat.",
+    "hue_lamps": "The Hue lamps dream along in the picture's colour.",
+    "hue_lamps_amt": "Brightness of the Hue lamps.",
 }
 assert all(k in settings.SETTINGS for k in WHAT)
 
@@ -75,7 +112,8 @@ A wish: change the settings that do it with set_settings – only the settings t
 their ranges (a little: about a fifth of the range; much: half), starting from their current values. If the wish names
 a new subject, scene or look, write the new prompt and set picture to true: Dream then paints a fresh picture of it, so
 the new motif is really seen (the loop alone keeps the old picture for a long time). Then say in one short sentence,
-in the language of the wish, what you changed. If the wish is unclear or nothing fits, change nothing and say so.
+in the language of the wish, what you changed – never claim a change you did not make. If the wish is unclear or
+nothing fits, change nothing and say so.
 
 """ + diagnose.GUIDE + """ Use the tool diagnose for that, in the language of the VJ's words.
 
@@ -271,12 +309,12 @@ async def do_offer() -> None:
 
 # the last wish: what it heard, what it changed ([key, before, after]), the sentence, and what "Undo" brings back
 last: dict = {"st": "none", "heard": "", "said": "", "changes": [], "error": "", "before": {}, "t": 0.0,
-              "picture": False, "level": "", "do": "", "section": "", "offer": {}}
+              "picture": False, "level": "", "do": "", "section": "", "offer": {}, "refused": []}
 
 
 def msg() -> dict:
     return {"wish": {k: last[k] for k in ("st", "heard", "said", "changes", "error", "picture", "level", "do",
-                                       "section", "offer")}
+                                       "section", "offer", "refused")}
             | {"undo": bool(last["before"])}}
 
 
@@ -304,13 +342,28 @@ def changes_of(tool_input) -> dict:
     return out
 
 
+def refused_of(tool_input) -> list:
+    """What Claude asked to change that Dream does not let words change (or not to that value) – shown, so the
+    sentence never claims more than was done."""
+    raw = tool_input.get("changes") if isinstance(tool_input, dict) else None
+    out = []
+    for k, v in (raw.items() if isinstance(raw, dict) else ()):
+        try:
+            ok = k in WHAT and settings.coerce(k, v) is not None
+        except (ValueError, TypeError, OverflowError):
+            ok = False
+        if not ok:
+            out.append(str(k)[:40])
+    return out[:6]
+
+
 async def _take(changes: dict, heard: str, said: str, st: str, error: str = "", picture: bool = False) -> None:
     before = {k: hub.state.get(k) for k in changes}
     picture = picture and bool(str(changes.get("prompt", hub.state.get("prompt", ""))).strip())
     if picture:
         before.setdefault("mode", hub.state.get("mode"))   # the picture becomes the input: "Undo" brings the old one back
     last.update(st=st, heard=heard, said=said[:400], error=error, before=before, t=time.time(), picture=picture,
-                level="", do="", section="", offer={}, changes=[[k, before[k], v] for k, v in changes.items()])
+                level="", do="", section="", offer={}, refused=[], changes=[[k, before[k], v] for k, v in changes.items()])
     if changes:
         await hub.apply(changes, by="wish")
     if picture:   # the stage paints it, as with "✨ Picture", and feeds it in
@@ -338,7 +391,7 @@ async def wish(text: str) -> None:
     if not heard:
         return
     last.update(st="working", heard=heard, said="", changes=[], error="", before={}, picture=False, level="", do="",
-                section="", offer={})
+                section="", offer={}, refused=[])
     tell()
     n = await asyncio.get_running_loop().run_in_executor(None, diagnose.numbers)
     current = {k: hub.state.get(k) for k in WHAT}
@@ -362,6 +415,9 @@ async def wish(text: str) -> None:
             changes = changes_of(call["input"])
             picture = call["input"].get("picture") is True and "prompt" in changes
             await _take(changes, heard, said or "", "done" if changes else "nothing", picture=picture)
+            if refused_of(call["input"]):
+                last.update(refused=refused_of(call["input"]))
+                tell()
             return
     error = claude.status["st"] if out is None else "error"
     if TROUBLE.search(heard):   # without Claude: the rules on the same numbers
