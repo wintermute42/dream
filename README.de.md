@@ -1292,6 +1292,22 @@ träumende Augen**, die zum Herantreten und Mitspielen einladen:
     Würfel, Moiré oder eine Café-Wand; Feuer sind flackernde Säulen aus Dreiecken; die Trance ein Tunnel aus Quadraten
     mit einem aufrecht stehenden Rautenauge. Wo Klassisch ein Herz zeigt, steht ein Penrose-Dreieck, wo es Sterne zeigt,
     blitzen Quadrate, im Schlaf steigen Quadrate auf.
+  - **Zauberpilze** (#301) – ein leuchtender Waldboden, in Trance gesehen: Pilzhüte mit Punkten und Lamellen, Fäden aus
+    Myzel, Sporenwolken; Umrisse atmen und wabern, Ringe breiten sich aus, Farben laufen in Neon durch den Regenbogen
+    (Magenta, Violett, Grün, Orange). Nur die Bildwelt, nichts vom Konsum. Das Auge hat ein waberndes Regenbogen-Lid,
+    um die Iris die Lamellen eines Pilzhuts von unten, Wellen über dem Traum darin und Wimpern aus Myzel mit einer Spore
+    an jeder Spitze; die Braue ist eine wabernde Regenbogenlinie. Um die Augen: aufsprießende Pilze, ein Hexenring, sich
+    ausbreitendes Myzel, ein Hut, der wie eine Qualle schwebt, aufsteigende Sporen, eine Regenbogenwelle. Die
+    Lichtgesichter heißen *amanita*, *mycel* und *ripple* (ein gepunkteter Hut, ein Knoten aus Fäden oder
+    Regenbogenwellen auf der Stirn und, zarter, der Kiefer als wabernde Regenbogenlinie mit Sporen mit den Andeutungen;
+    Pilze, Myzel oder Regenbogenbänder, wo Haar fiele, ein geschlossener Mund und die Nase – zwei wabernde Linien und
+    eine Spore – nur im seltenen Moment). Im Fenster schaut das dritte Auge aus den Lamellen eines großen Huts, das
+    Mandala ist der Traum in einem atmenden Kreis zwischen Regenbogenwellen und einem Hexenring, die unmöglichen Figuren
+    laufen durch den Regenbogen, und auf der Treppe läuft ein kleiner Pilz. Die Nacht hinter den Augen sind aufsteigende
+    große Pilze, Wellen oder die Punkte eines Huts; Feuer sind Farbzungen; die Trance sind Wellen, die in ein aufrecht
+    stehendes Auge mit Regenbogenrand fließen. Wo Klassisch ein Herz zeigt, steht ein kleiner gepunkteter Hut, wo es
+    Sterne zeigt, platzen Sporen, im Schlaf steigen kleine Hüte auf. Um „Du im Traum“ gibt es kein reines Grün (ein
+    Handy könnte es für den Raum hinter der Person halten).
 - **Stilwelten überblenden (#224):** Zwei Stilwelten können gleichzeitig zu sehen sein, eine blendet in die andere über
   – dieselbe Szene wird in beiden gezeichnet und addiert, wie eine Doppelbelichtung: Augen, Lichtgesichter und das
   Motiv eines Fensters liegen genau übereinander. Die Überblendung hat eine erste Welt, eine zweite und wie weit das
