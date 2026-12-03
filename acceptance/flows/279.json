@@ -1,0 +1,58 @@
+{
+  "$schema": "../flow.schema.json",
+  "story": 279,
+  "title": "Einzel-Akzente, Strichmännchen, Arm-Sensor",
+  "intro": "In Dream Dance lösen Hochwerfen, Schieben und Aufreißen sofort bei einem einzigen deutlichen Schwung aus – und mit jedem weiteren wieder. Kreisen und Welle bleiben rhythmisch. Jede Bewegung hat ein Strichmännchen, und ein StickS3 am Arm bringt Drehung und Ruck.",
+  "steps": [
+    {
+      "title": "Vorbereitung",
+      "do": "Stell dich so vor die Kamera, dass sie dich mindestens von Kopf bis Hüfte sieht, beide Schultern im Bild, gutes Licht. Die Einzel-Akzente messen an deinen Schultern."
+    },
+    {
+      "title": "Dream Dance mit Hände (KI), Kupplung eingelegt",
+      "do": "Der Runner hat eingestellt: Eingang „Nur Traum“, Bewegung „Dream Dance“ mit Erkennung „Hände (KI)“, Kupplung eingelegt, Autopilot aus. Öffne die Seite von Dream Dance: Panel → Karte Bewegung → „Seite ↗“.",
+      "see": "Die Seite von Dream Dance ist offen, die Ampel steht auf Grün, die Kupplung ist eingelegt und dein Skelett ist im Labor zu sehen.",
+      "set": {"mode": "dream", "move_mode": "dance", "dance_kind": "hand", "clutch": true, "auto": false}
+    },
+    {
+      "title": "Ein Strichmännchen für jede Bewegung",
+      "do": "Öffne auf der Seite bei einem Satz der Spur „Akzente“ die Bewegungsauswahl (Klick auf die Bewegung des Satzes).",
+      "see": "Jeder Satz beginnt mit einem kleinen, bewegten Strichmännchen. In der Auswahl ist es größer, mit einer Zeile, wie die Bewegung gemeint ist: „Einmal genügt: …“ beim Hochwerfen, Schieben und Aufreißen, „Rhythmisch: … – ein halber Kreis reicht nicht“ bei Kreisen und Welle, „Braucht einen Bewegungssensor am Arm (StickS3)“ bei Drehung und Ruck des Arms. Das Hochwerfen geht schnell von den Hüften bis über den Kopf und kommt langsam zurück."
+    },
+    {
+      "title": "Einmal Hochwerfen genügt",
+      "do": "Wähl für einen Akzent-Satz „Hochwerfen“ (falls keiner da ist). Wirf dann beide Arme einmal schnell von unten bis über die Schultern. Arme runter, und noch einmal.",
+      "see": "Schon beim ersten einzelnen Schwung blitzt der Satz auf und seine Wirkung kommt – binnen einer Dreiviertelsekunde. Beim zweiten Schwung wieder. Ein Arm allein löst nichts aus."
+    },
+    {
+      "title": "Schieben und Aufreißen",
+      "do": "Probier mit passenden Sätzen: beide Hände schnell zur selben Seite schieben; dann beide Hände vorn zusammen und schnell weit auseinander reißen. Je einmal, dann mehrmals.",
+      "see": "Jeder einzelne deutliche Schwung löst sofort aus, jeder weitere wieder."
+    },
+    {
+      "title": "Kreisen und Welle bleiben rhythmisch",
+      "do": "Mach erst einen halben Kreis bzw. einen einzelnen Schlenker, dann zwei, drei ganze Kreise bzw. Wellen hintereinander.",
+      "see": "Ein halber Kreis und ein einzelner Schlenker lösen nichts aus; nach zwei, drei Kreisen oder Wellen löst die Geste aus."
+    },
+    {
+      "title": "Alltagsbewegungen lösen nichts aus",
+      "do": "Geh ein paar Schritte, rede mit den Händen, kratz dich am Kopf, zuck mit den Schultern, klatsch, streck dich langsam.",
+      "see": "Kein Einzel-Akzent löst aus."
+    },
+    {
+      "title": "Toleranz: genau und locker",
+      "do": "Stell bei einem Hochwerfen-Satz die Toleranz auf „genau“, wirf ein paar Mal unterschiedlich kräftig; dann dasselbe mit „locker“. Danach wieder „normal“.",
+      "see": "Mit „genau“ braucht es spürbar mehr Schwung, mit „locker“ weniger. Der Balken des Satzes zeigt, wie weit und schnell der Schwung ging."
+    },
+    {
+      "title": "StickS3 am Arm (wenn vorhanden)",
+      "do": "Stick an das Handgelenk, eingeschaltet. Wähl in einem Satz „Wenn ich mit dem Stick einen Ruck mache“ und in einem anderen „Wenn ich den Arm mit dem Stick drehe“. Mach einen kurzen harten Ruck, dann dreh den Arm; zum Schluss leg den Stick auf den Tisch. Ohne Stick: überspringen.",
+      "see": "Der Ruck löst sofort aus, auch wenn das Licht aus ist; die Drehung bewegt ihre Wirkung. Ein Hochwerfen direkt nach einem Ruck löst leichter aus. Ein ruhender Stick ändert nichts an dem, was die Kamera erkennt."
+    },
+    {
+      "title": "Kupplung",
+      "do": "Leg die Kupplung aus (Panel oder Seite) und wirf die Arme hoch; dann wieder einlegen.",
+      "see": "Mit ausgelegter Kupplung bewirkt der Tanz nichts; eingelegt wieder. (Am Ende stellt der Runner die Kupplung zurück, wie sie vorher war.)"
+    }
+  ]
+}
