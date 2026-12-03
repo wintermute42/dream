@@ -794,8 +794,8 @@ Panel → card **Output** → **“Room light (WLED) dreams along”**:
 **With the autopilot** (#274) the light follows its liveliness, as the picture does: towards **calm** a drop brings no
 flash, the pulse on the beat is only a soft breath and the colour changes slowly; towards **wild** the pulse is strong,
 a drop flashes brighter and the colour follows the picture quickly; in the middle (and with the autopilot off)
-everything is as described above. The Hue lamps (below) stay a calm mood – only the pace of their colour changes follows
-it. The autopilot never changes the room light's own settings (on/off, strength, pulse, lamps), and the flash of a
+everything is as described above. The Hue lamps and the star projectors (below) stay a calm mood – only the pace of their colour changes follows
+it; at the calm end a drop does not turn the projectors' colour either. The autopilot never changes the room light's own settings (on/off, strength, pulse, lamps), and the flash of a
 trance of Dreamy Eyes is no drop: it stays.
 
 ### The LEDs dance along (Dream Dance)

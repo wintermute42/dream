@@ -821,7 +821,8 @@ Panel → Karte **Ausgabe** → **„Raumlicht (WLED) träumt mit“**:
 **Mit dem Autopiloten** (#274) folgt das Licht seiner Lebendigkeit, wie das Bild: Richtung **ruhig** bringt ein Drop
 keinen Blitz, der Takt-Puls ist nur ein sanftes Atmen und die Farbe wechselt langsam; Richtung **wild** pulsiert es
 kräftig, ein Drop blitzt heller und die Farbe folgt dem Bild schnell; in der Mitte (und ohne Autopilot) bleibt alles wie
-oben beschrieben. Die Hue-Lampen (unten) bleiben eine ruhige Stimmung – nur das Tempo ihrer Farbwechsel folgt ihm. Die
+oben beschrieben. Die Hue-Lampen und die Sternprojektoren (unten) bleiben eine ruhige Stimmung – nur das Tempo ihrer Farbwechsel folgt
+ihm; am ruhigen Ende dreht ein Drop auch die Farbe der Projektoren nicht. Die
 Einstellungen des Raumlichts (an/aus, Stärke, Takt, Lampen) ändert der Autopilot nie, und der Blitz einer Trance der
 Dreamy Eyes ist kein Drop: Er bleibt.
 
