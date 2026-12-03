@@ -2954,7 +2954,8 @@ rm -rf <Dream folder> ~/.cache/huggingface/hub/models--stabilityai--sd-turbo ~/.
 
 ## Tests
 
-`uv run pytest` runs the automated tests (a few seconds; no model, no GPU, no network – they use a stand-in for torch and
+`uv run pytest -n auto` runs the automated tests on every core of the Mac (about half a minute; `uv run pytest` runs them one after
+the other; no model, no GPU, no network – they use a stand-in for torch and
 a temporary home folder, so your own settings, keys and pictures are never touched). They check who may do what (every
 route of the server for this Mac, Dream Control, guests, Dreamy Eyes and devices without a key), the origin check, the
 ranges of every setting, the folders, the home-network certificates, the MIDI, sensor and playlist helpers, the
@@ -3079,7 +3080,11 @@ and a Chrome or Chromium started with `--use-fake-device-for-media-stream --use-
 --use-file-for-fake-video-capture=fire.y4m` shows it to Dreamy Eyes as its camera (a Dream started only for that:
 with `DREAM_AIMASK=0`, or the eyes make it load the image model for their painted faces). GitHub runs all of the tests on
 Linux and macOS for every pull request to `main` and after every merge (`.github/workflows/tests.yml`); a pull request
-can only be merged when both are green. The real AI on a graphics card and the 📏 measurements are not part of it –
+can only be merged when both are green. All JavaScript tests at once, side by side as the CI runs them:
+`node --test tests/js/*.test.mjs` (#304: about 4 minutes on GitHub's macOS runner, 3 on Linux; a new file in `tests/js/`
+runs without being named anywhere). The painted camera pictures of the fire test are the same pixels as before #304,
+only drawn faster (a thing tells the box it stays in, still things are drawn once), and a taught move is matched with
+the same numbers, each distance worked out once – nothing is shorter, skipped or weakened for the speed. The real AI on a graphics card and the 📏 measurements are not part of it –
 they run on your own Mac, as below.
 
 What the drawing costs the AI is measured by hand (#210), with the real model: start a second Dream in a sandbox HOME
