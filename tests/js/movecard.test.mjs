@@ -14,9 +14,12 @@ const src = (kind, more = {}) => ({ id: kind + ':' + Math.random(), kind, name: 
 test('the modes of the card are the modes of the engine, in both pages', () => {
   assert.deepEqual(C.MODES, Object.keys(M.MODES));
   for (const page of ['static/index.html', 'static/remote.html']) {
-    const html = read(page), card = html.slice(html.indexOf('id="movecard"'), html.indexOf('</select>', html.indexOf('id="move_mode"')));
+    const html = read(page), holds = html.includes('id="move_mode"');
+    const card = html.slice(html.indexOf('id="movecard"'), holds ? html.indexOf('</select>', html.indexOf('id="move_mode"')) : html.indexOf('</section>', html.indexOf('id="movecard"')));
     assert.deepEqual([...card.matchAll(/<button type="button" data-mode="(\w+)"/g)].map(m => m[1]), C.MODES, page + ': one button per mode');
-    assert.deepEqual([...card.matchAll(/<option value="(\w+)"/g)].map(m => m[1]), C.MODES, page + ': the setting it holds');
+    // the panel holds the setting in a list of its own; Dream Control (#256) sends what the card's buttons choose
+    if (holds) assert.deepEqual([...card.matchAll(/<option value="(\w+)"/g)].map(m => m[1]), C.MODES, page + ': the setting it holds');
+    else assert.match(html, /MoveCard\.mount\(document\.getElementById\('movecard'\), \{ send: set => Object\.entries\(set\)\.forEach\(\(\[k, v\]\) => setKey\(k, v\)\) \}\)/, page);
     assert.equal((card.match(/aria-pressed="true"/g) || []).length, 1, page + ': one mode at a time');
     assert.ok(html.includes('/static/movecard.js') && html.includes('/static/movecard.css'), page);
   }
