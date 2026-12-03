@@ -2,46 +2,40 @@
   "$schema": "../flow.schema.json",
   "story": 262,
   "title": "Seiten merken ein Update und bitten ums Neuladen",
-  "intro": "Nach einem Update und Neustart von Dream zeigen offene Seiten, die jemand bedient, unten links einen Hinweis zum Neuladen; unbediente Seiten (Ausgabefenster, Dreamy Eyes, Traum-Fenster) laden in einem ruhigen Moment selbst neu. Nur Code zählt. Für die Abnahme spielst du ein Update nach, indem du eine leere Datei anlegst.",
+  "effect": "Nach einem Update weiß jede offene Seite Bescheid: Bediente Seiten bitten unaufdringlich ums Neuladen, unbediente laden in einem ruhigen Moment von selbst neu.",
+  "needs": "Ein Terminal im Dream-Ordner; wenn möglich Dream Control auf dem Handy und ein Ausgabefenster.",
   "steps": [
     {
-      "title": "Seiten öffnen",
-      "do": "Öffne die Bühne mit Panel, Dream Control auf dem Handy und wenn möglich ein Ausgabefenster; im Panel über „Seite ↗“ auch die Seite von Dream Dance oder Flowtrack. Lass dieses Abnahme-Fenster offen – es verbindet sich nach dem Neustart von selbst wieder."
-    },
-    {
       "title": "Ein Update nachspielen",
-      "do": "Im Terminal im Dream-Ordner: „touch zz_reload_test.py“ (eine leere Datei – sie ändert den Fingerabdruck des Codes). Dann Dream neu starten: im Terminal von Dream Ctrl-C, danach wieder „./dream.sh“.",
-      "see": "Oben in diesem Fenster steht kurz „Warte auf Dream“ und dann wieder „Dream verbunden“."
-    },
-    {
-      "title": "Der Hinweis auf den bedienten Seiten",
-      "do": "Warte bis zu 20 Sekunden und schau auf Bühne, Dream Control und die Seite von Dream Dance/Flowtrack. Schalte die Bühne einmal ins Vollbild (F) und wieder zurück.",
-      "see": "Unten links erscheint „Dream wurde aktualisiert – lade diese Seite neu, damit alles zusammenpasst.“ mit „Seite neu laden“ und „Später“. Keine Seite lädt von selbst neu, kein Vollbild-Overlay; im Vollbild der Bühne ist der Hinweis nicht zu sehen. Die Seite von Dream Dance/Flowtrack zeigt den Hinweis ebenso."
+      "showcase": true,
+      "do": "Öffne Bühne, Dream Control und ein Ausgabefenster. Dann im Dream-Ordner „touch zz_reload_test.py“ und Dream neu starten (Ctrl-C, ./dream.sh).",
+      "see": "Nach höchstens 20 Sekunden steht auf Bühne und Dream Control unten links „Dream wurde aktualisiert …“ mit „Seite neu laden“ und „Später“.",
+      "more": "Die leere Datei ändert den Fingerabdruck des Codes – das spielt ein Update nach. Der Presenter verbindet sich nach dem Neustart von selbst wieder und stellt den Traum wieder ein. Keine Seite lädt von selbst neu, kein Vollbild-Overlay; im Vollbild der Bühne (F) ist der Hinweis nicht zu sehen. Die Seiten von Dream Dance und Flowtrack zeigen ihn ebenso.",
+      "set": {
+        "mode": "dream",
+        "prompt": "a calm deep blue dreamscape with slow glowing clouds",
+        "strength": 0.5
+      }
     },
     {
       "title": "„Später“",
       "do": "Tipp auf dem Handy (Dream Control) auf „Später“.",
-      "see": "Der Hinweis verschwindet und kommt erst in einer halben Stunde wieder."
+      "see": "Der Hinweis verschwindet dort und kommt erst in einer halben Stunde wieder."
     },
     {
-      "title": "Die unbedienten Seiten",
-      "do": "Schau auf das Ausgabefenster (und Dreamy Eyes bzw. ein Traum-Fenster, wenn offen) und fass sie nicht an. Ohne solche Seite: überspringen.",
-      "see": "Sie laden von selbst neu – nach einer eigenen Wartezeit von 5–45 Sekunden und erst nach einer Minute ohne Hand darauf. Nicht alle gleichzeitig."
+      "title": "Unbediente Seiten laden selbst",
+      "do": "Fass das Ausgabefenster (und Dreamy Eyes oder ein Traum-Fenster) nicht an und schau eine Minute zu. Ohne solche Seite: überspringen.",
+      "see": "Sie laden von selbst neu – jede nach einer eigenen Wartezeit von 5–45 Sekunden und erst nach einer Minute ohne Hand darauf."
     },
     {
       "title": "„Seite neu laden“",
       "do": "Klick auf der Bühne auf „Seite neu laden“.",
-      "see": "Die Bühne lädt neu (das Bild setzt kurz aus) und der Hinweis ist weg."
+      "see": "Die Bühne lädt neu und träumt gleich weiter; der Hinweis ist weg."
     },
     {
-      "title": "Ein Neustart ohne Update",
-      "do": "Starte Dream noch einmal neu, ohne etwas zu ändern (Ctrl-C, ./dream.sh), und warte eine halbe Minute. Ändere auch eine Einstellung im Panel.",
-      "see": "Kein Hinweis erscheint – nur Code zählt, kein Neustart und keine Einstellung."
-    },
-    {
-      "title": "Aufräumen",
-      "do": "Im Terminal im Dream-Ordner: „rm zz_reload_test.py“ und Dream neu starten (Ctrl-C, ./dream.sh). Die Seiten bitten dann noch einmal ums Neuladen – einmal neu laden.",
-      "see": "Die Datei ist weg; nach dem Neuladen zeigen alle Seiten wieder den aktuellen Stand, ohne Hinweis."
+      "title": "Gegenprobe und aufräumen",
+      "do": "Dream ohne Änderung neu starten, eine halbe Minute warten. Dann „rm zz_reload_test.py“, neu starten, einmal neu laden.",
+      "see": "Der Neustart ohne Änderung bringt keinen Hinweis – nur Code zählt. Nach dem Aufräumen einmal neu laden, dann ist alles aktuell."
     }
   ]
 }
