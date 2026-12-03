@@ -140,9 +140,14 @@ def test_without_claude_it_pauses(covj, server):
 
 def test_the_tick_paces_the_looks(covj):
     async def go():
-        await covj.mod.tick()
-        await covj.hub.live["covj"]
-        await covj.mod.tick()                                               # too soon: no second look
+        loop = asyncio.get_running_loop().create_future()
+        covj.hub.live["covj"] = loop                     # the co-VJ's own loop, as the server keeps it: never done
+        try:
+            await covj.mod.tick()
+            await covj.hub.live["covj_look"]
+            await covj.mod.tick()                                           # too soon: no second look
+        finally:
+            covj.hub.live.pop("covj", None)
     asyncio.run(go())
     assert len(covj.fake.calls) == 1
     covj.hub.state["covj"] = False
