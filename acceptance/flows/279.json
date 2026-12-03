@@ -1,0 +1,63 @@
+{
+  "$schema": "../flow.schema.json",
+  "story": 279,
+  "title": "Einzel-Akzente, Strichmännchen, Arm-Sensor",
+  "effect": "Ein einziger deutlicher Schwung beider Arme reißt sofort einen Effekt auf – und jeder weitere wieder. Der Tanz steuert direkt, ohne dass du eine Geste wiederholen musst.",
+  "needs": "Die Kamera sieht dich mindestens von Kopf bis Hüfte, beide Schultern im Bild, gutes Licht.",
+  "steps": [
+    {
+      "title": "Einmal hochwerfen – Tunnel",
+      "showcase": true,
+      "do": "Wirf beide Arme einmal schnell von unten bis über den Kopf. Arme runter, und noch einmal.",
+      "see": "Bei jedem einzelnen Schwung reißt sofort ein Tunnel auf – binnen einer Dreiviertelsekunde.",
+      "more": "Gestellt: Nur Traum mit einem ruhigen Nebel als Prompt (der Tunnel hebt sich deutlich ab), Dream Dance mit „Hände (KI)“, Set „Standard“ (Hochwerfen → Tunnel, Schieben → RGB-Versatz, Kreisen → Farbrotation, Welle → Wellen), Kupplung eingelegt, Autopilot und Effekte aus.\nEin Arm allein löst nichts aus. Toleranz je Satz auf der Seite von Dream Dance: „genau“ braucht mehr Schwung, „locker“ weniger. Kupplung aus (Panel): der Tanz bewirkt nichts.",
+      "set": {
+        "mode": "dream",
+        "prompt": "a vast calm nebula of soft violet and teal light, gentle large shapes, dark background",
+        "strength": 0.5,
+        "fx": "",
+        "auto": false,
+        "move_mode": "dance",
+        "dance_kind": "hand",
+        "dance_set": "standard",
+        "clutch": true,
+        "touch_amt": 0.4
+      }
+    },
+    {
+      "title": "Schieben und Aufreißen",
+      "do": "A: beide Hände schnell zur selben Seite schieben. B: Hände vorn zusammen, dann schnell weit auseinander.",
+      "see": "Jeder einzelne Schwung löst sofort aus: A gibt einen RGB-Versatz, B spiegelt das Bild.",
+      "compare": [
+        {
+          "label": "A: Set Standard – Schieben",
+          "set": {
+            "dance_set": "standard"
+          }
+        },
+        {
+          "label": "B: Set Fließend – Aufreißen",
+          "set": {
+            "dance_set": "waves"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Gegenprobe: Alltag und halbe Gesten",
+      "do": "Mach einen halben Kreis, dann geh ein paar Schritte, kratz dich, klatsch, streck dich. Zum Schluss drei ganze Kreise.",
+      "see": "Kein Tunnel, kein RGB-Versatz – nur die ruhigen Grundbewegungen. Erst die ganzen Kreise drehen die Farbe."
+    },
+    {
+      "title": "Ein Strichmännchen je Bewegung",
+      "do": "Panel → Karte Bewegung → „Seite ↗“; klick bei einem Akzent-Satz auf seine Bewegung.",
+      "see": "Jeder Satz beginnt mit einem bewegten Strichmännchen; die Auswahl sagt „Einmal genügt“ bzw. „Rhythmisch – ein halber Kreis reicht nicht“."
+    },
+    {
+      "title": "StickS3 am Arm (wenn vorhanden)",
+      "do": "Stick ans Handgelenk; wähl in einem Satz „Ruck mit dem Stick“ und mach einen kurzen harten Ruck. Ohne Stick: überspringen.",
+      "see": "Der Ruck löst sofort aus, auch bei Licht aus. Ein ruhender Stick ändert nichts an der Kamera-Erkennung.",
+      "more": "„Arm mit dem Stick drehen“ ist eine Grundbewegung: die Drehung bewegt ihre Wirkung. Kurz nach einem Ruck löst ein Hochwerfen leichter aus."
+    }
+  ]
+}

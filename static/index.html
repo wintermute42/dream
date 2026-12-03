@@ -1976,12 +1976,16 @@
   const moveGain = k => danceOut[k] || 0;              // what a target of the one interface is at
   const danceAi = k => danceOut['ai.' + k] || 0;
   // one step of the stream: from a camera frame's sources, or – with no camera – from the sensor alone
+  let danceRawN = 0;                                   // #279: the sensor's raw values the stream has had (sensTape's numbers)
   function danceStep(cam) {
     const now = performance.now(), fresh = danceSens && now - danceSensAt < 330;
     const late = (now - danceSensAt) / 1000, arm = a => (a ? { g: a.g, age: a.age + late } : null);
+    // #279: the raw values that came since the step before, on this page's clock – the arm's jolt is read from them
+    const raw = sensTape.filter(v => v[0] > danceRawN).map(v => v.slice(1));
+    if (sensTape.length) danceRawN = sensTape[sensTape.length - 1][0];
     // #237: with the sensor, the motion of each phone that glows as a hand's marker (inputs.glow_arms)
     danceInput = { t: now / 1000, hands: { l: null, r: null }, ...(cam || {}), sensor: fresh ? { g: danceSens.g, a: danceSens.a, age: danceSens.age + late } : null,
-      arms: fresh && danceSens.arms ? { l: arm(danceSens.arms.l), r: arm(danceSens.arms.r) } : null };
+      arms: fresh && danceSens.arms ? { l: arm(danceSens.arms.l), r: arm(danceSens.arms.r) } : null, raw };
     danceFrame = danceDet.step(danceInput);
     danceAt = now;
   }
@@ -3738,7 +3742,8 @@
     const r = danceNow(), inp = danceInput, fresh = !!r && performance.now() - danceAt < 500;
     const seenOf = h => [].concat((inp && inp.hands && inp.hands[h]) || []).filter(Boolean);   // a hand: what its sources found (a list, maybe empty)
     const hands = fresh && inp ? ['l', 'r'].filter(h => seenOf(h).length > 0) : [];
-    return { out: danceOut, held: id => mover.of('dance', id), gesture: fresh ? r.gesture : null, g: fresh ? r.g || {} : {}, v: fresh ? r.v : {}, c: fresh ? r.c || {} : {},
+    return { out: danceOut, held: id => mover.of('dance', id), gesture: fresh ? r.gesture : null, accent: fresh ? r.accent || null : null, hit: r ? r.hit || null : null,
+      g: fresh ? r.g || {} : {}, v: fresh ? r.v : {}, c: fresh ? r.c || {} : {},
       thr: name => danceDet.threshold(name), seen: fresh && (hands.length > 0 || !!(inp && inp.body)),
       markers: fresh && inp ? hands.filter(h => seenOf(h).some(c => String(c.src || '').includes('marker'))).length : 0,
       markerWanted: $('dance_kind').value === 'marker' || $('flow_markers').checked, kind: $('dance_kind').value, running: flowOn() && tracker.status.code === 'running' };
@@ -4347,7 +4352,6 @@
       if (m.midi) showMidi(m.midi);
       if (m.sensors) showSensors(m.sensors);
       if (m.sensors && m.sensors.dance) danceSensor(m.sensors.dance);
-      if (m.sensors && m.sensors.impulse) danceDet.kick(m.sensors.impulse);
       if (m.dance && m.dance.tables && !dancePanel.busy && !danceMapTimer) { moveTables = m.dance.tables; dancePanel.map(tableRows()); }
       if (m.dance && m.dance.slots && Array.isArray(m.dance.slots.sets)) { danceSlots = m.dance.slots; setsSync(); toleranceSync(); }   // #251, #265
       if (m.dance && m.dance.profiles && Array.isArray(m.dance.profiles.names)) { danceProfiles = m.dance.profiles; profileSync(); }   // #266

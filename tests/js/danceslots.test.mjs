@@ -126,15 +126,22 @@ test('a new sentence goes into a free place of its lane, or takes the last one�
   assert.equal(S.assign(set, 'base', 'turn', 'feedback').why, 'group', 'the other base movement’s group: greyed');
 });
 
-test('every movement has its pictogram – a small figure, no text in it', () => {
-  for (const src of [...S.BASE, ...S.ACCENTS, 'g.m0a1b2c3d', 'hands']) {
-    const svg = S.pictogram(src);
-    assert.match(svg, /^<svg class="ds-pict"[^>]*aria-hidden="true"/); assert.ok(!/<text/.test(svg), src);
+test('#279: the movement choice says how each movement is meant – once is enough, or rhythmic; the arm’s needs the sensor', () => {
+  const de = JSON.parse(readFileSync(new URL('../../static/i18n/de.json', import.meta.url), 'utf8'));
+  for (const src of [...S.BASE, ...S.ARM_BASE, ...S.ACCENTS, ...S.ARM_ACCENTS]) {
+    const how = S.HOW[src]();
+    assert.ok(de[how], `${src}: “${how}” has its German`);
+    const p = S.phrase(S.BASE.includes(src) || S.ARM_BASE.includes(src) ? 'base' : 'accents', slot(src, 'hue'));
+    assert.notEqual(p.move, src); assert.ok(de[p.move], p.move);
   }
-  assert.notEqual(S.pictogram('g.throw'), S.pictogram('g.push'));
-  // each its own: no movement falls back to another's figure
-  const all = [...S.BASE, ...S.ACCENTS, 'g.m0a1b2c3d', 'f.f0a1b2c3d', 'hands'].map(S.pictogram);
-  assert.equal(new Set(all).size, all.length);
+  assert.deepEqual(S.ONCE, ['g.throw', 'g.accordion', 'g.push', 'g.jolt']); assert.deepEqual(S.RHYTHM, ['g.circle', 'g.wave']);
+  for (const src of S.ONCE) assert.match(S.HOW[src](), /^Once is enough|^Needs a motion sensor/, src);
+  for (const src of S.RHYTHM) assert.match(S.HOW[src](), /^Rhythmic/, src);
+  assert.match(S.HOW['g.circle'](), /half a circle is not enough/);
+  for (const src of [...S.ARM_BASE, ...S.ARM_ACCENTS]) assert.match(S.HOW[src](), /StickS3/, src);
+  // each movement of the choice is one the stage knows (dance.js) and Dream keeps (dance.py)
+  const D = require('../../static/dance.js');
+  for (const src of [...S.BASE, ...S.ARM_BASE, ...S.ACCENTS, ...S.ARM_ACCENTS]) assert.ok(D.SOURCES.includes(src), src);
 });
 
 test('the introduction goes the signal’s way, one sentence a step, and stays off once switched off', () => {

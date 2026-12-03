@@ -78,7 +78,9 @@ command line for now, #231) via `dream-cloud`.
   setting `clutch`: released after every start – `hub.py` – and shown as such by `MoveCard.clutchShow`; in and out in `DreamMove.CLUTCH` seconds); a movement set (#251, #265) is what the dancer sees and changes of Dream
   Dance – its only controls: sentences in three lanes (`static/danceslots.js`: "When I … → …", three strengths, an
   accent's tolerance, new sentences by showing, the band of the signal's way, the traffic light `MoveCard.lamp` shared
-  with the panel; `static/danceintro.js`: the tour on first opening). `dance.py` compiles the set in use into the dance
+  with the panel; `static/danceintro.js`: the tour on first opening; #279: every movement is shown by one animated stick figure,
+  `static/dancefigure.js` and `.css` – in the choice, at each sentence, while measuring and teaching; it moves as the
+  detection expects the movement, `tests/js/dancefigure.test.mjs` holds the two together). `dance.py` compiles the set in use into the dance
   table (`compile_slots`; the dance table is never changed row by row – `dance_map` takes only the mood's and
   flowtrack's; a change is a draft kept in memory per set and played at once – a built-in set is never changed, its
   draft is saved as a new set under a name the dancer gives), and the engine applies the groups, the budget and the
@@ -150,7 +152,10 @@ command line for now, #231) via `dream-cloud`.
   source moves which target; the stage reads the targets through one interface (`danceOut`: "fx.…" the instant layer,
   "ai.…" the slow sliders). A new gesture, a taught movement or a glove is a new source name, a new effect a new
   target – nothing else changes; the detection is pure and tested on synthetic trajectories (`tests/js/dance.test.mjs`,
-  hit rate and false alarms). No camera picture is stored or sent for any of it.
+  hit rate and false alarms). #279: throw, push and the flinging open also fire on one clear stroke (a single accent: a
+  way and a speed in shoulder widths, the skeleton needed), circle and wave only rhythmically; the arm's jolt (read from
+  the motion sensor's raw acceleration, `step`'s `raw`) is the accent "jolt", its rotation the base movement "spin".
+  No camera picture is stored or sent for any of it.
   The dance lab (#243) is the workshop for it: `static/dancelab.js` (a part of the page of Dream Dance, #251: camera with skeleton,
   hands and markers, the stream as curves, one row of the table to tune – on the page of Flowtrack only, #265 –, feedback "good"/"bad" – a MIDI button or the wristband, no button on the page of Dream Dance –, sessions) on top of
   `static/dancerec.js` (pure: the session format – the stream's records, the detector's inputs and the points of
