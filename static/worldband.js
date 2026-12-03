@@ -22,12 +22,10 @@
     smoke: () => T('Smoke & growth'),
     fractal: () => T('Fractal'),
     yantra: () => T('Yantra'),
-  };
-  const SHORT = { ink: () => T('Ink'), smoke: () => T('Smoke') };
     geometry: () => T('Impossible geometry'),
-  const SHORT = { ink: () => T('Ink'), geometry: () => T('Geometry') };
     mushroom: () => T('Magic mushrooms'),
-  const SHORT = { ink: () => T('Ink'), mushroom: () => T('Mushrooms') };
+  };
+  const SHORT = { ink: () => T('Ink'), smoke: () => T('Smoke'), geometry: () => T('Geometry'), mushroom: () => T('Mushrooms') };
   const ABOUT = {                                      // … and what it looks like, in a few words
     classic: () => T('Classic – glowing lines and soft light'),
     deepsea: () => T('Bioluminescence – lights of the deep sea, no outlines'),
