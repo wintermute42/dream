@@ -33,7 +33,7 @@ jobs:
         os: [ubuntu-latest, macos-latest]
     name: tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20   # #304: about 4 min on macOS, 3 on Linux; before, the macOS runner needed 9-15 min
+    timeout-minutes: 20   # #304: about 5 min on macOS, under 4 on Linux; before, the macOS runner needed 9-15 min
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7

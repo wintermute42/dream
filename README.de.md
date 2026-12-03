@@ -3304,7 +3304,7 @@ mit `DREAM_AIMASK=0`, sonst lassen die Augen es für ihre gemalten Gesichter das
 und macOS bei jedem Pull-Request auf `main` und nach jedem Merge laufen (`.github/workflows/tests.yml`); ein
 Pull-Request lässt sich erst mergen, wenn beide grün sind. Alle JavaScript-Tests auf einmal, nebeneinander:
 `node --test tests/js/*.test.mjs` (die CI lässt die Dateien ohne Browser auf allen Kernen laufen und die in Chrome zu
-zweit; #304: etwa 4 Minuten auf GitHubs macOS-Runner, 3 auf Linux; eine neue Datei in
+zweit; #304: etwa 5 Minuten auf GitHubs macOS-Runner, unter 4 auf Linux, vorher 9–15 und 7; eine neue Datei in
 `tests/js/` läuft mit, ohne irgendwo genannt zu werden). Die gemalten Kamerabilder des Feuertests sind dieselben Pixel
 wie vor #304, nur schneller gemalt (ein Ding sagt, in welchem Kasten es bleibt, Stillstehendes wird einmal gemalt), und
 eine eigene Bewegung wird mit denselben Zahlen verglichen, jeder Abstand nur einmal gerechnet – nichts ist dafür
