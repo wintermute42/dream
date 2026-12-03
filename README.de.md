@@ -3010,15 +3010,19 @@ eine Seite geschickt.
 
 ### Das Claude-Feld
 
-Eine Zeile für alles: Tippe, was du willst – und **Los** (oder Enter), oder halte **🎙** und sprich (Whisper auf diesem
-Mac). In Dream Control sprichst du mit dem Mikrofon der Handy-Tastatur. Claude entscheidet, was die Worte sind:
+Eine Zeile für alles: Tippe, was du willst – und **Los** (oder Enter), oder halte **🎙** und sprich – oder tippe
+darauf, sprich und tippe nochmal (Whisper auf diesem Mac; das 🎙 ist rot, solange es aufnimmt). In Dream Control sprichst du mit dem Mikrofon der Handy-Tastatur. Claude entscheidet, was die Worte sind:
 
 - **Eine Änderung** – „langsamer und blauer, mehr Tusche“, „schneller hineinfliegen“, „dunkler, der Wellen-Effekt im
   Takt“: Claude (etwa 0,1 ct) bekommt die Einstellungen, die ein Wunsch ändern darf – die Zahlen des Bilds (Verwandlung,
   Zoom, Drehung, Farbwandern, Drift, Glättung, Morph, Musik- und Bewegungs-Empfindlichkeit), den Prompt, die Effekte und
-  ihre Stärke, Stil, Stilwelt und Überblendung, die Master-Helligkeit – jeweils mit Bereich und aktuellem Wert – und
-  ändert nur, was der Wunsch braucht. Dream prüft jeden Wert gegen seinen Bereich, bevor er übernommen wird; Kameras,
-  Cloud, Modell, Größe, Geräte, Bewegungserkennung und Claudes Budget sind nie dabei.
+  ihre Stärke, Stil, Stilwelt und Überblendung, die Master-Helligkeit – und jede andere Einstellung, die man gefahrlos
+  per Wort ändern kann: den Eingang („schalte auf Kamera“), Pause, Qualität und Format, Musik an/aus und ihre Muster,
+  das Tempo der Playlist, den Bewegungsmodus und die Kupplung, den Autopiloten, Umrisse und Pose, Syphon, LED-Kette und
+  Hue-Lampen an/aus und ihre Helligkeit – jeweils mit Bereich und aktuellem Wert – und ändert nur, was der Wunsch
+  braucht. Dream prüft jeden Wert gegen seinen Bereich, bevor er übernommen wird. Nie dabei: Cloud, Modell, Größe,
+  Geräte und Adressen, Dateien (Playlists, Referenzbilder, Kalibrierung), Namen, die Art der Bewegungserkennung und
+  Claudes Budget. Was Claude will, aber per Wort nicht geht, sagt die Zeile („Per Wort nicht möglich: …“).
 - **Ein neues Motiv** – „ein Leuchtturm bei Nacht“, „schwarz-weiß, Film noir“: Außer dem Prompt **malt Dream ein frisches
   Bild** davon (wie **✨ Bild**) und träumt von dort weiter – so ist das neue Motiv sofort wirklich zu sehen, statt nur
   ins alte Bild hineingeschoben zu werden.

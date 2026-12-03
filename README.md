@@ -2814,15 +2814,20 @@ reads the list of models, no tokens). The key is never shown, logged, written in
 
 ### The Claude field
 
-One line for everything: type what you want – and **Do it** (or Enter), or hold **🎙** and speak (Whisper on this Mac).
+One line for everything: type what you want – and **Do it** (or Enter), or hold **🎙** and speak – or tap it, speak, and
+tap again (Whisper on this Mac; the 🎙 turns red while it records).
 In Dream Control speak with the microphone of the phone keyboard. Claude decides what the words are:
 
 - **A change** – “slower and bluer, more ink”, “fly in faster”, “darker, the waves effect on the beat”: Claude (about
   0.1 ct) gets the settings a wish may change – the picture's numbers (transformation, zoom, rotation, colour drift,
   drift, smoothing, morph, music and movement sensitivity), the prompt, the effects and their strength, style, style
-  world and crossfade, master brightness – each with its range and current value, and changes only those the wish
-  needs. Dream checks every value against its range before it is taken; the cameras, the cloud, the model, the size,
-  the devices, the movement detection and Claude's budget are never among them.
+  world and crossfade, master brightness – and every other setting that is safe to change by words: the input (“switch
+  to the camera”), pause, quality and format, music on/off and its patterns, the playlist's pace, the movement mode and
+  the clutch, the autopilot, outlines and pose, Syphon, the LED chain and the Hue lamps on/off and their brightness –
+  each with its range and current value, and changes only those the wish needs. Dream checks every value against its
+  range before it is taken. Never among them: the cloud, the model, the size, devices and addresses, files (playlists,
+  reference pictures, calibration), names, the movement detection kind and Claude's budget. What Claude asks for that
+  words may not change, the line says (“Not possible by words: …”).
 - **A new motif** – “a lighthouse at night”, “black and white, film noir”: besides the prompt Dream **paints a fresh
   picture** of it (as **✨ Picture** does) and dreams on from there – so the new motif is really seen at once, not only
   nudged into the old picture.
