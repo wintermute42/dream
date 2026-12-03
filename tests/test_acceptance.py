@@ -48,7 +48,9 @@ class FakeDream:
         self.lines.add(ws)
         try:
             await ws.send(json.dumps({"role": "local", "can": ["set:all"]}))
-            await ws.send(json.dumps({"state": self.state, "schema": {}}))
+            await ws.send(json.dumps({"state": self.state, "schema": {}, "live": {"fps": 0}}))   # as ctl.py greets
+            await ws.send(json.dumps({"live": {"fps": 12}}))
+            await ws.send(json.dumps({"set": {"seed": self.state["seed"]}, "by": "stage"}))   # a change told at once
             async for raw in ws:
                 msg = json.loads(raw)
                 if isinstance(msg.get("set"), dict):
@@ -245,6 +247,17 @@ def test_the_runner_sets_each_step_and_brings_dream_back(tmp_path):
         assert result["finished"] == "done" and result["restored"] == 1
         md = (tmp_path / "run.md").read_text()
         assert "## #1 Story 1" in md and "softer than I thought" in md
+    asyncio.run(main())
+
+
+def test_the_greeting_kept_for_screenshots_holds_the_state_and_no_later_change():
+    async def main():
+        async with FakeDream() as dream:
+            link, task = await linked(dream.port)
+            await asyncio.sleep(0.3)
+            assert [list(m)[0] for m in link.greeting] == ["role", "state"]
+            await link.close()
+            task.cancel()
     asyncio.run(main())
 
 
