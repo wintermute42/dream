@@ -646,6 +646,15 @@ Gut zu wissen:
   Bild, ohne Bedienelemente und Mauszeiger, und rechnet **nicht** selbst: Es zeigt genau, was die Bühne am Mac zeigt.
   Fenster auf den Beamer ziehen, **F** (oder Klick) für Vollbild, Doppelklick beendet es. Das Bedienfeld am Mac muss
   dafür offen bleiben.
+  - **Nur eine Bühne (#306):** Jedes offene Bedienfeld- oder Bühnenfenster würde seine Bilder schicken. Die Ausgabe
+    zeigt eines: das Fenster, in das du zuletzt geklickt hast. Ist ein zweites offen (ein alter Tab, ein zweites
+    `--open`), zeigt das Bedienfeld „⚠ 2 Bühnenfenster offen – die Ausgabe zeigt dieses“; das andere Fenster sagt
+    „⚠ Die Ausgabe zeigt ein anderes Bühnenfenster – hier klicken“ – ein Klick dort holt die Ausgabe zu ihm. Das
+    überflüssige Fenster schließen: Jedes rechnet auch Bilder und halbiert das Tempo der KI. `dream.sh --open` und
+    `--stage` öffnen kein Browserfenster, wenn schon eine Bühne offen ist (ein alter Tab verbindet sich nach einem
+    Neustart von selbst wieder: ihn neu laden).
+  - **Format:** Die Ausgabe zeigt das ganze Bild mit schwarzen Rändern: ein quadratisches Bild bekommt im 16:9-Fenster
+    Balken links und rechts, ein 16:9-Bild füllt es. Abgeschnitten wird nichts; die Bühne zeigt dasselbe Bild.
 - **Ausgabe im WLAN (optional):** Statt eines HDMI-Kabels vom Mac kann ein **zweites Gerät am Beamer** das Bild zeigen
   (altes Notebook, Mini-PC, Raspberry Pi, Android-TV-Box oder Fire TV Stick mit Browser – Apple TV geht nicht, es hat
   keinen Browser). Dream mit `./dream.sh --lan` starten, im Bedienfeld unter „Ausgabe“ **„📶 Ausgabe im WLAN“**
