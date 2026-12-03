@@ -462,6 +462,12 @@ mit der GPU gestoppt, deshalb ist der Lauf selbst etwas langsamer als sonst. Sta
   ein Feld kostet und für wie viele Bilder es eines gab. Grenzen: Der Morph beginnt, wenn das nächste Bild da ist (die
   Verzögerung von einem Bild bleibt); das Feld ist grob, feine Details blenden also weiter über, statt zu wandern;
   Formen, die zwischen zwei Bildern weiter als ein Viertel des Bildes wandern, werden nicht verfolgt.
+- **Schärfe beim Vergrößern** (Karte Traum, #282): Die Bühne schärft das KI-Bild, während sie es auf den Bildschirm
+  vergrößert – eine kontrastbegrenzte Unschärfemaske auf der Grafikkarte, nie heller oder dunkler als die Nachbarn
+  eines Pixels: Kanten werden knackig ohne Lichthöfe, glatte Flächen bleiben, wie sie sind. Am meisten bringt es bei
+  einem kleinen Bild (384 px, „⚡ Schnell“): Die KI malt mehr Bilder pro Sekunde, und der Beamer zeigt trotzdem ein
+  scharfes Bild. 40 % (Standard), 0 = aus. Das Ausgabefenster schärft genauso; es braucht WebGL 2 (Canvas 2D und die
+  Syphon-Quelle zeigen das Bild ungeschärft).
 - **Glätten – gegen Flackern** (Karte Traum, auch am Handy und als MIDI-Ziel): Die KI malt jedes Bild neu, feine
   Details springen deshalb von Bild zu Bild leicht – das wirkt wie Flackern. Glätten mischt jedes neue KI-Bild mit
   voller Bildrate weich in das Gezeigte (ein gleitender Mittelwert): kleine Sprünge verschwinden, große Änderungen
@@ -680,7 +686,9 @@ Gut zu wissen:
 Schalter „Syphon-Ausgabe „Dream“ für Resolume“ (Bühne oder Handy). Dann erscheint in Resolume unter
 **Sources → Syphon** die Quelle **„Python – Dream“**. Dream schickt sie mit 30 Bildern pro Sekunde und blendet
 weich zwischen den KI-Bildern über – mit „Formen wandern zwischen den Bildern“ (#205) morpht es sie entlang des
-Flussfelds, wie die Bühne –, damit es auch bei 2–5 KI-Bildern pro Sekunde flüssig wirkt. Die Bühne muss
+Flussfelds, wie die Bühne –, damit es auch bei 2–5 KI-Bildern pro Sekunde flüssig wirkt. „Bewegung sofort im
+Bild“ und das Schärfen (#282) gibt es nur auf der Bühne und in den Ausgabefenstern: Syphon bekommt die KI-Bilder
+unverbogen. Die Bühne muss
 dafür offen sein (sie liefert die Bilder). Ohne Resolume einfach aus lassen.
 
 <sub>[↑ Inhalt](#inhalt)</sub>
@@ -1760,6 +1768,21 @@ die Vorhersage.
   stellt die vorherigen Werte wieder her; der Schalter bleibt über einen Neustart.
 - **Sofort sichtbar** sind die Effekte, Anfassen und Licht (60 Bilder/s, an das Ausgabefenster jetzt 60-mal pro
   Sekunde). Alles, was die KI neu malt (Malen, Inhalt, Pose), hat immer die Zeit eines KI-Bildes Verzögerung.
+- **Bewegung sofort im Bild** (#282, Karte Bewegung, direkt unter der Statuszeile): Zwischen zwei KI-Bildern verbiegt
+  sich das gezeigte Bild selbst dort, wo du dich bewegst – was um eine Hand, einen Ellenbogen oder ein Knie liegt, wird
+  in dessen Richtung geschoben (ein Stück voraus, damit es die Verzögerung der Kamera ausgleicht) und schwingt in etwa
+  einer halben Sekunde zurück, wenn du stillhältst; die KI zieht mit ihrem nächsten Bild nach. Mit „Hände (KI)“
+  schieben die Gelenke des Skeletts (Nase, Schultern, Ellenbogen, Handgelenke, Hüften, Knie, Knöchel), mit Lichtern und
+  Markern die Punkte, die die Erkennung sieht. Der Regler sagt, wie weit (60 % Standard, 0 = aus); wann es wirkt, ist
+  eine Zeile der Tabelle des Modus, „Jemand ist da → Bild bewegt sich sofort mit“ (Flowtrack und jeder Satz von Dream
+  Dance – dort nur bei eingelegter Kupplung). Ein ruhiger Körper bewegt nichts (das Zittern der Erkennung zählt nicht),
+  keine Verschiebung ist länger als 8 % des Bildes, und ein Punkt, der springt (ein Licht verloren und anderswo
+  wiedergefunden), gilt als neuer Punkt, nicht als schnelle Bewegung. Die Ausgabefenster verbiegen sich genauso (das
+  Feld reist zu ihnen, etwa 1,5 kB, höchstens 30-mal pro Sekunde, solange sich etwas bewegt). Es braucht WebGL 2; das
+  Canvas-2D-Zeichnen und die Syphon-Quelle zeigen das Bild unverbogen. Zusammen mit **⚡ Schnell** (384 px, mehr
+  KI-Bilder pro Sekunde) und **Schärfe beim Vergrößern** reagiert das Bild sofort und bleibt scharf. Das Feld
+  (`static/motionfield.js`) hält auch die Geschwindigkeit pro Zelle – die Grundlage, entlang der ein Datamosh-Effekt
+  das Bild verschmieren kann.
 - **Glätten** zieht das Bild nach (bei 45 % rund eine halbe Sekunde) – für Tanz auf 0. **Verwandlung 0** zeigt das
   Kamerabild ohne KI mit voller Bildrate; schon 0,02 schickt jedes Bild durch die KI.
 - **Kamera per USB** statt iPhone/Continuity (spart oft über 100 ms), am besten mit 60–120 fps (#89). **Beamer** im
@@ -1807,7 +1830,11 @@ also, was die Hände tun. „Direktheit der Hände“ und „Spiegeln“ stehen 
 Erkennung sieht: eine kleine Karte (das Kamerabild schwach dahinter) im Bildformat mit dem verfolgten Punkt und seiner Spur, allen Punkten und dem
 Kreuz, um das sich der Traum dreht, daneben speed, spread, Werte pro Sekunde, Licht und ob jemand da ist. Das Bild selbst
 bleibt frei; die Anzeige geht nicht in die Ausgabe, nicht in Syphon und nicht an die KI. Ausgeschaltet zeichnet sie
-nichts und gibt ihren Speicher frei. Bei ausgeblendetem Bedienfeld (H) ist auch die Diagnose nicht zu sehen.
+nichts und gibt ihren Speicher frei. #282: Die letzten Zeilen zeigen die KI-Bilder pro Sekunde und die Bilder pro
+Sekunde der Anzeige, wie lange eine Bewegung bis ins Bild braucht – sofort (Kamera + Erkennung + etwa zwei
+Bildschirmbilder, solange „Bewegung sofort im Bild“ wirkt) und über die KI (plus die Zeit von einem KI-Bild zum
+nächsten, grob geschätzt) – und wie stark das Bild gerade verbogen ist; die Karte zeigt das Bewegungsfeld als
+türkise Pfeile (viermal so lang wie die Verschiebung). Bei ausgeblendetem Bedienfeld (H) ist auch die Diagnose nicht zu sehen.
 
 Solange die Mac-Kamera läuft, gelten die Regeln unten (wer da ist – „niemand da beruhigt den Traum, jemand kommt gibt
 einen Impuls“ – ist nicht Sache der Mac-Kamera, sondern der Dreamy Eyes, siehe [Bewegung](#bewegung)). Die
@@ -3157,7 +3184,7 @@ ein neues Bild übernimmt), dazu den Rückfall, wenn der Grafik-Kontext verloren
 dass die Kette sparsam zeichnet (#210: nichts, solange sich nichts bewegt, die Zeichenfläche nicht feiner als das
 Bild), und #205: dass der Morph entlang eines Flussfelds auf halbem Weg ein verschobenes Bild zeigt, wo die
 Überblendung es doppelt zeigt – auch innerhalb der Bewegung der Kamera –, und dass die stärkste Glättung beim neuen
-Bild ankommt; mit `KEEP=1` bleibt die Seite offen und zeigt beide Bilder nebeneinander. `node --test tests/js/window.test.mjs` (#214)
+Bild ankommt; #282: dass das Feld der Bewegung das Bild dorthin verschoben zeigt, wohin es schiebt, in Ruhe nichts verbiegt und beim selben Feld nichts neu zeichnet, und dass das Schärfen ein Bild verändert, ein glattes aber genau so lässt. `node --test tests/js/motionfield.test.mjs` (#282) spielt simulierte Bewegungen Bild für Bild in das Bewegungsfeld (eine Kamera mit 30, ein Bildschirm mit 60 Bildern pro Sekunde): Eine Hand schiebt das Bild um sich herum in ihre Richtung und nichts weit weg, keine Verschiebung länger als die Grenze, da schon in den ersten Kamerabildern und nach einem kurzen Nachlauf wieder genau nichts, das Zittern eines ruhigen Körpers bewegt nichts, ein springender Punkt ist ein neuer, Punkte ohne Namen werden verfolgt, zwei Gelenke eines Arms addieren sich nicht, das Raster nimmt das Bildformat an, und das gepackte Feld für die Ausgabefenster passt durch die Weiterleitung und kommt gleich wieder heraus; mit `KEEP=1` bleibt die Seite offen und zeigt beide Bilder nebeneinander. `node --test tests/js/window.test.mjs` (#214)
 öffnet vier Traum-Fenster verschiedener Größe im selben Browser und ist selbst ihr Dream (es spricht ihren Bilderstrom):
 je ein großes Motiv, der Traum als Wolken mit Dunkel dazwischen, das Augenpaar, das gemeinsam schaut, ein gemaltes
 Gesicht, das sich über seine Punkte bewegt, und eines ohne Punkte, das still bleibt, ein Motiv, das von einem Fenster ins
