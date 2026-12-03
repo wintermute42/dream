@@ -25,7 +25,7 @@ from websockets.http11 import Response
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATIC = os.path.join(ROOT, "static")
-PAGES = {"/": "index.html", "/remote": "remote.html", "/flowtrack": "flowtrack.html", "/dance": "dance.html"}
+PAGES = {"/": "index.html", "/remote": "remote.html"}   # the pages that stand on their own (flow.schema.json)
 VIEW = (1440, 900)
 
 
