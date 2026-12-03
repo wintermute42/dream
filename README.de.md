@@ -1213,6 +1213,101 @@ träumende Augen**, die zum Herantreten und Mitspielen einladen:
     Auge 23 → 32 Bilder pro Sekunde und das Mandala 23 → 39 bei vierfach gebremstem Prozessor, 15 → 23 und 15 → 25
     bei sechsfach gebremstem (das Augenpaar 33 → 40 und 21 → 25, eine unmögliche Figur 36 → 45 und 23 → 28); Dreamy
     Eyes bleiben, wo sie waren (29 → 29 und 21 → 23) – dort kostet die Seite selbst, nicht die Welt.
+  - **Rauch & Wachstum** (#228) – Rauch und Flechten: Formen entstehen und vergehen. Rauch steigt auf, kräuselt sich,
+    wird dünner und ist fort; Flechten wachsen – eine Kruste feiner Verzweigungen, die sich von einem Punkt ausbreitet,
+    an ihren Spitzen kleine leuchtende Becher – und vergehen wieder. Gedämpftes Blaugrau, Flechtengrün, Ocker und ein
+    warmes Glutlicht. Rauch besteht aus weichen Schwaden, die eine Linie entlangziehen und dabei anschwellen; Wachstum
+    ist eine verzweigte Kruste, die sich zeichnet, während sie wächst. Das Auge ist eine Höhlung im Rauch: Rauch liegt
+    an beiden Lidern, feine Verzweigungen wachsen als Wimpern aus dem Oberlid, ein Ring aus Wachstum steht um die Iris;
+    die Braue ist ein kurzer Rauchschleier mit einem Zweig darüber. Um die Augen: eine kleine Rauchbank, eine
+    Flechtenrosette, die herauswächst, ein Rauchring mit einer Rosette darin, ein Gewächs, das aus einer Kruste
+    aufsteigt, ein vorbeiziehender Rauchring, aufsteigende Sporen, ein langes Rauchband. Die Lichtgesichter heißen
+    *mist*, *lichen* und *incense* (ein Zeichen auf der Stirn – ein kleiner Rauchring, eine Rosette mit warmem Becher,
+    ein Räucherfaden – und, zarter, Rauch oder Wachstum an der Kieferlinie – der Umriss des Gesichts – mit den
+    Andeutungen; Rauch, Wachstum oder Fäden, wo Haar fiele, ein warmer Rauch als Mund und die Nase – ein feiner
+    Rauchfaden den Rücken hinab mit einem kleinen Becher auf der Spitze – nur im seltenen Moment). Im Fenster scheint
+    der Traum durch ziehende Rauchbänke, das dritte Auge und das Mandala sitzen in einem Kranz aus Wachstum, die
+    unmöglichen Figuren haben Lichtkanten, an deren Ecken es wächst und an manchen Rauch aufsteigt, und ein warmer
+    Becher steigt die Treppe hinauf. Feuer schwelt: ein warmes Glühen am Boden, dichter Rauch, wo die Flamme ist. Wo
+    Klassisch ein Herz zeigt, ist ein kleiner warmer Flechtenbecher, wo es Sterne zeigt, glitzern Sporen, und Schlaf
+    sind dünne Räucherfäden, die sich aufkräuseln. Alles sind gestempelte Schwaden und gezogene Linien – keine
+    Unschärfe, kein Filter, nichts wird beim Zeichnen pro Pixel gerechnet; auf einem schwachen Gerät stehen die Schwaden
+    weiter auseinander und Linien verlieren ihren breiten, zarten Schein. Gemessen als ein Bild nur der Szenen
+    (Chromium ohne Grafikkarte, Prozessor vierfach gebremst): das Augenpaar mit seinen Lebewesen etwa 29 ms pro Bild
+    (Aurora 33), ein Fenstermotiv 30–41 ms (Aurora 40–74); sechsfach gebremst 43 ms und 51–56 ms (Aurora 53 und
+    60–110). Die echten Seiten kosten selbst noch etwas dazu; auf einem echten alten Handy wurde nichts gemessen.
+  - **Fraktal** (#234) – selbstähnliche Formen, die scheinbar endlos weiterzoomen: die Ränder von Julia- und
+    Mandelbrotmengen, Farne und Bäume, die sich wieder und wieder verzweigen, Spiralen aus Spiralen; die Farben kommen
+    aus dem Traum. Die Iris ist eine Julia-Menge, die über dem Traum langsam ihre Form ändert; im Weiß des Auges zoomt
+    die Mandelbrotmenge langsam in sich hinein, und ein Ring kleiner Spiralen dreht sich um die Iris; Wimpern sind
+    Linien, die sich zweimal verzweigen, die Braue eine Reihe Spiralen, die von klein nach groß wachsen. Um die Augen:
+    die Mandelbrotmenge treibt vorbei, eine Julia-Menge öffnet sich, Spiralen drehen sich, ein Baum wächst Ebene für
+    Ebene, zwei Julia-Flügel schlagen, Cantor-Staub steigt auf, eine Koch-Linie zittert quer durch, ein Lichttropfen
+    blüht dort, wo er landet, zu einer Julia-Menge auf. Die Lichtgesichter heißen *julia*, *fern* und *spiral* (ein
+    Zeichen auf der Stirn – eine kleine Julia-Menge, ein Farnwedel, eine Spirale – und, zarter, Koch-Linien, kleine
+    Bäume oder Spiralen an der Kieferlinie mit den Andeutungen; Julia-Mengen, Farne oder Spiralen, wo Haar fiele, und
+    die Nase – eine Linie den Rücken hinab mit einer kleinen Spirale auf der Spitze – und der Mund nur im seltenen
+    Moment). Im Fenster scheint der Traum durch einen endlosen Zoom der Mandelbrotmenge, das dritte Auge öffnet sich
+    tief in so einem Zoom, das Mandala dreht sich in Spiralen aus Spiralen, die unmöglichen Figuren haben Kanten aus
+    Koch-Linien, an deren Ecken kleine Bäume wachsen, und der warme Körper der Mandelbrotmenge steigt die Treppe
+    hinauf. Feuer sind aufsteigende Flammenbäume, am höchsten, wo die Flamme ist. Wo Klassisch ein Herz zeigt, ist der
+    herzförmige Körper der Mandelbrotmenge (eine Kardioide), wo es Sterne zeigt, glitzert Cantor-Staub, und Schlaf
+    sind Spiralen, die in die Tiefe sinken. Beim Zeichnen wird nichts pro Pixel gerechnet: Die Mengen werden einmal
+    als kleine Bilder gemacht (die Julia-Menge in 24 Schritten ihrer Veränderung, höchstens ein neuer Schritt pro Bild)
+    und nur aufgelegt, gefärbt, gedreht und skaliert; ein Zoom ist dasselbe Bild in wachsenden Größen, jede Kopie
+    verblasst, während sie wächst. Auf einem schwachen Gerät haben die Zooms weniger Kopien, die Bäume weniger Ebenen,
+    und Linien verlieren ihren breiten, zarten Schein. Gemessen als ein Bild nur der Szenen, genauso wie bei Rauch &
+    Wachstum (Prozessor vierfach gebremst): das Augenpaar etwa 6 ms, ein Fenstermotiv 4–12 ms – deutlich unter Aurora
+    (36 ms und 42–83 ms im selben Lauf). Auf einem echten Handy wurde nichts gemessen.
+  - **Yantra** (#227) – Rangoli und Kolam: die Farben von Pulver auf dem Boden (Safran, Zinnober, Magenta, Türkis,
+    Blattgrün) mit Linien aus Gold und Reihen weißer Reismehl-Punkte; keine Götter, nur Muster (vor öffentlichem
+    Einsatz von jemandem mit Kenntnis der Tradition prüfen lassen). Das Auge hat ein dünnes goldenes Lid mit
+    Kajal-Schwung, einen Ring aus Blütenblättern um die Iris, goldene Ringe darin und feine goldene Wimpern mit einem
+    farbigen Punkt an jeder Spitze; die Braue ist ein goldener Bogen mit Reismehl-Punkten. Um die Augen: ein Lotus, der
+    sich öffnet, ein kleines sich drehendes Rangoli, eine Ranke mit Paisley-Blättern, ein schwimmendes Paisley,
+    aufsteigende Ringelblumen, eine schwingende Girlande. Die Lichtgesichter heißen *lotus*, *kolam* und *paisley* (ein
+    kleiner Lotus, ein Kolam aus Punkten oder zwei Paisleys auf der Stirn und, zarter, der Kiefer als goldene Linie mit
+    Punkten mit den Andeutungen; ein Bogen aus Blütenblättern, Punktreihen oder Paisleys, wo Haar fiele, ein
+    geschlossener Mund und die Nase – zwei feine goldene Linien und ein Punkt – nur im seltenen Moment). Im Fenster sitzt
+    das dritte Auge in der Mitte eines Yantra (ein Quadrat mit vier Toren, Ringe aus Blütenblättern, Dreiecke nach oben
+    und unten), das Mandala ist der Traum in einem Kreis zwischen Ringen aus Blütenblättern, die unmöglichen Figuren
+    haben goldene Kanten, und auf der Treppe läuft eine Lampenflamme; Yantra und Mandala atmen mit der Musik. Die Nacht
+    hinter den Augen sind treibende Lotusblüten, ein großes Rangoli oder ein Kolam; Feuer ist eine Reihe von Lampen; die
+    Trance sind Ringe aus Blütenblättern, die in ein aufrecht stehendes Auge fließen. Wo Klassisch ein Herz zeigt, steht
+    eine Lotusknospe, wo es Sterne zeigt, öffnen sich kleine Blüten, im Schlaf steigen Ringe aus Reismehl-Punkten auf.
+  - **Unmögliche Geometrie** (#300) – ein Druck in drei Farben (Cyan, Magenta, Gelb) und Weiß auf Schwarz, jede Form
+    hart und mit dem Lineal gezogen: unmögliche Figuren (das Penrose-Dreieck, die endlose Treppe, der Würfel, dessen
+    Ecke nach innen und außen kippt) und die Täuschungen der Op-Art (feine Ringe übereinander, bis sie flimmern –
+    Moiré –, Reihen von Kacheln, die schief wirken, obwohl sie gerade liegen – die Café-Wand –, Tunnel aus Quadraten).
+    Das Auge ist mit dem Lineal gezeichnet, die Iris von einem Würfel gerahmt, der auf seiner Ecke steht, Moiré-Ringe
+    über dem Traum darin, Wimpern in den drei Farben; die Braue ist ein geknickter Balken aus drei Linien. Um die Augen:
+    Quadrate, die sich auffalten, ein wachsender Pythagoras-Baum, ein taumelnder Tesserakt, ein Band, das sich durch
+    sich selbst dreht, aufsteigende Sechsecke, treibende kleine Würfel. Die Lichtgesichter heißen *tribar*, *necker* und
+    *cafe* (ein kleines Penrose-Dreieck, ein kippender Drahtwürfel oder eine Café-Wand-Raute auf der Stirn und, zarter,
+    der Kiefer als gerade Stücke mit Quadraten an den Gelenken mit den Andeutungen; Treppen, Linien oder Kachelreihen, wo
+    Haar fiele, ein flacher geschlossener Mund und die Nase – zwei gerade Linien und eine kleine Raute – nur im seltenen
+    Moment). Im Fenster sind die unmöglichen Figuren der Traum in drei Farben mit gezogenen Kanten (auf der endlosen
+    Treppe läuft ein kleiner Würfel), das dritte Auge sitzt in einem Würfel auf seiner Ecke zwischen Moiré-Ringen, das
+    Mandala ist der Traum in einem Sechseck zwischen sich drehenden Dreiecken. Die Nacht hinter den Augen sind treibende
+    Würfel, Moiré oder eine Café-Wand; Feuer sind flackernde Säulen aus Dreiecken; die Trance ein Tunnel aus Quadraten
+    mit einem aufrecht stehenden Rautenauge. Wo Klassisch ein Herz zeigt, steht ein Penrose-Dreieck, wo es Sterne zeigt,
+    blitzen Quadrate, im Schlaf steigen Quadrate auf.
+  - **Zauberpilze** (#301) – ein leuchtender Waldboden, in Trance gesehen: Pilzhüte mit Punkten und Lamellen, Fäden aus
+    Myzel, Sporenwolken; Umrisse atmen und wabern, Ringe breiten sich aus, Farben laufen in Neon durch den Regenbogen
+    (Magenta, Violett, Grün, Orange). Nur die Bildwelt, nichts vom Konsum. Das Auge hat ein waberndes Regenbogen-Lid,
+    um die Iris die Lamellen eines Pilzhuts von unten, Wellen über dem Traum darin und Wimpern aus Myzel mit einer Spore
+    an jeder Spitze; die Braue ist eine wabernde Regenbogenlinie. Um die Augen: aufsprießende Pilze, ein Hexenring, sich
+    ausbreitendes Myzel, ein Hut, der wie eine Qualle schwebt, aufsteigende Sporen, eine Regenbogenwelle. Die
+    Lichtgesichter heißen *amanita*, *mycel* und *ripple* (ein gepunkteter Hut, ein Knoten aus Fäden oder
+    Regenbogenwellen auf der Stirn und, zarter, der Kiefer als wabernde Regenbogenlinie mit Sporen mit den Andeutungen;
+    Pilze, Myzel oder Regenbogenbänder, wo Haar fiele, ein geschlossener Mund und die Nase – zwei wabernde Linien und
+    eine Spore – nur im seltenen Moment). Im Fenster schaut das dritte Auge aus den Lamellen eines großen Huts, das
+    Mandala ist der Traum in einem atmenden Kreis zwischen Regenbogenwellen und einem Hexenring, die unmöglichen Figuren
+    laufen durch den Regenbogen, und auf der Treppe läuft ein kleiner Pilz. Die Nacht hinter den Augen sind aufsteigende
+    große Pilze, Wellen oder die Punkte eines Huts; Feuer sind Farbzungen; die Trance sind Wellen, die in ein aufrecht
+    stehendes Auge mit Regenbogenrand fließen. Wo Klassisch ein Herz zeigt, steht ein kleiner gepunkteter Hut, wo es
+    Sterne zeigt, platzen Sporen, im Schlaf steigen kleine Hüte auf. Um „Du im Traum“ gibt es kein reines Grün (ein
+    Handy könnte es für den Raum hinter der Person halten).
 - **Stilwelten überblenden (#224):** Zwei Stilwelten können gleichzeitig zu sehen sein, eine blendet in die andere über
   – dieselbe Szene wird in beiden gezeichnet und addiert, wie eine Doppelbelichtung: Augen, Lichtgesichter und das
   Motiv eines Fensters liegen genau übereinander. Die Überblendung hat eine erste Welt, eine zweite und wie weit das

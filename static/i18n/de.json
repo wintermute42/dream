@@ -1131,6 +1131,14 @@
  "Ink": "Tusche",
  "Engraving": "Kupfer­stich",
  "Aurora": "Aurora",
+ "Yantra": "Yantra",
+ "Yantra – rangoli colours, gold and rice-flour lines, lotus, paisley, kolam": "Yantra – Rangoli-Farben, Linien aus Gold und Reismehl, Lotus, Paisley, Kolam",
+ "Impossible geometry": "Unmögliche Geometrie",
+ "Geometry": "Geometrie",
+ "Impossible geometry – impossible figures, op-art and optical illusions": "Unmögliche Geometrie – unmögliche Figuren, Op-Art und optische Täuschungen",
+ "Magic mushrooms": "Zauberpilze",
+ "Mushrooms": "Pilze",
+ "Magic mushrooms – glowing caps, mycelium and spores, everything breathes in neon": "Zauberpilze – leuchtende Pilzhüte, Myzel und Sporen, alles atmet in Neon",
  "slow": "langsam",
  "lively": "lebhaft",
  "{a} · wandering off": "{a} · Wandern aus",
@@ -2093,5 +2101,10 @@
  "1 figure of their own": "1 eigene Figur",
  "{s} s": "{s} s",
  "“{a}” is now called “{b}”.": "„{a}“ heißt jetzt „{b}“.",
- "“{n}” plays with: {p}.": "„{n}“ spielt mit: {p}."
+ "“{n}” plays with: {p}.": "„{n}“ spielt mit: {p}.",
+ "Smoke & growth": "Rauch & Wachstum",
+ "Smoke": "Rauch",
+ "Smoke & growth – smoke rising and fading, lichen growing and passing": "Rauch & Wachstum – Rauch steigt auf und vergeht, Flechten wachsen und vergehen",
+ "Fractal": "Fraktal",
+ "Fractal – endless zooms, Julia sets and ferns that repeat in themselves": "Fraktal – endlose Zooms, Julia-Mengen und Farne, die sich in sich selbst wiederholen"
 }
