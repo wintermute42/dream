@@ -55,7 +55,7 @@ function apart(a, b) {                                 // two small pictures: ho
 const lit = a => { const x = Buffer.from(a, 'base64'); let n = 0; for (const v of x) if (v > 40) n++; return n / x.length; };
 
 test('the worlds, drawn in a browser', { skip: chrome ? false : 'no Chrome or Chromium found (CHROME_BIN names one)' }, async t => {
-  const r = await runPage(chrome, 'worlds.html');
+  const r = await runPage(chrome, 'worlds.html', { gl: false });   // Canvas 2D only: the software WebGL made the page run close to the 90 s limit in CI
   assert.equal(r.error, '');
   assert.deepEqual(Object.keys(r.worlds).sort(), [...OTHERS].sort());
   for (const [name, w] of Object.entries(r.worlds)) {
