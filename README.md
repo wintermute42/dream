@@ -74,6 +74,14 @@ The whole interface is available in English and German (switch **DE | EN** at th
   - [RunPod: set up once](#runpod-set-up-once)
   - [Scaleway (currently unavailable)](#scaleway-currently-unavailable)
 
+**Claude**
+
+- [Claude](#claude)
+  - [Sign in once](#sign-in-once)
+  - [Budget and what it cost](#budget-and-what-it-cost)
+  - [The Claude field](#the-claude-field)
+  - [Without Claude](#without-claude)
+
 **Help and more**
 
 - [When something gets stuck](#when-something-gets-stuck)
@@ -296,7 +304,9 @@ together with the GPU, which makes the run itself a little slower than usual. On
   a running **prompt change** (a scene, or a change by hand). A ✕ in the chip switches that addition off at once (the same as the checkbox at its
   place; for the music words: “Add words for the music to the prompt” in the Autopilot card). When it says “exactly
   the prompt above, nothing added”, nobody mixes anything in. Style model and reference picture never change the
-  prompt; “rephrase in English” only acts on speaking – its result already stands in the text field.
+  prompt; “rephrase in English” only acts on speaking – its result already stands in the text field. If the small local model
+  that rephrases declines or asks back instead of writing a prompt, your words stay the prompt as spoken (the line
+  under “Speak” says so); a refusal never becomes the prompt. The picture models themselves filter nothing.
 - **Now running:** below the preview it always says what the AI paints from and with – e.g. “Input: Picture from the
   gallery “lighthouse …” · AI paints: “raining cats and dogs” · transformation 0.40”, with “(Autopilot)” when the
   autopilot chose the input – next to a small picture of what goes into the AI. The same line is on the phone below
@@ -2768,6 +2778,114 @@ L4-1-24G, fr-par-2, quota 1”. Prices: L4 (24 GB) about €0.79 per hour, L40S 
 
 ---
 
+## Claude
+
+Dream can ask **Claude** (Anthropic's AI) for what needs judgement rather than speed: turning a wish in words into
+settings or a new picture, finding out why the picture stutters, and answering questions about Dream from this manual. It is optional and paid per use from your own
+Anthropic account; without it everything works as before (the small local model via Ollama, plain rules).
+
+Everything Claude does is in **one card, “Claude”**, at the top of the panel (and the same card in Dream Control): the
+switch **“Dream may ask Claude”**, a lamp (green: ready · yellow: waits · red: cannot · grey: off) with one sentence on
+what Claude does or why it cannot, the **Claude field**, and what it cost this month. Budgets and the sign-in check are
+folded away under **Fine points**.
+
+### Sign in once
+
+Either (recommended) the sign-in of Anthropic's command-line tool – nothing to copy anywhere:
+
+```sh
+brew install anthropics/tap/ant     # once (or see platform.claude.com/docs for other ways)
+ant auth login                       # opens the browser; the SDK finds the sign-in by itself
+```
+
+or an API key from the [Claude Console](https://platform.claude.com/) as a line in `~/.config/dream/dream.env`
+(`chmod 600` that file):
+
+```sh
+DREAM_ANTHROPIC_API_KEY=sk-ant-…
+```
+
+Then **🔌 Check the sign-in** (under **Fine points**): it asks Anthropic whether the sign-in works, **without cost** (it
+reads the list of models, no tokens). The key is never shown, logged, written into the ledger or sent to a page.
+
+### Budget and what it cost
+
+- **Budget per month** and **per day** (under **Fine points**; defaults 20 $ and 5 $): a request goes out only while what
+  this month and today cost, plus what requests under way may still cost, plus this request's **worst case** (every
+  character a token, the full answer length) stay below both. A request that does not fit is not made – the lamp turns
+  red, “The budget is spent”.
+- Every answered request is written at once to the **ledger** `~/.local/state/dream/claude/ledger.jsonl` (time, what
+  for, model, tokens, dollars – never a text, a picture or the key). The sums on the card are read from it; a new month
+  starts at zero by itself. A test copy (`--test-copy`) keeps a ledger and budgets of its own.
+- The model (as of 2026-12): **Claude Haiku 5.5** at low effort – about 0.1 ct per request. Another model by
+  environment variable in `dream.env`: `DREAM_CLAUDE_WORDS` (the field) and `DREAM_CLAUDE_LIVE` (the sign-in check); a
+  model Dream does not know is priced like the dearest one, so the budget stays safe.
+- The same system text is cached (prompt caching): repeated requests cost a fraction.
+
+### The Claude field
+
+One line for everything: type what you want – and **Do it** (or Enter), or hold **🎙** and speak – or tap it, speak, and
+tap again (Whisper on this Mac; the 🎙 turns red while it records).
+In Dream Control speak with the microphone of the phone keyboard. Claude decides what the words are:
+
+- **A change** – “slower and bluer, more ink”, “fly in faster”, “darker, the waves effect on the beat”: Claude (about
+  0.1 ct) gets the settings a wish may change – the picture's numbers (transformation, zoom, rotation, colour drift,
+  drift, smoothing, morph, music and movement sensitivity), the prompt, the effects and their strength, style, style
+  world and crossfade, master brightness – and every other setting that is safe to change by words: the input (“switch
+  to the camera”), quality and format, music on/off and its patterns, the playlist's pace, the movement mode and
+  the clutch, the autopilot, outlines and pose, Syphon, the LED chain and the Hue lamps on/off and their brightness –
+  each with its range and current value, and changes only those the wish needs. Dream checks every value against its
+  range before it is taken. Never among them: the cloud, the model, the size, devices and addresses, files (playlists,
+  reference pictures, calibration), names, the movement detection kind and Claude's budget. What Claude asks for that
+  words may not change, the line says (“Not possible by words: …”). **Pause and blackout stay your buttons:** words
+  never pause the dream, and the master brightness never goes below 10 % by words – also not when Claude declines a wish.
+- **A new motif** – “a lighthouse at night”, “black and white, film noir”: besides the prompt Dream **paints a fresh
+  picture** of it (as **✨ Picture** does) and dreams on from there – so the new motif is really seen at once, not only
+  nudged into the old picture. “Paint a new picture” paints a fresh one of the same prompt.
+- **A problem** – “it stutters”, “no picture”: Claude reads Dream's own numbers right now and answers what is most
+  likely wrong, with the number that shows it, and the one step to take; the lamp beside the answer shows how bad it is
+  (green fine, yellow tight, red bad). The numbers: pictures per second, GPU time and the way of a picture, this Mac's
+  load, memory and swap, model, size, quality, local or cloud and the cloud's state, how many stages are open, whether a
+  model loads, and what went wrong in the last half hour (no pictures for 30 s, the stage gone, Claude or the cloud
+  lost – kept in memory only). Numbers and setting names only – never a picture, an address or a name. Smooth is about
+  2 or more pictures a second locally and 6 or more in the cloud.
+- **A question** – “how do I get the output onto the projector?”, “where do I record?”: Claude reads this manual (in the
+  stage's language) and answers in one or two sentences, with the name of the section that tells more. When Dream can
+  do it itself – settings a wish may change, or opening the output window, the page of Dream Dance or of Flowtrack on
+  this Mac – the answer shows what it would set as chips and a button **✓ Do that**; **↶ Undo** brings the values back.
+  Nothing that costs money (the cloud GPU, Claude's budget) or changes your files (saving, deleting, recording) is ever
+  offered – the sentence only names it. Dream Control offers settings only, never a page. The manual goes to Claude
+  cached (prompt caching): the first question costs about 1 ct, further ones within five minutes about 0.1 ct
+  (estimated from the manual's length; the ledger shows the real cost).
+
+One sentence comes back (in the language you spoke) and a chip per changed setting: ▲ up, ▼ down, from → to.
+**↶ Undo** brings the values – and the input, after a fresh picture – from before the last wish back.
+
+- **Without Claude:** words about a problem get plain rules on the same numbers (the line says “by rules”): more than one
+  stage open, no stage, paused, the model loading, memory running out, a long way to the cloud, or a size, quality or
+  model too big for the pictures per second. A question (a question mark, or words like how, where, can) gets the
+  titles of the sections whose words match best (“perhaps in the manual: …”). Any other words become the prompt, as before (rewritten into English by
+  the small local model via Ollama); the line says why.
+- Only this Mac and Dream Control can use the field; a guest (Dream Remote) never.
+
+### Without Claude
+
+Switched off, not signed in, no network, Claude busy, the budget spent, a declined request: Dream carries on without
+it – the field uses its ways without (above), and the card says why. Nothing waits for Claude on stage.
+
+**Pictures:** Claude never gets a picture – only words, settings, Dream's own numbers and this manual.
+
+### If something does not work
+
+| The card says | What to do |
+|---|---|
+| “The Claude SDK is missing on this Mac” | `uv sync` in the Dream folder, then start Dream again. |
+| “Not signed in” | `ant auth login` in the Terminal (or the key in `dream.env`), then **Check the sign-in**. |
+| “Claude cannot be reached” | No internet (hall Wi-Fi?). Dream carries on; check again later. |
+| “The budget is spent” | Raise the budget on the card – or wait for tomorrow / next month. |
+
+<sub>[↑ Contents](#contents)</sub>
+
 ## When something gets stuck
 
 - **A picture that turns, races or flickers and you don't know why:** look for the orange and red sliders and card
@@ -3054,10 +3172,11 @@ use, and each comes with its own licence:
 | Style LoRA: sticker | style | MIT | yes |
 | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MLX) | speech | MIT | yes |
 | [Llama 3.2 3B](https://www.llama.com/llama3_2/license/) via Ollama (optional) | prompt ideas, playlists | Llama 3.2 Community License | yes (below 700 million monthly users; “Built with Llama”) |
+| [Claude](https://www.anthropic.com/legal/commercial-terms) via Anthropic's API (optional, nothing downloaded) | the Claude field: wishes, new motifs, why it stutters, questions | Anthropic's Commercial Terms (a paid service, per request) | yes (the output is yours; Anthropic's usage policies apply) |
 | [MediaPipe](https://ai.google.dev/edge/mediapipe) models (pose, hands, face, segmentation) | movement, Dreamy Eyes | Apache 2.0 | yes |
 
 The Python libraries (PyTorch, diffusers, transformers, FastAPI, uvicorn, Pillow, NumPy, cryptography, qrcode,
-python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, …) are under permissive licences (BSD, MIT,
+python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, anthropic, …) are under permissive licences (BSD, MIT,
 Apache 2.0, MIT-CMU, Unlicense). The firmware of the worn devices (`firmware/`, AGPL like the rest) builds on the
 Arduino core for the ESP32 (LGPL 2.1) and the libraries M5Unified, M5GFX and WiFiManager (all three under the MIT licence). This list is a guide, not legal advice; the model cards are what counts.
 
