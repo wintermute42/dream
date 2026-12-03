@@ -738,7 +738,10 @@ def gpu_memory_gb() -> float | None:
 
 
 def free_after_error():
-    """After "out of memory": give back what the GPU still holds, so the next (smaller) picture has room."""
+    """After "out of memory": give back what the GPU still holds, so the next (smaller) picture has room. Under the
+    GPU lock like every other emptying (#129): emptying the MPS graph cache while another picture is painted crashed
+    the whole app (SIGABRT in MPSGraph, 2026-12-03 – a second picture was being painted for another page). Blocking:
+    callers in the event loop run it in an executor."""
     gc.collect()
-    with contextlib.suppress(Exception):
+    with gpu_lock, contextlib.suppress(Exception):
         torch.mps.empty_cache() if device == "mps" else torch.cuda.empty_cache()
