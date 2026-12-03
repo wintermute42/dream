@@ -26,7 +26,8 @@ def profiles(monkeypatch):
 
 
 def test_the_standard_measures_are_the_ranges_the_sentences_read():
-    for k, (lo, hi, *_rest) in dance.BASE_SHAPE.items():
+    for k in dance.BASE_SOURCES:                     # #279: the arm's rotation has its shape, but is not measured
+        lo, hi = dance.BASE_SHAPE[k][:2]
         assert danceprofiles.STANDARD[k] == ([0.0, 1.0] if k == "turn" else [lo, hi]), k   # turning: by how far
     assert list(danceprofiles.STANDARD) == list(dance.BASE_SOURCES)
     js = open(os.path.join(ROOT, "static", "dancecal.js"), encoding="utf-8").read()
