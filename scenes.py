@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 import config
 import hub
 import playlists
+import roomlight
 import settings
 from web import app
 
@@ -54,6 +55,7 @@ async def next_scene(force=False):
     before = hub.state["prompt"]
     # the scene's own settings come along (they stay until something else changes them)
     await hub.apply({"prompt": sc["prompt"], **{k: v for k, v in sc["settings"].items() if k in settings.DEFAULT_STATE}})
+    roomlight.turn()                            # #271: the star projectors change colour with it
     await hub.broadcast({"scene": {"playlist": name, "index": hub.live["index"], "count": count, "journey": journey,
                                "pattern": sc["pattern"], "from": before, "fade": fade}})
 
