@@ -2255,5 +2255,13 @@
  "Set for this step:": "Für diesen Schritt gestellt:",
  "Waiting for Dream on port {port} – start it (./dream.sh); the Presenter goes on once it answers.": "Warte auf Dream auf Port {port} – starte es (./dream.sh); der Presenter macht weiter, sobald es antwortet.",
  "Presenter: {url} – Ctrl-C ends the acceptance and brings Dream's settings back.": "Presenter: {url} – Ctrl-C beendet die Abnahme und stellt Dreams Einstellungen zurück.",
- "The Presenter shows the summary – close it when you have read it.": "Der Presenter zeigt die Zusammenfassung – schließ ihn, wenn du sie gelesen hast."
+ "The Presenter shows the summary – close it when you have read it.": "Der Presenter zeigt die Zusammenfassung – schließ ihn, wenn du sie gelesen hast.",
+ "✓ All without a note fit": "✓ Alle ohne Notiz: passt",
+ "End anyway": "Trotzdem beenden",
+ "{n} steps without a verdict": "{n} Schritte ohne Urteil",
+ "Did they fit? One tap lets all of them fit.": "Haben sie gepasst? Ein Tipp – und alle passen.",
+ "Steps with a note stay open – tap one to judge it yourself.": "Schritte mit Notiz bleiben offen – tipp einen an, um ihn selbst zu beurteilen.",
+ "with a note": "mit Notiz",
+ "✓ All fit": "✓ Alle passen",
+ "✓ All without a note fit ({n})": "✓ Alle ohne Notiz: passt ({n})"
 }

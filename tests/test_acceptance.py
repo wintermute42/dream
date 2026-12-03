@@ -571,3 +571,30 @@ def test_the_new_element_is_framed_in_a_screenshot(tmp_path):
         data = out.read_bytes()
         assert data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) > 5000
     asyncio.run(main())
+
+
+def test_all_without_a_note_fit_leaves_noted_and_judged_steps_alone(tmp_path):
+    """The end of a run with unjudged steps: "all without a note fit" passes those only – a step with a note stays
+    open, a step judged "does not fit" stays so, and a step with nothing to see gets no verdict."""
+    a = story(1, step(see="One."), step(see="Two."), step(see="Three."), step(see="Four."))
+    a["steps"].append({"title": "Only do", "do": "Look."})
+
+    async def main():
+        async with FakeDream() as dream:
+            link, task = await linked(dream.port)
+            s = runner.Session([a], link, base=str(tmp_path / "run"))
+            s.write_note(1, "a bit too wild")
+            s.judge(2, "fail")
+            view = s.view()
+            assert [x["check"] for x in view["steps"]] == [True, True, True, True, False]
+            assert [x["noted"] for x in view["steps"]] == [False, True, False, False, False]
+            s.pass_unjudged()
+            assert [s.verdict.get(n) for n in range(5)] == ["pass", None, "fail", "pass", None]
+            await s.finish("done")
+            s.pass_unjudged()                                      # after the end nothing changes any more
+            assert s.verdict.get(1) is None
+            await link.close()
+            task.cancel()
+        result = json.loads((tmp_path / "run.json").read_text())
+        assert result["results"][0]["verdict"] == "fail"
+    asyncio.run(main())

@@ -152,6 +152,17 @@ class Session:
             self.save()
             self.changed()
 
+    def pass_unjudged(self) -> None:
+        """The owner's "all without a note fit": every step with something to see that has neither a verdict nor a
+        note passes. A step with a note keeps its open verdict – the note says something is not quite right."""
+        if self.finished:
+            return
+        for n, (fi, si) in enumerate(self.steps):
+            if "see" in self.flows[fi]["steps"][si] and n not in self.verdict and not self.note.get(n, "").strip():
+                self.verdict[n] = "pass"
+        self.save()
+        self.changed()
+
     def write_note(self, index: int, text: str) -> None:
         if 0 <= index < len(self.steps) and not self.finished:
             text = str(text)[:4000]
@@ -160,6 +171,7 @@ class Session:
             else:
                 self.note.pop(index, None)
             self.save()
+            self.changed()
 
     def current(self) -> dict:
         fi, si = self.steps[self.index]
@@ -295,6 +307,7 @@ class Session:
                      "new": step.get("new"), "shot": shot_},
             "unknown": [k for k in want if k in self.unknown],
             "steps": [{"story": self.flows[a]["story"], "title": self.flows[a]["steps"][b]["title"],
+                       "check": "see" in self.flows[a]["steps"][b], "noted": bool(self.note.get(n, "").strip()),
                        "verdict": self.verdict.get(n)} for n, (a, b) in enumerate(self.steps)],
             "verdict": self.verdict.get(self.index), "note": self.note.get(self.index, ""),
             "dream": {"connected": self.link.connected, "port": self.link.port},
@@ -396,6 +409,8 @@ class Guide:
             s.judge(int(msg.get("step", s.index)), msg["verdict"])
         if "note" in msg:
             s.write_note(int(msg.get("step", s.index)), msg["note"])
+        if msg.get("pass_unjudged") is True:
+            s.pass_unjudged()
         if msg.get("finish") is True:
             await s.finish("done")
 

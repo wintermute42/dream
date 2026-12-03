@@ -91,6 +91,9 @@
   .sum ol { margin: 6px 0 0; padding-left: 22px; }
   .sum li { margin: 3px 0; }
   .sum .note { color: var(--muted); }
+  .sum .hint { color: var(--muted); margin: 4px 0 0; }
+  #allpass { background: var(--ok); color: #0c1a10; border-color: transparent; }
+  .sum li button { display: block; width: 100%; background: none; border: 0; padding: 2px 0; color: inherit; font: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-height: 0; }
   .badge { font-size: 13px; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
   .badge.pass { background: var(--ok); color: #0c1a10; } .badge.fail { background: var(--warn); color: #140b1f; } .badge.open { border: 1px solid var(--line); color: var(--muted); }
   .path { font: 12px/1.5 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; color: var(--muted); }
@@ -146,6 +149,15 @@
     <label class="vh" for="note">Note</label>
     <textarea id="note" placeholder="What you noticed – Claude reads it later"></textarea>
   </section>
+  <section class="card sum" id="open" hidden aria-labelledby="openh">
+    <h2 id="openh" tabindex="-1"></h2>
+    <p class="hint" id="openhint"></p>
+    <ol id="openlist"></ol>
+    <div class="verdict" style="margin-top: 12px">
+      <button id="allpass">✓ All without a note fit</button>
+      <button id="endanyway">End anyway</button>
+    </div>
+  </section>
   <section class="card sum" id="sum" hidden></section>
 </main>
 <footer id="foot">
@@ -199,6 +211,7 @@
     dc.className = 'chip ' + (v.dream.connected ? 'ok' : 'warn');
     dots();
     if (v.finished) return summary();
+    if (!$('open').hidden) return;                     // the list of open steps stays until the owner picks
     if (shown !== v.index) {                            // a new step slides in from the side it comes from
       const card = $('step');
       card.style.setProperty('--from', shown > v.index ? '-18px' : '18px');
@@ -264,7 +277,7 @@
 
   function summary() {
     $('step').hidden = $('judge').hidden = $('foot').hidden = true;
-    $('end').hidden = true;
+    $('end').hidden = true; $('open').hidden = true;
     const box = $('sum'); box.hidden = false; box.textContent = '';
     box.append(Object.assign(document.createElement('h2'), { textContent: T('Acceptance done') }));
     $('hero').hidden = true;
@@ -307,7 +320,35 @@
   $('back').onclick = () => go(view.index - 1);
   $('next').onclick = () => (view.index === view.total - 1 ? finish() : go(view.index + 1));
   $('end').onclick = () => { if (confirm(T('End the acceptance now? Dream\'s settings go back to how they were.'))) finish(); };
-  function finish() { flushNote(); send({ finish: true }); }
+  // before the end: steps with something to see but no verdict are listed – one tap lets all without a note fit
+  const unjudged = () => view.steps.map((s, i) => ({ ...s, i })).filter(s => s.check && !s.verdict);
+  function finish() {
+    flushNote();
+    const open = unjudged();
+    if (!open.length || !$('open').hidden) return send({ finish: true });
+    reviewOpen(open);
+  }
+  function reviewOpen(open) {
+    $('step').hidden = $('judge').hidden = $('foot').hidden = $('hero').hidden = true;
+    const box = $('open'); box.hidden = false;
+    const quiet = open.filter(s => !s.noted).length;
+    $('openh').textContent = T('{n} steps without a verdict', { n: open.length });
+    $('openhint').textContent = quiet === open.length ? T('Did they fit? One tap lets all of them fit.')
+      : T('Steps with a note stay open – tap one to judge it yourself.');
+    const ol = $('openlist'); ol.textContent = '';
+    for (const s of open) {
+      const li = document.createElement('li'), b = document.createElement('button');
+      b.textContent = `#${s.story} ${s.title}` + (s.noted ? ' – ' + T('with a note') : '');
+      b.onclick = () => { box.hidden = true; $('step').hidden = $('judge').hidden = $('foot').hidden = false; go(s.i); };
+      li.append(b); ol.append(li);
+    }
+    $('allpass').hidden = !quiet;
+    $('allpass').textContent = quiet === open.length ? T('✓ All fit') : T('✓ All without a note fit ({n})', { n: quiet });
+    $('openh').focus();
+    window.scrollTo({ top: 0 });
+  }
+  $('allpass').onclick = () => send({ pass_unjudged: true, finish: true });
+  $('endanyway').onclick = () => send({ finish: true });
   $('shotbtn').onclick = () => $('big').showModal();
   $('big').onclick = () => $('big').close();
   addEventListener('keydown', e => {

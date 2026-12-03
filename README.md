@@ -2979,6 +2979,8 @@ changed for it, and it needs nothing but a running Dream on this Mac (port `DREA
   settings but talks to nobody else (it is not a second stage; your Dream does not notice it). A click enlarges it.
 - **✓ Fits / ✗ Does not fit** and a **note** per step. "Fits" goes on to the next step; "Does not fit" puts the
   cursor into the note. ← and → on the keyboard go back and forth.
+- **Steps left without a verdict** are listed before the end ("Done ✓" or **End**): tap one to go back to it, or
+  **✓ All without a note fit** – a step with a note stays open, the note says something is not quite right.
 - **At the end** – "Done ✓" on the last step, **End** at the top, closing the window, or Ctrl-C in the terminal –
   Dream's settings go back to how they were before the acceptance – also what Dream changed by itself along the way
   (e.g. the values "⚡ Fast" replaces) and what you changed by hand during the acceptance. What you set up while following a step stays: device addresses and
