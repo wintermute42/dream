@@ -2,19 +2,19 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "acceptance/flow.schema.json",
   "title": "Dream acceptance flow",
-  "description": "One story's guided acceptance (#315): its steps, the settings each step applies to the running Dream, what the owner should see, and which element of a page is new. The texts are the owner's script.",
+  "description": "One story's guided acceptance (#315): what the story is meant to achieve, a showcase that sets up its strongest effect, then the few checks that matter – each a short line of what the owner does and what they should see, the settings the step applies to the running Dream and which element of a page is new. The texts are the owner's script.",
   "type": "object",
-  "required": ["story", "title", "steps"],
+  "required": ["story", "title", "effect", "steps"],
   "additionalProperties": false,
   "properties": {
     "$schema": {"type": "string"},
     "story": {"description": "The story's number on the board; the file is acceptance/flows/<story>.json", "type": "integer", "minimum": 1},
-    "title": {"description": "The story's title as the guide shows it", "type": "string", "minLength": 1, "maxLength": 120},
-    "intro": {"description": "What the story is about, in a sentence or two", "type": "string", "maxLength": 1200},
-    "steps": {"type": "array", "minItems": 1, "maxItems": 40, "items": {"$ref": "#/$defs/step"}}
+    "title": {"description": "The story's title as the Presenter shows it", "type": "string", "minLength": 1, "maxLength": 80},
+    "effect": {"description": "What the feature is meant to achieve for the audience or the performer, in one or two sentences: shown as \"So soll es wirken\" at the start of the story", "type": "string", "minLength": 1, "maxLength": 240},
+    "needs": {"description": "What the owner needs that the runner cannot set (devices, a dark room, music), in one line", "type": "string", "minLength": 1, "maxLength": 200},
+    "steps": {"description": "The showcase first, then the checks that matter; a flow file has 3–6 (tests/test_acceptance.py)", "type": "array", "minItems": 1, "maxItems": 6, "items": {"$ref": "#/$defs/step"}}
   },
   "$defs": {
-    "text": {"type": "string", "minLength": 1, "maxLength": 1500},
     "settings": {
       "description": "Dream setting keys and values exactly as the panel sends them in {\"set\": {…}} over /ctl (settings.SETTINGS)",
       "type": "object",
@@ -28,12 +28,14 @@
       "required": ["title", "do"],
       "additionalProperties": false,
       "properties": {
-        "title": {"type": "string", "minLength": 1, "maxLength": 120},
-        "do": {"description": "What the owner does in this step", "$ref": "#/$defs/text"},
-        "see": {"description": "What the owner should see; a step without it is an instruction step", "$ref": "#/$defs/text"},
+        "title": {"type": "string", "minLength": 1, "maxLength": 60},
+        "showcase": {"description": "The first step: it sets up everything the feature needs for its strongest, most convincing effect", "type": "boolean", "enum": [true]},
+        "do": {"description": "What the owner does – one short line", "type": "string", "minLength": 1, "maxLength": 180},
+        "see": {"description": "What the owner should see – one short line; a step without it is an instruction step", "type": "string", "minLength": 1, "maxLength": 220},
+        "more": {"description": "Background, details and what to do when it does not work: behind the fold-out \"Mehr …\"", "type": "string", "minLength": 1, "maxLength": 900},
         "set": {"description": "Applied when the step is entered, and kept for the story's later steps", "$ref": "#/$defs/settings"},
         "compare": {
-          "description": "Variants the owner switches between in the guide window (the first one is applied when the step is entered); only for this step",
+          "description": "Variants the owner switches between in the Presenter (the first one is applied when the step is entered); only for this step",
           "type": "array",
           "minItems": 2,
           "maxItems": 4,
@@ -42,7 +44,7 @@
             "required": ["label", "set"],
             "additionalProperties": false,
             "properties": {
-              "label": {"type": "string", "minLength": 1, "maxLength": 40},
+              "label": {"type": "string", "minLength": 1, "maxLength": 32},
               "set": {"$ref": "#/$defs/settings"}
             }
           }
@@ -55,7 +57,7 @@
           "properties": {
             "page": {"description": "The panel (/) or Dream Control (/remote); the pages of Flowtrack and Dream Dance live only from the stage that opened them, so they cannot be shown on their own", "enum": ["/", "/remote"]},
             "selector": {"description": "CSS selector; every element it matches is framed together", "type": "string", "minLength": 1, "maxLength": 200},
-            "label": {"type": "string", "minLength": 1, "maxLength": 120}
+            "label": {"type": "string", "minLength": 1, "maxLength": 80}
           }
         }
       }
