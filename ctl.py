@@ -173,6 +173,8 @@ async def ctl(sock: WebSocket):
                     hub.live["wish"] = asyncio.create_task(wish.wish(msg["wish"]))   # #296, #307: costs (Haiku)
                 if msg.get("wish_undo") is True:
                     await wish.undo()
+                if msg.get("wish_do") is True:          # #308: "Do it" under an answer from the manual
+                    await wish.do_offer()
                 if msg.get("claude_check") is True and (not hub.live.get("claude_check") or hub.live["claude_check"].done()):
                     hub.live["claude_check"] = asyncio.create_task(claude.check_async())   # #294: free, no tokens
             if "glow" in msg:                          # #237: the phone that lends its motion glows as a light marker
