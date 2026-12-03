@@ -172,6 +172,7 @@
   const Q = 2 * M, T = 4 * M;                          // the query's points, and the template run round four times
   const NONE = { score: 0, size: 0, tempo: 0, d: Infinity };
   const D0 = new Float64Array(T), D1 = new Float64Array(T), S0 = new Int16Array(T), S1 = new Int16Array(T);
+  const DQ = new Float64Array(Q * M);                  // #304: every live point against every template point, once
   function match(c, buf, ok) {
     if (!c || !buf || c.hands.some(h => !(ok && ok[h] > 0.8))) return NONE;
     const n = buf.ul.length, step = c.period * RATE / M, back = (Q - 1) * step;
@@ -193,16 +194,19 @@
     // the shape is compared at the template's size: how large the dancer makes it today is `size`, not a difference
     const k = c.amp / amp;
     for (const p of q) for (const ch of cs) p[ch] *= k;
+    // (the template is run round four times, so each distance is worked out once and looked up four times)
+    for (let i = 0; i < Q; i++) for (let m = 0; m < M; m++) DQ[i * M + m] = dist2(q[i], c.pts[m], cs);
     let a = D0, b = D1, sa = S0, sb = S1;
-    for (let j = 0; j < T; j++) { a[j] = dist2(q[0], c.pts[j % M], cs); sa[j] = j; }
+    for (let j = 0; j < T; j++) { a[j] = DQ[j % M]; sa[j] = j; }
     for (let i = 1; i < Q; i++) {
-      for (let j = 0; j < T; j++) {
+      const row = i * M;
+      for (let j = 0, m = 0; j < T; j++, m = m + 1 === M ? 0 : m + 1) {
         let best = a[j], from = sa[j];
         if (j > 0 && a[j - 1] <= best) { best = a[j - 1]; from = sa[j - 1]; }
         if (j > 1 && a[j - 2] < best) { best = a[j - 2]; from = sa[j - 2]; }
-        b[j] = best + dist2(q[i], c.pts[j % M], cs); sb[j] = from;
+        b[j] = best + DQ[row + m]; sb[j] = from;
       }
-      [a, b, sa, sb] = [b, a, sb, sa];
+      const t = a; a = b; b = t; const u = sa; sa = sb; sb = u;
     }
     let end = 0;
     for (let j = 1; j < T; j++) if (a[j] < a[end]) end = j;
