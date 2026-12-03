@@ -140,6 +140,7 @@ BAD = [
     (story(1, step(compare=[{"label": "A", "set": {"smooth": 0.0}}, {"label": "B", "set": {"rot": 9.0}}])), "variant 2"),
     (story(1, step(new={"label": "x"})), "'selector' is missing"),
     (story(1, step(new={"selector": "#x", "label": "x", "page": "/admin"})), "must be one of"),
+    (story(1, step(new={"selector": "#x", "label": "x", "page": "/flowtrack"})), "must be one of"),
     ({**story(1, step()), "story": "1"}, "story: must be integer"),
     ({**story(1, step()), "story": True}, "story: must be integer"),
 ]

@@ -53,7 +53,7 @@
           "required": ["selector", "label"],
           "additionalProperties": false,
           "properties": {
-            "page": {"enum": ["/", "/remote", "/flowtrack", "/dance"]},
+            "page": {"description": "The panel (/) or Dream Control (/remote); the pages of Flowtrack and Dream Dance live only from the stage that opened them, so they cannot be shown on their own", "enum": ["/", "/remote"]},
             "selector": {"description": "CSS selector; every element it matches is framed together", "type": "string", "minLength": 1, "maxLength": 200},
             "label": {"type": "string", "minLength": 1, "maxLength": 120}
           }

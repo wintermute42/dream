@@ -3177,8 +3177,8 @@ geändert, und es braucht nur ein laufendes Dream auf diesem Mac (Port `DREAM_PO
   Einstellungen; das Fenster zeigt, was es eingestellt hat. Schritte mit **Vergleichen** haben Knöpfe (A, B, …), um live
   zwischen Varianten zu wechseln, z. B. ein Regler auf 0 und auf 0,5. Gehst du zurück, nimmt das auch die Einstellungen
   späterer Schritte zurück.
-- **Was neu ist**, zeigt ein Bildschirmfoto des Panels (oder der Seite von Flowtrack, Dream Dance, Dream Control) mit
-  dem neuen Element pink umrahmt – im Hintergrund in einem unsichtbaren Chrome gemacht, das das Panel mit deinen
+- **Was neu ist**, zeigt ein Bildschirmfoto des Panels (oder von Dream Control) mit dem neuen
+  Element pink umrahmt – im Hintergrund in einem unsichtbaren Chrome gemacht, das das Panel mit deinen
   aktuellen Einstellungen zeigt, aber mit niemandem sonst spricht (es ist keine zweite Bühne; dein Dream merkt nichts
   davon). Ein Klick zeigt es größer.
 - **✓ Passt / ✗ Passt nicht** und eine **Notiz** je Schritt. „Passt“ geht zum nächsten Schritt; „Passt nicht“ setzt
@@ -3208,7 +3208,8 @@ Textschritt und sagt das.
 `see` (was du sehen solltest; ein Schritt ohne ist eine Anleitung), `set` (Schlüssel und Werte von Dreams
 Einstellungen, genau wie das Panel sie schickt, gültig auch für die späteren Schritte der Story), `compare` (2–4
 Varianten, je mit `label` und `set`, nur für diesen Schritt) und `new` (`selector`: ein CSS-Selektor des neuen
-Elements – jeder Treffer wird umrahmt; `label`; `page`: `/`, `/remote`, `/flowtrack` oder `/dance`). Die Texte eines
+Elements – jeder Treffer wird umrahmt; `label`; `page`: `/` oder `/remote` – die Seiten von Flowtrack und Dream Dance leben nur von der Bühne, die sie geöffnet hat; ihre
+neuen Elemente nennt der Text). Die Texte eines
 Flows sind deutsch (sie sind das Drehbuch des Besitzers); alles andere ist englisch. `tests/test_acceptance.py` prüft
 jede Flow-Datei gegen das Schema und gegen Dreams Einstellungstabelle (ein Schlüssel, den Dream nicht hat, oder ein
 Wert, den Dream begrenzen oder ablehnen würde, fällt durch) und lässt den Runner gegen eine nachgebaute Steuerleitung

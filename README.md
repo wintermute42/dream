@@ -2967,8 +2967,8 @@ changed for it, and it needs nothing but a running Dream on this Mac (port `DREA
   step's settings – input, movement mode, detection, sliders, switches. You do not hunt for settings; the guide lists
   what it set. Steps with **Compare** have buttons (A, B, …) to switch between variants live, e.g. a slider at 0 and at
   0.5. Going back takes a later step's settings back too.
-- **What is new** is shown as a screenshot of the panel (or the page of Flowtrack, Dream Dance, Dream Control) with the
-  new element framed in pink – made in the background in a headless Chrome that shows the panel with your current
+- **What is new** is shown as a screenshot of the panel (or of Dream Control) with the new element
+   framed in pink – made in the background in a headless Chrome that shows the panel with your current
   settings but talks to nobody else (it is not a second stage; your Dream does not notice it). A click enlarges it.
 - **✓ Fits / ✗ Does not fit** and a **note** per step. "Fits" goes on to the next step; "Does not fit" puts the
   cursor into the note. ← and → on the keyboard go back and forth.
@@ -2995,7 +2995,8 @@ What the runner cannot set (rows of a mode's table, buttons like Blackout) is a 
 `see` (what you should see; a step without it is an instruction), `set` (Dream setting keys and values exactly as the
 panel sends them, kept for the story's later steps), `compare` (2–4 variants, each with a `label` and a `set`, only
 for this step) and `new` (`selector`: a CSS selector of the new element – every match is framed; `label`; `page`:
-`/`, `/remote`, `/flowtrack` or `/dance`). The texts of a flow are German (they are the owner's script); everything else
+`/` or `/remote` – the pages of Flowtrack and Dream Dance live only from the stage that opened them, so their new
+elements are named in the text). The texts of a flow are German (they are the owner's script); everything else
 is English. `tests/test_acceptance.py` checks every flow file against the schema and against Dream's settings table
 (a key Dream does not have, or a value Dream would clamp or refuse, fails), and runs the runner against a stand-in for
 Dream's control line on 127.0.0.1 (never a real Dream): each step's settings, back and forth, variants, the next story
