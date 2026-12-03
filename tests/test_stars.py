@@ -225,7 +225,8 @@ def test_the_nebula_takes_the_colour_the_level_and_a_turn_of_the_mood(server):
     s = server.stars
     h, sat, v = s.hsv_of((255, 0, 0), 1.0, 1e9)
     assert round(h) % 360 == 0 and sat == 1000 and v == 1000
-    assert s.hsv_of((0, 0, 255), 0.5, 1e9)[2] == 500                 # strength × master
+    assert s.hsv_of((0, 0, 255), 0.5, 1e9)[2] == pytest.approx(1000 * 0.5 ** s.GAMMA)   # strength × master, perceptual
+    assert s.hsv_of((0, 0, 255), 0.3, 1e9)[2] < 100                   # 30 % looks like 30 %: far below linear (300)
     assert s.hsv_of((1, 1, 1), 1.0, 1e9)[2] == s.MIN_V               # a dark picture dims, never off
     assert round(s.hsv_of((255, 0, 0), 1.0, 0.0)[0]) == 120           # a drop or a new scene: a third of the wheel …
     assert round(s.hsv_of((255, 0, 0), 1.0, s.ACCENT_SECS / 2)[0]) == 60   # … gliding back
@@ -235,6 +236,35 @@ def test_the_nebula_takes_the_colour_the_level_and_a_turn_of_the_mood(server):
     a = s.want_of((200, 40, 40), 1.0, True, 1e9)
     assert not s.differs(a, s.want_of((201, 40, 40), 1.0, True, 1e9)) and s.differs(a, s.want_of((40, 200, 40), 1.0, True, 1e9))
     assert s.differs(a, s.want_of((200, 40, 40), 1.0, False, 1e9)) and s.at_once(a, {"on": False})
+
+
+def test_the_laser_is_capped_perceptual_and_off_when_too_low(server):
+    s = server.stars
+    white, black = (255, 255, 255), (0, 0, 0)
+    assert s.laser_of(white, 1.0) == s.LASER_CAP <= 650             # full: clearly below the device's 1000
+    levels = [i / 100 for i in range(101)]
+    for rgb in (white, (90, 40, 120), black):                      # monotonic in strength × master, whatever the picture
+        got = [s.laser_of(rgb, x) for x in levels]
+        assert all(a <= b for a, b in zip(got, got[1:]))
+    assert 0 < s.laser_of(white, 0.3) < 0.3 * s.LASER_CAP / 3        # 30 %: a third of linear at most (about 42, not 180)
+    assert s.laser_of(white, 0.0) == 0 and s.laser_of(white, 0.1) == 0   # too low: off, not the device's bright lowest
+    for x in levels:                                               # on, never below the device's lowest value
+        assert s.laser_of(black, x) == 0 or s.laser_of(black, x) >= s.LASER_MIN
+    assert s.want_of(white, 0.0, True, 1e9) == {"on": False}       # the blackout
+    low = s.want_of(white, 0.1, True, 1e9)
+    assert low["on"] and low["laser"] is False                     # the nebula still glows, the stars are off
+    assert s.want_of(white, 0.6, True, 1e9)["laser"] is True
+
+
+def test_the_laser_breathes_with_the_picture(server):
+    s = server.stars
+    for level in (1.0, 0.6):
+        top = s.laser_of((255, 255, 255), level)
+        assert s.laser_of((0, 0, 0), level) == pytest.approx(s.BREATH_LOW * top)      # a black picture: 40 %
+        assert s.laser_of((128, 20, 20), level) == pytest.approx((s.BREATH_LOW + (1 - s.BREATH_LOW) * 128 / 255) * top)
+    a = s.want_of((250, 40, 40), 1.0, True, 1e9)
+    assert s.differs(a, s.want_of((60, 10, 10), 1.0, True, 1e9))  # the picture darkens: the stars dim
+    assert not s.differs(s.want_of((250, 40, 40), 1.0, False, 1e9), s.want_of((250, 40, 40), 1.0, False, 1e9))
 
 
 # ---------- the light ----------
@@ -248,7 +278,7 @@ def test_the_projectors_take_the_dream_colour_at_most_once_a_second(server, star
             await asyncio.sleep(0.1)
     run(stars, go)
     first = fake.sets(GALAXY)[0][3]
-    assert first["20"] is True and first["52"] is True and first["53"] is True and first["54"] == 1000
+    assert first["20"] is True and first["52"] is True and first["53"] is True and first["54"] <= stars.LASER_CAP
     h, sat, v = hsv(first["24"])
     assert (h < 15 or h > 345) and sat > 800 and v > 800  # red
     assert fake.sets(MOES)[0][3]["21"] == "colour" and fake.sets(MOES)[0][3]["103"] is True
@@ -268,7 +298,7 @@ def test_blackout_at_once_master_dims_and_the_laser_follows(server, stars, fake,
         await until(lambda: len(fake.sets(GALAXY)) >= 1)
         await asyncio.sleep(1.1)
         server.hub.state["master"] = 0.5
-        await until(lambda: hsv(fake.dps[GALAXY]["24"])[2] < 600 and fake.dps[GALAXY]["54"] < 600)
+        await until(lambda: hsv(fake.dps[GALAXY]["24"])[2] < 600 and fake.dps[GALAXY]["54"] < 200)
         t0 = time.monotonic()
         server.hub.state["star_laser"] = False             # a scene switched the laser off: soon (TURN_GAP)
         await until(lambda: fake.dps[GALAXY]["53"] is False, secs=1.5)
@@ -284,6 +314,24 @@ def test_blackout_at_once_master_dims_and_the_laser_follows(server, stars, fake,
         await until(lambda: fake.dps[GALAXY]["20"] is True, secs=1.0)
     run(stars, go)
     assert fake.sets(GALAXY)[-1][3]["53"] is False         # the laser stays off as the setting says
+
+
+def test_the_stars_breathe_with_the_picture_at_most_once_a_second(server, stars, fake, rl, saved_state, monkeypatch):
+    live(server, stars, rl, saved_state, monkeypatch, sel=(GALAXY,))
+    monkeypatch.setattr(rl, "COLOUR_TAU", 0.05)            # the smoothed colour follows quickly here
+
+    async def go():
+        await until(lambda: len(fake.sets(GALAXY)) >= 1)
+        for i in range(40):                                # a bright picture, then a dark one, 2 s each; quick little
+            rl.take({"rgb": [250 - i % 3, 250, 250] if i < 20 else [12 + i % 3, 4, 4]})   # changes all the time
+            await asyncio.sleep(0.1)
+    run(stars, go)
+    sent = [(r[0], r[3]["54"]) for r in fake.sets(GALAXY) if "54" in r[3]]
+    bris = [b for _, b in sent]
+    assert max(bris) - min(bris) > 150, bris               # it breathes …
+    assert all(stars.BREATH_LOW * stars.LASER_CAP - 1 <= b <= stars.LASER_CAP for b in bris), bris   # … within its range
+    t = [r[0] for r in fake.sets(GALAXY)]
+    assert all(b - a >= 0.95 for a, b in zip(t, t[1:])), t # and at most once a second: no flicker
 
 
 def test_a_drop_or_a_new_scene_turns_the_colour_at_once(server, stars, fake, rl, saved_state, monkeypatch):

@@ -1,9 +1,12 @@
 """Star projectors dream along (#271): aurora/star projectors of Smart Life (Tuya, e.g. SK20-like galaxy projectors) take
 the dream's colour as their nebula's – roomlight.colour() (what the audience sees, smoothed and calm: no beat, no flash),
-as bright as the picture, a strength of their own and the master fader with its blackout say. Their laser (the stars)
-is on or off by the setting star_laser (a playlist scene can switch it: laser=on|off) and shines as bright as the master
-lets it. A drop, a trance or a new scene (roomlight.turned) turns the nebula's colour by a third of the colour wheel at
-once; it glides back to the dream's colour within ACCENT_SECS.
+as bright as the picture, a strength of their own and the master fader with its blackout say – along a perceptual
+curve (GAMMA: 30 % strength looks like 30 %, not like 70 %). Their laser (the stars) is on or off by the setting
+star_laser (a playlist scene can switch it: laser=on|off); it shines at most LASER_CAP of what the device can, along the
+same curve, and breathes with the picture's brightness (BREATH_LOW … 100 % of that); too low a level switches it off
+rather than leaving it at the device's lowest (still bright) value. A drop, a trance or a new scene (roomlight.turned)
+turns the nebula's colour by a third of the colour wheel at once; it glides back to the dream's colour within
+ACCENT_SECS.
 
 Locally only, with tinytuya (tuya.py): no cloud while Dream runs. The devices and their Local Keys are the device file
 the one-time setup wrote (`tuya.json` in Dream's config folder, mode 0600); a page learns their names, addresses and
@@ -32,6 +35,11 @@ TURN_GAP = 0.5                   # … the laser and a turn of the mood come soo
 ACCENT_TURN, ACCENT_SECS = 120.0, 8.0   # degrees the nebula turns on a drop or a new scene, seconds it takes back
 ACCENT_SAT = 700                 # the turn shows even on a grey picture: at least this colourful (of 1000) at first
 MIN_V = 10                       # Tuya's lowest value: a dark picture dims the nebula; only the master or 0 % darken it
+GAMMA = 2.2                      # strength × master → brightness: perceptual (linear made 30 % look nearly full)
+LASER_CAP = 600.0                # the laser at full strength, master and picture: 60 % of what the device can (10–1000)
+LASER_MIN = 10.0                 # the device's lowest laser value …
+LASER_OFF = 20.0                 # … the laser is switched off when the level would give less than this at full breath
+BREATH_LOW = 0.4                 # the laser breathes with the picture: a black picture at 40 %, a bright one at 100 %
 RETRY, RETRY_MAX = 2.0, 30.0     # seconds before a device that did not answer is asked again (doubling)
 DOWN_AFTER = 2                   # failures in a row before the panel shows a device as not answering
 HEARD_FOR = 30.0                 # seconds the panel shows what the last "Find" heard
@@ -39,19 +47,39 @@ HEARD_FOR = 30.0                 # seconds the panel shows what the last "Find" 
 pool = concurrent.futures.ThreadPoolExecutor(max_workers=4, thread_name_prefix="stars")   # never the loop's own
 
 
+def perceived(level: float) -> float:
+    """How bright a level (strength × master, 0–1) is sent (0–1): the perceptual curve, 0.3 → about 0.07."""
+    return max(0.0, min(1.0, float(level))) ** GAMMA
+
+
+def _hsv(rgb) -> tuple:
+    return colorsys.rgb_to_hsv(*(max(0.0, min(255.0, float(c))) / 255 for c in rgb))
+
+
 def hsv_of(rgb, level: float, turned: float) -> tuple:
     """The nebula's colour (hue 0–360, saturation and value 0–1000) for the dream's colour (r, g, b 0–255) at a level
     (strength × master), turned by a drop or a new scene turned seconds ago."""
-    h, s, v = colorsys.rgb_to_hsv(*(max(0.0, min(255.0, float(c))) / 255 for c in rgb))
+    h, s, v = _hsv(rgb)
     k = max(0.0, 1 - turned / ACCENT_SECS) if turned >= 0 else 0.0
-    return ((h * 360 + ACCENT_TURN * k) % 360, max(s * 1000, ACCENT_SAT * k), max(MIN_V, min(1000.0, 1000 * level * v)))
+    return ((h * 360 + ACCENT_TURN * k) % 360, max(s * 1000, ACCENT_SAT * k),
+            max(MIN_V, min(1000.0, 1000 * perceived(level) * v)))
+
+
+def laser_of(rgb, level: float) -> float:
+    """The laser's brightness (the device's 10–1000) at a level, breathing with the picture's brightness (the nebula's
+    v); 0: too low a level – the laser is switched off rather than left at the device's lowest, still bright value."""
+    full = LASER_CAP * perceived(level)
+    if full < LASER_OFF:
+        return 0.0
+    return max(LASER_MIN, full * (BREATH_LOW + (1 - BREATH_LOW) * _hsv(rgb)[2]))
 
 
 def want_of(rgb, level: float, laser: bool, turned: float) -> dict:
     """What a projector should show: {"on": False} (the blackout) or {"on": True, "hsv", "laser", "laser_v"}."""
     if level <= 0.005:
         return {"on": False}
-    return {"on": True, "hsv": hsv_of(rgb, level, turned), "laser": bool(laser), "laser_v": max(10.0, 1000 * level)}
+    v = laser_of(rgb, level)
+    return {"on": True, "hsv": hsv_of(rgb, level, turned), "laser": bool(laser) and v > 0, "laser_v": v or LASER_MIN}
 
 
 def differs(a: dict | None, b: dict) -> bool:
@@ -61,7 +89,8 @@ def differs(a: dict | None, b: dict) -> bool:
     if not b["on"]:
         return False
     (h1, s1, v1), (h2, s2, v2) = a["hsv"], b["hsv"]
-    return min(abs(h1 - h2), 360 - abs(h1 - h2)) >= 3 or abs(s1 - s2) >= 20 or abs(v1 - v2) >= 20 or abs(a["laser_v"] - b["laser_v"]) >= 20
+    return (min(abs(h1 - h2), 360 - abs(h1 - h2)) >= 3 or abs(s1 - s2) >= 20 or abs(v1 - v2) >= 20
+            or (b["laser"] and abs(a["laser_v"] - b["laser_v"]) >= 20))
 
 
 def at_once(a: dict | None, b: dict) -> bool:

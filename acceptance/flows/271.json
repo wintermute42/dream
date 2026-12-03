@@ -9,7 +9,7 @@
       "title": "Der Raum träumt mit",
       "showcase": true,
       "do": "Schau eine Minute lang auf Projektoren, Raum und Bühne.",
-      "see": "Der Nebel hat die Farbe des Traums und wandert mit ihr; seine Helligkeit folgt dem Bild. Die Liste zeigt „✨ träumt mit“.",
+      "see": "Der Nebel hat die Farbe des Traums und wandert mit ihr; seine Helligkeit folgt dem Bild. Die Sterne blenden nicht und atmen mit: helles Bild heller, dunkles gedämpfter. Die Liste zeigt „✨ träumt mit“.",
       "more": "Gestellt: Nur Traum mit einer Aurora in tiefen Farben als Prompt, Farbdrift 6 (die Farbe wandert sichtbar), Karte an, Laser an, Projektorstärke und Master 100 %, Autopilot aus. Die Nebelfarbe wechselt höchstens einmal pro Sekunde (dieselbe ruhige Farbe wie die Hue-Lampen).\nListe leer: „🔍 Suchen“ findet die Projektoren nach etwa sieben Sekunden; ankreuzen (die Auswahl bleibt nach der Abnahme).",
       "set": {
         "mode": "dream",
@@ -30,7 +30,7 @@
     {
       "title": "Sterne an und aus",
       "do": "Schalte zwischen A und B.",
-      "see": "A: die Sterne leuchten. B: sie sind aus – spätestens nach einer halben Sekunde.",
+      "see": "A: die Sterne leuchten angenehm, nicht grell, und ihre Helligkeit schwankt sanft mit dem Bild. B: sie sind aus – spätestens nach einer halben Sekunde.",
       "compare": [
         {
           "label": "A: Laser an",
@@ -49,7 +49,7 @@
     {
       "title": "Projektorstärke und Master",
       "do": "Schalte zwischen A, B und C.",
-      "see": "A: volle Helligkeit. B: nur die Projektoren deutlich dunkler. C: Projektoren und Bild zusammen dunkler.",
+      "see": "A: volle Helligkeit (die Sterne trotzdem nicht grell). B: nur die Projektoren – wirklich gedämpft, die Sterne nur noch schwach. C: Projektoren und Bild zusammen so gedämpft.",
       "compare": [
         {
           "label": "A: voll",
