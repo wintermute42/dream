@@ -29,7 +29,7 @@ jobs:
         os: [ubuntu-latest, macos-latest]
     name: tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 30   # the macOS runner needs 9-15 min and hit 15 more than once
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
@@ -82,3 +82,7 @@ jobs:
         run: node --test tests/js/window.test.mjs
       - name: Dreamy Eyes move the painted face in their pupils (in the runner's Chrome)
         run: node --test tests/js/eyes-face.test.mjs
+      - name: Movement, dance sets, own moves and faders, Flowtrack's automatic and profiles
+        run: node --test tests/js/movement.test.mjs tests/js/movecard.test.mjs tests/js/movepage.test.mjs tests/js/motion.test.mjs tests/js/danceslots.test.mjs tests/js/dancecal.test.mjs tests/js/dancefaders.test.mjs tests/js/faderteach.test.mjs tests/js/dancemoves.test.mjs tests/js/moveteach.test.mjs tests/js/flowauto.test.mjs tests/js/flowprofile.test.mjs tests/js/flowprofiles.test.mjs tests/js/recorder.test.mjs
+      - name: Room light, Hue card, the band of worlds and page sizes
+        run: node --test tests/js/roomlight.test.mjs tests/js/huecard.test.mjs tests/js/worldband.test.mjs tests/js/size.test.mjs

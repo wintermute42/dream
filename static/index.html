@@ -1946,7 +1946,6 @@
     danceOut = mover.step({ mode: moveMode(), tables, rec, cam: camEnergy(), remote: moveRemote, strength: +$('motion_sens').value, clutch: clutchOn(), cal: danceCal, dt });
     return danceOut;
   }
-  const poseOn = () => flowOn() && $('pose').checked && typeof poseBlob !== 'undefined' && poseBlob && performance.now() - poseAt < 2000;
   // #249: the Mac's camera runs only for a mode that needs it (flowtrack, dance; the mood when asked): off = no work
   const flowOn = () => DreamMove.cameraOn(moveMode(), moveOpts());
   // what the camera detects in the mode in use: the dance has its own choice (DreamMove.camKind)
