@@ -42,6 +42,7 @@ HTTP = {
     ("GET", "/mp/{name:path}"): ("/mp/wasm/vision_wasm_internal.js", LCGE),
     ("GET", "/eyes/mask/{name}"): ("/eyes/mask/0123456789ab.jpg", {"local", "control", "eyes", "window"}),
     ("GET", "/output"): ("/output", LCG),
+    ("GET", "/stages"): ("/stages", {"local"}),          # #306: dream.sh asks whether a stage is open already
     ("GET", "/playlists/{name}"): ("/playlists/Calm", LC),
     ("POST", "/playlists"): ("/playlists", LC),
     ("DELETE", "/playlists/{name}"): ("/playlists/Calm", LC),

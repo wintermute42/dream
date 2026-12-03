@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0a10">
+<title>Dream · Presenter</title>
+<link rel="icon" type="image/svg+xml" href="/static/icons/logo.svg">
+<script src="/static/i18n.js"></script>
+<style>
+  /* #315: the Presenter of the acceptance – Dream's own look (remote.html): dark, the violet accent, cards. Per step
+     two short lines – what you do, what you see – big; everything else behind "More …" */
+  :root { --bg: #0b0a10; --card: #17141f; --text: #f2eefb; --muted: #b9b1cf; --accent: #c78bff; --line: rgba(255,255,255,.16);
+    --warn: #ff6b7d; --ok: #7fe3a0; --new: #ff4fd8; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 -apple-system, system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; min-height: 100vh; }
+  header { position: sticky; top: 0; z-index: 2; background: rgba(11,10,16,.94); border-bottom: 1px solid var(--line); padding: 10px 14px 8px; }
+  .top { display: flex; align-items: center; gap: 8px; }
+  .top h1 { font-size: 17px; margin: 0; flex: 1; display: flex; align-items: center; gap: 8px; }
+  .top h1 img { width: 26px; height: 26px; }
+  .chip { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .chip.ok { color: var(--ok); } .chip.warn { background: var(--warn); color: #140b1f; border-color: transparent; }
+  button { background: rgba(255,255,255,.08); color: var(--text); border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 12px; font: inherit; font-size: 15px; min-height: 44px; cursor: pointer; transition: transform .12s ease; }
+  button:hover { background: rgba(255,255,255,.13); }
+  button:active { transform: scale(.96); }
+  button:focus-visible, textarea:focus-visible, .dot:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.small { min-height: 36px; padding: 6px 10px; font-size: 13px; }
+  /* the way through: one dot per step, a gap between stories */
+  .dots { display: flex; flex-wrap: wrap; gap: 5px 4px; margin-top: 9px; align-items: center; }
+  .dots .gap { width: 10px; }
+  .dot { width: 24px; height: 24px; min-height: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; font-size: 11px;
+    color: var(--muted); background: rgba(255,255,255,.06); }
+  .dot.pass { background: var(--ok); color: #0c1a10; border-color: transparent; }
+  .dot.fail { background: var(--warn); color: #140b1f; border-color: transparent; }
+  .dot[aria-current="step"] { border: 2px solid var(--accent); color: var(--text); transform: scale(1.15); }
+  main { flex: 1; padding: 12px 14px 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin: 0 0 12px; }
+  #step.enter { animation: enter .28s ease-out; }
+  @keyframes enter { from { opacity: 0; transform: translateX(var(--from, 18px)); } to { opacity: 1; transform: none; } }
+  .story { color: var(--accent); font-size: 13px; font-weight: 600; letter-spacing: .03em; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .story .of { color: var(--muted); font-weight: 400; }
+  .star { background: var(--new); color: #140b1f; border-radius: 999px; padding: 1px 9px; font-size: 12px; font-weight: 700; }
+  /* "So soll es wirken": the story's promise, big, at its start */
+  #hero { background: linear-gradient(135deg, rgba(199,139,255,.22), rgba(255,79,216,.12)); border-color: rgba(199,139,255,.45); }
+  #hero.enter { animation: enter .32s ease-out; }
+  .kicker { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); font-weight: 700; margin: 0; }
+  .effect { font-size: 19px; line-height: 1.35; font-weight: 600; margin: 6px 0 0; }
+  .needs { font-size: 14px; color: var(--muted); margin: 8px 0 0; }
+  h2 { font-size: 15px; margin: 4px 0 10px; line-height: 1.3; color: var(--muted); font-weight: 600; }
+  h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 12px 0 4px; }
+  /* the two lines that matter: what you do, what you see */
+  .line { display: grid; grid-template-columns: 5.4em 1fr; gap: 10px; align-items: baseline; margin: 0 0 10px; }
+  .line b { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .line p { margin: 0; font-size: 18px; line-height: 1.35; white-space: pre-line; }
+  .line.see p { border-left: 3px solid var(--accent); padding-left: 10px; font-weight: 600; }
+  .seg { display: grid; gap: 6px; grid-template-columns: repeat(var(--n, 2), 1fr); margin-top: 6px; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: #140b1f; border-color: transparent; font-weight: 600; }
+  figure { margin: 12px 0 0; }
+  figure button { padding: 0; border: 0; background: none; width: 100%; min-height: 0; display: block; }
+  figure img { width: 100%; border-radius: 12px; border: 1px solid var(--line); display: block; }
+  figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  figcaption b { color: var(--new); }
+  .wait { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; padding: 14px; border: 1px dashed var(--line); border-radius: 12px; }
+  .spin { width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--new); animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  details { margin-top: 12px; font-size: 14px; color: var(--muted); }
+  summary { cursor: pointer; padding: 6px 0; color: var(--accent); font-weight: 600; }
+  .more { white-space: pre-line; margin: 6px 0 0; color: var(--text); }
+  .setlabel { margin: 10px 0 0; font-size: 12px; }
+  .set { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 6px 0 0; font: 12px/1.5 ui-monospace, Menlo, monospace; }
+  .set dt { color: var(--muted); } .set dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
+  .unknown { color: var(--warn); font-size: 13px; margin-top: 8px; }
+  .verdict { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .verdict button { font-weight: 600; min-height: 52px; }
+  #pass[aria-pressed="true"] { background: var(--ok); color: #0c1a10; border-color: transparent; animation: pop .3s ease-out; }
+  #fail[aria-pressed="true"] { background: var(--warn); color: #140b1f; border-color: transparent; animation: pop .3s ease-out; }
+  @keyframes pop { 40% { transform: scale(1.07); } }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* for screen readers only */
+  #judge textarea { margin-top: 8px; }
+  textarea { width: 100%; min-height: 48px; resize: vertical; background: rgba(255,255,255,.06); color: var(--text); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px; font: inherit; font-size: 15px; }
+  footer { position: sticky; bottom: 0; background: rgba(11,10,16,.94); border-top: 1px solid var(--line); padding: 10px 14px;
+    display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
+  footer #next { background: var(--accent); color: #140b1f; border-color: transparent; font-weight: 600; }
+  .banner { margin: 10px 14px 0; padding: 10px 12px; border-radius: 12px; background: var(--warn); color: #140b1f; font-size: 14px; font-weight: 600; }
+  /* the end */
+  .sum h2 { font-size: 20px; color: var(--text); display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .sum ol { margin: 6px 0 0; padding-left: 22px; }
+  .sum li { margin: 3px 0; }
+  .sum .note { color: var(--muted); }
+  .sum .hint { color: var(--muted); margin: 4px 0 0; }
+  #allpass { background: var(--ok); color: #0c1a10; border-color: transparent; }
+  .sum li button { display: block; width: 100%; background: none; border: 0; padding: 2px 0; color: inherit; font: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-height: 0; }
+  .badge { font-size: 13px; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
+  .badge.pass { background: var(--ok); color: #0c1a10; } .badge.fail { background: var(--warn); color: #140b1f; } .badge.open { border: 1px solid var(--line); color: var(--muted); }
+  .path { font: 12px/1.5 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; color: var(--muted); }
+  dialog { padding: 0; border: 0; background: transparent; max-width: 96vw; max-height: 96vh; }
+  dialog::backdrop { background: rgba(0,0,0,.8); }
+  dialog img { max-width: 96vw; max-height: 92vh; border-radius: 12px; display: block; }
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1><img src="/static/icons/logo.svg" alt=""> <span>Presenter</span></h1>
+    <span class="chip" id="dream" role="status" aria-live="polite"></span>
+    <button class="small" id="end" title="Ends the acceptance now: Dream's settings back as they were, the result saved">End</button>
+  </div>
+  <nav class="dots" id="dots" aria-label="Steps"></nav>
+</header>
+<div class="banner" id="lost" role="alert" hidden>The line to the runner is gone – is ./acceptance/run still running?</div>
+<main>
+  <section class="card" id="hero" aria-labelledby="herokick" hidden>
+    <p class="kicker" id="herokick">How it should work</p>
+    <p class="effect" id="effect" aria-live="polite"></p>
+    <p class="needs" id="needs" hidden></p>
+  </section>
+  <article class="card" id="step">
+    <div class="story"><span id="story"></span><span class="of" id="of"></span><span class="star" id="star" hidden>★ Showcase</span></div>
+    <h2 id="title" aria-live="polite"></h2>
+    <div class="line"><b>Do</b><p id="do"></p></div>
+    <div class="line see" id="seebox" hidden><b>You see</b><p id="see"></p></div>
+    <div id="cmpbox" hidden>
+      <div class="seg" id="compare" role="group" aria-label="Compare"></div>
+    </div>
+    <figure id="newbox" hidden>
+      <div class="wait" id="shotwait"><span class="spin" aria-hidden="true"></span><span id="shotmsg"></span></div>
+      <button id="shotbtn" title="Show larger" hidden><img id="shot" alt=""></button>
+      <figcaption id="newlabel"></figcaption>
+    </figure>
+    <p class="unknown" id="unknown" hidden></p>
+    <details id="morebox" hidden>
+      <summary>More …</summary>
+      <p class="more" id="more" hidden></p>
+      <p class="setlabel" id="setsum" hidden></p>
+      <dl class="set" id="set"></dl>
+    </details>
+  </article>
+  <section class="card" id="judge" aria-label="Verdict">
+    <div class="verdict">
+      <button id="pass" aria-pressed="false">✓ Fits</button>
+      <button id="fail" aria-pressed="false">✗ Does not fit</button>
+    </div>
+    <label class="vh" for="note">Note</label>
+    <textarea id="note" placeholder="What you noticed – Claude reads it later"></textarea>
+  </section>
+  <section class="card sum" id="open" hidden aria-labelledby="openh">
+    <h2 id="openh" tabindex="-1"></h2>
+    <p class="hint" id="openhint"></p>
+    <ol id="openlist"></ol>
+    <div class="verdict" style="margin-top: 12px">
+      <button id="allpass">✓ All without a note fit</button>
+      <button id="endanyway">End anyway</button>
+    </div>
+  </section>
+  <section class="card sum" id="sum" hidden></section>
+</main>
+<footer id="foot">
+  <button id="back">← Back</button>
+  <button id="next">Next →</button>
+</footer>
+<dialog id="big"><img id="bigimg" alt=""></dialog>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const token = (new URLSearchParams(location.search).get('t') || '').replace(/[^\w-]/g, '');   // the runner's key: letters, digits, - and _
+  let ws = null, view = null, shown = -1, shownMore = -1, noteTimer = null, noteFor = -1;
+  const send = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
+  const fmt = v => (v === true ? T('on') : v === false ? T('off') : typeof v === 'string' ? `“${v}”` : String(v));
+
+  function connect() {
+    ws = new WebSocket(`ws://${location.host}/guide?t=${encodeURIComponent(token)}`);
+    ws.onopen = () => { $('lost').hidden = true; send({ lang: I18N.lang }); };
+    ws.onmessage = e => { view = JSON.parse(e.data); draw(); };
+    ws.onclose = () => { if (!view || !view.finished) { $('lost').hidden = false; setTimeout(connect, 1000); } };
+  }
+
+  // the dots and the variants are made once and then only updated: keyboard focus stays where it is
+  function dots() {
+    const nav = $('dots');
+    if (nav.querySelectorAll('.dot').length !== view.steps.length) {
+      nav.textContent = '';
+      view.steps.forEach((s, i) => {
+        if (i && view.steps[i - 1].story !== s.story) nav.append(Object.assign(document.createElement('span'), { className: 'gap' }));
+        const b = document.createElement('button');
+        b.onclick = () => go(i);
+        nav.append(b);
+      });
+    }
+    nav.querySelectorAll('button').forEach((b, i) => {
+      const s = view.steps[i];
+      b.className = 'dot' + (s.verdict ? ' ' + s.verdict : '');
+      b.textContent = s.verdict === 'pass' ? '✓' : s.verdict === 'fail' ? '✗' : String(i + 1);
+      b.title = `#${s.story} · ${s.title}`;
+      b.setAttribute('aria-label', T('Step {n}: {title}', { n: i + 1, title: s.title }) + (s.verdict ? ' – ' + (s.verdict === 'pass' ? T('fits') : T('does not fit')) : ''));
+      if (i === view.index) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+    });
+  }
+  const setText = (el, text) => { if (el.textContent !== text) el.textContent = text; };   // a live region speaks only on news
+
+  function draw() {
+    const v = view, st = v.step;
+    const dc = $('dream');
+    setText(dc, v.dream.connected ? T('Dream connected · port {port}', { port: v.dream.port }) : T('Waiting for Dream · port {port}', { port: v.dream.port }));
+    dc.className = 'chip ' + (v.dream.connected ? 'ok' : 'warn');
+    dots();
+    if (v.finished) return summary();
+    if (!$('open').hidden) return;                     // the list of open steps stays until the owner picks
+    if (shown !== v.index) {                            // a new step slides in from the side it comes from
+      const card = $('step');
+      card.style.setProperty('--from', shown > v.index ? '-18px' : '18px');
+      card.classList.remove('enter'); void card.offsetWidth; card.classList.add('enter');
+      shown = v.index;
+      $('note').value = v.note; noteFor = v.index;
+      window.scrollTo({ top: 0 });
+    }
+    // the story's promise stands big over its first step, the showcase
+    const first = v.story.at === 0, hero = $('hero');
+    if (first && hero.hidden) { hero.classList.remove('enter'); void hero.offsetWidth; hero.classList.add('enter'); }
+    hero.hidden = !first;
+    setText($('effect'), first ? v.story.effect : '');
+    $('needs').textContent = v.story.needs ? T('You need: {needs}', { needs: v.story.needs }) : ''; $('needs').hidden = !v.story.needs;
+    $('story').textContent = `#${v.story.story} ${v.story.title}`;
+    $('of').textContent = T('· step {at} of {count}', { at: v.story.at + 1, count: v.story.count });
+    $('star').hidden = !st.showcase;
+    setText($('title'), st.title);
+    $('do').textContent = st.do;
+    $('see').textContent = st.see; $('seebox').hidden = !st.see;
+    const cmp = $('compare');
+    if (cmp.dataset.step !== String(v.index)) {
+      cmp.dataset.step = String(v.index);
+      cmp.textContent = ''; cmp.style.setProperty('--n', st.compare.length);
+      st.compare.forEach((label, j) => {
+        const b = document.createElement('button');
+        b.textContent = label; b.onclick = () => send({ variant: j });
+        cmp.append(b);
+      });
+    }
+    [...cmp.children].forEach((b, j) => b.setAttribute('aria-pressed', String(j === st.variant)));
+    $('cmpbox').hidden = !st.compare.length;
+    $('newbox').hidden = !st.new;
+    if (st.new) {
+      const s = st.shot, ok = s.state === 'ok';
+      $('shotwait').hidden = ok; $('shotbtn').hidden = !ok;
+      $('shotwait').querySelector('.spin').hidden = s.state !== 'wait';
+      const why = { chrome: T('No screenshot: this Mac has no Google Chrome or Chromium.'),
+        missing: T('No screenshot: this Dream does not show that element – is it running the acceptance branch?') };
+      $('shotmsg').textContent = s.state === 'error' ? why[s.error] || T('No screenshot: Chrome or the page did not work.')
+        : !v.dream.connected ? T('The screenshot waits for Dream.') : T('Taking the screenshot …');
+      // the picture's address is made here, of numbers and the page's own key – never taken from a message
+      const url = `/shot/${Number(v.index) | 0}-${Number(st.variant) | 0}.png?t=${token}`;
+      if (ok && $('shot').getAttribute('src') !== url) { $('shot').src = url; $('bigimg').src = url; }
+      $('shot').alt = st.new.label;
+      $('newlabel').textContent = '';
+      $('newlabel').append(Object.assign(document.createElement('b'), { textContent: '▢ ' }), st.new.label);
+    }
+    const keys = Object.keys(st.set);
+    $('more').textContent = st.more; $('more').hidden = !st.more;
+    $('setsum').textContent = T('Set for this step:'); $('setsum').hidden = !keys.length;
+    $('morebox').hidden = !st.more && !keys.length;
+    if (shownMore !== v.index) { $('morebox').open = false; shownMore = v.index; }
+    const dl = $('set'); dl.textContent = '';
+    for (const k of keys) dl.append(Object.assign(document.createElement('dt'), { textContent: k }), Object.assign(document.createElement('dd'), { textContent: fmt(st.set[k]) }));
+    $('unknown').hidden = !v.unknown.length;
+    $('unknown').textContent = T('This Dream does not know: {keys} – is it running the acceptance branch?', { keys: v.unknown.join(', ') });
+    $('pass').setAttribute('aria-pressed', String(v.verdict === 'pass'));
+    $('fail').setAttribute('aria-pressed', String(v.verdict === 'fail'));
+    $('back').disabled = v.index === 0;
+    $('next').textContent = v.index === v.total - 1 ? T('Done ✓') : T('Next →');
+  }
+
+  function summary() {
+    $('step').hidden = $('judge').hidden = $('foot').hidden = true;
+    $('end').hidden = true; $('open').hidden = true;
+    const box = $('sum'); box.hidden = false; box.textContent = '';
+    box.append(Object.assign(document.createElement('h2'), { textContent: T('Acceptance done') }));
+    $('hero').hidden = true;
+    for (const r of view.results) {
+      const h = document.createElement('h3'), badge = document.createElement('span');
+      h.style.display = 'flex'; h.style.justifyContent = 'space-between';
+      h.append(`#${r.story} ${r.title}`);
+      badge.className = 'badge ' + r.verdict;
+      badge.textContent = { pass: T('fits'), fail: T('does not fit'), open: T('open') }[r.verdict];
+      h.append(badge);
+      const ol = document.createElement('ol');
+      for (const s of r.steps) {
+        const li = document.createElement('li');
+        li.append(`${s.verdict === 'pass' ? '✓' : s.verdict === 'fail' ? '✗' : '–'} ${s.title}`);
+        if (s.note) li.append(Object.assign(document.createElement('div'), { className: 'note', textContent: s.note }));
+        ol.append(li);
+      }
+      box.append(h, ol);
+    }
+    const p = document.createElement('p');
+    p.textContent = view.restored == null ? T('Dream\'s settings are NOT back as before – run ./acceptance/run --restore once Dream runs.')
+      : T('Dream\'s settings are back as before ({n} changed back).', { n: view.restored });
+    const f = Object.assign(document.createElement('p'), { className: 'path', textContent: T('Result: {file}', { file: view.file }) });
+    box.append(p, f);
+  }
+
+  function go(i) { flushNote(); send({ go: i }); }
+  function flushNote() {
+    if (noteTimer) { clearTimeout(noteTimer); noteTimer = null; send({ note: $('note').value, step: noteFor }); }
+  }
+  $('note').addEventListener('input', () => { clearTimeout(noteTimer); noteTimer = setTimeout(flushNote, 400); });
+  $('note').addEventListener('blur', flushNote);
+  $('pass').onclick = () => {
+    const was = view.verdict === 'pass', at = view.index;
+    send({ verdict: was ? null : 'pass', step: at });
+    // fits: on to the next step – unless the owner moved on already or took the verdict back meanwhile
+    if (!was && at < view.total - 1) setTimeout(() => { if (view.index === at && view.verdict === 'pass') go(at + 1); }, 450);
+  };
+  $('fail').onclick = () => { send({ verdict: view.verdict === 'fail' ? null : 'fail', step: view.index }); $('note').focus(); };
+  $('back').onclick = () => go(view.index - 1);
+  $('next').onclick = () => (view.index === view.total - 1 ? finish() : go(view.index + 1));
+  $('end').onclick = () => { if (confirm(T('End the acceptance now? Dream\'s settings go back to how they were.'))) finish(); };
+  // before the end: steps with something to see but no verdict are listed – one tap lets all without a note fit
+  const unjudged = () => view.steps.map((s, i) => ({ ...s, i })).filter(s => s.check && !s.verdict);
+  function finish() {
+    flushNote();
+    const open = unjudged();
+    if (!open.length || !$('open').hidden) return send({ finish: true });
+    reviewOpen(open);
+  }
+  function reviewOpen(open) {
+    $('step').hidden = $('judge').hidden = $('foot').hidden = $('hero').hidden = true;
+    const box = $('open'); box.hidden = false;
+    const quiet = open.filter(s => !s.noted).length;
+    $('openh').textContent = T('{n} steps without a verdict', { n: open.length });
+    $('openhint').textContent = quiet === open.length ? T('Did they fit? One tap lets all of them fit.')
+      : T('Steps with a note stay open – tap one to judge it yourself.');
+    const ol = $('openlist'); ol.textContent = '';
+    for (const s of open) {
+      const li = document.createElement('li'), b = document.createElement('button');
+      b.textContent = `#${s.story} ${s.title}` + (s.noted ? ' – ' + T('with a note') : '');
+      b.onclick = () => { box.hidden = true; $('step').hidden = $('judge').hidden = $('foot').hidden = false; go(s.i); };
+      li.append(b); ol.append(li);
+    }
+    $('allpass').hidden = !quiet;
+    $('allpass').textContent = quiet === open.length ? T('✓ All fit') : T('✓ All without a note fit ({n})', { n: quiet });
+    $('openh').focus();
+    window.scrollTo({ top: 0 });
+  }
+  $('allpass').onclick = () => send({ pass_unjudged: true, finish: true });
+  $('endanyway').onclick = () => send({ finish: true });
+  $('shotbtn').onclick = () => $('big').showModal();
+  $('big').onclick = () => $('big').close();
+  addEventListener('keydown', e => {
+    if (!view || view.finished || /^(TEXTAREA|INPUT)$/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'ArrowRight' && view.index < view.total - 1) go(view.index + 1);
+    if (e.key === 'ArrowLeft' && view.index > 0) go(view.index - 1);
+  });
+  connect();
+})();
+</script>
+</body>
+</html>
