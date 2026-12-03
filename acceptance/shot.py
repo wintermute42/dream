@@ -46,6 +46,29 @@ def find_chrome() -> str:
     return next((p for p in found if os.path.exists(p)), "")
 
 
+def lang() -> str:
+    """The language the owner reads Dream in (i18n.py: DREAM_LANG, else the system's)."""
+    import i18n
+    return i18n.fallback["lang"]
+
+
+def from_here(request, port: int) -> bool:
+    """A request of a page of this server only: for this very address (another name for it is DNS rebinding) and, if
+    a browser says where it comes from, from this address too (a web page elsewhere may open a WebSocket here)."""
+    here = f"127.0.0.1:{port}"
+    origins = request.headers.get_all("Origin")
+    return request.headers.get_all("Host") == [here] and origins in ([], [f"http://{here}"])
+
+
+class Refused(RuntimeError):
+    """Why a screenshot was not made: "chrome" (no Chrome or Chromium), "missing" (nothing matches the selector),
+    "failed" (Chrome or the page did not work)."""
+
+    def __init__(self, kind: str, detail: str = ""):
+        super().__init__(detail or kind)
+        self.kind = kind
+
+
 def http(status: int, body: bytes = b"", kind: str = "text/plain") -> Response:
     return Response(status, HTTPStatus(status).phrase,
                     Headers({"Content-Type": kind, "Content-Length": str(len(body)), "Cache-Control": "no-store"}), body)
@@ -88,6 +111,8 @@ class PageServer:
                 await self._server.wait_closed()
 
     def _request(self, connection, request):
+        if not from_here(request, self.port):
+            return http(403)
         path = request.path.split("?", 1)[0]
         if path == "/ctl":
             return None                               # the control line: answered by _ctl
@@ -130,7 +155,7 @@ FRAME = r"""
   const W = innerWidth, H = innerHeight, cx = x + w / 2, cy = y + h / 2;
   const cw = Math.min(W, Math.max(w + 320, 560)), ch = Math.min(H, Math.max(h + 280, 360));
   const left = Math.min(Math.max(0, cx - cw / 2), W - cw), top = Math.min(Math.max(0, cy - ch / 2), H - ch);
-  return { x: Math.round(left), y: Math.round(top), width: Math.round(cw), height: Math.round(ch) };
+  return { x: Math.round(left + scrollX), y: Math.round(top + scrollY), width: Math.round(cw), height: Math.round(ch) };   // page coordinates
 }
 """
 
@@ -151,28 +176,32 @@ class Shooter:
 
     async def _start(self) -> None:
         if not self.chrome:
-            raise RuntimeError("no Chrome or Chromium found (CHROME_BIN names one)")
-        await self.pages.start()
-        self._profile = tempfile.mkdtemp(prefix="dream-accept-shot-")
-        self._proc = subprocess.Popen(
-            [self.chrome, "--headless=new", "--remote-debugging-port=0", f"--user-data-dir={self._profile}",
-             "--no-first-run", "--no-default-browser-check", "--mute-audio", "--lang=de", "--force-device-scale-factor=1",
-             "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist",
-             "--deny-permission-prompts", "--use-mock-keychain", "--password-store=basic", f"--window-size={VIEW[0]},{VIEW[1]}", "about:blank"],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        port_file = os.path.join(self._profile, "DevToolsActivePort")
-        for _ in range(150):
-            if os.path.exists(port_file):
-                lines = open(port_file).read().split()
+            raise Refused("chrome")
+        try:
+            if not self.pages.port:
+                await self.pages.start()
+            self._profile = tempfile.mkdtemp(prefix="dream-accept-shot-")
+            self._proc = subprocess.Popen(
+                [self.chrome, "--headless=new", "--remote-debugging-port=0", f"--user-data-dir={self._profile}",
+                 "--no-first-run", "--no-default-browser-check", "--mute-audio", f"--lang={lang()}", "--force-device-scale-factor=1",
+                 "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist",
+                 "--deny-permission-prompts", "--use-mock-keychain", "--password-store=basic", f"--window-size={VIEW[0]},{VIEW[1]}", "about:blank"],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            port_file = os.path.join(self._profile, "DevToolsActivePort")
+            for _ in range(150):
+                lines = open(port_file).read().split() if os.path.exists(port_file) else []
                 if len(lines) >= 2:
                     break
-            if self._proc.poll() is not None:
-                raise RuntimeError("Chrome ended at once")
-            await asyncio.sleep(0.1)
-        else:
-            raise RuntimeError("Chrome did not open its DevTools port")
-        self._ws = await connect(f"ws://127.0.0.1:{lines[0]}{lines[1]}", max_size=2 ** 26, open_timeout=10)
-        self._reader = asyncio.create_task(self._read())
+                if self._proc.poll() is not None:
+                    raise Refused("failed", "Chrome ended at once")
+                await asyncio.sleep(0.1)
+            else:
+                raise Refused("failed", "Chrome did not open its DevTools port")
+            self._ws = await connect(f"ws://127.0.0.1:{lines[0]}{lines[1]}", max_size=2 ** 26, open_timeout=10)
+            self._reader = asyncio.create_task(self._read())
+        except Exception:
+            await self._end_chrome()                  # nothing of a failed start stays behind; the next shot tries again
+            raise
 
     async def _read(self) -> None:
         with contextlib.suppress(ConnectionClosed):
@@ -201,8 +230,8 @@ class Shooter:
         return r.get("result", {}).get("value")
 
     async def shot(self, page: str, selector: str, label: str, greeting: list, state: dict, out: str, wait: float = 15.0) -> None:
-        """Writes the page with the selector's elements framed to `out` (PNG). RuntimeError when it cannot (nothing
-        matches within `wait` seconds, …)."""
+        """Writes the page with the selector's elements framed to `out` (PNG). Refused when it cannot (no Chrome,
+        nothing matches within `wait` seconds, …); anything else that breaks is an error of Chrome or the page."""
         async with self._lock:
             if self._ws is None:
                 await self._start()
@@ -213,9 +242,9 @@ class Shooter:
                 await self._call("Page.enable", {}, session)
                 await self._call("Emulation.setDeviceMetricsOverride",
                                  {"width": VIEW[0], "height": VIEW[1], "deviceScaleFactor": 1, "mobile": False}, session)
-                # the page's language as on the owner's Mac (the guide speaks German); the panel's tour stays closed
+                # the page in the language the owner reads Dream in
                 await self._call("Page.addScriptToEvaluateOnNewDocument", {"source":
-                                 "try { localStorage.setItem('dream-lang', 'de'); } catch (e) {}"}, session)
+                                 f"try {{ localStorage.setItem('dream-lang', '{lang()}'); }} catch (e) {{}}"}, session)
                 await self._call("Page.navigate", {"url": f"http://127.0.0.1:{self.pages.port}{page}"}, session)
                 sel = json.dumps(selector)
                 for _ in range(int(wait / 0.15)):
@@ -223,11 +252,11 @@ class Shooter:
                         break
                     await asyncio.sleep(0.15)
                 else:
-                    raise RuntimeError(f"nothing on {page} matches {selector}")
+                    raise Refused("missing", f"nothing on {page} matches {selector}")
                 await asyncio.sleep(1.5)                         # the greeting is in, the sliders are drawn
                 clip = await self._eval(session, f"({FRAME})({sel}, {json.dumps(label)})")
                 if not clip:
-                    raise RuntimeError(f"{selector} is not visible on {page}")
+                    raise Refused("missing", f"{selector} is not visible on {page}")
                 await asyncio.sleep(0.3)
                 png = await self._call("Page.captureScreenshot", {"format": "png", "clip": {**clip, "scale": 1}}, session)
                 os.makedirs(os.path.dirname(out), exist_ok=True)
@@ -237,7 +266,7 @@ class Shooter:
                 with contextlib.suppress(Exception):
                     await self._call("Target.closeTarget", {"targetId": target}, timeout=5)
 
-    async def close(self) -> None:
+    async def _end_chrome(self) -> None:
         if self._ws is not None:
             with contextlib.suppress(Exception):
                 await self._ws.close()
@@ -247,6 +276,10 @@ class Shooter:
             self._proc.terminate()
             with contextlib.suppress(Exception):
                 await asyncio.get_running_loop().run_in_executor(None, self._proc.wait, 5)
-        await self.pages.stop()
         if self._profile:
             shutil.rmtree(self._profile, ignore_errors=True)
+        self._ws = self._reader = self._proc = self._profile = None
+
+    async def close(self) -> None:
+        await self._end_chrome()
+        await self.pages.stop()

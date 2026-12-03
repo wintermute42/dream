@@ -18,9 +18,11 @@ import json
 import os
 import re
 import secrets
+import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import urllib.request
 import webbrowser
 
@@ -104,16 +106,18 @@ class Session:
         self.visited: set = set()       # the steps Dream was set for
         self.start: dict | None = None  # Dream's settings when the acceptance began
         self.touched: set = set()       # every setting a flow named (restored even when it is in flow.KEEP)
+        self.sent: dict = {}            # what the runner last set, per setting (a cut-off run found later: flow.restore_safe)
         self.applied_flow = None        # the flow whose settings Dream has
         self.unknown: list = []         # settings of the current flow this Dream does not know
         self.shots: dict = {}           # (step, variant) → {"state": "wait" | "ok" | "error", "file", "error"}
         self.restored: int | None = None
         self.finished: str | None = None
         self.started = now()
-        stamp = datetime.datetime.now().strftime("%Y-%m-%d-%H%M")
+        stamp = datetime.datetime.now().strftime("%Y-%m-%d-%H%M%S")
         self.base = base or os.path.join(folder(), f"{stamp}-{'-'.join(str(f['story']) for f in flows)}")
         self.lang = None
         self.build = None               # the fingerprint of the code the running Dream runs (#262), when it tells it
+        self.commit = git("rev-parse", "--short", "HEAD"), git("rev-parse", "--abbrev-ref", "HEAD")
         self.listeners: list = []       # called after every change (the guide windows)
         self.done = asyncio.Event()
         self._lock = asyncio.Lock()
@@ -137,6 +141,7 @@ class Session:
             return
         self.variant[self.index] = min(max(int(variant), 0), len(step["compare"]) - 1)
         await self.apply()
+        self.save()
 
     def judge(self, index: int, verdict) -> None:
         if 0 <= index < len(self.steps) and not self.finished:
@@ -178,6 +183,7 @@ class Session:
             self.unknown = [k for k in fl.keys(flow) if k not in self.link.state]
             changes = {k: v for k, v in changes.items() if k in self.link.state and self.link.state[k] != v}
             self.touched |= set(want)
+            self.sent.update(changes)
             self.keep_restore()                     # written before anything is changed: a cut-off run can be undone
             if await self.link.send_set(changes):
                 self.applied_flow = fi
@@ -187,7 +193,7 @@ class Session:
 
     def keep_restore(self) -> None:
         write_json(restore_file(), {"port": self.link.port, "since": self.started, "start": self.start,
-                                    "touched": sorted(self.touched)})
+                                    "touched": sorted(self.touched), "sent": self.sent})
 
     async def finish(self, why: str = "done") -> None:
         """Ends the acceptance: Dream's settings back (waiting a few seconds for Dream if it is just restarting), the
@@ -235,7 +241,7 @@ class Session:
             except asyncio.CancelledError:
                 raise
             except Exception as e:                  # no Chrome, a page that does not load: told, never fatal
-                self.shots[key] = {"state": "error", "error": str(e)[:200]}
+                self.shots[key] = {"state": "error", "error": getattr(e, "kind", "failed")}
             self.changed()
             self.shoot()                            # the owner may have gone on meanwhile
         self._shooting = asyncio.create_task(make())
@@ -262,8 +268,8 @@ class Session:
         """The result as JSON (for Claude) and Markdown (to read), written after every verdict and note."""
         data = {"stories": [f["story"] for f in self.flows], "started": self.started,
                 "ended": now() if self.finished else None, "finished": self.finished,
-                "dream": {"port": self.link.port, "build": self.build, "commit": git("rev-parse", "--short", "HEAD"),
-                          "branch": git("rev-parse", "--abbrev-ref", "HEAD")},
+                "dream": {"port": self.link.port, "build": self.build, "commit": self.commit[0],
+                          "branch": self.commit[1]},
                 "restored": self.restored, "results": self.results()}
         write_json(self.base + ".json", data)
         with open(self.base + ".md", "w", encoding="utf-8") as f:
@@ -337,13 +343,14 @@ class Guide:
         return f"http://127.0.0.1:{self.port}/?t={self.token}"
 
     async def stop(self) -> None:
+        if not self.port:
+            return
         self._server.close()
         with contextlib.suppress(Exception):
             await asyncio.wait_for(self._server.wait_closed(), 2)
 
     def _request(self, connection, request):
-        host = request.headers.get("Host", "")
-        if host != f"127.0.0.1:{self.port}":       # another name for this address: a foreign page (DNS rebinding)
+        if not shot.from_here(request, self.port):  # another name for this address, or a page elsewhere
             return shot.http(403)
         path, _, query = request.path.partition("?")
         if ASSETS.fullmatch(path):
@@ -366,7 +373,7 @@ class Guide:
         try:
             await ws.send(json.dumps(self.session.view(self.token), ensure_ascii=False))
             async for raw in ws:
-                with contextlib.suppress(ValueError, TypeError, KeyError):
+                with contextlib.suppress(ValueError, TypeError, KeyError, OverflowError):
                     await self.act(json.loads(raw))
         except ConnectionClosed:
             pass
@@ -408,40 +415,45 @@ async def _send(ws, data: str) -> None:
         await ws.send(data)
 
 
-def open_window(url: str):
-    """The guide in a small window of its own (a Chrome app window with its own profile, so it never becomes a tab
-    beside the stage), else in the default browser. The Chrome process, when there is one."""
+def open_window(url: str, profile: str):
+    """The guide in a small window of its own (a Chrome app window with a fresh profile of its own, so it never becomes
+    a tab beside the stage nor joins a Chrome of an earlier run), else in the default browser. The Chrome process,
+    when there is one."""
     chrome = shot.find_chrome()
     if chrome and "Testing" not in chrome:
-        return subprocess.Popen([chrome, f"--user-data-dir={os.path.join(folder(), 'guide-browser')}", "--no-first-run",
-                                 "--no-default-browser-check", "--lang=de", f"--app={url}", "--window-size=520,960"],
-                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return subprocess.Popen([chrome, f"--user-data-dir={profile}", "--no-first-run", "--no-default-browser-check",
+                                 "--use-mock-keychain", f"--lang={shot.lang()}", f"--app={url}", "--window-size=520,960",
+                                 "--window-position=40,40"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     webbrowser.open(url)
     return None
 
 
-async def restore_left(port: int) -> bool | None:
-    """Brings back what an acceptance that was cut off (killed, the Mac asleep) left changed. None: nothing was left;
-    True: done; False: Dream did not answer (the file stays for the next try)."""
+async def restore_left(port: int, full: bool = False) -> tuple:
+    """Brings back what an acceptance that was cut off (killed, crashed) left changed: with `full` everything as it was
+    before it (flow.restore – `--restore`), else only what it set and what still stands as it set it
+    (flow.restore_safe – the start of the next acceptance, maybe days later). (None, port): nothing was left; (True,
+    port): done; (False, port): Dream did not answer on the port of that run (the file stays for the next try)."""
     try:
         with open(restore_file(), encoding="utf-8") as f:
             left = json.load(f)
-        start, touched = dict(left["start"]), set(left.get("touched", ()))
+        start, touched, sent = dict(left["start"]), set(left.get("touched", ())), dict(left.get("sent", {}))
+        port = int(left.get("port") or port)
     except FileNotFoundError:
-        return None
+        return None, port
     except (ValueError, KeyError, TypeError):
         os.remove(restore_file())               # unreadable: nothing anyone could restore from it
-        return None
-    link = DreamLink(int(left.get("port") or port))
+        return None, port
+    link = DreamLink(port)
     task = asyncio.create_task(link.run())
     try:
         await asyncio.wait_for(link.ready.wait(), DREAM_WAIT)
-        if not await link.send_set(fl.restore(link.state, start, touched)):
-            return False
+        changes = fl.restore(link.state, start, touched) if full else fl.restore_safe(link.state, start, sent)
+        if not await link.send_set(changes):
+            return False, port
         os.remove(restore_file())
-        return True
+        return True, port
     except asyncio.TimeoutError:
-        return False
+        return False, port
     finally:
         await link.close()
         task.cancel()
@@ -449,9 +461,9 @@ async def restore_left(port: int) -> bool | None:
 
 async def run(stories: list, port: int, window: bool = True) -> int:
     say = lambda text, **v: print(i18n.t(text, **v), flush=True)   # noqa: E731
-    left = await restore_left(port)
+    left, at = await restore_left(port)
     if left is False:
-        say("Dream does not answer on port {port}: the settings an earlier acceptance changed are still to be brought back. Start Dream and run this again.", port=port)
+        say("Dream does not answer on port {port}: the settings an earlier acceptance changed are still to be brought back. Start Dream and run this again.", port=at)
         return 1
     if left:
         say("Brought back the settings an earlier acceptance had changed.")
@@ -471,8 +483,8 @@ async def run(stories: list, port: int, window: bool = True) -> int:
     session.save()
     link_task = asyncio.create_task(link.run())
     guide = Guide(session)
-    url = await guide.start()
     stop = asyncio.Event()
+    proc, profile = None, tempfile.mkdtemp(prefix="guide-", dir=folder())
 
     def interrupt():
         stop.set()
@@ -481,32 +493,40 @@ async def run(stories: list, port: int, window: bool = True) -> int:
     for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
         loop.add_signal_handler(sig, interrupt)
     try:
-        await asyncio.wait_for(link.ready.wait(), 3)
-    except asyncio.TimeoutError:
-        say("Waiting for Dream on port {port} – start it (./dream.sh); the guide goes on once it answers.", port=port)
-    proc = open_window(url) if window else None
-    say("Guide: {url} – Ctrl-C ends the acceptance and brings Dream's settings back.", url=url)
-    while not session.done.is_set():
-        with contextlib.suppress(asyncio.TimeoutError):
-            await asyncio.wait_for(session.done.wait(), 0.5)
-        if proc is not None and proc.poll() is not None and not session.done.is_set():
-            await session.finish("window closed")
-    await shooter.close()
-    await link.close()
-    link_task.cancel()
-    if session.restored is None and session.start is not None:
-        say("Dream's settings are NOT back as before (Dream did not answer). Run ./acceptance/run --restore once Dream runs.")
-    else:
-        say("Dream's settings are back as before ({n} changed back).", n=session.restored or 0)
-    say("Result: {file}", file=paths.shown(session.base + ".md"))
-    if session.finished == "done" and proc is not None and guide.clients:
-        say("The guide window shows the summary – close it when you have read it.")
-        while guide.clients and not stop.is_set():     # on macOS a closed window leaves its Chrome running: ended below
+        url = await guide.start()
+        try:
+            await asyncio.wait_for(link.ready.wait(), 3)
+        except asyncio.TimeoutError:
+            say("Waiting for Dream on port {port} – start it (./dream.sh); the guide goes on once it answers.", port=port)
+        proc = open_window(url, profile) if window else None
+        say("Guide: {url} – Ctrl-C ends the acceptance and brings Dream's settings back.", url=url)
+        while not session.done.is_set():
             with contextlib.suppress(asyncio.TimeoutError):
-                await asyncio.wait_for(stop.wait(), 0.5)
-    if proc is not None and proc.poll() is None:
-        proc.terminate()
-    await guide.stop()
+                await asyncio.wait_for(session.done.wait(), 0.5)
+            # the window's own Chrome ended (its line is watched too: Guide._closed)
+            if proc is not None and proc.poll() is not None and guide.seen and not guide.clients:
+                await session.finish("window closed")
+        if session.restored is None and session.start is not None:
+            say("Dream's settings are NOT back as before (Dream did not answer). Run ./acceptance/run --restore once Dream runs.")
+        else:
+            say("Dream's settings are back as before ({n} changed back).", n=session.restored or 0)
+        say("Result: {file}", file=paths.shown(session.base + ".md"))
+        if session.finished == "done" and proc is not None and guide.clients:
+            say("The guide window shows the summary – close it when you have read it.")
+            while guide.clients and not stop.is_set():     # on macOS a closed window leaves its Chrome running: ended below
+                with contextlib.suppress(asyncio.TimeoutError):
+                    await asyncio.wait_for(stop.wait(), 0.5)
+    finally:
+        await session.finish("error")            # nothing when it ended already; else Dream's settings back first
+        if proc is not None and proc.poll() is None:
+            proc.terminate()
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                await loop.run_in_executor(None, proc.wait, 5)
+        await guide.stop()
+        await shooter.close()
+        await link.close()
+        link_task.cancel()
+        shutil.rmtree(profile, ignore_errors=True)
     return 0
 
 
@@ -522,7 +542,7 @@ def main(argv=None) -> int:
         print(" ".join(map(str, fl.available())))
         return 0
     if a.restore:
-        left = asyncio.run(restore_left(port))
+        left, port = asyncio.run(restore_left(port, full=True))
         if left is None:
             print(i18n.t("Nothing to bring back."))
         elif left:

@@ -2973,8 +2973,8 @@ changed for it, and it needs nothing but a running Dream on this Mac (port `DREA
 - **✓ Fits / ✗ Does not fit** and a **note** per step. "Fits" goes on to the next step; "Does not fit" puts the
   cursor into the note. ← and → on the keyboard go back and forth.
 - **At the end** – "Done ✓" on the last step, **End** at the top, closing the window, or Ctrl-C in the terminal –
-  Dream's settings go back to exactly how they were before the acceptance (also what Dream changed by itself along
-  the way, e.g. the values "⚡ Fast" replaces). What you set up while following a step stays: device addresses and
+  Dream's settings go back to how they were before the acceptance – also what Dream changed by itself along the way
+  (e.g. the values "⚡ Fast" replaces) and what you changed by hand during the acceptance. What you set up while following a step stays: device addresses and
   selections (WLED, Hue, star projectors), the calibration, cameras, profiles and movement sets, the marker colours,
   the cloud and Claude's budget, and the style worlds. When the next story starts, Dream is first put back to how it
   was too, so every story starts from the same Dream.
@@ -2982,8 +2982,9 @@ changed for it, and it needs nothing but a running Dream on this Mac (port `DREA
   (for Claude), after every verdict: each story "fits", "does not fit" (a step did not fit) or "open", every step
   with its verdict and note, the version of Dream (git commit, code fingerprint). Screenshots lie beside it.
 - **When something goes wrong:** if Dream restarts during an acceptance (e.g. #262 asks you to), the guide waits and
-  goes on. If the runner itself was cut off (the Mac went to sleep, the terminal was closed hard), the next
-  `./acceptance/run` first brings back what it had changed; `./acceptance/run --restore` does only that.
+  goes on. If the runner itself was cut off (killed, crashed), the next `./acceptance/run` first brings back what it
+  had set and what still stands as it set it – nothing you changed since. `./acceptance/run --restore` brings back
+  everything of that acceptance, as the end of a normal run does.
   `./acceptance/run --list` lists the stories that have a flow.
 
 Steps you do yourself – getting keys, flashing a device, holding poi, darkening the room – are steps with text only.

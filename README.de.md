@@ -3184,8 +3184,8 @@ geändert, und es braucht nur ein laufendes Dream auf diesem Mac (Port `DREAM_PO
 - **✓ Passt / ✗ Passt nicht** und eine **Notiz** je Schritt. „Passt“ geht zum nächsten Schritt; „Passt nicht“ setzt
   den Cursor in die Notiz. ← und → auf der Tastatur blättern.
 - **Am Ende** – „Fertig ✓“ im letzten Schritt, **Beenden** oben, das Fenster schließen oder Ctrl-C im Terminal –
-  stehen Dreams Einstellungen wieder genau wie vor der Abnahme (auch was Dream unterwegs selbst geändert hat, z. B. die
-  Werte, die „⚡ Schnell“ ersetzt). Was du beim Befolgen eines Schritts eingerichtet hast, bleibt: Adressen und Auswahl
+  stehen Dreams Einstellungen wieder wie vor der Abnahme – auch was Dream unterwegs selbst geändert hat (z. B. die
+  Werte, die „⚡ Schnell“ ersetzt) und was du während der Abnahme von Hand geändert hast. Was du beim Befolgen eines Schritts eingerichtet hast, bleibt: Adressen und Auswahl
   der Geräte (WLED, Hue, Sternprojektoren), die Kalibrierung, Kameras, Profile und Bewegungs-Sets, die Marker-Farben,
   Cloud und Claude-Budget und die Stilwelten. Beginnt die nächste Story, wird Dream auch zuerst zurückgestellt – jede
   Story beginnt beim selben Dream.
@@ -3194,9 +3194,10 @@ geändert, und es braucht nur ein laufendes Dream auf diesem Mac (Port `DREAM_PO
   „offen“, jeder Schritt mit Urteil und Notiz, der Stand von Dream (git-Commit, Fingerabdruck des Codes). Die
   Bildschirmfotos liegen daneben.
 - **Wenn etwas schiefgeht:** Startet Dream während einer Abnahme neu (z. B. weil #262 darum bittet), wartet das
-  Fenster und macht weiter. Wurde der Runner selbst abgewürgt (der Mac schlief ein, das Terminal wurde hart
-  geschlossen), stellt der nächste `./acceptance/run` zuerst zurück, was er geändert hatte; `./acceptance/run --restore`
-  tut nur das. `./acceptance/run --list` nennt die Stories, die einen Flow haben.
+  Fenster und macht weiter. Wurde der Runner selbst abgewürgt (beendet, abgestürzt), stellt der nächste
+  `./acceptance/run` zuerst zurück, was er eingestellt hatte und was noch so steht – nichts, was du seitdem geändert
+  hast. `./acceptance/run --restore` stellt alles dieser Abnahme zurück, wie das Ende eines normalen Laufs.
+  `./acceptance/run --list` nennt die Stories, die einen Flow haben.
 
 Schritte, die du selbst machst – Schlüssel holen, ein Gerät flashen, Poi halten, den Raum abdunkeln –, sind Schritte
 nur mit Text. Was der Runner nicht einstellen kann (Zeilen der Tabelle eines Modus, Knöpfe wie Blackout), ist auch ein

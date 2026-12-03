@@ -19,7 +19,7 @@
     {
       "title": "Zwei Varianten vergleichen",
       "do": "Schalte mit den Knöpfen unter „Vergleichen“ ein paar Mal zwischen A und B hin und her und schau dabei auf die Bühne.",
-      "see": "Mit A steht das Bild beim Drehen still, mit B dreht es sich deutlich. Das Glätten bleibt dabei auf 80 %.",
+      "see": "Mit A dreht sich das Bild nicht, mit B dreht es sich deutlich. Das Glätten bleibt dabei auf 80 %.",
       "compare": [
         {"label": "A: Drehung aus", "set": {"rot": 0.0}},
         {"label": "B: Drehung schnell", "set": {"rot": 1.5}}

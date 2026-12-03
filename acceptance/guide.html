@@ -98,10 +98,10 @@
 </header>
 <div class="banner" id="lost" role="alert" hidden>The line to the runner is gone – is ./acceptance/run still running?</div>
 <main>
-  <article class="card" id="step" aria-live="polite">
+  <article class="card" id="step">
     <div class="story" id="story"></div>
     <p class="intro" id="intro" hidden></p>
-    <h2 id="title"></h2>
+    <h2 id="title" aria-live="polite"></h2>
     <h3>What you do</h3>
     <p class="text" id="do"></p>
     <div id="seebox" hidden>
@@ -155,26 +155,33 @@
     ws.onclose = () => { if (!view || !view.finished) { $('lost').hidden = false; setTimeout(connect, 1000); } };
   }
 
+  // the dots and the variants are made once and then only updated: keyboard focus stays where it is
   function dots() {
     const nav = $('dots');
-    nav.textContent = '';
-    view.steps.forEach((s, i) => {
-      if (i && view.steps[i - 1].story !== s.story) nav.append(Object.assign(document.createElement('span'), { className: 'gap' }));
-      const b = document.createElement('button');
+    if (nav.querySelectorAll('.dot').length !== view.steps.length) {
+      nav.textContent = '';
+      view.steps.forEach((s, i) => {
+        if (i && view.steps[i - 1].story !== s.story) nav.append(Object.assign(document.createElement('span'), { className: 'gap' }));
+        const b = document.createElement('button');
+        b.onclick = () => go(i);
+        nav.append(b);
+      });
+    }
+    nav.querySelectorAll('button').forEach((b, i) => {
+      const s = view.steps[i];
       b.className = 'dot' + (s.verdict ? ' ' + s.verdict : '');
       b.textContent = s.verdict === 'pass' ? '✓' : s.verdict === 'fail' ? '✗' : String(i + 1);
       b.title = `#${s.story} · ${s.title}`;
       b.setAttribute('aria-label', T('Step {n}: {title}', { n: i + 1, title: s.title }) + (s.verdict ? ' – ' + (s.verdict === 'pass' ? T('fits') : T('does not fit')) : ''));
-      if (i === view.index) b.setAttribute('aria-current', 'step');
-      b.onclick = () => go(i);
-      nav.append(b);
+      if (i === view.index) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
     });
   }
+  const setText = (el, text) => { if (el.textContent !== text) el.textContent = text; };   // a live region speaks only on news
 
   function draw() {
     const v = view, st = v.step;
     const dc = $('dream');
-    dc.textContent = v.dream.connected ? T('Dream connected · port {port}', { port: v.dream.port }) : T('Waiting for Dream · port {port}', { port: v.dream.port });
+    setText(dc, v.dream.connected ? T('Dream connected · port {port}', { port: v.dream.port }) : T('Waiting for Dream · port {port}', { port: v.dream.port }));
     dc.className = 'chip ' + (v.dream.connected ? 'ok' : 'warn');
     dots();
     if (v.finished) return summary();
@@ -188,24 +195,30 @@
     }
     $('story').textContent = T('#{story} {title} · step {at} of {count}', { story: v.story.story, title: v.story.title, at: v.story.at + 1, count: v.story.count });
     $('intro').textContent = v.story.intro; $('intro').hidden = !(v.story.intro && v.story.at === 0);
-    $('title').textContent = st.title;
+    setText($('title'), st.title);
     $('do').textContent = st.do;
     $('see').textContent = st.see; $('seebox').hidden = !st.see;
     const cmp = $('compare');
-    cmp.textContent = ''; cmp.style.setProperty('--n', st.compare.length);
-    st.compare.forEach((label, j) => {
-      const b = document.createElement('button');
-      b.textContent = label; b.setAttribute('aria-pressed', String(j === st.variant));
-      b.onclick = () => send({ variant: j });
-      cmp.append(b);
-    });
+    if (cmp.dataset.step !== String(v.index)) {
+      cmp.dataset.step = String(v.index);
+      cmp.textContent = ''; cmp.style.setProperty('--n', st.compare.length);
+      st.compare.forEach((label, j) => {
+        const b = document.createElement('button');
+        b.textContent = label; b.onclick = () => send({ variant: j });
+        cmp.append(b);
+      });
+    }
+    [...cmp.children].forEach((b, j) => b.setAttribute('aria-pressed', String(j === st.variant)));
     $('cmpbox').hidden = !st.compare.length;
     $('newbox').hidden = !st.new;
     if (st.new) {
       const s = st.shot, ok = s.state === 'ok';
       $('shotwait').hidden = ok; $('shotbtn').hidden = !ok;
       $('shotwait').querySelector('.spin').hidden = s.state !== 'wait';
-      $('shotmsg').textContent = s.state === 'error' ? T('No screenshot: {why}', { why: s.error }) : !v.dream.connected ? T('The screenshot waits for Dream.') : T('Taking the screenshot …');
+      const why = { chrome: T('No screenshot: this Mac has no Google Chrome or Chromium.'),
+        missing: T('No screenshot: this Dream does not show that element – is it running the acceptance branch?') };
+      $('shotmsg').textContent = s.state === 'error' ? why[s.error] || T('No screenshot: Chrome or the page did not work.')
+        : !v.dream.connected ? T('The screenshot waits for Dream.') : T('Taking the screenshot …');
       if (ok && $('shot').getAttribute('src') !== s.url) { $('shot').src = s.url; $('bigimg').src = s.url; }
       $('shot').alt = st.new.label;
       $('newlabel').textContent = '';
@@ -259,9 +272,10 @@
   $('note').addEventListener('input', () => { clearTimeout(noteTimer); noteTimer = setTimeout(flushNote, 400); });
   $('note').addEventListener('blur', flushNote);
   $('pass').onclick = () => {
-    const was = view.verdict === 'pass';
-    send({ verdict: was ? null : 'pass', step: view.index });
-    if (!was && view.index < view.total - 1) setTimeout(() => go(view.index + 1), 450);   // fits: on to the next step
+    const was = view.verdict === 'pass', at = view.index;
+    send({ verdict: was ? null : 'pass', step: at });
+    // fits: on to the next step – unless the owner moved on already or took the verdict back meanwhile
+    if (!was && at < view.total - 1) setTimeout(() => { if (view.index === at && view.verdict === 'pass') go(at + 1); }, 450);
   };
   $('fail').onclick = () => { send({ verdict: view.verdict === 'fail' ? null : 'fail', step: view.index }); $('note').focus(); };
   $('back').onclick = () => go(view.index - 1);

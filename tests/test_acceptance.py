@@ -167,6 +167,9 @@ def test_what_is_kept_are_real_settings():
     page = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
     assert "const FAST = { smooth: 0, quality: 1, size: 384 }" in page and "fast_prev" in page
     assert not {"fast", "fast_prev", "smooth", "quality", "size", "mix"} & fl.KEEP
+    # a setting that looks like the owner's setup (a device, a selection, a profile) is kept – a new one too
+    setup = {k for k in settings.SETTINGS if k.endswith(("_host", "_bridge", "_sel", "_device", "_profile")) or k == "calib"}
+    assert setup <= fl.KEEP, f"add to acceptance/flow.py KEEP (or decide otherwise there): {sorted(setup - fl.KEEP)}"
 
 
 # ---------- what a step wants ----------
@@ -296,10 +299,31 @@ def test_a_run_that_was_cut_off_is_undone_next_time(tmp_path):
             await link.close()                                                # killed: no finish
             task.cancel()
             assert os.path.exists(runner.restore_file())
-            assert await runner.restore_left(dream.port) is True
+            assert await runner.restore_left(dream.port, full=True) == (True, dream.port)
             await settle(lambda: dream.state == before)
             assert not os.path.exists(runner.restore_file())
-            assert await runner.restore_left(dream.port) is None
+            assert await runner.restore_left(dream.port) == (None, dream.port)
+    asyncio.run(main())
+
+
+def test_a_cut_off_run_found_later_undoes_only_what_still_stands(tmp_path):
+    """Days later the owner has changed things: the next acceptance takes back only what the runner set and what
+    still stands as it set it – never the owner's newer settings, nor what someone else changed along the way."""
+    async def main():
+        async with FakeDream() as dream:
+            before = dict(dream.state)
+            link, task = await linked(dream.port)
+            s = runner.Session([story(1, step(set={"smooth": 0.8, "rot": 1.0, "fast": True}))], link, base=str(tmp_path / "run"))
+            await s.apply()
+            await settle(lambda: dream.state["rot"] == 1.0)
+            await dream.others({"quality": 1})                                  # the stage, answering "fast"
+            await link.close()                                                # killed: no finish
+            task.cancel()
+            dream.state.update(rot=2.0, prompt="the owner's new prompt", mix=0.7)   # the days after
+            assert await runner.restore_left(dream.port) == (True, dream.port)
+            await settle(lambda: dream.state["smooth"] == before["smooth"] and dream.state["fast"] is before["fast"])
+            assert dream.state == {**before, "rot": 2.0, "prompt": "the owner's new prompt", "mix": 0.7, "quality": 1}
+            assert not os.path.exists(runner.restore_file())
     asyncio.run(main())
 
 
@@ -317,7 +341,7 @@ def test_without_dream_nothing_is_lost(tmp_path, monkeypatch):
         await s.finish("stopped")
         assert s.restored is None and os.path.exists(runner.restore_file())
         assert json.loads((tmp_path / "run.json").read_text())["restored"] is None
-        assert await runner.restore_left(port) is False and os.path.exists(runner.restore_file())
+        assert await runner.restore_left(port) == (False, port) and os.path.exists(runner.restore_file())
         await link.close()
         task.cancel()
     asyncio.run(main())
@@ -358,6 +382,71 @@ def test_ctrl_c_ends_the_acceptance_and_restores(tmp_path):
         assert len(results) == 1
         data = json.loads(results[0].read_text())
         assert data["finished"] == "stopped" and data["results"][0]["steps"][1]["note"] == "found it at once"
+    asyncio.run(main())
+
+
+def run_runner(dream, tmp_path, *args):
+    env = {**os.environ, "DREAM_PORT": str(dream.port), "CHROME_BIN": str(tmp_path / "no-chrome"), "DREAM_LANG": "en"}
+    return asyncio.create_subprocess_exec(sys.executable, "-m", "acceptance.runner", *args, cwd=str(ROOT), env=env,
+                                          stdout=asyncio.subprocess.PIPE)
+
+
+async def guide_of(proc):
+    line = (await asyncio.wait_for(proc.stdout.readline(), 15)).decode()
+    url = line.split("Guide: ", 1)[1].split(" ", 1)[0]
+    return url.split(":")[2].split("/")[0], url.split("t=")[1]
+
+
+@pytest.mark.parametrize("how", ["done", "sigterm", "window closed"])
+def test_every_ending_restores(tmp_path, monkeypatch, how):
+    """Done (the last step's button or End), SIGTERM, and a guide window that is closed and does not come back."""
+    async def main():
+        async with FakeDream() as dream:
+            before = dict(dream.state)
+            proc = await run_runner(dream, tmp_path, "315", "--no-window")
+            port, token = await guide_of(proc)
+            ws = await connect(f"ws://127.0.0.1:{port}/guide?t={token}")
+            await ws.recv()
+            await ws.send(json.dumps({"go": 2}))
+            await ws.send(json.dumps({"variant": 1}))
+            await settle(lambda: dream.state["smooth"] == 0.8 and dream.state["rot"] == 1.5)
+            if how == "done":
+                await ws.send(json.dumps({"finish": True}))
+                await settle(lambda: dream.state == before)
+                last = json.loads(await ws.recv())
+                while not last["finished"]:
+                    last = json.loads(await ws.recv())
+                assert last["restored"] == 2 and last["results"][0]["story"] == 315
+                await ws.close()
+            elif how == "sigterm":
+                proc.send_signal(signal.SIGTERM)
+                await ws.close()
+            else:
+                await ws.close()                                              # the window is gone, nobody comes back
+            assert await asyncio.wait_for(proc.wait(), 30) == 0
+            assert dream.state == before
+    asyncio.run(main())
+
+
+def test_the_screenshot_page_answers_only_its_own_pages():
+    """A web page elsewhere in the owner's browser must not read the replayed greeting (the full state, names)."""
+    async def main():
+        pages = shot.PageServer()
+        pages.greeting, pages.state = [{"role": "local"}, {"state": {}}], {"prompt": "private"}
+        await pages.start()
+        try:
+            here = f"127.0.0.1:{pages.port}"
+            async with connect(f"ws://{here}/ctl", origin=f"http://{here}") as ws:
+                assert json.loads(await ws.recv()) == {"role": "local"}
+            for kw in ({"origin": "https://evil.example"}, {"additional_headers": {"Host": f"evil.example:{pages.port}"}}):
+                with pytest.raises(Exception):
+                    async with connect(f"ws://{here}/ctl", **kw) as ws:
+                        await ws.recv()
+            req = urllib.request.Request(f"http://{here}/", headers={"Host": f"evil.example:{pages.port}"})
+            with pytest.raises(urllib.error.HTTPError):               # (the server runs in this loop: ask beside it)
+                await asyncio.get_running_loop().run_in_executor(None, lambda: urllib.request.urlopen(req, timeout=3))
+        finally:
+            await pages.stop()
     asyncio.run(main())
 
 

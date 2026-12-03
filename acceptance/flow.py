@@ -21,7 +21,8 @@ SCHEMA_FILE = os.path.join(HERE, "flow.schema.json")
 # Settings an acceptance leaves as they are at its end (unless a flow set them): what the owner sets up while following
 # a step (device addresses and selections, the camera calibration, the cameras, a performer's or dancer's profile,
 # a movement set, the marker colours a glowing phone may change), what costs money (the cloud, Claude's budget) and
-# what drifts by itself (the style worlds of Dreamy Eyes and the dream windows).
+# what drifts by itself (the style worlds of Dreamy Eyes and the dream windows). A new setting of that kind belongs here
+# (tests/test_acceptance.py looks for setup by its name: *_host, *_sel, *_device, *_profile, calib).
 KEEP = frozenset({
     "calib", "cam_device", "flow_device", "wled_host", "hue_bridge", "hue_lamps_sel", "stars_sel",
     "flow_profile", "dance_profile", "dance_set", "marker_l", "marker_r",
@@ -184,6 +185,12 @@ def target(flow: dict, index: int, variant: int, start: dict) -> dict:
     if variants:
         want.update(variants[min(max(variant, 0), len(variants) - 1)]["set"])
     return want
+
+
+def restore_safe(now: dict, start: dict, sent: dict) -> dict:
+    """The careful part of `restore` for a run that was cut off and is found later: only what the runner itself set
+    and what still stands as it set it – whatever was changed since (by the owner, days later) stays."""
+    return {k: start[k] for k, v in sent.items() if k in now and k in start and now[k] == v and start[k] != v}
 
 
 def restore(now: dict, start: dict, touched=()) -> dict:

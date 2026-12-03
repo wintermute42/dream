@@ -2223,7 +2223,6 @@
  "Dream connected · port {port}": "Dream verbunden · Port {port}",
  "Waiting for Dream · port {port}": "Warte auf Dream · Port {port}",
  "#{story} {title} · step {at} of {count}": "#{story} {title} · Schritt {at} von {count}",
- "No screenshot: {why}": "Kein Bildschirmfoto: {why}",
  "Taking the screenshot …": "Bildschirmfoto wird gemacht …",
  "The screenshot waits for Dream.": "Das Bildschirmfoto wartet auf Dream.",
  "The guide set {n} settings for this step": "Für diesen Schritt eingestellt: {n} Einstellungen",
@@ -2250,5 +2249,8 @@
  "Dream's settings are NOT back as before (Dream did not answer). Run ./acceptance/run --restore once Dream runs.": "Dreams Einstellungen sind NICHT wieder wie vorher (Dream hat nicht geantwortet). ./acceptance/run --restore ausführen, sobald Dream läuft.",
  "The guide window shows the summary – close it when you have read it.": "Das Abnahme-Fenster zeigt die Zusammenfassung – schließ es, wenn du sie gelesen hast.",
  "Nothing to bring back.": "Nichts zurückzustellen.",
- "Dream does not answer on port {port}.": "Dream antwortet nicht auf Port {port}."
+ "Dream does not answer on port {port}.": "Dream antwortet nicht auf Port {port}.",
+ "No screenshot: this Mac has no Google Chrome or Chromium.": "Kein Bildschirmfoto: Auf diesem Mac gibt es kein Google Chrome oder Chromium.",
+ "No screenshot: this Dream does not show that element – is it running the acceptance branch?": "Kein Bildschirmfoto: Dieses Dream zeigt das Element nicht – läuft der Abnahme-Branch?",
+ "No screenshot: Chrome or the page did not work.": "Kein Bildschirmfoto: Chrome oder die Seite hat nicht mitgespielt."
 }
