@@ -288,7 +288,7 @@ class Session:
         return {
             "index": self.index, "total": len(self.steps),
             "story": {"story": flow["story"], "title": flow["title"], "effect": flow["effect"], "needs": flow.get("needs", ""),
-                      "first": self.steps.index((fi, 0)), "count": len(flow["steps"]), "at": si},
+                      "count": len(flow["steps"]), "at": si},
             "step": {"title": step["title"], "do": step["do"], "see": step.get("see", ""), "more": step.get("more", ""),
                      "showcase": bool(step.get("showcase")), "set": want,
                      "compare": [v["label"] for v in step.get("compare", ())], "variant": self.variant.get(self.index, 0),
