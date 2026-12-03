@@ -28,12 +28,13 @@
       "more": "Der Übergang (Schnitt, 2, 4, 8, 16 s) steht rechts über den Tasten. Fasst du während des Gleitens einen Regler an, gewinnt deine Hand."
     },
     {
-      "title": "Eigener Look merken und zurückholen",
-      "do": "Halt eine freie Taste lange gedrückt, zieh dann „Raum verwandeln“ weg und tipp die Taste wieder an.",
-      "see": "Der gemerkte Stand gleitet zurück. Ein Punkt auf der Taste zeigt, wenn du seitdem etwas geändert hast; ✕ zweimal tippen löscht den Look.",
+      "title": "Eigener Look: speichern und zurückholen",
+      "do": "Im neuen Bedienfeld, Reihe Looks: „＋ frei“ 1 s halten (wird ★). Dann „Raum verwandeln“ ganz nach links ziehen und ★ kurz antippen.",
+      "see": "★ bekommt beim Verschieben einen Punkt; nach dem Antippen gleitet „Raum verwandeln“ in etwa 4 s zurück und der Punkt verschwindet.",
       "set": {
         "mode": "dream"
-      }
+      },
+      "more": "Der Look merkt sich Eingang, Motiv, Inspirationen, die Regler des Traums, Effekte, Stil und Seed, nie die Helligkeit. ✕ oben rechts an der Taste: einmal tippen fragt nach, zweimal löscht."
     },
     {
       "title": "Inspiration: ein Wort im Traum",
