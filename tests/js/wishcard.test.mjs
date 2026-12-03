@@ -86,3 +86,7 @@ test('the Claude field’s 🎙 shows its own recording and can be tapped', () =
   assert.ok(!html.includes("$('voice').classList.add('rec')"));
   assert.match(html, /voiceTarget === 'wish' && \$\('wishsay'\)/);
 });
+
+test('what was left as it is (a blackout is never Claude’s)', () => {
+  assert.equal(W.say({ st: 'nothing', held: ['master'] }), 'Nothing changed. Left as it is: Master brightness – pause and blackout stay your buttons.');
+});

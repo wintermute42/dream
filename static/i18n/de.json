@@ -2193,5 +2193,6 @@
  "Scene every": "Szene alle",
  "Syphon": "Syphon",
  "Not possible by words: {k}.": "Per Wort nicht möglich: {k}.",
- "“{t}” – taken as spoken, without rewriting.": "„{t}“ – so übernommen, wie gesprochen, ohne Umformulieren."
+ "“{t}” – taken as spoken, without rewriting.": "„{t}“ – so übernommen, wie gesprochen, ohne Umformulieren.",
+ "Left as it is: {k} – pause and blackout stay your buttons.": "Unverändert: {k} – Pause und Blackout bleiben deine Knöpfe."
 }

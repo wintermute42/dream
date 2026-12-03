@@ -151,7 +151,8 @@ def test_every_wishable_setting_is_described(server):
     assert not set(w.WHAT) & {"backend", "cloud_bridge", "model", "size", "cam_device", "flow_device", "flow_kind",
                               "dance_kind", "claude", "claude_month", "claude_day", "wled_host", "hue_bridge", "playlist",
                               "style_ref", "calib", "dance_set", "dance_profile", "flow_profile", "seed"}
-    assert {"mode", "running", "move_mode", "auto", "music", "wled", "hue_lamps"} <= set(w.WHAT)   # all uncritical ones
+    assert {"mode", "move_mode", "auto", "music", "wled", "hue_lamps"} <= set(w.WHAT)   # all uncritical ones
+    assert "running" not in w.WHAT                                          # never pause (the owner, 2026-12-03)
 
 
 def test_a_new_motif_paints_a_picture_and_undo_brings_the_input_back(wish):
@@ -302,11 +303,26 @@ def test_the_offer_is_control_only(ask, server):
     ctl_session(server, "control", [{"wish_do": True}], lambda: server.hub.state["master"] == 0.5)
 
 
-def test_words_switch_the_input_and_pause(wish):
-    wish.fake.reply = called({"mode": "cam", "running": False, "auto": True}, "Camera, paused, autopilot on.")
-    asyncio.run(wish.mod.wish("Schalte auf Kamera, pausieren, Autopilot an"))
+def test_words_switch_the_input_and_the_autopilot(wish):
+    wish.fake.reply = called({"mode": "cam", "auto": True}, "Camera, autopilot on.")
+    asyncio.run(wish.mod.wish("Schalte auf Kamera, Autopilot an"))
     s = wish.hub.state
-    assert s["mode"] == "cam" and s["running"] is False and s["auto"] is True
+    assert s["mode"] == "cam" and s["auto"] is True
     assert wish.mod.msg()["wish"]["refused"] == []
     asyncio.run(wish.mod.undo())
-    assert s["mode"] == "dream" and s["running"] is True
+    assert s["mode"] == "dream" and s["auto"] is False
+
+
+def test_claude_never_pauses_or_blacks_out(wish):
+    """The owner, 2026-12-03: Claude declined a wish and paused the dream instead – pause and blackout are never
+    Claude's (not even when asked)."""
+    wish.fake.reply = called({"running": False, "master": 0.0}, "I won't make that, so I paused Dream.")
+    asyncio.run(wish.mod.wish("pausiere und mach Blackout"))
+    s, m = wish.hub.state, wish.mod.msg()["wish"]
+    assert s["running"] is True and s["master"] == 1.0
+    assert m["st"] == "nothing" and m["said"] == "" and m["held"] == ["master"] and m["refused"] == ["running"]
+    assert "running" not in wish.fake.calls[0]["tools"][0]["input_schema"]["properties"]["changes"]["properties"]
+    assert "never pause the" in wish.fake.calls[0]["system"][0]["text"]
+    wish.fake.reply = called({"master": 0.4}, "Darker.")
+    asyncio.run(wish.mod.wish("dunkler"))
+    assert s["master"] == 0.4

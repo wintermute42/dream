@@ -2824,12 +2824,13 @@ In Dream Control speak with the microphone of the phone keyboard. Claude decides
   0.1 ct) gets the settings a wish may change – the picture's numbers (transformation, zoom, rotation, colour drift,
   drift, smoothing, morph, music and movement sensitivity), the prompt, the effects and their strength, style, style
   world and crossfade, master brightness – and every other setting that is safe to change by words: the input (“switch
-  to the camera”), pause, quality and format, music on/off and its patterns, the playlist's pace, the movement mode and
+  to the camera”), quality and format, music on/off and its patterns, the playlist's pace, the movement mode and
   the clutch, the autopilot, outlines and pose, Syphon, the LED chain and the Hue lamps on/off and their brightness –
   each with its range and current value, and changes only those the wish needs. Dream checks every value against its
   range before it is taken. Never among them: the cloud, the model, the size, devices and addresses, files (playlists,
   reference pictures, calibration), names, the movement detection kind and Claude's budget. What Claude asks for that
-  words may not change, the line says (“Not possible by words: …”).
+  words may not change, the line says (“Not possible by words: …”). **Pause and blackout stay your buttons:** words
+  never pause the dream, and the master brightness never goes below 10 % by words – also not when Claude declines a wish.
 - **A new motif** – “a lighthouse at night”, “black and white, film noir”: besides the prompt Dream **paints a fresh
   picture** of it (as **✨ Picture** does) and dreams on from there – so the new motif is really seen at once, not only
   nudged into the old picture.

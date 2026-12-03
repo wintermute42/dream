@@ -3020,12 +3020,14 @@ darauf, sprich und tippe nochmal (Whisper auf diesem Mac; das 🎙 ist rot, sola
   Takt“: Claude (etwa 0,1 ct) bekommt die Einstellungen, die ein Wunsch ändern darf – die Zahlen des Bilds (Verwandlung,
   Zoom, Drehung, Farbwandern, Drift, Glättung, Morph, Musik- und Bewegungs-Empfindlichkeit), den Prompt, die Effekte und
   ihre Stärke, Stil, Stilwelt und Überblendung, die Master-Helligkeit – und jede andere Einstellung, die man gefahrlos
-  per Wort ändern kann: den Eingang („schalte auf Kamera“), Pause, Qualität und Format, Musik an/aus und ihre Muster,
+  per Wort ändern kann: den Eingang („schalte auf Kamera“), Qualität und Format, Musik an/aus und ihre Muster,
   das Tempo der Playlist, den Bewegungsmodus und die Kupplung, den Autopiloten, Umrisse und Pose, Syphon, LED-Kette und
   Hue-Lampen an/aus und ihre Helligkeit – jeweils mit Bereich und aktuellem Wert – und ändert nur, was der Wunsch
   braucht. Dream prüft jeden Wert gegen seinen Bereich, bevor er übernommen wird. Nie dabei: Cloud, Modell, Größe,
   Geräte und Adressen, Dateien (Playlists, Referenzbilder, Kalibrierung), Namen, die Art der Bewegungserkennung und
-  Claudes Budget. Was Claude will, aber per Wort nicht geht, sagt die Zeile („Per Wort nicht möglich: …“).
+  Claudes Budget. Was Claude will, aber per Wort nicht geht, sagt die Zeile („Per Wort nicht möglich: …“). **Pause und Blackout bleiben deine Knöpfe:** Per Wort wird der
+  Traum nie angehalten, und die Master-Helligkeit geht per Wort nie unter 10 % – auch nicht, wenn Claude einen Wunsch
+  ablehnt.
 - **Ein neues Motiv** – „ein Leuchtturm bei Nacht“, „schwarz-weiß, Film noir“: Außer dem Prompt **malt Dream ein frisches
   Bild** davon (wie **✨ Bild**) und träumt von dort weiter – so ist das neue Motiv sofort wirklich zu sehen, statt nur
   ins alte Bild hineingeschoben zu werden.

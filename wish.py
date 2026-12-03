@@ -45,7 +45,6 @@ MAX_TEXT = 500
 WHAT = {
     "mode": "The input the AI paints from: dream (only the dream itself), cam (the Mac's camera), img (the picture "
             "chosen or made last), vid (the video), flow (light trails from the movement).",
-    "running": "The dream runs (true) or is paused (false).",
     "prompt": "What the AI paints: one short, vivid English image prompt (visual details only). Change it only when the "
               "wish names a new subject, scene or look; keep the rest of the current prompt when only a detail changes.",
     "strength": "Transformation: how much each new picture departs from the last (low: calm and steady, high: wild).",
@@ -113,7 +112,9 @@ their ranges (a little: about a fifth of the range; much: half), starting from t
 a new subject, scene or look, write the new prompt and set picture to true: Dream then paints a fresh picture of it, so
 the new motif is really seen (the loop alone keeps the old picture for a long time). Then say in one short sentence,
 in the language of the wish, what you changed – never claim a change you did not make. If the wish is unclear or
-nothing fits, change nothing and say so.
+nothing fits, change nothing and say so. If you will not do a wish, change nothing at all and say so in one sentence:
+never darken the dream, change its input or anything else instead – the show belongs to the VJ. You never pause the
+dream or black it out (master brightness stays at 0.1 or more): that is the VJ's own button.
 
 """ + diagnose.GUIDE + """ Use the tool diagnose for that, in the language of the VJ's words.
 
@@ -156,6 +157,16 @@ DIAGNOSE = {
     "description": "Answers a problem the VJ tells of (it stutters, is slow, shows no picture) from Dream's numbers.",
     "input_schema": diagnose.SCHEMA,
 }
+# the owner, 2026-12-03: Claude never presses pause or blackout – "running" is not among the settings words change,
+# and the master brightness never goes below this (a declined wish had paused the dream)
+MASTER_MIN = 0.1
+
+
+def guarded(changes: dict, heard: str = "") -> dict:
+    """The changes without a blackout: the master brightness never below MASTER_MIN by words."""
+    return {k: v for k, v in changes.items() if not (k == "master" and isinstance(v, (int, float)) and v < MASTER_MIN)}
+
+
 # words of a problem, for the way without Claude
 TROUBLE = re.compile(r"ruckel|stotter|hakt|hängt|langsam|kein bild|schwarz|stutter|jerk|lag|slow|no picture|frozen|freez",   # German and English words
                      re.I)
@@ -279,7 +290,7 @@ async def ask_manual(heard: str) -> bool:
     if call is None or not isinstance(call["input"].get("said"), str) or not call["input"]["said"].strip():
         return False
     inp = call["input"]
-    changes = changes_of(inp)
+    changes = guarded(changes_of(inp), heard)
     page = inp.get("open") if inp.get("open") in PAGES else ""
     offer = {"changes": [[k, hub.state.get(k), v] for k, v in changes.items()], "open": page} if changes or page else {}
     last.update(st="answer", heard=heard, said=inp["said"][:400], section=_section(inp.get("section"), language),
@@ -309,12 +320,12 @@ async def do_offer() -> None:
 
 # the last wish: what it heard, what it changed ([key, before, after]), the sentence, and what "Undo" brings back
 last: dict = {"st": "none", "heard": "", "said": "", "changes": [], "error": "", "before": {}, "t": 0.0,
-              "picture": False, "level": "", "do": "", "section": "", "offer": {}, "refused": []}
+              "picture": False, "level": "", "do": "", "section": "", "offer": {}, "refused": [], "held": []}
 
 
 def msg() -> dict:
     return {"wish": {k: last[k] for k in ("st", "heard", "said", "changes", "error", "picture", "level", "do",
-                                       "section", "offer", "refused")}
+                                       "section", "offer", "refused", "held")}
             | {"undo": bool(last["before"])}}
 
 
@@ -363,7 +374,7 @@ async def _take(changes: dict, heard: str, said: str, st: str, error: str = "", 
     if picture:
         before.setdefault("mode", hub.state.get("mode"))   # the picture becomes the input: "Undo" brings the old one back
     last.update(st=st, heard=heard, said=said[:400], error=error, before=before, t=time.time(), picture=picture,
-                level="", do="", section="", offer={}, refused=[], changes=[[k, before[k], v] for k, v in changes.items()])
+                level="", do="", section="", offer={}, refused=[], held=[], changes=[[k, before[k], v] for k, v in changes.items()])
     if changes:
         await hub.apply(changes, by="wish")
     if picture:   # the stage paints it, as with "✨ Picture", and feeds it in
@@ -391,7 +402,7 @@ async def wish(text: str) -> None:
     if not heard:
         return
     last.update(st="working", heard=heard, said="", changes=[], error="", before={}, picture=False, level="", do="",
-                section="", offer={}, refused=[])
+                section="", offer={}, refused=[], held=[])
     tell()
     n = await asyncio.get_running_loop().run_in_executor(None, diagnose.numbers)
     current = {k: hub.state.get(k) for k in WHAT}
@@ -412,11 +423,13 @@ async def wish(text: str) -> None:
             return
         if call is not None and call["name"] == "set_settings":
             said = call["input"].get("said") if isinstance(call["input"].get("said"), str) else ""
-            changes = changes_of(call["input"])
+            asked = changes_of(call["input"])
+            changes = guarded(asked, heard)
+            held = [k for k in asked if k not in changes]      # a blackout: never by words
             picture = call["input"].get("picture") is True and "prompt" in changes
-            await _take(changes, heard, said or "", "done" if changes else "nothing", picture=picture)
-            if refused_of(call["input"]):
-                last.update(refused=refused_of(call["input"]))
+            await _take(changes, heard, "" if held else said or "", "done" if changes else "nothing", picture=picture)
+            if refused_of(call["input"]) or held:
+                last.update(refused=refused_of(call["input"]), held=held)
                 tell()
             return
     error = claude.status["st"] if out is None else "error"

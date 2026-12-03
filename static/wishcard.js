@@ -39,7 +39,9 @@
     const s = w || {};
     const line = said(s);
     const no = Array.isArray(s.refused) && s.refused.length ? s.refused.map(k => pick(NAMES, k, k)).join(', ') : '';
-    return no ? (line ? line + ' ' : '') + T('Not possible by words: {k}.', { k: no }) : line;
+    const held = Array.isArray(s.held) && s.held.length ? s.held.map(k => pick(NAMES, k, k)).join(', ') : '';
+    const out = no ? (line ? line + ' ' : '') + T('Not possible by words: {k}.', { k: no }) : line;
+    return held ? (out ? out + ' ' : '') + T('Left as it is: {k} – pause and blackout stay your buttons.', { k: held }) : out;
   }
   function said(s) {
     if (s.st === 'working') return T('Claude is on it …');
