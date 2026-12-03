@@ -188,7 +188,7 @@ class Shooter:
                  "--deny-permission-prompts", "--use-mock-keychain", "--password-store=basic", f"--window-size={VIEW[0]},{VIEW[1]}", "about:blank"],
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             port_file = os.path.join(self._profile, "DevToolsActivePort")
-            for _ in range(150):
+            for _ in range(400):                    # up to 40 s: a busy CI runner starts Chrome slowly
                 lines = open(port_file).read().split() if os.path.exists(port_file) else []
                 if len(lines) >= 2:
                     break
