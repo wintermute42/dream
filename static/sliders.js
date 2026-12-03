@@ -4,6 +4,7 @@
 //
 //   const sliders = DreamSliders.create({ on: key => …is that switch on… });   wraps every <input type="range">
 //   sliders.schema(m.schema); sliders.paint();                                   after a change the page made itself
+//   sliders.scan();                                                              #256: after sliders were drawn or removed
 //   const resetMsg = DreamSliders.resetButton(button, send, say);  resetMsg(m.reset)
 //
 // What a slider shows: the fill from the left end or, with a zero in the range, from the zero mark (with a light snap
@@ -65,12 +66,19 @@
       return label || null;
     }
     function wrap(input) {
-      const box = el('span', 'sl'), run = el('span', 'sl-run'), mark = el('span', 'sl-mark'), shine = el('span', 'sl-shine');
-      const zero = el('button', 'sl-zero');
-      zero.type = 'button'; zero.textContent = '0'; zero.disabled = true;
-      box.style.cssText = input.style.cssText; input.style.cssText = '';      // its place in the row is the box's now
-      if (input.dataset.only) box.dataset.only = input.dataset.only;           // hidden from guests together
-      input.before(box); run.append(input, mark, shine); box.append(run, zero);
+      if (items.some(i => i.input === input)) return;
+      let box, run, zero;
+      if (input.parentElement && input.parentElement.classList.contains('sl-run')) {
+        // #256: drawn already in this shape (static/ui/setting.js): taken as it is – nothing is moved
+        run = input.parentElement; box = run.parentElement; zero = box.querySelector('.sl-zero');
+      } else {
+        box = el('span', 'sl'); run = el('span', 'sl-run'); zero = el('button', 'sl-zero');
+        const mark = el('span', 'sl-mark'), shine = el('span', 'sl-shine');
+        zero.type = 'button'; zero.textContent = '0'; zero.disabled = true;
+        box.style.cssText = input.style.cssText; input.style.cssText = '';      // its place in the row is the box's now
+        if (input.dataset.only) box.dataset.only = input.dataset.only;           // hidden from guests together
+        input.before(box); run.append(input, mark, shine); box.append(run, zero);
+      }
       const item = { input, key: input.dataset.setting || input.id, box, run, zero, s: null, u: 0, drawn: '' };
       const card = input.closest('details.sec, section');
       if (card && !cards.has(card)) {
@@ -90,6 +98,13 @@
     const itemOf = target => items.find(i => i.input === target);
 
     doc.querySelectorAll('input[type=range]').forEach(wrap);
+    // #256: sliders drawn later (static/ui/setting.js) are taken in, sliders that are gone are let go
+    function scan() {
+      for (let i = items.length - 1; i >= 0; i--) if (!items[i].input.isConnected) items.splice(i, 1);
+      for (const [card] of cards) if (!card.isConnected) cards.delete(card);
+      doc.querySelectorAll('input[type=range]').forEach(wrap);
+      setSchema(schema);
+    }
     // before the page's own listeners read the value: a dragged thumb snaps to the zero mark (arrow keys never do)
     doc.addEventListener('input', e => {
       const item = itemOf(e.target);
@@ -171,7 +186,7 @@
         c.sr.textContent = u >= STRONG ? ' – ' + T('strongly changed') : '';
       }
     }
-    return { schema: setSchema, paint, each: fn => items.forEach(fn) };
+    return { schema: setSchema, paint, scan, each: fn => items.forEach(fn) };
   }
 
   // "↺ Reset" (#216): one tap, no question – and for the seconds the server allows the same button takes it back.

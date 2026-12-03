@@ -4,7 +4,9 @@
 // The report is POSTed to /result. The same probe ran on the page before #256 (tests/js/remote-before.json).
 (() => {
   'use strict';
-  const sent = [];
+  const sent = [], errors = [];
+  addEventListener('error', e => errors.push(String(e.message || e)));
+  addEventListener('unhandledrejection', e => errors.push(String(e.reason && e.reason.stack || e.reason)));
   let sock = null;
   const Native = window.WebSocket;
   window.WebSocket = class extends Native {
@@ -67,6 +69,7 @@
     sock.dispatchEvent(new MessageEvent('message', { data: JSON.stringify({ set: q.said }) }));
     await wait(400);
     for (const c of controls()) report.shown.push({ key: c.key, id: c.el.id, value: c.what.value, shows: shows(c.el) });
+    report.errors = errors;
     await fetch('/result', { method: 'POST', body: JSON.stringify(report) });
   }
   addEventListener('load', () => { run().catch(e => fetch('/result', { method: 'POST', body: JSON.stringify({ error: String(e && e.stack || e) }) })); });

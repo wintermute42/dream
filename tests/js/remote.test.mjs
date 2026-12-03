@@ -96,3 +96,48 @@ async function report(role) {
 test('the probe of the page before #256 is kept (WRITE=1 writes it anew)', { skip: !chrome || !TABLE || !process.env.WRITE }, async () => {
   writeFileSync(BEFORE, JSON.stringify({ guest: await report('guest'), control: await report('control') }, null, 1) + '\n');
 });
+
+// what the page before #256 did, and what is allowed to differ now (each with its reason)
+const OLD = existsSync(BEFORE) ? JSON.parse(readFileSync(BEFORE, 'utf8')) : null;
+const RANDOM = new Set(['seed']);                      // "🎲 New seed" sends a random number, before and now
+const pressed = shows => {                             // a button: pressed or not, and its words (before: the class "on")
+  if (typeof shows !== 'string' || !shows.includes('|')) return shows;
+  const [p, text] = shows.split('|');
+  return (p === 'true' || p === 'on') + '|' + text;
+};
+const id = c => `${c.key}${c.value == null ? '' : '=' + c.value}`;
+
+for (const role of ['guest', 'control']) {
+  test(`${role}: the same controls as before #256, each with its label, nothing a ${role} may not change`, { skip: !chrome || !TABLE || !OLD || !!process.env.WRITE }, async () => {
+    const r = await report(role);
+    assert.deepEqual(r.errors, [], 'the page runs without an error');
+    assert.deepEqual([...new Set(r.controls.map(id))].sort(), [...new Set(OLD[role].controls.map(id))].sort());
+    for (const c of r.controls) {
+      assert.ok(c.label && c.label.length > 1, `${id(c)} has a label`);   // never a control without one
+      const e = TABLE.schema[c.key];
+      if (role === 'guest') assert.ok(e.guest === true || (Array.isArray(e.guest) && (c.value == null || e.guest.includes(c.value))), `a guest sees ${id(c)}`);
+      if (c.type === 'range') assert.deepEqual([+c.min, +c.max, +c.step], [e.lo, e.hi, e.step], `${c.key}: the range of settings.py`);
+      if (c.tag === 'select' && e.names && !e.listed) assert.deepEqual(c.options, e.names.map(n => String(n[0])), `${c.key}: the values of settings.py`);
+    }
+  });
+
+  test(`${role}: one touch of each control sends what it sent before #256`, { skip: !chrome || !TABLE || !OLD || !!process.env.WRITE }, async () => {
+    const r = await report(role), was = new Map(OLD[role].touched.map(t => [id(t), t.sends]));
+    assert.equal(r.touched.length, OLD[role].touched.length);
+    for (const t of r.touched) {
+      const before = was.get(id(t));
+      assert.ok(before, `${id(t)} was there before`);
+      assert.deepEqual(t.sends.map(Object.keys), before.map(Object.keys), id(t));
+      if (RANDOM.has(t.key)) continue;
+      // a number goes as a number now (before, "Liveliness" and "Smoothing" went as text, and the server made a number of it)
+      const same = (a, b) => (typeof a === 'number' || typeof b === 'number' ? +a === +b : a === b);
+      t.sends.forEach((m, i) => { for (const k of Object.keys(m)) assert.ok(same(m[k], before[i][k]), `${id(t)}: ${JSON.stringify(m)} – before ${JSON.stringify(before[i])}`); });
+    }
+  });
+
+  test(`${role}: every control shows what Dream says, as before #256`, { skip: !chrome || !TABLE || !OLD || !!process.env.WRITE }, async () => {
+    const r = await report(role), was = new Map(OLD[role].shown.map(t => [id(t), pressed(t.shows)]));
+    for (const t of r.shown) assert.equal(pressed(t.shows), was.get(id(t)), id(t));
+    assert.equal(new Set(r.shown.map(id)).size, new Set(OLD[role].shown.map(id)).size);
+  });
+}
