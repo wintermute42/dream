@@ -32,7 +32,7 @@ _cn_models: dict = {}          # (model, kind) -> ControlNet
 _ctl_pipes: dict = {}          # (model, kinds) -> the model with these ControlNets on top
 _load_lock = threading.Lock()   # reading weights from disk, one at a time; a model holds it for its whole load, warm-up included
 _build_lock = threading.Lock()  # #187: building on a loaded model (with ControlNets, the picture generator); taken before _load_lock
-gpu_lock = threading.Lock()
+gpu_lock = threading.RLock()    # re-entrant: a library that empties the cache inside a step that holds it (see below)
 # #129: on the Mac, a garbage collection set off by any thread (loading a model, the web server) could free GPU objects
 # of the painting thread, and Metal aborts the whole app ("Cannot form weak reference to instance … of class
 # MPSGraph"). So Python's cycle collector runs only between two pictures, holding the GPU, every 15 s.
@@ -46,6 +46,28 @@ if device == "mps":
                 gc.collect()
     threading.Thread(target=_collect_between_pictures, daemon=True, name="gc").start()
 _embeds: dict = {}            # (model, prompt) -> prompt embeddings, a few kept
+
+
+def _guard_emptying():
+    """#310: emptying the MPS cache frees the graphs of a picture being painted, and Metal aborts the whole app
+    (SIGABRT in MPSGraph, 2026-12-03). Dream empties only under the GPU lock, but the libraries do it too: diffusers
+    after reading a model's weights (from_pretrained), accelerate while placing them – and Dream loads models beside the
+    one that paints (#61, #129: the full decoder for a picture on request, a ControlNet, the next model). So every
+    emptying of the process waits for the GPU, whoever calls it."""
+    mps = getattr(torch, "mps", None)
+    raw = getattr(mps, "empty_cache", None)
+    if raw is None or getattr(raw, "_dream_guarded", False):
+        return
+
+    def empty_cache():
+        with gpu_lock:
+            raw()
+    empty_cache._dream_guarded = True
+    mps.empty_cache = empty_cache
+
+
+if device == "mps":
+    _guard_emptying()
 
 
 def _slerp(a, b, t):
