@@ -36,8 +36,10 @@ class DreamLink:
                         msg = _parse(raw)
                         if msg is None:
                             continue
-                        if time.monotonic() - opened < GREETING_SECS and not {"set", "live"} & msg.keys():
-                            greeting.append(msg)          # never a change that came after the state (it is in the mirror)
+                        # never a change or a status that came after the state (the mirror has it); the state itself
+                        # comes with the status (ctl.py)
+                        if time.monotonic() - opened < GREETING_SECS and ("state" in msg or not {"set", "live"} & msg.keys()):
+                            greeting.append(msg)
                         self._take(msg)
                         if "state" in msg and isinstance(msg["state"], dict):
                             self.greeting = greeting      # the same list: what follows within the second joins it
