@@ -27,21 +27,38 @@
     for (const k of needs.state || []) if (!st || st[k] === undefined) out.push('state.' + k);
     return out;
   }
+  // #262: the stage's code against this page's – both pages load static/reloadnote.js, which knows the code each was
+  // loaded with. 'old': the stage runs older code than this page (Dream was updated since the stage was loaded);
+  // 'fits': the same code; null: one of them does not know (still asking, or a stage from before #262) – then what the
+  // page needs of the bridge is looked at instead (`missing`). A page older than Dream shows its own note.
+  function stageCode(win = root) {
+    try {
+      const me = win.DreamReload, it = win.opener && win.opener.DreamReload;
+      if (!me || !it || !me.loaded || !it.loaded) return null;
+      if (me.loaded === it.loaded) return 'fits';
+      return me.stale ? null : 'old';
+    } catch (e) { return null; }
+  }
   // Calls on(bridge) once the stage is there and lost() when it went (reloaded, closed) – looked at once a second.
   // After a loss the page starts anew when the stage is back (`again`, by default a reload): what it mounted was bound
-  // to the stage that is gone. A stage that lacks what the page `needs` is never handed over: old(names) instead, and
-  // on() as soon as a stage that fits is there (the old one was reloaded).
+  // to the stage that is gone. A stage too old for the page is never handed over: old(names) instead, and on() as soon
+  // as a stage that fits is there (the old one was reloaded). Too old: its code is older than the page's (#262, the
+  // same check as every page's note), or – a stage that does not tell its code – it lacks what the page `needs`.
   function link(name, { on, lost = () => {}, old = () => {}, needs = null, win = root, again = () => win.location.reload(), every = 1000 } = {}) {
-    let seen = null, bridge = null, had = false;
+    let seen = null, bridge = null, had = false, told = false;
     const look = () => {
       const b = find(name, win);
-      if (b === seen) return;
+      if (b === seen) {                                // handed over before the codes were known: told once, later
+        if (bridge && !told && stageCode(win) === 'old') { told = true; bridge = null; old(['build']); }
+        return;
+      }
       if (had && b) { again(); return; }
       if (seen && !b) lost();
-      seen = b; bridge = null;
+      seen = b; bridge = null; told = false;
       if (!b) return;
-      const lack = needs ? missing(b, needs) : [];
-      if (lack.length) { old(lack); return; }
+      const code = stageCode(win);
+      const lack = code === 'old' ? ['build'] : code === 'fits' || !needs ? [] : missing(b, needs);
+      if (lack.length) { told = true; old(lack); return; }
       bridge = b; had = true; on(b);
     };
     look();
@@ -131,7 +148,7 @@
   // not while typing or choosing: a key of the page (K, G, B, R …) is not a letter of a name
   const typing = e => { const el = e.target; return e.repeat || e.metaKey || e.ctrlKey || e.altKey || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || (el.tagName === 'INPUT' && !['checkbox', 'range', 'radio', 'button'].includes(el.type)); };
 
-  const api = { find, link, missing, reloadStage, pick, fillCams, detectText, agree, agreeText, clockText, beat, typing };
+  const api = { find, link, missing, stageCode, reloadStage, pick, fillCams, detectText, agree, agreeText, clockText, beat, typing };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MovePage = api;
 })(typeof window !== 'undefined' ? window : globalThis);
