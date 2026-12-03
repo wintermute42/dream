@@ -1,0 +1,69 @@
+{
+  "$schema": "../flow.schema.json",
+  "story": 291,
+  "title": "Neues Bedienfeld als Prototyp, Teil 1",
+  "effect": "Du spielst Dream wie ein Instrument: Ein Tipp auf einen Look wechselt den ganzen Traum, jeder Regler hat seinen festen Platz in der Kette, und du siehst, wer gerade mitspielt.",
+  "needs": "Die Kamera am Mac (für die festen Looks).",
+  "steps": [
+    {
+      "title": "Das neue Bedienfeld öffnen",
+      "showcase": true,
+      "do": "Drück im alten Bedienfeld oben „🎛 Neues Bedienfeld“ und stell das Fenster neben die Bühne.",
+      "see": "Oben das Bild, darunter Looks, Mitspieler und die Kette Quelle → Traum → Effekte → Ausgabe. Nichts erscheint oder verschwindet von selbst.",
+      "more": "Die Seite ist /console und nur auf diesem Mac erreichbar. Das alte Bedienfeld bleibt unverändert; beide steuern dieselben Einstellungen. Wohin jede alte Einstellung gewandert ist: docs/new-panel-map.md.",
+      "set": {
+        "mode": "dream",
+        "prompt": "huge glowing jellyfish drifting in deep blue water, luminous tentacles, high contrast, dark background",
+        "inspire": "",
+        "strength": 0.6,
+        "fx": "",
+        "auto": false,
+        "playlist": ""
+      }
+    },
+    {
+      "title": "Looks: ein Tipp, der Traum gleitet",
+      "do": "Tipp den Look „Ich im Traum“, warte 4 s, dann „Spiegel“.",
+      "see": "„Ich im Traum“ schaltet die Kamera ein und verwandelt stark; „Spiegel“ zeigt dich fast unverändert. Motiv und Effekte bleiben.",
+      "more": "Der Übergang (Schnitt, 2, 4, 8, 16 s) steht rechts über den Tasten. Fasst du während des Gleitens einen Regler an, gewinnt deine Hand."
+    },
+    {
+      "title": "Eigener Look merken und zurückholen",
+      "do": "Halt eine freie Taste lange gedrückt, zieh dann „Raum verwandeln“ weg und tipp die Taste wieder an.",
+      "see": "Der gemerkte Stand gleitet zurück. Ein Punkt auf der Taste zeigt, wenn du seitdem etwas geändert hast; ✕ zweimal tippen löscht den Look.",
+      "set": {
+        "mode": "dream"
+      }
+    },
+    {
+      "title": "Inspiration: ein Wort im Traum",
+      "do": "Schalte unten ein paar Mal zwischen A und B, mit einigen Sekunden Pause.",
+      "see": "B: Regenbögen erscheinen für einige Sekunden deutlich und bleiben danach eingewoben. A blendet sie weich aus.",
+      "more": "Im neuen Bedienfeld unter „1 Quelle“: höchstens zwei Inspirationen, eine dritte verdrängt die älteste; Kachel lange drücken = anderes Wort oder leer. Ob ein Wort bei SD-Turbo deutlich genug erscheint, ist genau das, was hier geprüft wird.",
+      "compare": [
+        {
+          "label": "A: ohne Inspiration",
+          "set": {
+            "inspire": ""
+          }
+        },
+        {
+          "label": "B: rainbow",
+          "set": {
+            "inspire": "rainbow"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Effektgruppen und Mitspieler",
+      "do": "Tipp in „3 Effekte“ vier Gruppen nacheinander an. Schalte dann den Autopiloten ein und zieh am Regler Zoom.",
+      "see": "Höchstens drei Gruppen leuchten, die älteste geht. Am Regler zeigt ein farbiger Punkt, wer ihn bewegt; deine Hand gewinnt.",
+      "more": "Farben: Hand weiß, Musik gelb, Körper magenta, Autopilot cyan. Die Kupplung (Körper in Dream Dance) gleitet beim Lösen in etwa 1,5 s zur Hand zurück.",
+      "set": {
+        "fx": "",
+        "auto": false
+      }
+    }
+  ]
+}
