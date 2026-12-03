@@ -13,11 +13,14 @@ from html.parser import HTMLParser
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGES = ["static/index.html", "static/remote.html", "static/output.html", "static/eyes.html", "static/window.html", "static/dance.html", "static/flowtrack.html",
-         "static/console.html"]
+         "static/console.html", "acceptance/guide.html"]   # #315: the guide window of the acceptance
 SCRIPTS = ["static/motion.js", "static/calib.js", "static/fx.js", "static/qrbox.js", "static/common.js", "static/sliders.js", "static/signs.js", "static/worldband.js",
            "static/compute.js", "static/danceslots.js", "static/dancepanel.js", "static/dancelab.js", "static/movecard.js", "static/movepage.js", "static/flowauto.js", "static/moveteach.js", "static/faderteach.js", "static/danceintro.js", "static/huecard.js", "static/dancecal.js", "static/reccard.js", "static/wearcard.js", "static/claudecard.js", "static/wishcard.js",
            "static/flowprofile.js", "static/flowprofiles.js", "static/console.js"]
 PY = sorted(f for f in os.listdir(ROOT) if f.endswith(".py"))   # #189: every module of the server and the scripts
+# #315: the acceptance runner – what it prints goes through `say(…)`, its result file through `t(…)`
+ACCEPTANCE = sorted(os.path.join("acceptance", f) for f in os.listdir(os.path.join(ROOT, "acceptance")) if f.endswith(".py")) \
+    if os.path.isdir(os.path.join(ROOT, "acceptance")) else []
 ATTRS = ("title", "aria-label", "placeholder", "alt", "label")
 STR = r"""(['"])((?:\\.|(?!\1).)*)\1"""
 
@@ -80,6 +83,10 @@ def used_texts():
             for m in re.finditer(r"""state\["error"\] = \(""" + STR, line):
                 found.append((f, ln, unescape(m.group(2))))
             for m in re.finditer(r"""self\.error = \(""" + STR, line):
+                found.append((f, ln, unescape(m.group(2))))
+    for f in ACCEPTANCE:
+        for ln, line in enumerate(open(os.path.join(ROOT, f), encoding="utf-8"), 1):
+            for m in re.finditer(r"\b(?:i18n\.t|say|t)\(" + STR, line):
                 found.append((f, ln, unescape(m.group(2))))
     for f in ("dream-cloud", "dream.sh", "install-autostart.sh"):
         for ln, line in enumerate(open(os.path.join(ROOT, f), encoding="utf-8"), 1):
