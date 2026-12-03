@@ -92,9 +92,6 @@ HTTP = {
     ("POST", "/flow/profiles/{pid}"): ("/flow/profiles/p0a1b2c3d", LC),
     ("POST", "/flow/profiles/{pid}/export"): ("/flow/profiles/p0a1b2c3d/export", LC),
     ("DELETE", "/flow/profiles/{pid}"): ("/flow/profiles/p0a1b2c3d", LC),
-    # #299: the review of a night and its stills (the show log, kept on this Mac)
-    ("GET", "/showlog/{night}"): ("/showlog/20261205", LC),
-    ("GET", "/showlog/{night}/still/{name}"): ("/showlog/20261205/still/231500.jpg", LC),
 }
 # more requests that are not a route of their own: public files, unknown paths (closed to guests and the eyes)
 EXTRA = [

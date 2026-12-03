@@ -1,4 +1,4 @@
-/* Dream – the card "Claude" of the panel and of Dream Control (#294): whether Dream may ask Claude, a lamp and one
+/* Dream – the card "Claude" of the panel and of Dream Control (#294, #307): whether Dream may ask Claude, a lamp and one
    sentence for what Claude does right now (or why it cannot), and what it cost this month and today against the
    budgets. The markup is the page's (translated like everything else there); this file gives it its behaviour. Dream
    (claude.py) keeps the sign-in, the ledger and the budget – the page never sees a key.
@@ -14,10 +14,7 @@
   // tables of words are Maps, read through `pick`: a word that came over the connection never reaches an object's own properties
   const pick = (table, key, otherwise = '') => { const f = table.get(key); return typeof f === 'function' ? f() : otherwise; };
 
-  const WHAT = new Map([
-    ['check', () => T('the sign-in check')], ['covj', () => T('the co-VJ')], ['words', () => T('speaking instead of sliders')],
-    ['plan', () => T('planning the night')], ['act', () => T('the act on stage')], ['world', () => T('a new style world')],
-    ['review', () => T('the look back')]]);
+  const WHAT = new Map([['check', () => T('the sign-in check')], ['wish', () => T('the Claude field')]]);
   const SAY = new Map([
     ['off', () => T('Off – Dream asks no one; voice and playlists use the local model.')],
     ['unknown', () => T('Not asked yet. “Check the sign-in” tries it without cost.')],

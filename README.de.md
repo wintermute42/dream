@@ -76,11 +76,7 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
 - [Claude](#claude)
   - [Einmal anmelden](#einmal-anmelden)
   - [Budget und was es gekostet hat](#budget-und-was-es-gekostet-hat)
-  - [Sag Dream, was du willst](#sag-dream-was-du-willst)
-  - [Der Co-VJ](#der-co-vj)
-  - [Der Plan der Nacht (Dramaturgie)](#der-plan-der-nacht-dramaturgie)
-  - [Show-Protokoll und Rückblick nach dem Gig](#show-protokoll-und-rückblick-nach-dem-gig)
-  - [Warum ruckelt es?](#warum-ruckelt-es)
+  - [Das Claude-Feld](#das-claude-feld)
   - [Ohne Claude](#ohne-claude)
 
 **Hilfe und mehr**
@@ -2967,18 +2963,19 @@ steht bei L4-1-24G mindestens 1, geht es. Sonst freischalten lassen: oben **„V
 
 ## Claude
 
-Dream kann **Claude** (die KI von Anthropic) fragen, wo Urteil wichtiger ist als Tempo: eine Nacht planen, einen
-gesprochenen Wunsch in Einstellungen übersetzen, mit der Musik mitsteuern. Das ist freiwillig und wird pro Anfrage über
-dein eigenes Anthropic-Konto bezahlt; ohne Claude läuft alles wie bisher (das kleine lokale Modell über Ollama, die
-Regeln des Autopiloten).
+Dream kann **Claude** (die KI von Anthropic) fragen, wo Urteil wichtiger ist als Tempo: einen Wunsch in Worten in
+Einstellungen oder ein neues Bild übersetzen und herausfinden, warum das Bild ruckelt. Das ist freiwillig und wird pro
+Anfrage über dein eigenes Anthropic-Konto bezahlt; ohne Claude läuft alles wie bisher (das kleine lokale Modell über
+Ollama, einfache Regeln).
 
-Die Karte **Claude** im Bedienfeld (und in Dream Control) zeigt alles: den Schalter **„Dream darf Claude fragen“**, eine
-Lampe (grün: bereit · gelb: wartet · rot: geht nicht · grau: aus) mit einem Satz, was Claude gerade tut oder warum es
-nicht geht, und zwei Balken, was es **diesen Monat** und **heute** gekostet hat, gemessen am Budget.
+Alles, was Claude tut, steckt in **einer Karte, „Claude“**, oben im Bedienfeld (und dieselbe Karte in Dream Control):
+der Schalter **„Dream darf Claude fragen“**, eine Lampe (grün: bereit · gelb: wartet · rot: geht nicht · grau: aus) mit
+einem Satz, was Claude gerade tut oder warum es nicht geht, das **Claude-Feld** und was es diesen Monat gekostet hat.
+Budgets und die Anmeldeprüfung sind unter **Feinheiten** eingeklappt.
 
 ### Einmal anmelden
 
-Entweder (empfohlen) die Anmeldung des Kommandozeilen-Werkzeugs von Anthropic – nichts muss irgendwohin kopiert werden:
+Entweder (empfohlen) die Anmeldung von Anthropics Kommandozeilen-Werkzeug – nichts muss irgendwohin kopiert werden:
 
 ```sh
 brew install anthropics/tap/ant     # einmalig (andere Wege: platform.claude.com/docs)
@@ -2992,130 +2989,63 @@ oder ein API-Key aus der [Claude Console](https://platform.claude.com/) als Zeil
 DREAM_ANTHROPIC_API_KEY=sk-ant-…
 ```
 
-Danach auf der Karte **🔌 Anmeldung prüfen**: fragt bei Anthropic, ob die Anmeldung klappt, **kostenlos** (es liest nur
-die Liste der Modelle, keine Tokens). Der Key wird nie angezeigt, geloggt, ins Kassenbuch geschrieben oder an eine
-Seite geschickt.
+Danach **🔌 Anmeldung prüfen** (unter **Feinheiten**): fragt bei Anthropic, ob die Anmeldung klappt, **kostenlos** (es
+liest nur die Liste der Modelle, keine Tokens). Der Key wird nie angezeigt, geloggt, ins Kassenbuch geschrieben oder an
+eine Seite geschickt.
 
 ### Budget und was es gekostet hat
 
-- **Budget pro Monat** und **pro Tag** (Bedienfeld, Regler; Standard 20 $ und 5 $): Eine Anfrage geht nur raus, solange
-  das bisher in diesem Monat und heute Ausgegebene plus das, was laufende Anfragen noch kosten können, plus der
+- **Budget pro Monat** und **pro Tag** (unter **Feinheiten**; Standard 20 $ und 5 $): Eine Anfrage geht nur raus,
+  solange das bisher in diesem Monat und heute Ausgegebene plus das, was laufende Anfragen noch kosten können, plus der
   **schlimmste Fall** dieser Anfrage (jedes Zeichen ein Token, die volle Antwortlänge) unter beiden bleibt. Passt sie
   nicht, wird sie nicht gestellt – die Lampe wird rot, „Das Budget ist aufgebraucht“.
 - Jede beantwortete Anfrage steht sofort im **Kassenbuch** `~/.local/state/dream/claude/ledger.jsonl` (Zeit, wofür,
   Modell, Tokens, Dollar – nie ein Text, ein Bild oder der Key). Die Summen auf der Karte kommen daraus; ein neuer Monat
-  beginnt von selbst bei null. Eine Testkopie (`--test-copy`) hat ihr eigenes Kassenbuch und Budget.
-- Die Modelle (Stand 2026-12): live (Co-VJ, Sprechen statt Regler) **Claude Haiku 5.5** mit wenig Aufwand – etwa 0,1 ct
-  pro Anfrage; Planen und Schreiben **Claude Opus 5.5**. Andere Modelle per Umgebungsvariable in `dream.env`:
-  `DREAM_CLAUDE_LIVE`, `DREAM_CLAUDE_WORDS`, `DREAM_CLAUDE_PLAN`, `DREAM_CLAUDE_WRITE` (ein Modell, das Dream nicht
-  kennt, wird wie das teuerste berechnet – das Budget bleibt sicher).
-- Der gleiche Systemtext einer Art von Anfrage wird zwischengespeichert (Prompt Caching): Wiederholungen kosten einen
-  Bruchteil.
+  beginnt von selbst bei null. Eine Testkopie (`--test-copy`) hat ihr eigenes Kassenbuch und eigene Budgets.
+- Das Modell (Stand 2026-12): **Claude Haiku 5.5** mit wenig Aufwand – etwa 0,1 ct pro Anfrage. Ein anderes Modell per
+  Umgebungsvariable in `dream.env`: `DREAM_CLAUDE_WORDS` (das Feld) und `DREAM_CLAUDE_LIVE` (die Anmeldeprüfung); ein
+  Modell, das Dream nicht kennt, wird wie das teuerste berechnet, damit das Budget sicher bleibt.
+- Derselbe Systemtext wird zwischengespeichert (Prompt Caching): Wiederholte Anfragen kosten nur einen Bruchteil.
 
-### Sag Dream, was du willst
+### Das Claude-Feld
 
-Oben im Bedienfeld die Karte **Claude live: Wunsch und Co-VJ**: tippe, was sich ändern soll – „langsamer und blauer, mehr
-Tusche“, „schneller hineinfliegen“, „dunkler, Wellen-Effekt im Takt“ – und **Los** (oder Enter), oder halte **🎙** und
-sprich (Whisper auf diesem Mac). In Dream Control dieselbe Karte; sprechen mit dem Mikrofon der Handy-Tastatur.
+Eine Zeile für alles: Tippe, was du willst – und **Los** (oder Enter), oder halte **🎙** und sprich (Whisper auf diesem
+Mac). In Dream Control sprichst du mit dem Mikrofon der Handy-Tastatur. Claude entscheidet, was die Worte sind:
 
-- Claude (Haiku, etwa 0,1 ct pro Wunsch) bekommt die Einstellungen, die ein Wunsch ändern darf – die Zahlen des Bilds
-  (Verwandlung, Zoom, Drehung, Farbdrift, Drift, Glättung, Morph, Musik- und Bewegungs-Empfindlichkeit), den Prompt, die
-  Effekte und ihre Stärke, Stil, Stilwelt und Überblendung, Master-Helligkeit – jede mit Bereich und aktuellem Wert,
-  und ändert nur, was der Wunsch braucht. Dream prüft jeden Wert gegen seinen Bereich, bevor er gilt; Kameras, Cloud,
-  Modell, Größe, Geräte, Bewegungserkennung und Claudes Budget sind nie dabei.
-- Zurück kommt ein Satz (in der Sprache, in der du gesprochen hast) und ein Chip pro geänderter Einstellung: ▲ hoch,
-  ▼ runter, von → nach. **↶ Rückgängig** holt die Werte von vor dem letzten Wunsch zurück.
-- Ein Wunsch zählt als Hand: Der Plan der Nacht lässt in Ruhe, was er gestellt hat, eine Weile.
-- **Ohne Claude:** Deine Worte werden wie bisher der Prompt (vom kleinen lokalen Modell über Ollama ins Englische
-  umformuliert); die Zeile sagt, warum.
-- Wünschen können nur dieser Mac und Dream Control; ein Gast (Dream Remote) nie.
+- **Eine Änderung** – „langsamer und blauer, mehr Tusche“, „schneller hineinfliegen“, „dunkler, der Wellen-Effekt im
+  Takt“: Claude (etwa 0,1 ct) bekommt die Einstellungen, die ein Wunsch ändern darf – die Zahlen des Bilds (Verwandlung,
+  Zoom, Drehung, Farbwandern, Drift, Glättung, Morph, Musik- und Bewegungs-Empfindlichkeit), den Prompt, die Effekte und
+  ihre Stärke, Stil, Stilwelt und Überblendung, die Master-Helligkeit – jeweils mit Bereich und aktuellem Wert – und
+  ändert nur, was der Wunsch braucht. Dream prüft jeden Wert gegen seinen Bereich, bevor er übernommen wird; Kameras,
+  Cloud, Modell, Größe, Geräte, Bewegungserkennung und Claudes Budget sind nie dabei.
+- **Ein neues Motiv** – „ein Leuchtturm bei Nacht“, „schwarz-weiß, Film noir“: Außer dem Prompt **malt Dream ein frisches
+  Bild** davon (wie **✨ Bild**) und träumt von dort weiter – so ist das neue Motiv sofort wirklich zu sehen, statt nur
+  ins alte Bild hineingeschoben zu werden.
+- **Ein Problem** – „es ruckelt“, „kein Bild“: Claude liest Dreams eigene Zahlen von jetzt und antwortet, was am
+  wahrscheinlichsten nicht stimmt, mit der Zahl, die es zeigt, und dem einen Schritt, der jetzt hilft; die Lampe neben
+  der Antwort zeigt, wie schlimm es ist (grün gut, gelb knapp, rot schlecht). Die Zahlen: Bilder pro Sekunde, GPU-Zeit
+  und Weg eines Bilds, Last, Speicher und Auslagerung dieses Macs, Modell, Größe, Qualität, lokal oder Cloud und der
+  Zustand der Cloud, wie viele Bühnen offen sind, ob ein Modell lädt, und was in der letzten halben Stunde schiefging
+  (30 s keine Bilder, Bühne weg, Claude oder Cloud weg – nur im Speicher). Nur Zahlen und Namen von Einstellungen – nie
+  ein Bild, eine Adresse oder ein Name. Flüssig ist etwa ab 2 Bildern pro Sekunde lokal und ab 6 in der Cloud.
 
-### Der Co-VJ
+Zurück kommt ein Satz (in der Sprache, in der du gesprochen hast) und ein Chip pro geänderter Einstellung: ▲ hoch,
+▼ runter, von → nach. **↶ Rückgängig** holt die Werte – und nach einem frischen Bild auch den Eingang – von vor dem
+letzten Wunsch zurück.
 
-In derselben Karte **👁 Co-VJ steuert mit**: Claude (Haiku) schaut, was Dream zeigt, und steuert mit, damit die Show
-auch ohne deine Hand lebendig und stimmig bleibt. Alle **15 bis 60 s** (Regler „Schaut alle“, Standard 20 s; etwa
-0,1 ct pro Blick, also rund 20 ct pro Stunde) bekommt Claude Dreams eigenes KI-Bild verkleinert (320 px), die
-Einstellungen, die es formen, und die Zahlen des Raums (Musik, Bewegung), und antwortet mit einer Regie: ein Prompt nah
-am aktuellen, eine Energie (ruhig … wild: daraus folgen Verwandlung, Zoom, Drehung, Farbdrift, Drift) und selten eine
-andere Stilwelt. Dream gleitet dorthin.
-
-- **Bilder:** nur Dreams eigenes KI-Bild, und nur, solange die KI aus sich selbst träumt (Eingabe „Nur Traum“). Mit
-  Kamera, Bild, Clip oder Lichtspuren als Eingabe steuert der Co-VJ nur nach den Zahlen – ein KI-Bild einer Kamera kann
-  eine Person zeigen. Nie ein Kamerabild. Die Zeile zeigt 👁 (hat das Bild gesehen) oder ♪ (nur Zahlen).
-- **Er tritt zurück** und sagt warum: deine Hand an einem Regler (Bedienfeld, Dream Control, MIDI, ein Wunsch, ein
-  getragenes Gerät) lässt ihn eine Minute warten; ebenso die eingelegte Kupplung, der Autopilot, der Plan der Nacht mit
-  Live-Einfärben und ein angehaltener Traum.
-- **Ohne Claude** (kein Internet, Budget aufgebraucht, nicht angemeldet): Er pausiert, die Lampe wird rot, alle
-  2 Minuten ein neuer Versuch.
-- Dream Control hat Schalter, Lampe und Zeile; das Tempo stellst du im Bedienfeld ein.
-
-### Der Plan der Nacht (Dramaturgie)
-
-Vor einer Nacht schreibst du in die Karte **Die Nacht (Plan)**, wie sie läuft – eine Zeile pro Abschnitt, mit Uhrzeit,
-wenn du sie weißt: `21:00 Ankommen, ruhig` · `22:30 Tanzen beginnt` · `23:30 Feuershow – Höhepunkt` · `01:00 Chill-out
-bis zum Ende`. **✨ Nacht planen** lässt Claude (Opus, einmal, ein paar Cent) daraus eine Dramaturgie machen: 3 bis 12
-**Akte**, jeder mit Motiv (Prompt), Worten für ruhig und wild, Stilwelt, Farbe, Energie und den Höhepunkten. Das Band
-darunter ist der **Bogen der Nacht**: die Farben der Akte, so breit wie sie dauern, höher bei mehr Energie, ▲ bei einem
-Höhepunkt, der laufende Akt umrandet.
-
-- **Von Hand ändern:** Jeder Akt zeigt Zeit, Name, Energie, Welt und Motiv – ändern, dann **💾 Änderungen speichern**.
-  ▶ neben einem Akt spielt ihn sofort.
-- **Plan spielen:** der Schalter. **Akte wechseln** „nach der Uhr“ (ein Akt beginnt zu seiner Zeit; Zeiten nach
-  Mitternacht gehören zur selben Nacht; drei Stunden nach dem letzten Akt ist die Nacht vorbei) oder „nur von Hand“.
-  **⏭ Nächster Akt** / **⏮** (auch in Dream Control und als MIDI-Taste „nächster Akt der Nacht“) gehen immer.
-- **Ein Akt beginnt**, indem seine Einstellungen hineingleiten: Motiv, Welt, Effekt und aus seiner Energie
-  Verwandlung, Zoom, Drehung, Farbdrift und Drift. **Die Hand gewinnt:** Was du (Bedienfeld, Dream Control, MIDI) in
-  den letzten 1½ Minuten gestellt hast, bleibt, wenn die Uhr einen Akt bringt; ⏭ von Hand bringt alles des Akts.
-- **Live einfärben:** Während ein Akt läuft, variiert Claude (Haiku, höchstens alle 15 s, etwa 0,1 ct) Motiv und
-  Energie mit dem Raum – Tempo der Musik, ihre Energie gegenüber den letzten Minuten, ihr Trend, Break oder Drop, und
-  wie viel sich die Leute bewegen (die Bühne schickt diese Zahlen alle 5 s; nie Ton, nie Bild). Die Energie des Akts
-  verschiebt sich um höchstens 0,3. Die Zeile unter dem Schalter sagt, was Claude zuletzt getan hat. Aus: „Claude färbt
-  den Akt …“.
-- **Ohne Claude:** „Nacht planen“ macht aus jeder Zeile einen Akt (die Worte als Motiv, die Energie aus Wörtern wie
-  ruhig, calm, Höhepunkt, peak, Feuer); der Plan läuft ohne Einfärben.
-- Der Plan liegt in `~/.local/state/dream/claude/plan.json` (Modus 0600); seine Notizen gehen nur an diesen Mac und
-  Dream Control.
-
-### Show-Protokoll und Rückblick nach dem Gig
-
-Die Karte **Show-Protokoll und Rückblick (Claude)**: Solange Dream spielt und **„Protokoll der Show führen“** an ist
-(Standard), schreibt Dream ein schlankes Protokoll der Nacht nach `~/.local/state/dream/showlog/<Nacht>/` – einmal pro
-Minute, was lief (Prompt, Stilwelt, Effekte, Verwandlung, Eingabe, Akt des Nacht-Plans), die Zahlen des Raums (Tempo,
-Musikenergie, Break oder Drop, Bewegung) und die Bilder pro Sekunde, und sofort, was hakte und wann es wieder gut war
-(Bühne weg, 30 s keine Bilder, Claude nicht erreichbar, Cloud weg). Alle 5 Minuten ein Standbild des KI-Bilds
-(512 px) – nur bei Eingabe „Nur Traum“, nie ein Kamerabild oder ein KI-Bild daraus. Eine Nacht geht von Mittag bis
-Mittag; die letzten 14 Nächte bleiben.
-
-- **✨ Rückblick:** Nacht wählen, und Claude (Opus, einmal, ein paar Cent) liest das Protokoll und bis zu 8 über die
-  Nacht verteilte Standbilder und schreibt eine Seite in der Sprache der Bühne: was lief wann, was trug, was hakte, was
-  beim nächsten Mal. **📄 Rückblick öffnen** zeigt sie (mit den Standbildern) in einem neuen Tab.
-- **🗑 Löschen** entfernt Protokoll, Standbilder und Rückblick der Nacht. Alles bleibt auf diesem Mac; nur das
-  Bedienfeld und die Routen für diesen Mac und Dream Control kommen heran.
-- Ohne Claude läuft das Protokoll weiter; der Rückblick wartet, bis Claude erreichbar ist.
-
-### Warum ruckelt es?
-
-In der Karte **Rechnen** (Panel und Dream Control): **🩺 Warum ruckelt es?** Claude (Haiku, etwa 0,1 ct) liest Dreams
-eigene Zahlen von jetzt und antwortet in zwei kurzen Sätzen in der Sprache der Bühne – was am wahrscheinlichsten nicht
-stimmt, mit der Zahl, die es zeigt, und der eine Schritt, den du jetzt tun kannst –, und die Lampe zeigt, wie schlimm
-es ist (grün gut, gelb knapp, rot schlecht). Die Zahlen: Bilder pro Sekunde, GPU-Zeit und Weg eines Bildes, Last,
-Speicher und Swap dieses Macs, Modell, Größe, Qualität und Format, lokal oder Cloud und der Zustand der Cloud, ob ein
-Modell lädt oder kompiliert, und die Störungen der letzten halben Stunde aus dem Show-Protokoll. Nur Zahlen und Namen
-von Einstellungen – nie ein Bild, eine Adresse oder ein Name.
-
-- Flüssig sind etwa 2 oder mehr Bilder pro Sekunde lokal und 6 oder mehr in der Cloud; die Bühne morpht zwischen den
-  Bildern, weniger wirken noch lebendig, ruckeln aber unter etwa 1.
-- Ohne Claude antworten einfache Regeln auf dieselben Zahlen (die Zeile sagt „nach Regeln“): keine Bühne, pausiert,
-  das Modell lädt, der Speicher geht aus, ein langer Weg zur Cloud, oder Größe, Qualität oder Modell zu groß für die
-  Bilder pro Sekunde.
+- **Ohne Claude:** Worte über ein Problem beantworten einfache Regeln auf dieselben Zahlen (die Zeile sagt „nach
+  Regeln“): mehr als eine Bühne offen, keine Bühne, pausiert, das Modell lädt, der Speicher geht aus, ein langer Weg zur
+  Cloud, oder Größe, Qualität oder Modell zu groß für die Bilder pro Sekunde. Alle anderen Worte werden wie bisher der
+  Prompt (vom kleinen lokalen Modell über Ollama ins Englische übertragen); die Zeile sagt, warum.
+- Nur dieser Mac und Dream Control können das Feld nutzen; ein Gast (Dream Remote) nie.
 
 ### Ohne Claude
 
 Ausgeschaltet, nicht angemeldet, kein Netz, Claude ausgelastet, Budget aufgebraucht, eine abgelehnte Anfrage: Dream
-macht ohne weiter – jeder Teil hat seinen Weg ohne (steht in seinem Abschnitt), und die Karte sagt, warum. Auf der Bühne
+macht ohne Claude weiter – das Feld nimmt seine Wege ohne (siehe oben), und die Karte sagt, warum. Auf der Bühne
 wartet nichts auf Claude.
 
-**Bilder:** Claude bekommt nur Dreams eigene Ausgabebilder (was die KI gemalt hat), nie ein Kamerabild.
+**Bilder:** Claude bekommt nie ein Bild – nur Worte, Einstellungen und Dreams eigene Zahlen.
 
 ### Wenn etwas nicht klappt
 
@@ -3431,7 +3361,7 @@ Gebrauch herunter, und jedes hat seine eigene Lizenz:
 | Stil-LoRA: Sticker | Stil | MIT | ja |
 | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MLX) | Sprache | MIT | ja |
 | [Llama 3.2 3B](https://www.llama.com/llama3_2/license/) über Ollama (optional) | Prompt-Ideen, Playlists | Llama 3.2 Community License | ja (unter 700 Mio. Nutzern im Monat; „Built with Llama“) |
-| [Claude](https://www.anthropic.com/legal/commercial-terms) über die Anthropic-API (optional, kein Download) | Dramaturgie, Sprechen statt Regler, Co-VJ, Rückblick, Warum ruckelt es | Anthropics Commercial Terms (bezahlter Dienst, pro Anfrage) | ja (das Ergebnis gehört dir; Anthropics Nutzungsrichtlinien gelten) |
+| [Claude](https://www.anthropic.com/legal/commercial-terms) über die Anthropic-API (optional, kein Download) | das Claude-Feld: Wünsche, neue Motive, Warum ruckelt es | Anthropics Commercial Terms (bezahlter Dienst, pro Anfrage) | ja (das Ergebnis gehört dir; Anthropics Nutzungsrichtlinien gelten) |
 | [MediaPipe](https://ai.google.dev/edge/mediapipe)-Modelle (Pose, Hände, Gesicht, Freistellen) | Bewegung, Dreamy Eyes | Apache 2.0 | ja |
 
 Die Python-Bibliotheken (PyTorch, diffusers, transformers, FastAPI, uvicorn, Pillow, NumPy, cryptography, qrcode,

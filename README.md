@@ -79,11 +79,7 @@ The whole interface is available in English and German (switch **DE | EN** at th
 - [Claude](#claude)
   - [Sign in once](#sign-in-once)
   - [Budget and what it cost](#budget-and-what-it-cost)
-  - [Tell Dream what you want](#tell-dream-what-you-want)
-  - [The co-VJ](#the-co-vj)
-  - [The night's plan (dramaturgy)](#the-nights-plan-dramaturgy)
-  - [Show log and review after the gig](#show-log-and-review-after-the-gig)
-  - [Why is it stuttering?](#why-is-it-stuttering)
+  - [The Claude field](#the-claude-field)
   - [Without Claude](#without-claude)
 
 **Help and more**
@@ -2774,13 +2770,14 @@ L4-1-24G, fr-par-2, quota 1”. Prices: L4 (24 GB) about €0.79 per hour, L40S 
 
 ## Claude
 
-Dream can ask **Claude** (Anthropic's AI) for what needs judgement rather than speed: planning a night, turning a
-spoken wish into settings, steering along with the music. It is optional and paid per use from your own Anthropic
-account; without it everything works as before (the small local model via Ollama, the rules of the autopilot).
+Dream can ask **Claude** (Anthropic's AI) for what needs judgement rather than speed: turning a wish in words into
+settings or a new picture, and finding out why the picture stutters. It is optional and paid per use from your own
+Anthropic account; without it everything works as before (the small local model via Ollama, plain rules).
 
-The card **Claude** in the panel (and in Dream Control) shows it all: the switch **“Dream may ask Claude”**, a lamp
-(green: ready · yellow: waits · red: cannot · grey: off) with one sentence on what Claude does or why it cannot, and two
-bars with what it cost **this month** and **today** against the budgets.
+Everything Claude does is in **one card, “Claude”**, at the top of the panel (and the same card in Dream Control): the
+switch **“Dream may ask Claude”**, a lamp (green: ready · yellow: waits · red: cannot · grey: off) with one sentence on
+what Claude does or why it cannot, the **Claude field**, and what it cost this month. Budgets and the sign-in check are
+folded away under **Fine points**.
 
 ### Sign in once
 
@@ -2798,123 +2795,60 @@ or an API key from the [Claude Console](https://platform.claude.com/) as a line 
 DREAM_ANTHROPIC_API_KEY=sk-ant-…
 ```
 
-Then **🔌 Check the sign-in** on the card: it asks Anthropic whether the sign-in works, **without cost** (it reads the
-list of models, no tokens). The key is never shown, logged, written into the ledger or sent to a page.
+Then **🔌 Check the sign-in** (under **Fine points**): it asks Anthropic whether the sign-in works, **without cost** (it
+reads the list of models, no tokens). The key is never shown, logged, written into the ledger or sent to a page.
 
 ### Budget and what it cost
 
-- **Budget per month** and **per day** (panel, sliders; defaults 20 $ and 5 $): a request goes out only while what
+- **Budget per month** and **per day** (under **Fine points**; defaults 20 $ and 5 $): a request goes out only while what
   this month and today cost, plus what requests under way may still cost, plus this request's **worst case** (every
   character a token, the full answer length) stay below both. A request that does not fit is not made – the lamp turns
   red, “The budget is spent”.
 - Every answered request is written at once to the **ledger** `~/.local/state/dream/claude/ledger.jsonl` (time, what
   for, model, tokens, dollars – never a text, a picture or the key). The sums on the card are read from it; a new month
   starts at zero by itself. A test copy (`--test-copy`) keeps a ledger and budgets of its own.
-- The models (as of 2026-12): live work (co-VJ, speaking instead of sliders) **Claude Haiku 5.5** at low effort – about
-  0.1 ct per request; planning and writing **Claude Opus 5.5**. Other models by environment variable in `dream.env`:
-  `DREAM_CLAUDE_LIVE`, `DREAM_CLAUDE_WORDS`, `DREAM_CLAUDE_PLAN`, `DREAM_CLAUDE_WRITE` (a model Dream does not know
-  is priced like the dearest one, so the budget stays safe).
-- The same system text of a kind of request is cached (prompt caching): repeated requests cost a fraction.
+- The model (as of 2026-12): **Claude Haiku 5.5** at low effort – about 0.1 ct per request. Another model by
+  environment variable in `dream.env`: `DREAM_CLAUDE_WORDS` (the field) and `DREAM_CLAUDE_LIVE` (the sign-in check); a
+  model Dream does not know is priced like the dearest one, so the budget stays safe.
+- The same system text is cached (prompt caching): repeated requests cost a fraction.
 
-### Tell Dream what you want
+### The Claude field
 
-At the top of the panel, the card **Claude live: wish and co-VJ**: type what should change – “slower and bluer, more ink”,
-“fly in faster”, “darker, the waves effect on the beat” – and **Do it** (or Enter), or hold **🎙** and speak (Whisper on
-this Mac). In Dream Control the same card; speak with the microphone of the phone keyboard.
+One line for everything: type what you want – and **Do it** (or Enter), or hold **🎙** and speak (Whisper on this Mac).
+In Dream Control speak with the microphone of the phone keyboard. Claude decides what the words are:
 
-- Claude (Haiku, about 0.1 ct per wish) gets the settings a wish may change – the picture's numbers (transformation,
-  zoom, rotation, colour drift, drift, smoothing, morph, music and movement sensitivity), the prompt, the effects and
-  their strength, style, style world and crossfade, master brightness – each with its range and current value, and
-  changes only those the wish needs. Dream checks every value against its range before it is taken; the cameras, the
-  cloud, the model, the size, the devices, the movement detection and Claude's budget are never among them.
-- One sentence comes back (in the language you spoke) and a chip per changed setting: ▲ up, ▼ down, from → to.
-  **↶ Undo** brings the values from before the last wish back.
-- A wish counts as a hand: the night's plan leaves what it set alone for a while.
-- **Without Claude:** your words become the prompt, as before (rewritten into English by the small local model via
-  Ollama); the line says why.
-- Only this Mac and Dream Control can wish; a guest (Dream Remote) never.
+- **A change** – “slower and bluer, more ink”, “fly in faster”, “darker, the waves effect on the beat”: Claude (about
+  0.1 ct) gets the settings a wish may change – the picture's numbers (transformation, zoom, rotation, colour drift,
+  drift, smoothing, morph, music and movement sensitivity), the prompt, the effects and their strength, style, style
+  world and crossfade, master brightness – each with its range and current value, and changes only those the wish
+  needs. Dream checks every value against its range before it is taken; the cameras, the cloud, the model, the size,
+  the devices, the movement detection and Claude's budget are never among them.
+- **A new motif** – “a lighthouse at night”, “black and white, film noir”: besides the prompt Dream **paints a fresh
+  picture** of it (as **✨ Picture** does) and dreams on from there – so the new motif is really seen at once, not only
+  nudged into the old picture.
+- **A problem** – “it stutters”, “no picture”: Claude reads Dream's own numbers right now and answers what is most
+  likely wrong, with the number that shows it, and the one step to take; the lamp beside the answer shows how bad it is
+  (green fine, yellow tight, red bad). The numbers: pictures per second, GPU time and the way of a picture, this Mac's
+  load, memory and swap, model, size, quality, local or cloud and the cloud's state, how many stages are open, whether a
+  model loads, and what went wrong in the last half hour (no pictures for 30 s, the stage gone, Claude or the cloud
+  lost – kept in memory only). Numbers and setting names only – never a picture, an address or a name. Smooth is about
+  2 or more pictures a second locally and 6 or more in the cloud.
 
-### The co-VJ
+One sentence comes back (in the language you spoke) and a chip per changed setting: ▲ up, ▼ down, from → to.
+**↶ Undo** brings the values – and the input, after a fresh picture – from before the last wish back.
 
-In the same card, **👁 Co-VJ steers along**: Claude (Haiku) looks at what Dream shows and steers along, so the show
-stays alive and of one piece without your hand. Every **15 to 60 s** (slider “Looks every”, default 20 s; about 0.1 ct
-a look, so roughly 20 ct an hour) it gets Dream's own AI picture made small (320 px), the settings that shape it and
-the room's numbers (music, movement), and answers a direction: a prompt close to the one in use, an energy (calm …
-wild: transformation, zoom, rotation, colour drift, drift follow from it) and, rarely, another style world. Dream
-glides there.
-
-- **Pictures:** only Dream's own AI picture, and only while the AI dreams from itself (input “Dream only”). With a
-  camera, a picture, a clip or light trails as input the co-VJ steers by the numbers alone – an AI picture of a camera
-  can carry a person. Never a camera's picture. The line shows 👁 (it saw the picture) or ♪ (numbers only).
-- **It steps back** and says why: your hand on a slider (panel, Dream Control, MIDI, a wish, a worn device) makes it
-  wait a minute; so do the engaged clutch, the autopilot, the night's plan with its live shading, and a paused dream.
-- **Without Claude** (no internet, budget spent, not signed in): it pauses, the lamp turns red, and it tries again
-  every 2 minutes.
-- Dream Control has the switch, the lamp and the line; the pace is set in the panel.
-
-### The night's plan (dramaturgy)
-
-Before a night, write down in the card **The night (plan)** how it runs – one line per part, with times if you know
-them: `21:00 arrival, calm` · `22:30 dancing starts` · `23:30 fire show – peak` · `01:00 chill-out to the end`.
-**✨ Plan the night** lets Claude (Opus, once, a few cents) make a dramaturgy of it: 3 to 12 **acts**, each with a motif
-(prompt), words for calm and wild, a style world, a colour, an energy and the peaks. The band under it is the **arc of
-the night**: the acts' colours, as wide as each lasts, taller with more energy, ▲ at a peak, the act that plays outlined.
-
-- **Change by hand:** every act shows its time, name, energy, world and motif – change them, then **💾 Save changes**.
-  ▶ beside an act plays it now.
-- **Play the plan:** the switch. **Acts change** “by the clock” (an act begins at its time; times after midnight belong
-  to the same night; three hours after the last act the night is over) or “only by hand”. **⏭ Next act** / **⏮**
-  (also in Dream Control, and as a MIDI button “the night's next act”) always work.
-- **An act begins** by gliding its settings in: motif, world, effect, and from its energy the transformation, zoom,
-  rotation, colour drift and drift. **A hand wins:** what you (panel, Dream Control, MIDI) set during the last 1½
-  minutes stays when the clock brings an act; ⏭ by hand brings everything of the act.
-- **Live shading:** while an act plays, Claude (Haiku, at most every 15 s, about 0.1 ct) varies its motif and energy
-  with the room – the music's tempo, its energy against the last minutes, its trend, a break or a drop, and how much
-  people move (the stage sends these numbers every 5 s; never a sound, never a picture). The act's own energy moves by
-  at most 0.3. The line under the switch says what Claude did last. Off: “Claude shades the act …”.
-- **Without Claude:** “Plan the night” makes one act per line (the words as motif, the energy from words like calm,
-  peak or fire, and their German counterparts); the plan plays without shading.
-- The plan is kept in `~/.local/state/dream/claude/plan.json` (mode 0600); its notes reach only this Mac and Dream
-  Control.
-
-### Show log and review after the gig
-
-The card **Show log and review (Claude)**: while Dream plays and **“Keep a log of the show”** is on (the default), Dream
-writes a lean log of the night into `~/.local/state/dream/showlog/<night>/` – once a minute what played (prompt, style
-world, effects, transformation, input, act of the night's plan) and the room's numbers (tempo, music energy, break or
-drop, movement), the pictures per second, and at once what went wrong and when it was well again (the stage gone, no
-pictures for 30 s, Claude unreachable, the cloud lost). Every 5 minutes a still of the AI picture (512 px) – only while
-the input is “Dream only”, never a camera's picture or an AI picture made from one. A night runs from noon to noon;
-the last 14 nights are kept.
-
-- **✨ Review:** choose a night, and Claude (Opus, once, a few cents) reads the log and up to 8 stills spread over the
-  night and writes one page in the stage's language: what ran when, what carried, what got stuck, what to do next time.
-  **📄 Open the review** shows it (with the stills) in a new tab.
-- **🗑 Delete** removes the night's log, stills and review. Everything stays on this Mac; only the panel and the
-  routes for this Mac and Dream Control reach it.
-- Without Claude the log is kept as usual; the review waits until Claude can be reached.
-
-### Why is it stuttering?
-
-In the card **Computing** (panel and Dream Control): **🩺 Why is it stuttering?** Claude (Haiku, about 0.1 ct) reads
-Dream's own numbers right now and answers in two short sentences in the stage's language – what is most likely wrong,
-with the number that shows it, and the one step to take now – and the lamp shows how bad it is (green fine, yellow
-tight, red bad). The numbers: pictures per second, GPU time and the way of a picture, this Mac's load, memory and swap,
-model, size, quality and format, local or cloud and the cloud's state, whether a model loads or compiles, and the
-troubles of the last half hour from the show log. Numbers and setting names only – never a picture, an address or a
-name.
-
-- Smooth is about 2 or more pictures a second locally and 6 or more in the cloud; the stage morphs between pictures, so
-  fewer still look alive but stutter below about 1.
-- Without Claude, plain rules on the same numbers answer (the line says “by rules”): no stage, paused, the model
-  loading, memory running out, a long way to the cloud, or a size, quality or model too big for the pictures per second.
+- **Without Claude:** words about a problem get plain rules on the same numbers (the line says “by rules”): more than one
+  stage open, no stage, paused, the model loading, memory running out, a long way to the cloud, or a size, quality or
+  model too big for the pictures per second. Any other words become the prompt, as before (rewritten into English by
+  the small local model via Ollama); the line says why.
+- Only this Mac and Dream Control can use the field; a guest (Dream Remote) never.
 
 ### Without Claude
 
 Switched off, not signed in, no network, Claude busy, the budget spent, a declined request: Dream carries on without
-it – each part has its way without (named in its section), and the card says why. Nothing waits for Claude on stage.
+it – the field uses its ways without (above), and the card says why. Nothing waits for Claude on stage.
 
-**Pictures:** Claude only ever gets Dream's own output pictures (what the AI painted), never a camera's picture.
+**Pictures:** Claude never gets a picture – only words, settings and Dream's own numbers.
 
 ### If something does not work
 
@@ -3213,7 +3147,7 @@ use, and each comes with its own licence:
 | Style LoRA: sticker | style | MIT | yes |
 | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MLX) | speech | MIT | yes |
 | [Llama 3.2 3B](https://www.llama.com/llama3_2/license/) via Ollama (optional) | prompt ideas, playlists | Llama 3.2 Community License | yes (below 700 million monthly users; “Built with Llama”) |
-| [Claude](https://www.anthropic.com/legal/commercial-terms) via Anthropic's API (optional, nothing downloaded) | dramaturgy, speaking instead of sliders, co-VJ, show review, why it stutters | Anthropic's Commercial Terms (a paid service, per request) | yes (the output is yours; Anthropic's usage policies apply) |
+| [Claude](https://www.anthropic.com/legal/commercial-terms) via Anthropic's API (optional, nothing downloaded) | the Claude field: wishes, new motifs, why it stutters | Anthropic's Commercial Terms (a paid service, per request) | yes (the output is yours; Anthropic's usage policies apply) |
 | [MediaPipe](https://ai.google.dev/edge/mediapipe) models (pose, hands, face, segmentation) | movement, Dreamy Eyes | Apache 2.0 | yes |
 
 The Python libraries (PyTorch, diffusers, transformers, FastAPI, uvicorn, Pillow, NumPy, cryptography, qrcode,

@@ -13,11 +13,8 @@ from fastapi import WebSocket, WebSocketDisconnect
 import claude
 import cloud
 import config
-import covj
 import dance
 import danceprofiles
-import diagnose
-import dramaturgy
 import eyes
 import hub
 import hue
@@ -32,9 +29,7 @@ import recording
 import rights
 import roomlight
 import scenes
-import sense
 import settings
-import showlog
 import windows
 import wish
 import wled
@@ -111,11 +106,7 @@ async def ctl(sock: WebSocket):
             recording.greet(sock)                      # #276: whether the output is recorded, the room left
             outbox.post(sock, json.dumps(inputs.wear_msg()))   # #277: the worn devices (never a token)
             outbox.post(sock, json.dumps(claude.msg(), ensure_ascii=False))   # #294: Claude's state and what it cost
-            outbox.post(sock, json.dumps(dramaturgy.msg(), ensure_ascii=False))   # #295: the night's plan (the owner's notes)
-            outbox.post(sock, json.dumps(wish.msg(), ensure_ascii=False))         # #296: the last wish in words
-            outbox.post(sock, json.dumps(covj.msg(), ensure_ascii=False))         # #297: what the co-VJ does
-            outbox.post(sock, json.dumps(showlog.msg(), ensure_ascii=False))      # #299: the nights logged, the review
-            outbox.post(sock, json.dumps(diagnose.msg(), ensure_ascii=False))     # #305: the last diagnosis
+            outbox.post(sock, json.dumps(wish.msg(), ensure_ascii=False))         # #296, #307: the Claude field's last answer
         await hub.broadcast(hub.status_msg())
         while True:
             raw = await sock.receive()
@@ -157,10 +148,6 @@ async def ctl(sock: WebSocket):
                 feed_motion(msg["motion_in"], motion_of(sock))
                 if len(msg) == 1:                      # motion alone, ~30 times a second: nothing else to read in it,
                     continue                           # and none of a guest's allowance spent (#237: the second phone)
-            if "room_now" in msg and kind == "stage":  # #295: the music's numbers and the movement's energy, every few seconds
-                sense.take(msg["room_now"])
-                if len(msg) == 1:
-                    continue
             if "led" in msg and kind == "stage":       # #212: the colour of what the audience sees, a beat, a flash
                 roomlight.take(msg["led"])
                 if len(msg) == 1:                      # about a dozen times a second: nothing else to read in it
@@ -178,22 +165,10 @@ async def ctl(sock: WebSocket):
                     hue.unpair()
                 if "wear" in msg:                      # #277: allow a StickS3's button to move the clutch, or not
                     inputs.wear_op(msg["wear"])
-                if isinstance(msg.get("night_make"), str) and (not hub.live.get("night_make") or hub.live["night_make"].done()):
-                    hub.live["night_make"] = asyncio.create_task(dramaturgy.make(msg["night_make"]))   # #295: costs (Opus)
-                if isinstance(msg.get("night_edit"), dict):
-                    await dramaturgy.edit(msg["night_edit"])
-                if "night_go" in msg:
-                    await dramaturgy.go(msg["night_go"], by=kind)
                 if isinstance(msg.get("wish"), str) and (not hub.live.get("wish") or hub.live["wish"].done()):
-                    hub.live["wish"] = asyncio.create_task(wish.wish(msg["wish"]))   # #296: costs (Haiku)
+                    hub.live["wish"] = asyncio.create_task(wish.wish(msg["wish"]))   # #296, #307: costs (Haiku)
                 if msg.get("wish_undo") is True:
                     await wish.undo()
-                if isinstance(msg.get("showlog_review"), str) and (not hub.live.get("review") or hub.live["review"].done()):
-                    hub.live["review"] = asyncio.create_task(showlog.review(msg["showlog_review"]))   # #299: costs (Opus)
-                if isinstance(msg.get("showlog_delete"), str):
-                    showlog.delete(msg["showlog_delete"])
-                if msg.get("diagnose") is True and (not hub.live.get("diagnose") or hub.live["diagnose"].done()):
-                    hub.live["diagnose"] = asyncio.create_task(diagnose.run())   # #305: costs (Haiku, ~0.1 ct)
                 if msg.get("claude_check") is True and (not hub.live.get("claude_check") or hub.live["claude_check"].done()):
                     hub.live["claude_check"] = asyncio.create_task(claude.check_async())   # #294: free, no tokens
             if "glow" in msg:                          # #237: the phone that lends its motion glows as a light marker
@@ -274,7 +249,7 @@ async def ctl(sock: WebSocket):
                 lv = msg["live"]
                 hub.live["fps"] = rate(lv.get("fps"), hub.live["fps"])
                 hub.live["flow_rate"] = rate(lv.get("flow_rate"), 0.0)
-                hub.live["gpu_ms"] = round(min(rate(lv.get("gpu_ms"), 0.0), 600000.0))   # #305: for the diagnosis
+                hub.live["gpu_ms"] = round(min(rate(lv.get("gpu_ms"), 0.0), 600000.0))   # #305: for "it stutters"
                 hub.live["way_ms"] = round(min(rate(lv.get("way_ms"), 0.0), 600000.0))
                 await hub.broadcast(hub.status_msg())
     except (WebSocketDisconnect, RuntimeError, ValueError):

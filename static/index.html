@@ -16,7 +16,6 @@
 <link rel="stylesheet" href="/static/compute.css">
 <link rel="stylesheet" href="/static/reccard.css">
 <link rel="stylesheet" href="/static/claudecard.css">
-<link rel="stylesheet" href="/static/nightcard.css">
 <link rel="stylesheet" href="/static/wishcard.css">
 <style>
   :root { --ap: rgba(80,190,255,.16); --apline: rgba(80,190,255,.55); --idle: #35353e; --idle2: #24242a; --bg: #0b0a10; --panel: rgba(20,18,30,.9); --panelsolid: #141220; --text: #f2eefb; --muted: #b9b1cf; --accent: #c78bff; --line: rgba(255,255,255,.16);
@@ -399,30 +398,43 @@
     </div>
   </div>
   <div id="secs">
-  <!-- #296: a wish in words – Claude sets the settings that do it (wish.py, wishcard.js) -->
-  <details class="sec" data-sec="wish" open>
-    <summary>Claude live: wish and co-VJ</summary>
+  <!-- #307: Claude in one card – one field for a wish, a new picture or a problem (wish.py, wishcard.js); whether Dream
+       may ask it and what it cost (claude.py, claudecard.js) -->
+  <details class="sec" data-sec="claude" open>
+    <summary>Claude</summary>
+  <div class="row claudecard" id="claudecard">
+    <div style="display:flex;align-items:center;gap:8px">
+      <label style="display:flex;align-items:center;gap:6px;margin:0;flex:1 1 auto"><input type="checkbox" id="claude" checked> Dream may ask Claude</label>
+      <span id="claudelamp" class="claudelamp" data-st="wait" aria-hidden="true"></span>
+    </div>
+    <div id="claudestat" class="muted" role="status" aria-live="polite" style="margin-top:4px"></div>
+  </div>
   <div class="row wishcard" id="wishcard">
-    <label for="wishtext">What should change?</label>
     <div class="wishline">
-      <input type="text" id="wishtext" maxlength="500" placeholder="slower and bluer, more ink">
+      <input type="text" id="wishtext" maxlength="500" aria-label="Tell Claude" placeholder="slower and bluer · a lighthouse at night · it stutters">
       <button class="btn" id="wishvoice" title="Hold and speak">🎙</button>
       <button class="btn" id="wishgo">Do it</button>
     </div>
-    <div id="wishsay" class="muted" role="status" aria-live="polite" style="margin-top:4px"></div>
+    <div class="wishsayline"><span id="wishlamp" class="claudelamp" data-st="off" aria-hidden="true" hidden></span>
+      <div id="wishsay" class="muted" role="status" aria-live="polite"></div></div>
     <div id="wishchanges" class="wishchips"></div>
-    <div class="btns"><button class="btn" id="wishundo" disabled title="Brings the values from before the last wish back">↶ Undo</button></div>
+    <div class="btns"><button class="btn" id="wishundo" disabled title="Brings the values (and the input) from before the last wish back">↶ Undo</button></div>
+    <div id="claudemoney" class="muted" style="font-size:12px"></div>
   </div>
-  <!-- #297: the co-VJ – Claude looks at Dream's own picture and steers along (covj.py, covjcard.js) -->
-  <div class="row covjcard" id="covjcard">
-    <div style="display:flex;align-items:center;gap:8px">
-      <label style="display:flex;align-items:center;gap:6px;margin:0;flex:1 1 auto" title="Claude looks at the AI picture (never a camera's) and the music, and steers prompt, energy and world along"><input type="checkbox" id="covj"> 👁 Co-VJ steers along</label>
-      <span id="covjlamp" class="claudelamp" data-st="off" aria-hidden="true"></span>
+  <details class="sub" id="claudemore">
+    <summary>Fine points</summary>
+  <div class="row">
+    <div class="claudebars" aria-hidden="true">
+      <span>Month</span><meter id="claudemonthbar" min="0" max="1" low="0.7" high="0.9" optimum="0" value="0"></meter>
+      <span>Today</span><meter id="claudedaybar" min="0" max="1" low="0.7" high="0.9" optimum="0" value="0"></meter>
     </div>
-    <div id="covjstat" class="muted" role="status" aria-live="polite" style="margin-top:4px"></div>
-    <label for="covj_every" style="margin-top:6px">Looks every <span class="val" id="v-covj_every">20 s</span></label>
-    <input type="range" id="covj_every" min="15" max="60" step="5" value="20">
+    <label for="claude_month" style="margin-top:6px">Budget per month <span class="val" id="v-claude_month">20 $</span></label>
+    <input type="range" id="claude_month" min="0" max="100" step="1" value="20">
+    <label for="claude_day">Budget per day <span class="val" id="v-claude_day">5 $</span></label>
+    <input type="range" id="claude_day" min="0" max="50" step="0.5" value="5">
+    <div class="btns" style="margin-top:6px"><button class="btn" id="claudecheck" title="Asks Anthropic whether the sign-in works – costs nothing">🔌 Check the sign-in</button></div>
   </div>
+  </details>
   </details>
   <details class="sec" data-sec="auto" open>
     <summary>Autopilot</summary>
@@ -733,7 +745,7 @@
     <label>MIDI controller</label>
     <div id="midistate" style="font-size:12px;color:var(--muted)">no MIDI device</div>
     <div class="btns" style="margin-top:4px">
-      <select id="miditarget" style="width:62%"><option value="strength">Transformation</option><option value="mix">Dream share</option><option value="zoom">Zoom pull</option><option value="rot">Rotation</option><option value="hue">Colour drift</option><option value="drift">Drift</option><option value="sens">Music reaction</option><option value="motion_sens">Movement: strength</option><option value="pose_scale">Pose strength</option><option value="master">Master brightness</option><option value="wled_amt">Room light: strength</option><option value="hue_lamps_amt">Hue lamps: strength</option><option value="fx_amt">Effect strength</option><option value="world_mix">Style worlds: crossfade</option><option value="pause">Button: pause/start</option><option value="next">Button: next scene</option><option value="restart">Button: new</option><option value="reseed">Button: new seed</option><option value="blackout">Button: blackout on/off</option><option value="tap">Button: tap tempo</option><option value="pattern">Button: next pattern</option><option value="world">Button: next style world</option><option value="fx_new">Button: roll effects anew</option><option value="fx_off">Button: effects off</option><option value="fx_kaleido">Button: kaleidoscope</option><option value="fx_mandala">Button: mandala</option><option value="fx_mirror">Button: mirror</option><option value="fx_tunnel">Button: tunnel</option><option value="fx_waves">Button: waves</option><option value="fx_feedback">Button: feedback</option><option value="fx_trails">Button: afterglow</option><option value="fx_pixel">Button: pixel</option><option value="fx_raster">Button: grid</option><option value="fx_rgb">Button: RGB shift</option><option value="fx_glitch">Button: glitch</option><option value="fx_hue">Button: colour rotation</option><option value="dance_good">Button: dance lab – good</option><option value="dance_bad">Button: dance lab – bad</option><option value="clutch">Button: clutch in/out</option><option value="dance_set">Button: next movement set</option><option value="rec">Button: record the output on/off</option><option value="act_next">Button: the night’s next act</option></select>
+      <select id="miditarget" style="width:62%"><option value="strength">Transformation</option><option value="mix">Dream share</option><option value="zoom">Zoom pull</option><option value="rot">Rotation</option><option value="hue">Colour drift</option><option value="drift">Drift</option><option value="sens">Music reaction</option><option value="motion_sens">Movement: strength</option><option value="pose_scale">Pose strength</option><option value="master">Master brightness</option><option value="wled_amt">Room light: strength</option><option value="hue_lamps_amt">Hue lamps: strength</option><option value="fx_amt">Effect strength</option><option value="world_mix">Style worlds: crossfade</option><option value="pause">Button: pause/start</option><option value="next">Button: next scene</option><option value="restart">Button: new</option><option value="reseed">Button: new seed</option><option value="blackout">Button: blackout on/off</option><option value="tap">Button: tap tempo</option><option value="pattern">Button: next pattern</option><option value="world">Button: next style world</option><option value="fx_new">Button: roll effects anew</option><option value="fx_off">Button: effects off</option><option value="fx_kaleido">Button: kaleidoscope</option><option value="fx_mandala">Button: mandala</option><option value="fx_mirror">Button: mirror</option><option value="fx_tunnel">Button: tunnel</option><option value="fx_waves">Button: waves</option><option value="fx_feedback">Button: feedback</option><option value="fx_trails">Button: afterglow</option><option value="fx_pixel">Button: pixel</option><option value="fx_raster">Button: grid</option><option value="fx_rgb">Button: RGB shift</option><option value="fx_glitch">Button: glitch</option><option value="fx_hue">Button: colour rotation</option><option value="dance_good">Button: dance lab – good</option><option value="dance_bad">Button: dance lab – bad</option><option value="clutch">Button: clutch in/out</option><option value="dance_set">Button: next movement set</option><option value="rec">Button: record the output on/off</option></select>
       <button class="btn" id="midilearn" title="Choose a target, click, then turn or press on the controller">🎛 Learn</button>
     </div>
     <div id="midimap" style="font-size:12px;margin-top:4px"></div>
@@ -896,74 +908,9 @@
     <div id="huestat" class="muted ledstat" role="status"></div>
   </div>
   </details>
-  <!-- #295: the night's plan – made by Claude (or by rules), played act by act (dramaturgy.py, nightcard.js) -->
-  <details class="sec" data-sec="night">
-    <summary>The night (plan)</summary>
-  <div class="row nightcard" id="nightcard">
-    <label for="nightnotes">How the night runs – one line per part</label>
-    <textarea id="nightnotes" rows="5" placeholder="21:00 arrival, calm&#10;22:30 dancing starts&#10;23:30 fire show – peak&#10;01:00 chill-out to the end"></textarea>
-    <div class="btns" style="margin-top:4px"><button class="btn" id="nightmake" title="Claude (Opus) makes a plan of it: motifs, a colour arc, peaks – a few cents. Without Claude each line becomes an act.">✨ Plan the night</button></div>
-    <div id="nightstat" class="muted" role="status" aria-live="polite" style="margin-top:4px"></div>
-    <div id="nightarc" class="nightarc" aria-hidden="true"></div>
-    <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
-      <label style="display:flex;align-items:center;gap:6px;margin:0;flex:1 1 auto"><input type="checkbox" id="night"> Play the plan</label>
-      <button class="btn" id="nightprev" aria-label="Previous act" title="Previous act">⏮</button>
-      <button class="btn" id="nightnext" title="The next act begins now (also a MIDI button)">⏭ Next act</button>
-    </div>
-    <label for="night_follow" style="margin-top:6px">Acts change</label>
-    <select id="night_follow"><option value="clock">by the clock</option><option value="hand">only by hand (⏭, MIDI)</option></select>
-    <label style="display:flex;align-items:center;gap:6px;margin:6px 0 0"><input type="checkbox" id="night_live" checked> Claude shades the act with the music and the movement</label>
-    <div id="nightshade" class="muted" role="status"></div>
-    <div id="nightacts" class="nightacts" role="group" aria-label="The acts of the night"></div>
-    <div class="btns" style="margin-top:6px"><button class="btn" id="nightsave" disabled>💾 Save changes</button></div>
-    <div class="hint">What you set by hand stays for 1½ minutes; then the plan takes over again.</div>
-  </div>
-  </details>
-  <!-- #294: Claude – whether Dream may ask it, what it does, what it cost (claude.py, claudecard.js) -->
-  <details class="sec" data-sec="claude">
-    <summary>Claude (sign-in, budget)</summary>
-  <div class="row claudecard" id="claudecard">
-    <div style="display:flex;align-items:center;gap:8px">
-      <label style="display:flex;align-items:center;gap:6px;margin:0;flex:1 1 auto"><input type="checkbox" id="claude" checked> Dream may ask Claude</label>
-      <span id="claudelamp" class="claudelamp" data-st="wait" aria-hidden="true"></span>
-    </div>
-    <div id="claudestat" class="muted" role="status" aria-live="polite" style="margin-top:4px"></div>
-    <div class="claudebars" aria-hidden="true">
-      <span>Month</span><meter id="claudemonthbar" min="0" max="1" low="0.7" high="0.9" optimum="0" value="0"></meter>
-      <span>Today</span><meter id="claudedaybar" min="0" max="1" low="0.7" high="0.9" optimum="0" value="0"></meter>
-    </div>
-    <div id="claudemoney" class="muted" style="font-size:12px"></div>
-    <label for="claude_month" style="margin-top:6px">Budget per month <span class="val" id="v-claude_month">20 $</span></label>
-    <input type="range" id="claude_month" min="0" max="100" step="1" value="20">
-    <label for="claude_day">Budget per day <span class="val" id="v-claude_day">5 $</span></label>
-    <input type="range" id="claude_day" min="0" max="50" step="0.5" value="5">
-    <div class="btns" style="margin-top:6px"><button class="btn" id="claudecheck" title="Asks Anthropic whether the sign-in works – costs nothing">🔌 Check the sign-in</button></div>
-  </div>
-  </details>
-  <!-- #299: the show log and the review after the gig (showlog.py, showlogcard.js) -->
-  <details class="sec" data-sec="showlog">
-    <summary>Show log and review (Claude)</summary>
-  <div class="row showlogcard" id="showlogcard">
-    <label style="display:flex;align-items:center;gap:6px;margin:0" title="A line a minute, the troubles, a still of the AI picture every 5 minutes – only on this Mac"><input type="checkbox" id="showlog" checked> Keep a log of the show</label>
-    <div id="showlogstat" class="muted" role="status" aria-live="polite" style="margin-top:4px"></div>
-    <label for="shownight" style="margin-top:6px">Night</label>
-    <select id="shownight"></select>
-    <div class="btns" style="margin-top:6px">
-      <button class="btn" id="showreview" disabled title="Claude reads the log and a few stills and writes one page (Opus, a few cents)">✨ Review</button>
-      <button class="btn" id="showopen" disabled>📄 Open the review</button>
-      <button class="btn" id="showdelete" disabled>🗑 Delete</button>
-    </div>
-  </div>
-  </details>
   <details class="sec" data-sec="compute">
     <summary>Computing (local/cloud, model, quality)</summary>
   <div id="computing" class="compute"></div><!-- #238: who computes right now, drawn by DreamCompute -->
-  <!-- #305: why it stutters – Claude reads Dream's own numbers (diagnose.py, diagnosecard.js) -->
-  <div class="row diagcard" id="diagcard">
-    <div class="btns"><button class="btn" id="diagnose" title="Claude reads Dream's own numbers (no pictures) and says what is wrong and what to do – about 0.1 ct">🩺 Why is it stuttering?</button>
-      <span id="diaglamp" class="claudelamp" data-st="off" aria-hidden="true"></span></div>
-    <div id="diagsay" class="muted" role="status" aria-live="polite" style="margin-top:4px"></div>
-  </div>
   <div class="row">
     <label>Compute on</label>
     <div class="seg" id="backends" style="grid-template-columns:1fr 1fr">
@@ -1025,11 +972,7 @@
 <script src="/static/recorder.js"></script>
 <script src="/static/wearcard.js"></script>
 <script src="/static/claudecard.js"></script>
-<script src="/static/nightcard.js"></script>
 <script src="/static/wishcard.js"></script>
-<script src="/static/covjcard.js"></script>
-<script src="/static/showlogcard.js"></script>
-<script src="/static/diagnosecard.js"></script>
 <script src="/static/dreamface.js" data-detect defer></script><!-- #214: where the painted faces have their eyes and mouth, for the dream windows: found here once per face, in a worker, when Dream asks -->
 <script>
   // #132: the page in the chosen language (the markup is English; I18N.apply translates it once, T() the rest)
@@ -1289,12 +1232,7 @@
         const fade = slowFade ? 2500 : Math.round(Math.min(700 + 900 * calmF, dt * (0.9 + 0.6 * calmF)) * (1 - 0.6 * apFxAmt));
         if (slowFade && outWs && outWs.readyState === 1) outWs.send(JSON.stringify({ fade }));
         slowFade = false;
-        // #297: the co-VJ looks at the AI picture now and then, #299: the show log keeps a still – only while the AI
-        // dreams from itself (no input picture that may carry a person)
-        const lookEvery = $('covj').checked ? 5000 : $('showlog').checked ? 60000 : 0;
-        const covjLook = lookEvery > 0 && mode === 'dream' && performance.now() - covjSent > lookEvery;
-        if (covjLook) covjSent = performance.now();
-        if ($('syphon').checked || outViewers || outPreviews || covjLook) sendOut(blob);
+        if ($('syphon').checked || outViewers || outPreviews) sendOut(blob);
         driftWatch(img, dt);
         view.show(front, { fade: passThrough() ? Math.min(fade, 60) : fade, flow });
         if (passThrough()) status(T('AI off – picture direct · {fps} pictures/s', { fps: fps.toFixed(0) }));
@@ -1317,7 +1255,7 @@
   }
   // Syphon: every shown frame also goes to the server, which publishes it for Resolume
   let outWs = null;
-  let outViewers = 0, outPreviews = 0, outBeats = 0, covjSent = -1e9;  // open output windows (/output) and remote previews (#141) – they show what the stage shows
+  let outViewers = 0, outPreviews = 0, outBeats = 0;  // open output windows (/output) and remote previews (#141) – they show what the stage shows
   $('openout').onclick = () => window.open('/output', 'dream-output', 'popup,width=960,height=540');
   // #206: the QR codes of the panel open in the lightbox (qrbox.js): loaded on opening, gone on closing – so is their key
   // output on a second device in the WLAN: address with the key as link and QR code (only with dream.sh --lan)
@@ -2295,13 +2233,10 @@
     cloud_bridge: 'cloud_bridge', fx: 'fx', fx_amt: 'fx_amt', fx_beat: 'fx_beat', cam_device: 'cam_device', flow_device: 'flow_device', flow_unproject: 'flow_unproject', fast: 'fast', edges: 'edges', edges_scale: 'edges_scale', flow_color: 'flow_color', flow_short: 'flow_short', clutch: 'clutch', dance_set: 'dance_set', dance_profile: 'dance_profile', flow_auto: 'flow_auto', flow_profile: 'flow_profile', flow_markers: 'flow_markers', marker_l: 'marker_l', marker_r: 'marker_r', style: 'style', style_amt: 'style_amt', style_ref: 'style_ref', style_ref_amt: 'style_ref_amt',
     wled: 'wled', wled_amt: 'wled_amt', wled_beat: 'wled_beat',   // #212 (the device's address: on "change", below)
     hue_lamps: 'hue_lamps', hue_lamps_amt: 'hue_lamps_amt',      // #272 (the bridge and the lamps: huecard.js)
-    claude: 'claude', claude_month: 'claude_month', claude_day: 'claude_day',   // #294 (the rest: claudecard.js)
-    night: 'night', night_follow: 'night_follow', night_live: 'night_live',   // #295 (the plan: nightcard.js)
-    covj: 'covj', covj_every: 'covj_every',   // #297 (the rest: covjcard.js)
-    showlog: 'showlog' };   // #299 (the rest: showlogcard.js)   // #297 (the rest: covjcard.js)   // #295 (the plan: nightcard.js)
+    claude: 'claude', claude_month: 'claude_month', claude_day: 'claude_day' };   // #294 (the rest: claudecard.js)
   // #224: the style worlds of Dreamy Eyes and the dream windows – the band of worlds asks, Dream says what is
   const worldBand = WorldBand.mount($('worldband'), { send: set => sendCtl({ set }) });
-  const NUM = new Set(['strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'seed', 'interval', 'motion_sens', 'pose_scale', 'drift', 'smooth', 'morph', 'flow', 'touch_amt', 'master', 'auto_level', 'fx_amt', 'edges_scale', 'style_amt', 'style_ref_amt', 'wled_amt', 'hue_lamps_amt', 'claude_month', 'claude_day', 'covj_every']);
+  const NUM = new Set(['strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'seed', 'interval', 'motion_sens', 'pose_scale', 'drift', 'smooth', 'morph', 'flow', 'touch_amt', 'master', 'auto_level', 'fx_amt', 'edges_scale', 'style_amt', 'style_ref_amt', 'wled_amt', 'hue_lamps_amt', 'claude_month', 'claude_day']);
   let ctl = null, applying = false;
   const sendCtl = m => { if (ctl && ctl.readyState === 1) ctl.send(JSON.stringify(m)); };
   // ---------- #212: the room light – the stage tells Dream the colour of what the audience sees (roomlight.js) ----------
@@ -2368,18 +2303,8 @@
   const hueCard = HueCard.mount({ el: $, send: sendCtl });
   // #294: Claude – the switch, what it does, what it cost
   const claudeCard = ClaudeCard.mount({ el: $, send: sendCtl });
-  // #295: the night's plan
-  const nightCard = NightCard.mount({ el: $, send: sendCtl, full: true });
-  // #296: a wish in words (typed, or held 🎙 and spoken)
+  // #296, #307: the Claude field – a wish, a new picture, a problem (typed, or held 🎙 and spoken)
   const wishCard = WishCard.mount({ el: $, send: sendCtl });
-  // #297: the co-VJ – the switch and the pace are settings; the lamp and the line say what it does
-  const covjCard = CovjCard.mount({ el: $ });
-  const covjEvery = () => { $('v-covj_every').textContent = T('{s} s', { s: $('covj_every').value }); };
-  $('covj_every').addEventListener('input', covjEvery);
-  // #299: the show log and the review after the gig
-  const showlogCard = ShowlogCard.mount({ el: $, send: sendCtl, open: url => window.open(url, '_blank', 'noopener') });
-  // #305: why it stutters
-  const diagCard = DiagnoseCard.mount({ el: $, send: sendCtl });
   // ---------- #277: the worn devices (wearables.py): a StickS3 on the wrist ----------
   const wearCard = WearCard.mount({ list: $('wearlist'), stat: $('wearstat'), clutch: $('clutchwear'), send: sendCtl });
   let wearNow = { devices: [] };
@@ -2440,10 +2365,6 @@
         if (k === 'clutch') clutchSync();
         if (k === 'flow_auto') flowAutoSync();
         if (k === 'claude' || k === 'claude_month' || k === 'claude_day') claudeCard.update();   // #294
-        if (k === 'night') nightCard.update();          // #295
-        if (k === 'covj') covjCard.update();            // #297
-        if (k === 'covj_every') covjEvery();
-        if (k === 'showlog') showlogCard.update();      // #299
         if (k === 'dance_set') setsSync();
         if (k === 'dance_profile') profileSync();
         if (k === 'flow_profile') { $('flow_profile').dataset.want = String(v || ''); profilesSync(); }
@@ -4374,11 +4295,7 @@
       if (m.hue) { hueCard.show(m.hue); if (m.hue.found) hueCard.found(m.hue.found); }   // #272
       if (m.rec) recCard.show(m.rec);                  // #276
       if (m.claude) claudeCard.show(m.claude);         // #294
-      if (m.night) nightCard.show(m.night);            // #295
       if (m.wish) wishCard.show(m.wish);               // #296
-      if (m.covj) covjCard.show(m.covj);               // #297
-      if (m.showlog) showlogCard.show(m.showlog);      // #299
-      if (m.diagnose) diagCard.show(m.diagnose);       // #305
       if (m.wear) wearShow(m.wear);                    // #277: the worn devices
       if (m.set && 'clutch' in m.set && (m.by === 'wear' || m.by === 'receiver')) wearPressed(m.set.clutch, m.by);   // … the clutch moved on the wrist or the receiver
       if (m.eyes_cfg) $('trancefreqm').value = String(m.eyes_cfg.trance_every);
@@ -4424,19 +4341,9 @@
     ctl.onclose = () => setTimeout(ctlConnect, 1500);
   }
   renderGallery([]);                                  // five empty places right away (the row never grows later)
-  // #295: what the room is like, every five seconds, for the night's plan and its shading (sense.py) – numbers only:
-  // the music's tempo, its energy against the last minutes, a break or a drop, its character; the movement's energy
-  setInterval(() => {
-    const on = $('music').value !== 'off' && !!analyser;
-    const music = on ? { on: true, bpm: apBeating() && mu.period > 0 ? Math.round(60000 / mu.period) : 0,
-      energy: +clamp((mu.intensity - 0.3) / 1.1, 0, 1).toFixed(2), section: mu.inBreak ? 'break' : mu.drop > 0.3 ? 'drop' : '',
-      char: ap.char || '' } : null;
-    const r = mover.room, move = r && r.conf > 0 ? { e: +r.energy.toFixed(2), c: +r.conf.toFixed(2) } : null;
-    sendCtl({ room_now: { music, move } });
-  }, 5000);
   ctlConnect();
   setInterval(() => sendCtl({ live: { fps: Math.round(fps * 10) / 10, flow_rate: flowOn() && mo ? Math.round(mo.rate) : 0,
-    gpu_ms: Math.round(lastMs || 0), way_ms: Math.round(wayMs || 0) } }), 2000);   // #305: GPU time and way of a picture
+    gpu_ms: Math.round(lastMs || 0), way_ms: Math.round(wayMs || 0) } }), 2000);   // #305: GPU time and way of a picture ("it stutters")
 
   // ---------- phone remote: the guests' QR code (button, key Q, "QR on the stage" in Dream Control; only with --lan) ----------
   // It stands small in a corner of the stage, for the audience: the dream goes on and the keys keep working.

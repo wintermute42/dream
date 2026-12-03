@@ -265,15 +265,6 @@ SETTINGS: dict[str, Setting] = {
     "claude": flag(True),
     "claude_month": num(20.0, 0.0, 100.0),
     "claude_day": num(5.0, 0.0, 50.0),
-    # #295: the night's plan plays (dramaturgy.py) – by the clock or only by hand ("next act"), shaded live by Claude
-    "night": flag(False),
-    "night_follow": text("clock", choices=("clock", "hand")),
-    "night_live": flag(True),
-    # #297: the co-VJ looks at Dream's own picture and steers along (covj.py), one look every so many seconds
-    "covj": flag(False),
-    "covj_every": num(20, 15, 60),
-    # #299: the show log – a line a minute, the troubles, a still every few minutes (showlog.py), kept on this Mac
-    "showlog": flag(True),
 }
 
 # ---------- what the rest of Dream reads: views of the table ----------

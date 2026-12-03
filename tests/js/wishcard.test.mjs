@@ -1,6 +1,7 @@
-// #296: a wish in words in the panel and in Dream Control (static/wishcard.js) – the status line (Claude did it,
-// nothing fitted, undone, without Claude), a chip per changed setting with its direction; both pages carry the card,
-// only the panel has the 🎙 (Dream Control dictates with the keyboard).
+// #296, #307: the Claude field in the panel and in Dream Control (static/wishcard.js) – the status line (Claude did it,
+// a fresh picture comes, nothing fitted, undone, a problem answered, without Claude), a chip per changed setting with
+// its direction, the lamp of an answer to a problem; both pages carry the card, only the panel has the 🎙 (Dream
+// Control dictates with the keyboard); nothing of the co-VJ, the night's plan or the review is left.
 // Run: node --test tests/js/wishcard.test.mjs   (the CI runs it too)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -20,6 +21,13 @@ test('the status line', () => {
   assert.equal(W.say({ st: 'fallback', error: 'noauth' }), 'Claude is not signed in – your words became the prompt.');
   assert.equal(W.say({ st: 'fallback', error: 'budget' }), 'The Claude budget is spent – your words became the prompt.');
   assert.equal(W.say({ st: 'fallback', error: 'error' }), 'Without Claude – your words became the prompt.');
+  assert.equal(W.say({ st: 'done', said: 'Film noir.', picture: true }), 'Film noir. A fresh picture is being painted …');
+  assert.equal(W.say({ st: 'diagnose', said: 'Two stages are open.', do: 'Close one.' }), 'Two stages are open. → Close one.');
+  assert.match(W.say({ st: 'rules', said: 'Few pictures.', do: 'Size 512.' }), /^Few pictures\. → Size 512\. \(by rules/);
+});
+
+test('the lamp only for an answer to a problem', () => {
+  assert.deepEqual(['ok', 'tight', 'bad', '', undefined].map(level => W.lamp({ level })), ['on', 'wait', 'bad', 'off', 'off']);
 });
 
 test('a chip per change, which way it went', () => {
@@ -37,7 +45,8 @@ test('both pages carry the card; the 🎙 is the panel’s', () => {
   const remote = readFileSync(new URL('../../static/remote.html', import.meta.url), 'utf8');
   for (const page of [html, remote]) {
     assert.ok(page.includes('<script src="/static/wishcard.js">'));
-    for (const id of ['wishcard', 'wishtext', 'wishgo', 'wishsay', 'wishchanges', 'wishundo']) assert.ok(page.includes(`id="${id}"`), id);
+    for (const id of ['wishcard', 'wishtext', 'wishgo', 'wishsay', 'wishlamp', 'wishchanges', 'wishundo']) assert.ok(page.includes(`id="${id}"`), id);
+    for (const gone of ['covj', 'nightcard', 'showlogcard', 'diagnose"', 'room_now']) assert.ok(!page.includes(gone), gone);
   }
   assert.ok(html.includes('id="wishvoice"') && !remote.includes('id="wishvoice"'));
 });

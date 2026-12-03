@@ -1,5 +1,5 @@
-"""#294: Claude in Dream – the one way to Anthropic's API for every part that asks Claude (the night's dramaturgy,
-speaking instead of sliders, the co-VJ, new style worlds, the look back after a gig).
+"""#294: Claude in Dream – the one way to Anthropic's API for every part that asks Claude (#307: the one Claude
+field – a wish, a new picture, a problem; later perhaps more).
 
 - Sign-in: the `ant` CLI's (`ant auth login` – the SDK reads it itself) or a key in DREAM_ANTHROPIC_API_KEY (the
   environment or dream.env). The key is never shown, logged, written or sent to a page.
@@ -7,7 +7,7 @@ speaking instead of sliders, the co-VJ, new style worlds, the look back after a 
   out only while what this month and today cost, what other calls under way may still cost, and this call's worst case
   stay inside the budgets (the settings `claude_month` and `claude_day`, in US dollars).
 - Without Claude (switched off, the SDK not installed, not signed in, no network, the budget spent, a refusal): `ask`
-  answers None and `status` says why; every caller has its way without (Ollama, rules, the plan as it stands) – the show
+  answers None and `status` says why; every caller has its way without (Ollama, rules) – the show
   goes on.
 - Pictures: only Dream's own output pictures are ever sent, never a camera's picture (the callers; `ask` takes images
   only as `Picture`, which a caller makes from what the stage shows).
@@ -41,12 +41,12 @@ BATCH_DISCOUNT = 0.5           # the Message Batches API costs half (#298: new s
 IMAGE_TOKENS = 1600            # a picture's worst case in input tokens (a 1092 px square is about 1600)
 
 # What each kind of request is asked with: (model, effort). The live ones answer within a musical phrase and cost
-# little; the plan is made once before a night. The environment can choose others (README "Claude").
+# little; the slower tiers are for work done once, never live. The environment can choose others (README "Claude").
 TIERS = {
-    "live": (os.environ.get("DREAM_CLAUDE_LIVE") or "claude-haiku-5-5", "low"),       # co-VJ, the act as it plays
-    "words": (os.environ.get("DREAM_CLAUDE_WORDS") or "claude-haiku-5-5", "low"),     # speaking instead of sliders
-    "plan": (os.environ.get("DREAM_CLAUDE_PLAN") or "claude-opus-5-5", "medium"),     # the night's dramaturgy
-    "write": (os.environ.get("DREAM_CLAUDE_WRITE") or "claude-opus-5-5", "medium"),   # a style world, the look back
+    "live": (os.environ.get("DREAM_CLAUDE_LIVE") or "claude-haiku-5-5", "low"),       # quick checks (the sign-in)
+    "words": (os.environ.get("DREAM_CLAUDE_WORDS") or "claude-haiku-5-5", "low"),     # the Claude field (#307)
+    "plan": (os.environ.get("DREAM_CLAUDE_PLAN") or "claude-opus-5-5", "medium"),     # planning ahead (not used yet)
+    "write": (os.environ.get("DREAM_CLAUDE_WRITE") or "claude-opus-5-5", "medium"),   # writing (not used yet)
 }
 
 # what `status["st"]` can be – the panel shows a lamp and a sentence for each (static/claudecard.js)

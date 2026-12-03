@@ -1,12 +1,14 @@
-/* Dream – a wish in words (#296), in the panel and in Dream Control: a line to type (or, in the panel, hold 🎙 and
-   speak) what should change; Claude sets the settings (wish.py), one sentence comes back with what changed – a chip per
-   setting, an arrow up or down – and "Undo" brings the values from before. Without Claude the words become the prompt.
+/* Dream – the Claude field (#296, #307), in the panel and in Dream Control: a line to type (or, in the panel, hold 🎙
+   and speak) a wish, a new motif or a problem. For a wish Claude sets the settings (wish.py), one sentence comes back
+   with what changed – a chip per setting, an arrow up or down – and "Undo" brings the values from before; a new motif
+   also paints a fresh picture. For a problem ("it stutters") a lamp and one line: what is wrong → what to do. Without
+   Claude the words become the prompt, or the rules answer a problem.
 
      const card = WishCard.mount({ el: id => element, send: msg => … });
      card.show(wish);          // {"wish": …} of Dream
      card.ask(text);           // send a wish (the panel's voice)
 
-   `say` and `chips` are pure (tests/js/wishcard.test.mjs). A global `WishCard`. */
+   `say`, `chips` and `lamp` are pure (tests/js/wishcard.test.mjs). A global `WishCard`. */
 (function (root) {
   'use strict';
   const T = (text, vars) => (root.I18N ? root.I18N.t(text, vars) : vars ? text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m)) : text);
@@ -29,7 +31,9 @@
   function say(w) {
     const s = w || {};
     if (s.st === 'working') return T('Claude is on it …');
-    if (s.st === 'done') return s.said || T('Done.');
+    if (s.st === 'done') return (s.said || T('Done.')) + (s.picture ? ' ' + T('A fresh picture is being painted …') : '');
+    if (s.st === 'diagnose') return s.said + (s.do ? ' → ' + s.do : '');
+    if (s.st === 'rules') return s.said + (s.do ? ' → ' + s.do : '') + ' ' + T('(by rules – without Claude)');
     if (s.st === 'nothing') return s.said || T('Nothing changed.');
     if (s.st === 'undone') return T('Undone – everything as before.');
     if (s.st === 'fallback') {
@@ -50,6 +54,9 @@
       dir: typeof from === 'number' && typeof to === 'number' ? (to > from ? 'up' : to < from ? 'down' : 'same') : 'set' }));
   }
 
+  // the lamp beside the line: only for an answer to a problem (ok green, tight yellow, bad red)
+  const lamp = w => ({ ok: 'on', tight: 'wait', bad: 'bad' }[(w || {}).level] || 'off');
+
   function mount({ el, send }) {
     let now = {};
     const ask = text => { const t = String(text || '').trim(); if (!t) return; send({ wish: t }); show({ ...now, st: 'working', changes: [] }); };
@@ -68,6 +75,8 @@
           box.append(d);
         }
       }
+      const lampEl = el('wishlamp');
+      if (lampEl) { lampEl.hidden = !now.level; lampEl.dataset.st = lamp(now); }
       if (el('wishundo')) el('wishundo').disabled = !now.undo;
       if (el('wishgo')) el('wishgo').disabled = now.st === 'working';
     }
@@ -79,7 +88,7 @@
     return { show, ask };
   }
 
-  const api = { say, chips, mount };
+  const api = { say, chips, lamp, mount };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.WishCard = api;
 })(typeof window !== 'undefined' ? window : globalThis);

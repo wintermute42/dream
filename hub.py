@@ -49,15 +49,6 @@ midi_ports: list = []       # the MIDI controllers plugged in right now, by name
 # what else happens when a setting changes: setting -> functions, registered by the module that acts on it
 # (the Syphon output on "syphon", the cloud watcher on "backend")
 watchers: dict = {}
-# #295: when a hand (the panel, a remote, MIDI, a worn device) last set a setting – what plays by itself (the night's
-# plan, the co-VJ) leaves such a setting alone for a while
-HANDS = ("stage", "remote", "midi", "wear", "receiver", "wish")   # #296: a wish in words is a hand too
-hand_at: dict = {}
-
-
-def by_hand(key: str, secs: float) -> bool:
-    """Has a hand set this setting within the last secs seconds?"""
-    return time.monotonic() - hand_at.get(key, -1e9) < secs
 
 
 def on_change(key: str, react) -> None:
@@ -145,8 +136,6 @@ async def apply(changes: dict, exclude=None, persist=True, by=None):
         live["index"] = -1
         live["scene_at"] = 0          # start the new playlist right away
     state.update(clean)
-    if by in HANDS:
-        hand_at.update(dict.fromkeys(clean, time.monotonic()))
     if persist:
         save_soon()
     for react in dict.fromkeys(r for k in clean for r in watchers.get(k, ())):   # each once, whatever changed together

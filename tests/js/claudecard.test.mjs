@@ -11,7 +11,7 @@ const C = require('../../static/claudecard.js');
 
 test('a sentence for every state, and what to do when Claude cannot be asked', () => {
   assert.equal(C.say({ st: 'ready', what: 'check' }), 'Signed in – ready.');
-  assert.equal(C.say({ st: 'ready', what: 'covj' }), 'Ready · last: the co-VJ');
+  assert.equal(C.say({ st: 'ready', what: 'wish' }), 'Ready · last: the Claude field');
   assert.equal(C.say({ st: 'ready', what: '__proto__' }), 'Ready.');            // an odd word: the plain text
   assert.match(C.say({ st: 'noauth' }), /ant auth login/);
   assert.match(C.say({ st: 'nolib' }), /uv sync/);

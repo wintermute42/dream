@@ -1,43 +1,34 @@
-"""#305: "Why is it stuttering?" – one button, and Claude (the words tier, Haiku) reads Dream's own numbers and says in
-two sentences what is wrong and what to do, with a lamp (ok, tight, bad). The numbers: pictures per second, GPU time
-and the way of a picture (the stage reports them), this Mac's load, memory and swap (render_api.stats), the model, size,
-quality and format, local or cloud and the cloud's state, whether a model loads or compiles, and the troubles of the last
-half hour from the show log (showlog.py). Numbers and setting names only – never a picture, an address or a name.
+"""#305, #307: Dream's own numbers for "it stutters" in the Claude field (wish.py) – pictures per second, GPU time and
+the way of a picture (the stage reports them), this Mac's load, memory and swap (render_api.stats), the model, size,
+quality and format, local or cloud and the cloud's state, whether a model loads or compiles, how many stages are open,
+and the troubles of the last half hour (troubles.py). Numbers and setting names only – never a picture, an address or
+a name.
 
-Without Claude: rules on the same numbers give a plainer answer. Only this Mac and Dream Control ask (`diagnose` in the
-`/ctl` filter, ctl.py); the answer goes to them alone."""
-import asyncio
+Without Claude: `rules` on the same numbers give a plainer answer (in the stage's language)."""
 import contextlib
-import json
 import os
-import time
 
-import claude
 import cloud
 import hub
 import i18n
-import outbox
 import render_api
-import rights
-import showlog
+import troubles as troubles_mod
 
-TROUBLE_SECS = 1800.0
 SCHEMA = {
     "type": "object",
     "properties": {"level": {"type": "string", "enum": ["ok", "tight", "bad"]}, "what": {"type": "string"},
                    "do": {"type": "string"}},
     "required": ["level", "what", "do"], "additionalProperties": False,
 }
-SYSTEM = """You help a VJ during a live show with Dream, a live AI dream machine: an SD-Turbo / SDXL-Turbo
-image-to-image loop that paints on this Mac (Apple Silicon, MPS) or on a rented cloud GPU, and a stage page that shows
-the pictures with effects. You get Dream's own numbers now. Smooth is about 2 or more AI pictures a second locally and
-6 or more in the cloud; the stage morphs between pictures, so fewer still look alive but stutter below about 1.
-Typical causes: a large size or high quality for this Mac; SDXL-Turbo or a style model (slower); memory running out
-(swap) because other programs are open; the model still loading, downloading or compiling; the cloud not answering
-while the Mac bridges; a slow network to the cloud (a long way per picture); the stage gone. Answer: level (ok, tight
-or bad), what (one short sentence: the most likely cause, with the number that shows it) and do (one short sentence:
-the one concrete step the VJ can take now in Dream's panel or on the Mac – name the setting as the panel names it).
-Write both sentences in the language named as language."""
+GUIDE = """When the VJ tells of a problem (it stutters, is slow, shows no picture, hangs), read Dream's numbers. Smooth
+is about 2 or more AI pictures a second locally and 6 or more in the cloud; the stage morphs between pictures, so fewer
+still look alive but stutter below about 1. Typical causes: a large size or high quality for this Mac; SDXL-Turbo or a
+style model (slower); memory running out (swap) because other programs are open; the model still loading, downloading
+or compiling; the cloud not answering while the Mac bridges; a slow network to the cloud (a long way per picture); the
+stage gone, or more than one stage open (two pages of Dream paint against each other – close all but one). Answer with
+level (ok, tight or bad), what (one short sentence: the most likely cause, with the number that shows it) and do (one
+short sentence: the one concrete step to take now in Dream's panel or on the Mac – name the setting as the panel names
+it)."""
 
 
 def numbers() -> dict:
@@ -72,23 +63,15 @@ def cloud_state() -> dict:
 
 
 def troubles(now: float | None = None) -> list:
-    """The troubles of the last half hour from tonight's show log: [{"event", "ago_min", "secs"?}]."""
-    now = time.time() if now is None else now
-    out = []
-    with contextlib.suppress(OSError, ValueError):
-        with open(os.path.join(showlog.folder(showlog.night_of(now)), "log.jsonl"), encoding="utf-8") as f:
-            for line in f:
-                with contextlib.suppress(ValueError):
-                    r = json.loads(line)
-                    if "event" in r and now - r.get("t", 0) <= TROUBLE_SECS:
-                        out.append({"event": r["event"], "ago_min": round((now - r["t"]) / 60), **(
-                            {"ended_after_s": r.get("secs")} if r.get("end") else {})})
-    return out[-20:]
+    """The troubles of the last half hour (troubles.py)."""
+    return troubles_mod.recent(now)
 
 
 def rules(n: dict) -> dict:
     """Without Claude: the plainest reading of the same numbers (in the stage's language)."""
     fps, mac = n.get("pictures_per_s") or 0, n.get("mac") or {}
+    if (n.get("stages") or 0) > 1:
+        return {"level": "bad", "what": i18n.t("More than one stage is open – they paint against each other."), "do": i18n.t("Close all Dream pages but one.")}
     if not n.get("stages"):
         return {"level": "bad", "what": i18n.t("No stage is open – nothing is painted."), "do": i18n.t("Open the stage (the panel's page) on this Mac.")}
     if not n.get("running"):
@@ -106,41 +89,3 @@ def rules(n: dict) -> dict:
         return {"level": "bad" if fps < 1 else "tight", "what": i18n.t("Few pictures a second for this size, quality or model."),
                 "do": i18n.t("Choose size 512, quality 1–2 and SD-Turbo.")}
     return {"level": "bad" if fps < 1 else "tight", "what": i18n.t("Few pictures a second."), "do": i18n.t("Close other programs, or compute in the cloud.")}
-
-
-now: dict = {"st": "idle", "level": "", "what": "", "do": "", "by": "", "t": 0.0, "error": ""}
-
-
-def msg() -> dict:
-    return {"diagnose": dict(now)}
-
-
-def tell() -> None:
-    text = json.dumps(msg(), ensure_ascii=False)
-    for c in list(hub.clients):
-        if rights.can(hub.roles.get(c), "control") and not rights.can(hub.roles.get(c), "eyes_only"):
-            outbox.post(c, text)
-
-
-async def run() -> None:
-    """One diagnosis: Claude reads the numbers; without it, the rules."""
-    if now["st"] == "asking":
-        return
-    now.update(st="asking", error="")
-    tell()
-    try:
-        n = await asyncio.get_running_loop().run_in_executor(None, numbers)
-        lang = "German" if i18n.fallback["lang"] == "de" else "English"
-        text = json.dumps({"language": lang, "numbers": n}, ensure_ascii=False, default=str)
-        out = await claude.ask_async("diagnose", "words", SYSTEM, text, schema=SCHEMA, max_tokens=600, timeout=20.0)
-        d = out["data"] if out else None
-        if d and d.get("level") in ("ok", "tight", "bad") and isinstance(d.get("what"), str) and isinstance(d.get("do"), str):
-            now.update(level=d["level"], what=d["what"][:240], do=d["do"][:240], by="claude")
-        else:
-            r = rules(n)
-            now.update(level=r["level"], what=r["what"], do=r["do"], by="rules",
-                       error=claude.status["st"] if out is None else "error")
-        now["t"] = round(time.time(), 1)
-    finally:
-        now["st"] = "idle"
-        tell()
