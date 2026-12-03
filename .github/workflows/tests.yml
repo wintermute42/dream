@@ -68,6 +68,8 @@ jobs:
         run: node --test tests/js/dancerec.test.mjs
       - name: Glowing poi in Flowtrack (a simulated poi spinner)
         run: node --test tests/js/poi.test.mjs
+      - name: Stick figures of Dream Dance's movements and single accents
+        run: node --test tests/js/dancefigure.test.mjs
       - name: Worn devices in the panel (StickS3)
         run: node --test tests/js/wearcard.test.mjs
       - name: The cards Claude (sign-in, budget), the night’s plan, a wish in words, the co-VJ, the show log and why it stutters
