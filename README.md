@@ -1260,6 +1260,25 @@ eyes** that invite people to step up and play:
     ripples flowing into an upright eye with a rainbow rim. Where Classic shows a heart there is a small spotted cap,
     where it shows stars spores burst, in sleep small caps rise. Around "you in the dream" no pure green is drawn (a
     phone may take it for the room behind the person).
+  - **Organic** (#322) – growing things in neon on black, seen as in a trance: ferns unrolling and growing, blossoms
+    opening, cells dividing, trees, leaves and their veins breathing, Turing patterns (the stripes reaction and
+    diffusion leave) growing and flowing, corals branching, seed capsules opening. The eye sits in a blossom whose
+    petals open and close a little with its breath, the iris has the double ring of a cell's nucleus over the dream,
+    the pupil is a bud that breathes; the lashes are small fern tips still rolled at their ends, the brow a fern frond.
+    Around the eyes: a blossom opening beside a cell dividing, a fern seen from above unrolling all round, a tree with
+    leaves or a coral with opening polyps, a seed capsule opening as it floats, pollen rising, a frond unrolling, leaves
+    circling an eye, a drop from which a sprout comes up. The faces of light are *bloom*, *fern* and *leaf* (a
+    blossom, a fern tip or a leaf with its veins on the forehead and, fainter, the jaw as a stem with buds with the
+    hints; blossoms, fronds or veins and leaves where hair would fall, a closed mouth and the nose – two lines and a
+    bud – only in the rare moment). In a window the third eye looks out of a great blossom with ferns round it, the
+    mandala is the dream in a breathing cell inside a wreath of leaves, fern tips and blossoms, the impossible shapes
+    have buds at their corners and a cell creeps up the stairs. The night behind the eyes is great cells dividing, a
+    Turing pattern growing or the veins of a great leaf; a window's sky is a Turing pattern with leaves; fire is
+    tongues of living matter with pollen; the trance is cell walls flowing into an upright eye with fern tips round it.
+    Where Classic shows a heart a cell divides, where it shows stars small blossoms open, in sleep buds rise. Around
+    "you in the dream" no pure green is drawn. On a weak device it draws fewer points along every curve, fewer petals,
+    leaflets and veins and a coarser Turing pattern, and all of it again once the device keeps up
+    (`tests/js/worlds.test.mjs`).
 - **Crossfading the worlds (#224):** two style worlds can show at once, one fading into the other – the same scene
   drawn in both and added up, like a double exposure: the eyes, the faces of light and a window's motif sit exactly on
   each other. The crossfade has a first world, a second one and how far the picture is on its way between them (0 % all

@@ -95,6 +95,13 @@ test('the worlds, drawn in a browser', { skip: chrome ? false : 'no Chrome or Ch
       for (const tier of [1, 0]) assert.ok(motif[tier].lit > motif[2].lit * 0.6 && motif[tier].lit < motif[2].lit * 1.4, `the motif is as large at tier ${tier}: ${motif[tier].lit} lit pixels (all of it: ${motif[2].lit})`);
       assert.deepEqual(back, [], 'told that the device keeps up, every scene is the picture it was');
     });
+    if (w.lighter) await t.test(`${name}: fewer lines on a weak device, and all of them again on one that keeps up`, () => {
+      const L = w.lighter;
+      t.diagnostic(`${name}: points drawn by tier – ${L[2]} / ${L[1]} / ${L[0]}; a window's third eye ${L.third2} / ${L.third1} / ${L.third0}, its mandala ${L.mandala2} / ${L.mandala1} / ${L.mandala0}`);
+      assert.ok(L[1] < L[2] * 0.95 && L[0] < L[1] * 0.95 && L[0] < L[2] * 0.8, `fewer points the weaker the device: ${L[2]}, ${L[1]}, ${L[0]}`);
+      for (const kind of ['third', 'mandala']) assert.ok(L[kind + 0] < L[kind + 2] * 0.8, `a window's ${kind}: ${L[kind + 2]}, ${L[kind + 1]}, ${L[kind + 0]}`);
+      assert.deepEqual(w.lighterBack, [], 'told that the device keeps up, every scene is the picture it was');
+    });
     await t.test(`${name}: none of today's signs – a form of its own for each, no letters`, () => {
       assert.deepEqual(w.borrowed, { life: [], pupils: [] }, 'nothing drawn by today\'s look where it draws a heart, a star, a letter');
       assert.equal(w.letters, 0);

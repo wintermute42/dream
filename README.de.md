@@ -1328,6 +1328,27 @@ träumende Augen**, die zum Herantreten und Mitspielen einladen:
     stehendes Auge mit Regenbogenrand fließen. Wo Klassisch ein Herz zeigt, steht ein kleiner gepunkteter Hut, wo es
     Sterne zeigt, platzen Sporen, im Schlaf steigen kleine Hüte auf. Um „Du im Traum“ gibt es kein reines Grün (ein
     Handy könnte es für den Raum hinter der Person halten).
+  - **Organisch** (#322) – Wachsendes in Neon auf Schwarz, wie in Trance gesehen: Farne, die sich aufrollen und
+    wachsen, Blüten, die sich öffnen, Zellen, die sich teilen, Bäume, Blätter und ihre Adern, die atmen,
+    Turing-Muster (die Streifen, die Reaktion und Diffusion hinterlassen), die wachsen und fließen, Korallen, die sich
+    verzweigen, Samenkapseln, die sich öffnen. Das Auge sitzt in einer Blüte, deren Blätter sich mit seinem Atem ein
+    wenig öffnen und schließen, über dem Traum in der Iris liegt der Doppelring eines Zellkerns, die Pupille ist eine
+    atmende Knospe; die Wimpern sind kleine Farnspitzen, am Ende noch eingerollt, die Braue ist ein Farnwedel. Um die
+    Augen: eine Blüte, die sich öffnet, neben einer Zelle, die sich teilt, ein Farn von oben, der sich rundum aufrollt,
+    ein Baum mit Blättern oder eine Koralle mit sich öffnenden Polypen, eine schwebende Samenkapsel, die aufspringt,
+    aufsteigende Pollen, ein Wedel, der sich entrollt, Blätter, die ein Auge umkreisen, ein Tropfen, aus dem ein Keim
+    wächst. Die Lichtgesichter heißen *bloom*, *fern* und *leaf* (eine Blüte, eine Farnspitze oder ein Blatt mit Adern
+    auf der Stirn und, zarter, der Kiefer als Stängel mit Knospen mit den Andeutungen; Blüten, Wedel oder Adern und
+    Blätter, wo Haar fiele, ein geschlossener Mund und die Nase – zwei Linien und eine Knospe – nur im seltenen Moment).
+    Im Fenster schaut das dritte Auge aus einer großen Blüte mit Farnen ringsum, das Mandala ist der Traum in einer
+    atmenden Zelle in einem Kranz aus Blättern, Farnspitzen und Blüten, die unmöglichen Figuren tragen Knospen an den
+    Ecken, und eine Zelle kriecht die Treppe hinauf. Die Nacht hinter den Augen sind große Zellen, die sich teilen, ein
+    wachsendes Turing-Muster oder die Adern eines großen Blatts; der Himmel eines Fensters ist ein Turing-Muster mit
+    Blättern; Feuer sind Zungen aus lebendiger Masse mit Pollen; die Trance sind Zellwände, die in ein aufrecht
+    stehendes Auge mit Farnspitzen fließen. Wo Klassisch ein Herz zeigt, teilt sich eine Zelle, wo es Sterne zeigt,
+    öffnen sich kleine Blüten, im Schlaf steigen Knospen auf. Um „Du im Traum“ gibt es kein reines Grün. Auf einem
+    schwachen Gerät zeichnet die Welt weniger Punkte entlang jeder Kurve, weniger Blütenblätter, Fiedern und Adern und
+    ein gröberes Turing-Muster, und wieder alles, sobald das Gerät mithält (`tests/js/worlds.test.mjs`).
 - **Stilwelten überblenden (#224):** Zwei Stilwelten können gleichzeitig zu sehen sein, eine blendet in die andere über
   – dieselbe Szene wird in beiden gezeichnet und addiert, wie eine Doppelbelichtung: Augen, Lichtgesichter und das
   Motiv eines Fensters liegen genau übereinander. Die Überblendung hat eine erste Welt, eine zweite und wie weit das
