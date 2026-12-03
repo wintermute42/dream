@@ -162,6 +162,19 @@ cd <Dream-Ordner> && git switch main && git pull
 Danach Dream mit Strg+C beenden und neu starten – ein laufendes Dream behält sonst den alten Stand. Neue
 Python-Pakete installiert `dream.sh` beim Start von selbst.
 
+**Seiten, die noch offen sind** (#262), merken das Update von selbst – sie fragen Dream alle 20 Sekunden, welchen Code
+es ausführt. Eine Seite, die jemand bedient (die Bühne mit dem Bedienfeld, Dream Control, die Handy-Fernbedienung, die
+Seiten von Dream Dance und Flowtrack), zeigt unten links einen kleinen Hinweis: **„Dream wurde aktualisiert – lade
+diese Seite neu, damit alles zusammenpasst.“** mit **Seite neu laden** (auf der Bühne setzt das Bild kurz aus) und
+**Später** (fragt in einer halben Stunde wieder). Die Bühne lädt nie von selbst neu, und im Vollbild der Bühne zeigt
+sich der Hinweis nicht. Die Seiten, die niemand bedient – das Ausgabefenster, Dreamy Eyes, Traum-Fenster – laden in
+einem ruhigen Moment selbst neu: sobald Dream zweimal mit dem neuen Code geantwortet hat (der Neustart ist durch), nach
+einer eigenen Wartezeit von 5–45 Sekunden (damit nicht mehrere Geräte zugleich dunkel werden) und erst nach einer
+Minute ohne Hand darauf. Mit `DREAM_RELOAD=manual` in `dream.env` (oder `&reload=manual` an der Adresse eines Geräts)
+zeigen sie stattdessen den Hinweis. Eine Seite von Dream Dance oder Flowtrack, die aus einem älteren Bühnenfenster
+geöffnet wurde, bittet darum, die Bühne neu zu laden. Nur Code zählt: Ein Neustart ohne Update, eine geänderte
+Einstellung oder ein neues Bild bringen den Hinweis nie.
+
 Zum Ausprobieren eines Tickets vor der Abnahme: `git switch <branch>` (steht im Ticket), danach zurück mit
 `git switch main`.
 
@@ -3490,6 +3503,11 @@ Sessions des Labors erreicht; `tests/js/flowauto.test.mjs` auch, dass eine auf e
 sie wartet und ihre Art der Erkennung hält; `tests/test_flowprofiles.py`, was Dream von einem Profil speichert, wer es
 erreicht, wohin ein Export geht, dass ein gelöschtes Profil nicht mehr in Gebrauch ist und dass ein Gast die Wahl nur
 als Nummer hört, nie den Namen der Person.
+`node --test tests/js/reloadnote.test.mjs` und `tests/test_build.py` (#262) prüfen den Hinweis nach einem Update: den
+Fingerabdruck des Codes (nur Code ändert ihn; jede Rolle darf fragen), den Hinweis auf einer bedienten Seite (nie ein
+Neuladen von selbst, „Später“), das ruhige Neuladen einer unbedienten Seite (erst wenn Dream wieder da ist, nach eigener
+Wartezeit, nie unter einer Hand; `DREAM_RELOAD=manual`), dass jede Seite ihn lädt, und dass die Bewegungsseiten die
+Bühne nach ihrem Code fragen.
 `node --test tests/js/movepage.test.mjs` (#251) prüft, was die Seiten der Modi teilen (`static/movepage.js`): Die
 Seite findet die Bühne, die sie geöffnet hat, und merkt, wenn sie neu geladen wird; wer den Schlag gibt, wenn die Uhr
 des Tanzes und die der Musik verglichen werden; und dass die Seite von Dream Dance keinen eigenen Socket und keine

@@ -46,6 +46,8 @@ jobs:
         run: node --test tests/js/cloud-gpus.test.mjs tests/js/compute.test.mjs
       - name: Beat tracker
         run: node --test tests/js/beat.test.mjs
+      - name: The note after an update of Dream, and the movement pages (#262)
+        run: node --test tests/js/reloadnote.test.mjs tests/js/movepage.test.mjs
       - name: Sliders (rules, and the drawing in a headless Chrome)
         run: node --test tests/js/sliders.test.mjs
       - name: Signs of the sliders and the shape of the picture's character
