@@ -70,9 +70,11 @@ def test_a_size_over_ctl_that_no_list_offers_is_rounded_for_everyone(server, sav
 
 def test_the_pages_offer_exactly_the_sizes(server):
     sizes = list(server.settings.SIZES)
-    for name in ("index.html", "remote.html"):
-        select = re.search(r'<select id="size"[^>]*>(.*?)</select>', page(name), re.S).group(1)
-        assert [int(v) for v in re.findall(r'<option value="(\d+)"', select)] == sizes, name
+    select = re.search(r'<select id="size"[^>]*>(.*?)</select>', page("index.html"), re.S).group(1)
+    assert [int(v) for v in re.findall(r'<option value="(\d+)"', select)] == sizes
+    # #256: Dream Control draws its list from the schema – the table's sizes, nothing else
+    assert 'data-ui="quality size aspect"' in page("remote.html")
+    assert [v for v, _ in server.settings.page_schema()["size"]["names"]] == sizes
     listed = re.search(r"const SIZES = \[([\d, ]+)\]", page("common.js")).group(1)
     assert [int(v) for v in listed.split(",")] == sizes
     assert f"SIZE_DEFAULT = {server.settings.DEFAULT_STATE['size']}" in page("common.js")

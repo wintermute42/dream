@@ -248,7 +248,9 @@ SETTINGS: dict[str, Setting] = {
     # (#265: its sentences are the dance's table, dance.py)
     "clutch": flag(False, label="Clutch", help="The clutch: engaged, your dance acts on top of what the sliders and the "
                                                "controllers set; released, only they do."),
-    "dance_set": text("standard", clean=_set_name, label="Movement set", listed="dance_sets"),
+    "dance_set": text("standard", clean=_set_name, label="Movement set", listed="dance_sets",
+                      help="A movement set: the sentences that say what your movements do – they are changed on the page "
+                           "of Dream Dance on the Mac."),
     # #266: whose measures the dance reads its base movements with – a profile's name (danceprofiles.py), "": the
     # standard measures
     "dance_profile": text("", clean=_set_name, label="Dancer's measures", listed="dance_profiles"),

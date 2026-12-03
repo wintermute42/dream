@@ -16,6 +16,7 @@ PAGES = ["static/index.html", "static/remote.html", "static/output.html", "stati
 SCRIPTS = ["static/motion.js", "static/calib.js", "static/fx.js", "static/qrbox.js", "static/common.js", "static/sliders.js", "static/signs.js", "static/worldband.js",
            "static/compute.js", "static/danceslots.js", "static/dancepanel.js", "static/dancelab.js", "static/movecard.js", "static/movepage.js", "static/flowauto.js", "static/moveteach.js", "static/faderteach.js", "static/danceintro.js", "static/huecard.js", "static/dancecal.js", "static/reccard.js", "static/wearcard.js", "static/claudecard.js", "static/wishcard.js",
            "static/flowprofile.js", "static/flowprofiles.js"]
+SCRIPTS += sorted(f"static/ui/{n}" for n in os.listdir(os.path.join(ROOT, "static", "ui")) if n.endswith(".js"))   # #256
 PY = sorted(f for f in os.listdir(ROOT) if f.endswith(".py"))   # #189: every module of the server and the scripts
 ATTRS = ("title", "aria-label", "placeholder", "alt", "label")
 STR = r"""(['"])((?:\\.|(?!\1).)*)\1"""
@@ -80,6 +81,15 @@ def used_texts():
                 found.append((f, ln, unescape(m.group(2))))
             for m in re.finditer(r"""self\.error = \(""" + STR, line):
                 found.append((f, ln, unescape(m.group(2))))
+    # #256: the settings' labels, help and value names – the control pages draw them from the schema and translate them
+    sys.path.insert(0, ROOT)
+    import settings
+    src = open(os.path.join(ROOT, "settings.py"), encoding="utf-8").read().splitlines()
+    line_of = {k: next((i for i, ln in enumerate(src, 1) if ln.lstrip().startswith(f'"{k}":')), 0) for k in settings.SETTINGS}
+    for k, s in settings.SETTINGS.items():
+        for text in (s.label, s.help, s.off, *(label for _, label in s.names)):
+            if text and wordy(text):
+                found.append(("settings.py", line_of[k], text))
     for f in ("dream-cloud", "dream.sh", "install-autostart.sh"):
         for ln, line in enumerate(open(os.path.join(ROOT, f), encoding="utf-8"), 1):
             for m in re.finditer(r"""\btx """ + STR, line):
