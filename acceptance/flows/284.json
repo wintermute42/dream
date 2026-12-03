@@ -17,8 +17,7 @@
     {
       "title": "Die Karte Poi",
       "do": "Panel → Karte Bewegung → „Seite ↗“ öffnet die Seite von Flowtrack. Dreh die Poi in Kreisen, erst in die eine, dann in die andere Richtung.",
-      "see": "Die Karte „Poi“ zeigt die Farbmischung in der Mitte und die Farben beider Poi auf einem Ring, der sich so schnell und in dieselbe Richtung dreht wie die Poi; dazu die Umdrehungen pro Sekunde, woraus sie gelesen sind („Kamera“), und den letzten Akzent.",
-      "new": {"page": "/flowtrack", "selector": "#poicard", "label": "Neu: die Karte Poi auf der Seite von Flowtrack"}
+      "see": "Neu auf der Seite: die Karte „Poi“. Sie zeigt die Farbmischung in der Mitte und die Farben beider Poi auf einem Ring, der sich so schnell und in dieselbe Richtung dreht wie die Poi; dazu die Umdrehungen pro Sekunde, woraus sie gelesen sind („Kamera“), und den letzten Akzent."
     },
     {
       "title": "Spuren in der Poi-Farbe, Drehung der Effekte",
