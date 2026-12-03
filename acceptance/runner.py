@@ -1,5 +1,5 @@
 """The guided acceptance (#315): `./acceptance/run 282 [279 …]` leads the owner through each story's flow
-(acceptance/flows/<story>.json) in a small guide window beside Dream, applies every step's settings to the running
+(acceptance/flows/<story>.json) in a small window beside Dream – the Presenter – applies every step's settings to the running
 Dream over its control line (acceptance/link.py), frames what is new in a screenshot (acceptance/shot.py), keeps the
 owner's verdicts and notes, and at the end – also on Ctrl-C or when the window is closed – brings Dream's settings
 back to how they were (acceptance/flow.py `restore`) and writes the result into Dream's state folder.
@@ -7,7 +7,7 @@ back to how they were (acceptance/flow.py `restore`) and writes the result into 
   ./acceptance/run 282 279      the acceptance of these stories, one after the other
   ./acceptance/run --list       the stories that have a flow
   ./acceptance/run --restore    only bring back the settings an acceptance that was cut off left behind
-  --no-window                   opens no window (prints the guide's address)
+  --no-window                   opens no window (prints the Presenter's address)
 
 Nothing of Dream is changed for it: the runner is a client like the panel. Dream's port: DREAM_PORT (default 7860)."""
 import argparse
@@ -287,9 +287,10 @@ class Session:
             want.update(step["compare"][self.variant.get(self.index, 0)]["set"])
         return {
             "index": self.index, "total": len(self.steps),
-            "story": {"story": flow["story"], "title": flow["title"], "intro": flow.get("intro", ""),
+            "story": {"story": flow["story"], "title": flow["title"], "effect": flow["effect"], "needs": flow.get("needs", ""),
                       "first": self.steps.index((fi, 0)), "count": len(flow["steps"]), "at": si},
-            "step": {"title": step["title"], "do": step["do"], "see": step.get("see", ""), "set": want,
+            "step": {"title": step["title"], "do": step["do"], "see": step.get("see", ""), "more": step.get("more", ""),
+                     "showcase": bool(step.get("showcase")), "set": want,
                      "compare": [v["label"] for v in step.get("compare", ())], "variant": self.variant.get(self.index, 0),
                      "new": step.get("new"), "shot": shot_},
             "unknown": [k for k in want if k in self.unknown],
@@ -415,7 +416,7 @@ async def _send(ws, data: str) -> None:
 
 
 def open_window(url: str, profile: str):
-    """The guide in a small window of its own (a Chrome app window with a fresh profile of its own, so it never becomes
+    """The Presenter in a small window of its own (a Chrome app window with a fresh profile of its own, so it never becomes
     a tab beside the stage nor joins a Chrome of an earlier run), else in the default browser. The Chrome process,
     when there is one."""
     chrome = shot.find_chrome()
@@ -496,9 +497,9 @@ async def run(stories: list, port: int, window: bool = True) -> int:
         try:
             await asyncio.wait_for(link.ready.wait(), 3)
         except asyncio.TimeoutError:
-            say("Waiting for Dream on port {port} – start it (./dream.sh); the guide goes on once it answers.", port=port)
+            say("Waiting for Dream on port {port} – start it (./dream.sh); the Presenter goes on once it answers.", port=port)
         proc = open_window(url, profile) if window else None
-        say("Guide: {url} – Ctrl-C ends the acceptance and brings Dream's settings back.", url=url)
+        say("Presenter: {url} – Ctrl-C ends the acceptance and brings Dream's settings back.", url=url)
         while not session.done.is_set():
             with contextlib.suppress(asyncio.TimeoutError):
                 await asyncio.wait_for(session.done.wait(), 0.5)
@@ -511,7 +512,7 @@ async def run(stories: list, port: int, window: bool = True) -> int:
             say("Dream's settings are back as before ({n} changed back).", n=session.restored or 0)
         say("Result: {file}", file=paths.shown(session.base + ".md"))
         if session.finished == "done" and proc is not None and guide.clients:
-            say("The guide window shows the summary – close it when you have read it.")
+            say("The Presenter shows the summary – close it when you have read it.")
             while guide.clients and not stop.is_set():     # on macOS a closed window leaves its Chrome running: ended below
                 with contextlib.suppress(asyncio.TimeoutError):
                     await asyncio.wait_for(stop.wait(), 0.5)
@@ -534,7 +535,7 @@ def main(argv=None) -> int:
     p.add_argument("stories", nargs="*", help="story numbers, e.g. 282 279")
     p.add_argument("--list", action="store_true", help="the stories that have a flow")
     p.add_argument("--restore", action="store_true", help="only bring back what a cut-off acceptance changed")
-    p.add_argument("--no-window", action="store_true", help="open no window; print the guide's address")
+    p.add_argument("--no-window", action="store_true", help="open no window; print the Presenter's address")
     a = p.parse_args(argv)
     port = int(os.environ.get("DREAM_PORT") or 7860)
     if a.list:

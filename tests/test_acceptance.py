@@ -78,7 +78,12 @@ class FakeDream:
 
 
 def story(n: int, *steps) -> dict:
-    return {"story": n, "title": f"Story {n}", "steps": list(steps)}
+    """A flow as the tests need it: its first step is the showcase (unless the test says otherwise)."""
+    steps = [dict(s) for s in steps]
+    if steps and "showcase" not in steps[0]:
+        steps[0]["showcase"] = True
+        steps[0].setdefault("see", "It shows.")
+    return {"story": n, "title": f"Story {n}", "effect": "It works.", "steps": steps}
 
 
 def step(**kw) -> dict:
@@ -123,6 +128,18 @@ def test_a_step_names_only_what_the_owner_can_see_or_do():
                 assert s.get("see"), f"{path.name}: {s['title']} has something to judge but nothing to see"
 
 
+@pytest.mark.parametrize("path", FLOW_FILES, ids=lambda p: p.name)
+def test_a_flow_is_short_and_starts_with_its_showcase(path):
+    """The owner's feedback on the first real use: short and efficient. 3–6 steps, the showcase first and setting
+    Dream up for the feature's strongest effect."""
+    f = json.loads(path.read_text(encoding="utf-8"))
+    assert 3 <= len(f["steps"]) <= 6, f"{path.name}: {len(f['steps'])} steps – merge or cut to 3–6"
+    assert f["effect"].count(".") + f["effect"].count("!") <= 2, "the effect is one or two sentences"
+    show = f["steps"][0]
+    assert show.get("showcase") and show.get("see")
+    assert show.get("set"), f"{path.name}: the showcase sets Dream up"
+
+
 BAD = [
     ({"title": "T", "steps": [step()]}, "'story' is missing"),
     (story(1), "needs at least 1 entries"),
@@ -142,6 +159,27 @@ BAD = [
     (story(1, step(new={"selector": "#x", "label": "x", "page": "/admin"})), "must be one of"),
     (story(1, step(new={"selector": "#x", "label": "x", "page": "/flowtrack"})), "must be one of"),
     ({**story(1, step()), "story": "1"}, "story: must be integer"),
+    ({k: v for k, v in story(1, step()).items() if k != "effect"}, "'effect' is missing"),
+    (story(1, step(showcase=False)), "must be one of [True]"),
+    (story(1, step(), step(showcase=True)), "only step 1, is the showcase"),
+    ({**story(1, step()), "steps": [step(), step(showcase=True, see="x")]}, "only step 1, is the showcase"),
+    ({**story(1, step()), "steps": [step(showcase=True)]}, "the showcase says what the owner should see"),
+    (story(1, *[step()] * 7), "at most 6 entries"),
+    (story(1, step(do="x" * 181)), "longer than 180 characters"),
+    (story(1, step(more="")), "must not be empty"),
+    # #315: a step that changes what acts only through something else sets that too – never the owner's state
+    (story(1, step(set={"rot": 1.5})), "'rot' acts only with an input (mode), a prompt, strength > 0"),
+    (story(1, step(set={"mode": "cam", "prompt": "p", "strength": 0.0}), step(set={"zoom": 0.02})), "strength > 0"),
+    (story(1, step(set={"mode": "cam", "prompt": "p", "strength": 0.5, "mix": 0.0}), step(set={"hue": 5.0})), "mix > 0"),
+    (story(1, step(set={"fx_amt": 1.0})), "'fx_amt' acts only with fx on"),
+    (story(1, step(compare=[{"label": "A", "set": {"fx": ""}}, {"label": "B", "set": {"fx": "kaleido"}}], set={"fx_amt": 1.0})),
+     "variant 'A': 'fx_amt' acts only with fx on"),
+    (story(1, step(set={"touch_amt": 0.8})), "'touch_amt' acts only with move_mode on"),
+    (story(1, step(set={"wled_amt": 0.5})), "'wled_amt' acts only with wled on"),
+    (story(1, step(set={"wled": True, "wled_beat": True})), "'wled_beat' acts only with music on"),
+    (story(1, step(set={"auto_level": 0.9})), "the autopilot on"),
+    (story(1, step(set={"clutch": True})), "'clutch' acts only with move_mode dance"),
+    (story(1, step(set={"move_mode": "dance", "flow_kind": "on"})), "'flow_kind' acts only with move_mode flowtrack"),
     ({**story(1, step()), "story": True}, "story: must be integer"),
 ]
 
@@ -154,6 +192,25 @@ def test_the_schema_finds_what_is_wrong(flow, error):
 def test_a_flow_file_is_named_after_its_story():
     assert fl.errors(story(282, step()), "279.json") == ["the file of story 282 is named 282.json, not 279.json"]
     assert fl.errors(story(282, step()), "282.json") == []
+
+
+def test_a_step_that_sets_up_what_it_acts_through_is_valid():
+    """The same settings, declared by the flow: in the step, in an earlier step, or in the variant itself."""
+    ai = {"mode": "dream", "prompt": "large soft shapes", "strength": 0.5}
+    assert fl.errors(story(1, step(set={**ai, "rot": 1.5}))) == []
+    assert fl.errors(story(1, step(set=ai), step(compare=[{"label": "A", "set": {"rot": 0.0}},
+                                                          {"label": "B", "set": {"rot": 1.5}}], see="Turns."))) == []
+    assert fl.errors(story(1, step(set={"mode": "cam", "prompt": "p", "strength": 0.5, "mix": 0.4, "zoom": 0.02}))) == []
+    assert fl.errors(story(1, step(compare=[{"label": "A", "set": {"fx": ""}},
+                                            {"label": "B", "set": {"fx": "kaleido", "fx_amt": 1.0}}]))) == []
+    assert fl.errors(story(1, step(set={"music": "mic", "wled": True, "wled_beat": True, "auto": True, "auto_level": 0.9}))) == []
+
+
+def test_what_a_setting_acts_through_names_real_settings():
+    """The table of preconditions (flow.NEEDS) speaks of Dream's settings – or of a story branch's that is named."""
+    branch_only = {"move_now", "star_laser", "stars_amt"}      # #282, #271: not in every checkout yet
+    assert set(fl.NEEDS) - set(settings.SETTINGS) <= branch_only
+    assert {"rot", "zoom", "hue", "morph", "move_now", "wled_amt", "hue_lamps_amt", "star_laser"} <= set(fl.NEEDS)
 
 
 def test_the_schema_uses_only_checked_keywords():
@@ -181,12 +238,27 @@ def test_a_step_wants_what_its_story_set_up_to_it():
     f = story(1, step(set={"smooth": 0.8}), step(set={"rot": 1.0}),
               step(compare=[{"label": "A", "set": {"rot": 0.0}}, {"label": "B", "set": {"rot": 2.0, "zoom": 0.02}}]))
     start = dict(settings.DEFAULT_STATE)
-    assert fl.keys(f) == ["smooth", "rot", "zoom"]
-    assert fl.target(f, 0, 0, start) == {"smooth": 0.8, "rot": start["rot"], "zoom": start["zoom"]}
-    assert fl.target(f, 1, 0, start) == {"smooth": 0.8, "rot": 1.0, "zoom": start["zoom"]}
-    assert fl.target(f, 2, 0, start) == {"smooth": 0.8, "rot": 0.0, "zoom": start["zoom"]}
-    assert fl.target(f, 2, 1, start) == {"smooth": 0.8, "rot": 2.0, "zoom": 0.02}
+    base = fl.BASE
+    assert fl.keys(f) == [*base, "smooth", "rot", "zoom"]
+    assert fl.target(f, 0, 0, start) == {**base, "smooth": 0.8, "rot": start["rot"], "zoom": start["zoom"]}
+    assert fl.target(f, 1, 0, start) == {**base, "smooth": 0.8, "rot": 1.0, "zoom": start["zoom"]}
+    assert fl.target(f, 2, 0, start) == {**base, "smooth": 0.8, "rot": 0.0, "zoom": start["zoom"]}
+    assert fl.target(f, 2, 1, start) == {**base, "smooth": 0.8, "rot": 2.0, "zoom": 0.02}
     assert fl.target(f, 2, 9, start)["rot"] == 2.0          # a variant that is not there: the last one
+
+
+def test_every_story_starts_from_a_dream_that_shows_it():
+    """However the owner left Dream – the autopilot on, a playlist running, paused, blacked out, a style, movement
+    painting – a step wants it out of the way, unless its flow sets it itself; the end brings it back."""
+    start = {**settings.DEFAULT_STATE, "auto": True, "playlist": "Cosmos", "running": False, "master": 0.0,
+             "style": "watercolour", "move_mode": "dance", "fx": "glitch"}
+    f = story(1, step(set={"mode": "dream", "prompt": "p", "strength": 0.5}), step(set={"auto": True, "auto_level": 0.9}))
+    first = fl.target(f, 0, 0, start)
+    assert {k: first[k] for k in fl.BASE} == fl.BASE
+    assert fl.target(f, 1, 0, start)["auto"] is True                  # the flow's own value wins
+    back = fl.restore({**start, **first}, start, set(first))
+    assert {k: back[k] for k in fl.BASE if start[k] != fl.BASE[k]} == {k: start[k] for k in fl.BASE if start[k] != fl.BASE[k]}
+    assert set(fl.BASE) <= set(settings.SETTINGS) and not set(fl.BASE) & fl.KEEP
 
 
 def test_restore_leaves_the_owners_setup_alone_unless_the_flow_set_it():
@@ -362,7 +434,7 @@ def test_without_dream_nothing_is_lost(tmp_path, monkeypatch):
 
 
 def test_ctrl_c_ends_the_acceptance_and_restores(tmp_path):
-    """The command itself, with the real flow of #315: the guide window's line drives it, Ctrl-C ends it."""
+    """The command itself, with the real flow of #315: the Presenter's line drives it, Ctrl-C ends it."""
     async def main():
         async with FakeDream() as dream:
             before = dict(dream.state)
@@ -370,7 +442,7 @@ def test_ctrl_c_ends_the_acceptance_and_restores(tmp_path):
             proc = await asyncio.create_subprocess_exec(sys.executable, "-m", "acceptance.runner", "315", "--no-window",
                                                         cwd=str(ROOT), env=env, stdout=asyncio.subprocess.PIPE)
             line = (await asyncio.wait_for(proc.stdout.readline(), 15)).decode()
-            url = line.split("Guide: ", 1)[1].split(" ", 1)[0]
+            url = line.split("Presenter: ", 1)[1].split(" ", 1)[0]
             port, token = url.split(":")[2].split("/")[0], url.split("t=")[1]
             assert urllib.request.urlopen(url, timeout=3).status == 200
             for bad in (f"http://127.0.0.1:{port}/", f"http://127.0.0.1:{port}/shot/0-0.png?t={token}"):
@@ -381,9 +453,10 @@ def test_ctrl_c_ends_the_acceptance_and_restores(tmp_path):
                 urllib.request.urlopen(req, timeout=3)
             async with connect(f"ws://127.0.0.1:{port}/guide?t={token}") as ws:
                 view = json.loads(await ws.recv())
-                assert view["story"]["story"] == 315 and view["total"] == 5
+                assert view["story"]["story"] == 315 and view["total"] == 4
+                assert view["story"]["effect"] and view["step"]["showcase"] is True and view["step"]["more"]
                 await ws.send(json.dumps({"go": 1}))
-                await settle(lambda: dream.state["smooth"] == 0.8)
+                await settle(lambda: dream.state["strength"] == 0.6)
                 await ws.send(json.dumps({"verdict": "pass", "step": 1}))
                 await ws.send(json.dumps({"note": "found it at once", "step": 1}))
                 await asyncio.sleep(0.2)
@@ -391,7 +464,7 @@ def test_ctrl_c_ends_the_acceptance_and_restores(tmp_path):
                 assert await asyncio.wait_for(proc.wait(), 15) == 0
             assert dream.state == before
             out = (await proc.stdout.read()).decode()
-            assert "back as before (1 changed back)" in out
+            assert "back as before (2 changed back)" in out
         results = list(pathlib.Path(runner.folder()).glob("*-315.json"))
         assert len(results) == 1
         data = json.loads(results[0].read_text())
@@ -407,13 +480,13 @@ def run_runner(dream, tmp_path, *args):
 
 async def guide_of(proc):
     line = (await asyncio.wait_for(proc.stdout.readline(), 15)).decode()
-    url = line.split("Guide: ", 1)[1].split(" ", 1)[0]
+    url = line.split("Presenter: ", 1)[1].split(" ", 1)[0]
     return url.split(":")[2].split("/")[0], url.split("t=")[1]
 
 
 @pytest.mark.parametrize("how", ["done", "sigterm", "window closed"])
 def test_every_ending_restores(tmp_path, monkeypatch, how):
-    """Done (the last step's button or End), SIGTERM, and a guide window that is closed and does not come back."""
+    """Done (the last step's button or End), SIGTERM, and a Presenter window that is closed and does not come back."""
     async def main():
         async with FakeDream() as dream:
             before = dict(dream.state)
@@ -421,16 +494,16 @@ def test_every_ending_restores(tmp_path, monkeypatch, how):
             port, token = await guide_of(proc)
             ws = await connect(f"ws://127.0.0.1:{port}/guide?t={token}")
             await ws.recv()
-            await ws.send(json.dumps({"go": 2}))
+            await ws.send(json.dumps({"go": 1}))
             await ws.send(json.dumps({"variant": 1}))
-            await settle(lambda: dream.state["smooth"] == 0.8 and dream.state["rot"] == 1.5)
+            await settle(lambda: dream.state["strength"] == 0.6 and dream.state["fx"] == "kaleido")
             if how == "done":
                 await ws.send(json.dumps({"finish": True}))
                 await settle(lambda: dream.state == before)
                 last = json.loads(await ws.recv())
                 while not last["finished"]:
                     last = json.loads(await ws.recv())
-                assert last["restored"] == 2 and last["results"][0]["story"] == 315
+                assert last["restored"] == 4 and last["results"][0]["story"] == 315
                 await ws.close()
             elif how == "sigterm":
                 proc.send_signal(signal.SIGTERM)

@@ -1,8 +1,16 @@
 """The flow files of the guided acceptance (#315) and what a step means for Dream's settings – pure, no network.
 
-A flow (`acceptance/flows/<story>.json`, schema `acceptance/flow.schema.json`) is one story's script: its steps, each
-with what the owner does and should see, the settings it applies (`set`, kept for the story's later steps), variants
-to switch between (`compare`, this step only) and the element that is new (`new`, framed in a screenshot).
+A flow (`acceptance/flows/<story>.json`, schema `acceptance/flow.schema.json`) is one story's script: what the story
+is meant to achieve (`effect`, shown as "So soll es wirken"), what the owner needs for it (`needs`), and 3–6 short
+steps, each with one line of what the owner does and one of what they should see (background behind `more`), the
+settings it applies (`set`, kept for the story's later steps), variants to switch between (`compare`, this step only)
+and the element that is new (`new`, framed in a screenshot). The first step is the showcase (`showcase`): it sets up
+the conditions under which the feature shows its strongest effect.
+
+A step never relies on how the owner left Dream: every story starts from `BASE` (what would hide any showcase – a
+paused or blacked-out picture, the autopilot, a playlist, a style, movement painting over it), which a flow overrides
+where it needs to, and whatever a setting a step changes acts through must be set by the flow itself, in this step or
+an earlier one (`NEEDS`, checked by `errors`).
 
 What the runner does with the settings is decided here:
 - `target`: the values a step wants – for every key the story's flow names anywhere, the value of the latest step up
@@ -131,6 +139,78 @@ def setting_errors(changes: dict, where: str) -> list[str]:
     return errors
 
 
+# Under every story's own settings (#315): what would hide or override any showcase when the owner left it so – the
+# picture paused or dark, the autopilot or a playlist changing prompt and settings, a style, movement painting over the
+# picture, an effect. A flow sets its own value where it needs one (#274 turns the autopilot on).
+BASE = {"running": True, "master": 1.0, "auto": False, "playlist": "", "style": "", "style_ref": "", "move_mode": "off",
+        "fx": ""}
+
+# What a setting acts through (#315): a step (or a variant) that changes the key must, together with the settings the
+# flow set up to it, also set these – else what the owner sees depends on how they left Dream (rotation does nothing
+# while the camera goes straight through with the AI off). Each entry: (what is missing, as the error says it, the
+# check on the settings the flow declared up to that step and variant). A setting not listed here acts through the
+# setting its entry in settings.SETTINGS `needs` (fx_amt → fx, touch_amt → move_mode …). Keys of story branches
+# (move_now, the star projectors) stand here too; a flow names only keys its checkout has (setting_errors).
+def _num(v) -> float:
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else 0.0
+
+
+AI_ON = (   # the AI paints: the zoom, turning and colour drift of the dream loop act only through its pictures
+    ("an input (mode)", lambda s: "mode" in s),
+    ("a prompt", lambda s: bool(s.get("prompt"))),
+    ("strength > 0", lambda s: _num(s.get("strength")) > 0),
+    ("mix > 0 (the input is not 'dream')", lambda s: s.get("mode") == "dream" or _num(s.get("mix")) > 0),
+)
+MOVING = (  # the camera's movement detection runs: Flowtrack or Dream Dance with its kind of detection
+    ("move_mode flowtrack or dance", lambda s: s.get("move_mode") in ("flowtrack", "dance")),
+    ("its detection (flow_kind / dance_kind)",
+     lambda s: ("flow_kind" if s.get("move_mode") == "flowtrack" else "dance_kind") in s),
+)
+DANCE = (("move_mode dance", lambda s: s.get("move_mode") == "dance"),)
+FLOWTRACK = (("move_mode flowtrack", lambda s: s.get("move_mode") == "flowtrack"),)
+WLED = (("wled on", lambda s: s.get("wled") is True),)
+HUE = (("hue_lamps on", lambda s: s.get("hue_lamps") is True),)
+STARS = (("stars on", lambda s: s.get("stars") is True),)
+NEEDS = {
+    **dict.fromkeys(("rot", "zoom", "hue", "morph", "flow"), AI_ON),
+    "move_now": AI_ON + MOVING,
+    **dict.fromkeys(("clutch", "dance_set", "dance_kind"), DANCE),
+    **dict.fromkeys(("flow_kind", "flow_auto", "flow_color"), FLOWTRACK),
+    "auto_level": (("the autopilot on (auto)", lambda s: s.get("auto") is True),),
+    "wled_amt": WLED,
+    "wled_beat": WLED + (("music on", lambda s: s.get("music") not in (None, "off")),),
+    "hue_lamps_amt": HUE,
+    **dict.fromkeys(("star_laser", "stars_amt"), STARS),
+}
+
+
+def rules(key: str) -> tuple:
+    """What `key` acts through: its entry in NEEDS, else the setting its entry in Dream's settings table needs."""
+    if key in NEEDS:
+        return NEEDS[key]
+    import settings                                # the table of this checkout – light, it loads no model
+    dep = getattr(settings.SETTINGS.get(key), "needs", None)
+    return ((f"{dep} on", lambda s: s.get(dep) not in (None, False, "", "off", 0, 0.0)),) if dep else ()
+
+
+def precondition_errors(flow: dict) -> list[str]:
+    """Every step and variant that changes a setting of NEEDS but does not set up (with BASE and the flow's earlier
+    steps) what that setting acts through."""
+    found = []
+    declared: dict = dict(BASE)
+    for i, step in enumerate(flow["steps"], 1):
+        declared.update(step.get("set", {}))
+        variants = step.get("compare") or [{"label": None, "set": {}}]
+        for variant in variants:
+            have = {**declared, **variant["set"]}
+            for key in {**step.get("set", {}), **variant["set"]}:
+                missing = [what for what, ok in rules(key) if not ok(have)]
+                if missing:
+                    where = f"step {i}" + (f", variant '{variant['label']}'" if variant["label"] else "")
+                    found.append(f"{where}: '{key}' acts only with {', '.join(missing)} – set it in the flow")
+    return found
+
+
 def errors(flow, name: str | None = None) -> list[str]:
     """Everything wrong with a flow: its schema, its settings and – for a file of acceptance/flows (`name`) – that the
     file is named after the story."""
@@ -140,11 +220,16 @@ def errors(flow, name: str | None = None) -> list[str]:
         return found
     if name is not None and name != f"{flow['story']}.json":
         found.append(f"the file of story {flow['story']} is named {flow['story']}.json, not {name}")
+    shows = [i for i, step in enumerate(flow["steps"], 1) if step.get("showcase")]
+    if shows != [1]:
+        found.append("step 1, and only step 1, is the showcase (\"showcase\": true)")
+    if flow["steps"][0].get("showcase") and not flow["steps"][0].get("see"):
+        found.append("step 1: the showcase says what the owner should see")
     for i, step in enumerate(flow["steps"], 1):
         found += setting_errors(step.get("set", {}), f"step {i}")
         for j, variant in enumerate(step.get("compare", ()), 1):
             found += setting_errors(variant["set"], f"step {i}, variant {j}")
-    return found
+    return found + precondition_errors(flow)
 
 
 def load(arg: str) -> dict:
@@ -168,8 +253,8 @@ def available() -> list[int]:
 
 
 def keys(flow: dict) -> list[str]:
-    """Every setting the flow names, in the order it first names them."""
-    seen: dict = {}
+    """Every setting the flow names, in the order it first names them, after those of BASE."""
+    seen: dict = dict.fromkeys(BASE)
     for step in flow["steps"]:
         for changes in [step.get("set", {})] + [v["set"] for v in step.get("compare", ())]:
             seen.update(dict.fromkeys(changes))
@@ -179,6 +264,7 @@ def keys(flow: dict) -> list[str]:
 def target(flow: dict, index: int, variant: int, start: dict) -> dict:
     """The values of every setting the flow names, as step `index` (0-based) with its variant wants them."""
     want = {k: start[k] for k in keys(flow) if k in start}
+    want.update({k: v for k, v in BASE.items() if k in start})
     for step in flow["steps"][:index + 1]:
         want.update(step.get("set", {}))
     variants = flow["steps"][index].get("compare")
