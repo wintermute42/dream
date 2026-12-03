@@ -83,6 +83,7 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
 
 - [Wenn etwas hakt](#wenn-etwas-hakt)
 - [Platz und Entfernen](#platz-und-entfernen)
+- [Abnahme](#abnahme)
 - [Tests](#tests)
 - [Lizenzen](#lizenzen)
 
@@ -3160,6 +3161,59 @@ rm -rf <Dream-Ordner> ~/.cache/huggingface/hub/models--stabilityai--sd-turbo ~/.
 Lizenzen: SD-Turbo und SDXL-Turbo stehen unter der Stability AI Community License (private Nutzung frei).
 
 <sub>[↑ Inhalt](#inhalt)</sub>
+
+## Abnahme
+
+`./acceptance/run 282` führt dich Schritt für Schritt durch die Abnahme einer Story – mehrere nacheinander mit
+`./acceptance/run 282 279 284`. Es ist ein Werkzeug neben Dream, nur für Abnahmen: Dream selbst wird dafür nicht
+geändert, und es braucht nur ein laufendes Dream auf diesem Mac (Port `DREAM_PORT`, sonst 7860).
+
+**Was passiert**
+- Neben Dream öffnet sich ein kleines **Abnahme-Fenster** (ein eigenes Fenster – Google Chrome, wenn es da ist, sonst
+  dein Standard-Browser – nie ein Tab neben der Bühne). Pro Schritt steht dort, was du tust und was du sehen solltest;
+  oben ein Punkt je Schritt (ein Klick springt dorthin) und ob Dream verbunden ist.
+- **Jeder Schritt stellt Dream selbst ein:** Der Runner verbindet sich mit Dreams Steuerleitung wie das Panel und
+  schickt die Einstellungen des Schritts – Eingang, Bewegungs-Modus, Erkennung, Regler, Schalter. Du suchst keine
+  Einstellungen; das Fenster zeigt, was es eingestellt hat. Schritte mit **Vergleichen** haben Knöpfe (A, B, …), um live
+  zwischen Varianten zu wechseln, z. B. ein Regler auf 0 und auf 0,5. Gehst du zurück, nimmt das auch die Einstellungen
+  späterer Schritte zurück.
+- **Was neu ist**, zeigt ein Bildschirmfoto des Panels (oder der Seite von Flowtrack, Dream Dance, Dream Control) mit
+  dem neuen Element pink umrahmt – im Hintergrund in einem unsichtbaren Chrome gemacht, das das Panel mit deinen
+  aktuellen Einstellungen zeigt, aber mit niemandem sonst spricht (es ist keine zweite Bühne; dein Dream merkt nichts
+  davon). Ein Klick zeigt es größer.
+- **✓ Passt / ✗ Passt nicht** und eine **Notiz** je Schritt. „Passt“ geht zum nächsten Schritt; „Passt nicht“ setzt
+  den Cursor in die Notiz. ← und → auf der Tastatur blättern.
+- **Am Ende** – „Fertig ✓“ im letzten Schritt, **Beenden** oben, das Fenster schließen oder Ctrl-C im Terminal –
+  stehen Dreams Einstellungen wieder genau wie vor der Abnahme (auch was Dream unterwegs selbst geändert hat, z. B. die
+  Werte, die „⚡ Schnell“ ersetzt). Was du beim Befolgen eines Schritts eingerichtet hast, bleibt: Adressen und Auswahl
+  der Geräte (WLED, Hue, Sternprojektoren), die Kalibrierung, Kameras, Profile und Bewegungs-Sets, die Marker-Farben,
+  Cloud und Claude-Budget und die Stilwelten. Beginnt die nächste Story, wird Dream auch zuerst zurückgestellt – jede
+  Story beginnt beim selben Dream.
+- **Das Ergebnis** steht in `~/.local/state/dream/acceptance/<Datum>-<Uhrzeit>-<Stories>.md` (zum Lesen) und `.json`
+  (für Claude), nach jedem Urteil neu geschrieben: jede Story „passt“, „passt nicht“ (ein Schritt passte nicht) oder
+  „offen“, jeder Schritt mit Urteil und Notiz, der Stand von Dream (git-Commit, Fingerabdruck des Codes). Die
+  Bildschirmfotos liegen daneben.
+- **Wenn etwas schiefgeht:** Startet Dream während einer Abnahme neu (z. B. weil #262 darum bittet), wartet das
+  Fenster und macht weiter. Wurde der Runner selbst abgewürgt (der Mac schlief ein, das Terminal wurde hart
+  geschlossen), stellt der nächste `./acceptance/run` zuerst zurück, was er geändert hatte; `./acceptance/run --restore`
+  tut nur das. `./acceptance/run --list` nennt die Stories, die einen Flow haben.
+
+Schritte, die du selbst machst – Schlüssel holen, ein Gerät flashen, Poi halten, den Raum abdunkeln –, sind Schritte
+nur mit Text. Was der Runner nicht einstellen kann (Zeilen der Tabelle eines Modus, Knöpfe wie Blackout), ist auch ein
+Textschritt und sagt das.
+
+**Flow-Dateien.** Der Branch jeder Story bringt ihren Flow mit, `acceptance/flows/<Story>.json` (Schema:
+`acceptance/flow.schema.json`): Nummer, Titel und Einleitung der Story und ihre Schritte – `title`, `do` (was du tust),
+`see` (was du sehen solltest; ein Schritt ohne ist eine Anleitung), `set` (Schlüssel und Werte von Dreams
+Einstellungen, genau wie das Panel sie schickt, gültig auch für die späteren Schritte der Story), `compare` (2–4
+Varianten, je mit `label` und `set`, nur für diesen Schritt) und `new` (`selector`: ein CSS-Selektor des neuen
+Elements – jeder Treffer wird umrahmt; `label`; `page`: `/`, `/remote`, `/flowtrack` oder `/dance`). Die Texte eines
+Flows sind deutsch (sie sind das Drehbuch des Besitzers); alles andere ist englisch. `tests/test_acceptance.py` prüft
+jede Flow-Datei gegen das Schema und gegen Dreams Einstellungstabelle (ein Schlüssel, den Dream nicht hat, oder ein
+Wert, den Dream begrenzen oder ablehnen würde, fällt durch) und lässt den Runner gegen eine nachgebaute Steuerleitung
+auf 127.0.0.1 laufen (nie ein echtes Dream): die Einstellungen jedes Schritts, vor und zurück, Varianten, die nächste
+Story beginnt beim alten Dream, ein Dream, das neu startet, Ctrl-C, ein abgewürgter Lauf, ein Dream, das am Ende nicht
+antwortet, und ein Bildschirmfoto im eigenen Chrome (ohne Chrome übersprungen).
 
 ## Tests
 

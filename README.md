@@ -86,6 +86,7 @@ The whole interface is available in English and German (switch **DE | EN** at th
 
 - [When something gets stuck](#when-something-gets-stuck)
 - [Disk space and removal](#disk-space-and-removal)
+- [Acceptance](#acceptance)
 - [Tests](#tests)
 - [Translations](#translations)
 - [Licences](#licences)
@@ -2951,6 +2952,54 @@ rm -rf <Dream folder> ~/.cache/huggingface/hub/models--stabilityai--sd-turbo ~/.
 ```
 
 <sub>[↑ Contents](#contents)</sub>
+
+## Acceptance
+
+`./acceptance/run 282` leads you step by step through the acceptance of a story – with several stories one after the
+other: `./acceptance/run 282 279 284`. It is a tool beside Dream, used only for acceptances: Dream itself is not
+changed for it, and it needs nothing but a running Dream on this Mac (port `DREAM_PORT`, default 7860).
+
+**What happens**
+- A small **guide window** opens beside Dream (a window of its own – Google Chrome when it is there, else your default
+  browser – never a tab beside the stage). Per step it says what you do and what you should see; at the top a dot per
+  step (a click jumps there) and whether Dream is connected.
+- **Every step sets Dream itself**: the runner connects to Dream's control line like the panel does and sends the
+  step's settings – input, movement mode, detection, sliders, switches. You do not hunt for settings; the guide lists
+  what it set. Steps with **Compare** have buttons (A, B, …) to switch between variants live, e.g. a slider at 0 and at
+  0.5. Going back takes a later step's settings back too.
+- **What is new** is shown as a screenshot of the panel (or the page of Flowtrack, Dream Dance, Dream Control) with the
+  new element framed in pink – made in the background in a headless Chrome that shows the panel with your current
+  settings but talks to nobody else (it is not a second stage; your Dream does not notice it). A click enlarges it.
+- **✓ Fits / ✗ Does not fit** and a **note** per step. "Fits" goes on to the next step; "Does not fit" puts the
+  cursor into the note. ← and → on the keyboard go back and forth.
+- **At the end** – "Done ✓" on the last step, **End** at the top, closing the window, or Ctrl-C in the terminal –
+  Dream's settings go back to exactly how they were before the acceptance (also what Dream changed by itself along
+  the way, e.g. the values "⚡ Fast" replaces). What you set up while following a step stays: device addresses and
+  selections (WLED, Hue, star projectors), the calibration, cameras, profiles and movement sets, the marker colours,
+  the cloud and Claude's budget, and the style worlds. When the next story starts, Dream is first put back to how it
+  was too, so every story starts from the same Dream.
+- **The result** is written to `~/.local/state/dream/acceptance/<date>-<time>-<stories>.md` (to read) and `.json`
+  (for Claude), after every verdict: each story "fits", "does not fit" (a step did not fit) or "open", every step
+  with its verdict and note, the version of Dream (git commit, code fingerprint). Screenshots lie beside it.
+- **When something goes wrong:** if Dream restarts during an acceptance (e.g. #262 asks you to), the guide waits and
+  goes on. If the runner itself was cut off (the Mac went to sleep, the terminal was closed hard), the next
+  `./acceptance/run` first brings back what it had changed; `./acceptance/run --restore` does only that.
+  `./acceptance/run --list` lists the stories that have a flow.
+
+Steps you do yourself – getting keys, flashing a device, holding poi, darkening the room – are steps with text only.
+What the runner cannot set (rows of a mode's table, buttons like Blackout) is a text step too and says so.
+
+**Flow files.** Each story's branch carries its flow, `acceptance/flows/<story>.json` (schema:
+`acceptance/flow.schema.json`): the story's number, title and intro, and its steps – `title`, `do` (what you do),
+`see` (what you should see; a step without it is an instruction), `set` (Dream setting keys and values exactly as the
+panel sends them, kept for the story's later steps), `compare` (2–4 variants, each with a `label` and a `set`, only
+for this step) and `new` (`selector`: a CSS selector of the new element – every match is framed; `label`; `page`:
+`/`, `/remote`, `/flowtrack` or `/dance`). The texts of a flow are German (they are the owner's script); everything else
+is English. `tests/test_acceptance.py` checks every flow file against the schema and against Dream's settings table
+(a key Dream does not have, or a value Dream would clamp or refuse, fails), and runs the runner against a stand-in for
+Dream's control line on 127.0.0.1 (never a real Dream): each step's settings, back and forth, variants, the next story
+starting from how Dream was, a Dream that restarts, Ctrl-C, a run that was cut off, a Dream that does not answer at the
+end, and a screenshot in the runner's own Chrome (skipped without one).
 
 ## Tests
 
