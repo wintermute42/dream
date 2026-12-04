@@ -58,3 +58,10 @@ test('#317: a dream journey shows its way through the motifs', () => {
   assert.equal(L.jobText({ method: 'journey', style: '', prompt: 'sea', stations: ['sea', 'city'] }).motif, 'sea → city');
   assert.equal(L.jobText({ method: 'journey', style: '' }).what, 'Dream journey · As the dream');
 });
+
+test('#318: real motion says how far its first download is', () => {
+  assert.equal(L.jobText({ method: 'motion', style: '', state: 'running', progress: 0.05, note: '12/34 GB' }).state,
+    'downloads the video model: 12/34 GB');
+  assert.equal(L.jobText({ method: 'motion', style: '', state: 'running', progress: 0.5, note: '' }).state, '50 %');
+  assert.equal(L.jobText({ method: 'motion', style: '' }).what, 'Real motion · As the dream');
+});

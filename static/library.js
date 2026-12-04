@@ -53,7 +53,8 @@
   function jobText(j) {
     const s = j || {};
     const what = s.method === 'sharpen' ? T('Sharpen to 1080p') : `${methodOf(s.method).name()} · ${styleName(s.style)}`;
-    const state = s.state === 'running' ? `${Math.round((+s.progress || 0) * 100)} %`
+    const state = s.state === 'running' && s.note ? T('downloads the video model: {gb}', { gb: s.note })
+      : s.state === 'running' ? `${Math.round((+s.progress || 0) * 100)} %`
       : s.state === 'failed' ? T('failed') : T('waits');
     return { what, motif: journeyWay(s), state };
   }
@@ -99,6 +100,8 @@
       return i;
     });
     stationBox.append(el('div', 'libhint', T('The journey goes from the motif above through these and back to the start.')), ...stations);
+    // #318: what real motion costs – said once, before the first job
+    const motionHint = el('div', 'libhint', T('Real motion: a video model moves the picture – slow on a Mac (see the README); the first clip downloads the model (34 GB).'));
     const styleBox = el('div', 'libstyles'), more = el('details', 'libmore'), moreSum = el('summary', '', T('more styles (words)'));
     const moreBox = el('div', 'libstyles');
     more.append(moreSum, moreBox);
@@ -116,7 +119,7 @@
     }, 'libadd');
     countBox.append(minus, countNum, plus, add);
     const noteLine = el('div', 'libnote'); noteLine.setAttribute('role', 'status'); noteLine.setAttribute('aria-live', 'polite');
-    make.append(motif, methods, stationBox, styleBox, more, countBox, noteLine);
+    make.append(motif, methods, stationBox, motionHint, styleBox, more, countBox, noteLine);
 
     // ---- the queue ----
     const qBox = el('div', 'libq');
@@ -183,6 +186,7 @@
         c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on));
       }
       stationBox.hidden = method !== 'journey';
+      motionHint.hidden = method !== 'motion';
       // one empty field more than filled ones, at most three
       const filled = stations.filter(i => i.value.trim()).length;
       stations.forEach((i, k) => { i.hidden = k > filled; });

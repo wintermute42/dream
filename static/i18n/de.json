@@ -2266,5 +2266,7 @@
  "The journey goes from the motif above through these and back to the start.": "Die Reise geht vom Motiv oben durch diese und zurück zum Anfang.",
  "Motif {n}": "Motiv {n}",
  "Motif {n} of the journey": "Motiv {n} der Reise",
- "1 clip into the queue.": "1 Clip in der Warteschlange."
+ "1 clip into the queue.": "1 Clip in der Warteschlange.",
+ "Real motion: a video model moves the picture – slow on a Mac (see the README); the first clip downloads the model (34 GB).": "Echte Bewegung: Ein Videomodell bewegt das Bild – auf dem Mac langsam (siehe README); der erste Clip lädt das Modell herunter (34 GB).",
+ "downloads the video model: {gb}": "lädt das Videomodell: {gb}"
 }
