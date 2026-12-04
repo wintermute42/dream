@@ -12,6 +12,7 @@ import movement
 import outbox
 import playlists
 import rights
+import roomlight
 import settings
 
 STATE_DIR = rights.STATE_DIR                               # #186: DREAM_STATE_DIR, default ~/.local/state/dream
@@ -96,6 +97,26 @@ def save_now():
         print("state not saved:", repr(e)[:200], flush=True)
 
 
+def tell_control(name: str, status: dict, st: dict) -> None:
+    """A room-light output's status (#212 wled, #272 hue, #271 stars) – kept in status – to every page that may change
+    it (the panel, Dream Control), only when it changed: {name: status}."""
+    if st == status:
+        return
+    status.clear()
+    status.update(st)
+    text = json.dumps({name: dict(status)}, ensure_ascii=False)
+    for c, r in list(roles.items()):
+        if rights.can(r, "control"):
+            outbox.post(c, text)
+
+
+def light_level(now: float, amt_key: str) -> float:
+    """How bright a room-light output is: its strength (the setting amt_key, 0–1) × the master as the light shows it
+    (gliding, a blackout is 0)."""
+    amt = max(0.0, min(1.0, float(state.get(amt_key, 1.0))))
+    return roomlight.light.master(now, state.get("master", 1.0)) * amt
+
+
 async def broadcast(msg: dict, exclude=None, only=None):
     """To every control client. #187: only queued (outbox.py) – a slow device never holds up the others."""
     full = json.dumps(msg, ensure_ascii=False)
@@ -169,23 +190,25 @@ gliding: dict = {"task": None, "keys": set()}     # the settings on their way ri
 undo: dict = {"values": None, "until": 0.0}        # what the last reset changed, and until when it can be taken back
 
 
-async def glide_to(goal: dict) -> None:
-    """The numbers that shape the picture (those with a weight) glide to their goal in GLIDE_SECS; everything else is
-    set at once, in one step: switches, choices, and the style with its strengths, so the model is rebuilt at most once
-    (the stage fades effects itself)."""
+async def glide_to(goal: dict, secs: float = GLIDE_SECS, by: str = "reset") -> None:
+    """The numbers that shape the picture (those with a weight) glide to their goal in `secs` (#291: a look's
+    transition; 0: a cut); everything else is set at once, in one step: switches, choices, and the style with its
+    strengths, so the model is rebuilt at most once (the stage fades effects itself)."""
     if gliding["task"]:
         gliding["task"].cancel()
-    start = {k: state[k] for k, v in goal.items() if settings.SETTINGS[k].weight and state[k] != v}
-    await apply({k: v for k, v in goal.items() if not settings.SETTINGS[k].weight and state[k] != v}, by="reset")
+    gliding["keys"] = set()
+    at_once = secs <= 0
+    start = {k: state[k] for k, v in goal.items() if settings.SETTINGS[k].weight and state[k] != v and not at_once}
+    await apply({k: v for k, v in goal.items() if k not in start and state[k] != v}, by=by)
     gliding["keys"] = set(start)
-    gliding["task"] = asyncio.create_task(_glide(start, goal)) if start else None
+    gliding["task"] = asyncio.create_task(_glide(start, goal, secs)) if start else None
 
 
-async def _glide(start: dict, goal: dict) -> None:
+async def _glide(start: dict, goal: dict, secs: float = GLIDE_SECS) -> None:
     t0, keys = time.monotonic(), gliding["keys"]
     while keys:
         await asyncio.sleep(GLIDE_STEP)
-        p = min(1.0, (time.monotonic() - t0) / GLIDE_SECS)
+        p = min(1.0, (time.monotonic() - t0) / secs)
         e = p * p * (3 - 2 * p)                      # leaves and arrives softly
         # the last step is the goal itself, exactly; only that one is written to the file
         await apply({k: goal[k] if p >= 1 else start[k] + (goal[k] - start[k]) * e for k in list(keys)},

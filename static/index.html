@@ -228,7 +228,9 @@
   #promptmix .mix button { all: unset; cursor: pointer; width: 1.6em; height: 1.6em; display: grid; place-items: center; border-radius: 50%; }
   #promptmix .mix button:hover, #promptmix .mix button:focus-visible { background: rgba(255,255,255,.14); outline: none; }
   #promptmix .drift { color: var(--accent); } #promptmix .energy { color: var(--ok); }
-  #promptmix .ap { color: #7cc8ff; } #promptmix .scene { color: var(--muted); }
+  #promptmix .ap { color: #7cc8ff; } #promptmix .scene { color: var(--muted); } #promptmix .insp { color: #f3b6ff; }
+  .insplist { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; } .inspchip { all: unset; cursor: pointer; padding: 2px 10px; border: 1px solid #f3b6ff; border-radius: 999px; color: #f3b6ff; font-size: .85em; }
+  .inspchip:hover, .inspchip:focus-visible { background: rgba(243,182,255,.15); } #inspword { flex: 1; min-width: 0; }
   /* small notes inside the panel stay readable */
   #panel [style*="font-size:12px"], #panel [style*="font-size:11px"] { font-size: .82em !important; }
   .only { display: none; }
@@ -239,13 +241,17 @@
   /* #212: the room light – the lamp glows in the colour the chain gets (before the device's own correction) */
   .ledlamp { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; background: #000; border: 2px solid var(--line, rgba(255,255,255,.25));
     opacity: .25; box-shadow: 0 0 10px 2px currentColor; color: transparent; }
-  .ledrow.off .ledset :is(input, button), .huerow.off .hueset input[type=range] { opacity: .55; }   /* only the controls: the words stay readable */
+  .ledrow.off .ledset :is(input, button), .huerow.off .hueset input[type=range], .starrow.off .starset input[type=range] { opacity: .55; }   /* only the controls: the words stay readable */
   .ledstat { margin-top: 4px; min-height: 1.3em; }
   /* #272: the Hue lamps – the bridge, pairing, the rooms and lamps that dream along */
-  .huerow { border-top: 1px solid var(--line); padding-top: 10px; }
-  .huelist { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 10px; margin-top: 6px; }
-  .huelamp { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--text); font-size: .9em; min-height: 28px; }
-  .huelamp small { margin-left: auto; }
+  .huerow, .starrow { border-top: 1px solid var(--line); padding-top: 10px; }
+  .huelist, .starlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 10px; margin-top: 6px; }
+  .huelamp, .starlamp { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--text); font-size: .9em; min-height: 28px; }
+  .huelamp small, .starlamp small { margin-left: auto; }
+  /* #271: the star projectors – one per line: the name and how it answers need the room */
+  .starlist { grid-template-columns: 1fr; }
+  .starlamp span { flex: 0 0 auto; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .starlamp small { text-align: right; }
   #huepair.on { background: var(--accent); color: #140b1f; border-color: transparent; }
   /* #277: the worn devices – a StickS3 on the wrist (wearcard.js) */
   .wearlist { display: grid; gap: 6px; margin-top: 4px; }
@@ -328,6 +334,9 @@
   body.painting #paintcv { display: block; }
   #lightcv { display: none; }
   body.lighting #lightcv { display: block; }
+  /* #284: the poi in the Canvas 2D drawing (gl-stage.js shows them): the colour tints, the light painting adds light over it (each poi in its own colour) */
+  #poipaint { mix-blend-mode: screen; display: none; }
+  #poitint { mix-blend-mode: color; display: none; }
   /* #111 camera pure: nothing of Dream's own over the input – the Effects card's effects (#fxcv) stay */
   body.pure #paintcv, body.pure #warpcv, body.pure #lightcv, body.pure #smoothcv { display: none !important; }
   body.pure #stage { transform: none !important; filter: none !important; }
@@ -347,7 +356,7 @@
 </style>
 </head>
 <body class="m-dream">
-<div id="stage"><img id="a" alt=""><img id="b" alt=""><canvas id="smoothcv" class="layer" aria-hidden="true"></canvas><canvas id="warpcv" class="layer" aria-hidden="true"></canvas><canvas id="paintcv" class="layer" aria-hidden="true"></canvas><canvas id="lightcv" class="layer" aria-hidden="true"></canvas><canvas id="fxcv" class="layer" aria-hidden="true"></canvas><canvas id="glcv" aria-hidden="true"></canvas><div id="calibcover" class="layer" hidden><i></i></div></div>
+<div id="stage"><img id="a" alt=""><img id="b" alt=""><canvas id="smoothcv" class="layer" aria-hidden="true"></canvas><canvas id="warpcv" class="layer" aria-hidden="true"></canvas><canvas id="paintcv" class="layer" aria-hidden="true"></canvas><canvas id="lightcv" class="layer" aria-hidden="true"></canvas><canvas id="fxcv" class="layer" aria-hidden="true"></canvas><div id="poitint" class="layer" aria-hidden="true"></div><canvas id="poipaint" class="layer" aria-hidden="true"></canvas><canvas id="glcv" aria-hidden="true"></canvas><div id="calibcover" class="layer" hidden><i></i></div></div>
 <div id="dock" aria-label="Status and load">
   <div id="chips" role="status" aria-live="polite"></div>
   <div id="nowline"><canvas id="inthumb" width="88" height="88" role="img" aria-label="Input: the picture the AI is painting from"></canvas><div id="nowtext"></div><div id="character"></div></div>
@@ -394,6 +403,7 @@
       <button class="btn relieve" id="relieve" title="Relieve: takes back, step by step and softly, what costs the most – until Dream runs smoothly again">🔮 Relieve</button>
       <button class="btn" id="relieveundo" hidden title="Undo the relief: everything back as it was">↶</button>
       <button class="btn" id="reset">↺ Reset</button>
+      <button class="btn" id="consolebtn" title="The new panel (prototype): looks, the chain and the players – a window of its own beside this one">🎛 New panel</button>
       <button class="btn" id="uilock" aria-pressed="false" aria-label="Lock the layout">🔓</button>
     </div>
   </div>
@@ -507,6 +517,9 @@
       <label style="display:flex;align-items:center;gap:6px;margin:0"><input type="checkbox" id="rewrite" checked> rephrase in English</label>
     </div>
     <div id="heard"></div>
+    <label for="inspword" title="A word the dream shows clearly: strongly for a few seconds, then woven in. At most two at once – a third replaces the oldest.">✦ Inspiration – a word the dream shows clearly (at most two)</label>
+    <div class="btns"><input id="inspword" maxlength="32" placeholder="e.g. leaves, rainbow – English works best" aria-label="Inspiration"><button class="btn" id="inspadd">✦ Inspire</button></div>
+    <div id="insplist" class="insplist"></div>
     <!-- #127: what the AI really gets – the prompt plus every addition, coloured by where it comes from -->
     <div id="promptmix" role="status" aria-live="off" aria-label="What the AI really gets"></div>
   </div>
@@ -615,7 +628,7 @@
     <div id="pleditor" style="display:none;margin-top:6px">
       <input id="plname" placeholder="Name of the playlist" style="width:100%;margin-bottom:4px;background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 8px;font:inherit">
       <textarea id="pltext" style="height:150px" placeholder="One scene per line (in English). Optional: | strength=0.6 drift=0.4 hue=6 pattern=Flow secs=40. First line “# Journey” = dream journey (fixed order, long transitions)."></textarea>
-      <div class="hint" style="margin-top:2px">One scene per line. Optional after “|”: strength, drift, hue, zoom, rot, mix, fx (e.g. tunnel+waves or off), fx_amt, style (e.g. watercolour or off), style_amt, style_ref (picture id or off), style_ref_amt, pattern (Pulse/Jolt/Jump/Flow), secs. “# Journey” as the first line = dream journey.</div>
+      <div class="hint" style="margin-top:2px">One scene per line. Optional after “|”: strength, drift, hue, zoom, rot, mix, fx (e.g. tunnel+waves or off), fx_amt, style (e.g. watercolour or off), style_amt, style_ref (picture id or off), style_ref_amt, laser (on/off: the star projectors' stars), pattern (Pulse/Jolt/Jump/Flow), secs. “# Journey” as the first line = dream journey.</div>
       <div class="btns" style="margin-top:6px">
         <button class="btn on" id="plsave">Save</button>
         <button class="btn" id="pldelete" title="Delete your own version">Delete</button>
@@ -750,7 +763,7 @@
     <label>MIDI controller</label>
     <div id="midistate" style="font-size:12px;color:var(--muted)">no MIDI device</div>
     <div class="btns" style="margin-top:4px">
-      <select id="miditarget" style="width:62%"><option value="strength">Transformation</option><option value="mix">Dream share</option><option value="zoom">Zoom pull</option><option value="rot">Rotation</option><option value="hue">Colour drift</option><option value="drift">Drift</option><option value="sens">Music reaction</option><option value="motion_sens">Movement: strength</option><option value="pose_scale">Pose strength</option><option value="master">Master brightness</option><option value="wled_amt">Room light: strength</option><option value="hue_lamps_amt">Hue lamps: strength</option><option value="fx_amt">Effect strength</option><option value="world_mix">Style worlds: crossfade</option><option value="pause">Button: pause/start</option><option value="next">Button: next scene</option><option value="restart">Button: new</option><option value="reseed">Button: new seed</option><option value="blackout">Button: blackout on/off</option><option value="tap">Button: tap tempo</option><option value="pattern">Button: next pattern</option><option value="world">Button: next style world</option><option value="fx_new">Button: roll effects anew</option><option value="fx_off">Button: effects off</option><option value="fx_kaleido">Button: kaleidoscope</option><option value="fx_mandala">Button: mandala</option><option value="fx_mirror">Button: mirror</option><option value="fx_tunnel">Button: tunnel</option><option value="fx_waves">Button: waves</option><option value="fx_feedback">Button: feedback</option><option value="fx_trails">Button: afterglow</option><option value="fx_pixel">Button: pixel</option><option value="fx_raster">Button: grid</option><option value="fx_rgb">Button: RGB shift</option><option value="fx_glitch">Button: glitch</option><option value="fx_hue">Button: colour rotation</option><option value="dance_good">Button: dance lab – good</option><option value="dance_bad">Button: dance lab – bad</option><option value="clutch">Button: clutch in/out</option><option value="dance_set">Button: next movement set</option><option value="rec">Button: record the output on/off</option></select>
+      <select id="miditarget" style="width:62%"><option value="strength">Transformation</option><option value="mix">Dream share</option><option value="zoom">Zoom pull</option><option value="rot">Rotation</option><option value="hue">Colour drift</option><option value="drift">Drift</option><option value="sens">Music reaction</option><option value="motion_sens">Movement: strength</option><option value="pose_scale">Pose strength</option><option value="master">Master brightness</option><option value="wled_amt">Room light: strength</option><option value="hue_lamps_amt">Hue lamps: strength</option><option value="stars_amt">Star projectors: strength</option><option value="fx_amt">Effect strength</option><option value="world_mix">Style worlds: crossfade</option><option value="pause">Button: pause/start</option><option value="next">Button: next scene</option><option value="restart">Button: new</option><option value="reseed">Button: new seed</option><option value="blackout">Button: blackout on/off</option><option value="tap">Button: tap tempo</option><option value="pattern">Button: next pattern</option><option value="world">Button: next style world</option><option value="fx_new">Button: roll effects anew</option><option value="fx_off">Button: effects off</option><option value="fx_kaleido">Button: kaleidoscope</option><option value="fx_mandala">Button: mandala</option><option value="fx_mirror">Button: mirror</option><option value="fx_tunnel">Button: tunnel</option><option value="fx_waves">Button: waves</option><option value="fx_feedback">Button: feedback</option><option value="fx_trails">Button: afterglow</option><option value="fx_pixel">Button: pixel</option><option value="fx_raster">Button: grid</option><option value="fx_rgb">Button: RGB shift</option><option value="fx_glitch">Button: glitch</option><option value="fx_hue">Button: colour rotation</option><option value="dance_good">Button: dance lab – good</option><option value="dance_bad">Button: dance lab – bad</option><option value="clutch">Button: clutch in/out</option><option value="dance_set">Button: next movement set</option><option value="rec">Button: record the output on/off</option></select>
       <button class="btn" id="midilearn" title="Choose a target, click, then turn or press on the controller">🎛 Learn</button>
     </div>
     <div id="midimap" style="font-size:12px;margin-top:4px"></div>
@@ -912,6 +925,24 @@
     </div>
     <div id="huestat" class="muted ledstat" role="status"></div>
   </div>
+  <!-- #271: star projectors (Smart Life / Tuya) take the dream's colour for their nebula – locally (stars.py, starcard.js) -->
+  <div class="row starrow" id="starrow">
+    <div class="btns" style="align-items:center">
+      <label style="display:flex;align-items:center;gap:6px;margin:0;flex:1 1 auto"><input type="checkbox" id="stars"> Star projectors dream along</label>
+      <span id="starglow" class="ledlamp" aria-hidden="true"></span>
+    </div>
+    <div class="starset">
+      <div id="starlist" class="starlist" hidden role="group" aria-label="Star projectors that dream along"></div>
+      <div class="btns" style="margin-top:6px;align-items:center">
+        <button class="btn" id="starfind" title="Listen for the projectors' addresses in the Wi-Fi (about seven seconds)">🔍 Find</button>
+        <span id="starfound" class="muted" role="status"></span>
+      </div>
+      <label style="display:flex;align-items:center;gap:6px;margin:6px 0 0" title="The stars of the projectors; a playlist scene can switch them (laser=on or laser=off)"><input type="checkbox" id="star_laser" checked> Laser (stars) on</label>
+      <label for="stars_amt" style="margin-top:6px">Projector strength <span class="val" id="v-stars_amt">100 %</span></label>
+      <input type="range" id="stars_amt" min="0" max="1" step="0.01" value="1">
+    </div>
+    <div id="starstat" class="muted ledstat" role="status"></div>
+  </div>
   </details>
   <details class="sec" data-sec="compute">
     <summary>Computing (local/cloud, model, quality)</summary>
@@ -969,12 +1000,15 @@
 <script src="/static/movecard.js"></script>
 <script src="/static/flowauto.js"></script>
 <script src="/static/flowprofile.js"></script>
+<script src="/static/poi.js"></script>
 <script src="/static/dancepanel.js"></script>
 <script src="/static/motion.js"></script>
 <script src="/static/beat.js"></script>
 <script src="/static/soft.js"></script>
+<script src="/static/inspire.js"></script>
 <script src="/static/roomlight.js"></script>
 <script src="/static/huecard.js"></script>
+<script src="/static/starcard.js"></script>
 <script src="/static/reccard.js"></script>
 <script src="/static/recorder.js"></script>
 <script src="/static/wearcard.js"></script>
@@ -1056,7 +1090,7 @@
   const leanCv = document.createElement('canvas'), leanCtx = leanCv.getContext('2d');
   let upKB = 0;
   const leanSettings = () => lean() ? { fmt: webpOK ? 'webp' : 'jpeg', w: work.width, h: work.height } : {};
-  const settings = () => withStyle({ ...leanSettings(), prompt: ui.prompt.value.trim() || 'psychedelic dream', strength: mod.strength(),
+  const settings = () => withStyle({ ...leanSettings(), prompt: promptNow(), strength: mod.strength(),
     // SD-Turbo denoises int(steps * strength) times: ask for enough steps to get the chosen number
     steps: Math.max(1, Math.ceil(+ui.quality.value / Math.max(0.15, mod.strength()))), seed: (+ui.seed.value || 1) + mu.seedOff,
     model: $('model').value, pose_scale: +$('pose_scale').value,
@@ -1078,7 +1112,11 @@
   // A scene takes its playlist's time (journeys: slowly), a change by hand (typing, voice, Dream Control) about 3 s
   // (#211); a change during a running fade goes on from where it stands (static/soft.js).
   const fade = { from: '', start: 0, dur: 0, p0: 0 };
-  const promptNow = () => ui.prompt.value.trim() || 'psychedelic dream';
+  // #291: the inspirations (static/inspire.js) are woven into the motif here – strong for a few seconds after they come
+  // in, then settled; every change of the woven prompt blends over like a prompt changed by hand
+  let insp = DreamInspire.track(null, '', 0, false);
+  const motifNow = () => ui.prompt.value.trim() || 'psychedelic dream';
+  const promptNow = () => DreamInspire.prompt(motifNow(), insp, performance.now());
   let promptWas = promptNow();
   function sceneFade() {
     const pt = DreamSoft.promptShare(fade, performance.now());
@@ -1089,6 +1127,10 @@
     if (was && was !== promptWas) Object.assign(fade, DreamSoft.promptSwitch(fade, was, promptWas, performance.now(), secs));
   }
   ui.prompt.addEventListener('input', () => softPrompt());
+  setInterval(() => { if (promptNow() !== promptWas) softPrompt(); }, 250);   // an inspiration settles: blend over
+  const inspNow = () => Object.keys(insp.since).join('|');
+  const inspShow = DreamCommon.inspireBox({ word: $('inspword'), add: $('inspadd'), list: $('insplist'), get: inspNow,
+    set: v => { insp = DreamInspire.track(insp, v, performance.now(), true); sendCtl({ set: { inspire: DreamInspire.join(DreamInspire.parse(v)) } }); inspShow(); } });
 
   // ---------- drift: keeps the dream alive without new input ----------
   // With a fixed seed and prompt the image-to-image loop settles on one picture. Drift lets the start noise
@@ -1111,7 +1153,7 @@
     const sp = drift.clock / 8, k = Math.floor(sp);                  // one seed every ~8 s at full drift
     const out = { seed: base + k, seed2: base + k + 1, st: +smooth(sp - k).toFixed(2), prompt2: null, pt: 0 };
     if ($('drift_prompt').checked) {
-      const p = ui.prompt.value.trim() || 'psychedelic dream', pp = drift.clock / 20, i = Math.floor(pp);
+      const p = promptNow(), pp = drift.clock / 20, i = Math.floor(pp);
       const v = j => DRIFT_VARIANTS[((j % DRIFT_VARIANTS.length) + DRIFT_VARIANTS.length) % DRIFT_VARIANTS.length];
       Object.assign(out, { prompt: p + ', ' + v(i), prompt2: p + ', ' + v(i + 1), pt: +smooth(pp - i).toFixed(2) });
     }
@@ -1994,9 +2036,68 @@
     // #237: with the sensor, the motion of each phone that glows as a hand's marker (inputs.glow_arms)
     danceInput = { t: now / 1000, hands: { l: null, r: null }, ...(cam || {}), sensor: fresh ? { g: danceSens.g, a: danceSens.a, age: danceSens.age + late } : null,
       arms: fresh && danceSens.arms ? { l: arm(danceSens.arms.l), r: arm(danceSens.arms.r) } : null, raw };
-    danceFrame = danceDet.step(danceInput);
+    danceFrame = poiStep(poiLive, danceDet.step(danceInput), cam);
     danceAt = now;
   }
+  // #284: glowing poi (poi.js). In Flowtrack with the detection "Fire/LED" every step of the stream also reads their
+  // paths and colours: the sources "poi.…" join the record (its `poi`: the colour mix, the strips), and the strips wait
+  // for the next frame of the light painting (the stage's and the output windows'). A session the lab plays back is
+  // read by a reader of its own, from the spots it kept.
+  const poiLive = DreamPoi.create(), poiPlay = DreamPoi.create(), poiStrips = [], poiOutStrips = [];
+  let poiWas = false;
+  const poiOn = () => moveMode() === 'flowtrack' && camKind() === 'on' && flowOn();
+  const poiKeep = (list, s, max) => { if (list.length < max) list.push(s); };
+  function poiStep(reader, rec, cam) {
+    if (reader === poiLive) {
+      if (!poiOn()) { if (poiWas) { poiLive.reset(); poiWas = false; } return rec; }
+      poiWas = true;
+    }
+    let lights = cam ? cam.lights || [] : null;
+    // #252: only what belongs to the one performer – around the middle the automatic follows, a little wider than its
+    // reach: poi swing out further than hands (the stream reads the two largest spots as they are)
+    const one = reader === poiLive ? flowOne() : null;
+    if (lights && one && one.centre) lights = lights.filter(l => Math.hypot(l.x - one.centre[0], l.y - one.centre[1]) <= 1.6 * flowAuto.reach);
+    const out = reader.step(rec, lights, { aspect: (cam && cam.aspect) || 16 / 9 }), mirror = $('touch_mirror').checked;
+    if (reader === poiLive && dancePlay) return out;   // a session plays back: its strips paint, not the live ones
+    for (const q of out.poi.strips) {
+      const st = mirror ? [1 - q[0], q[1], 1 - q[2], q[3], ...q.slice(4)] : q;
+      poiKeep(poiStrips, st, 64); poiKeep(poiOutStrips, st, 48);   // (a message to the output windows stays small)
+    }
+    return out;
+  }
+  // what the page of Flowtrack shows of the poi: whether Dream reads them, their colours, how they turn, the last accent
+  function poiState() {
+    const rec = danceNow(), p = rec && rec.poi;
+    return { on: poiOn() || !!(dancePlay && p), kind: camKind(), known: p ? p.known : 0, rgb: p && p.rgb ? DreamPoi.vivid(p.rgb) : null,
+      colours: p ? p.colours.map(c => DreamPoi.vivid(c)) : [], swirl: p ? p.swirl : 0, from: p ? p.from : '',
+      last: p && p.last ? { kind: p.last.kind, at: p.last.t, ago: Math.max(0, rec.t - p.last.t) } : null };
+  }
+  // what the poi show on the stage this frame ({tint, paint} for gl-stage.js), or null: the dream takes on their colour
+  // mix as far as the table says ("stage.tint"; a clear change of colour leans in a little more for a moment), and the
+  // light painting piles their strips up ("touch.lightpaint", like all the hands do only while "Directness" is above 0).
+  // While its row is on, the painting stays when the poi are out of sight for a moment: its brightness falls no faster
+  // than the strips fade, and what was painted fades by itself. It is meant to look unlike the hands' short paint
+  // strokes: long, soft lines of light that build up into a picture – so while it paints, the hands' strokes and
+  // impulses give way to it (touchLoop).
+  const POI_LIFE = 5;                                  // seconds a strip of the light painting lasts (to about a third)
+  let poiPaintK = 0;
+  function poiShow(dt) {
+    const rec = danceNow(), p = rec && rec.poi, pure = bodyHas('pure');
+    const painting = !pure && !!touchAmt() && moveMode() === 'flowtrack' && rowsTo('touch.lightpaint');
+    poiPaintK = painting ? Math.max(clamp(moveGain('touch.lightpaint'), 0, 1), poiPaintK * Math.exp(-dt / POI_LIFE)) : 0;
+    const tintK = p && !pure ? clamp(moveGain('stage.tint'), 0, 1) * p.known * (1 + 0.6 * (rec.v['poi.change'] || 0)) : 0;
+    const out = { tint: tintK > 0.005 && p.rgb ? [...DreamPoi.vivid(p.rgb), +Math.min(1, tintK).toFixed(3)] : null,
+      paint: poiPaintK > 0.005 ? { strips: poiStrips.splice(0), k: +poiPaintK.toFixed(3), life: POI_LIFE } : null };
+    if (!out.paint) poiStrips.length = 0;
+    return out.tint || out.paint ? out : null;
+  }
+  // #284: whether glowing poi are read right now – their fast circles are no whips of a hand: the hands' impulses and
+  // the effects' jolts rest, the warp feels them only as fast as a hand (the poi have their own soft accents)
+  const poiRead = () => {
+    const rec = poiOn() && danceNow();
+    return !!(rec && rec.poi && rec.poi.known > 0);
+  };
+  const POI_HAND = 1.2;                                // picture heights a second: the poi push the warp no harder than a quick hand
   // #196: the sensor's raw values as they came (inputs.sensor_dance: "r", each [seconds ago, kind, x, y, z]), numbered
   // and timed on this page's clock – the dance lab's sessions take the ones that are new since their last frame
   const sensTape = [];
@@ -2048,20 +2149,31 @@
   const mzoom = () => Math.min(0.08, msens() * (0.03 * mspread() + 0.045 * mspeed()));
   // the transformation and what makes it up (#115): the slider, then what music, movement, presence and drift add.
   // Pose no longer lifts it to 0.7 – the skeleton shapes the figure through the ControlNet's own strength.
+  // #291: a hand on a slider of the new panel wins – the music's and the body's part of that slider step back while the
+  // hand holds it and come back within a second after (the panel tells it through `DreamBridge.console.hand`)
+  const handAt = {};
+  const handGate = k => (handAt[k] ? clamp((performance.now() - handAt[k] - 1500) / 1000, 0, 1) : 1);
   function strengthParts() {
-    const slider = +ui.strength.value * damp(0.8);
-    const music = sens() * mu.intensity * (0.22 * musicPattern().push * mu.beatEnv + 0.06 * band.mid) + 0.3 * sens() * mu.drop;
-    const parts = { slider, music, motion: msens() * 0.25 * mspeed() + 0.3 * danceAi('strength'), wake: 0.25 * wake, drift: 0.25 * drift.kick };
+    const slider = +ui.strength.value * damp(0.8), hg = handGate('strength');
+    const music = hg * (sens() * mu.intensity * (0.22 * musicPattern().push * mu.beatEnv + 0.06 * band.mid) + 0.3 * sens() * mu.drop);
+    const parts = { slider, music, motion: hg * (msens() * 0.25 * mspeed() + 0.3 * danceAi('strength')), wake: 0.25 * wake, drift: 0.25 * drift.kick };
     const raw = slider + parts.music + parts.motion + parts.wake + parts.drift;
     return { ...parts, raw, total: clamp(raw, 0.15, 0.95) };   // the AI needs at least 0.15 for one whole step
   }
+  // #291: what the music and the body add to zoom and colour (the new panel shows them on its sliders)
+  const modPart = {
+    zoom: { music: () => handGate('zoom') * sens() * mu.intensity * 0.035 * musicPattern().bass * band.bass,
+      body: () => handGate('zoom') * (mzoom() + 0.04 * danceAi('zoom')) },
+    hue: { music: () => handGate('hue') * sens() * mu.intensity * 18 * musicPattern().mid * band.mid,
+      body: () => handGate('hue') * (Math.min(30, msens() * 18 * mspeed()) + 18 * danceAi('hue')) },
+  };
   const mod = {
     strength: () => strengthParts().total,
-    zoom: () => (noZoom ? 0 : +ui.zoom.value * damp(0.35) + sens() * mu.intensity * 0.035 * musicPattern().bass * band.bass) + mzoom()
-      + driftAmt() * (0.004 + 0.003 * Math.sin(drift.clock * 0.6)) + 0.04 * danceAi('zoom'),     // drift: a slow breathing zoom
+    zoom: () => (noZoom ? 0 : +ui.zoom.value * damp(0.35) + modPart.zoom.music()) + modPart.zoom.body()
+      + driftAmt() * (0.004 + 0.003 * Math.sin(drift.clock * 0.6)),     // drift: a slow breathing zoom
     rot: () => +ui.rot.value * damp(0.35) * (1 + sens() * 1.5 * band.high) + sens() * 6 * mu.jolt * mu.joltDir
       + (+ui.rot.value < 0 ? -1 : 1) * msens() * 2.5 * mspeed() + driftAmt() * 0.6 * Math.sin(drift.clock * 0.23) + 2.5 * danceAi('rot'),
-    hue: () => +ui.hue.value * damp(0.3) + sens() * mu.intensity * 18 * musicPattern().mid * band.mid + Math.min(30, msens() * 18 * mspeed()) + 18 * danceAi('hue'),
+    hue: () => +ui.hue.value * damp(0.3) + modPart.hue.music() + modPart.hue.body(),
     // more of the previous dream flows in while moving, so the swirl shows even with a low dream share
     mix: () => clamp(+ui.mix.value - sens() * 0.15 * musicPattern().push * mu.beatEnv - 0.4 * sens() * mu.drop
       + msens() * 0.3 * mspeed() + 0.3 * danceAi('mix'), 0, 0.9),
@@ -2273,10 +2385,11 @@
     cloud_bridge: 'cloud_bridge', fx: 'fx', fx_amt: 'fx_amt', fx_beat: 'fx_beat', cam_device: 'cam_device', flow_device: 'flow_device', flow_unproject: 'flow_unproject', fast: 'fast', edges: 'edges', edges_scale: 'edges_scale', flow_color: 'flow_color', flow_short: 'flow_short', clutch: 'clutch', dance_set: 'dance_set', dance_profile: 'dance_profile', flow_auto: 'flow_auto', flow_profile: 'flow_profile', flow_markers: 'flow_markers', marker_l: 'marker_l', marker_r: 'marker_r', style: 'style', style_amt: 'style_amt', style_ref: 'style_ref', style_ref_amt: 'style_ref_amt',
     wled: 'wled', wled_amt: 'wled_amt', wled_beat: 'wled_beat',   // #212 (the device's address: on "change", below)
     hue_lamps: 'hue_lamps', hue_lamps_amt: 'hue_lamps_amt',      // #272 (the bridge and the lamps: huecard.js)
-    claude: 'claude', claude_month: 'claude_month', claude_day: 'claude_day' };   // #294 (the rest: claudecard.js)
+    claude: 'claude', claude_month: 'claude_month', claude_day: 'claude_day',   // #294 (the rest: claudecard.js)
+    stars: 'stars', stars_amt: 'stars_amt', star_laser: 'star_laser' };   // #271 (the projectors: starcard.js)
   // #224: the style worlds of Dreamy Eyes and the dream windows – the band of worlds asks, Dream says what is
   const worldBand = WorldBand.mount($('worldband'), { send: set => sendCtl({ set }) });
-  const NUM = new Set(['strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'seed', 'interval', 'motion_sens', 'pose_scale', 'drift', 'smooth', 'morph', 'flow', 'sharpen', 'touch_amt', 'move_now', 'master', 'auto_level', 'fx_amt', 'edges_scale', 'style_amt', 'style_ref_amt', 'wled_amt', 'hue_lamps_amt', 'claude_month', 'claude_day']);
+  const NUM = new Set(['strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'seed', 'interval', 'motion_sens', 'pose_scale', 'drift', 'smooth', 'morph', 'flow', 'sharpen', 'touch_amt', 'move_now', 'master', 'auto_level', 'fx_amt', 'edges_scale', 'style_amt', 'style_ref_amt', 'wled_amt', 'hue_lamps_amt', 'stars_amt', 'claude_month', 'claude_day']);
   let ctl = null, applying = false;
   const sendCtl = m => { if (ctl && ctl.readyState === 1) ctl.send(JSON.stringify(m)); };
   // ---------- #212: the room light – the stage tells Dream the colour of what the audience sees (roomlight.js) ----------
@@ -2291,14 +2404,14 @@
     },
   });
   function ledLamp(rgb) {
-    for (const [id, amt, on] of [['ledlamp', 'wled_amt', 'wled'], ['hueglow', 'hue_lamps_amt', 'hue_lamps']]) {
+    for (const [id, amt, on] of [['ledlamp', 'wled_amt', 'wled'], ['hueglow', 'hue_lamps_amt', 'hue_lamps'], ['starglow', 'stars_amt', 'stars']]) {
       const lamp = $(id), lit = rgb && $(on).checked;
       lamp.style.background = lamp.style.color = lit ? `rgb(${rgb.join(',')})` : '#000';
       lamp.style.opacity = lit ? (0.25 + 0.75 * +$(amt).value * look.master).toFixed(2) : '.25';
     }
   }
-  // the stage looks at its picture for the room light while one of its outputs is on (#212 WLED, #272 Hue)
-  const lightOn = () => { roomLight.on = $('wled').checked || $('hue_lamps').checked; if (!roomLight.on) ledLamp(null); };
+  // the stage looks at its picture for the room light while one of its outputs is on (#212 WLED, #272 Hue, #271 stars)
+  const lightOn = () => { roomLight.on = $('wled').checked || $('hue_lamps').checked || $('stars').checked; if (!roomLight.on) ledLamp(null); };
   let ledSt = { st: 'off' };
   function ledShow(st) {
     if (st) ledSt = st;
@@ -2341,6 +2454,8 @@
   $('wled_amt').addEventListener('input', () => ledShow());
   // #272: the Hue lamps – the bridge, pairing, the rooms and lamps that dream along
   const hueCard = HueCard.mount({ el: $, send: sendCtl });
+  // #271: the star projectors – each with its switch, finding their addresses
+  const starCard = StarCard.mount({ el: $, send: sendCtl });
   // #294: Claude – the switch, what it does, what it cost
   const claudeCard = ClaudeCard.mount({ el: $, send: sendCtl });
   // #296, #307: the Claude field – a wish, a new picture, a problem (typed, or held 🎙 and spoken)
@@ -2358,6 +2473,7 @@
     else status(on ? T('⌚ Clutch engaged on the wrist') : T('⌚ Clutch released on the wrist'));
   }
   $('hue_lamps').addEventListener('change', lightOn);
+  $('stars').addEventListener('change', lightOn);
   const readEl = (k, el) => el.type === 'checkbox' ? el.checked : (NUM.has(k) ? +el.value : el.value);
   const timers = {};
   Object.entries(BIND).forEach(([k, id]) => {
@@ -2418,6 +2534,8 @@
         if (k === 'hue_bridge' && document.activeElement !== $('hue_bridge')) $('hue_bridge').value = v;   // #272
         if (k === 'hue_lamps_sel') hueCard.choose(v);
         if (k === 'hue_lamps' || k === 'hue_lamps_amt') { lightOn(); hueCard.update(); }
+        if (k === 'stars_sel') starCard.choose(v);                                                          // #271
+        if (k === 'stars' || k === 'stars_amt') { lightOn(); starCard.update(); }
       }
       if (['move_mode', 'move_off', 'move_cam', 'flow_kind', 'dance_kind'].some(k => k in st)) { moveSync(); lightSync(); }   // #249: once, with all of them in place
       show();
@@ -2502,9 +2620,17 @@
     const one = flowOne();
     if (one && !one.keep.length) return [];
     const all = mo.points && mo.points.length >= 2 ? mo.points : [mo.x, mo.y], out = [];
-    const p = one && all.length / 2 > one.keep.length ? one.keep.flatMap(i => [all[i * 2], all[i * 2 + 1]]) : all;
-    for (let i = 0; i + 1 < p.length; i += 2) out.push([$('touch_mirror').checked ? 1 - p[i] : p[i], p[i + 1]]);
+    // #284: a light's own colour comes along (the light modes) – a glowing poi paints in its colour
+    const idx = one && all.length / 2 > one.keep.length ? one.keep : Array.from({ length: all.length / 2 }, (_, i) => i);
+    for (const i of idx) out.push([$('touch_mirror').checked ? 1 - all[i * 2] : all[i * 2], all[i * 2 + 1], (mo.colours && mo.colours[i]) || null]);
     return out.slice(0, 4);
+  }
+  // the colour a hand paints and sets off impulses in: a light's own (lifted the way the dream takes on the poi's colour),
+  // or the dream's under the hand
+  function handColour(m) {
+    if (!m.c) return colorAt(m.x, m.y);
+    const mx = Math.max(...m.c, 1), c = DreamPoi.vivid(m.c.map(v => v / mx));
+    return c.map(v => Math.min(255, Math.round(v * 200 + 55)));
   }
   function colorAt(x, y) {                       // the dream's colour under the hand, a bit brighter
     if (!last) return [255, 220, 180];
@@ -2523,8 +2649,10 @@
   function touchLoop() {
     requestAnimationFrame(touchLoop);
     if (performance.now() - (touch.lastDraw || 0) < 30) return;          // at most ~30 times a second
-    const { w, h } = dims(), amt = touchAmt(), paintOn = touchOn('touch_paint'), warpOn = touchOn('touch_warp');
-    const impulseOn = touchOn('touch_impulse'), lightOn = touchOn('touch_light'), contentOn = touchOn('touch_content');
+    const { w, h } = dims(), amt = touchAmt(), poi = poiRead(), lightPainting = poiPaintK > 0.05;
+    // #284: the poi's light painting takes the hands' strokes' place; a poi's spin sets off no impulses
+    const paintOn = touchOn('touch_paint') && !lightPainting, warpOn = touchOn('touch_warp');
+    const impulseOn = touchOn('touch_impulse') && !poi, lightOn = touchOn('touch_light'), contentOn = touchOn('touch_content');
     // nothing to do (flowtrack or the touch effects switched off): no canvas work at all
     if (!flowOn() || !amt || (!paintOn && !warpOn && !impulseOn && !lightOn && !contentOn)) {
       touch.ink = 0; touch.warping = false; touch.energy = 0; touch.rings = [];
@@ -2534,10 +2662,10 @@
     const now = performance.now(), dt = Math.min(0.1, (now - (touch.lastDraw || now)) / 1000) || 1 / 60; touch.lastDraw = now;
     const hands = amt ? handPoints() : [];
     // hand velocities (normalised units per second), matched to the previous positions by nearest neighbour
-    const moving = hands.map(([x, y]) => {
+    const moving = hands.map(([x, y, c]) => {
       let best = null, bd = 0.05;
       for (const [px, py] of touch.hands) { const d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = [px, py]; } }
-      return best ? { x, y, px: best[0], py: best[1], vx: (x - best[0]) / dt, vy: (y - best[1]) / dt } : { x, y, px: x, py: y, vx: 0, vy: 0 };
+      return best ? { x, y, c, px: best[0], py: best[1], vx: (x - best[0]) / dt, vy: (y - best[1]) / dt } : { x, y, c, px: x, py: y, vx: 0, vy: 0 };
     });
     touch.hands = hands;
     // C: energy of the hands (0..1, smoothed) blends the prompt between its calm and its wild addition
@@ -2547,7 +2675,7 @@
     if (impulseOn) moving.forEach((m, i) => {
       const sp = Math.hypot(m.vx, m.vy), prev = touch.speeds[i] || 0;
       if (now - touch.impulseAt > 350 && isWhip(sp, prev)) {
-        touch.impulseAt = now; touch.rings.push({ x: m.x, y: m.y, t0: now, c: colorAt(m.x, m.y), s: Math.min(1, Math.max(sp, prev) / 3) });
+        touch.impulseAt = now; touch.rings.push({ x: m.x, y: m.y, t0: now, c: handColour(m), s: Math.min(1, Math.max(sp, prev) / 3) });
       }
       touch.speeds[i] = sp;
     });
@@ -2558,7 +2686,7 @@
     }
     paintCtx.globalCompositeOperation = 'lighter'; paintCtx.lineCap = 'round';
     if (paintOn) for (const m of moving) {
-      const speed = Math.hypot(m.vx, m.vy), [r, g, b] = colorAt(m.x, m.y);
+      const speed = Math.hypot(m.vx, m.vy), [r, g, b] = handColour(m);
       if (speed < 0.05) continue;
       const a = Math.min(0.9, 0.25 + speed * 0.4) * amt, lw = h * (0.008 + Math.min(0.06, speed * 0.025)) * (0.5 + amt);
       paintCtx.beginPath(); paintCtx.moveTo(m.px * w, m.py * h); paintCtx.lineTo(m.x * w, m.y * h);
@@ -2586,12 +2714,12 @@
     let energy = 0;
     if (touch.warping || moving.length) for (let i = 0; i < f.length; i++) { f[i] *= 0.93; energy += Math.abs(f[i]); }
     if (warpOn) for (const m of moving) {
-      const rad = 0.12 + 0.08 * amt;
+      const rad = 0.12 + 0.08 * amt, sp = Math.hypot(m.vx, m.vy), cap = poi && sp > POI_HAND ? POI_HAND / sp : 1;
       for (let j = 0; j <= R; j++) for (let i = 0; i <= C; i++) {
         const dx = i / C - m.x, dy = j / R - m.y, d2 = (dx * dx + dy * dy) / (rad * rad);
         if (d2 > 1) continue;
         const k = (1 - d2) * (1 - d2) * amt * dt * 1.6, n = (j * (C + 1) + i) * 2;
-        f[n] = clamp(f[n] + m.vx * k, -0.25, 0.25); f[n + 1] = clamp(f[n + 1] + m.vy * k, -0.25, 0.25);
+        f[n] = clamp(f[n] + m.vx * cap * k, -0.25, 0.25); f[n + 1] = clamp(f[n + 1] + m.vy * cap * k, -0.25, 0.25);
       }
     }
     touch.warping = energy / f.length > 0.0004;
@@ -2623,17 +2751,19 @@
   // The same pieces as settings() uses, in its order: a prompt change (a scene, by hand) wins over the energy words,
   // which win over the drift variants; the autopilot's words for the music come on top. Each addition has its own switch right here.
   const MIX_OFF = { drift: 'drift_prompt', energy: 'row:ai.prompt', piece: 'row:ai.piece', ap: 'ap_words' };
-  const MIX_NAME = { drift: T('Vary the prompt gently'), energy: T('Content reacts to energy'), piece: T('Prompt piece of a move of yours'), ap: T('Autopilot: words for the music') };
+  const MIX_NAME = { insp: T('Inspiration (new panel)'), drift: T('Vary the prompt gently'), energy: T('Content reacts to energy'), piece: T('Prompt piece of a move of yours'), ap: T('Autopilot: words for the music') };
   let mixShown = '';
   function promptMix() {
     const base = ui.prompt.value.trim() || 'psychedelic dream', parts = [], pc = v => Math.round(v * 100) + ' %';
     const sf = sceneFade(), en = energySettings(), dr = driftSettings(), pi = pieceSettings();
-    const tail = t => t && t.startsWith(base + ', ') ? t.slice(base.length + 2) : t;
+    const woven = promptNow(), tail = t => t && t.startsWith(woven + ', ') ? t.slice(woven.length + 2) : t;   // #291: with the inspirations
     if (sf.prompt) parts.push({ src: 'scene', text: T('Blending over: still {p} of the old prompt', { p: pc(1 - sf.pt) }) });
     else if (pi.prompt) parts.push({ src: 'piece', text: T('“{t}” · {p}', { t: tail(pi.prompt2), p: pc(pi.pt) }) });
     else if (en.prompt) parts.push({ src: 'energy', text: T('calm “{a}” ⇄ wild “{b}” · {p} wild', { a: tail(en.prompt), b: tail(en.prompt2), p: pc(en.pt) }) });
     else if (dr.prompt) parts.push({ src: 'drift', text: T('“{a}” → “{b}” · {p}', { a: tail(dr.prompt), b: tail(dr.prompt2), p: pc(dr.pt) }) });
     if (apStyle) parts.push({ src: 'ap', text: T('“{t}”', { t: apStyle }) });
+    for (const i of DreamInspire.shown(insp, performance.now()))
+      parts.push({ src: 'insp', word: i.word, text: i.strong ? T('✦ “{w}” – strongly, for a few seconds', { w: i.word }) : T('✦ “{w}”', { w: i.word }) });
     return { base, parts };
   }
   const esc = DreamCommon.esc;
@@ -2641,11 +2771,14 @@
     const { base, parts } = promptMix();
     const html = esc(T('The AI gets:')) + ' <span class="base">' + esc(base) + '</span>' + (parts.length
       ? ' ' + parts.map(p => `<span class="mix ${p.src}" title="${esc(MIX_NAME[p.src] || T('Prompt change'))}">+ ${esc(p.text)}`
+        + (p.src === 'insp' ? `<button data-insp="${esc(p.word)}" aria-label="${esc(T('Switch off: {x}', { x: p.word }))}" title="${esc(T('Fade out'))}">✕</button>` : '')
         + (MIX_OFF[p.src] && (!MIX_OFF[p.src].startsWith('row:') || tableMode()) ? `<button data-off="${MIX_OFF[p.src]}" aria-label="${esc(T('Switch off: {x}', { x: MIX_NAME[p.src] }))}" title="${esc(T('Switch off'))}">✕</button>` : '') + '</span>').join('')
       : ' <span>' + esc(T('– exactly the prompt above, nothing added.')) + '</span>');
     if (html !== mixShown && !$('promptmix').contains(document.activeElement)) { $('promptmix').innerHTML = html; mixShown = html; }
   }
   $('promptmix').addEventListener('click', e => {
+    const bi = e.target.closest('button[data-insp]');
+    if (bi) { const v = DreamInspire.toggle(inspNow(), bi.dataset.insp); insp = DreamInspire.track(insp, v, performance.now(), true); sendCtl({ set: { inspire: v } }); inspShow(); showPromptMix(); return; }
     const b = e.target.closest('button[data-off]'); if (!b) return;
     if (b.dataset.off.startsWith('row:')) { const rows = tableRows().map(r => (r.dst === b.dataset.off.slice(4) ? { ...r, on: false } : r)); tableSend(rows); dancePanel.map(rows); }   // #249: the rows that do it – the mood's or flowtrack's
     else { const el = $(b.dataset.off); el.checked = false; el.dispatchEvent(new Event('change')); }
@@ -2670,14 +2803,14 @@
   function energySettings() {
     // #249: how wild is the table's word ("ai.prompt": the energy of whatever sources the mode listens to)
     if (!touchOn('touch_content') || !energyWords.calm || energyWords.for !== ui.prompt.value.trim()) return {};
-    const p = ui.prompt.value.trim();
+    const p = promptNow();
     return { prompt: p + ', ' + energyWords.calm, prompt2: p + ', ' + energyWords.wild, pt: +clamp(moveGain('ai.prompt'), 0, 1).toFixed(2) };
   }
 
   // #236: a taught move brings its piece of prompt along – blended in by as much as its row asks for (only with the
   // clutch engaged, like everything the dance does); it goes before the energy words while it acts
   function pieceSettings() {
-    const pc = movePiece(), p = ui.prompt.value.trim() || 'psychedelic dream';
+    const pc = movePiece(), p = promptNow();
     return pc && pc.pt > 0.02 ? { prompt: p, prompt2: p + ', ' + pc.text, pt: pc.pt } : {};
   }
 
@@ -3696,7 +3829,7 @@
   // its sentences on its page, the card shows only what Dream sees then
   const tableSend = rows => { const m = tableMode(); if (!m) return; if (Array.isArray(rows)) moveTables[m] = rows; sendCtl({ dance_map: rows, mode: m }); };
   const dancePanel = DancePanel.mount($('dancepanel'), { send: tableSend, fxNames: FX_NAMES,
-    sources: [...DreamDance.SOURCES, 'present', ...DreamFlowProfile.SOURCES], targets: DreamDanceMap.targets(DreamFx.ALL) });
+    sources: [...DreamDance.SOURCES, 'present', ...DreamFlowProfile.SOURCES, ...DreamPoi.SOURCES], targets: DreamDanceMap.targets(DreamFx.ALL) });
   tableShow = () => { dancePanel.table(!!tableMode()); dancePanel.map(tableRows()); };
   // #236: the moves the dancer taught (kept by Dream: dancemoves.py). The stream recognises them like the built-in
   // gestures; what one does is a row of the table with the source "g.<its id>", named as the dancer named it.
@@ -3788,7 +3921,11 @@
         raw: { now: performance.now() / 1000, tape: sensTape } } : null),   // #196: the sensor's raw values (tapeRaw)
       rows: tableRows,                                 // the lab's row to tune: flowtrack's on its page (the dance's are sentences)
       setRows: rows => { const m = tableMode(); if (!m) return; moveTables[m] = rows; dancePanel.map(rows); clearTimeout(danceMapTimer); danceMapTimer = setTimeout(() => { danceMapTimer = 0; sendCtl({ dance_map: moveTables[m], mode: m }); }, 200); },
-      play: rec => { dancePlay = rec; },
+      // #284: in Flowtrack a session with the spots of the light detection plays the poi back too
+      play: (rec, input) => {
+        dancePlay = rec && input && input.lights && moveMode() === 'flowtrack' ? poiStep(poiPlay, rec, input) : rec;
+        if (!rec) poiPlay.reset();
+      },
       secs: () => danceFbSecs, setSecs: v => { danceFbSecs = v; sendCtl({ set: { dance_fb_secs: v } }); },
       colours: () => ({ l: $('marker_l').value, r: $('marker_r').value }),
       // what the stage detects with right now – the lab says why a view is empty – and whether the hand model runs
@@ -3855,6 +3992,28 @@
   const flowChoice = (key, value, code, vars) => ({ value, why: DreamFlowAuto.why(code, vars), hand: flowHands[key] });
   // #253: … and when the automatic's choice is what the performer's profile was learned with, it says so
   const flowKnown = s => (s && s.known && flowFit.profile ? ' ' + T('As learned for “{n}”.', { n: flowFit.profile.name }) : '');
+  // #291: the new panel (static/console.html, a window of its own opened from here) reads what the music and the body
+  // add to its sliders right now – in the setting's own units – and tells when a hand holds one of them (`handGate`)
+  // #291: the new panel opens in a window of its own (a second screen); it reads this stage through `DreamBridge.console`
+  let consolePage = null;
+  $('consolebtn').onclick = () => {
+    if (consolePage && !consolePage.closed) { consolePage.focus(); return; }
+    consolePage = window.open('/console', 'dream-console', 'popup,width=1400,height=950');
+    if (!consolePage) status(T('The browser blocked the window – allow pop-ups for Dream, then “🎛 New panel” again.'));
+  };
+  window.DreamBridge.console = {
+    v: 1,
+    live: () => {
+      const p = strengthParts(), fxBody = Object.keys(danceOut).filter(k => k.startsWith('fx.')).reduce((m, k) => Math.max(m, Math.abs(danceOut[k] || 0)), 0);
+      return { strength: { music: p.music, body: p.motion }, zoom: { music: modPart.zoom.music(), body: modPart.zoom.body() },
+        hue: { music: modPart.hue.music(), body: modPart.hue.body() },
+        fx_amt: { music: $('fx_beat').checked ? 0.3 * mu.beatEnv : 0, body: 0.5 * fxBody },
+        beat: mu.beatEnv, clutch: clutchOn(),
+        // the picture or clip fed in: what an own look keeps of the input (null: none the server has – a file picked here)
+        src: (mode === 'img' || mode === 'vid') && srcUrl ? { kind: mode, url: srcUrl } : null };
+    },
+    hand: key => { if (['strength', 'zoom', 'hue'].includes(key)) handAt[key] = performance.now(); },
+  };
   window.DreamBridge.flowtrack = {
     lab: { ...labOpts, title: T('Movement patterns'),
       // drawn over the camera picture: where Dream's picture lies in it (the calibration), and the one person
@@ -3875,7 +4034,8 @@
         person: { ...flowChoice('person', !flowHands.person, who ? who.code : 'noOne', who && who.vars), n: who ? who.n : 0, kept: who ? who.keep.length : 0 },
         calib: { on: !!calib, hint: flowView.hint, why: DreamFlowAuto.why(calib ? flowView.code : 'calibNone'), busy: !!calibAbort, text: $('calibstate').textContent,
           unproject: $('flow_unproject').checked, amount: tracker.unprojected },
-        rows: moveTables.flowtrack || [], held: id => mover.of('flowtrack', id), rate: mo && performance.now() - moAt < 1000 ? Math.round(mo.rate || 0) : 0, present: !!(mo && mo.present) };
+        rows: moveTables.flowtrack || [], held: id => mover.of('flowtrack', id), rate: mo && performance.now() - moAt < 1000 ? Math.round(mo.rate || 0) : 0, present: !!(mo && mo.present),
+        poi: poiState() };
     },
     setMode: m => { $('move_mode').value = m; $('move_mode').dispatchEvent(new Event('change', { bubbles: true })); },
     setAuto: on => { if ($('flow_auto').checked !== !!on) $('flowautobtn').click(); },
@@ -3958,7 +4118,7 @@
   const bodyHas = name => document.body.classList.contains(name);
   const view = DreamStage.create({ box: $('stage'), a: $('a'), b: $('b'), smooth: $('smoothcv'), fx: $('fxcv'), gl: $('glcv'), fxMax: 720, smoothMax: 960,
     layers: [{ el: $('warpcv'), on: () => bodyHas('warping') && !bodyHas('pure') }, { el: $('paintcv'), screen: true, on: () => bodyHas('painting') && !bodyHas('pure') },
-      { el: $('lightcv'), on: () => bodyHas('lighting') && !bodyHas('pure') }],
+      { el: $('lightcv'), on: () => bodyHas('lighting') && !bodyHas('pure') }], poi: { paint: $('poipaint'), tint: $('poitint') },
     onRenderer: (name, why) => {                       // as a badge too: the status line is overwritten with every picture
       if (why !== 'lost' && why !== 'error') return;
       notice = T('The graphics card’s drawing (WebGL 2) stopped – Dream draws with Canvas 2D now.'); noticeUntil = performance.now() + 8000; status(notice); chips();
@@ -4057,21 +4217,27 @@
   }
   // ---------- movement shapes the effects (#83): where the hand is, how fast and which way it moves, a whip ----------
   const mf = { x: 0.5, y: 0.5, on: 0, sp: 0, ax: 1, ay: 0, dir: 1, imp: 0, prev: null, prevSp: 0, ptAt: 0, whipAt: 0 };
+  // #284: glowing poi circle all the time – read the way a hand is, the effects would swing round with every turn and
+  // jolt on every fast stretch. While poi are read the effects settle on the middle of their circles, turn the poi's way
+  // round (their swirl), take their tempo in slowly and set off no jolts (the poi's accents are their own, soft).
   function motionFx(dt, D) {
-    const h = D ? handPoints()[0] : null, now = performance.now();
+    const h = D ? handPoints()[0] : null, now = performance.now(), poi = poiRead(), rec = poi ? danceNow() : null;
     if (h && mf.prev && (h[0] !== mf.prev[0] || h[1] !== mf.prev[1])) {   // a new position from the detection
       const dtp = Math.max(0.016, (now - mf.ptAt) / 1000), vx = (h[0] - mf.prev[0]) / dtp, vy = (h[1] - mf.prev[1]) / dtp, sp = Math.hypot(vx, vy);
       if (sp < 8) {                                    // faster is a jump to another hand, no movement
-        mf.sp += (Math.min(1, sp / 2.2) - mf.sp) * (sp / 2.2 > mf.sp ? 0.4 : 0.08);
-        if (sp > 0.4) { mf.ax += (vx / sp - mf.ax) * 0.3; mf.ay += (vy / sp - mf.ay) * 0.3; if (Math.abs(vx) > 0.4) mf.dir = vx > 0 ? 1 : -1; }
-        if (now - mf.whipAt > 300 && isWhip(sp, mf.prevSp)) { mf.imp = 1; mf.whipAt = now; }
+        mf.sp += (Math.min(1, sp / 2.2) - mf.sp) * (poi ? 0.03 : sp / 2.2 > mf.sp ? 0.4 : 0.08);
+        const turn = poi ? 0.03 : 0.3;
+        if (sp > 0.4) { mf.ax += (vx / sp - mf.ax) * turn; mf.ay += (vy / sp - mf.ay) * turn; if (!poi && Math.abs(vx) > 0.4) mf.dir = vx > 0 ? 1 : -1; }
+        if (!poi && now - mf.whipAt > 300 && isWhip(sp, mf.prevSp)) { mf.imp = 1; mf.whipAt = now; }
         mf.prevSp = sp;
       }
     }
+    const swirl = rec ? rec.v['poi.swirl'] || 0 : 0;
+    if (poi && Math.abs(swirl) > 0.1) mf.dir = swirl > 0 ? 1 : -1;
     if (h && (!mf.prev || h[0] !== mf.prev[0] || h[1] !== mf.prev[1])) { mf.prev = h; mf.ptAt = now; }
     if (!h) { mf.prev = null; mf.prevSp = 0; }
     if (!h || now - mf.ptAt > 250) mf.sp *= Math.pow(0.9, dt * 60);   // no new position: the hand rests
-    const tx = h ? h[0] : 0.5, ty = h ? h[1] : 0.5, f = Math.min(1, dt * (h ? 8 : 1.5));
+    const tx = h ? h[0] : 0.5, ty = h ? h[1] : 0.5, f = Math.min(1, dt * (h ? (poi ? 1.2 : 8) : 1.5));
     mf.x += (tx - mf.x) * f; mf.y += (ty - mf.y) * f;
     mf.on += ((h ? 1 : 0) - mf.on) * Math.min(1, dt * 3);
     mf.imp *= Math.pow(0.86, dt * 60);
@@ -4104,6 +4270,7 @@
     }
     // movement leads as much as "Direktheit" says (flowtrack on, someone there): a whip is a beat of its own
     const dn = danceTargets(dt0), dfx = e => dn['fx.' + e] || 0;
+    wake = Math.max(wake, clamp(dn['stage.flash'] || 0, 0, 1));   // #284: a poi's change of direction or plane flashes the picture
     // #249: movement shapes the effects as far as the mode's table asks for it ("touch.shape")
     const direct = flowOn() ? touchAmt() * clamp(moveGain('touch.shape'), 0, 1) : 0;
     const mo2 = motionFx(dt0, direct), lead = direct * mo2.on;
@@ -4146,8 +4313,9 @@
     // pure camera (#111): no smoothing, zoom or brightness of Dream's own – only the chosen effects
     const plain = bodyHas('pure'), tau = smoothTau();
     const drawnBefore = view.drawn, warp = instantStep(now);   // #282: the movement bends the picture at once
+    const poiNow = poiShow(dt0);                          // #284: the poi's colour and light painting
     view.draw({ front, now, dt: dt0, tau: plain ? 0 : tau, fx: on ? p : null, k, sc: plain ? 1 : look.sc, br: plain ? 1 : look.br, sat: plain ? 1 : look.sat, master: look.master, fps: previewFps(),
-      warp, sharp: plain ? 0 : +$('sharpen').value });
+      warp, sharp: plain ? 0 : +$('sharpen').value, poi: poiNow });
     instantOut(warp, now);
     roomLight.dance(dn, danceNow(), now);              // #270: the dance's flash, running pulse and brightness for the LEDs
     recFrame(now, plain ? 1 : look.sc, view.drawn !== drawnBefore);   // #276: the same frame into the recording
@@ -4155,12 +4323,18 @@
     if ((outViewers || $('syphon').checked) && outWs && outWs.readyState === 1 && now - smoothSentAt > 1000) {
       outWs.send(JSON.stringify({ smooth: +tau.toFixed(3), sharp: plain ? 0 : +$('sharpen').value })); smoothSentAt = now;
     }
-    if ((outViewers || $('syphon').checked) && outWs && outWs.readyState === 1 && now - fxOut.sentAt > 15 && (k > 0.005 || !fxOut.sentOff)) {
+    const outOn = (outViewers || $('syphon').checked) && outWs && outWs.readyState === 1;
+    if (!outOn || !poiNow || !poiNow.paint) poiOutStrips.length = 0;   // #284: nobody to send the strips to, or no painting
+    if (outOn && now - fxOut.sentAt > 15 && (k > 0.005 || poiNow || !fxOut.sentOff)) {
       const amts = Object.fromEntries(Object.entries(ap.fxAmts).filter(([, v]) => v > 0.01).map(([e, v]) => [e, +v.toFixed(3)]));
+      // #284: the poi as the output windows draw them – the strips that came since the message before
+      const poi = poiNow ? { tint: poiNow.tint, paint: poiNow.paint ? { ...poiNow.paint, strips: poiOutStrips.splice(0) } : null } : null;
       outWs.send(JSON.stringify({ fx: { k: +k.toFixed(3), amts, pulse: +p.pulse.toFixed(3), bass: +p.bass.toFixed(3), spin: +ap.spin.toFixed(3),
         t: +ap.t.toFixed(3), seed: ap.fxSeed, dir: p.dir, hue: Math.round(p.hue), inv: +ap.inv.toFixed(2), sc: +fxOut.sc.toFixed(4), br: +fxOut.br.toFixed(3),
-        cx: +p.cx.toFixed(3), cy: +p.cy.toFixed(3), loc: +p.loc.toFixed(2), ang: +p.ang.toFixed(2) } }));
-      fxOut.sentAt = now; fxOut.sentOff = k <= 0.005;
+        cx: +p.cx.toFixed(3), cy: +p.cy.toFixed(3), loc: +p.loc.toFixed(2), ang: +p.ang.toFixed(2), poi },
+        // #284: sent for the poi alone (no effect shows), it carries the beat for the dream windows and Dreamy Eyes too
+        ...(k <= 0.005 ? { pulse: +mu.beatEnv.toFixed(3) } : {}) }));
+      fxOut.sentAt = now; fxOut.sentOff = k <= 0.005 && !poiNow; fxOut.beat = mu.beatEnv;
     } else if ((outViewers || outBeats) && outWs && outWs.readyState === 1 && now - fxOut.sentAt > 50 && Math.abs(mu.beatEnv - (fxOut.beat || 0)) > 0.04) {
       outWs.send(JSON.stringify({ pulse: +mu.beatEnv.toFixed(3) }));   // #201: the beat for the dream windows, also without effects; #218: and for Dreamy Eyes
       fxOut.sentAt = now; fxOut.beat = mu.beatEnv;
@@ -4393,6 +4567,7 @@
       if (m.cloud) showCloud(m.cloud);                 // #176: pushed by the server
       if (m.wled) { ledShow(m.wled); if (m.wled.found) ledFound(m.wled.found); }   // #212
       if (m.hue) { hueCard.show(m.hue); if (m.hue.found) hueCard.found(m.hue.found); }   // #272
+      if (m.stars) starCard.show(m.stars);                                                 // #271
       if (m.rec) recCard.show(m.rec);                  // #276
       if (m.claude) claudeCard.show(m.claude);         // #294
       if (m.wish) wishCard.show(m.wish);               // #296
@@ -4404,6 +4579,9 @@
       if (m.worlds) worldBand.worlds(m.worlds);             // #224
       if (m.world_drift) worldBand.drift(m.world_drift);
       if (m.reset) resetMsg(m.reset);
+      if (m.state && 'inspire' in m.state) insp = DreamInspire.track(insp, m.state.inspire, performance.now(), false);
+      if (m.set && 'inspire' in m.set) insp = DreamInspire.track(insp, m.set.inspire, performance.now(), true);   // #291
+      if ((m.set && 'inspire' in m.set) || (m.state && 'inspire' in m.state)) inspShow();
       if (m.state) applyState(m.state);
       if (m.set && m.by) Object.keys(m.set).forEach(apManual);     // changed by hand on the phone, MIDI, …
       if (m.set && m.by) { if ('flow_kind' in m.set) flowHand('kind'); if ('flow_short' in m.set) flowHand('short'); }   // #252: … is the hand's, not the automatic's

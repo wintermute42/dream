@@ -157,8 +157,31 @@ def _host(v: str) -> str:
 HUE_ITEM = re.compile(r"[lg]:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
 
+# #291: the inspirations – at most two short words (or a few words) the dream shows strongly, oldest first; a third
+# pushes the oldest out. Kept as "leaves|rainbow"; a comma would cut the prompt they are woven into.
+INSPIRE_MAX = 2
+_INSPIRE_DROP = re.compile(r"[\x00-\x1f\x7f<>|,;()\[\]{}]")
+
+
+def _inspire(v: str) -> str:
+    words = []
+    for w in v.split("|"):
+        w = " ".join(_INSPIRE_DROP.sub(" ", w).split())[:32].strip()
+        if w and w.lower() not in (x.lower() for x in words):
+            words.append(w)
+    return "|".join(words[-INSPIRE_MAX:])
+
+
 def _hue_items(v: str) -> str:
     return "+".join(list(dict.fromkeys(k for k in v.lower().split("+") if HUE_ITEM.fullmatch(k)))[:50])
+
+
+# #271: the star projectors that dream along – Tuya device ids (tuya.DEVICE_ID), joined by "+"; anything else is dropped
+STAR_ID = re.compile(r"[0-9A-Za-z]{10,32}")
+
+
+def _star_ids(v: str) -> str:
+    return "+".join(list(dict.fromkeys(k for k in v.split("+") if STAR_ID.fullmatch(k)))[:20])
 
 
 # #235: the colours an LED marker on a hand can have – never red, orange or yellow: those are fire
@@ -187,6 +210,7 @@ SETTINGS: dict[str, Setting] = {
     "prompt": text("psychedelic kaleidoscope of glowing fractal flowers, vivid neon colors, intricate, dreamy", guest=True,
                    label="Prompt", help="What the dream shows – English works best"),
     # the Mac's camera (cam, flow) only on Control's or the stage's word
+    "inspire": text("", guest=True, clean=_inspire, own=True, label="Inspiration", help="A word the dream shows clearly: strongly for a few seconds, then woven in. At most two at once – a third replaces the oldest."),  # #291: the inspirations woven into the prompt (guests may: owner, 2026-12-01)
     "mode": text("dream", choices=("dream", "cam", "img", "vid", "flow"), guest=frozenset({"dream", "img", "vid"}),
                  label="Input", names=(("dream", "Dream only"), ("cam", "Camera"), ("img", "Picture"), ("vid", "Video"),
                                        ("flow", "Light trails (movement)"))),
@@ -238,6 +262,13 @@ SETTINGS: dict[str, Setting] = {
     "hue_bridge": text("", clean=_host, label="Hue Bridge (address)"),
     "hue_lamps_amt": num(1.0, 0.0, 1.0, target=True, step=0.05, label="Hue lamps: brightness", fmt="pct"),
     "hue_lamps_sel": text("", clean=_hue_items, own=True, label="Hue lamps and rooms"),
+    # #271: star projectors (Smart Life / Tuya) take the dream's colour as their nebula's (stars.py): on/off, how bright
+    # (a MIDI fader can move it; the master and its blackout act on top), which ones, and whether their laser (the
+    # stars) shines – a playlist scene can switch it (laser=on|off)
+    "stars": flag(False, label="Star projectors dream along"),
+    "stars_amt": num(1.0, 0.0, 1.0, target=True, step=0.05, label="Projector strength", fmt="pct"),
+    "stars_sel": text("", clean=_star_ids, own=True, label="Star projectors that dream along"),
+    "star_laser": flag(True, label="Laser (stars) on"),
     "pose": flag(False, label="Pose shapes the figure"),        # the dancer's skeleton (flowtrack) shapes the figure
     "pose_scale": num(0.8, 0.2, 1.5, target=True, weight=0.5, needs="pose", step=0.05, label="Pose strength", fmt="n2"),
     # what the Mac's camera detects: on (light: fire, LED) | hand (pose) | marker (#235: two LED markers, one per hand)
@@ -392,6 +423,12 @@ def page_schema() -> dict:
             e["guest"] = True if s.guest is True else sorted(s.guest)
         out[k] = e
     return out
+
+
+def page_homes() -> dict:
+    """#291: the default of every setting that is no number (the numbers' are in page_schema) – the new panel shows a
+    fine setting away from it on its folded line."""
+    return {k: s.default for k, s in SETTINGS.items() if not s.number}
 
 
 def guest_changes(changes: dict) -> dict:

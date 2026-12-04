@@ -65,6 +65,18 @@ def test_a_trance_flash_is_no_drop_and_stays_with_a_calm_autopilot(wled, rl, ap)
     assert rl.light.flash_of(0.5) == 1.0
 
 
+def test_a_drop_held_back_by_a_calm_autopilot_does_not_turn_the_star_projectors(rl, ap):
+    """#271 with #274: only a flash the light takes turns the mood (roomlight.turned, the star projectors' colour) –
+    at the calm end a drop does not; a rather calm one, a trance and a drop without the autopilot do."""
+    for on, level, drop, turns in ((True, 0.0, True, False), (True, 0.2, True, True), (True, 0.0, False, True),
+                                   (False, 0.0, True, True)):
+        rl.light = rl.Light()
+        ap(on, level)
+        rl.light.mood(*rl.mood_of(rl.hub.state))
+        rl.light.take({"flash": 1}, 10.0, drop=drop)
+        assert (rl.light.turned(10.0) == 0.0) is turns, (on, level, drop)
+
+
 def pulse_range(wled, rl, level, on=True):
     """How far the light sinks between the beats: (brightest, darkest) red of the first LED over two seconds of beats."""
     rl.light = rl.Light()

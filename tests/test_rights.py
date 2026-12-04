@@ -50,6 +50,7 @@ HTTP = {
     ("GET", "/remote"): ("/remote", LCG),
     ("GET", "/dance"): ("/dance", {"local"}),            # #251: the page of Dream Dance is this Mac's
     ("GET", "/flowtrack"): ("/flowtrack", {"local"}),    # #252: … and so is the page of Flowtrack
+    ("GET", "/console"): ("/console", {"local"}),        # #291: … and the new panel (prototype)
     ("GET", "/eyes"): ("/eyes", {"local", "control", "eyes"}),
     ("GET", "/window"): ("/window", {"local", "control", "window"}),
     ("GET", "/control"): ("/control", LC),
@@ -773,6 +774,8 @@ def test_the_beat_is_one_number(server):
     assert [beat_of(t) for t in STAGE_SAYS[2:]] == [None] * 5
     assert beat_of(json.dumps({"pulse": 7})) == 1.0 and beat_of(json.dumps({"pulse": -3})) == 0.0
     assert beat_of(json.dumps(["pulse"])) is None and beat_of('"pulse"') is None
+    # #284: the poi alone (no effect shows): the message carries the music's beat beside them
+    assert beat_of(json.dumps({"fx": {"k": 0, "pulse": 0.9, "bass": 0, "poi": {"tint": [1, 0, 0, 0.3]}}, "pulse": 0.7})) == 0.7
     assert server.rights.roles_with("beat") == {"local", "control", "eyes"}
 
 
