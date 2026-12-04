@@ -686,14 +686,17 @@ malt das Startbild aus Motiv und Stil (wie „✨ Bild“, in 1,5-facher Größe
 736×736), vor und zurück abgespielt: eine nahtlose Schleife von 5 s. Der Prompt bekommt „slow dreamlike motion“ dazu;
 was das Modell nicht tun soll (starr, unscharf, zusätzliche Finger, Text …), ist fest. Grenzen:
 
-- **Langsam:** Das Modell rechnet 30 Schritte über das ganze Video; auf einem Mac dauert ein Clip viele Minuten bis über
-  eine Stunde, je nach Chip. `uv run python scripts/measure_motion.py` misst deinen Mac (Dream läuft nicht; zuerst
-  `--quick`: 2 Schritte, einige Minuten). Zahlen und Clip landen in `~/.local/state/dream/measure/`.
-- **Speicher:** etwa 18 GB frei, solange es rechnet. Der Text-Encoder (11 GB) läuft zuerst und geht, bevor das Modell
+- **Langsam:** gemessen auf einem Mac mit 32 GB: **27 Minuten pro Clip** – 30 Schritte à 46 s, dann 3,5 Minuten für
+  den Decoder (der erste Auftrag lädt außerdem das Modell). Also etwa zwei Clips pro Stunde, am besten nachts mit
+  pausiertem Traum. `uv run python scripts/measure_motion.py` misst deinen Mac (Dream läuft nicht; zuerst `--quick`:
+  2 Schritte, etwa 2 Minuten). Zahlen und Clip landen in `~/.local/state/dream/measure/`.
+- **Speicher:** etwa 21 GB frei beim Start (auf dem 32-GB-Mac blieb in der Spitze etwa 1 GB frei). Der Text-Encoder (11 GB) läuft zuerst und geht, bevor das Modell
   (10 GB) geladen wird; das Modell des Startbilds geht auch, außer der Traum malt damit. Bei zu wenig freiem Speicher
   wartet der Auftrag und sagt es (andere Programme schließen, z. B. ein lokales Sprachmodell).
 - **Der Traum zuerst, aber ein Schritt wird nicht abgebrochen:** Ein Live-Bild stoppt den Auftrag nach dem laufenden
-  Schritt – auf dem Mac kann ein Schritt eine Minute dauern, so lange kommt das erste Bild des Traums später.
+  Schritt – auf dem Mac dauert ein Schritt etwa 46 s und der Decoder am Ende 3,5 Minuten, so lange kann das erste Bild
+  des Traums später kommen. Während Aufträge mit echter Bewegung laufen, den Traum pausieren oder die Bühne schließen;
+  zum Spielen erst die Warteschlange anhalten (⏸).
 - **Download:** Der erste Auftrag mit echter Bewegung lädt das Modell einmal herunter – **34 GB** in den Hugging-Face-
   Cache (`~/.cache/huggingface`); seine Zeile zeigt, wie weit. Unterbricht der Traum, lädt es von selbst weiter, und der
   Auftrag macht später dort weiter. `uv run python scripts/measure_motion.py --download` lädt es ohne Auftrag.

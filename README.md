@@ -659,14 +659,16 @@ open video model, Apache 2.0) turns it into 61 frames at 24 fps (2.5 s) at about
 played forth and back: a seamless 5 s loop. The prompt gets “slow dreamlike motion” added; what the model shall not do
 (static, blurry, extra fingers, text …) is fixed. Limits:
 
-- **Slow:** the model computes 30 steps over the whole video; on a Mac a clip takes many minutes to over an hour,
-  depending on the chip. `uv run python scripts/measure_motion.py` measures your Mac (Dream not running; `--quick`
-  first: 2 steps, a few minutes). Its numbers and the clip go to `~/.local/state/dream/measure/`.
-- **Memory:** about 18 GB free while it runs. The text encoder (11 GB) runs first and goes before the model (10 GB)
+- **Slow:** measured on a Mac with 32 GB: **27 minutes per clip** – 30 steps of 46 s, then 3.5 minutes for the
+  decoder (the first job also downloads the model). So about two clips an hour, best overnight with the dream paused.
+  `uv run python scripts/measure_motion.py` measures your Mac (Dream not running; `--quick` first: 2 steps, about
+  2 minutes). Its numbers and the clip go to `~/.local/state/dream/measure/`.
+- **Memory:** about 21 GB free when it starts (on the 32 GB Mac about 1 GB stayed free at the peak). The text encoder (11 GB) runs first and goes before the model (10 GB)
   is loaded; the start picture's model goes too, unless the dream paints with it. With too little free memory the job
   waits and says so (close other programs, e.g. a local language model).
-- **The dream first, but a step is not cut:** a live picture stops the job after the step under way – on a Mac a step
-  can take a minute, so the first picture of the dream may come that much later.
+- **The dream first, but a step is not cut:** a live picture stops the job after the step under way – on the Mac
+  a step takes about 46 s, and the decoder at the end 3.5 minutes, so the dream's first picture can come that much
+  later. Pause the dream or close the stage while real-motion jobs run; to play, hold the queue (⏸) first.
 - **Download:** the first real-motion job downloads the model once – **34 GB** into the Hugging Face cache
   (`~/.cache/huggingface`); its row says how far. Stopped by the dream, the download goes on by itself and the job
   takes it up later. `uv run python scripts/measure_motion.py --download` downloads it without a job.
