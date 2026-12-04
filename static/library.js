@@ -9,7 +9,10 @@
    job: preview, method, place, state; "Hold"; ✕ per job) and the library (tiles with their picture, filters by style
    and method; a tap plays the clip into the dream as input "Video"; sharpen, roll anew, Finder, delete).
    Dream (library.py, clipqueue.py) keeps the files and the queue and computes only while the live dream rests.
-   `why`, `jobText`, `batchCount`, `filter`, `styleName` are pure (tests/js/library.test.mjs). A global `DreamLibrary`. */
+   #320: the start clips – the owner's private scene book (scenebook.json in the config folder, "Import" puts one there):
+   one row per scene with its clip, "Make the missing ones" queues every scene without a clip, ↻ rolls one anew, and an
+   own clip of the library can take a scene's place. Every clip shows its style world; the filter has the worlds.
+   `why`, `jobText`, `batchCount`, `filter`, `styleName`, `sceneSum` are pure (tests/js/library.test.mjs). A global `DreamLibrary`. */
 (function (root) {
   'use strict';
   const T = (text, vars) => (root.I18N ? root.I18N.t(text, vars) : vars ? text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m)) : text);
@@ -35,7 +38,14 @@
     ['style', () => T('Unknown style.')], ['count', () => T('1 to 10 clips per style.')],
     ['batch', () => T('At most 30 clips at once.')], ['full', () => T('The queue is full (100 jobs).')],
     ['ffmpeg', () => T('ffmpeg is missing (brew install ffmpeg).')], ['gone', () => T('No longer there.')],
-    ['stations', () => T('A dream journey needs 2 to 4 motifs.')]]);
+    ['stations', () => T('A dream journey needs 2 to 4 motifs.')],
+    // #320: what is wrong with a scene book
+    ['book', () => T('Not a scene book (JSON with a list "scenes").')], ['id', () => T('Every scene needs its own id (a-z, 0-9, -).')],
+    ['world', () => T('A scene names no world (a-z, 0-9, -).')], ['scene', () => T('A scene is not an object.')],
+    ['nobook', () => T('No scene book yet – import one first.')], ['scenes', () => T('A scene book has 1 to 200 scenes.')],
+    ['smethod', () => T('A scene has an unknown method (camera, journey, motion).')], ['sprompt', () => T('A scene has no motif.')],
+    ['sstations', () => T('A scene has more than 3 further motifs.')], ['sstyle', () => T('A scene has an unknown style.')]]);
+  const worldName = w => (root.WorldBand ? root.WorldBand.name(w) : String(w || ''));
 
   const styleName = key => (!key ? T('As the dream') : pick(STYLE_MODELS, key, String(key)));
   const methodOf = key => METHODS.find(m => m.key === key) || { key, icon: '✨', name: () => T('Sharpen'), tip: () => '' };
@@ -60,9 +70,17 @@
   // the motif, or a journey's way through its motifs
   const journeyWay = c => (Array.isArray(c.stations) && c.stations.length > 1 ? c.stations.join(' → ') : String(c.prompt || ''));
   const batchCount = (styles, count) => Math.max(1, (styles || []).length) * Math.max(1, Math.min(MAX_COUNT, +count || 1));
-  // the clips the filters let through (style "" = every style, "-" = as the dream; method "" = every method)
-  function filter(clips, style, method) {
-    return (clips || []).filter(c => (!style || (style === '-' ? !c.style : c.style === style)) && (!method || c.method === method));
+  // the clips the filters let through (style "" = every style, "-" = as the dream; method "" = every method;
+  // #320: world "" = every world, "-" = none)
+  function filter(clips, style, method, world = '') {
+    return (clips || []).filter(c => (!style || (style === '-' ? !c.style : c.style === style)) && (!method || c.method === method)
+      && (!world || (world === '-' ? !c.world : c.world === world)));
+  }
+  // #320: the scene book at a glance – how many scenes, how many have their clip, wait in the queue, are missing
+  function sceneSum(scenes) {
+    const s = Array.isArray(scenes) ? scenes : [];
+    const made = s.filter(x => x.clip).length, queued = s.filter(x => !x.clip && x.queued).length;
+    return { total: s.length, made, queued, missing: s.length - made - queued };
   }
 
   function mount(box, opts = {}) {
@@ -83,7 +101,8 @@
       } catch (e) { note(T('Dream cannot be reached.')); return null; }
     };
     let queueNow = { jobs: [], ready: ['camera'] }, clipsNow = [], chosen = new Set(['']), method = 'camera', count = 1;
-    const view = { style: '', method: '' };
+    let book = { book: false, scenes: [] }, jobsSeen = -1;
+    const view = { style: '', method: '', world: '' };
 
     box.classList.add('lib'); box.textContent = '';
     // ---- a new job ----
@@ -134,12 +153,39 @@
     const lTitle = el('span', 'libtitle');
     const fStyle = el('select'); fStyle.setAttribute('aria-label', T('Show the clips of one style'));
     const fMethod = el('select'); fMethod.setAttribute('aria-label', T('Show the clips of one method'));
+    const fWorld = el('select'); fWorld.setAttribute('aria-label', T('Show the clips of one style world'));
     fStyle.onchange = () => { view.style = fStyle.value; paintClips(); };
     fMethod.onchange = () => { view.method = fMethod.value; paintClips(); };
-    lHead.append(lTitle, fStyle, fMethod);
+    fWorld.onchange = () => { view.world = fWorld.value; paintClips(); };
+    lHead.append(lTitle, fWorld, fStyle, fMethod);
     const grid = el('div', 'libgrid');
     lBox.append(lHead, grid);
-    box.append(make, qBox, lBox);
+
+    // ---- #320: the start clips of the scene book ----
+    const sBox = el('details', 'libscenes'), sSum = el('summary', '', T('📖 Start clips (scene book)'));
+    const sLine = el('div', 'libwhy'); sLine.setAttribute('role', 'status');
+    const sActs = el('div', 'libcount');
+    const sMake = button('', '', async () => {
+      sMake.disabled = true;
+      const r = await post('/library/scenes/make');
+      if (r) note(r.added ? T('{n} start clips into the queue.', { n: r.added }) : T('Every scene has its clip.'));
+      fetchScenes();
+    }, 'libadd');
+    const pickFile = el('input'); pickFile.type = 'file'; pickFile.accept = '.json,application/json'; pickFile.hidden = true;
+    const sImport = button(T('📥 Import'), T('Import a scene book (JSON) – it stays private in the config folder of this Mac'), () => pickFile.click());
+    pickFile.onchange = async () => {
+      const f = pickFile.files && pickFile.files[0]; pickFile.value = '';
+      if (!f) return;
+      let data;
+      try { data = JSON.parse(await f.text()); } catch (e) { note(pick(ERRORS, 'book')); return; }
+      const r = await post('/library/scenes/import', data);
+      if (r) note(T('Scene book with {n} scenes imported.', { n: r.scenes }));
+      fetchScenes();
+    };
+    sActs.append(sImport, pickFile, sMake);
+    const sRows = el('div', 'librows');
+    sBox.append(sSum, sLine, sActs, sRows);
+    box.append(make, qBox, lBox, sBox);
 
     function note(text) { noteLine.textContent = text; say(text); }
 
@@ -231,9 +277,15 @@
 
     function fillFilters() {
       const styles = [...new Set(clipsNow.map(c => c.style || ''))];
-      const keep = [fStyle.value, fMethod.value];
-      fStyle.textContent = ''; fMethod.textContent = '';
+      const worlds = [...new Set(clipsNow.map(c => c.world || ''))];
+      const keep = [fStyle.value, fMethod.value, fWorld.value];
+      fStyle.textContent = ''; fMethod.textContent = ''; fWorld.textContent = '';
       const opt = (sel, v, label) => { const o = el('option', '', label); o.value = v; sel.append(o); };
+      opt(fWorld, '', T('all worlds'));
+      for (const w of worlds) opt(fWorld, w || '-', w ? worldName(w) : T('no world'));
+      fWorld.hidden = worlds.length < 2 && !worlds[0];
+      fWorld.value = [...fWorld.options].some(o => o.value === keep[2]) ? keep[2] : '';
+      view.world = fWorld.value;
       opt(fStyle, '', T('all styles'));
       for (const s of styles) opt(fStyle, s || '-', styleName(s));
       opt(fMethod, '', T('all methods'));
@@ -246,7 +298,7 @@
     function paintClips() {
       lTitle.textContent = T('Library ({n})', { n: clipsNow.length });
       grid.textContent = '';
-      const shown = filter(clipsNow, view.style, view.method);
+      const shown = filter(clipsNow, view.style, view.method, view.world);
       if (!clipsNow.length) grid.append(el('div', 'libempty', T('No clips yet – the queue fills the library.')));
       for (const c of shown) {
         const it = el('div', 'libtile');
@@ -254,6 +306,7 @@
         const im = el('img'); im.src = c.thumb; im.alt = ''; im.loading = 'lazy'; play.append(im);
         const badges = el('div', 'libbadges');
         badges.append(el('span', '', methodOf(c.method).icon));
+        if (c.world) { const w = el('span', 'libworld', worldName(c.world)); w.title = T('Style world: {w} – the autopilot plays it in this world', { w: worldName(c.world) }); badges.append(w); }
         if (c.style) badges.append(el('span', '', styleName(c.style)));
         if (c.sharp) { const hd = el('span', 'libhd', 'HD'); hd.title = T('Sharpened to 1080p'); badges.append(hd); }
         const acts = el('div', 'libacts');
@@ -267,6 +320,55 @@
       }
     }
 
+    // #320: one row per scene – its clip (or what it waits for), ↻ roll anew, or an own clip of the library in its place
+    function paintScenes() {
+      const scenes = book.scenes || [], sum = sceneSum(scenes);
+      sBox.hidden = false;
+      sLine.textContent = !book.book ? (book.broken ? T('The scene book in the config folder cannot be read – import it again.')
+        : T('No scene book yet. Import your own (JSON): it stays on this Mac, the clips are made here while the dream rests.'))
+        : T('{n} scenes · {m} with clip · {q} in the queue · {x} missing', { n: sum.total, m: sum.made, q: sum.queued, x: sum.missing });
+      sMake.textContent = sum.missing ? T('➕ Make the missing ({n})', { n: sum.missing }) : T('➕ Make the missing');
+      sMake.title = T('Every scene without a clip into the queue – computed on this Mac while the dream rests');
+      sMake.disabled = !book.book || !sum.missing;
+      sRows.textContent = '';
+      const own = clipsNow.filter(c => !c.scene);
+      for (const s of scenes) {
+        const row = el('div', 'librow libscene'); row.dataset.state = s.clip ? 'made' : s.queued ? 'waiting' : 'missing';
+        const pv = el('div', 'libpv');
+        if (s.clip) {
+          const play = button('', T('Play into the dream as video: {p}', { p: s.prompt }), () => post(`/library/${encodeURIComponent(s.clip.id)}/use`), 'libplay');
+          const im = el('img'); im.src = s.clip.thumb; im.alt = ''; im.loading = 'lazy'; play.append(im); pv.append(play);
+        } else pv.textContent = methodOf(s.made_as || s.method).icon;
+        const mid = el('div', 'libmid');
+        mid.append(el('div', 'libwhat', `${worldName(s.world)} · ${methodOf(s.made_as || s.method).name()}`));
+        const motifLine = el('div', 'libmotif', journeyWay({ prompt: s.prompt, stations: [s.prompt, ...(s.stations || [])] }));
+        motifLine.title = motifLine.textContent; mid.append(motifLine);
+        const side = el('div', 'libside');
+        side.append(el('span', 'libstate', s.clip ? '✓' : s.queued ? T('waits') : T('missing')));
+        const acts = el('div', 'libacts');
+        if (s.clip) acts.append(button('↻', T("Roll anew: the same scene, the new clip takes this one's place"), () => post(`/library/${encodeURIComponent(s.clip.id)}/replace`).then(r => r && note(T('A new version is in the queue.')))));
+        if (own.length) {
+          const sel = el('select', 'libown'); sel.setAttribute('aria-label', T('Use an own clip of the library for this scene'));
+          sel.title = sel.getAttribute('aria-label');
+          const o0 = el('option', '', T('own clip …')); o0.value = ''; sel.append(o0);
+          for (const c of own) { const o = el('option', '', String(c.prompt || c.id).slice(0, 40)); o.value = c.id; sel.append(o); }
+          sel.onchange = () => { if (sel.value) post(`/library/${encodeURIComponent(sel.value)}/scene`, { scene: s.id }).then(r => r && note(T('Your clip now stands for this scene.'))); };
+          acts.append(sel);
+        }
+        row.append(pv, mid, side, acts);
+        sRows.append(row);
+      }
+    }
+
+    async function fetchScenes() {
+      try {
+        const r = await fetch('/library/scenes');
+        if (!r.ok) return;
+        book = await r.json();
+        paintScenes();
+      } catch (e) { /* offline */ }
+    }
+
     async function fetchClips() {
       try {
         const r = await fetch('/library');
@@ -275,18 +377,23 @@
         clipsNow = Array.isArray(j.clips) ? j.clips : [];
         fillFilters(); paintClips();
       } catch (e) { /* offline: the next change brings them */ }
+      fetchScenes();
     }
 
     paintNew(); paintQueue(); paintClips(); fetchClips();
     return {
-      queue(q) { queueNow = q || {}; paintChips(queueNow.styles); paintQueue(); paintNew(); },
+      queue(q) {
+        queueNow = q || {}; paintChips(queueNow.styles); paintQueue(); paintNew();
+        const n = (queueNow.jobs || []).length;
+        if (n !== jobsSeen) { jobsSeen = n; fetchScenes(); }   // #320: a scene went into the queue or out of it
+      },
       changed: fetchClips,
       get method() { return method; },
       motif: () => motif.value.trim(),
     };
   }
 
-  const api = { mount, why, jobText, journeyWay, batchCount, filter, styleName, METHODS };
+  const api = { mount, why, jobText, journeyWay, batchCount, filter, styleName, sceneSum, METHODS };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DreamLibrary = api;
 })(typeof window !== 'undefined' ? window : globalThis);

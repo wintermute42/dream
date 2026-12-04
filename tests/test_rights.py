@@ -105,6 +105,12 @@ HTTP = {
     ("POST", "/library/jobs/{jid}/delete"): ("/library/jobs/0a1b2c3d4e/delete", LC),
     ("POST", "/library/hold"): ("/library/hold", LC),
     ("GET", "/library/jobs/{jid}/preview.jpg"): ("/library/jobs/0a1b2c3d4e/preview.jpg", LC),
+    # #320: the private scene book's start clips and the autopilot's clips of the style world – this Mac and Dream Control
+    ("GET", "/library/scenes"): ("/library/scenes", LC),
+    ("POST", "/library/scenes/import"): ("/library/scenes/import", LC),
+    ("POST", "/library/scenes/make"): ("/library/scenes/make", LC),
+    ("POST", "/library/{cid}/scene"): ("/library/20261203-120000-sea-ab12/scene", LC),
+    ("POST", "/library/autoplay"): ("/library/autoplay", LC),
 }
 # more requests that are not a route of their own: public files, unknown paths (closed to guests and the eyes)
 EXTRA = [

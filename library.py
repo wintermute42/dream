@@ -81,7 +81,8 @@ def clips() -> list:
 
 
 def public(m: dict) -> dict:
-    keep = ("id", "prompt", "style", "method", "model", "licence", "seed", "date", "secs", "w", "h", "sharp")
+    keep = ("id", "prompt", "style", "method", "model", "licence", "seed", "date", "secs", "w", "h", "sharp",
+            "world", "scene")                       # #320: the style world it belongs to, the scene it was made for
     return {**{k: m.get(k) for k in keep}, "url": f"/library/file/{m['id']}.mp4", "thumb": f"/library/file/{m['id']}.jpg"}
 
 
@@ -107,6 +108,25 @@ def add(cid: str, frames: list, info: dict, fps: int) -> dict:
         with contextlib.suppress(OSError):
             os.remove(tmp)
     return meta(cid) or {}
+
+
+def relabel(cid: str, **fields) -> bool:
+    """#320: a clip's world or scene changed (None takes it away) – nothing else of its description."""
+    m = meta(cid)
+    if not m:
+        return False
+    for k, v in fields.items():
+        if k in ("world", "scene"):
+            if v:
+                m[k] = str(v)
+            else:
+                m.pop(k, None)
+    keep = {k: v for k, v in m.items() if k not in ("id", "sharp")}
+    tmp = _path(cid, ".json.tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(keep, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, _path(cid, ".json"))
+    return True
 
 
 def add_sharp(cid: str, tmp_mp4: str):

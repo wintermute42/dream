@@ -257,7 +257,8 @@ def work(job, stop, report):
         return job["clip"]
     made = MAKERS[job["method"]](job, stop, report)
     cid = library.new_id(job["prompt"], job["style"])
-    info = {k: job.get(k) for k in ("prompt", "style", "method", "model", "seed", "w", "h", "stations")}
+    info = {k: job.get(k) for k in ("prompt", "style", "method", "model", "seed", "w", "h", "stations",
+                                    "world", "scene")}        # #320: a start clip's world and scene
     library.add(cid, made["frames"], {**{k: v for k, v in info.items() if v is not None}, "loop": made["loop"],
                                       "smooth": made.get("smooth", 1)}, made["fps"])
     return cid
@@ -450,6 +451,7 @@ async def library_replace(cid: str):
     if len(q["jobs"]) >= MAX_JOBS:
         return _error("full")
     extra = {"stations": m["stations"]} if method == "journey" and isinstance(m.get("stations"), list) else {}
+    extra.update({k: m[k] for k in ("world", "scene") if m.get(k)})      # #320: a start clip stays its scene's
     q["jobs"].append(new_job(method, str(m.get("prompt") or "")[:500] or "dream", style, model_for(style),
                              replaces=cid, **extra))
     save()

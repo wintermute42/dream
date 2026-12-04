@@ -40,6 +40,7 @@ This file only puts the parts together (#189):
                media.py        uploads, the gallery, style reference pictures
                library.py      the clip library: clips kept for good, played, deleted, shown in the Finder (#316)
                clipqueue.py    the clip queue: jobs for the library, computed only while the live dream rests (#316)
+               startclips.py   the private scene book's start clips and the autopilot's clips of the style world (#320)
                voice.py        voice to prompt, energy words
                mpfiles.py      the MediaPipe files of the movement detection
                net.py          this Mac's addresses and links, the https listener
@@ -99,6 +100,7 @@ if config.ROLE == "app":
     import roomlight
     import scenes
     import settings
+    import startclips
     import troubles
     import voice
     import wearables

@@ -53,3 +53,13 @@
 .libstations[hidden], .libstation[hidden] { display: none; }
 .libstation { width: 100%; box-sizing: border-box; }
 .libhint { font-size: 12px; color: var(--muted, #b9b1cf); }
+/* #320: the start clips of the scene book; a clip's style world */
+.libscenes > summary { cursor: pointer; font-weight: 700; }
+.libscenes .librows { max-height: 420px; overflow-y: auto; }
+.libscene { grid-template-columns: 40px minmax(0, 1fr) auto auto; }
+.libscene[data-state="made"] .libstate { color: #3ddc84; font-weight: 700; }
+.libscene[data-state="missing"] { border-style: dashed; }
+.libscene .libpv .libplay { aspect-ratio: auto; height: 100%; }
+.libscene .libacts { flex-direction: column; align-items: stretch; }
+.libown { max-width: 9em; font-size: 11px; }
+.libbadges .libworld { background: rgba(199,139,255,.8); color: #140b1f; }
