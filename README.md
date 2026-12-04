@@ -75,10 +75,19 @@ The whole interface is available in English and German (switch **DE | EN** at th
   - [RunPod: set up once](#runpod-set-up-once)
   - [Scaleway (currently unavailable)](#scaleway-currently-unavailable)
 
+**Claude**
+
+- [Claude](#claude)
+  - [Sign in once](#sign-in-once)
+  - [Budget and what it cost](#budget-and-what-it-cost)
+  - [The Claude field](#the-claude-field)
+  - [Without Claude](#without-claude)
+
 **Help and more**
 
 - [When something gets stuck](#when-something-gets-stuck)
 - [Disk space and removal](#disk-space-and-removal)
+- [Acceptance](#acceptance)
 - [Tests](#tests)
 - [Translations](#translations)
 - [Licences](#licences)
@@ -154,6 +163,18 @@ cd <Dream folder> && git switch main && git pull
 
 Then stop Dream with Ctrl+C and start it again – a running Dream keeps the old version otherwise. New Python packages
 are installed by `dream.sh` on start.
+
+**Pages that are still open** (#262) notice the update by themselves – they ask Dream every 20 seconds which code it
+runs. A page someone operates (the stage with the panel, Dream Control, the phone remote, the pages of Dream Dance and
+Flowtrack) shows a small note in its lower left corner: **“Dream was updated – reload this page so that everything
+fits.”** with **Reload page** (on the stage the picture pauses for a moment) and **Later** (asks again in half an hour).
+The stage is never reloaded by itself, and the note never shows while the stage is in full screen. The pages nobody
+operates – the output window, Dreamy Eyes, dream windows – reload by themselves in a quiet moment: once Dream answers
+with the new code twice (the restart is over), after a wait of their own of 5–45 seconds (so several devices do not go
+dark at once), and only after a minute without a hand on them. Set `DREAM_RELOAD=manual` in `dream.env` (or add
+`&reload=manual` to the address of one device) and they show the note instead. A page of Dream Dance or Flowtrack
+opened from a stage window that is older than the page asks for the stage to be reloaded. Only code counts: a restart
+without an update, a changed setting or a new picture never brings the note.
 
 To try a ticket before it is accepted: `git switch <branch>` (named in the ticket), back with `git switch main`.
 
@@ -297,7 +318,9 @@ together with the GPU, which makes the run itself a little slower than usual. On
   a running **prompt change** (a scene, or a change by hand). A ✕ in the chip switches that addition off at once (the same as the checkbox at its
   place; for the music words: “Add words for the music to the prompt” in the Autopilot card). When it says “exactly
   the prompt above, nothing added”, nobody mixes anything in. Style model and reference picture never change the
-  prompt; “rephrase in English” only acts on speaking – its result already stands in the text field.
+  prompt; “rephrase in English” only acts on speaking – its result already stands in the text field. If the small local model
+  that rephrases declines or asks back instead of writing a prompt, your words stay the prompt as spoken (the line
+  under “Speak” says so); a refusal never becomes the prompt. The picture models themselves filter nothing.
 - **Now running:** below the preview it always says what the AI paints from and with – e.g. “Input: Picture from the
   gallery “lighthouse …” · AI paints: “raining cats and dogs” · transformation 0.40”, with “(Autopilot)” when the
   autopilot chose the input – next to a small picture of what goes into the AI. The same line is on the phone below
@@ -441,6 +464,11 @@ together with the GPU, which makes the run itself a little slower than usual. On
   was one. Limits: the morph starts when the next picture is there (the delay of one picture stays); the field is
   coarse, so fine detail still fades rather than travels; shapes that travel further than a quarter of the picture
   between two pictures are not followed.
+- **Sharpness when enlarging** (Dream card, #282): the stage sharpens the AI picture as it enlarges it to the screen –
+  a contrast-limited unsharp mask on the graphics card, never brighter or darker than a pixel's neighbours, so edges
+  get crisp without halos and flat areas stay as they are. It pays off most with a small picture (384 px, “⚡ Fast”):
+  the AI paints more pictures per second and the projector still shows a crisp picture. Off by default (0); 40 % is a good value to try. The
+  output window sharpens alike; it needs WebGL 2 (Canvas 2D and the Syphon source show the picture unsharpened).
 - **Smoothing – against flicker** (Dream card, also on the phone and as a MIDI target): the AI paints every picture
   anew, so fine details jump a little from picture to picture – that looks like flicker. Smoothing blends each new AI
   picture softly into what is shown at the full frame rate (a moving average): small jumps vanish, big changes still
@@ -624,6 +652,14 @@ Good to know:
   picture, without controls and mouse pointer, and does **not** compute itself: it shows exactly what the stage on the
   Mac shows. Drag the window to the projector, **F** (or a click) for fullscreen, a double click ends it. The panel on
   the Mac must stay open for it.
+  - **One stage only (#306):** every open panel or stage window would send its pictures. The output shows one: the
+    window you clicked into last. If a second one is open (an old tab, a second `--open`), the panel shows
+    “⚠ 2 stage windows open – the output shows this one”; the other window says “⚠ The output shows another stage
+    window – click here” – a click there takes the output over. Close the window you don't need: each one also
+    computes pictures and halves the AI's pace. `dream.sh --open` and `--stage` open no browser window when a stage
+    is already open (an old tab connects again by itself after a restart: reload it).
+  - **Format:** the output shows the whole picture, letterboxed: a square picture gets black bars left and right in a
+    16:9 window, a 16:9 picture fills it. Nothing is cut off; the stage shows the same picture.
 - **Output over Wi-Fi (optional):** instead of an HDMI cable from the Mac, a **second device at the projector** can
   show the picture (old notebook, mini PC, Raspberry Pi, Android TV box or Fire TV stick with a browser – Apple TV
   does not work, it has no browser). Start Dream with `./dream.sh --lan`, tap **“📶 Output over Wi-Fi”** in the panel
@@ -651,7 +687,8 @@ Good to know:
 Switch “Syphon output “Dream” for Resolume” (stage or phone). Then the source **“Python – Dream”** appears in Resolume
 under **Sources → Syphon**. Dream sends it at 30 pictures per second and blends softly between the AI pictures – with
 “Shapes travel between the pictures” on (#205) it morphs them along the flow field, like the stage –, so it
-looks fluid even at 2–5 AI pictures per second. The stage must be open for it (it delivers the pictures). Without
+looks fluid even at 2–5 AI pictures per second. “Movement at once in the picture” and the sharpening (#282) are the
+stage's and the output windows' only: Syphon gets the AI pictures unbent. The stage must be open for it (it delivers the pictures). Without
 Resolume just leave it off.
 
 <sub>[↑ Contents](#contents)</sub>
@@ -763,6 +800,13 @@ Panel → card **Output** → **“Room light (WLED) dreams along”**:
   stage …” (the stage is not drawing – it must be open and visible), “… the device does not answer” (Dream sends,
   but WLED does not answer its address), “not found in the network”, “not in the home network”.
 - Guests (Dream Remote) cannot change any of it; the setting stays as it was after a restart.
+
+**With the autopilot** (#274) the light follows its liveliness, as the picture does: towards **calm** a drop brings no
+flash, the pulse on the beat is only a soft breath and the colour changes slowly; towards **wild** the pulse is strong,
+a drop flashes brighter and the colour follows the picture quickly; in the middle (and with the autopilot off)
+everything is as described above. The Hue lamps (below) stay a calm mood – only the pace of their colour changes follows
+it. The autopilot never changes the room light's own settings (on/off, strength, pulse, lamps), and the flash of a
+trance of Dreamy Eyes is no drop: it stays.
 
 ### The LEDs dance along (Dream Dance)
 
@@ -1269,7 +1313,93 @@ eyes** that invite people to step up and play:
     the mandala 23 → 39 with the processor slowed four times, 15 → 23 and 15 → 25 slowed six times (the pair of eyes
     33 → 40 and 21 → 25, an impossible shape 36 → 45 and 23 → 28); Dreamy Eyes stay where they were (29 → 29 and
     21 → 23) – there the page itself, not the world, is what costs.
+  - **Smoke & growth** (#228) – smoke and lichen: forms come and go. Smoke rises, curls, thins out and is gone; lichen
+    grows – a crust of fine branches spreading from a point, little glowing cups at its tips – and fades again. Muted
+    blue-greys, lichen greens, ochre and a warm ember light. Smoke is made of soft puffs streaming along a line and
+    swelling as they go; growth is a branching crust that draws itself as it grows. The eye is a hollow in the smoke:
+    smoke lies along both lids, fine branches grow from the upper lid for lashes, a ring of growth stands around the
+    iris; the brow is a short drift of smoke with a branch over it. Around the eyes: a small bank of smoke, a lichen
+    rosette growing out, a smoke ring with a rosette inside, a growth rising from a crust, a smoke ring flying past,
+    spores rising, a long ribbon of smoke. The faces of light are *mist*, *lichen* and *incense* (a sign on the forehead
+    – a small smoke ring, a rosette with a warm cup, a thread of incense – and, fainter, smoke or growth along the jaw –
+    the face's outline – with the hints; smoke, growth or threads where hair would fall, a warm smoke for the mouth and
+    the nose – a fine thread of smoke down its ridge with a small cup on its tip – only in the rare moment). In a
+    window the dream is seen in drifting banks of smoke, the third eye and the mandala sit in a wreath of growth, the
+    impossible shapes have edges of light overgrown at their corners, smoke rising from some of them, and a warm cup
+    climbs the stairs. Fire smoulders: a warm glow along the ground, smoke rising thick where the flame is. Where
+    Classic shows a heart there is a small warm lichen cup, where it shows stars spores glitter, and sleep is thin
+    threads of incense curling up. Everything is stamped puffs and stroked lines – no blur, no filter, nothing computed
+    per pixel while drawing; on a weak device the puffs stand wider apart and lines lose their faint wide pass. Measured
+    as a frame of the scenes alone (headless Chromium without a graphics card, processor slowed four times): the pair
+    of eyes with their living things about 29 ms a frame (Aurora 33), a window's motif 30–41 ms (Aurora 40–74); slowed
+    six times 43 ms and 51–56 ms (Aurora 53 and 60–110). The real pages add their own cost on top; nothing was measured
+    on a real old phone.
+  - **Fractal** (#234) – self-similar forms that seem to zoom on for ever: the edges of Julia and Mandelbrot sets,
+    ferns and trees that branch and branch again, spirals made of spirals; the colours come from the dream. The iris is
+    a Julia set that slowly changes its form over the dream; in the white of the eye the Mandelbrot set zooms slowly
+    into itself and a ring of small spirals turns round the iris; lashes are lines that branch twice, the brow a row of
+    spirals growing from small to large. Around the eyes: the Mandelbrot set drifting, a Julia set opening, spirals
+    turning, a tree growing level by level, two Julia wings beating, Cantor dust rising, a Koch line wavering across,
+    a drop of light that blooms into a Julia set where it lands. The faces of light are *julia*, *fern* and *spiral* (a
+    sign on the forehead – a small Julia set, a fern's frond, a spiral – and, fainter, Koch lines, small trees or
+    spirals along the jaw with the hints; Julia sets, ferns or spirals where hair would fall, and the nose – a line down
+    its ridge with a small spiral on its tip – and the mouth only in the rare moment). In a window the dream is seen in
+    an endless zoom of the Mandelbrot set, the third eye opens deep in such a zoom, the mandala turns in spirals made of
+    spirals, the impossible shapes have edges of Koch lines with small trees growing from their corners, and the
+    Mandelbrot set's warm body climbs the stairs. Fire is trees of flame rising, tallest where the flame is. Where
+    Classic shows a heart there is the Mandelbrot set's heart-shaped body (a cardioid), where it shows stars Cantor
+    dust glitters, and sleep is spirals sinking into the depth. Nothing is computed per pixel while drawing: the sets
+    are made once as small pictures (the Julia set at 24 steps of its change, one new step per frame at most) and only
+    laid on, tinted, turned and scaled; a zoom is the same picture at growing sizes, each copy fading as it grows. On a
+    weak device the zooms have fewer copies, the trees fewer levels and lines lose their faint wide pass. Measured as a
+    frame of the scenes alone, the same way as Smoke & growth (processor slowed four times): the pair of eyes about
+    6 ms, a window's motif 4–12 ms – clearly below Aurora (36 ms and 42–83 ms in the same run). Nothing was measured on
+    a real phone.
     the page lowering its resolution on a weak device.
+  - **Yantra** (#227) – rangoli and kolam: the colours of powder laid out on a floor (saffron, vermilion, magenta,
+    turquoise, leaf green) with lines of gold and rows of white rice-flour dots; no deity is drawn, only patterns (to be
+    checked by someone who knows the tradition before public use). The eye has a thin gold lid with a kohl wing, a ring
+    of petals around the iris, gold rings in it and fine gold lashes with a coloured dot at each tip; the brow is a gold
+    arc with rice-flour dots. Around the eyes: a lotus opening, a small rangoli turning, a vine with paisley leaves, a
+    paisley swimming, marigolds rising, a garland swinging. The faces of light are *lotus*, *kolam* and *paisley* (a
+    small lotus, a kolam of dots or two paisleys on the forehead and, fainter, the jaw as a gold line with dots with the
+    hints; an arch of petals, rows of dots or paisleys where hair would fall, a closed mouth and the nose – two fine gold
+    lines and a dot – only in the rare moment). In a window the third eye sits in the middle of a yantra (a square with
+    four gates, rings of petals, triangles up and down), the mandala is the dream folded in a circle inside rings of
+    petals, the impossible shapes have gold edges and a lamp flame walks the stairs; the yantra and the mandala breathe
+    with the music. The night behind the eyes is drifting lotus flowers, a great rangoli or a kolam; fire is a row of
+    lamps; the trance is rings of petals flowing into an upright eye. Where Classic shows a heart there is a lotus bud,
+    where it shows stars small flowers open, in sleep rings of rice-flour dots rise.
+  - **Impossible geometry** (#300) – a print in three inks (cyan, magenta, yellow) and white on black, every form
+    hard-edged and ruled: impossible figures (the tribar, the endless stairs, the cube whose corner flips in and out)
+    and the illusions of op-art (fine rings laid over each other until they shimmer – moiré –, rows of tiles that seem
+    to tilt – the café wall –, tunnels of squares). The eye is drawn with a ruler, its iris framed by a cube seen on its
+    corner, moiré rings over the dream in it, lashes in the three inks; the brow is a bent bar of three lines. Around
+    the eyes: squares unfolding, a Pythagoras tree growing, a tesseract tumbling, a band twisting through itself,
+    hexagons rising, a drift of small cubes. The faces of light are *tribar*, *necker* and *cafe* (a small tribar, a
+    flipping wire cube or a café-wall diamond on the forehead and, fainter, the jaw as ruled pieces with squares at the
+    joints with the hints; stairs, ruled lines or rows of tiles where hair would fall, a flat closed mouth and the nose –
+    two ruled lines and a small diamond – only in the rare moment). In a window the impossible shapes are the dream in
+    three inks with ruled edges (a small cube walks the endless stairs), the third eye sits in a cube seen on its
+    corner inside moiré rings, the mandala is the dream folded in a hexagon between turning triangles. The night behind
+    the eyes is drifting cubes, moiré or a café wall; fire is columns of triangles flickering; the trance a tunnel of
+    squares with an upright diamond eye. Where Classic shows a heart there is a tribar, where it shows stars squares
+    flash, in sleep squares rise.
+  - **Magic mushrooms** (#301) – a glowing forest floor seen in a trance: caps with spots and gills, threads of
+    mycelium, clouds of spores; outlines breathe and waver, rings ripple outwards, colours run through the rainbow in
+    neon (magenta, violet, green, orange). Only the pictures, nothing of taking anything. The eye has a wavering rainbow
+    lid, the gills of a cap seen from below around the iris, ripples over the dream in it and lashes of mycelium with a
+    spore at each tip; the brow is a wavering rainbow line. Around the eyes: mushrooms pushing up, a fairy ring, mycelium
+    spreading, a cap floating like a jellyfish, spores rising, a rainbow wave. The faces of light are *amanita*,
+    *mycel* and *ripple* (a spotted cap, a knot of threads or rainbow ripples on the forehead and, fainter, the jaw as a
+    wavering rainbow line with spores with the hints; mushrooms, mycelium or rainbow bands where hair would fall, a
+    closed mouth and the nose – two wavering lines and a spore – only in the rare moment). In a window the third eye
+    looks out of the gills of a great cap, the mandala is the dream folded in a breathing circle inside rainbow ripples
+    and a fairy ring, the impossible shapes run through the rainbow and a small mushroom walks the stairs. The night
+    behind the eyes is great mushrooms rising, ripples or the spots of a cap; fire is tongues of colour; the trance is
+    ripples flowing into an upright eye with a rainbow rim. Where Classic shows a heart there is a small spotted cap,
+    where it shows stars spores burst, in sleep small caps rise. Around "you in the dream" no pure green is drawn (a
+    phone may take it for the room behind the person).
 - **Crossfading the worlds (#224):** two style worlds can show at once, one fading into the other – the same scene
   drawn in both and added up, like a double exposure: the eyes, the faces of light and a window's motif sit exactly on
   each other. The crossfade has a first world, a second one and how far the picture is on its way between them (0 % all
@@ -1680,6 +1810,19 @@ prediction.
   restores the previous values; the switch survives a restart.
 - **Visible at once** are the effects, touching and light (60 pictures/s, to the output window 60 times a second).
   Everything the AI paints anew (painting, content, pose) always has the delay of one AI picture.
+- **Movement at once in the picture** (#282, Movement card, right under the state line): between two AI pictures the
+  shown picture itself bends where you move – what lies around a hand, an elbow or a knee is pushed the way it goes
+  (a little ahead, so it makes up for the camera's delay) and settles back within about half a second when you stop;
+  the AI follows with its next picture. With “Hands (AI)” the skeleton's joints push (nose, shoulders, elbows, wrists,
+  hips, knees, ankles), with lights and markers the points the detection sees. The slider sets how far (off by default – it is the
+  groundwork for the datamosh, #245; pull it up to try it); when it acts is a row of the mode's table, “Someone is there → Picture moves with you at once”
+  (Flowtrack, and every set of Dream Dance – there only while the clutch is in). A still body moves nothing (the
+  detection's jitter is ignored), no shift is longer than 8 % of the picture, and a point that jumps (a light lost and
+  found elsewhere) is taken for a new one, not for a fast movement. The output windows bend alike (the field travels
+  to them, about 1.5 kB, at most 30 times a second while something moves). It needs WebGL 2; the Canvas 2D drawing and
+  the Syphon source show the picture unbent. Together with **⚡ Fast** (384 px, more AI pictures per second) and
+  **Sharpness when enlarging** the picture reacts at once and stays crisp. The field (`static/motionfield.js`) also
+  keeps the velocity per cell – the base a datamosh effect can smear the picture along.
 - **Smoothing** drags the picture behind (at 45 % about half a second) – for dance set it to 0. **Transformation 0**
   shows the camera picture without AI at the full frame rate; even 0.02 sends every picture through the AI.
 - **A USB camera** instead of iPhone/Continuity (often saves over 100 ms), best with 60–120 fps. **Projector** in game
@@ -1724,7 +1867,11 @@ the content. Each of the following is a **target of the table** (“What a movem
 detection sees: a small map (the camera picture faintly behind) in the picture format with the tracked point and its
 trail, all points and the cross the dream turns around, next to it speed, spread, values per second, light and whether
 someone is there. The picture itself stays free; the display does not go to the output, Syphon or the AI. Switched
-off, it draws nothing and frees its memory. With the panel hidden (H) the diagnostics are not visible either.
+off, it draws nothing and frees its memory. #282: the last lines show the AI's pictures per second and the display's
+frames per second, how long a movement takes into the picture – at once (camera + detection + about two screen
+frames, while “Movement at once in the picture” acts) and through the AI (plus the time from one AI picture to the next,
+a rough guess) – and how strongly the picture is bent right now; the map shows the motion field as cyan arrows (four
+times as long as the shift). With the panel hidden (H) the diagnostics are not visible either.
 
 While the Mac's camera runs, the rules below apply (who is there – “nobody there calms the dream, someone coming
 gives an impulse” – is not the Mac camera's business but Dreamy Eyes', see [Movement](#movement)). The **effects**
@@ -1925,6 +2072,19 @@ wave** (one hand up while the other goes down). A gesture counts after two or th
 little delay when you stop (hysteresis) – walking, waving to someone, talking with your hands, reaching for something
 once or swaying set nothing off. Its size becomes the effect's strength, its tempo the beat that pushes the effects.
 
+**Single accents (#279): once is enough.** Three of the gestures also fire **at once on a single clear stroke** – and
+again with every stroke: **throwing up** (both hands fast from below up above the shoulders), **pushing** (both hands
+fast to the same side, keeping their distance) and **flinging open** (both hands together in front, then fast wide
+apart – the accordion's half). A stroke is measured on your body in shoulder widths: it needs a way (for the throw the
+hands' mean rise, normal tolerance 0.9 shoulder widths) and a speed (the slower hand's best tenth of a second, normal
+2.4 shoulder widths a second), both hands together, and it must end in its place (a throw above the shoulders, an
+opening wide). The accent's tolerance moves both: *tight* wants 25 % more, *loose* 25 % less. Walking, talking,
+scratching your head, a shrug, clapping, a slow stretch and one arm alone fire nothing. A hit acts fully for a quarter
+of a second and fades within a second; the next stroke of the same movement counts from where the last one ended, so a
+throw needs the arms to come down again. **Circling and the arm wave stay rhythmic** – half a circle or one stroke of a
+wave is no clear gesture. Single accents need the skeleton (its shoulders are their measure): with LED markers alone
+only the rhythmic gestures count.
+
 **“What a movement does”** in the Movement card:
 - It shows and changes **the table of the mode in use** (Mood, Flowtrack or Dream Dance; with movement off: the
   table of Dream Dance). The mode is the switch for all of it.
@@ -1969,11 +2129,15 @@ Movement card shows the choice of the mode in use.
 - **LED markers beside the hand AI** (checkbox, with “Hands (AI)”): both at once – where they agree they confirm
   each other; in the dark and on fast moves the marker leads.
 - **Fire/LED:** the two largest lights count as two hands (energy, tempo, throwing up, circling – e.g. poi).
-- **Motion sensor** (the Dream Control phone in your hand with “🧭 Motion”, any phone app sending OSC, later a
-  wristband – see “Sensor input”): fast and independent of light. Alone it gives energy, stillness, tempo and beat,
-  and its strikes are the source “Strike (sensor)”; position, opening and the gestures need the camera. Together:
-  a sensor swinging in the tempo the camera sees confirms a gesture (a small movement then counts sooner), an arm at
-  rest doubts it, and when one source fails the other carries on.
+- **Motion sensor** (a StickS3 on the wrist, the Dream Control phone in your hand with “🧭 Motion”, any phone app
+  sending OSC – see “Sensor input” and “Worn devices”): fast and independent of light. Alone it gives energy,
+  stillness, tempo and beat, the **arm's rotation** (“Arm rotation (sensor)”, a base movement of the sentences) and
+  its **jolt** – a short, hard jerk read from its raw acceleration, the accent “Jolt of the arm (sensor)” and the
+  source “Strike (sensor)”; position, opening and the camera's gestures need the camera. Together: a sensor swinging
+  in the tempo the camera sees confirms a gesture (a small movement then counts sooner); a jolt eases the camera's
+  single accents for a quarter of a second (their threshold ×0.7 – the sensor feels the stroke before the camera has
+  seen all of it, so it fires sooner); and when one source fails the other carries on. A sensor at rest (on the
+  table, or on the other arm) changes nothing – without a sensor everything is as with the camera alone.
 - **Fingers (hand AI, 21 points per hand)** (a second model, downloaded once, about 8 MB, it costs some of the
   graphics chip; it runs by itself while Dream Dance detects with “Hands (AI)”, never in Flowtrack – the checkbox only
   shows it): per hand **fist ↔ open hand**, **fingers spread**, **pinch** (thumb on
@@ -2057,11 +2221,13 @@ are on hover (and for screen readers).
 
 **Sentences in three lanes.** Every sentence says one thing, e.g. **“When I [throw my arms up] → [trails follow]”**:
 - **Base movement** (warm yellow, *as long as you move*) – 2 sentences. A continuous movement (moving a lot, opening
-  the arms, circling the hands, raising the arms) or a base movement of your own (see
+  the arms, circling the hands, raising the arms, #279: turning the arm with a motion sensor on it) or a base movement of your own (see
   [Base movements of your own](#base-movements-of-your-own--a-fader-by-showing)) sets one effect: “When I move a lot →
   the waves grow stronger”.
-- **Accents** (cold blue, *a short moment*) – 4 sentences. A gesture (throwing the arms up, the accordion, pushing,
-  drawing a circle, a wave) or a move of your own sets off one effect: “When I draw a circle → a mandala blooms”.
+- **Accents** (cold blue, *a short moment*) – 4 sentences. A gesture (throwing the arms up, flinging them open,
+  pushing both hands to the side, drawing circles, making waves, #279: a jolt of the arm with the stick) or a move of
+  your own sets off one effect: “When I draw circles → a mandala blooms”. Throwing up, flinging open, pushing and the
+  jolt fire **at once, every time** (see [single accents](#dance)); circles and waves after two or three in a row.
 - **Hands in the picture** (green, *where your hands are*) – one sentence of switches: “My hands [paint trails of
   light] [stir the picture] [send impulses] [light up the dark]”, at most two at once.
 
@@ -2070,11 +2236,23 @@ for an accent, **Brightness** for a base movement – the LED chain dances along
 [Room light (WLED)](#the-leds-dance-along-dream-dance).
 
 The magenta half of a sentence is your movement, the other half (edged in the colour of its effect group) is what
-happens in the picture. **Click a half to change it:** the movement opens a choice of movements of that lane, each with
-a small figure; the effect opens a choice of effects by group – effects that would not fit are greyed out, and the
+happens in the picture. **Click a half to change it:** the movement opens a choice of movements of that lane; the
+effect opens a choice of effects by group – effects (and movements) that would not fit are greyed out, and the
 card says why (already in “When I …” – which sentence has it, the same group as the other base movement, the same group as a base
 movement). Esc closes without a change. **✕** removes a sentence (with “Undo”), **＋ Sentence** adds one while the lane
-has room. Every sentence starts with a small figure of its movement.
+has room.
+
+**A stick figure for every movement (#279).** Every sentence starts with a small animated stick figure of its
+movement, and the movement choice shows it larger, with a line on how the movement is meant – so you know without
+trying what Dream detects. The figure does exactly what the detection expects: the **throw** goes from the hips up
+over the head in a sixth of a second, pauses and comes down slowly (once is enough); the **push** takes both hands
+from in front of the belly to one side together; **flinging open** throws the hands from together to wide apart;
+**circles** run on in front of the shoulder about once a second and the **wave** see-saws a hundred times a minute
+(rhythmic: two or three before they count); the base movements go slowly back and forth; the arm's **rotation** and
+**jolt** show the stick on the wrist; a move or base movement of your own shows a generic figure. The choice says it
+in words too: “Once is enough: …”, “Rhythmic: … – half a circle is not enough”, “Needs a motion sensor on the arm
+(StickS3)” – and while no motion sensor sends, the arm's two movements say so on their card. With reduced motion (system setting) the figure stands still in the movement's pose and arrows say the
+movement. The same figure shows the steps of [your measures](#your-measures--calm-and-wild).
 
 **Strength: three steps.** Each sentence has **mild · medium · strong** – each clearly different, and even “mild” is
 clearly seen (a sentence is there or not, never “almost nothing”). Dream picks the curve, the range and the smoothing
@@ -2084,11 +2262,13 @@ it scales all effects of the dance (0 = nothing, 1 = as the steps say, up to 3).
 
 **Tolerance of an accent.** Under each accent: **detect tight · normal · loose** and a bar of how sure Dream is of
 that movement right now, with a mark where it counts. Tight takes only a clear movement (fewer false alarms), loose
-takes a hint of it (it comes more easily, now and then by mistake). The mark moves with the tolerance. The teaching
-wizard (below) sets it for you.
+takes a hint of it (it comes more easily, now and then by mistake). The mark moves with the tolerance. For a single
+accent the bar is the stroke: how far and how fast it went against what counts (a throw passes the mark at normal
+with 0.9 shoulder widths at 2.4 a second; the jolt with about 30 m/s²). The teaching wizard (below) sets it for you.
 
 **See it act.** A sentence glows in its lane's colour while it acts, with a level bar (a sentence held back by its
-group or the budget glows less); an accent flashes when its gesture is recognised. On the left the live figure: the
+group or the budget glows less); an accent flashes when its gesture is recognised – and with every single accent
+that fires. On the left the live figure: the
 skeleton or the markers, each hand glowing in the colour of the effect that acts most.
 
 **A new sentence by showing it.** **＋ New sentence: show it** – 1. tap the effect that should happen, 2. move: Dream
@@ -2161,7 +2341,8 @@ saw nothing it knows.
 3. **Counter-check: 30 seconds dancing freely – without the movement.** Dream counts how often it would take something
    else for it (that prevents false alarms). **Skip** goes on earlier.
 4. **Check.** Dance with and without it: every time Dream takes it, a dot appears and asks – **👍 recognised right**
-   (key **G**) or **👎 recognised wrongly** (key **B**). **Done → result** when you have enough.
+   (key **G**) or **👎 recognised wrongly** (key **B**) – #279: for throwing up, pushing and flinging open every single
+   stroke that fires is a dot of its own. **Done → result** when you have enough.
 5. **Result.** Dots for hits, missed ones and false alarms, and the **tolerance** Dream chose from them (the loosest
    one without a false alarm; if every one has some, the one with the fewest). **Keep** puts it on the accent with
    this movement – a new move becomes an accent then, with the effect you chose before or the first one that fits
@@ -2322,7 +2503,8 @@ dancing:
   figure, the hands and the curves running along. The time line shows the recognised gestures and the feedback marks;
   play/pause, **1× · ½× · ¼×**, a position slider (a click on the band jumps there), **[ from here** / **to here ]**
   loop over a stretch (the multiple exposure then shows the poses of that stretch), **↩ Live** ends it. **Feedback
-  moments of this session** lists each mark with what was recognised and what the movement steered; a click jumps
+  moments of this session** lists each mark with what was recognised (a rhythmic gesture that was on for a good part of
+  it, else – #279 – the last single accent that fired in it) and what the movement steered; a click jumps
   there and loops over its seconds. **⬇** writes a session as a **test file** for the detection to `~/.local/state/dream/dance/exports/` on the Mac (real movement: keep it private, never in the public repository – see “Tests”), **🗑**
   deletes it (asks once more on the button).
 
@@ -2397,7 +2579,8 @@ than the sensor's noise) – learn them again for the steadiest result.
 
 **Movement modes:** while a mode listens to it (and its kind of source is not switched off), the gyroscope (an address with `gyro` or `rotation_rate` in it)
 also goes to the dance detection as it comes – energy, tempo and beat without a camera, and a second opinion with
-one (see [Dance](#dance)). Nothing has to be mapped for that. This also works when port 7020 is taken by another
+one (see [Dance](#dance)) – and with it the leading sensor's raw acceleration, from which the stage reads the arm's
+jolt (#279: the accent “Jolt of the arm”, the source “Strike (sensor)”). Nothing has to be mapped for that. This also works when port 7020 is taken by another
 program: the Dream Control device's own motion comes over its connection.
 
 **A wristband's button:** an address with `btn` or `button` in it (value 1 while pressed, e.g. `/band/1/btn`) is a
@@ -2573,6 +2756,14 @@ button) gives the [dance lab](#dance-lab) its feedback: one press “good”, tw
 Its motion goes into the [sensor input](#sensor-input-movement-in-the-dark-phone-on-the-arm-later-a-wristband) as
 `/sticks3/<id>/accelerometer` and `/sticks3/<id>/gyroscope` – learnable onto sliders, strikes, swing, and the dance
 detection, exactly like a phone on the arm – and, with its own timestamps, into the dance lab's sessions (below).
+
+**In Dream Dance (#279)** the stick gives the sentences two movements of their own: **“When I turn my arm with the
+stick → …”** (a base movement: the arm's rotation about its liveliest axis, either way) and **“When I jolt my arm with
+the stick → …”** (an accent: a short, hard jerk – it works in the dark and comes faster than the camera). Its jolt also
+helps the camera: for a quarter of a second after it, a throw, push or flinging open counts from 70 % of its
+threshold, so it fires sooner. Choose them in the movement choice of a sentence (their stick figure wears the stick).
+Without a stick they are offered but do nothing; a stick that rests – on the table, or on the arm that does not
+move – changes nothing of what the camera detects.
 
 **What the panel shows of it** (Control → Worn devices, and a badge in the status line): whether the stick is there
 (values a second) or gone (for how long), its battery – from 15 % on as a warning, line and badge in red – and its last
@@ -2788,6 +2979,114 @@ L4-1-24G, fr-par-2, quota 1”. Prices: L4 (24 GB) about €0.79 per hour, L40S 
 
 ---
 
+## Claude
+
+Dream can ask **Claude** (Anthropic's AI) for what needs judgement rather than speed: turning a wish in words into
+settings or a new picture, finding out why the picture stutters, and answering questions about Dream from this manual. It is optional and paid per use from your own
+Anthropic account; without it everything works as before (the small local model via Ollama, plain rules).
+
+Everything Claude does is in **one card, “Claude”**, at the top of the panel (and the same card in Dream Control): the
+switch **“Dream may ask Claude”**, a lamp (green: ready · yellow: waits · red: cannot · grey: off) with one sentence on
+what Claude does or why it cannot, the **Claude field**, and what it cost this month. Budgets and the sign-in check are
+folded away under **Fine points**.
+
+### Sign in once
+
+Either (recommended) the sign-in of Anthropic's command-line tool – nothing to copy anywhere:
+
+```sh
+brew install anthropics/tap/ant     # once (or see platform.claude.com/docs for other ways)
+ant auth login                       # opens the browser; the SDK finds the sign-in by itself
+```
+
+or an API key from the [Claude Console](https://platform.claude.com/) as a line in `~/.config/dream/dream.env`
+(`chmod 600` that file):
+
+```sh
+DREAM_ANTHROPIC_API_KEY=sk-ant-…
+```
+
+Then **🔌 Check the sign-in** (under **Fine points**): it asks Anthropic whether the sign-in works, **without cost** (it
+reads the list of models, no tokens). The key is never shown, logged, written into the ledger or sent to a page.
+
+### Budget and what it cost
+
+- **Budget per month** and **per day** (under **Fine points**; defaults 20 $ and 5 $): a request goes out only while what
+  this month and today cost, plus what requests under way may still cost, plus this request's **worst case** (every
+  character a token, the full answer length) stay below both. A request that does not fit is not made – the lamp turns
+  red, “The budget is spent”.
+- Every answered request is written at once to the **ledger** `~/.local/state/dream/claude/ledger.jsonl` (time, what
+  for, model, tokens, dollars – never a text, a picture or the key). The sums on the card are read from it; a new month
+  starts at zero by itself. A test copy (`--test-copy`) keeps a ledger and budgets of its own.
+- The model (as of 2026-12): **Claude Haiku 5.5** at low effort – about 0.1 ct per request. Another model by
+  environment variable in `dream.env`: `DREAM_CLAUDE_WORDS` (the field) and `DREAM_CLAUDE_LIVE` (the sign-in check); a
+  model Dream does not know is priced like the dearest one, so the budget stays safe.
+- The same system text is cached (prompt caching): repeated requests cost a fraction.
+
+### The Claude field
+
+One line for everything: type what you want – and **Do it** (or Enter), or hold **🎙** and speak – or tap it, speak, and
+tap again (Whisper on this Mac; the 🎙 turns red while it records).
+In Dream Control speak with the microphone of the phone keyboard. Claude decides what the words are:
+
+- **A change** – “slower and bluer, more ink”, “fly in faster”, “darker, the waves effect on the beat”: Claude (about
+  0.1 ct) gets the settings a wish may change – the picture's numbers (transformation, zoom, rotation, colour drift,
+  drift, smoothing, morph, music and movement sensitivity), the prompt, the effects and their strength, style, style
+  world and crossfade, master brightness – and every other setting that is safe to change by words: the input (“switch
+  to the camera”), quality and format, music on/off and its patterns, the playlist's pace, the movement mode and
+  the clutch, the autopilot, outlines and pose, Syphon, the LED chain and the Hue lamps on/off and their brightness –
+  each with its range and current value, and changes only those the wish needs. Dream checks every value against its
+  range before it is taken. Never among them: the cloud, the model, the size, devices and addresses, files (playlists,
+  reference pictures, calibration), names, the movement detection kind and Claude's budget. What Claude asks for that
+  words may not change, the line says (“Not possible by words: …”). **Pause and blackout stay your buttons:** words
+  never pause the dream, and the master brightness never goes below 10 % by words – also not when Claude declines a wish.
+- **A new motif** – “a lighthouse at night”, “black and white, film noir”: besides the prompt Dream **paints a fresh
+  picture** of it (as **✨ Picture** does) and dreams on from there – so the new motif is really seen at once, not only
+  nudged into the old picture. “Paint a new picture” paints a fresh one of the same prompt.
+- **A problem** – “it stutters”, “no picture”: Claude reads Dream's own numbers right now and answers what is most
+  likely wrong, with the number that shows it, and the one step to take; the lamp beside the answer shows how bad it is
+  (green fine, yellow tight, red bad). The numbers: pictures per second, GPU time and the way of a picture, this Mac's
+  load, memory and swap, model, size, quality, local or cloud and the cloud's state, how many stages are open, whether a
+  model loads, and what went wrong in the last half hour (no pictures for 30 s, the stage gone, Claude or the cloud
+  lost – kept in memory only). Numbers and setting names only – never a picture, an address or a name. Smooth is about
+  2 or more pictures a second locally and 6 or more in the cloud.
+- **A question** – “how do I get the output onto the projector?”, “where do I record?”: Claude reads this manual (in the
+  stage's language) and answers in one or two sentences, with the name of the section that tells more. When Dream can
+  do it itself – settings a wish may change, or opening the output window, the page of Dream Dance or of Flowtrack on
+  this Mac – the answer shows what it would set as chips and a button **✓ Do that**; **↶ Undo** brings the values back.
+  Nothing that costs money (the cloud GPU, Claude's budget) or changes your files (saving, deleting, recording) is ever
+  offered – the sentence only names it. Dream Control offers settings only, never a page. The manual goes to Claude
+  cached (prompt caching): the first question costs about 1 ct, further ones within five minutes about 0.1 ct
+  (estimated from the manual's length; the ledger shows the real cost).
+
+One sentence comes back (in the language you spoke) and a chip per changed setting: ▲ up, ▼ down, from → to.
+**↶ Undo** brings the values – and the input, after a fresh picture – from before the last wish back.
+
+- **Without Claude:** words about a problem get plain rules on the same numbers (the line says “by rules”): more than one
+  stage open, no stage, paused, the model loading, memory running out, a long way to the cloud, or a size, quality or
+  model too big for the pictures per second. A question (a question mark, or words like how, where, can) gets the
+  titles of the sections whose words match best (“perhaps in the manual: …”). Any other words become the prompt, as before (rewritten into English by
+  the small local model via Ollama); the line says why.
+- Only this Mac and Dream Control can use the field; a guest (Dream Remote) never.
+
+### Without Claude
+
+Switched off, not signed in, no network, Claude busy, the budget spent, a declined request: Dream carries on without
+it – the field uses its ways without (above), and the card says why. Nothing waits for Claude on stage.
+
+**Pictures:** Claude never gets a picture – only words, settings, Dream's own numbers and this manual.
+
+### If something does not work
+
+| The card says | What to do |
+|---|---|
+| “The Claude SDK is missing on this Mac” | `uv sync` in the Dream folder, then start Dream again. |
+| “Not signed in” | `ant auth login` in the Terminal (or the key in `dream.env`), then **Check the sign-in**. |
+| “Claude cannot be reached” | No internet (hall Wi-Fi?). Dream carries on; check again later. |
+| “The budget is spent” | Raise the budget on the card – or wait for tomorrow / next month. |
+
+<sub>[↑ Contents](#contents)</sub>
+
 ## When something gets stuck
 
 - **A picture that turns, races or flickers and you don't know why:** look for the orange and red sliders and card
@@ -2854,9 +3153,77 @@ rm -rf <Dream folder> ~/.cache/huggingface/hub/models--stabilityai--sd-turbo ~/.
 
 <sub>[↑ Contents](#contents)</sub>
 
+## Acceptance
+
+With `./acceptance/run 282` the Presenter takes you step by step through the acceptance of a story – with several stories one after the
+other: `./acceptance/run 282 279 284`. It is a tool beside Dream, used only for acceptances: Dream itself is not
+changed for it, and it needs nothing but a running Dream on this Mac (port `DREAM_PORT`, default 7860).
+
+**What happens**
+- A small window opens beside Dream: the **Presenter** (a window of its own – Google Chrome when it is there, else your
+  default browser – never a tab beside the stage). Each story starts with **“So soll es wirken”**: what the feature is
+  meant to achieve, in a sentence or two, and what you need for it (devices, a dark room, music). Then come 3–6 short
+  steps, each with one line **Do** and one line **You see**, big; background, what to do when it does not work and the
+  list of settings the step set are behind **More …**. At the top a dot per step (a click jumps there) and whether
+  Dream is connected.
+- **The showcase comes first:** the first step of every story sets Dream up so that the feature shows its strongest,
+  most convincing effect (input, the AI on with a fitting prompt and strength, mode, effects, room light) – then only
+  the few checks that matter, with a short counter-check where it helps.
+- **Every step sets Dream itself**: the runner connects to Dream's control line like the panel does and sends the
+  step's settings – input, movement mode, detection, sliders, switches. You do not hunt for settings, and no step
+  depends on how you left Dream: what a step compares acts with everything it needs set by the flow (e.g. rotation only
+  with the AI on). Steps with **Compare** have buttons (A, B, …) to switch between variants live, e.g. a slider at 0
+  and at 0.6. Going back takes a later step's settings back too.
+- **What is new** is shown as a screenshot of the panel (or of Dream Control) with the new element
+   framed in pink – made in the background in a headless Chrome that shows the panel with your current
+  settings but talks to nobody else (it is not a second stage; your Dream does not notice it). A click enlarges it.
+- **✓ Fits / ✗ Does not fit** and a **note** per step. "Fits" goes on to the next step; "Does not fit" puts the
+  cursor into the note. ← and → on the keyboard go back and forth.
+- **Steps left without a verdict** are listed before the end ("Done ✓" or **End**): tap one to go back to it, or
+  **✓ All without a note fit** – a step with a note stays open, the note says something is not quite right.
+- **At the end** – "Done ✓" on the last step, **End** at the top, closing the window, or Ctrl-C in the terminal –
+  Dream's settings go back to how they were before the acceptance – also what Dream changed by itself along the way
+  (e.g. the values "⚡ Fast" replaces) and what you changed by hand during the acceptance. What you set up while following a step stays: device addresses and
+  selections (WLED, Hue, star projectors), the calibration, cameras, profiles and movement sets, the marker colours,
+  the cloud and Claude's budget, and the style worlds. When the next story starts, Dream is first put back to how it
+  was too, so every story starts from the same Dream.
+- **The result** is written to `~/.local/state/dream/acceptance/<date>-<time>-<stories>.md` (to read) and `.json`
+  (for Claude), after every verdict: each story "fits", "does not fit" (a step did not fit) or "open", every step
+  with its verdict and note, the version of Dream (git commit, code fingerprint). Screenshots lie beside it.
+- **When something goes wrong:** if Dream restarts during an acceptance (e.g. #262 asks you to), the Presenter waits and
+  goes on. If the runner itself was cut off (killed, crashed), the next `./acceptance/run` first brings back what it
+  had set and what still stands as it set it – nothing you changed since. `./acceptance/run --restore` brings back
+  everything of that acceptance, as the end of a normal run does.
+  `./acceptance/run --list` lists the stories that have a flow.
+
+Steps you do yourself – getting keys, flashing a device, holding poi, darkening the room – are steps with text only.
+What the runner cannot set (rows of a mode's table, buttons like Blackout) is a text step too and says so.
+
+**Flow files.** Each story's branch carries its flow, `acceptance/flows/<story>.json` (schema:
+`acceptance/flow.schema.json`): the story's number and title, `effect` (what the feature is meant to achieve – one or
+two sentences, shown as “So soll es wirken”), `needs` (optional: what the runner cannot set) and 3–6 steps – `title`,
+`showcase` (`true` on the first step, and only there), `do` (what you do, one line of at most 180 characters), `see`
+(what you should see, at most 220; a step without it is an instruction), `more` (background behind “More …”), `set`
+(Dream setting keys and values exactly as the panel sends them, kept for the story's later steps), `compare` (2–4
+variants, each with a `label` and a `set`, only for this step) and `new` (`selector`: a CSS selector of the new
+element – every match is framed; `label`; `page`: `/` or `/remote` – the pages of Flowtrack and Dream Dance live only
+from the stage that opened them, so their new elements are named in the text). **Self-contained steps:** every story
+starts from `BASE` in `acceptance/flow.py` (not paused, master up, no autopilot, playlist, style, movement mode or
+effect – a flow sets its own where it needs one), and a step or variant that changes a setting which acts only
+through others sets those too (in itself or an earlier step), never relying on Dream's current state – the table
+`NEEDS` there (e.g. rotation needs the AI on: an input, a prompt and strength > 0), else the `needs` of the setting in
+`settings.SETTINGS`. The texts of a flow are German (they are the owner's
+script); everything else is English. `tests/test_acceptance.py` checks every flow file against the schema, against
+Dream's settings table (a key Dream does not have, or a value Dream would clamp or refuse, fails) and against `NEEDS`
+(a step that would depend on the owner's state fails), that it has 3–6 steps and starts with its showcase, and runs the runner against a stand-in for
+Dream's control line on 127.0.0.1 (never a real Dream): each step's settings, back and forth, variants, the next story
+starting from how Dream was, a Dream that restarts, Ctrl-C, a run that was cut off, a Dream that does not answer at the
+end, and a screenshot in the runner's own Chrome (skipped without one).
+
 ## Tests
 
-`uv run pytest` runs the automated tests (a few seconds; no model, no GPU, no network – they use a stand-in for torch and
+`uv run pytest -n auto` runs the automated tests on every core of the Mac (about half a minute; `uv run pytest` runs them one after
+the other; no model, no GPU, no network – they use a stand-in for torch and
 a temporary home folder, so your own settings, keys and pictures are never touched). They check who may do what (every
 route of the server for this Mac, Dream Control, guests, Dreamy Eyes and devices without a key), the origin check, the
 ranges of every setting, the folders, the home-network certificates, the MIDI, sensor and playlist helpers, the
@@ -2868,14 +3235,14 @@ not have becomes the nearest one for the stage, Dream Control and whoever sent i
 that nothing on the stage ever moves back. `node --test tests/js/beat.test.mjs` tests the beat detection (#195) on synthesised music (house with
 room noise, a dotted kick at 100 BPM, a half-time section, a 4-bar break with a drop, drum & bass with taps, music
 without drums, a 120 Hz display) and the beat grid. `node --test tests/js/soft.test.mjs` (#211) tests the shares of the soft switches
-(old input picture, old and new prompt, a change during a running fade). `tests/test_wled.py` and `node --test tests/js/roomlight.test.mjs` (#212) test the room light against a fake WLED receiver (a UDP socket on 127.0.0.1): the DDP packets (header, push flag, LED count, several packets for a long chain), the smoothed colour, strength, master and blackout, the beat pulse and the flash, #270 the dance's dimming, flash and running pulse (one per gesture, its direction, under master and blackout, packets at the fake receiver), that a device that does not answer slows nothing, that light goes only to the home network, that guests change none of it, and the mDNS answers (`tests/test_mdns.py`). `tests/test_hue.py` and `node --test tests/js/huecard.test.mjs` (#272) test the Hue lamps against a fake Hue Bridge (an https server on 127.0.0.1 with a certificate of its own): pairing with and without the link button, the key (only in the config folder, mode 0600, never in a log or a message to a page, never to a device whose certificate is not the bridge's), the rooms, zones and lamps, the colour in each lamp's gamut, at most one change a second per lamp and ten a second in all, master and blackout, the previous state back after every kind of end, that a slow or gone bridge slows nothing, and that guests change none of it. `tests/test_stars.py` and `node --test tests/js/starcard.test.mjs` (#271) test the star projectors against fake Tuya devices (Tuya's local protocol 3.3 on a TCP port of 127.0.0.1, encrypted with each device's Local Key – the real tinytuya talks to them – and their broadcasts sent to 127.0.0.1 only): the device file (only in the config folder, mode 0600, made private again when someone loosened it), the DP families and an owner's own mapping, the colour with strength, master and a turn of the mood, the perceptual strength curve, the laser's cap, its switching off when too low and its breathing with the picture, at most one change a second per projector, blackout and laser at once, a scene's `laser=…`, the previous state back after every kind of end, that a slow projector or one with another key slows nothing, that the Local Keys are never in a log (not even with every logger at DEBUG), a test's output or a message to a page, that nothing goes to an address outside the home network, finding the devices by their broadcasts, and that guests change none of it. `tests/test_recording.py` and `node --test tests/js/recorder.test.mjs` (#276) test recording the output: the pieces appended in order (a piece sent twice is not written twice, a missing one is refused), the end after 15 minutes – by the stage, else by Dream –, a stage that went away (the file stays and plays), the disk limit (the stop before it is full, no start with too little room), size and bit rate, path-safe names Dream gives itself, that only the stage on this Mac hands video in and only this Mac and Dream Control start or stop (guests neither start nor hear it), and – with ffmpeg at hand – a real WebM and MP4 cut into pieces, joined and checked with ffprobe, whole and broken off; the engine of the stage with a fake MediaRecorder and a fake Dream (format choice, the stop's last piece, the 15 minutes, Dream's stop, a failing or lagging upload) and the button's words (one button: the running time, the last minute, what was saved; no settings, no hotkey). `node --test tests/js/gl-stage.test.mjs` (#204) opens
+(old input picture, old and new prompt, a change during a running fade). `tests/test_wled.py` and `node --test tests/js/roomlight.test.mjs` (#212) test the room light against a fake WLED receiver (a UDP socket on 127.0.0.1): the DDP packets (header, push flag, LED count, several packets for a long chain), the smoothed colour, strength, master and blackout, the beat pulse and the flash, #270 the dance's dimming, flash and running pulse (one per gesture, its direction, under master and blackout, packets at the fake receiver), that a device that does not answer slows nothing, that light goes only to the home network, that guests change none of it, and the mDNS answers (`tests/test_mdns.py`); `tests/test_roomlight_mood.py` (#274) the light with the autopilot's mood (calm: no flash on a drop, a soft pulse, slow colour changes; wild: a strong pulse and a brighter flash; in the middle and without the autopilot as before; a trance's flash stays; the room light's settings untouched). `tests/test_hue.py` and `node --test tests/js/huecard.test.mjs` (#272) test the Hue lamps against a fake Hue Bridge (an https server on 127.0.0.1 with a certificate of its own): pairing with and without the link button, the key (only in the config folder, mode 0600, never in a log or a message to a page, never to a device whose certificate is not the bridge's), the rooms, zones and lamps, the colour in each lamp's gamut, at most one change a second per lamp and ten a second in all, master and blackout, the previous state back after every kind of end, that a slow or gone bridge slows nothing, and that guests change none of it. `tests/test_stars.py` and `node --test tests/js/starcard.test.mjs` (#271) test the star projectors against fake Tuya devices (Tuya's local protocol 3.3 on a TCP port of 127.0.0.1, encrypted with each device's Local Key – the real tinytuya talks to them – and their broadcasts sent to 127.0.0.1 only): the device file (only in the config folder, mode 0600, made private again when someone loosened it), the DP families and an owner's own mapping, the colour with strength, master and a turn of the mood, the perceptual strength curve, the laser's cap, its switching off when too low and its breathing with the picture, at most one change a second per projector, blackout and laser at once, a scene's `laser=…`, the previous state back after every kind of end, that a slow projector or one with another key slows nothing, that the Local Keys are never in a log (not even with every logger at DEBUG), a test's output or a message to a page, that nothing goes to an address outside the home network, finding the devices by their broadcasts, and that guests change none of it. `tests/test_recording.py` and `node --test tests/js/recorder.test.mjs` (#276) test recording the output: the pieces appended in order (a piece sent twice is not written twice, a missing one is refused), the end after 15 minutes – by the stage, else by Dream –, a stage that went away (the file stays and plays), the disk limit (the stop before it is full, no start with too little room), size and bit rate, path-safe names Dream gives itself, that only the stage on this Mac hands video in and only this Mac and Dream Control start or stop (guests neither start nor hear it), and – with ffmpeg at hand – a real WebM and MP4 cut into pieces, joined and checked with ffprobe, whole and broken off; the engine of the stage with a fake MediaRecorder and a fake Dream (format choice, the stop's last piece, the 15 minutes, Dream's stop, a failing or lagging upload) and the button's words (one button: the running time, the last minute, what was saved; no settings, no hotkey). `node --test tests/js/gl-stage.test.mjs` (#204) opens
 `tests/js/gl-stage.html` in a headless Chrome or Chromium (found by itself, or named with `CHROME_BIN`; a software
 WebGL is enough) and compares picture by picture what the WebGL 2 chain and the Canvas 2D drawing make of every effect
 and every step of the chain (cross-fade, motion, smoothing, touch layers, colours, master; #215: that the smoothed
 picture keeps its place when a new picture takes over), plus the fallback when the
 graphics context is lost, that the chain draws sparingly (#210: nothing while nothing moves, the canvas no finer
 than the picture), and #205: that the morph along a flow field shows a moved picture half-way where the cross-fade
-shows it twice – also within the camera's motion – and that the strongest smoothing arrives at the new picture; with `KEEP=1` the page stays open and shows both pictures side by side. `node --test tests/js/window.test.mjs` (#214) opens four dream windows of different sizes in the same browser and is
+shows it twice – also within the camera's motion – and that the strongest smoothing arrives at the new picture; #282: that the movement's field shows the picture moved where it pushes, bends nothing at rest and draws nothing new for the same field, and that the sharpening changes a picture but leaves a flat one exactly as it is. `node --test tests/js/motionfield.test.mjs` (#282) plays simulated movements into the motion field frame by frame (a camera at 30, a screen at 60 frames per second): a hand pushes the picture around it its way and nothing far away, no shift longer than the limit, there within the first camera frames and settled back to exactly nothing after a short wake, a still body's jitter moves nothing, a jumping point is a new one, points without a name are followed, two joints of one arm do not add up, the grid takes the picture's format, and the packed field for the output windows fits the relay and comes out the same; with `KEEP=1` the page stays open and shows both pictures side by side. `node --test tests/js/window.test.mjs` (#214) opens four dream windows of different sizes in the same browser and is
 their Dream itself (it speaks their picture stream): one large motif each, the dream as clouds with darkness between,
 the pair of eyes looking together, a painted face that moves by its points and one without points that stays still, a
 motif wandering from one window to another, wave, blush and trance, and a weak device drawing fewer pixels; with
@@ -2893,8 +3260,12 @@ flaring up, dying down, the gaze following within two samples, the moods taking 
 fire. `node --test tests/js/eye.test.mjs` tests how often which hypnotic pupil comes. `node --test tests/js/dance.test.mjs`
 (#235) tests the dance detection (`static/dance.js`) on a simulated dancer (`tests/js/dance-sim.mjs`): every gesture in
 144 variants of size, tempo, place and size of the body, jitter and frame rate (it prints the hit rate and how soon a
-gesture is recognised), the false alarms on standing, walking, waving, talking hands, a single reach, cheering and
-swaying (none), the movement clock against known tempos, markers alone, one hand alone, the sensor alone and with the
+gesture is recognised), the false alarms on standing, walking, waving, talking hands, a single reach, a slow stretch and
+swaying (none); #279: single throws, pushes and openings in 90–108 variants of way, speed, height, body size, jitter and
+frame rate (each must fire once, within 0.75 s of the stroke's start), repeated strokes (each fires), the tolerance's
+thresholds, everyday movements that must fire no single accent at any tolerance (walking, talking, scratching, a shrug,
+clapping, a stretch, one arm), half a circle and one stroke of a wave (nothing), the arm's jolt from raw acceleration
+(a sharp jolt fires, a swing that builds up and a resting arm do not) and how it eases the camera's stroke; the movement clock against known tempos, markers alone, one hand alone, the sensor alone and with the
 camera, LED markers in painted pictures (lamps and fire are none) and the finger values on painted hands of every
 size and turn. `node --test tests/js/dancemap.test.mjs` tests the mapping table (`static/dancemap.js`: curve, ranges,
 smoothing, letting go when a source is not known) and what the table's display makes of a hand on a row.
@@ -2915,6 +3286,10 @@ profiles and the lab's sessions; `tests/js/flowauto.test.mjs` also that an autom
 them and keeps their kind of detection; `tests/test_flowprofiles.py` what Dream keeps of a profile, who may reach it,
 where an export goes, that a deleted profile is no longer in use and that a guest hears the choice only as a number,
 never the person's name.
+`node --test tests/js/reloadnote.test.mjs` and `tests/test_build.py` (#262) test the note after an update: the code's
+fingerprint (only code changes it; every role may ask), the note on an operated page (never a reload by itself,
+“Later”), the quiet reload of an unattended page (only once Dream is back, after its own wait, never under a hand;
+`DREAM_RELOAD=manual`), that every page loads it, and the movement pages asking the stage for its code.
 `node --test tests/js/movepage.test.mjs` (#251) tests what the pages of the modes share (`static/movepage.js`): the
 page finds the stage that opened it and notices when it is reloaded, who gives the beat when the dancer's clock and
 the music's are compared, and that the page of Dream Dance opens no socket and no camera of its own;
@@ -2975,13 +3350,22 @@ detector was fed, and per feedback mark what is expected: after a “good” the
 the public repository.** Move it to a private place of your own – for this project the private board repository,
 folder `testdaten/dance-sessions/` – and let the same test run over that folder by naming it:
 `DREAM_DANCE_SESSIONS=/path/to/dream-board/testdaten/dance-sessions node --test tests/js/dancerec.test.mjs`
-(without the variable that test is skipped; a file with no `want` yet is listed, not failed). To see the eyes with a fire
+(without the variable that test is skipped; a file with no `want` yet is listed, not failed). The folder may hold
+folders (one per day, say), and #279: besides test files it may hold the lab's sessions as they are kept
+(`<id>.json` with its `.meta.json`): each is played through the detector, which lists the single accents that fired
+in it (gesture and second) – to tune the thresholds on real dancing. `node --test tests/js/dancefigure.test.mjs`
+(#279) checks the stick figures: one for every movement, only transform and opacity animated, and each single accent's
+stroke as far and as fast as the detection wants it. To see the eyes with a fire
 without lighting one: `node scripts/fire_video.mjs fire.y4m` writes a 70 s film of the same painted fire (about 90 MB),
 and a Chrome or Chromium started with `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream
 --use-file-for-fake-video-capture=fire.y4m` shows it to Dreamy Eyes as its camera (a Dream started only for that:
 with `DREAM_AIMASK=0`, or the eyes make it load the image model for their painted faces). GitHub runs all of the tests on
 Linux and macOS for every pull request to `main` and after every merge (`.github/workflows/tests.yml`); a pull request
-can only be merged when both are green. The real AI on a graphics card and the 📏 measurements are not part of it –
+can only be merged when both are green. All JavaScript tests at once, side by side: `node --test tests/js/*.test.mjs` (the CI runs the files that need no
+browser on every core and the ones in Chrome two at a time; #304: about 5 minutes on GitHub's macOS runner, under 4 on Linux, before 9–15 and 7; a new file in `tests/js/`
+runs without being named anywhere). The painted camera pictures of the fire test are the same pixels as before #304,
+only drawn faster (a thing tells the box it stays in, still things are drawn once), and a taught move is matched with
+the same numbers, each distance worked out once – nothing is shorter, skipped or weakened for the speed. The real AI on a graphics card and the 📏 measurements are not part of it –
 they run on your own Mac, as below.
 
 What the drawing costs the AI is measured by hand (#210), with the real model: start a second Dream in a sandbox HOME
@@ -3034,6 +3418,13 @@ peer table (`firmware/lib/DreamRadio/src/DreamRadio.h`) for this computer and ch
 by hand, not in the CI (its minutes are paid, a build fetches a toolchain): `pio run` in `firmware/sticks3` and in
 `firmware/atoms3-receiver` must end with “SUCCESS” before a change to `firmware/` is merged.
 
+**Language models compared** (`scripts/llm_bench.py`, optional, costs a little money): which Claude model writes good
+live visual directions (prompt, calm/wild words, world, effect, sliders as JSON), how fast and at what cost – the method,
+the table and the recommendation are in [docs/llm-comparison.md](docs/llm-comparison.md). In short: Haiku 5.5 at
+effort low for live use (about 2 s, a few cents an hour), Sonnet 5.5 when quality counts more, Opus 5.5 for planning
+offline. It needs `ant auth login` (or `DREAM_ANTHROPIC_API_KEY` in `dream.env`) and stops before its budget
+(`--budget`, default 30 USD, counted over all runs).
+
 <sub>[↑ Contents](#contents)</sub>
 
 ## Translations
@@ -3067,10 +3458,11 @@ use, and each comes with its own licence:
 | Style LoRA: sticker | style | MIT | yes |
 | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MLX) | speech | MIT | yes |
 | [Llama 3.2 3B](https://www.llama.com/llama3_2/license/) via Ollama (optional) | prompt ideas, playlists | Llama 3.2 Community License | yes (below 700 million monthly users; “Built with Llama”) |
+| [Claude](https://www.anthropic.com/legal/commercial-terms) via Anthropic's API (optional, nothing downloaded) | the Claude field: wishes, new motifs, why it stutters, questions | Anthropic's Commercial Terms (a paid service, per request) | yes (the output is yours; Anthropic's usage policies apply) |
 | [MediaPipe](https://ai.google.dev/edge/mediapipe) models (pose, hands, face, segmentation) | movement, Dreamy Eyes | Apache 2.0 | yes |
 
 The Python libraries (PyTorch, diffusers, transformers, FastAPI, uvicorn, Pillow, NumPy, cryptography, qrcode,
-python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, tinytuya, …) are under permissive licences (BSD, MIT,
+python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, anthropic, tinytuya, …) are under permissive licences (BSD, MIT,
 Apache 2.0, MIT-CMU, Unlicense). The firmware of the worn devices (`firmware/`, AGPL like the rest) builds on the
 Arduino core for the ESP32 (LGPL 2.1) and the libraries M5Unified, M5GFX and WiFiManager (all three under the MIT licence).
 The star projectors (#271) are spoken to with [tinytuya](https://github.com/jasonacox/tinytuya) (MIT licence, commercial

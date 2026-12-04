@@ -33,12 +33,17 @@ This file only puts the parts together (#189):
                stars.py        star projectors (Smart Life / Tuya) in that colour as a mood (tuya.py: locally, tinytuya)
                mdns.py         devices that announce themselves in the home network (WLED, Hue Bridge)
                cloud.py        the cloud GPU through ./dream-cloud
+               claude.py       Claude: the sign-in, the budget and its ledger, one request (#294)
+               wish.py         the Claude field: a wish, a new picture, a problem – one line in words (#296, #307)
+               diagnose.py     Dream's own numbers for a problem, and the plain rules without Claude (#305)
+               troubles.py     what went wrong lately (stage gone, no pictures, Claude, cloud), kept in memory (#307)
                measure.py      measurement runs
                media.py        uploads, the gallery, style reference pictures
                voice.py        voice to prompt, energy words
                mpfiles.py      the MediaPipe files of the movement detection
                net.py          this Mac's addresses and links, the https listener
                pages.py        the pages, /remote-info, the QR codes
+               build.py        which code this Dream runs (#262: a page loaded before an update says so)
 """
 import asyncio
 import os
@@ -66,12 +71,15 @@ if config.ROLE == "app":
     app.mount("/static", Static(directory=os.path.join(config.HERE, "static")), name="static")
     # every part of the app (each hangs its routes on `app` when it is loaded), also the ones only other parts use:
     # `server.<part>` is where a test or a script finds it
+    import build
+    import claude
     import cloud
     import ctl
     import dance
     import dancelab
     import dancefaders
     import dancemoves
+    import diagnose
     import eyes
     import flowprofiles
     import hub
@@ -90,11 +98,13 @@ if config.ROLE == "app":
     import roomlight
     import scenes
     import settings
+    import troubles
     import stars
     import tuya
     import voice
     import wearables
     import windows
+    import wish
     import wled
 
     app.middleware("http")(rights.guard)               # in front of every request: origin, role, what the role may ask
@@ -113,6 +123,7 @@ if config.ROLE == "app":
     _background("wled", wled.keep)                     # #212
     app.router.on_shutdown.append(wled.stop)           # #212: WLED back to its own program at once
     _background("hue", hue.keep)                       # #272
+    _background("troubles", troubles.loop)             # #307: what went wrong lately, for "it stutters"
     app.router.on_shutdown.append(hue.stop)            # #272: the Hue lamps get their previous state back
     _background("stars", stars.keep)                   # #271
     app.router.on_shutdown.append(stars.stop)          # #271: the star projectors get their previous state back

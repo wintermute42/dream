@@ -29,8 +29,8 @@ import settings
 
 MAP_FILE = os.path.join(paths.config_dir(), "dance.json")
 # of the file: 2 – a table per mode (#249), 3 – the dance's table is its sets, the old table became a set (#265),
-# 4 – flowtrack's table has the rows of a performer's profile (#253)
-VERSION = 4
+# 4 – flowtrack's table has the rows of a performer's profile (#253), 5 – and the row that moves the picture at once (#282)
+VERSION = 5
 MAX_ROWS = 64
 CURVES = ("lin", "soft", "hard", "s", "v")            # #265: "v" – a source that goes both ways acts by how far it goes
 ORIGINS = ("fixed", "own", "taught", "learned", "slot")
@@ -42,9 +42,11 @@ TABLE_MODES = ("mood", "flowtrack")                  # the tables changed row by
 # top of the slider; "ai.prompt": the prompt between its calm and its wild words, "ai.react": speed and place of the
 # movement push transformation, zoom, rotation and colour drift; #236 "ai.piece": the piece of prompt a taught move
 # brings along, blended in by as much as the row says); #270: the room light's LED chain (wled.py): a flash of the
-# whole chain, a pulse running along it, how far it is dimmed – over the base colour, in none of the engine's groups
+# whole chain, a pulse running along it, how far it is dimmed – over the base colour, in none of the engine's groups;
+# #282 "stage.move": the shown picture bends with the movement at once (static/motionfield.js), as far as the setting
+# move_now says
 TARGETS = (("fx.amt", "fx.pulse", "fx.spin", "fx.speed") + tuple("fx." + e for e in playlists.FX)
-           + ("stage.calm", "touch.paint", "touch.warp", "touch.impulse", "touch.light", "touch.shape")
+           + ("stage.calm", "stage.move", "touch.paint", "touch.warp", "touch.impulse", "touch.light", "touch.shape")
            + ("ai.strength", "ai.mix", "ai.zoom", "ai.rot", "ai.hue", "ai.prompt", "ai.react", "ai.piece")
            + ("led.flash", "led.chase", "led.level"))
 SRC = re.compile(r"[a-z][a-z0-9_]{0,23}(\.[a-z0-9_]{1,24})?")
@@ -65,6 +67,7 @@ TOUCH_ROWS = [
     _row("impulse", "present", "touch.impulse", smooth=0.3),
     _row("light", "present", "touch.light", smooth=0.3, on=False),
     _row("shape", "present", "touch.shape", smooth=0.3),
+    _row("instant", "present", "stage.move", smooth=0.1),                       # #282: the picture moves with you at once
     _row("content", "energy", "ai.prompt", lo=0.05, hi=0.7, smooth=0.6),
     _row("react", "present", "ai.react", on=False),
 ]
@@ -156,8 +159,11 @@ SLOT_FX = playlists.FX + tuple(LED_LANE)
 GROUPS = {"symmetry": ("kaleido", "mandala", "mirror"), "space": ("tunnel", "waves"), "afterglow": ("trails", "feedback"),
           "disturbance": ("rgb", "glitch", "pixel", "raster"), "colour": ("hue",)}
 GROUP_OF = {e: g for g, effects in GROUPS.items() for e in effects}
-BASE_SOURCES = ("energy", "open", "turn", "height")
+BASE_SOURCES = ("energy", "open", "turn", "height")   # the camera's – each measured per dancer (#266, danceprofiles.py)
 ACCENT_SOURCES = ("g.throw", "g.accordion", "g.push", "g.circle", "g.wave")
+# #279: what a motion sensor on the arm (a StickS3) feels: its rotation as a base movement, its jolt as an accent –
+# without one they are offered but never act (static/dance.js: not known, confidence 0)
+ARM_BASE, ARM_ACCENTS = ("spin",), ("g.jolt",)
 OWN_MOVE = re.compile(r"g\.m[0-9a-f]{8}")             # #236: a taught move (dancemoves.ID)
 OWN_FADER = re.compile(r"f\.f[0-9a-f]{8}")            # #267: a taught base movement (dancefaders.ID)
 HANDS = ("paint", "warp", "impulse", "light")
@@ -167,7 +173,7 @@ STEPS = (0.0, 0.5, 1.0)                              # light, medium, strong –
 TOLERANCES = ("tight", "normal", "loose")             # how sure an accent's detection must be (dance.js TOL)
 # what Dream picks for a continuous movement: from where to where it counts, its curve, its smoothing
 BASE_SHAPE = {"energy": (0.1, 0.8, "soft", 0.25), "open": (0.45, 0.95, "s", 0.3), "turn": (-1.0, 1.0, "v", 0.3),
-              "height": (0.55, 1.0, "hard", 0.2)}
+              "height": (0.55, 1.0, "hard", 0.2), "spin": (-1.0, 1.0, "v", 0.2)}
 FADER_SHAPE = (0.0, 1.0, "lin", 0.2)                 # #267: a taught base movement is 0 … 1 already, its states evenly
 
 
@@ -215,12 +221,12 @@ def slot_conflict(slots: dict, where: str, i: int, fx: str) -> str | None:
 
 
 def _accent_source(src) -> bool:
-    return src in ACCENT_SOURCES or (isinstance(src, str) and OWN_MOVE.fullmatch(src) is not None)
+    return src in ACCENT_SOURCES or src in ARM_ACCENTS or (isinstance(src, str) and OWN_MOVE.fullmatch(src) is not None)
 
 
 def _base_source(src) -> bool:
-    """#267: a built-in base movement or one the dancer taught ("f.<its id>")."""
-    return src in BASE_SOURCES or (isinstance(src, str) and OWN_FADER.fullmatch(src) is not None)
+    """#267: a built-in base movement or one the dancer taught ("f.<its id>"); #279: or the arm's rotation."""
+    return src in BASE_SOURCES or src in ARM_BASE or (isinstance(src, str) and OWN_FADER.fullmatch(src) is not None)
 
 
 def clean_slots(data) -> dict | None:
@@ -490,6 +496,9 @@ def load() -> tuple:
     if version < 4:                                  # #253: kept before the profiles – their rows join flowtrack's table, once
         have = {r["id"] for r in out["flowtrack"]}
         out["flowtrack"] = (out["flowtrack"] + [dict(r) for r in PROFILE_ROWS if r["id"] not in have])[:MAX_ROWS]
+    if version < 5:                                  # #282: kept before the picture moved at once – its row joins flowtrack's table, once
+        have = {r["id"] for r in out["flowtrack"]}
+        out["flowtrack"] = (out["flowtrack"] + [dict(r) for r in TOUCH_ROWS if r["dst"] == "stage.move" and r["id"] not in have])[:MAX_ROWS]
     return out, own, use or "standard", version < VERSION
 
 

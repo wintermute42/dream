@@ -200,9 +200,9 @@ def cloud_read() -> dict:
 def _spawn(*args):
     if _job["proc"] is not None and _job["proc"].poll() is None:
         return False
-    logf = open(_job["log"], "w")
     env = {**os.environ, "DREAM_LANG": i18n.current.get() or i18n.fallback["lang"]}   # #132: its messages in the page's language
-    _job["proc"] = subprocess.Popen([config.CLOUD, *args], stdout=logf, stderr=subprocess.STDOUT, env=env)
+    with open(_job["log"], "w") as logf:   # the child keeps its own copy of the handle; ours is closed at once
+        _job["proc"] = subprocess.Popen([config.CLOUD, *args], stdout=logf, stderr=subprocess.STDOUT, env=env)
     _job["action"] = args[0]
     return True
 

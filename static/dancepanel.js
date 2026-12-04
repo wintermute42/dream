@@ -19,12 +19,13 @@
     turn: () => T('Hands circling'), height: () => T('Height'), still: () => T('Stillness'), impulse: () => T('Strike (sensor)'), present: () => T('Someone is there'),
     spin: () => T('Arm rotation (sensor)'), force: () => T('Pull on the arm (sensor)'),
     figure: () => T('A figure of the performer (profile)'), round: () => T('Roundness of the path (profile)'),
-    'g.throw': () => T('Throwing up'), 'g.accordion': () => T('Accordion'), 'g.push': () => T('Pushing'), 'g.circle': () => T('Circling'), 'g.wave': () => T('Arm wave'),
+    'g.throw': () => T('Throwing up'), 'g.accordion': () => T('Flinging open (accordion)'), 'g.push': () => T('Pushing'), 'g.circle': () => T('Circling'), 'g.wave': () => T('Arm wave'),
+    'g.jolt': () => T('Jolt of the arm (sensor)'),   // #279
     palm: () => T('fist ↔ open hand'), spread: () => T('fingers spread'), pinch: () => T('pinch'), snap: () => T('snap'),
   };
   const DST = {
     'fx.amt': () => T('All effects: strength'), 'fx.pulse': () => T('Push on the beat'), 'fx.spin': () => T('Turning of the effects'),
-    'fx.speed': () => T('Tempo of the picture'), 'stage.calm': () => T('Calm the dream'),
+    'fx.speed': () => T('Tempo of the picture'), 'stage.calm': () => T('Calm the dream'), 'stage.move': () => T('Picture moves with you at once'),
     'touch.paint': () => T('Paint: hands draw light trails'), 'touch.warp': () => T('Touch: hands push and swirl'), 'touch.impulse': () => T('Impulses: a wave at the hand'),
     'touch.light': () => T('Light in the dark'), 'touch.shape': () => T('Movement shapes the effects'),
     'ai.prompt': () => T('Content by energy (calm ↔ wild)'), 'ai.react': () => T('Movement pushes the AI sliders'), 'ai.piece': () => T('Prompt piece of the move'),

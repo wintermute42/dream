@@ -90,7 +90,13 @@ UV="$(command -v uv || echo "$HOME/.local/bin/uv")"
 ( for _ in $(seq 1 120); do
     if curl -s -o /dev/null "http://127.0.0.1:$PORT/health"; then
       tx "Dream is ready: panel {0}/ · stage {0}/?stage=1 · output {0}/output" "http://127.0.0.1:$PORT"
-      [ "$OPEN" = 1 ] && open "$PAGE"
+      if [ "$OPEN" = 1 ]; then
+        # #306: one stage only – a tab left open from before connects again by itself within a few seconds; then
+        # no second one is opened (two stages fed the output each other's pictures)
+        sleep 5
+        if curl -s "http://127.0.0.1:$PORT/stages" | grep -q '"stages":0'; then open "$PAGE"
+        else tx "Dream is already open in the browser – no second window opened (reload that one)."; fi
+      fi
       exit 0
     fi
     sleep 2

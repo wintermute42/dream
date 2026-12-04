@@ -1,0 +1,7 @@
+/* Dream – the card "Claude" of the panel and of Dream Control (#294): a lamp beside the switch, two bars for what it
+   cost against the budgets (claudecard.js). */
+.claudelamp { flex: 0 0 auto; width: 14px; height: 14px; border-radius: 50%; background: #555; border: 2px solid var(--line, rgba(255,255,255,.25)); }
+.claudelamp[data-st="on"] { background: #3ddc84; } .claudelamp[data-st="wait"] { background: #f2c94c; } .claudelamp[data-st="bad"] { background: #eb5757; }
+.claudecard.off :is(input[type=range], meter, #claudecheck) { opacity: .55; }
+.claudebars { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: center; margin: 6px 0 2px; font-size: 12px; }
+.claudebars meter { width: 100%; height: 10px; }

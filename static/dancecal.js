@@ -16,11 +16,13 @@
    are a row of chips above: "Standard measures" brings the built-in ranges back at any time. The engine reads the
    dance through the profile in use (dancemap.js `calibrate`), on the stage – not only on this page.
 
-   `STEPS`, `figure`, `take`, `quantile`, `bounds`, `percent` and `nameProblem` are pure (tests/js/dancecal.test.mjs). Looks: the
-   learning assistant's (moveteach.css) and dancecal.css – only transform and opacity move. A global `DanceCal`. */
+   `STEPS`, `figureKey`, `take`, `quantile`, `bounds`, `percent` and `nameProblem` are pure (tests/js/dancecal.test.mjs). Looks:
+   the learning assistant's (moveteach.css) and dancecal.css; the demo figure is the movements' one (#279: dancefigure.js
+   and .css) – only transform and opacity move. A global `DanceCal`. */
 (function (root) {
   'use strict';
   const node = typeof module === 'object' && module.exports;
+  const FIG = node ? require('./dancefigure.js') : root.DanceFigure;
   const T = (text, vars) => (root.I18N ? root.I18N.t(text, vars) : vars ? text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m)) : text);
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const FEATURES = ['energy', 'open', 'turn', 'height'];   // the base movements (dance.py BASE_SOURCES)
@@ -45,20 +47,9 @@
   ];
   const r3 = x => Math.round(x * 1000) / 1000;
 
-  // ---------- the demo figure: a small skeleton that shows each step (dancecal.css moves it) ----------
-  // Its arms are an upper arm and a forearm hanging from the shoulder; the right one is the left one mirrored, so one
-  // rotation per pose serves both. The signs (arrows, motion lines) show the movement when motion is reduced.
-  const SIGNS = { wild: 'M-24 -26 l-5 -4 M24 -26 l5 -4 M-26 8 h-6 M26 8 h6', closed: 'M-26 6 h7 M-22 3 l3 3 l-3 3 M26 6 h-7 M22 3 l-3 3 l3 3',
-    open: 'M-33 -16 l-3 4 l3 4 M33 -16 l3 4 l-3 4', up: 'M-14 -37 v-5 M-17 -39 l3 -3 l3 3 M14 -37 v-5 M11 -39 l3 -3 l3 3',
-    turn: 'M-11.5 -11.5 a11 11 0 1 0 0.1 0 M11.5 -11.5 a11 11 0 1 1 -0.1 0' };
-  function figure(k) {
-    if (!STEPS.some(s => s.k === k)) return '';
-    const arm = '<g class="dcf-up"><path d="M0 0 V11"/><g transform="translate(0 11)"><g class="dcf-fore"><path d="M0 0 V11"/></g></g></g>';
-    return `<svg viewBox="-36 -46 72 90" aria-hidden="true" focusable="false"><g transform="translate(0 37)"><ellipse class="dcf-ground" rx="13" ry="2.2"/></g>`
-      + `<g class="dcf-body"><circle cx="0" cy="-24" r="7"/><path d="M0 -17 V12 M-6 -10 H6 M0 12 L-9 34 M0 12 L9 34"/>`
-      + `<g transform="translate(-6 -10)">${arm}</g><g class="dcf-r" transform="translate(6 -10) scale(-1 1)">${arm}</g></g>`
-      + (SIGNS[k] ? `<path class="dcf-sign" d="${SIGNS[k]}"/>` : '') + '</svg>';
-  }
+  // ---------- the demo figure: the movements' stick figure (dancefigure.js) in each step's pose ----------
+  // a held pose is the figure's own key ("open" there is the base movement, opening and closing); none for anything else
+  const figureKey = k => (STEPS.some(s => s.k === k) ? ({ open: 'wide' }[k] || k) : '');
 
   // ---------- a measure in the making ----------
   // add(step, t, live): what the stream says right now (the bridge's live(): {v, c, seen}) joins the step `step` at its
@@ -111,7 +102,7 @@
   const nameProblem = name => (NAME_OK.test(String(name || '').trim().replace(/\s+/g, ' ')) ? null : 'chars');
 
   // ---------- the page part ----------
-  // opts: {bridge (profiles(), profilesDo(op), setProfile(name), live()), label(feature) → its name, pictogram(src) → svg}
+  // opts: {bridge (profiles(), profilesDo(op), setProfile(name), live()), label(feature) → its name}
   function mount(box, opts) {
     const { bridge } = opts, label = f => (opts.label ? opts.label(f) : f);
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -178,7 +169,7 @@
     for (const f of FEATURES) {
       const row = el('div', 'dc-row'), pict = el('span', 'mt-pict'), name = el('span', 'dc-name', label(f)), track = el('span', 'dc-track');
       const sb = el('i', 'dc-std'), yb = el('i', 'dc-you'), dot = el('i', 'dc-at'), now = el('span', 'dc-now', '–'), note = el('span', 'dc-note');
-      if (opts.pictogram) pict.innerHTML = opts.pictogram(f);
+      pict.innerHTML = FIG.svg(f);
       pict.setAttribute('aria-hidden', 'true'); track.setAttribute('role', 'img'); dot.setAttribute('aria-hidden', 'true');
       dot.append(el('i', 'dc-dot')); track.append(sb, yb, dot); row.append(pict, name, track, now, note); ranges.append(row);
       rows[f] = { row, sb, yb, dot, now, note, track, key: '', x: -1, p: -1 };
@@ -216,7 +207,7 @@
       [...stepBar.children].forEach((li, k) => { li.className = k === step ? 'cur' : k < step ? 'done' : ''; if (k === step) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current'); });
       big.textContent = bigText || ''; small.textContent = smallText || ''; pane.textContent = ''; btns.textContent = '';
       const k = p === 'count' || p === 'step' ? STEPS[step].k : '';   // the countdown already shows the first step
-      if (fig.dataset.k !== k) { fig.dataset.k = k; fig.innerHTML = figure(k); }
+      if (fig.dataset.k !== k) { fig.dataset.k = k; fig.innerHTML = k ? FIG.svg(figureKey(k)) : ''; }
       fig.hidden = !k;
       bar.hidden = !(p === 'count' || p === 'step'); barFill.style.transform = 'scaleX(0)';
       box.classList.toggle('mt-taking', p === 'step');
@@ -300,7 +291,7 @@
     return { start, get phase() { return phase; }, cancel: () => { if (phase !== 'idle') stop(T('Measuring stopped – your measures stay as they were.')); }, stop: () => cancelAnimationFrame(raf) };
   }
 
-  const api = { mount, figure, take, quantile, bounds, percent, nameProblem, STEPS, FEATURES, SETTLE, MIN_N, SURE, RATE };
+  const api = { mount, figureKey, take, quantile, bounds, percent, nameProblem, STEPS, FEATURES, SETTLE, MIN_N, SURE, RATE };
   if (node) module.exports = api;
   else root.DanceCal = api;
 })(typeof window !== 'undefined' ? window : globalThis);

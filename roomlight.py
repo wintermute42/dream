@@ -18,10 +18,18 @@ runs along the chain ({"led": {"chase": 0…1, "dir": -1 | 1}}). Here they are k
 them): dim(now), dflash_of(now), pulses(now) – none of it reaches colour(), so slow lamps never flicker with the
 dance. A flash or a pulse sooner than DANCE_GAP after the last is not taken: never a stroboscope, whatever arrives.
 
+#274: while the autopilot is on, the light follows its liveliness (the setting auto_level, read as the stage reads it:
+calm 1 at the calm end, power 1 at the wild end – mood_of). Calm: a drop brings no flash, the beat's pulse is shallow and
+the colour changes slowly; wild: a deep pulse, a brighter flash and quick colour changes. The colour's pace is the only
+part a slow lamp (colour(), Hue) sees. A trance of Dreamy Eyes is no drop: its flash stays. Without the autopilot both
+are 0 and everything is as before; the room light's own settings are never touched.
+
 #271: turned(now) – the seconds since the mood last turned: a drop (the stage's flash), a trance of Dreamy Eyes or a new
 scene of the playlist (scenes.py, turn()). Slow lamps that make a change of colour of it read that."""
 import math
 import time
+
+import hub
 
 COLOUR_TAU = 0.45                # seconds: how softly the colour follows the picture
 MASTER_GLIDE = 0.12              # seconds from full to black – as the stage's master fader
@@ -36,6 +44,23 @@ DFLASH_TAU = 0.4                 # how softly the dance's flash fades
 DANCE_GAP = 0.25                 # at most one flash and one pulse in this many seconds
 CHASE_FOR = 1.2                  # seconds a pulse lives (it has run along the chain long before)
 MAX_PULSES = 4
+# #274: the autopilot's mood – calm and wild ends as the stage's apCalmF/apPowerF (static/index.html)
+CALM_BELOW, WILD_ABOVE = 0.45, 0.6     # auto_level under this is calm, above that wild (between: neither)
+CALM_DEPTH, WILD_DEPTH = 0.15, 0.75    # the beat's pulse: how far the light sinks between the beats at either end
+CALM_PACE, WILD_PACE = 4.0, 0.5        # the colour's smoothing time is COLOUR_TAU times this at either end
+WILD_FLASH = 1.0                       # a flash goes this far towards white at the wild end (0.8 otherwise)
+
+
+def mood_of(state) -> tuple:
+    """#274: (calm, power) of the autopilot, each 0…1 – (0, 0) while it is off (the setting auto)."""
+    if not isinstance(state, dict) or state.get("auto") is not True:
+        return 0.0, 0.0
+    lv = state.get("auto_level", 0.5)
+    lv = float(lv) if _num(lv) else 0.5
+    return (min(1.0, max(0.0, (CALM_BELOW - lv) / CALM_BELOW)),
+            min(1.0, max(0.0, (lv - WILD_ABOVE) / (1 - WILD_ABOVE))))
+
+
 
 
 def _num(v) -> bool:
@@ -59,10 +84,18 @@ class Light:
         self.dim_to, self.dim_at, self.dimmed = 0.0, -1e9, 0.0   # #270: the dance's dimming (asked, when, shown)
         self.dflash, self.dflash_at = 0.0, -1e9
         self.chases: list = []          # [(amount, direction, when)], the newest last
+        self.calm, self.power = 0.0, 0.0   # #274: the autopilot's mood (mood_of), set with every word of the stage
         self.turn_at = -1e9             # #271: when the mood turned last (a drop, a trance, a new scene)
 
-    def take(self, msg, now: float) -> None:
-        """A word of the stage: {"rgb": [r, g, b]}, {"beat": 0…1}, {"flash": 0…1}. Anything odd is not taken."""
+    def mood(self, calm: float, power: float) -> None:
+        """#274: the autopilot's mood (each 0…1; both 0 without the autopilot)."""
+        self.calm = min(1.0, max(0.0, float(calm))) if _num(calm) else 0.0
+        self.power = min(1.0, max(0.0, float(power))) if _num(power) else 0.0
+
+    def take(self, msg, now: float, drop: bool = True) -> None:
+        """A word of the stage: {"rgb": [r, g, b]}, {"beat": 0…1}, {"flash": 0…1}. Anything odd is not taken.
+        drop: a flash is the stage's flash on a drop – a calm autopilot lets it pass only weakly, at the calm end not at
+        all (#274); a trance of Dreamy Eyes is told with drop=False."""
         if not isinstance(msg, dict):
             return
         self._move(now)
@@ -73,8 +106,10 @@ class Light:
         if _num(msg.get("beat")) and msg["beat"] > 0:
             self.beat, self.beat_at = max(self.pulse_of(now), min(1.0, float(msg["beat"]))), now
         if _num(msg.get("flash")) and msg["flash"] > 0:
-            self.flash, self.flash_at = max(self.flash_of(now), min(1.0, float(msg["flash"]))), now
-            self.turn_at = now
+            amount = min(1.0, float(msg["flash"])) * ((1 - self.calm) if drop else 1.0)
+            if amount > 0:                  # #271: a flash taken turns the mood (a calm autopilot's held-back drop does not)
+                self.flash, self.flash_at = max(self.flash_of(now), amount), now
+                self.turn_at = now
         if _num(msg.get("dim")):
             self.dim_to, self.dim_at = min(1.0, max(0.0, float(msg["dim"]))), now
         if _num(msg.get("dflash")) and msg["dflash"] > 0 and now - self.dflash_at >= DANCE_GAP:
@@ -100,13 +135,23 @@ class Light:
         self.t = now if self.t is None else max(self.t, now)
         if self.target is not None:
             self.smooth = self.target if self.smooth is None else tuple(
-                c + (t - c) * (1 - math.exp(-dt / COLOUR_TAU)) for c, t in zip(self.smooth, self.target))
+                c + (t - c) * (1 - math.exp(-dt / self.colour_tau())) for c, t in zip(self.smooth, self.target))
         want = 1.0 if self.beat_on and now - self.beat_at < BEATING_FOR else 0.0
         self.beating += max(-dt / 0.5, min(dt / 0.5, want - self.beating))
         if self.glide is not None:
             self.glide += max(-dt / MASTER_GLIDE, min(dt / MASTER_GLIDE, self.master_to - self.glide))
         want = self.dim_to if now - self.dim_at < DIM_FOR else 0.0
         self.dimmed += (want - self.dimmed) * (1 - math.exp(-dt / DIM_TAU))
+
+    def colour_tau(self) -> float:
+        """How softly the colour follows the picture right now (s): slower with a calm autopilot, quicker with a wild one
+        (#274) – the one part of the mood a slow lamp sees."""
+        return COLOUR_TAU * (1 + (CALM_PACE - 1) * self.calm) * (1 - (1 - WILD_PACE) * self.power)
+
+    def depth(self) -> float:
+        """How far the light sinks between the beats (0…1): BEAT_DEPTH, shallower when calm, deeper when wild (#274)."""
+        d = BEAT_DEPTH + (CALM_DEPTH - BEAT_DEPTH) * self.calm
+        return d + (WILD_DEPTH - d) * self.power
 
     def colour(self, now: float) -> tuple:
         """The picture's colour, smoothed and a little more colourful (r, g, b floats 0–255) – black before the first."""
@@ -121,8 +166,8 @@ class Light:
         white – for an output that follows quickly."""
         self.beat_on = beat_on
         base = self.colour(now)
-        pulse = 1 - BEAT_DEPTH * self.beating * (1 - self.pulse_of(now))
-        f = min(1.0, self.flash_of(now)) * 0.8
+        pulse = 1 - self.depth() * self.beating * (1 - self.pulse_of(now))
+        f = min(1.0, self.flash_of(now)) * (0.8 + (WILD_FLASH - 0.8) * self.power)
         return tuple((c + (255.0 - c) * f) * pulse for c in base)
 
     def dim(self, now: float) -> float:
@@ -159,13 +204,14 @@ light = Light()
 
 
 def take(msg) -> None:
-    """The stage's word over /ctl (ctl.py)."""
+    """The stage's word over /ctl (ctl.py) – with the autopilot's mood of this moment (#274)."""
+    light.mood(*mood_of(hub.state))
     light.take(msg, time.monotonic())
 
 
 def flash(v: float = 1.0) -> None:
-    """A trance of Dreamy Eyes (ctl.py): the light flashes."""
-    light.take({"flash": v}, time.monotonic())
+    """A trance of Dreamy Eyes (ctl.py): the light flashes – no drop, so the autopilot's calm does not hold it back."""
+    light.take({"flash": v}, time.monotonic(), drop=False)
 
 
 def turn() -> None:

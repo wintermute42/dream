@@ -10,6 +10,7 @@ import time
 
 from fastapi import WebSocket, WebSocketDisconnect
 
+import claude
 import cloud
 import config
 import dance
@@ -31,6 +32,7 @@ import scenes
 import settings
 import stars
 import windows
+import wish
 import wled
 from web import app
 
@@ -105,6 +107,8 @@ async def ctl(sock: WebSocket):
             outbox.post(sock, json.dumps(stars.msg(), ensure_ascii=False))   # #271: the star projectors' (never a Local Key)
             recording.greet(sock)                      # #276: whether the output is recorded, the room left
             outbox.post(sock, json.dumps(inputs.wear_msg()))   # #277: the worn devices (never a token)
+            outbox.post(sock, json.dumps(claude.msg(), ensure_ascii=False))   # #294: Claude's state and what it cost
+            outbox.post(sock, json.dumps(wish.msg(), ensure_ascii=False))         # #296, #307: the Claude field's last answer
         await hub.broadcast(hub.status_msg())
         while True:
             raw = await sock.receive()
@@ -165,6 +169,14 @@ async def ctl(sock: WebSocket):
                     hub.live["stars_find"] = asyncio.create_task(stars.find())
                 if "wear" in msg:                      # #277: allow a StickS3's button to move the clutch, or not
                     inputs.wear_op(msg["wear"])
+                if isinstance(msg.get("wish"), str) and (not hub.live.get("wish") or hub.live["wish"].done()):
+                    hub.live["wish"] = asyncio.create_task(wish.wish(msg["wish"]))   # #296, #307: costs (Haiku)
+                if msg.get("wish_undo") is True:
+                    await wish.undo()
+                if msg.get("wish_do") is True:          # #308: "Do it" under an answer from the manual
+                    await wish.do_offer()
+                if msg.get("claude_check") is True and (not hub.live.get("claude_check") or hub.live["claude_check"].done()):
+                    hub.live["claude_check"] = asyncio.create_task(claude.check_async())   # #294: free, no tokens
             if "glow" in msg:                          # #237: the phone that lends its motion glows as a light marker
                 await glow_set(sock, msg["glow"])
             if rights.can(hub.roles.get(sock), "control"):    # #172: Dream Control sends the eyes into trance / sets how often
@@ -243,6 +255,8 @@ async def ctl(sock: WebSocket):
                 lv = msg["live"]
                 hub.live["fps"] = rate(lv.get("fps"), hub.live["fps"])
                 hub.live["flow_rate"] = rate(lv.get("flow_rate"), 0.0)
+                hub.live["gpu_ms"] = round(min(rate(lv.get("gpu_ms"), 0.0), 600000.0))   # #305: for "it stutters"
+                hub.live["way_ms"] = round(min(rate(lv.get("way_ms"), 0.0), 600000.0))
                 await hub.broadcast(hub.status_msg())
     except (WebSocketDisconnect, RuntimeError, ValueError):
         pass
