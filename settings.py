@@ -192,7 +192,7 @@ MARKER_NAMES = (("cyan", "Cyan"), ("magenta", "Magenta"), ("green", "Green"), ("
 # #256: the worlds' names, as the band of worlds shows them (static/worldband.js)
 WORLD_NAMES = (("classic", "Classic"), ("deepsea", "Bioluminescence"), ("ink", "Ink & watercolour"), ("etching", "Engraving"),
                ("aurora", "Aurora"), ("smoke", "Smoke & growth"), ("fractal", "Fractal"), ("yantra", "Yantra"),
-               ("geometry", "Impossible geometry"), ("mushroom", "Magic mushrooms"))
+               ("geometry", "Impossible geometry"), ("mushroom", "Magic mushrooms"), ("organic", "Organic"))
 
 
 def world_next(name: str) -> str:
