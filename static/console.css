@@ -53,7 +53,7 @@ main { padding: 10px 16px 24px; display: grid; gap: 12px; }
 .frame.off iframe { display: none; }
 .picoff { position: absolute; inset: 0; width: 100%; border: 0; background: none; color: var(--muted); font: inherit; font-size: 15px; cursor: pointer; padding: 0 20%; }
 .picoff:hover { color: var(--text); }
-.pictools { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; }
+.pictools { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; z-index: 2; }   /* always above what lies over the picture */
 .btn.icon { min-width: 36px; padding: 4px 8px; background: rgba(0,0,0,.5); }
 .btn.icon[aria-pressed="false"] { opacity: .6; }
 .lamps { position: absolute; top: 10px; left: 10px; display: flex; gap: 6px; }
