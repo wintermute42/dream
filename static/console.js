@@ -51,6 +51,7 @@
       if (!(e.id in state)) return;
       const v = e.type === 'checkbox' ? e.checked : (e.type === 'range' || e.type === 'number') ? +e.value : e.value;
       setKey(e.id, v);
+      showAll();          // Dream does not echo a change to its sender: what depends on it (the folds' lines, the playlist's note) shows now
     });
   }
   function showPlain() {
