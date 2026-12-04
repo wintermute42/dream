@@ -463,6 +463,11 @@ together with the GPU, which makes the run itself a little slower than usual. On
   was one. Limits: the morph starts when the next picture is there (the delay of one picture stays); the field is
   coarse, so fine detail still fades rather than travels; shapes that travel further than a quarter of the picture
   between two pictures are not followed.
+- **Sharpness when enlarging** (Dream card, #282): the stage sharpens the AI picture as it enlarges it to the screen –
+  a contrast-limited unsharp mask on the graphics card, never brighter or darker than a pixel's neighbours, so edges
+  get crisp without halos and flat areas stay as they are. It pays off most with a small picture (384 px, “⚡ Fast”):
+  the AI paints more pictures per second and the projector still shows a crisp picture. Off by default (0); 40 % is a good value to try. The
+  output window sharpens alike; it needs WebGL 2 (Canvas 2D and the Syphon source show the picture unsharpened).
 - **Smoothing – against flicker** (Dream card, also on the phone and as a MIDI target): the AI paints every picture
   anew, so fine details jump a little from picture to picture – that looks like flicker. Smoothing blends each new AI
   picture softly into what is shown at the full frame rate (a moving average): small jumps vanish, big changes still
@@ -681,7 +686,8 @@ Good to know:
 Switch “Syphon output “Dream” for Resolume” (stage or phone). Then the source **“Python – Dream”** appears in Resolume
 under **Sources → Syphon**. Dream sends it at 30 pictures per second and blends softly between the AI pictures – with
 “Shapes travel between the pictures” on (#205) it morphs them along the flow field, like the stage –, so it
-looks fluid even at 2–5 AI pictures per second. The stage must be open for it (it delivers the pictures). Without
+looks fluid even at 2–5 AI pictures per second. “Movement at once in the picture” and the sharpening (#282) are the
+stage's and the output windows' only: Syphon gets the AI pictures unbent. The stage must be open for it (it delivers the pictures). Without
 Resolume just leave it off.
 
 <sub>[↑ Contents](#contents)</sub>
@@ -1690,6 +1696,19 @@ prediction.
   restores the previous values; the switch survives a restart.
 - **Visible at once** are the effects, touching and light (60 pictures/s, to the output window 60 times a second).
   Everything the AI paints anew (painting, content, pose) always has the delay of one AI picture.
+- **Movement at once in the picture** (#282, Movement card, right under the state line): between two AI pictures the
+  shown picture itself bends where you move – what lies around a hand, an elbow or a knee is pushed the way it goes
+  (a little ahead, so it makes up for the camera's delay) and settles back within about half a second when you stop;
+  the AI follows with its next picture. With “Hands (AI)” the skeleton's joints push (nose, shoulders, elbows, wrists,
+  hips, knees, ankles), with lights and markers the points the detection sees. The slider sets how far (off by default – it is the
+  groundwork for the datamosh, #245; pull it up to try it); when it acts is a row of the mode's table, “Someone is there → Picture moves with you at once”
+  (Flowtrack, and every set of Dream Dance – there only while the clutch is in). A still body moves nothing (the
+  detection's jitter is ignored), no shift is longer than 8 % of the picture, and a point that jumps (a light lost and
+  found elsewhere) is taken for a new one, not for a fast movement. The output windows bend alike (the field travels
+  to them, about 1.5 kB, at most 30 times a second while something moves). It needs WebGL 2; the Canvas 2D drawing and
+  the Syphon source show the picture unbent. Together with **⚡ Fast** (384 px, more AI pictures per second) and
+  **Sharpness when enlarging** the picture reacts at once and stays crisp. The field (`static/motionfield.js`) also
+  keeps the velocity per cell – the base a datamosh effect can smear the picture along.
 - **Smoothing** drags the picture behind (at 45 % about half a second) – for dance set it to 0. **Transformation 0**
   shows the camera picture without AI at the full frame rate; even 0.02 sends every picture through the AI.
 - **A USB camera** instead of iPhone/Continuity (often saves over 100 ms), best with 60–120 fps. **Projector** in game
@@ -1734,7 +1753,11 @@ the content. Each of the following is a **target of the table** (“What a movem
 detection sees: a small map (the camera picture faintly behind) in the picture format with the tracked point and its
 trail, all points and the cross the dream turns around, next to it speed, spread, values per second, light and whether
 someone is there. The picture itself stays free; the display does not go to the output, Syphon or the AI. Switched
-off, it draws nothing and frees its memory. With the panel hidden (H) the diagnostics are not visible either.
+off, it draws nothing and frees its memory. #282: the last lines show the AI's pictures per second and the display's
+frames per second, how long a movement takes into the picture – at once (camera + detection + about two screen
+frames, while “Movement at once in the picture” acts) and through the AI (plus the time from one AI picture to the next,
+a rough guess) – and how strongly the picture is bent right now; the map shows the motion field as cyan arrows (four
+times as long as the shift). With the panel hidden (H) the diagnostics are not visible either.
 
 While the Mac's camera runs, the rules below apply (who is there – “nobody there calms the dream, someone coming
 gives an impulse” – is not the Mac camera's business but Dreamy Eyes', see [Movement](#movement)). The **effects**
@@ -3105,7 +3128,7 @@ and every step of the chain (cross-fade, motion, smoothing, touch layers, colour
 picture keeps its place when a new picture takes over), plus the fallback when the
 graphics context is lost, that the chain draws sparingly (#210: nothing while nothing moves, the canvas no finer
 than the picture), and #205: that the morph along a flow field shows a moved picture half-way where the cross-fade
-shows it twice – also within the camera's motion – and that the strongest smoothing arrives at the new picture; with `KEEP=1` the page stays open and shows both pictures side by side. `node --test tests/js/window.test.mjs` (#214) opens four dream windows of different sizes in the same browser and is
+shows it twice – also within the camera's motion – and that the strongest smoothing arrives at the new picture; #282: that the movement's field shows the picture moved where it pushes, bends nothing at rest and draws nothing new for the same field, and that the sharpening changes a picture but leaves a flat one exactly as it is. `node --test tests/js/motionfield.test.mjs` (#282) plays simulated movements into the motion field frame by frame (a camera at 30, a screen at 60 frames per second): a hand pushes the picture around it its way and nothing far away, no shift longer than the limit, there within the first camera frames and settled back to exactly nothing after a short wake, a still body's jitter moves nothing, a jumping point is a new one, points without a name are followed, two joints of one arm do not add up, the grid takes the picture's format, and the packed field for the output windows fits the relay and comes out the same; with `KEEP=1` the page stays open and shows both pictures side by side. `node --test tests/js/window.test.mjs` (#214) opens four dream windows of different sizes in the same browser and is
 their Dream itself (it speaks their picture stream): one large motif each, the dream as clouds with darkness between,
 the pair of eyes looking together, a painted face that moves by its points and one without points that stays still, a
 motif wandering from one window to another, wave, blush and trance, and a weak device drawing fewer pixels; with

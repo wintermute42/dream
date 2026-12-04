@@ -29,8 +29,8 @@ import settings
 
 MAP_FILE = os.path.join(paths.config_dir(), "dance.json")
 # of the file: 2 – a table per mode (#249), 3 – the dance's table is its sets, the old table became a set (#265),
-# 4 – flowtrack's table has the rows of a performer's profile (#253)
-VERSION = 4
+# 4 – flowtrack's table has the rows of a performer's profile (#253), 5 – and the row that moves the picture at once (#282)
+VERSION = 5
 MAX_ROWS = 64
 CURVES = ("lin", "soft", "hard", "s", "v")            # #265: "v" – a source that goes both ways acts by how far it goes
 ORIGINS = ("fixed", "own", "taught", "learned", "slot")
@@ -42,9 +42,11 @@ TABLE_MODES = ("mood", "flowtrack")                  # the tables changed row by
 # top of the slider; "ai.prompt": the prompt between its calm and its wild words, "ai.react": speed and place of the
 # movement push transformation, zoom, rotation and colour drift; #236 "ai.piece": the piece of prompt a taught move
 # brings along, blended in by as much as the row says); #270: the room light's LED chain (wled.py): a flash of the
-# whole chain, a pulse running along it, how far it is dimmed – over the base colour, in none of the engine's groups
+# whole chain, a pulse running along it, how far it is dimmed – over the base colour, in none of the engine's groups;
+# #282 "stage.move": the shown picture bends with the movement at once (static/motionfield.js), as far as the setting
+# move_now says
 TARGETS = (("fx.amt", "fx.pulse", "fx.spin", "fx.speed") + tuple("fx." + e for e in playlists.FX)
-           + ("stage.calm", "touch.paint", "touch.warp", "touch.impulse", "touch.light", "touch.shape")
+           + ("stage.calm", "stage.move", "touch.paint", "touch.warp", "touch.impulse", "touch.light", "touch.shape")
            + ("ai.strength", "ai.mix", "ai.zoom", "ai.rot", "ai.hue", "ai.prompt", "ai.react", "ai.piece")
            + ("led.flash", "led.chase", "led.level"))
 SRC = re.compile(r"[a-z][a-z0-9_]{0,23}(\.[a-z0-9_]{1,24})?")
@@ -65,6 +67,7 @@ TOUCH_ROWS = [
     _row("impulse", "present", "touch.impulse", smooth=0.3),
     _row("light", "present", "touch.light", smooth=0.3, on=False),
     _row("shape", "present", "touch.shape", smooth=0.3),
+    _row("instant", "present", "stage.move", smooth=0.1),                       # #282: the picture moves with you at once
     _row("content", "energy", "ai.prompt", lo=0.05, hi=0.7, smooth=0.6),
     _row("react", "present", "ai.react", on=False),
 ]
@@ -493,6 +496,9 @@ def load() -> tuple:
     if version < 4:                                  # #253: kept before the profiles – their rows join flowtrack's table, once
         have = {r["id"] for r in out["flowtrack"]}
         out["flowtrack"] = (out["flowtrack"] + [dict(r) for r in PROFILE_ROWS if r["id"] not in have])[:MAX_ROWS]
+    if version < 5:                                  # #282: kept before the picture moved at once – its row joins flowtrack's table, once
+        have = {r["id"] for r in out["flowtrack"]}
+        out["flowtrack"] = (out["flowtrack"] + [dict(r) for r in TOUCH_ROWS if r["dst"] == "stage.move" and r["id"] not in have])[:MAX_ROWS]
     return out, own, use or "standard", version < VERSION
 
 
