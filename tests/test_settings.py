@@ -192,7 +192,7 @@ def test_reset_brings_home_what_shapes_the_picture_and_nothing_else():
     import settings
     weighted = {k for k, s in settings.SETTINGS.items() if s.weight}
     assert weighted == {"flow", "strength", "mix", "zoom", "rot", "hue", "sens", "motion_sens", "pose_scale", "drift", "smooth",
-                        "morph", "touch_amt", "edges_scale", "fx_amt"}
+                        "morph", "touch_amt", "edges_scale", "fx_amt", "sharpen", "move_now"}
     # in one step, never gliding: effects, autopilot and the style (a style strength costs the AI a rebuild per change)
     assert settings.RESET == {**{k: settings.DEFAULT_STATE[k] for k in weighted}, "fx": "", "auto": False,
                               "music_pattern": "auto",
@@ -227,7 +227,7 @@ def quiet_hub(server, monkeypatch):
     before = dict(server.hub.state)
     monkeypatch.setattr(server.hub, "broadcast", broadcast)
     monkeypatch.setattr(server.hub, "save_soon", lambda: None)
-    monkeypatch.setattr(server.hub, "GLIDE_SECS", 0.12)
+    monkeypatch.setattr(server.hub, "GLIDE_SECS", 0.4)    # long enough that a late step on a busy CI runner is no jump
     monkeypatch.setattr(server.hub, "GLIDE_STEP", 0.01)
     server.hub.state.update(server.settings.DEFAULT_STATE)
     yield sent

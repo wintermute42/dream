@@ -244,11 +244,12 @@ def test_the_rows_of_a_profile_are_part_of_flowtracks_table_and_join_a_table_kep
     with open(dance.MAP_FILE, "w") as f:
         json.dump({"version": version, "tables": {"flowtrack": old}, **({"slots": {"use": "Night", "sets": own}} if version == 3 else {})}, f)
     got = dance.load_tables()["flowtrack"]
-    assert got[:3] == old and got[3:] == dance.PROFILE_ROWS + dance.POI_ROWS
+    instant = [r for r in dance.TOUCH_ROWS if r["dst"] == "stage.move"]          # (#282 joins such a file too)
+    assert got[:3] == old and got[3:] == dance.PROFILE_ROWS + instant + dance.POI_ROWS
     assert dance.load_slots() == ((own, "Night") if version == 3 else ({}, "standard"))
     # … once: kept as the new version, a row the owner deleted then stays deleted
     monkeypatch.setattr(dance, "tables", dance.load_tables())
     dance.set_rows([r for r in got if r["id"] != "round"], "flowtrack")
     with open(dance.MAP_FILE) as f:
-        assert json.load(f)["version"] == dance.VERSION == 6
-    assert [r["id"] for r in dance.load_tables()["flowtrack"]] == [r["id"] for r in old] + ["figure"] + [r["id"] for r in dance.POI_ROWS]
+        assert json.load(f)["version"] == dance.VERSION == 7
+    assert [r["id"] for r in dance.load_tables()["flowtrack"]] == [r["id"] for r in old] + ["figure", "instant"] + [r["id"] for r in dance.POI_ROWS]

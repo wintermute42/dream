@@ -17,6 +17,8 @@
 <link rel="stylesheet" href="/static/compute.css">
 <link rel="stylesheet" href="/static/movecard.css">
 <link rel="stylesheet" href="/static/reccard.css">
+<link rel="stylesheet" href="/static/claudecard.css">
+<link rel="stylesheet" href="/static/wishcard.css">
 <style>
   :root { --idle: #35353e; --idle2: #24242a; --bg: #0b0a10; --card: #17141f; --text: #f2eefb; --muted: #b9b1cf; --accent: #c78bff; --line: rgba(255,255,255,.16);
     --fs: 18px; --warn: #ff6b7d; --ok: #7fe3a0; }
@@ -402,6 +404,33 @@
   </section>
 
 
+  <!-- #307: Claude in one card – one field for a wish, a new picture or a problem (to speak: the keyboard's
+       microphone); the budgets: in the panel on the Mac -->
+  <section data-sec="claude" data-only="control" class="claudecard wishcard" id="claudecard">
+    <h2>Claude</h2>
+    <div class="row" style="align-items:center">
+      <label class="check" style="flex:1 1 auto"><input type="checkbox" id="claude"> Dream may ask Claude</label>
+      <span id="claudelamp" class="claudelamp" data-st="wait" aria-hidden="true"></span>
+    </div>
+    <div id="claudestat" class="hint" role="status" aria-live="polite"></div>
+    <div class="wishline" id="wishcard">
+      <input type="text" id="wishtext" maxlength="500" placeholder="slower and bluer · a lighthouse at night · it stutters · how do I record?" aria-label="Tell Claude">
+      <button class="btn" id="wishgo">Do it</button>
+    </div>
+    <div class="hint">To speak: use the microphone symbol of the phone keyboard (dictation).</div>
+    <div class="wishsayline"><span id="wishlamp" class="claudelamp" data-st="off" aria-hidden="true" hidden></span>
+      <div id="wishsay" class="hint" role="status" aria-live="polite"></div></div>
+    <div id="wishchanges" class="wishchips"></div>
+    <div class="row"><button class="btn" id="wishdo" hidden title="Does what the answer offers">✓ Do that</button>
+      <button class="btn" id="wishundo" disabled>↶ Undo</button></div>
+    <div id="claudemoney" class="hint"></div>
+    <div class="claudebars" aria-hidden="true">
+      <span>Month</span><meter id="claudemonthbar" min="0" max="1" low="0.7" high="0.9" optimum="0" value="0"></meter>
+      <span>Today</span><meter id="claudedaybar" min="0" max="1" low="0.7" high="0.9" optimum="0" value="0"></meter>
+    </div>
+    <button id="claudecheck" style="margin-top:8px">🔌 Check the sign-in</button>
+  </section>
+
   <section data-sec="computing" data-only="control">
     <h2>Computing</h2>
     <div id="computing" class="compute"></div><!-- #238: who computes right now, drawn by DreamCompute -->
@@ -430,6 +459,7 @@
 </div>
 
 <script src="/static/i18n.js"></script>
+<script src="/static/reloadnote.js" data-page="remote"></script><!-- #262: "Dream was updated – reload this page" -->
 <script src="/static/measure.js"></script>
 <script src="/static/qrbox.js"></script>
 <script src="/static/sliders.js"></script>
@@ -438,6 +468,8 @@
 <script src="/static/compute.js"></script>
 <script src="/static/movecard.js"></script>
 <script src="/static/reccard.js"></script>
+<script src="/static/claudecard.js"></script>
+<script src="/static/wishcard.js"></script>
 <script>
   // #132: the page in the chosen language (markup in English, I18N.apply translates it)
   const T = I18N.t;
@@ -479,7 +511,7 @@
   setNight(uiPref('night') === '1'); setShow(uiPref('show') === '1');
   const $ = id => document.getElementById(id);
   const NUM = new Set(['strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'seed', 'interval', 'motion_sens', 'drift', 'master']);
-  const FIELDS = ['cloud_bridge', 'prompt', 'strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'model', 'playlist', 'interval', 'shuffle', 'motion_sens', 'move_mode', 'drift', 'smooth', 'drift_prompt', 'music_patterns', 'music_drop', 'beat_snap', 'aspect', 'syphon', 'master', 'auto', 'music_pattern', 'auto_level', 'auto_media', 'auto_cam', 'auto_flow', 'cam_device', 'clutch', 'dance_set'];
+  const FIELDS = ['cloud_bridge', 'prompt', 'strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'model', 'playlist', 'interval', 'shuffle', 'motion_sens', 'move_mode', 'drift', 'smooth', 'drift_prompt', 'music_patterns', 'music_drop', 'beat_snap', 'aspect', 'syphon', 'master', 'auto', 'music_pattern', 'auto_level', 'auto_media', 'auto_cam', 'auto_flow', 'cam_device', 'clutch', 'dance_set', 'claude'];
   // #224: the style worlds of Dreamy Eyes and the dream windows – the band of worlds asks, Dream says what is
   const worldBand = WorldBand.mount(document.getElementById('worldband'), { send: set => { Object.assign(state, set); send({ set }); } });   // (one word for all of them)
   let ws = null, state = {}, applying = false;
@@ -558,6 +590,7 @@
     if ('move_mode' in st) moveCard.set({ move_mode: st.move_mode });   // #250
     if ('clutch' in st) clutchSync();                  // #251
     if ('clutch' in st || 'move_mode' in st) glowClutch();   // #237: the clutch on the glowing screen
+    if ('claude' in st) claudeCard.update();         // #294
     if ('dance_set' in st) MoveCard.fillSets($('dance_set'), danceSets, st.dance_set);
     if ('backend' in st) seg('backends', 'b', st.backend);
     if ('backend' in st || 'cloud_bridge' in st) showComputing();
@@ -977,6 +1010,8 @@
       if (m.role) { setRole(m); pollCloud(); }
       if (m.cloud) showCloud(m.cloud);                 // #176: pushed by the server
       if (m.rec) recCard.show(m.rec);                  // #276: recording the output
+      if (m.claude) claudeCard.show(m.claude);         // #294
+      if (m.wish) wishCard.show(m.wish);               // #296
       if (m.eyes_cfg) tranceSeg(m.eyes_cfg.trance_every);
       if (m.feeds_mine) feedsMine(m.feeds_mine);
       if (m.feeds) feedsOther(m.feeds, m.feeds_mine || []);
@@ -1024,6 +1059,8 @@
   bar.auto.onclick = () => $('autobtn').click();
   bar.black.onclick = $('black').onclick = () => send({ cmd: 'blackout' });   // #241: master to 0 and back, the server keeps what it was
   const recCard = RecCard.mount({ el: $, send });      // #276: start/stop; the stage on the Mac records
+  const claudeCard = ClaudeCard.mount({ el: $, send });   // #294: the switch, what Claude does, what it cost
+  const wishCard = WishCard.mount({ el: $, send });   // #296, #307: the Claude field
   // the bar's sliders move the card's sliders (which send), and follow them when the value comes from elsewhere
   for (const k of ['strength', 'master']) {
     bar[k].addEventListener('input', () => { $(k).value = bar[k].value; $(k).dispatchEvent(new Event('input', { bubbles: true })); });

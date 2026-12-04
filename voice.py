@@ -3,6 +3,7 @@ small local Ollama model; the same model finds what "calm" and "wild" mean for t
 import asyncio
 import json
 import os
+import re
 import tempfile
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -14,8 +15,21 @@ import config
 from web import app
 
 
+# #309: what a small model says instead of a prompt when it declines or asks back (English and German) – then the
+# speaker's own words stay the prompt; a refusal never becomes what the AI paints
+REFUSAL = re.compile(r"^\s*(i\s*(can'?not|can['’]t|won['’]t|am (not able|unable)|['’]m (not able|unable|sorry))|sorry|i apologi[sz]e|"
+                     r"as an ai|ich (kann|darf|werde) (das |dir |ihnen )?(nicht|keine)|es tut mir leid|entschuldig)"   # German refusals too
+                     r"|can i help you with something else|kann ich (dir|ihnen) (bei etwas anderem|anders) helfen", re.I)
+
+
+def declined(answer: str) -> bool:
+    """Whether the rewriting model declined (or asked back) instead of writing a prompt."""
+    return bool(REFUSAL.search(answer or ""))
+
+
 def to_english_prompt(text: str) -> str:
-    """Asks a small local Ollama model for a short English image prompt; falls back to the transcript."""
+    """Asks a small local Ollama model for a short English image prompt; falls back to the transcript – also when the
+    model declines (#309)."""
     body = json.dumps({"model": config.PROMPT_MODEL, "stream": False, "options": {"temperature": 0.4},
                        "prompt": "Rewrite the following as one short, vivid English prompt for an image generator "
                                  "(max 30 words, visual details only, no quotes, no explanation):\n\n" + text}).encode()
@@ -23,7 +37,7 @@ def to_english_prompt(text: str) -> str:
         req = urllib.request.Request(config.OLLAMA + "/api/generate", data=body, headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=60) as r:
             out = json.load(r).get("response", "").strip().strip('"')
-        return out or text
+        return text if not out or declined(out) else out
     except Exception:
         return text
 
@@ -100,6 +114,8 @@ async def voice(audio: UploadFile = File(...), rewrite: str = Form("1")):
                             status_code=422 if unreadable else 500)
     finally:
         os.remove(path)
-    prompt = (await asyncio.get_running_loop().run_in_executor(None, to_english_prompt, text)
-              if (text and rewrite == "1") else text)
-    return JSONResponse({"text": text, "prompt": prompt})
+    prompt, kept = text, False
+    if text and rewrite == "1":
+        prompt = await asyncio.get_running_loop().run_in_executor(None, to_english_prompt, text)
+        kept = prompt == text                       # #309: the model declined or failed – the words as spoken
+    return JSONResponse({"text": text, "prompt": prompt, "kept": kept})

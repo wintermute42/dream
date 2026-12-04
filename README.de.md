@@ -72,10 +72,19 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
 - [RunPod-GPU](#runpod-gpu)
 - [Scaleway-GPU (zurzeit nicht verfügbar)](#scaleway-gpu-zurzeit-nicht-verfügbar)
 
+**Claude**
+
+- [Claude](#claude)
+  - [Einmal anmelden](#einmal-anmelden)
+  - [Budget und was es gekostet hat](#budget-und-was-es-gekostet-hat)
+  - [Das Claude-Feld](#das-claude-feld)
+  - [Ohne Claude](#ohne-claude)
+
 **Hilfe und mehr**
 
 - [Wenn etwas hakt](#wenn-etwas-hakt)
 - [Platz und Entfernen](#platz-und-entfernen)
+- [Abnahme](#abnahme)
 - [Tests](#tests)
 - [Lizenzen](#lizenzen)
 
@@ -152,6 +161,19 @@ cd <Dream-Ordner> && git switch main && git pull
 
 Danach Dream mit Strg+C beenden und neu starten – ein laufendes Dream behält sonst den alten Stand. Neue
 Python-Pakete installiert `dream.sh` beim Start von selbst.
+
+**Seiten, die noch offen sind** (#262), merken das Update von selbst – sie fragen Dream alle 20 Sekunden, welchen Code
+es ausführt. Eine Seite, die jemand bedient (die Bühne mit dem Bedienfeld, Dream Control, die Handy-Fernbedienung, die
+Seiten von Dream Dance und Flowtrack), zeigt unten links einen kleinen Hinweis: **„Dream wurde aktualisiert – lade
+diese Seite neu, damit alles zusammenpasst.“** mit **Seite neu laden** (auf der Bühne setzt das Bild kurz aus) und
+**Später** (fragt in einer halben Stunde wieder). Die Bühne lädt nie von selbst neu, und im Vollbild der Bühne zeigt
+sich der Hinweis nicht. Die Seiten, die niemand bedient – das Ausgabefenster, Dreamy Eyes, Traum-Fenster – laden in
+einem ruhigen Moment selbst neu: sobald Dream zweimal mit dem neuen Code geantwortet hat (der Neustart ist durch), nach
+einer eigenen Wartezeit von 5–45 Sekunden (damit nicht mehrere Geräte zugleich dunkel werden) und erst nach einer
+Minute ohne Hand darauf. Mit `DREAM_RELOAD=manual` in `dream.env` (oder `&reload=manual` an der Adresse eines Geräts)
+zeigen sie stattdessen den Hinweis. Eine Seite von Dream Dance oder Flowtrack, die aus einem älteren Bühnenfenster
+geöffnet wurde, bittet darum, die Bühne neu zu laden. Nur Code zählt: Ein Neustart ohne Update, eine geänderte
+Einstellung oder ein neues Bild bringen den Hinweis nie.
 
 Zum Ausprobieren eines Tickets vor der Abnahme: `git switch <branch>` (steht im Ticket), danach zurück mit
 `git switch main`.
@@ -306,7 +328,10 @@ mit der GPU gestoppt, deshalb ist der Lauf selbst etwas langsamer als sonst. Sta
   Musik**, grau ein laufender **Prompt-Wechsel** (eine Szene oder ein Wechsel von Hand). Ein ✕ im Chip schaltet den Zusatz sofort ab (dasselbe wie der Haken
   an seinem Platz; für die Musik-Wörter neu in der Karte Autopilot: „Wörter zur Musik an den Prompt hängen“). Steht
   dort „genau den Prompt oben, nichts dazu“, mischt niemand etwas hinein. Stil-Modell und Referenzbild (#123)
-  ändern den Prompt nie; „in Englisch umformulieren“ wirkt nur beim Sprechen – das Ergebnis steht dann schon im Textfeld.
+  ändern den Prompt nie; „in Englisch umformulieren“ wirkt nur beim Sprechen – das Ergebnis steht dann schon im Textfeld. Lehnt das kleine
+  lokale Modell, das umformuliert, ab oder fragt zurück, statt einen Prompt zu schreiben, bleiben deine Worte so, wie
+  gesprochen, der Prompt (die Zeile unter „Sprechen“ sagt es); eine Ablehnung wird nie zum Prompt. Die Bildmodelle
+  selbst filtern nichts.
 - **Jetzt läuft:** Unter der Vorschau steht immer, woraus die KI gerade malt und womit – z. B. „Eingang: Bild aus der
   Galerie „lighthouse …“ · KI malt: „raining cats and dogs“ · Verwandlung 0,40“, mit „(Autopilot)“, wenn er die
   Quelle gewählt hat –, daneben ein kleines Bild des Eingangs (was in die KI hineingeht). Dieselbe Zeile steht am
@@ -455,6 +480,12 @@ mit der GPU gestoppt, deshalb ist der Lauf selbst etwas langsamer als sonst. Sta
   ein Feld kostet und für wie viele Bilder es eines gab. Grenzen: Der Morph beginnt, wenn das nächste Bild da ist (die
   Verzögerung von einem Bild bleibt); das Feld ist grob, feine Details blenden also weiter über, statt zu wandern;
   Formen, die zwischen zwei Bildern weiter als ein Viertel des Bildes wandern, werden nicht verfolgt.
+- **Schärfe beim Vergrößern** (Karte Traum, #282): Die Bühne schärft das KI-Bild, während sie es auf den Bildschirm
+  vergrößert – eine kontrastbegrenzte Unschärfemaske auf der Grafikkarte, nie heller oder dunkler als die Nachbarn
+  eines Pixels: Kanten werden knackig ohne Lichthöfe, glatte Flächen bleiben, wie sie sind. Am meisten bringt es bei
+  einem kleinen Bild (384 px, „⚡ Schnell“): Die KI malt mehr Bilder pro Sekunde, und der Beamer zeigt trotzdem ein
+  scharfes Bild. Standardmäßig aus (0); 40 % ist ein guter Wert zum Ausprobieren. Das Ausgabefenster schärft genauso; es braucht WebGL 2 (Canvas 2D und die
+  Syphon-Quelle zeigen das Bild ungeschärft).
 - **Glätten – gegen Flackern** (Karte Traum, auch am Handy und als MIDI-Ziel): Die KI malt jedes Bild neu, feine
   Details springen deshalb von Bild zu Bild leicht – das wirkt wie Flackern. Glätten mischt jedes neue KI-Bild mit
   voller Bildrate weich in das Gezeigte (ein gleitender Mittelwert): kleine Sprünge verschwinden, große Änderungen
@@ -647,6 +678,15 @@ Gut zu wissen:
   Bild, ohne Bedienelemente und Mauszeiger, und rechnet **nicht** selbst: Es zeigt genau, was die Bühne am Mac zeigt.
   Fenster auf den Beamer ziehen, **F** (oder Klick) für Vollbild, Doppelklick beendet es. Das Bedienfeld am Mac muss
   dafür offen bleiben.
+  - **Nur eine Bühne (#306):** Jedes offene Bedienfeld- oder Bühnenfenster würde seine Bilder schicken. Die Ausgabe
+    zeigt eines: das Fenster, in das du zuletzt geklickt hast. Ist ein zweites offen (ein alter Tab, ein zweites
+    `--open`), zeigt das Bedienfeld „⚠ 2 Bühnenfenster offen – die Ausgabe zeigt dieses“; das andere Fenster sagt
+    „⚠ Die Ausgabe zeigt ein anderes Bühnenfenster – hier klicken“ – ein Klick dort holt die Ausgabe zu ihm. Das
+    überflüssige Fenster schließen: Jedes rechnet auch Bilder und halbiert das Tempo der KI. `dream.sh --open` und
+    `--stage` öffnen kein Browserfenster, wenn schon eine Bühne offen ist (ein alter Tab verbindet sich nach einem
+    Neustart von selbst wieder: ihn neu laden).
+  - **Format:** Die Ausgabe zeigt das ganze Bild mit schwarzen Rändern: ein quadratisches Bild bekommt im 16:9-Fenster
+    Balken links und rechts, ein 16:9-Bild füllt es. Abgeschnitten wird nichts; die Bühne zeigt dasselbe Bild.
 - **Ausgabe im WLAN (optional):** Statt eines HDMI-Kabels vom Mac kann ein **zweites Gerät am Beamer** das Bild zeigen
   (altes Notebook, Mini-PC, Raspberry Pi, Android-TV-Box oder Fire TV Stick mit Browser – Apple TV geht nicht, es hat
   keinen Browser). Dream mit `./dream.sh --lan` starten, im Bedienfeld unter „Ausgabe“ **„📶 Ausgabe im WLAN“**
@@ -673,7 +713,9 @@ Gut zu wissen:
 Schalter „Syphon-Ausgabe „Dream“ für Resolume“ (Bühne oder Handy). Dann erscheint in Resolume unter
 **Sources → Syphon** die Quelle **„Python – Dream“**. Dream schickt sie mit 30 Bildern pro Sekunde und blendet
 weich zwischen den KI-Bildern über – mit „Formen wandern zwischen den Bildern“ (#205) morpht es sie entlang des
-Flussfelds, wie die Bühne –, damit es auch bei 2–5 KI-Bildern pro Sekunde flüssig wirkt. Die Bühne muss
+Flussfelds, wie die Bühne –, damit es auch bei 2–5 KI-Bildern pro Sekunde flüssig wirkt. „Bewegung sofort im
+Bild“ und das Schärfen (#282) gibt es nur auf der Bühne und in den Ausgabefenstern: Syphon bekommt die KI-Bilder
+unverbogen. Die Bühne muss
 dafür offen sein (sie liefert die Bilder). Ohne Resolume einfach aus lassen.
 
 <sub>[↑ Inhalt](#inhalt)</sub>
@@ -787,6 +829,13 @@ Panel → Karte **Ausgabe** → **„Raumlicht (WLED) träumt mit“**:
   Bühne …“ (die Bühne zeichnet nicht – sie muss offen und sichtbar sein), „… das Gerät antwortet nicht“ (Dream sendet,
   aber WLED antwortet nicht unter der Adresse), „im Netz nicht zu finden“, „liegt nicht im Heimnetz“.
 - Gäste (Dream Remote) können nichts davon ändern; die Einstellung bleibt nach einem Neustart, wie sie war.
+
+**Mit dem Autopiloten** (#274) folgt das Licht seiner Lebendigkeit, wie das Bild: Richtung **ruhig** bringt ein Drop
+keinen Blitz, der Takt-Puls ist nur ein sanftes Atmen und die Farbe wechselt langsam; Richtung **wild** pulsiert es
+kräftig, ein Drop blitzt heller und die Farbe folgt dem Bild schnell; in der Mitte (und ohne Autopilot) bleibt alles wie
+oben beschrieben. Die Hue-Lampen (unten) bleiben eine ruhige Stimmung – nur das Tempo ihrer Farbwechsel folgt ihm. Die
+Einstellungen des Raumlichts (an/aus, Stärke, Takt, Lampen) ändert der Autopilot nie, und der Blitz einer Trance der
+Dreamy Eyes ist kein Drop: Er bleibt.
 
 ### Die LEDs tanzen mit (Dream Dance)
 
@@ -1214,6 +1263,101 @@ träumende Augen**, die zum Herantreten und Mitspielen einladen:
     Auge 23 → 32 Bilder pro Sekunde und das Mandala 23 → 39 bei vierfach gebremstem Prozessor, 15 → 23 und 15 → 25
     bei sechsfach gebremstem (das Augenpaar 33 → 40 und 21 → 25, eine unmögliche Figur 36 → 45 und 23 → 28); Dreamy
     Eyes bleiben, wo sie waren (29 → 29 und 21 → 23) – dort kostet die Seite selbst, nicht die Welt.
+  - **Rauch & Wachstum** (#228) – Rauch und Flechten: Formen entstehen und vergehen. Rauch steigt auf, kräuselt sich,
+    wird dünner und ist fort; Flechten wachsen – eine Kruste feiner Verzweigungen, die sich von einem Punkt ausbreitet,
+    an ihren Spitzen kleine leuchtende Becher – und vergehen wieder. Gedämpftes Blaugrau, Flechtengrün, Ocker und ein
+    warmes Glutlicht. Rauch besteht aus weichen Schwaden, die eine Linie entlangziehen und dabei anschwellen; Wachstum
+    ist eine verzweigte Kruste, die sich zeichnet, während sie wächst. Das Auge ist eine Höhlung im Rauch: Rauch liegt
+    an beiden Lidern, feine Verzweigungen wachsen als Wimpern aus dem Oberlid, ein Ring aus Wachstum steht um die Iris;
+    die Braue ist ein kurzer Rauchschleier mit einem Zweig darüber. Um die Augen: eine kleine Rauchbank, eine
+    Flechtenrosette, die herauswächst, ein Rauchring mit einer Rosette darin, ein Gewächs, das aus einer Kruste
+    aufsteigt, ein vorbeiziehender Rauchring, aufsteigende Sporen, ein langes Rauchband. Die Lichtgesichter heißen
+    *mist*, *lichen* und *incense* (ein Zeichen auf der Stirn – ein kleiner Rauchring, eine Rosette mit warmem Becher,
+    ein Räucherfaden – und, zarter, Rauch oder Wachstum an der Kieferlinie – der Umriss des Gesichts – mit den
+    Andeutungen; Rauch, Wachstum oder Fäden, wo Haar fiele, ein warmer Rauch als Mund und die Nase – ein feiner
+    Rauchfaden den Rücken hinab mit einem kleinen Becher auf der Spitze – nur im seltenen Moment). Im Fenster scheint
+    der Traum durch ziehende Rauchbänke, das dritte Auge und das Mandala sitzen in einem Kranz aus Wachstum, die
+    unmöglichen Figuren haben Lichtkanten, an deren Ecken es wächst und an manchen Rauch aufsteigt, und ein warmer
+    Becher steigt die Treppe hinauf. Feuer schwelt: ein warmes Glühen am Boden, dichter Rauch, wo die Flamme ist. Wo
+    Klassisch ein Herz zeigt, ist ein kleiner warmer Flechtenbecher, wo es Sterne zeigt, glitzern Sporen, und Schlaf
+    sind dünne Räucherfäden, die sich aufkräuseln. Alles sind gestempelte Schwaden und gezogene Linien – keine
+    Unschärfe, kein Filter, nichts wird beim Zeichnen pro Pixel gerechnet; auf einem schwachen Gerät stehen die Schwaden
+    weiter auseinander und Linien verlieren ihren breiten, zarten Schein. Gemessen als ein Bild nur der Szenen
+    (Chromium ohne Grafikkarte, Prozessor vierfach gebremst): das Augenpaar mit seinen Lebewesen etwa 29 ms pro Bild
+    (Aurora 33), ein Fenstermotiv 30–41 ms (Aurora 40–74); sechsfach gebremst 43 ms und 51–56 ms (Aurora 53 und
+    60–110). Die echten Seiten kosten selbst noch etwas dazu; auf einem echten alten Handy wurde nichts gemessen.
+  - **Fraktal** (#234) – selbstähnliche Formen, die scheinbar endlos weiterzoomen: die Ränder von Julia- und
+    Mandelbrotmengen, Farne und Bäume, die sich wieder und wieder verzweigen, Spiralen aus Spiralen; die Farben kommen
+    aus dem Traum. Die Iris ist eine Julia-Menge, die über dem Traum langsam ihre Form ändert; im Weiß des Auges zoomt
+    die Mandelbrotmenge langsam in sich hinein, und ein Ring kleiner Spiralen dreht sich um die Iris; Wimpern sind
+    Linien, die sich zweimal verzweigen, die Braue eine Reihe Spiralen, die von klein nach groß wachsen. Um die Augen:
+    die Mandelbrotmenge treibt vorbei, eine Julia-Menge öffnet sich, Spiralen drehen sich, ein Baum wächst Ebene für
+    Ebene, zwei Julia-Flügel schlagen, Cantor-Staub steigt auf, eine Koch-Linie zittert quer durch, ein Lichttropfen
+    blüht dort, wo er landet, zu einer Julia-Menge auf. Die Lichtgesichter heißen *julia*, *fern* und *spiral* (ein
+    Zeichen auf der Stirn – eine kleine Julia-Menge, ein Farnwedel, eine Spirale – und, zarter, Koch-Linien, kleine
+    Bäume oder Spiralen an der Kieferlinie mit den Andeutungen; Julia-Mengen, Farne oder Spiralen, wo Haar fiele, und
+    die Nase – eine Linie den Rücken hinab mit einer kleinen Spirale auf der Spitze – und der Mund nur im seltenen
+    Moment). Im Fenster scheint der Traum durch einen endlosen Zoom der Mandelbrotmenge, das dritte Auge öffnet sich
+    tief in so einem Zoom, das Mandala dreht sich in Spiralen aus Spiralen, die unmöglichen Figuren haben Kanten aus
+    Koch-Linien, an deren Ecken kleine Bäume wachsen, und der warme Körper der Mandelbrotmenge steigt die Treppe
+    hinauf. Feuer sind aufsteigende Flammenbäume, am höchsten, wo die Flamme ist. Wo Klassisch ein Herz zeigt, ist der
+    herzförmige Körper der Mandelbrotmenge (eine Kardioide), wo es Sterne zeigt, glitzert Cantor-Staub, und Schlaf
+    sind Spiralen, die in die Tiefe sinken. Beim Zeichnen wird nichts pro Pixel gerechnet: Die Mengen werden einmal
+    als kleine Bilder gemacht (die Julia-Menge in 24 Schritten ihrer Veränderung, höchstens ein neuer Schritt pro Bild)
+    und nur aufgelegt, gefärbt, gedreht und skaliert; ein Zoom ist dasselbe Bild in wachsenden Größen, jede Kopie
+    verblasst, während sie wächst. Auf einem schwachen Gerät haben die Zooms weniger Kopien, die Bäume weniger Ebenen,
+    und Linien verlieren ihren breiten, zarten Schein. Gemessen als ein Bild nur der Szenen, genauso wie bei Rauch &
+    Wachstum (Prozessor vierfach gebremst): das Augenpaar etwa 6 ms, ein Fenstermotiv 4–12 ms – deutlich unter Aurora
+    (36 ms und 42–83 ms im selben Lauf). Auf einem echten Handy wurde nichts gemessen.
+  - **Yantra** (#227) – Rangoli und Kolam: die Farben von Pulver auf dem Boden (Safran, Zinnober, Magenta, Türkis,
+    Blattgrün) mit Linien aus Gold und Reihen weißer Reismehl-Punkte; keine Götter, nur Muster (vor öffentlichem
+    Einsatz von jemandem mit Kenntnis der Tradition prüfen lassen). Das Auge hat ein dünnes goldenes Lid mit
+    Kajal-Schwung, einen Ring aus Blütenblättern um die Iris, goldene Ringe darin und feine goldene Wimpern mit einem
+    farbigen Punkt an jeder Spitze; die Braue ist ein goldener Bogen mit Reismehl-Punkten. Um die Augen: ein Lotus, der
+    sich öffnet, ein kleines sich drehendes Rangoli, eine Ranke mit Paisley-Blättern, ein schwimmendes Paisley,
+    aufsteigende Ringelblumen, eine schwingende Girlande. Die Lichtgesichter heißen *lotus*, *kolam* und *paisley* (ein
+    kleiner Lotus, ein Kolam aus Punkten oder zwei Paisleys auf der Stirn und, zarter, der Kiefer als goldene Linie mit
+    Punkten mit den Andeutungen; ein Bogen aus Blütenblättern, Punktreihen oder Paisleys, wo Haar fiele, ein
+    geschlossener Mund und die Nase – zwei feine goldene Linien und ein Punkt – nur im seltenen Moment). Im Fenster sitzt
+    das dritte Auge in der Mitte eines Yantra (ein Quadrat mit vier Toren, Ringe aus Blütenblättern, Dreiecke nach oben
+    und unten), das Mandala ist der Traum in einem Kreis zwischen Ringen aus Blütenblättern, die unmöglichen Figuren
+    haben goldene Kanten, und auf der Treppe läuft eine Lampenflamme; Yantra und Mandala atmen mit der Musik. Die Nacht
+    hinter den Augen sind treibende Lotusblüten, ein großes Rangoli oder ein Kolam; Feuer ist eine Reihe von Lampen; die
+    Trance sind Ringe aus Blütenblättern, die in ein aufrecht stehendes Auge fließen. Wo Klassisch ein Herz zeigt, steht
+    eine Lotusknospe, wo es Sterne zeigt, öffnen sich kleine Blüten, im Schlaf steigen Ringe aus Reismehl-Punkten auf.
+  - **Unmögliche Geometrie** (#300) – ein Druck in drei Farben (Cyan, Magenta, Gelb) und Weiß auf Schwarz, jede Form
+    hart und mit dem Lineal gezogen: unmögliche Figuren (das Penrose-Dreieck, die endlose Treppe, der Würfel, dessen
+    Ecke nach innen und außen kippt) und die Täuschungen der Op-Art (feine Ringe übereinander, bis sie flimmern –
+    Moiré –, Reihen von Kacheln, die schief wirken, obwohl sie gerade liegen – die Café-Wand –, Tunnel aus Quadraten).
+    Das Auge ist mit dem Lineal gezeichnet, die Iris von einem Würfel gerahmt, der auf seiner Ecke steht, Moiré-Ringe
+    über dem Traum darin, Wimpern in den drei Farben; die Braue ist ein geknickter Balken aus drei Linien. Um die Augen:
+    Quadrate, die sich auffalten, ein wachsender Pythagoras-Baum, ein taumelnder Tesserakt, ein Band, das sich durch
+    sich selbst dreht, aufsteigende Sechsecke, treibende kleine Würfel. Die Lichtgesichter heißen *tribar*, *necker* und
+    *cafe* (ein kleines Penrose-Dreieck, ein kippender Drahtwürfel oder eine Café-Wand-Raute auf der Stirn und, zarter,
+    der Kiefer als gerade Stücke mit Quadraten an den Gelenken mit den Andeutungen; Treppen, Linien oder Kachelreihen, wo
+    Haar fiele, ein flacher geschlossener Mund und die Nase – zwei gerade Linien und eine kleine Raute – nur im seltenen
+    Moment). Im Fenster sind die unmöglichen Figuren der Traum in drei Farben mit gezogenen Kanten (auf der endlosen
+    Treppe läuft ein kleiner Würfel), das dritte Auge sitzt in einem Würfel auf seiner Ecke zwischen Moiré-Ringen, das
+    Mandala ist der Traum in einem Sechseck zwischen sich drehenden Dreiecken. Die Nacht hinter den Augen sind treibende
+    Würfel, Moiré oder eine Café-Wand; Feuer sind flackernde Säulen aus Dreiecken; die Trance ein Tunnel aus Quadraten
+    mit einem aufrecht stehenden Rautenauge. Wo Klassisch ein Herz zeigt, steht ein Penrose-Dreieck, wo es Sterne zeigt,
+    blitzen Quadrate, im Schlaf steigen Quadrate auf.
+  - **Zauberpilze** (#301) – ein leuchtender Waldboden, in Trance gesehen: Pilzhüte mit Punkten und Lamellen, Fäden aus
+    Myzel, Sporenwolken; Umrisse atmen und wabern, Ringe breiten sich aus, Farben laufen in Neon durch den Regenbogen
+    (Magenta, Violett, Grün, Orange). Nur die Bildwelt, nichts vom Konsum. Das Auge hat ein waberndes Regenbogen-Lid,
+    um die Iris die Lamellen eines Pilzhuts von unten, Wellen über dem Traum darin und Wimpern aus Myzel mit einer Spore
+    an jeder Spitze; die Braue ist eine wabernde Regenbogenlinie. Um die Augen: aufsprießende Pilze, ein Hexenring, sich
+    ausbreitendes Myzel, ein Hut, der wie eine Qualle schwebt, aufsteigende Sporen, eine Regenbogenwelle. Die
+    Lichtgesichter heißen *amanita*, *mycel* und *ripple* (ein gepunkteter Hut, ein Knoten aus Fäden oder
+    Regenbogenwellen auf der Stirn und, zarter, der Kiefer als wabernde Regenbogenlinie mit Sporen mit den Andeutungen;
+    Pilze, Myzel oder Regenbogenbänder, wo Haar fiele, ein geschlossener Mund und die Nase – zwei wabernde Linien und
+    eine Spore – nur im seltenen Moment). Im Fenster schaut das dritte Auge aus den Lamellen eines großen Huts, das
+    Mandala ist der Traum in einem atmenden Kreis zwischen Regenbogenwellen und einem Hexenring, die unmöglichen Figuren
+    laufen durch den Regenbogen, und auf der Treppe läuft ein kleiner Pilz. Die Nacht hinter den Augen sind aufsteigende
+    große Pilze, Wellen oder die Punkte eines Huts; Feuer sind Farbzungen; die Trance sind Wellen, die in ein aufrecht
+    stehendes Auge mit Regenbogenrand fließen. Wo Klassisch ein Herz zeigt, steht ein kleiner gepunkteter Hut, wo es
+    Sterne zeigt, platzen Sporen, im Schlaf steigen kleine Hüte auf. Um „Du im Traum“ gibt es kein reines Grün (ein
+    Handy könnte es für den Raum hinter der Person halten).
 - **Stilwelten überblenden (#224):** Zwei Stilwelten können gleichzeitig zu sehen sein, eine blendet in die andere über
   – dieselbe Szene wird in beiden gezeichnet und addiert, wie eine Doppelbelichtung: Augen, Lichtgesichter und das
   Motiv eines Fensters liegen genau übereinander. Die Überblendung hat eine erste Welt, eine zweite und wie weit das
@@ -1658,6 +1802,21 @@ die Vorhersage.
   stellt die vorherigen Werte wieder her; der Schalter bleibt über einen Neustart.
 - **Sofort sichtbar** sind die Effekte, Anfassen und Licht (60 Bilder/s, an das Ausgabefenster jetzt 60-mal pro
   Sekunde). Alles, was die KI neu malt (Malen, Inhalt, Pose), hat immer die Zeit eines KI-Bildes Verzögerung.
+- **Bewegung sofort im Bild** (#282, Karte Bewegung, direkt unter der Statuszeile): Zwischen zwei KI-Bildern verbiegt
+  sich das gezeigte Bild selbst dort, wo du dich bewegst – was um eine Hand, einen Ellenbogen oder ein Knie liegt, wird
+  in dessen Richtung geschoben (ein Stück voraus, damit es die Verzögerung der Kamera ausgleicht) und schwingt in etwa
+  einer halben Sekunde zurück, wenn du stillhältst; die KI zieht mit ihrem nächsten Bild nach. Mit „Hände (KI)“
+  schieben die Gelenke des Skeletts (Nase, Schultern, Ellenbogen, Handgelenke, Hüften, Knie, Knöchel), mit Lichtern und
+  Markern die Punkte, die die Erkennung sieht. Der Regler sagt, wie weit (standardmäßig aus – es ist die Grundlage für den Datamosh, #245; zum Ausprobieren hochziehen); wann es wirkt, ist
+  eine Zeile der Tabelle des Modus, „Jemand ist da → Bild bewegt sich sofort mit“ (Flowtrack und jeder Satz von Dream
+  Dance – dort nur bei eingelegter Kupplung). Ein ruhiger Körper bewegt nichts (das Zittern der Erkennung zählt nicht),
+  keine Verschiebung ist länger als 8 % des Bildes, und ein Punkt, der springt (ein Licht verloren und anderswo
+  wiedergefunden), gilt als neuer Punkt, nicht als schnelle Bewegung. Die Ausgabefenster verbiegen sich genauso (das
+  Feld reist zu ihnen, etwa 1,5 kB, höchstens 30-mal pro Sekunde, solange sich etwas bewegt). Es braucht WebGL 2; das
+  Canvas-2D-Zeichnen und die Syphon-Quelle zeigen das Bild unverbogen. Zusammen mit **⚡ Schnell** (384 px, mehr
+  KI-Bilder pro Sekunde) und **Schärfe beim Vergrößern** reagiert das Bild sofort und bleibt scharf. Das Feld
+  (`static/motionfield.js`) hält auch die Geschwindigkeit pro Zelle – die Grundlage, entlang der ein Datamosh-Effekt
+  das Bild verschmieren kann.
 - **Glätten** zieht das Bild nach (bei 45 % rund eine halbe Sekunde) – für Tanz auf 0. **Verwandlung 0** zeigt das
   Kamerabild ohne KI mit voller Bildrate; schon 0,02 schickt jedes Bild durch die KI.
 - **Kamera per USB** statt iPhone/Continuity (spart oft über 100 ms), am besten mit 60–120 fps (#89). **Beamer** im
@@ -1705,7 +1864,11 @@ also, was die Hände tun. „Direktheit der Hände“ und „Spiegeln“ stehen 
 Erkennung sieht: eine kleine Karte (das Kamerabild schwach dahinter) im Bildformat mit dem verfolgten Punkt und seiner Spur, allen Punkten und dem
 Kreuz, um das sich der Traum dreht, daneben speed, spread, Werte pro Sekunde, Licht und ob jemand da ist. Das Bild selbst
 bleibt frei; die Anzeige geht nicht in die Ausgabe, nicht in Syphon und nicht an die KI. Ausgeschaltet zeichnet sie
-nichts und gibt ihren Speicher frei. Bei ausgeblendetem Bedienfeld (H) ist auch die Diagnose nicht zu sehen.
+nichts und gibt ihren Speicher frei. #282: Die letzten Zeilen zeigen die KI-Bilder pro Sekunde und die Bilder pro
+Sekunde der Anzeige, wie lange eine Bewegung bis ins Bild braucht – sofort (Kamera + Erkennung + etwa zwei
+Bildschirmbilder, solange „Bewegung sofort im Bild“ wirkt) und über die KI (plus die Zeit von einem KI-Bild zum
+nächsten, grob geschätzt) – und wie stark das Bild gerade verbogen ist; die Karte zeigt das Bewegungsfeld als
+türkise Pfeile (viermal so lang wie die Verschiebung). Bei ausgeblendetem Bedienfeld (H) ist auch die Diagnose nicht zu sehen.
 
 Solange die Mac-Kamera läuft, gelten die Regeln unten (wer da ist – „niemand da beruhigt den Traum, jemand kommt gibt
 einen Impuls“ – ist nicht Sache der Mac-Kamera, sondern der Dreamy Eyes, siehe [Bewegung](#bewegung)). Die
@@ -2010,6 +2173,20 @@ Wiederholungen und endet mit etwas Nachlauf, wenn du aufhörst (Hysterese) – G
 Reden, einmal nach etwas Greifen oder Schunkeln lösen nichts aus. Ihre Größe wird zur Stärke des Effekts, ihr Tempo
 zum Schlag, der die Effekte anstößt.
 
+**Einzel-Akzente (#279): einmal genügt.** Drei der Gesten lösen auch **sofort bei einem einzelnen, deutlichen
+Schwung** aus – und mit jedem weiteren wieder: **Hochwerfen** (beide Hände schnell von unten bis über die Schultern),
+**Schieben** (beide Hände schnell zur selben Seite, im gleichen Abstand) und **Aufreißen** (beide Hände vorn zusammen,
+dann schnell weit auseinander – die halbe Ziehharmonika). Ein Schwung wird an deinem Körper in Schulterbreiten
+gemessen: Er braucht einen Weg (beim Hochwerfen der mittlere Anstieg der Hände, bei Toleranz normal 0,9
+Schulterbreiten) und ein Tempo (die beste Zehntelsekunde der langsameren Hand, normal 2,4 Schulterbreiten pro Sekunde),
+beide Hände zusammen, und er muss an seinem Ziel enden (Hochwerfen über den Schultern, Aufreißen weit offen). Die
+Toleranz des Akzents verschiebt beides: *genau* will 25 % mehr, *locker* 25 % weniger. Gehen, Reden, sich am Kopf
+kratzen, Schulterzucken, Klatschen, langsames Strecken und ein Arm allein lösen nichts aus. Ein Treffer wirkt eine
+Viertelsekunde voll und klingt in einer Sekunde aus; der nächste Schwung derselben Bewegung zählt ab dort, wo der letzte
+endete – zum nächsten Hochwerfen müssen die Arme also erst wieder runter. **Kreisen und Schlängeln bleiben rhythmisch**
+– ein halber Kreis oder ein einzelner Schlenker ist keine deutliche Geste. Einzel-Akzente brauchen das Skelett (seine
+Schultern sind ihr Maß): mit Leucht-Markern allein zählen nur die rhythmischen Gesten.
+
 **„Was eine Bewegung bewirkt“** in der Karte Bewegung:
 - Sie zeigt und ändert **die Tabelle des gewählten Modus** (Stimmung, Flowtrack oder Dream Dance; bei Bewegung aus:
   die Tabelle von Dream Dance). Der Modus ist der Schalter für alles.
@@ -2055,11 +2232,16 @@ stünde. Die Karte „Bewegung“ zeigt die Wahl des Modus, der gerade läuft.
 - **Leucht-Marker zusätzlich zur Hand-KI** (Häkchen, bei „Hände (KI)“): beides zugleich – wo sie übereinstimmen,
   bestätigen sie sich; im Dunkeln und bei schnellen Bewegungen hat der Marker Vorrang.
 - **Feuer/LED:** die zwei größten Lichter zählen als zwei Hände (Energie, Tempo, Hochwerfen, Kreisen – z. B. Poi).
-- **Bewegungssensor** (das Dream-Control-Handy in der Hand mit „🧭 Bewegung“, eine Handy-App, die OSC schickt, später
-  ein Armband – siehe „Sensor-Eingang“): schnell und unabhängig vom Licht. Allein liefert er Energie, Ruhe, Tempo und
-  Schlag, und seine Schläge sind die Quelle „Schlag (Sensor)“; Lage, Öffnung und die Gesten brauchen die Kamera.
-  Zusammen: Ein Sensor, der im Tempo schwingt, das die Kamera sieht, bestätigt eine Geste (eine kleine Bewegung zählt
-  dann eher), ein ruhender Arm bezweifelt sie, und fällt eine Quelle aus, macht die andere weiter.
+- **Bewegungssensor** (ein StickS3 am Handgelenk, das Dream-Control-Handy in der Hand mit „🧭 Bewegung“, eine
+  Handy-App, die OSC schickt – siehe „Sensor-Eingang“ und „Getragene Geräte“): schnell und unabhängig vom Licht.
+  Allein liefert er Energie, Ruhe, Tempo und Schlag, die **Drehung des Arms** („Drehung des Arms (Sensor)“, eine
+  Grundbewegung der Sätze) und seinen **Ruck** – ein kurzer, harter Ruck, gelesen aus der rohen Beschleunigung, der
+  Akzent „Ruck des Arms (Sensor)“ und die Quelle „Schlag (Sensor)“; Lage, Öffnung und die Gesten der Kamera brauchen
+  die Kamera. Zusammen: Ein Sensor, der im Tempo schwingt, das die Kamera sieht, bestätigt eine Geste (eine kleine
+  Bewegung zählt dann eher); ein Ruck macht es den Einzel-Akzenten der Kamera eine Viertelsekunde lang leichter (ihre
+  Schwelle ×0,7 – der Sensor spürt den Schwung, bevor die Kamera ihn ganz gesehen hat, also löst er früher aus); und
+  fällt eine Quelle aus, macht die andere weiter. Ein ruhender Sensor (auf dem Tisch oder am anderen Arm) ändert
+  nichts – ohne Sensor ist alles wie mit der Kamera allein.
 - **Finger (Hand-KI, 21 Punkte je Hand)** (ein zweites Modell, einmal heruntergeladen, etwa 8 MB, es kostet etwas
   Grafikchip; es läuft von selbst, solange Dream Dance mit „Hände (KI)“ erkennt, nie bei Flowtrack – das Häkchen zeigt
   es nur): je Hand **Faust ↔ offene Hand**, **Finger gespreizt**, **Greifen** (Daumen
@@ -2146,12 +2328,14 @@ keiner ist zu sehen. Die Worte dazu stehen beim Darüberfahren (und für Screenr
 
 **Sätze in drei Spuren.** Jeder Satz sagt eine Sache, z. B. **„Wenn ich [die Arme hochwerfe] → [ziehen Spuren nach]“**:
 - **Grundbewegung** (warmes Gelb, *solange du dich bewegst*) – 2 Sätze. Eine fließende Bewegung (viel bewegen, die
-  Arme öffnen, mit den Händen kreisen, die Arme heben) oder eine eigene Grundbewegung (siehe
+  Arme öffnen, mit den Händen kreisen, die Arme heben, #279: den Arm mit einem Bewegungssensor daran drehen) oder eine eigene Grundbewegung (siehe
   [Eigene Grundbewegungen](#eigene-grundbewegungen--ein-regler-durch-vormachen)) steuert eine Wirkung: „Wenn ich mich
   viel bewege → werden die Wellen stärker“.
-- **Akzente** (kaltes Blau, *ein kurzer Moment*) – 4 Sätze. Eine Geste (die Arme hochwerfen, Akkordeon spielen, nach
-  vorn schieben, einen Kreis ziehen, eine Welle machen) oder eine eigene Bewegung löst eine Wirkung aus: „Wenn ich
-  einen Kreis ziehe → blüht ein Mandala auf“.
+- **Akzente** (kaltes Blau, *ein kurzer Moment*) – 4 Sätze. Eine Geste (die Arme hochwerfen, die Arme aufreißen,
+  beide Hände zur Seite schieben, Kreise ziehen, Wellen machen, #279: mit dem Stick einen Ruck machen) oder eine
+  eigene Bewegung löst eine Wirkung aus: „Wenn ich Kreise ziehe → blüht ein Mandala auf“. Hochwerfen, Aufreißen,
+  Schieben und der Ruck lösen **sofort und jedes Mal** aus (siehe [Einzel-Akzente](#tanz)); Kreise und Wellen nach
+  zwei, drei hintereinander.
 - **Hände im Bild** (grün, *wo deine Hände sind*) – ein Satz aus Schaltern: „Meine Hände [malen Lichtspuren]
   [rühren das Bild um] [senden Impulse] [machen das Dunkel hell]“, höchstens zwei gleichzeitig.
 
@@ -2161,11 +2345,23 @@ Ist das Raumlicht an, hat die Auswahl der Wirkungen auch die Gruppe **Raumlicht*
 
 Die magentafarbene Hälfte eines Satzes ist deine Bewegung, die andere (in der Farbe ihrer Effekt-Gruppe umrandet) ist
 das, was im Bild passiert. **Klick auf eine Hälfte ändert sie:** Die Bewegung öffnet eine Auswahl der Bewegungen
-dieser Spur, jede mit einer kleinen Figur; die Wirkung öffnet eine Auswahl der Wirkungen nach Gruppen – was nicht passt,
+dieser Spur; die Wirkung öffnet eine Auswahl der Wirkungen nach Gruppen – was nicht passt (Wirkung wie Bewegung),
 ist ausgegraut, und auf der Karte steht, warum (schon in „Wenn ich …“ – welcher Satz sie hat, dieselbe Gruppe wie die andere
 Grundbewegung, dieselbe Gruppe wie eine Grundbewegung). Esc schließt ohne Änderung. **✕** entfernt einen Satz (mit
-„Rückgängig“), **＋ Satz** fügt einen hinzu, solange die Spur nicht voll ist. Jeder Satz beginnt mit einer kleinen Figur
-seiner Bewegung.
+„Rückgängig“), **＋ Satz** fügt einen hinzu, solange die Spur nicht voll ist.
+
+**Ein Strichmännchen für jede Bewegung (#279).** Jeder Satz beginnt mit einem kleinen, bewegten Strichmännchen seiner
+Bewegung, und die Bewegungsauswahl zeigt es größer, mit einer Zeile, wie die Bewegung gemeint ist – so weißt du ohne
+Ausprobieren, was Dream erkennt. Das Männchen macht genau, was die Erkennung erwartet: Das **Hochwerfen** geht in
+einer Sechstelsekunde von den Hüften bis über den Kopf, hält kurz und kommt langsam zurück (einmal genügt); beim
+**Schieben** gehen beide Hände zusammen von vor dem Bauch zur Seite; beim **Aufreißen** fliegen die Hände von
+zusammen weit auseinander; **Kreise** laufen vor der Schulter etwa einmal pro Sekunde weiter, und die **Welle** wippt
+hundertmal pro Minute (rhythmisch: zwei, drei, bevor sie zählen); die Grundbewegungen gehen langsam hin und her;
+**Drehung** und **Ruck des Arms** tragen den Stick am Handgelenk; eine eigene Bewegung oder Grundbewegung zeigt ein
+allgemeines Männchen. Die Auswahl sagt es auch in Worten: „Einmal genügt: …“, „Rhythmisch: … – ein halber Kreis reicht
+nicht“, „Braucht einen Bewegungssensor am Arm (StickS3)“ – und solange kein Bewegungssensor sendet, sagen es die beiden Bewegungen des Arms auf ihrer Karte. Mit reduzierter Bewegung (Systemeinstellung) steht das
+Männchen still in der Pose der Bewegung, und Pfeile sagen, wie sie geht. Dasselbe Männchen zeigt die Schritte von
+[Deine Maße](#deine-maße--ruhig-und-wild).
 
 **Stärke: drei Stufen.** Jeder Satz hat **leicht · mittel · stark** – jede Stufe deutlich anders, und auch „leicht“
 sieht man klar (ein Satz ist da oder nicht, „fast nichts“ gibt es nicht). Kurve, Bereich und Glättung wählt Dream je
@@ -2176,10 +2372,13 @@ Glied): Sie skaliert alle Wirkungen des Tanzes (0 = nichts, 1 = wie die Stufen s
 **Toleranz eines Akzents.** Unter jedem Akzent: **erkennen genau · normal · locker** und ein Balken, wie sicher Dream
 diese Bewegung gerade erkennt, mit einem Strich, ab dem sie zählt. Genau nimmt nur eine deutliche Bewegung (weniger
 Fehlalarme), locker schon eine Andeutung (kommt leichter, ab und zu auch aus Versehen). Der Strich wandert mit der
-Toleranz. Der Lern-Wizard (unten) stellt sie für dich ein.
+Toleranz. Bei einem Einzel-Akzent ist der Balken der Schwung: wie weit und wie schnell er ging, gemessen an dem, was
+zählt (ein Hochwerfen erreicht den Strich bei normal mit 0,9 Schulterbreiten bei 2,4 pro Sekunde; der Ruck mit etwa
+30 m/s²). Der Lern-Wizard (unten) stellt sie für dich ein.
 
 **Sehen, wie es wirkt.** Ein Satz leuchtet in der Farbe seiner Spur, solange er wirkt, mit einem Pegel (ein Satz, den
-seine Gruppe oder das Budget zurückhält, leuchtet schwächer); ein Akzent blitzt, wenn seine Geste erkannt wird. Links die
+seine Gruppe oder das Budget zurückhält, leuchtet schwächer); ein Akzent blitzt, wenn seine Geste erkannt wird – und
+mit jedem Einzel-Akzent, der auslöst. Links die
 Live-Figur: Skelett bzw. Marker, jede Hand leuchtet in der Farbe der Wirkung, die gerade am stärksten wirkt.
 
 **Ein neuer Satz durch Vormachen.** **＋ Neuer Satz: vormachen** – 1. die Wirkung antippen, die passieren soll,
@@ -2257,7 +2456,8 @@ eine Bewegung beibringt – eine eingebaute genauer oder eine eigene. Starten mi
 3. **Gegenprobe: 30 Sekunden frei tanzen – ohne die Bewegung.** Dream zählt, wie oft es etwas anderes dafür halten
    würde (das verhindert Fehlalarme). **Überspringen** geht früher weiter.
 4. **Prüfen.** Tanz mit und ohne sie: Jedes Mal, wenn Dream sie erkennt, erscheint ein Punkt und fragt –
-   **👍 richtig erkannt** (Taste **G**) oder **👎 falsch erkannt** (Taste **B**). **Fertig → Ergebnis**, wenn du genug
+   **👍 richtig erkannt** (Taste **G**) oder **👎 falsch erkannt** (Taste **B**) – #279: bei Hochwerfen, Schieben und
+   Aufreißen ist jeder einzelne Schwung, der auslöst, ein eigener Punkt. **Fertig → Ergebnis**, wenn du genug
    hast.
 5. **Ergebnis.** Punkte für Treffer, verpasste und Fehlalarme, und die **Toleranz**, die Dream daraus gewählt hat (die
    lockerste ohne Fehlalarm; haben alle welche, die mit den wenigsten). **Behalten** setzt sie auf den Akzent mit
@@ -2433,7 +2633,8 @@ beim Tanzen abstimmen lässt:
   Feedback-Marken; Abspielen/Pause, **1× · ½× · ¼×**, ein Regler für die Stelle (ein Klick auf das Band springt
   dorthin), **[ ab hier** / **bis hier ]** spielen einen Ausschnitt in Schleife (die Mehrfachbelichtung zeigt dann die
   Posen dieses Ausschnitts), **↩ Live** beendet es. **Feedback-Momente dieser Session** listet jede Marke mit dem, was
-  erkannt wurde und was die Bewegung gesteuert hat; ein Klick springt dorthin und spielt ihre Sekunden in Schleife.
+  erkannt wurde (eine rhythmische Geste, die einen guten Teil davon an war, sonst – #279 – der letzte Einzel-Akzent
+  darin) und was die Bewegung gesteuert hat; ein Klick springt dorthin und spielt ihre Sekunden in Schleife.
   **⬇** schreibt eine Session als **Testdatei** für die Erkennung nach `~/.local/state/dream/dance/exports/` auf dem Mac (echte Bewegung: privat halten, nie ins öffentliche Repository – siehe „Tests“), **🗑** löscht sie (fragt auf dem
   Knopf noch einmal nach).
 
@@ -2511,7 +2712,8 @@ Ergebnis neu lernen.
 
 **Bewegungs-Modi:** Solange ein Modus darauf hört (und diese Art von Quelle nicht abgeschaltet ist), geht das Gyroskop (eine Adresse mit `gyro` oder `rotation_rate`
 darin) zusätzlich unverändert an die Tanz-Erkennung – Energie, Tempo und Schlag ohne Kamera und eine zweite Meinung
-mit Kamera (siehe [Tanz](#tanz)). Zuordnen muss man dafür nichts. Das geht auch, wenn Port 7020 von einem anderen
+mit Kamera (siehe [Tanz](#tanz)) – und mit ihm die rohe Beschleunigung des führenden Sensors, aus der die Bühne den
+Ruck des Arms liest (#279: der Akzent „Ruck des Arms“, die Quelle „Schlag (Sensor)“). Zuordnen muss man dafür nichts. Das geht auch, wenn Port 7020 von einem anderen
 Programm belegt ist: Die Bewegung des Dream-Control-Geräts kommt über dessen Verbindung.
 
 **Die Taste eines Armbands:** Eine Adresse mit `btn` oder `button` darin (Wert 1 solange gedrückt, z. B.
@@ -2703,6 +2905,14 @@ Seine Bewegung geht in den [Sensor-Eingang](#sensor-eingang-bewegung-im-dunkeln-
 `/sticks3/<id>/accelerometer` und `/sticks3/<id>/gyroscope` – lernbar auf Regler, Schläge, Schwung und die
 Tanz-Erkennung, genau wie ein Handy am Arm – und, mit ihren eigenen Zeitstempeln, in die Sessions des Tanz-Labors
 (unten).
+
+**In Dream Dance (#279)** gibt der Stick den Sätzen zwei eigene Bewegungen: **„Wenn ich den Arm mit dem Stick drehe →
+…“** (eine Grundbewegung: die Drehung des Arms um seine lebhafteste Achse, in beide Richtungen) und **„Wenn ich mit
+dem Stick einen Ruck mache → …“** (ein Akzent: ein kurzer, harter Ruck – er geht im Dunkeln und kommt schneller als
+die Kamera). Sein Ruck hilft auch der Kamera: eine Viertelsekunde danach zählt ein Hochwerfen, Schieben oder Aufreißen
+schon ab 70 % seiner Schwelle und löst so früher aus. Wähle sie in der Bewegungsauswahl eines Satzes (ihr
+Strichmännchen trägt den Stick). Ohne Stick werden sie angeboten, tun aber nichts; ein Stick, der ruht – auf dem
+Tisch oder am Arm, der sich nicht bewegt –, ändert nichts an dem, was die Kamera erkennt.
 
 **Was das Bedienfeld von ihm zeigt** (Steuerung → Getragene Geräte und ein Abzeichen in der Statuszeile): ob der Stick
 da ist (Werte pro Sekunde) oder weg (seit wann), seinen Akku – ab 15 % als Warnung, Zeile und Abzeichen rot – und
@@ -2947,6 +3157,121 @@ steht bei L4-1-24G mindestens 1, geht es. Sonst freischalten lassen: oben **„V
 
 ---
 
+## Claude
+
+Dream kann **Claude** (die KI von Anthropic) fragen, wo Urteil wichtiger ist als Tempo: einen Wunsch in Worten in
+Einstellungen oder ein neues Bild übersetzen, herausfinden, warum das Bild ruckelt, und Fragen zu Dream aus diesem
+Handbuch beantworten. Das ist freiwillig und wird pro
+Anfrage über dein eigenes Anthropic-Konto bezahlt; ohne Claude läuft alles wie bisher (das kleine lokale Modell über
+Ollama, einfache Regeln).
+
+Alles, was Claude tut, steckt in **einer Karte, „Claude“**, oben im Bedienfeld (und dieselbe Karte in Dream Control):
+der Schalter **„Dream darf Claude fragen“**, eine Lampe (grün: bereit · gelb: wartet · rot: geht nicht · grau: aus) mit
+einem Satz, was Claude gerade tut oder warum es nicht geht, das **Claude-Feld** und was es diesen Monat gekostet hat.
+Budgets und die Anmeldeprüfung sind unter **Feinheiten** eingeklappt.
+
+### Einmal anmelden
+
+Entweder (empfohlen) die Anmeldung von Anthropics Kommandozeilen-Werkzeug – nichts muss irgendwohin kopiert werden:
+
+```sh
+brew install anthropics/tap/ant     # einmalig (andere Wege: platform.claude.com/docs)
+ant auth login                       # öffnet den Browser; das SDK findet die Anmeldung selbst
+```
+
+oder ein API-Key aus der [Claude Console](https://platform.claude.com/) als Zeile in `~/.config/dream/dream.env`
+(die Datei mit `chmod 600` schützen):
+
+```sh
+DREAM_ANTHROPIC_API_KEY=sk-ant-…
+```
+
+Danach **🔌 Anmeldung prüfen** (unter **Feinheiten**): fragt bei Anthropic, ob die Anmeldung klappt, **kostenlos** (es
+liest nur die Liste der Modelle, keine Tokens). Der Key wird nie angezeigt, geloggt, ins Kassenbuch geschrieben oder an
+eine Seite geschickt.
+
+### Budget und was es gekostet hat
+
+- **Budget pro Monat** und **pro Tag** (unter **Feinheiten**; Standard 20 $ und 5 $): Eine Anfrage geht nur raus,
+  solange das bisher in diesem Monat und heute Ausgegebene plus das, was laufende Anfragen noch kosten können, plus der
+  **schlimmste Fall** dieser Anfrage (jedes Zeichen ein Token, die volle Antwortlänge) unter beiden bleibt. Passt sie
+  nicht, wird sie nicht gestellt – die Lampe wird rot, „Das Budget ist aufgebraucht“.
+- Jede beantwortete Anfrage steht sofort im **Kassenbuch** `~/.local/state/dream/claude/ledger.jsonl` (Zeit, wofür,
+  Modell, Tokens, Dollar – nie ein Text, ein Bild oder der Key). Die Summen auf der Karte kommen daraus; ein neuer Monat
+  beginnt von selbst bei null. Eine Testkopie (`--test-copy`) hat ihr eigenes Kassenbuch und eigene Budgets.
+- Das Modell (Stand 2026-12): **Claude Haiku 5.5** mit wenig Aufwand – etwa 0,1 ct pro Anfrage. Ein anderes Modell per
+  Umgebungsvariable in `dream.env`: `DREAM_CLAUDE_WORDS` (das Feld) und `DREAM_CLAUDE_LIVE` (die Anmeldeprüfung); ein
+  Modell, das Dream nicht kennt, wird wie das teuerste berechnet, damit das Budget sicher bleibt.
+- Derselbe Systemtext wird zwischengespeichert (Prompt Caching): Wiederholte Anfragen kosten nur einen Bruchteil.
+
+### Das Claude-Feld
+
+Eine Zeile für alles: Tippe, was du willst – und **Los** (oder Enter), oder halte **🎙** und sprich – oder tippe
+darauf, sprich und tippe nochmal (Whisper auf diesem Mac; das 🎙 ist rot, solange es aufnimmt). In Dream Control sprichst du mit dem Mikrofon der Handy-Tastatur. Claude entscheidet, was die Worte sind:
+
+- **Eine Änderung** – „langsamer und blauer, mehr Tusche“, „schneller hineinfliegen“, „dunkler, der Wellen-Effekt im
+  Takt“: Claude (etwa 0,1 ct) bekommt die Einstellungen, die ein Wunsch ändern darf – die Zahlen des Bilds (Verwandlung,
+  Zoom, Drehung, Farbwandern, Drift, Glättung, Morph, Musik- und Bewegungs-Empfindlichkeit), den Prompt, die Effekte und
+  ihre Stärke, Stil, Stilwelt und Überblendung, die Master-Helligkeit – und jede andere Einstellung, die man gefahrlos
+  per Wort ändern kann: den Eingang („schalte auf Kamera“), Qualität und Format, Musik an/aus und ihre Muster,
+  das Tempo der Playlist, den Bewegungsmodus und die Kupplung, den Autopiloten, Umrisse und Pose, Syphon, LED-Kette und
+  Hue-Lampen an/aus und ihre Helligkeit – jeweils mit Bereich und aktuellem Wert – und ändert nur, was der Wunsch
+  braucht. Dream prüft jeden Wert gegen seinen Bereich, bevor er übernommen wird. Nie dabei: Cloud, Modell, Größe,
+  Geräte und Adressen, Dateien (Playlists, Referenzbilder, Kalibrierung), Namen, die Art der Bewegungserkennung und
+  Claudes Budget. Was Claude will, aber per Wort nicht geht, sagt die Zeile („Per Wort nicht möglich: …“). **Pause und Blackout bleiben deine Knöpfe:** Per Wort wird der
+  Traum nie angehalten, und die Master-Helligkeit geht per Wort nie unter 10 % – auch nicht, wenn Claude einen Wunsch
+  ablehnt.
+- **Ein neues Motiv** – „ein Leuchtturm bei Nacht“, „schwarz-weiß, Film noir“: Außer dem Prompt **malt Dream ein frisches
+  Bild** davon (wie **✨ Bild**) und träumt von dort weiter – so ist das neue Motiv sofort wirklich zu sehen, statt nur
+  ins alte Bild hineingeschoben zu werden. „Mal ein neues Bild“ malt ein frisches vom selben Prompt.
+- **Ein Problem** – „es ruckelt“, „kein Bild“: Claude liest Dreams eigene Zahlen von jetzt und antwortet, was am
+  wahrscheinlichsten nicht stimmt, mit der Zahl, die es zeigt, und dem einen Schritt, der jetzt hilft; die Lampe neben
+  der Antwort zeigt, wie schlimm es ist (grün gut, gelb knapp, rot schlecht). Die Zahlen: Bilder pro Sekunde, GPU-Zeit
+  und Weg eines Bilds, Last, Speicher und Auslagerung dieses Macs, Modell, Größe, Qualität, lokal oder Cloud und der
+  Zustand der Cloud, wie viele Bühnen offen sind, ob ein Modell lädt, und was in der letzten halben Stunde schiefging
+  (30 s keine Bilder, Bühne weg, Claude oder Cloud weg – nur im Speicher). Nur Zahlen und Namen von Einstellungen – nie
+  ein Bild, eine Adresse oder ein Name. Flüssig ist etwa ab 2 Bildern pro Sekunde lokal und ab 6 in der Cloud.
+- **Eine Frage** – „wie kommt die Ausgabe auf den Beamer?“, „wo nehme ich auf?“: Claude liest dieses Handbuch (in der
+  Sprache der Bühne) und antwortet in ein, zwei Sätzen, mit dem Namen des Abschnitts, der mehr sagt. Kann Dream es
+  selbst – Einstellungen, die ein Wunsch ändern darf, oder das Ausgabefenster, die Seite von Dream Dance oder von
+  Flowtrack auf diesem Mac öffnen –, zeigt die Antwort als Chips, was sie setzen würde, und einen Knopf **✓ Machen**;
+  **↶ Rückgängig** holt die Werte zurück. Was Geld kostet (die Cloud-GPU, Claudes Budget) oder deine Dateien ändert
+  (speichern, löschen, aufnehmen), wird nie angeboten – der Satz nennt es nur. Dream Control bietet nur Einstellungen an,
+  nie eine Seite. Das Handbuch geht zwischengespeichert an Claude (Prompt Caching): Die erste Frage kostet etwa 1 ct,
+  weitere innerhalb von fünf Minuten etwa 0,1 ct (geschätzt aus der Länge des Handbuchs; das Kassenbuch zeigt die
+  echten Kosten).
+
+Zurück kommt ein Satz (in der Sprache, in der du gesprochen hast) und ein Chip pro geänderter Einstellung: ▲ hoch,
+▼ runter, von → nach. **↶ Rückgängig** holt die Werte – und nach einem frischen Bild auch den Eingang – von vor dem
+letzten Wunsch zurück.
+
+- **Ohne Claude:** Worte über ein Problem beantworten einfache Regeln auf dieselben Zahlen (die Zeile sagt „nach
+  Regeln“): mehr als eine Bühne offen, keine Bühne, pausiert, das Modell lädt, der Speicher geht aus, ein langer Weg zur
+  Cloud, oder Größe, Qualität oder Modell zu groß für die Bilder pro Sekunde. Eine Frage (ein Fragezeichen oder Wörter
+  wie wie, wo, kann) bekommt die Titel der Abschnitte, deren Wörter am besten passen („vielleicht im Handbuch: …“). Alle
+  anderen Worte werden wie bisher der
+  Prompt (vom kleinen lokalen Modell über Ollama ins Englische übertragen); die Zeile sagt, warum.
+- Nur dieser Mac und Dream Control können das Feld nutzen; ein Gast (Dream Remote) nie.
+
+### Ohne Claude
+
+Ausgeschaltet, nicht angemeldet, kein Netz, Claude ausgelastet, Budget aufgebraucht, eine abgelehnte Anfrage: Dream
+macht ohne Claude weiter – das Feld nimmt seine Wege ohne (siehe oben), und die Karte sagt, warum. Auf der Bühne
+wartet nichts auf Claude.
+
+**Bilder:** Claude bekommt nie ein Bild – nur Worte, Einstellungen, Dreams eigene Zahlen und dieses Handbuch.
+
+### Wenn etwas nicht klappt
+
+| Die Karte sagt | Was tun |
+|---|---|
+| „Das Claude-SDK fehlt auf diesem Mac“ | `uv sync` im Dream-Ordner, dann Dream neu starten. |
+| „Nicht angemeldet“ | `ant auth login` im Terminal (oder der Key in `dream.env`), dann **Anmeldung prüfen**. |
+| „Claude ist nicht erreichbar“ | Kein Internet (Hallen-WLAN?). Dream macht weiter; später erneut prüfen. |
+| „Das Budget ist aufgebraucht“ | Budget auf der Karte erhöhen – oder bis morgen / nächsten Monat warten. |
+
+<sub>[↑ Inhalt](#inhalt)</sub>
+
 ## Wenn etwas hakt
 
 - **Das Bild dreht, rast oder flackert, und du weißt nicht, warum:** Such die orangen und roten Regler und
@@ -3020,9 +3345,84 @@ Lizenzen: SD-Turbo und SDXL-Turbo stehen unter der Stability AI Community Licens
 
 <sub>[↑ Inhalt](#inhalt)</sub>
 
+## Abnahme
+
+Mit `./acceptance/run 282` begleitet dich der Presenter Schritt für Schritt durch die Abnahme einer Story – mehrere nacheinander mit
+`./acceptance/run 282 279 284`. Es ist ein Werkzeug neben Dream, nur für Abnahmen: Dream selbst wird dafür nicht
+geändert, und es braucht nur ein laufendes Dream auf diesem Mac (Port `DREAM_PORT`, sonst 7860).
+
+**Was passiert**
+- Neben Dream öffnet sich ein kleines Fenster: der **Presenter** (ein eigenes Fenster – Google Chrome, wenn es da ist,
+  sonst dein Standard-Browser – nie ein Tab neben der Bühne). Jede Story beginnt mit **„So soll es wirken“**: was das
+  Feature erreichen soll, in ein, zwei Sätzen, und was du dafür brauchst (Geräte, dunkler Raum, Musik). Dann folgen 3–6
+  kurze Schritte, jeder mit einer Zeile **Tu** und einer Zeile **Du siehst**, groß; Hintergrund, was zu tun ist, wenn
+  es nicht klappt, und die Liste der gestellten Einstellungen stehen hinter **Mehr …**. Oben ein Punkt je Schritt (ein
+  Klick springt dorthin) und ob Dream verbunden ist.
+- **Zuerst der Showcase:** Der erste Schritt jeder Story stellt Dream so ein, dass das Feature seine stärkste,
+  überzeugendste Wirkung zeigt (Eingang, KI an mit passendem Prompt und passender Verwandlung, Modus, Effekte,
+  Raumlicht) – danach nur die wenigen Prüfungen, auf die es ankommt, wo es hilft mit einer kurzen Gegenprobe.
+- **Jeder Schritt stellt Dream selbst ein:** Der Runner verbindet sich mit Dreams Steuerleitung wie das Panel und
+  schickt die Einstellungen des Schritts – Eingang, Bewegungs-Modus, Erkennung, Regler, Schalter. Du suchst keine
+  Einstellungen, und kein Schritt hängt davon ab, wie du Dream hinterlassen hast: Was ein Schritt vergleicht, wirkt mit
+  allem, was es braucht, vom Flow gestellt (z. B. Drehung nur mit KI an). Schritte mit **Vergleichen** haben Knöpfe (A,
+  B, …), um live zwischen Varianten zu wechseln, z. B. ein Regler auf 0 und auf 0,6. Gehst du zurück, nimmt das auch die
+  Einstellungen späterer Schritte zurück.
+- **Was neu ist**, zeigt ein Bildschirmfoto des Panels (oder von Dream Control) mit dem neuen
+  Element pink umrahmt – im Hintergrund in einem unsichtbaren Chrome gemacht, das das Panel mit deinen
+  aktuellen Einstellungen zeigt, aber mit niemandem sonst spricht (es ist keine zweite Bühne; dein Dream merkt nichts
+  davon). Ein Klick zeigt es größer.
+- **✓ Passt / ✗ Passt nicht** und eine **Notiz** je Schritt. „Passt“ geht zum nächsten Schritt; „Passt nicht“ setzt
+  den Cursor in die Notiz. ← und → auf der Tastatur blättern.
+- **Schritte ohne Urteil** listet der Presenter vor dem Ende („Fertig ✓“ oder **Beenden**) auf: einen antippen, um
+  zu ihm zurückzugehen, oder **✓ Alle ohne Notiz: passt** – ein Schritt mit Notiz bleibt offen, die Notiz sagt, dass
+  etwas nicht ganz stimmt.
+- **Am Ende** – „Fertig ✓“ im letzten Schritt, **Beenden** oben, das Fenster schließen oder Ctrl-C im Terminal –
+  stehen Dreams Einstellungen wieder wie vor der Abnahme – auch was Dream unterwegs selbst geändert hat (z. B. die
+  Werte, die „⚡ Schnell“ ersetzt) und was du während der Abnahme von Hand geändert hast. Was du beim Befolgen eines Schritts eingerichtet hast, bleibt: Adressen und Auswahl
+  der Geräte (WLED, Hue, Sternprojektoren), die Kalibrierung, Kameras, Profile und Bewegungs-Sets, die Marker-Farben,
+  Cloud und Claude-Budget und die Stilwelten. Beginnt die nächste Story, wird Dream auch zuerst zurückgestellt – jede
+  Story beginnt beim selben Dream.
+- **Das Ergebnis** steht in `~/.local/state/dream/acceptance/<Datum>-<Uhrzeit>-<Stories>.md` (zum Lesen) und `.json`
+  (für Claude), nach jedem Urteil neu geschrieben: jede Story „passt“, „passt nicht“ (ein Schritt passte nicht) oder
+  „offen“, jeder Schritt mit Urteil und Notiz, der Stand von Dream (git-Commit, Fingerabdruck des Codes). Die
+  Bildschirmfotos liegen daneben.
+- **Wenn etwas schiefgeht:** Startet Dream während einer Abnahme neu (z. B. weil #262 darum bittet), wartet der
+  Presenter und macht weiter. Wurde der Runner selbst abgewürgt (beendet, abgestürzt), stellt der nächste
+  `./acceptance/run` zuerst zurück, was er eingestellt hatte und was noch so steht – nichts, was du seitdem geändert
+  hast. `./acceptance/run --restore` stellt alles dieser Abnahme zurück, wie das Ende eines normalen Laufs.
+  `./acceptance/run --list` nennt die Stories, die einen Flow haben.
+
+Schritte, die du selbst machst – Schlüssel holen, ein Gerät flashen, Poi halten, den Raum abdunkeln –, sind Schritte
+nur mit Text. Was der Runner nicht einstellen kann (Zeilen der Tabelle eines Modus, Knöpfe wie Blackout), ist auch ein
+Textschritt und sagt das.
+
+**Flow-Dateien.** Der Branch jeder Story bringt ihren Flow mit, `acceptance/flows/<Story>.json` (Schema:
+`acceptance/flow.schema.json`): Nummer und Titel der Story, `effect` (was das Feature erreichen soll – ein, zwei Sätze,
+gezeigt als „So soll es wirken“), `needs` (wahlweise: was der Runner nicht stellen kann) und 3–6 Schritte – `title`,
+`showcase` (`true` beim ersten Schritt und nur dort), `do` (was du tust, eine Zeile mit höchstens 180 Zeichen), `see`
+(was du sehen solltest, höchstens 220; ein Schritt ohne ist eine Anleitung), `more` (Hintergrund hinter „Mehr …“),
+`set` (Schlüssel und Werte von Dreams Einstellungen, genau wie das Panel sie schickt, gültig auch für die späteren
+Schritte der Story), `compare` (2–4 Varianten, je mit `label` und `set`, nur für diesen Schritt) und `new` (`selector`:
+ein CSS-Selektor des neuen Elements – jeder Treffer wird umrahmt; `label`; `page`: `/` oder `/remote` – die Seiten von
+Flowtrack und Dream Dance leben nur von der Bühne, die sie geöffnet hat; ihre neuen Elemente nennt der Text).
+**Schritte für sich:** Jede Story beginnt bei `BASE`
+in `acceptance/flow.py` (nicht pausiert, Master oben, kein Autopilot, keine Playlist, kein Stil, kein Bewegungs-Modus,
+kein Effekt – ein Flow stellt seinen eigenen Wert, wo er einen braucht), und ein Schritt oder eine Variante, die eine
+Einstellung ändert, die nur über andere wirkt, stellt diese mit (in sich oder in einem früheren Schritt) und verlässt
+sich nie auf Dreams aktuellen Zustand – die Tabelle `NEEDS` dort (z. B. braucht Drehung die KI an: einen Eingang, einen
+Prompt und Verwandlung > 0), sonst das `needs` der Einstellung in `settings.SETTINGS`. Die
+Texte eines Flows sind deutsch (sie sind das Drehbuch des Besitzers); alles andere ist englisch.
+`tests/test_acceptance.py` prüft jede Flow-Datei gegen das Schema, gegen Dreams Einstellungstabelle (ein Schlüssel, den
+Dream nicht hat, oder ein Wert, den Dream begrenzen oder ablehnen würde, fällt durch) und gegen `NEEDS` (ein Schritt,
+der vom Zustand des Besitzers abhinge, fällt durch), dass er 3–6 Schritte hat und mit seinem Showcase beginnt, und lässt den Runner gegen eine nachgebaute Steuerleitung
+auf 127.0.0.1 laufen (nie ein echtes Dream): die Einstellungen jedes Schritts, vor und zurück, Varianten, die nächste
+Story beginnt beim alten Dream, ein Dream, das neu startet, Ctrl-C, ein abgewürgter Lauf, ein Dream, das am Ende nicht
+antwortet, und ein Bildschirmfoto im eigenen Chrome (ohne Chrome übersprungen).
+
 ## Tests
 
-`uv run pytest` startet die automatischen Tests (wenige Sekunden; kein Modell, keine GPU, kein Netz – sie nehmen einen
+`uv run pytest -n auto` startet die automatischen Tests auf allen Kernen des Macs (etwa eine halbe Minute; `uv run pytest`
+nacheinander; kein Modell, keine GPU, kein Netz – sie nehmen einen
 Ersatz für torch und einen temporären Home-Ordner, deine Einstellungen, Schlüssel und Bilder bleiben unberührt). Sie
 prüfen, wer was darf (jede Route des Servers für diesen Mac, Dream Control, Gäste, Dreamy Eyes und Geräte ohne
 Schlüssel), die Herkunftsprüfung, die Grenzen jeder Einstellung (eine Bildgröße, die Dream nicht kennt, wird für Bühne,
@@ -3038,7 +3438,7 @@ gleichzeitig, eine Pause – und prüft, dass sich auf der Bühne nie etwas zur�
 (#195) an synthetischer Musik (House mit Raumgeräusch, punktierte Kick bei 100 BPM, ein Halftime-Teil, ein Break über
 4 Takte mit Drop, Drum & Bass mit Tippen, Musik ohne Schlagzeug, ein 120-Hz-Bildschirm) und das Taktraster.
 `node --test tests/js/soft.test.mjs` (#211) prüft die Anteile der weichen Wechsel (altes Eingangsbild, alter und
-neuer Prompt, ein Wechsel während einer laufenden Überblendung). `tests/test_wled.py` und `node --test tests/js/roomlight.test.mjs` (#212) prüfen das Raumlicht gegen einen nachgebauten WLED-Empfänger (ein UDP-Socket auf 127.0.0.1): die DDP-Pakete (Kopf, Push-Flag, LED-Zahl, mehrere Pakete für eine lange Kette), die geglättete Farbe, Stärke, Master und Blackout, den Takt-Puls und das Aufblitzen, #270 das Dimmen, Aufleuchten und Lauflicht des Tanzes (einmal pro Geste, seine Richtung, unter Master und Blackout, Pakete am nachgebauten Empfänger), dass ein Gerät, das nicht antwortet, nichts bremst, dass Licht nur ins Heimnetz geht, dass Gäste nichts davon ändern, und die mDNS-Antworten (`tests/test_mdns.py`). `tests/test_hue.py` und `node --test tests/js/huecard.test.mjs` (#272) prüfen die Hue-Lampen gegen eine nachgebaute Hue Bridge (ein https-Server auf 127.0.0.1 mit eigenem Zertifikat): Koppeln mit und ohne Knopfdruck, den Schlüssel (nur im Konfigurationsordner, Modus 0600, nie in einem Log oder einer Nachricht an eine Seite, nie an ein Gerät, dessen Zertifikat nicht das der Bridge ist), Räume, Zonen und Lampen, die Farbe im Farbraum jeder Lampe, höchstens eine Änderung pro Sekunde und Lampe und zehn pro Sekunde insgesamt, Master und Blackout, den vorherigen Zustand nach jeder Art von Ende, dass eine langsame oder verschwundene Bridge nichts bremst, und dass Gäste nichts davon ändern. `tests/test_recording.py` und `node --test tests/js/recorder.test.mjs` (#276) prüfen das Aufnehmen der Ausgabe: die Stücke in der richtigen Reihenfolge angehängt (ein doppelt geschicktes nicht doppelt, ein fehlendes abgewiesen), das Ende nach 15 Minuten – durch die Bühne, sonst durch Dream –, eine weggefallene Bühne (die Datei bleibt und spielt), die Plattengrenze (Stopp vor dem Vollwerden, kein Start mit zu wenig Platz), Größe und Bitrate, sichere Dateinamen, die Dream selbst vergibt, dass nur die Bühne an diesem Mac Video abgibt und nur dieser Mac und Dream Control starten oder stoppen (Gäste weder starten noch davon hören), und – wenn ffmpeg da ist – ein echtes WebM und MP4, in Stücke geschnitten, zusammengesetzt und mit ffprobe geprüft, ganz und abgebrochen; die Aufnahme der Bühne mit nachgebautem MediaRecorder und nachgebautem Dream (Formatwahl, das letzte Stück beim Stopp, die 15 Minuten, Dreams Stopp, ein scheiterndes oder nachhinkendes Hochladen) und die Worte des Knopfes (ein Knopf: die Laufzeit, die letzte Minute, was gespeichert wurde; keine Einstellungen, keine Taste). `node --test tests/js/gl-stage.test.mjs` (#204) öffnet `tests/js/gl-stage.html` in einem Chrome oder Chromium ohne
+neuer Prompt, ein Wechsel während einer laufenden Überblendung). `tests/test_wled.py` und `node --test tests/js/roomlight.test.mjs` (#212) prüfen das Raumlicht gegen einen nachgebauten WLED-Empfänger (ein UDP-Socket auf 127.0.0.1): die DDP-Pakete (Kopf, Push-Flag, LED-Zahl, mehrere Pakete für eine lange Kette), die geglättete Farbe, Stärke, Master und Blackout, den Takt-Puls und das Aufblitzen, #270 das Dimmen, Aufleuchten und Lauflicht des Tanzes (einmal pro Geste, seine Richtung, unter Master und Blackout, Pakete am nachgebauten Empfänger), dass ein Gerät, das nicht antwortet, nichts bremst, dass Licht nur ins Heimnetz geht, dass Gäste nichts davon ändern, und die mDNS-Antworten (`tests/test_mdns.py`); `tests/test_roomlight_mood.py` (#274) das Licht mit der Stimmung des Autopiloten (ruhig: kein Blitz beim Drop, sanfter Puls, langsame Farbwechsel; wild: kräftiger Puls und hellerer Blitz; in der Mitte und ohne Autopilot wie bisher; der Blitz einer Trance bleibt; die Einstellungen des Raumlichts unberührt). `tests/test_hue.py` und `node --test tests/js/huecard.test.mjs` (#272) prüfen die Hue-Lampen gegen eine nachgebaute Hue Bridge (ein https-Server auf 127.0.0.1 mit eigenem Zertifikat): Koppeln mit und ohne Knopfdruck, den Schlüssel (nur im Konfigurationsordner, Modus 0600, nie in einem Log oder einer Nachricht an eine Seite, nie an ein Gerät, dessen Zertifikat nicht das der Bridge ist), Räume, Zonen und Lampen, die Farbe im Farbraum jeder Lampe, höchstens eine Änderung pro Sekunde und Lampe und zehn pro Sekunde insgesamt, Master und Blackout, den vorherigen Zustand nach jeder Art von Ende, dass eine langsame oder verschwundene Bridge nichts bremst, und dass Gäste nichts davon ändern. `tests/test_recording.py` und `node --test tests/js/recorder.test.mjs` (#276) prüfen das Aufnehmen der Ausgabe: die Stücke in der richtigen Reihenfolge angehängt (ein doppelt geschicktes nicht doppelt, ein fehlendes abgewiesen), das Ende nach 15 Minuten – durch die Bühne, sonst durch Dream –, eine weggefallene Bühne (die Datei bleibt und spielt), die Plattengrenze (Stopp vor dem Vollwerden, kein Start mit zu wenig Platz), Größe und Bitrate, sichere Dateinamen, die Dream selbst vergibt, dass nur die Bühne an diesem Mac Video abgibt und nur dieser Mac und Dream Control starten oder stoppen (Gäste weder starten noch davon hören), und – wenn ffmpeg da ist – ein echtes WebM und MP4, in Stücke geschnitten, zusammengesetzt und mit ffprobe geprüft, ganz und abgebrochen; die Aufnahme der Bühne mit nachgebautem MediaRecorder und nachgebautem Dream (Formatwahl, das letzte Stück beim Stopp, die 15 Minuten, Dreams Stopp, ein scheiterndes oder nachhinkendes Hochladen) und die Worte des Knopfes (ein Knopf: die Laufzeit, die letzte Minute, was gespeichert wurde; keine Einstellungen, keine Taste). `node --test tests/js/gl-stage.test.mjs` (#204) öffnet `tests/js/gl-stage.html` in einem Chrome oder Chromium ohne
 Fenster (findet ihn selbst, oder `CHROME_BIN` nennt ihn; ein WebGL in Software genügt) und vergleicht Bild für Bild,
 was die WebGL-2-Kette und das Canvas-2D-Zeichnen aus jedem Effekt und jedem Schritt der Kette machen (Überblendung,
 Bewegung, Glättung, Berührungs-Ebenen, Farben, Master; #215: dass das geglättete Bild an seinem Platz bleibt, wenn
@@ -3046,7 +3446,7 @@ ein neues Bild übernimmt), dazu den Rückfall, wenn der Grafik-Kontext verloren
 dass die Kette sparsam zeichnet (#210: nichts, solange sich nichts bewegt, die Zeichenfläche nicht feiner als das
 Bild), und #205: dass der Morph entlang eines Flussfelds auf halbem Weg ein verschobenes Bild zeigt, wo die
 Überblendung es doppelt zeigt – auch innerhalb der Bewegung der Kamera –, und dass die stärkste Glättung beim neuen
-Bild ankommt; mit `KEEP=1` bleibt die Seite offen und zeigt beide Bilder nebeneinander. `node --test tests/js/window.test.mjs` (#214)
+Bild ankommt; #282: dass das Feld der Bewegung das Bild dorthin verschoben zeigt, wohin es schiebt, in Ruhe nichts verbiegt und beim selben Feld nichts neu zeichnet, und dass das Schärfen ein Bild verändert, ein glattes aber genau so lässt. `node --test tests/js/motionfield.test.mjs` (#282) spielt simulierte Bewegungen Bild für Bild in das Bewegungsfeld (eine Kamera mit 30, ein Bildschirm mit 60 Bildern pro Sekunde): Eine Hand schiebt das Bild um sich herum in ihre Richtung und nichts weit weg, keine Verschiebung länger als die Grenze, da schon in den ersten Kamerabildern und nach einem kurzen Nachlauf wieder genau nichts, das Zittern eines ruhigen Körpers bewegt nichts, ein springender Punkt ist ein neuer, Punkte ohne Namen werden verfolgt, zwei Gelenke eines Arms addieren sich nicht, das Raster nimmt das Bildformat an, und das gepackte Feld für die Ausgabefenster passt durch die Weiterleitung und kommt gleich wieder heraus; mit `KEEP=1` bleibt die Seite offen und zeigt beide Bilder nebeneinander. `node --test tests/js/window.test.mjs` (#214)
 öffnet vier Traum-Fenster verschiedener Größe im selben Browser und ist selbst ihr Dream (es spricht ihren Bilderstrom):
 je ein großes Motiv, der Traum als Wolken mit Dunkel dazwischen, das Augenpaar, das gemeinsam schaut, ein gemaltes
 Gesicht, das sich über seine Punkte bewegt, und eines ohne Punkte, das still bleibt, ein Motiv, das von einem Fenster ins
@@ -3067,7 +3467,13 @@ ein ruhiges Feuer. `node --test tests/js/eye.test.mjs`
 prüft, wie oft welche hypnotische Pupille kommt. `node --test tests/js/dance.test.mjs` (#235) prüft die Tanz-Erkennung
 (`static/dance.js`) an einem simulierten Tänzer (`tests/js/dance-sim.mjs`): jede Geste in 144 Varianten von Größe,
 Tempo, Ort und Größe des Körpers, Zittern und Bildrate (er gibt die Trefferquote aus und wie schnell eine Geste erkannt
-wird), die Fehlalarme bei Stehen, Gehen, Winken, Gestikulieren, einmal Greifen, Jubeln und Schunkeln (keine), die
+wird), die Fehlalarme bei Stehen, Gehen, Winken, Gestikulieren, einmal Greifen, langsamem Strecken und Schunkeln
+(keine); #279: einzelnes Hochwerfen, Schieben und Aufreißen in 90–108 Varianten von Weg, Tempo, Höhe, Körpergröße,
+Zittern und Bildrate (jedes muss einmal auslösen, binnen 0,75 s nach Beginn des Schwungs), wiederholte Schwünge (jeder
+löst aus), die Schwellen der Toleranz, Alltagsbewegungen, die bei keiner Toleranz einen Einzel-Akzent auslösen dürfen
+(Gehen, Reden, Kratzen, Schulterzucken, Klatschen, Strecken, ein Arm), ein halber Kreis und ein einzelner Schlenker
+(nichts), der Ruck des Arms aus roher Beschleunigung (ein scharfer Ruck löst aus, ein aufschaukelnder Schwung und ein
+ruhender Arm nicht) und wie er den Schwung der Kamera erleichtert; die
 Bewegungsuhr an bekannten Tempi, Marker allein, eine Hand allein, den Sensor allein und mit der Kamera, Leucht-Marker
 in gemalten Bildern (Lampen und Feuer sind keine) und die Fingerwerte an gemalten Händen jeder Größe und Drehung.
 `node --test tests/js/dancemap.test.mjs` prüft die Zuordnungstabelle (`static/dancemap.js`: Kurve, Bereiche, Glättung,
@@ -3091,6 +3497,11 @@ Sessions des Labors erreicht; `tests/js/flowauto.test.mjs` auch, dass eine auf e
 sie wartet und ihre Art der Erkennung hält; `tests/test_flowprofiles.py`, was Dream von einem Profil speichert, wer es
 erreicht, wohin ein Export geht, dass ein gelöschtes Profil nicht mehr in Gebrauch ist und dass ein Gast die Wahl nur
 als Nummer hört, nie den Namen der Person.
+`node --test tests/js/reloadnote.test.mjs` und `tests/test_build.py` (#262) prüfen den Hinweis nach einem Update: den
+Fingerabdruck des Codes (nur Code ändert ihn; jede Rolle darf fragen), den Hinweis auf einer bedienten Seite (nie ein
+Neuladen von selbst, „Später“), das ruhige Neuladen einer unbedienten Seite (erst wenn Dream wieder da ist, nach eigener
+Wartezeit, nie unter einer Hand; `DREAM_RELOAD=manual`), dass jede Seite ihn lädt, und dass die Bewegungsseiten die
+Bühne nach ihrem Code fragen.
 `node --test tests/js/movepage.test.mjs` (#251) prüft, was die Seiten der Modi teilen (`static/movepage.js`): Die
 Seite findet die Bühne, die sie geöffnet hat, und merkt, wenn sie neu geladen wird; wer den Schlag gibt, wenn die Uhr
 des Tanzes und die der Musik verglichen werden; und dass die Seite von Dream Dance keinen eigenen Socket und keine
@@ -3154,7 +3565,11 @@ hätte sein sollen (oder `"none"`). Die Datei enthält die echten Bahnen deiner 
 Board-Repository, Ordner `testdaten/dance-sessions/` – und lass denselben Test über diesen Ordner laufen, indem du ihn
 nennst: `DREAM_DANCE_SESSIONS=/pfad/zu/dream-board/testdaten/dance-sessions node --test tests/js/dancerec.test.mjs`
 (ohne die Variable wird dieser Test übersprungen; eine Datei, in der noch kein `want` steht, wird genannt, nicht als
-Fehler gezählt). `node --test tests/js/poi.test.mjs` (#284) prüft die Poi mit einem simulierten
+Fehler gezählt). Der Ordner darf Ordner enthalten (einen je Tag etwa), und #279: neben Testdateien auch die Sessions
+des Labors, wie es sie ablegt (`<id>.json` mit seiner `.meta.json`): Jede wird durch die Erkennung gespielt, die die
+ausgelösten Einzel-Akzente nennt (Geste und Sekunde) – um die Schwellen an echtem Tanz abzustimmen.
+`node --test tests/js/dancefigure.test.mjs` (#279) prüft die Strichmännchen: eines für jede Bewegung, nur transform und
+opacity animiert, und der Schwung jedes Einzel-Akzents so weit und so schnell, wie die Erkennung ihn will. `node --test tests/js/poi.test.mjs` (#284) prüft die Poi mit einem simulierten
 Poi-Spieler (`tests/js/poi-sim.mjs`: Kreise, ein Wechsel von Richtung oder Ebene, Blumen, Achten, eine oder zwei Farben,
 Farbwechsel, ein schneller Regenbogen, Aussetzer, ein Armband, das dreht oder ruht): Richtung und Tempo der Drehung, ein
 Akzent je Wechsel und keiner für gleichbleibende Figuren, das Armband, das die Drehung durch einen Aussetzer hält und
@@ -3172,7 +3587,13 @@ oder Chromium, gestartet mit `--use-fake-device-for-media-stream --use-fake-ui-f
 --use-file-for-fake-video-capture=fire.y4m`, zeigt ihn den Dreamy Eyes als Kamera (ein nur dafür gestartetes Dream:
 mit `DREAM_AIMASK=0`, sonst lassen die Augen es für ihre gemalten Gesichter das Bildmodell laden). GitHub lässt die Tests alle auf Linux
 und macOS bei jedem Pull-Request auf `main` und nach jedem Merge laufen (`.github/workflows/tests.yml`); ein
-Pull-Request lässt sich erst mergen, wenn beide grün sind. Die echte KI auf einer Grafikkarte und die 📏-Messungen
+Pull-Request lässt sich erst mergen, wenn beide grün sind. Alle JavaScript-Tests auf einmal, nebeneinander:
+`node --test tests/js/*.test.mjs` (die CI lässt die Dateien ohne Browser auf allen Kernen laufen und die in Chrome zu
+zweit; #304: etwa 5 Minuten auf GitHubs macOS-Runner, unter 4 auf Linux, vorher 9–15 und 7; eine neue Datei in
+`tests/js/` läuft mit, ohne irgendwo genannt zu werden). Die gemalten Kamerabilder des Feuertests sind dieselben Pixel
+wie vor #304, nur schneller gemalt (ein Ding sagt, in welchem Kasten es bleibt, Stillstehendes wird einmal gemalt), und
+eine eigene Bewegung wird mit denselben Zahlen verglichen, jeder Abstand nur einmal gerechnet – nichts ist dafür
+kürzer, übersprungen oder abgeschwächt. Die echte KI auf einer Grafikkarte und die 📏-Messungen
 gehören nicht dazu – die laufen auf dem eigenen Mac, wie unten.
 
 Was das Zeichnen die KI kostet, wird von Hand gemessen (#210), mit dem echten Modell: ein zweites Dream in einem
@@ -3231,6 +3652,13 @@ Firmware** wird von Hand übersetzt, nicht in der CI (deren Minuten kosten, ein 
 `firmware/sticks3` und in `firmware/atoms3-receiver` muss mit „SUCCESS“ enden, bevor eine Änderung an `firmware/`
 gemergt wird.
 
+**Sprachmodelle im Vergleich** (`scripts/llm_bench.py`, optional, kostet etwas Geld): welches Claude-Modell gute
+Live-Anweisungen fürs Bild schreibt (Prompt, Ruhig/Wild-Wörter, Welt, Effekt, Regler als JSON), wie schnell und zu
+welchen Kosten – Methode, Tabelle und Empfehlung stehen (englisch) in [docs/llm-comparison.md](docs/llm-comparison.md).
+Kurz: Haiku 5.5 mit Aufwand „low“ für den Live-Betrieb (etwa 2 s, wenige Cent pro Stunde), Sonnet 5.5, wenn die
+Qualität mehr zählt, Opus 5.5 für die Planung vorab. Braucht `ant auth login` (oder `DREAM_ANTHROPIC_API_KEY` in
+`dream.env`) und hört vor seinem Budget auf (`--budget`, Standard 30 USD, über alle Läufe gezählt).
+
 <sub>[↑ Inhalt](#inhalt)</sub>
 
 ## Lizenzen
@@ -3255,10 +3683,11 @@ Gebrauch herunter, und jedes hat seine eigene Lizenz:
 | Stil-LoRA: Sticker | Stil | MIT | ja |
 | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MLX) | Sprache | MIT | ja |
 | [Llama 3.2 3B](https://www.llama.com/llama3_2/license/) über Ollama (optional) | Prompt-Ideen, Playlists | Llama 3.2 Community License | ja (unter 700 Mio. Nutzern im Monat; „Built with Llama“) |
+| [Claude](https://www.anthropic.com/legal/commercial-terms) über die Anthropic-API (optional, kein Download) | das Claude-Feld: Wünsche, neue Motive, Warum ruckelt es, Fragen | Anthropics Commercial Terms (bezahlter Dienst, pro Anfrage) | ja (das Ergebnis gehört dir; Anthropics Nutzungsrichtlinien gelten) |
 | [MediaPipe](https://ai.google.dev/edge/mediapipe)-Modelle (Pose, Hände, Gesicht, Freistellen) | Bewegung, Dreamy Eyes | Apache 2.0 | ja |
 
 Die Python-Bibliotheken (PyTorch, diffusers, transformers, FastAPI, uvicorn, Pillow, NumPy, cryptography, qrcode,
-python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, …) stehen unter freizügigen Lizenzen (BSD, MIT,
+python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, anthropic, …) stehen unter freizügigen Lizenzen (BSD, MIT,
 Apache 2.0, MIT-CMU, Unlicense). Die Firmware der getragenen Geräte (`firmware/`, AGPL wie der Rest) baut auf dem
 Arduino-Kern für den ESP32 (LGPL 2.1) und den Bibliotheken M5Unified, M5GFX und WiFiManager (alle drei unter der MIT-Lizenz). Diese Liste ist eine Orientierung, keine Rechtsberatung; maßgeblich sind die Modellkarten.
 

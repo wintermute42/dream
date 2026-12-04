@@ -243,6 +243,23 @@
     rc.translate(W / 2, H / 2); rc.rotate(cam.r * Math.PI / 180); rc.scale(1 + cam.z, 1 + cam.z); rc.translate(-W / 2, -H / 2); rc.drawImage(cut(8), 0, 0);
     report.morph.camera = { flow: differ(pixels(ref), await half(field, both)), fade: differ(pixels(ref), await half(null, both)) };
     for (const k of ['a', 'b']) Fx.morph.start(gl[k], null, 0);
+    // #282: the movement's field bends the shown picture at once. A field that pushes everything 8 pixels to the right
+    // shows the picture moved 8 pixels; at rest (energy 0) it is not used; the same field again draws nothing new.
+    const still = async (warp, sharp = 0, src = srcs[0]) => {
+      await loaded(gl.a, src); await loaded(gl.b, src);
+      gl.view.show(gl.b, { now: 0 });
+      gl.view.draw({ front: gl.b, now: 1300, dt: 1, tau: 0, fx: null, k: 0, sc: 1, br: 1, sat: 1, master: 1, warp, sharp });
+      return pixels(await shot(gl.view));
+    };
+    const push = (dx, n, energy = 1) => ({ cols: 32, rows: 18, k: 1, n, energy, data: new Float32Array(32 * 18 * 2).map((_, i) => i % 2 ? 0 : dx) });
+    const unbent = await still(null), bent = await still(push(8 / W, 1)), drawn = gl.view.drawn;
+    await still(push(8 / W, 1)); const again = gl.view.drawn - drawn;
+    report.warp = { moved: differ(middle, bent), unmoved: differ(middle, unbent).mean,
+      rest: differ(unbent, await still(push(8 / W, 2, 0))).mean, again };
+    // #282: the sharpening – a picture comes out crisper (it changes), a flat one stays exactly as it is
+    const flat = canvas(); { const c = flat.getContext('2d'); c.fillStyle = '#5080c0'; c.fillRect(0, 0, W, H); }
+    report.sharp = { changed: differ(await still(null, 0), await still(null, 1)).mean,
+      flat: differ(await still(null, 0, flat.toDataURL('image/png')), await still(null, 1, flat.toDataURL('image/png'))).mean };
     // #205 (Pf-4 of #187): the smoothing arrives. At the strongest smoothing (1.6 s) a new picture is all there after
     // half a minute – no shadow of the old one stays.
     const arrive = async s => {

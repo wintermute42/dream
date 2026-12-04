@@ -85,7 +85,7 @@ def _fx(v: str) -> str:
 
 # #221: the style worlds Dreamy Eyes and the dream windows can be drawn in. Each is one file `static/world-<name>.js`
 # that registers itself with the style layer (static/dreamstyle.js); the first is today's look. A test compares.
-WORLDS = ("classic", "deepsea", "ink", "etching", "aurora")
+WORLDS = ("classic", "deepsea", "ink", "etching", "aurora", "smoke", "fractal", "yantra", "geometry", "mushroom")
 
 
 # #249: movement is one engine with one mode at a time – a mode is a preset of the mapping table (dance.py: which
@@ -223,12 +223,16 @@ SETTINGS: dict[str, Setting] = {
     "smooth": num(0.3, 0.0, 1.0, guest=True, target=True, weight=0.5),      # smoothing: moving average of the shown pictures (0 = off)
     "morph": num(1.0, 0.0, 1.0, weight=0.5),                                # #194: motion between two AI pictures (0 = off)
     "flow": num(1.0, 0.0, 1.0, weight=0.4),                     # #205: shapes travel between two AI pictures (0 = off)
+    "sharpen": num(0.0, 0.0, 1.0, weight=0.3),                  # #282: the stage sharpens the AI picture as it enlarges it (0 = off, the default)
     # auto, or a fixed pattern (Pulse, Jolt, Jump, Flow; #133: old German names too)
     "music_pattern": text("auto", choices=("auto", *playlists.PATTERNS), guest=True,
                           clean=lambda v: playlists.OLD_PATTERNS.get(v, v)),
     "aspect": text("square", choices=("square", "wide")),       # picture format: square | wide (16:9)
     # direct touch – how direct; what the hands do (paint, stir, impulses, light) are targets of the mapping (#249)
     "touch_amt": num(0.6, 0.0, 1.0, weight=0.5, needs="move_mode"),
+    # #282: movement bends the shown picture at once, between the AI pictures (how much; the mode's table says when:
+    # its target "stage.move")
+    "move_now": num(0.0, 0.0, 1.0, weight=0.5, needs="move_mode"),   # off by default: groundwork for #245
     "touch_mirror": flag(False),
     "master": num(1.0, 0.0, 1.0, target=True),                  # master brightness (MIDI fader, blackout): 0 = black
     "auto": flag(False),                                        # autopilot steers Dream by itself, led by the music
@@ -260,6 +264,11 @@ SETTINGS: dict[str, Setting] = {
     "world_to": text("classic", choices=WORLDS),
     "world_mix": num(0.0, 0.0, 1.0, target=True),
     "world_auto": num(120, 0, 900),
+    # #294: Claude – whether Dream may ask it at all, and how many US dollars it may spend this month and today (the
+    # ledger counts every call, claude.py); never a guest's
+    "claude": flag(True),
+    "claude_month": num(20.0, 0.0, 100.0),
+    "claude_day": num(5.0, 0.0, 50.0),
 }
 
 # ---------- what the rest of Dream reads: views of the table ----------

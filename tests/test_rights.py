@@ -28,6 +28,7 @@ HTTP = {
     ("GET", "/docs/oauth2-redirect"): ("/docs/oauth2-redirect", LC),
     ("GET", "/redoc"): ("/redoc", LC),
     ("GET", "/health"): ("/health", LCG),
+    ("GET", "/build"): ("/build", LCGEW),               # #262: which code Dream runs – every page asks
     ("GET", "/stats"): ("/stats", LC),
     ("GET", "/static"): ("/static/remote.html", LCGEW),
     ("GET", "/"): ("/", LC),
@@ -41,6 +42,7 @@ HTTP = {
     ("GET", "/mp/{name:path}"): ("/mp/wasm/vision_wasm_internal.js", LCGE),
     ("GET", "/eyes/mask/{name}"): ("/eyes/mask/0123456789ab.jpg", {"local", "control", "eyes", "window"}),
     ("GET", "/output"): ("/output", LCG),
+    ("GET", "/stages"): ("/stages", {"local"}),          # #306: dream.sh asks whether a stage is open already
     ("GET", "/playlists/{name}"): ("/playlists/Calm", LC),
     ("POST", "/playlists"): ("/playlists", LC),
     ("DELETE", "/playlists/{name}"): ("/playlists/Calm", LC),

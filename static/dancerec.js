@@ -10,7 +10,8 @@
 // movements and learning by showing.
 //
 //   {format: "dream-dance", version: 1, kind: "session" | "feedback", rate, aspect, seconds, keys: [feature names],
-//    frames: [{t, v: [per key], c: [per key], g, gc, s, b, o: {target: value}, i: {…input}, p: {b, l, r}}],
+//    frames: [{t, v: [per key], c: [per key], g, gc, s, b, o: {target: value}, i: {…input}, p: {b, l, r}, a}],
+//    #279: a – the single accent that fired in that frame (only there),
 //    #196: i.r – the motion sensor's raw values that came since the frame before: [[seconds before t (≤ 0), kind, x, y, z]],
 //    kind 0 acceleration with gravity, 1 without (m/s²), 2 rotation rate (rad/s), 3 orientation (degrees); RAW_MAX a frame
 //    #284: i.lt – the spots of the Fire/LED detection in the picture, with their colour (the poi): [[x, y, size, r, g, b,
@@ -38,7 +39,8 @@
   // `step`); landmarks: the pose model's 33 points (or null); out: what the mapping asked of the targets; t: seconds
   // since the session began. raw (#196): the sensor's raw values since the frame before – [[seconds before now, kind,
   // x, y, z]] – kept with their time relative to the frame, so the session's own clock places them.
-  function pack(t, keys, rec, input, landmarks, out, raw) {
+  // accent (#279): the single accent that fired since the frame before (the caller follows rec.hit's number), or none
+  function pack(t, keys, rec, input, landmarks, out, raw, accent = null) {
     // a candidate that says when it was measured keeps how old it was (seconds) – so a session fed to a detector again
     // knows a repeated measurement as the live stream did
     const age = c => (Number.isFinite(c.at) && input && Number.isFinite(input.t) ? [r4(Math.max(0, input.t - c.at))] : []);
@@ -51,7 +53,7 @@
     const arms = arm('l') || arm('r') ? { m: { l: arm('l'), r: arm('r') } } : {};
     const o = {}; for (const k of Object.keys(out || {})) if (Math.abs(out[k]) >= 0.005) o[k] = r3(out[k]);
     const r = rawPack(raw), lt = lightsPack(input && input.lights);
-    return { t: r5(t), v: keys.map(k => r4(rec.v[k] || 0)), c: keys.map(k => r3(rec.c[k] || 0)), g: rec.gesture || null, gc: r3(rec.gc || 0), s: r3(rec.size || 0), b: rec.bpm || 0, o,
+    return { ...(accent ? { a: accent } : {}), t: r5(t), v: keys.map(k => r4(rec.v[k] || 0)), c: keys.map(k => r3(rec.c[k] || 0)), g: rec.gesture || null, gc: r3(rec.gc || 0), s: r3(rec.size || 0), b: rec.bpm || 0, o,
       i: { h: { l: hand('l'), r: hand('r') }, b: b ? [r4(b.x), r4(b.y), r4(b.s), r3(b.c)] : null, s: s && s.g ? s.g.map(r3) : null,
         f: { l: fing('l') ? r3(fing('l').c) : 0, r: fing('r') ? r3(fing('r').c) : 0 }, d: input && input.dark ? 1 : 0, a: r4(asp), ...arms, ...(r.length ? { r } : {}), ...(lt ? { lt } : {}) },
       // the points to draw: all in the picture's 0…1 (the hands' x back from picture heights)
@@ -177,10 +179,12 @@
     };
   }
 
-  // The stretches a gesture was recognised in: [{t0, t1, name}] – the band on the time line
+  // The stretches a gesture was recognised in: [{t0, t1, name}] – the band on the time line; #279: a single accent is
+  // the quarter of a second it acts fully ({…, once: true})
   function gestures(s) {
     const out = []; let cur = null;
     for (const f of s.frames) {
+      if (f.a) out.push({ t0: f.t, t1: f.t + 0.25, name: f.a, once: true });
       if (cur && f.g !== cur.name) { out.push(cur); cur = null; }
       if (f.g && !cur) cur = { t0: f.t, t1: f.t, name: f.g };
       if (cur) cur.t1 = f.t;
@@ -188,17 +192,21 @@
     if (cur) out.push(cur);
     return out;
   }
-  // What happened around each mark: the gesture recognised most in its seconds (and how sure), the targets that were
-  // asked for most, the mean energy – the list of feedback moments
+  // What happened around each mark: the gesture recognised most in its seconds (and how sure) – #279: or, when no
+  // rhythmic one held a good part of them, the last single accent that fired –, the targets that were asked for most,
+  // the mean energy – the list of feedback moments
   function review(s) {
     return s.marks.map(m => {
       const fr = s.frames.filter(f => f.t <= m.t + 1e-9 && f.t >= m.t - (m.secs || 4)), count = {}, sure = {}, tg = {};
+      let hit = null;
       for (const f of fr) {
+        if (f.a) hit = f.a;
         if (f.g) { count[f.g] = (count[f.g] || 0) + 1; sure[f.g] = Math.max(sure[f.g] || 0, f.gc); }
         for (const k of Object.keys(f.o || {})) tg[k] = Math.max(tg[k] || 0, Math.abs(f.o[k]));
       }
-      const top = Object.keys(count).sort((a, b) => count[b] - count[a])[0], g = top && count[top] >= SHARE * fr.length ? top : null, e = s.keys.indexOf('energy');
-      return { t: m.t, mark: m.mark, by: m.by, secs: m.secs || 4, gesture: g, share: g ? r3(count[g] / fr.length) : 0, sure: g ? sure[g] : 0,
+      const top = Object.keys(count).sort((a, b) => count[b] - count[a])[0], rhythm = top && count[top] >= SHARE * fr.length ? top : null, e = s.keys.indexOf('energy');
+      const g = rhythm || hit;
+      return { t: m.t, mark: m.mark, by: m.by, secs: m.secs || 4, gesture: g, once: !rhythm && !!g, share: rhythm ? r3(count[g] / fr.length) : 0, sure: rhythm ? sure[g] : 0,
         targets: Object.keys(tg).sort((a, b) => tg[b] - tg[a]).slice(0, 3).map(k => [k, r3(tg[k])]),
         energy: fr.length && e >= 0 ? r3(fr.reduce((a, f) => a + f.v[e], 0) / fr.length) : 0 };
     });
@@ -219,11 +227,15 @@
   }
   // … and whether a detector does what the file expects: [{t0, t1, want, got, ok}] for every line with a `want`
   function check(file, makeDetector) {
-    const d = makeDetector(), outs = file.frames.map(f => ({ t: f.t, g: d.step(input({ ...f, p: { b: null, ...f.p } })).gesture }));
+    const d = makeDetector(), outs = file.frames.map(f => {
+      const r = d.step(input({ ...f, p: { b: null, ...f.p } })), hit = ((r.events || []).find(e => e.startsWith('accent:')) || '').slice(7);
+      return { t: f.t, g: r.gesture, a: hit || null };
+    });
     return file.expect.filter(e => e.want).map(e => {
       const win = outs.filter(o => o.t >= e.t0 - 1e-9 && o.t <= e.t1 + 1e-9), n = {};
-      for (const o of win) if (o.g) n[o.g] = (n[o.g] || 0) + 1;
-      const top = Object.keys(n).sort((a, b) => n[b] - n[a])[0], got = top && n[top] >= SHARE * win.length ? top : 'none';
+      let hit = null;
+      for (const o of win) { if (o.g) n[o.g] = (n[o.g] || 0) + 1; if (o.a) hit = o.a; }
+      const top = Object.keys(n).sort((a, b) => n[b] - n[a])[0], got = top && n[top] >= SHARE * win.length ? top : hit || 'none';
       return { t0: e.t0, t1: e.t1, want: e.want, got, ok: got === e.want };
     });
   }

@@ -92,7 +92,7 @@ def test_the_table_is_kept_in_one_file_and_comes_back(table):
     assert table.load_tables() == built_in                              # no file: the built-in tables
     assert table.set_rows([GOOD, {"id": "bad", "src": "energy", "dst": "nowhere"}], "flowtrack") == [{**GOOD, "out": [0.0, 0.8]}]
     with open(table.MAP_FILE) as f:     # #265: the dance's table is not kept – it is its set's
-        assert json.load(f) == {"version": dance.VERSION, "tables": {"mood": built_in["mood"], "flowtrack": [{**GOOD, "out": [0.0, 0.8]}]}}
+        assert json.load(f) == {"version": table.VERSION, "tables": {"mood": built_in["mood"], "flowtrack": [{**GOOD, "out": [0.0, 0.8]}]}}
     assert table.load_tables()["flowtrack"] == [{**GOOD, "out": [0.0, 0.8]}]
     assert table.set_rows([], "flowtrack") == [] and table.load_tables()["flowtrack"] == []   # an empty table is a table: nothing steers
     assert table.set_rows("reset", "flowtrack") == built_in["flowtrack"] and not os.path.exists(table.MAP_FILE)
@@ -135,6 +135,25 @@ def test_the_presets_are_what_the_modes_are_for():
     assert {"g.throw", "g.push", "g.circle", "g.wave"} <= {r["src"] for r in t["dance"]}   # Standard's four accents
     assert not any(r["src"].startswith("g.") for r in t["flowtrack"] + t["mood"])
     assert touch <= set(dance.TARGETS)
+
+
+def test_the_picture_moves_at_once_in_flowtrack_and_the_dance_and_a_table_kept_before_gets_the_row_once(table):
+    """#282: "stage.move" is a target like any other – a row of flowtrack's table and of every dance set, on; a
+    flowtrack table kept before it gets the row once, and a row the owner deleted then stays deleted."""
+    t = table.default_tables()
+    for mode in ("flowtrack", "dance"):
+        assert [r["on"] for r in t[mode] if r["dst"] == "stage.move"] == [True], mode
+    assert not any(r["dst"] == "stage.move" for r in t["mood"])                   # the mood moves no picture by hand
+    assert "stage.move" in table.TARGETS
+    own = [r for r in t["flowtrack"] if r["dst"] != "stage.move"][:4]
+    os.makedirs(os.path.dirname(table.MAP_FILE), exist_ok=True)
+    with open(table.MAP_FILE, "w") as f:
+        json.dump({"version": 4, "tables": {"flowtrack": own}}, f)
+    got = table.load_tables()["flowtrack"]
+    assert got[:4] == own and [r["dst"] for r in got[4:]] == ["stage.move"]
+    table.tables = table.load_tables()
+    table.set_rows(own, "flowtrack")                                             # deleted by the owner
+    assert table.load_tables()["flowtrack"] == own
 
 
 OLD_STATE = {"flowtrack": "hand", "dance": True, "motion": True, "motion_ai": True, "touch_paint": False,
