@@ -28,6 +28,7 @@ HTTP = {
     ("GET", "/docs/oauth2-redirect"): ("/docs/oauth2-redirect", LC),
     ("GET", "/redoc"): ("/redoc", LC),
     ("GET", "/health"): ("/health", LCG),
+    ("GET", "/build"): ("/build", LCGEW),               # #262: which code Dream runs – every page asks
     ("GET", "/stats"): ("/stats", LC),
     ("GET", "/static"): ("/static/remote.html", LCGEW),
     ("GET", "/"): ("/", LC),

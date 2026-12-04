@@ -164,6 +164,18 @@ cd <Dream folder> && git switch main && git pull
 Then stop Dream with Ctrl+C and start it again – a running Dream keeps the old version otherwise. New Python packages
 are installed by `dream.sh` on start.
 
+**Pages that are still open** (#262) notice the update by themselves – they ask Dream every 20 seconds which code it
+runs. A page someone operates (the stage with the panel, Dream Control, the phone remote, the pages of Dream Dance and
+Flowtrack) shows a small note in its lower left corner: **“Dream was updated – reload this page so that everything
+fits.”** with **Reload page** (on the stage the picture pauses for a moment) and **Later** (asks again in half an hour).
+The stage is never reloaded by itself, and the note never shows while the stage is in full screen. The pages nobody
+operates – the output window, Dreamy Eyes, dream windows – reload by themselves in a quiet moment: once Dream answers
+with the new code twice (the restart is over), after a wait of their own of 5–45 seconds (so several devices do not go
+dark at once), and only after a minute without a hand on them. Set `DREAM_RELOAD=manual` in `dream.env` (or add
+`&reload=manual` to the address of one device) and they show the note instead. A page of Dream Dance or Flowtrack
+opened from a stage window that is older than the page asks for the stage to be reloaded. Only code counts: a restart
+without an update, a changed setting or a new picture never brings the note.
+
 To try a ticket before it is accepted: `git switch <branch>` (named in the ticket), back with `git switch main`.
 
 Package updates come from Dependabot (`.github/dependabot.yml`): a fix for a known security hole as soon as it is
@@ -3138,6 +3150,10 @@ profiles and the lab's sessions; `tests/js/flowauto.test.mjs` also that an autom
 them and keeps their kind of detection; `tests/test_flowprofiles.py` what Dream keeps of a profile, who may reach it,
 where an export goes, that a deleted profile is no longer in use and that a guest hears the choice only as a number,
 never the person's name.
+`node --test tests/js/reloadnote.test.mjs` and `tests/test_build.py` (#262) test the note after an update: the code's
+fingerprint (only code changes it; every role may ask), the note on an operated page (never a reload by itself,
+“Later”), the quiet reload of an unattended page (only once Dream is back, after its own wait, never under a hand;
+`DREAM_RELOAD=manual`), that every page loads it, and the movement pages asking the stage for its code.
 `node --test tests/js/movepage.test.mjs` (#251) tests what the pages of the modes share (`static/movepage.js`): the
 page finds the stage that opened it and notices when it is reloaded, who gives the beat when the dancer's clock and
 the music's are compared, and that the page of Dream Dance opens no socket and no camera of its own;
