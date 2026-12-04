@@ -138,6 +138,14 @@ def _hue_items(v: str) -> str:
     return "+".join(list(dict.fromkeys(k for k in v.lower().split("+") if HUE_ITEM.fullmatch(k)))[:50])
 
 
+# #271: the star projectors that dream along – Tuya device ids (tuya.DEVICE_ID), joined by "+"; anything else is dropped
+STAR_ID = re.compile(r"[0-9A-Za-z]{10,32}")
+
+
+def _star_ids(v: str) -> str:
+    return "+".join(list(dict.fromkeys(k for k in v.split("+") if STAR_ID.fullmatch(k)))[:20])
+
+
 # #235: the colours an LED marker on a hand can have – never red, orange or yellow: those are fire
 MARKERS = ("cyan", "magenta", "green", "blue")
 
@@ -194,6 +202,13 @@ SETTINGS: dict[str, Setting] = {
     "hue_bridge": text("", clean=_host),
     "hue_lamps_amt": num(1.0, 0.0, 1.0, target=True),
     "hue_lamps_sel": text("", clean=_hue_items),
+    # #271: star projectors (Smart Life / Tuya) take the dream's colour as their nebula's (stars.py): on/off, how bright
+    # (a MIDI fader can move it; the master and its blackout act on top), which ones, and whether their laser (the
+    # stars) shines – a playlist scene can switch it (laser=on|off)
+    "stars": flag(False),
+    "stars_amt": num(1.0, 0.0, 1.0, target=True),
+    "stars_sel": text("", clean=_star_ids),
+    "star_laser": flag(True),
     "pose": flag(False),                                        # the dancer's skeleton (flowtrack) shapes the figure
     "pose_scale": num(0.8, 0.2, 1.5, target=True, weight=0.5, needs="pose"),
     # what the Mac's camera detects: on (light: fire, LED) | hand (pose) | marker (#235: two LED markers, one per hand)
@@ -223,12 +238,16 @@ SETTINGS: dict[str, Setting] = {
     "smooth": num(0.3, 0.0, 1.0, guest=True, target=True, weight=0.5),      # smoothing: moving average of the shown pictures (0 = off)
     "morph": num(1.0, 0.0, 1.0, weight=0.5),                                # #194: motion between two AI pictures (0 = off)
     "flow": num(1.0, 0.0, 1.0, weight=0.4),                     # #205: shapes travel between two AI pictures (0 = off)
+    "sharpen": num(0.0, 0.0, 1.0, weight=0.3),                  # #282: the stage sharpens the AI picture as it enlarges it (0 = off, the default)
     # auto, or a fixed pattern (Pulse, Jolt, Jump, Flow; #133: old German names too)
     "music_pattern": text("auto", choices=("auto", *playlists.PATTERNS), guest=True,
                           clean=lambda v: playlists.OLD_PATTERNS.get(v, v)),
     "aspect": text("square", choices=("square", "wide")),       # picture format: square | wide (16:9)
     # direct touch – how direct; what the hands do (paint, stir, impulses, light) are targets of the mapping (#249)
     "touch_amt": num(0.6, 0.0, 1.0, weight=0.5, needs="move_mode"),
+    # #282: movement bends the shown picture at once, between the AI pictures (how much; the mode's table says when:
+    # its target "stage.move")
+    "move_now": num(0.0, 0.0, 1.0, weight=0.5, needs="move_mode"),   # off by default: groundwork for #245
     "touch_mirror": flag(False),
     "master": num(1.0, 0.0, 1.0, target=True),                  # master brightness (MIDI fader, blackout): 0 = black
     "auto": flag(False),                                        # autopilot steers Dream by itself, led by the music

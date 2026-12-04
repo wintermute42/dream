@@ -101,3 +101,12 @@ test('with a receiver: no "--lan" alarm, and its button is named under the clutc
   assert.equal(W.clutchLine([stick({ paired: true, ready: true })], [rx()]).text, '⌚ StickS3 E5F6: the button on the wrist engages and releases. 📡 The receiver’s button too.');
   assert.deepEqual(W.clutchLine([], [rx({ live: false })]), { text: '', warn: false });
 });
+
+test('a link or light that is one of Object’s own names is not looked up as one', () => {
+  for (const name of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+    const [s] = W.items([stick({ link: name })]);
+    assert.doesNotMatch(s.state, /object|function/i, name);
+    const [r] = W.receiverItems([rx({ led: name })]);
+    assert.equal(r.led, 'r', name);
+  }
+});

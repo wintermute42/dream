@@ -77,7 +77,7 @@ test('what is no template is not used (fail closed)', () => {
   }
   assert.equal(MV.compile(ok, ''), null);
   const d = D.create(); d.setMoves([null, { id: 'throw', pts: [] }, { id: 7 }, TAUGHT.drum.c]);
-  assert.deepEqual(Object.keys(last(play(d, frames('stand', { seconds: 1 }))).g), [...D.GESTURES, 'm_drum'], 'no built-in name, nothing broken');
+  assert.deepEqual(Object.keys(last(play(d, frames('stand', { seconds: 1 }))).g), [...D.GESTURES, ...D.ARM_GESTURES, 'm_drum'], 'no built-in name, nothing broken');
 });
 
 test('every taught move is recognised in its variants: hit rate, and how soon', () => {

@@ -1,8 +1,8 @@
 // #204: the picture chain of the stage (index.html) and the output windows (output.html), drawn on the graphics card.
 // One WebGL 2 canvas takes the place of the stacked pictures and canvases: the last two AI pictures with their motion
 // (#194), morphed into each other along the flow field between them (#205) or cross-faded → smoothing → the effects of
-// fx.js as shaders (same names, same numbers) → the touch layers → colour rotation and negative → brightness,
-// saturation and master. Without WebGL 2, or when the context is lost, the same call draws with Canvas 2D as before
+// fx.js as shaders (same names, same numbers) → the touch layers → colour rotation and negative → #284 the poi's colour
+// and light painting → brightness, saturation and master. Without WebGL 2, or when the context is lost, the same call draws with Canvas 2D as before
 // (fx.js; there the two pictures cross-fade, without the field); `renderer` tells which one is at work.
 // #210: the chain shares the graphics card with the AI, so it draws sparingly – its canvas is only as fine as what it
 // shows (an AI picture of 512 px stays 512 px on a Retina screen; the browser scales it up as it does a picture
@@ -11,6 +11,7 @@
 window.DreamStage = (() => {
   'use strict';
   const Fx = window.DreamFx;
+  const PAINT_N = 16;                                   // #284: strips of the light painting drawn in one pass
 
   // ---------- shaders: v runs 0…1 with the picture's top at 0, P = v * R are canvas pixels as fx.js counts them ----------
   const VERT = `#version 300 es
@@ -56,10 +57,23 @@ vec2 moved(vec2 u, vec4 m) {
   // the new one back by the rest, and the two are blended: shapes travel instead of appearing twice. Without a field
   // (flowK 0) d is nothing and the two simply cross-fade. A picture ends where its motion puts its edge (the new one
   // lies under the old one's edges); the field only reaches as far as the picture goes (its edge repeats).
+  // #282: sharp > 0 sharpens a picture as it is read (a contrast-limited unsharp mask over its four neighbours, px: one
+  // of its pixels in texture coordinates) – an AI picture rendered small comes out crisp when the screen enlarges it;
+  // never brighter or darker than its neighbourhood, so no halos. Only the frame on the screen is sharpened, never
+  // what the smoothing or the effects keep.
   const MORPH = `${MOVED}
 uniform sampler2D tOld, tNew, tFlow;
 uniform vec4 cOld, cNew, mOld, mNew;
-uniform float mixv, hasOld, flowK;
+uniform float mixv, hasOld, flowK, sharp;
+uniform vec2 pxOld, pxNew;
+vec3 pic(sampler2D t, vec2 uv, vec2 px) {
+  vec3 c = texture(t, uv).rgb;
+  if (sharp <= 0.) return c;
+  vec3 a = texture(t, uv + vec2(px.x, 0.)).rgb, b = texture(t, uv - vec2(px.x, 0.)).rgb;
+  vec3 d = texture(t, uv + vec2(0., px.y)).rgb, e = texture(t, uv - vec2(0., px.y)).rgb;
+  vec3 lo = min(c, min(min(a, b), min(d, e))), hi = max(c, max(max(a, b), max(d, e)));
+  return clamp(c + sharp * (4. * c - a - b - d - e) * .5, lo, hi);
+}
 vec2 placed(vec2 p, vec4 m) {                          // the other way round than moved(): where a point of that picture lies in the box
   vec2 q = (p - m.xy) * m.w * box; float cs = cos(m.z), sn = sin(m.z);
   return m.xy + vec2(q.x * cs - q.y * sn, q.x * sn + q.y * cs) / box;
@@ -71,10 +85,10 @@ vec3 morphed(vec2 u) {
     d = placed(p + texture(tFlow, p * cOld.xy + cOld.zw).xy * flowK / cOld.xy, mNew) - u;
   }
   vec2 un = clamp(moved(u + (1. - mixv) * d, mNew), 0., 1.);
-  vec3 n = texture(tNew, un * cNew.xy + cNew.zw).rgb * inside(moved(u, mNew)) * (hasOld > .5 ? 1. : mixv);   // the very first picture comes out of the black
+  vec3 n = pic(tNew, un * cNew.xy + cNew.zw, pxNew) * inside(moved(u, mNew)) * (hasOld > .5 ? 1. : mixv);   // the very first picture comes out of the black
   if (hasOld > .5 && mixv < 1.) {
     vec2 uo = clamp(moved(u - mixv * d, mOld), 0., 1.);
-    n = mix(mix(n, texture(tOld, uo * cOld.xy + cOld.zw).rgb, inside(moved(u, mOld))), n, mixv);
+    n = mix(mix(n, pic(tOld, uo * cOld.xy + cOld.zw, pxOld), inside(moved(u, mOld))), n, mixv);
   }
   return n;
 }`;
@@ -176,26 +190,60 @@ vec3 fx(vec2 P) {
 }`),
     trails: EFFECT(`
 vec3 fx(vec2 P) { vec3 s = S(P); return max(mix(s, texture(prev, v).rgb, .88 * a), s); }`),
+    // #284: the light painting (fx.js lightPaint): what was painted, faded, and this frame's strips of the poi over it –
+    // each a capsule, a core in its colour inside a glow of a third of it, the brighter wins
+    paint: `${HEAD}
+uniform sampler2D acc; uniform vec2 R; uniform float fade, ns; uniform vec4 seg[${PAINT_N}], col[${PAINT_N}];
+float cap(vec2 P, vec4 s, float r) {
+  vec2 a = s.xy * R, ba = s.zw * R - a, pa = P - a;
+  float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0., 1.);
+  return clamp(r - length(pa - ba * h) + .5, 0., 1.);
+}
+void main() {
+  vec2 P = v * R; vec3 k = texture(acc, v).rgb * fade;
+  for (int i = 0; i < ${PAINT_N}; i++) {
+    if (float(i) >= ns) break;
+    float r = max(.5, col[i].w * R.y);
+    k = max(k, col[i].rgb * max(${Fx.GLOW_K.toFixed(2)} * cap(P, seg[i], r * ${Fx.GLOW.toFixed(1)}), cap(P, seg[i], r)));
+  }
+  o = vec4(k, 1.);
+}`,
     // what the audience sees: the two pictures, each moved by its motion, morphed or cross-faded; the smoothed picture;
-    // the touch layers; the effects with colour rotation and negative; brightness, saturation, master
+    // the touch layers; the effects with colour rotation and negative; brightness, saturation, master.
+    // #282: the movement bends all of it at once (tWarp: the motion field of motionfield.js, warpK how much of it) –
+    // what lay at u is shown where the body pushed it; the touch layers are drawn where the hands are, unbent.
     final: `${HEAD}${MORPH}
-uniform sampler2D tS, tF, tL0, tL1, tL2;
-uniform vec4 rect;
+uniform sampler2D tS, tF, tL0, tL1, tL2, tWarp, tP;
+uniform vec4 rect, tint;
 uniform vec3 lay;
-uniform float smoothOn, k, inv, br, master;
+uniform vec2 pxS;
+uniform float smoothOn, k, inv, br, master, warpK, paintK;
 uniform mat3 hue, sat;
 vec3 layer(vec3 col, sampler2D tex, vec2 u, float mode) {   // 1 = over, 2 = screen (the textures hold colour times alpha)
   if (mode < .5) return col;
   vec4 l = texture(tex, u) * inside(u);
   return mode > 1.5 ? col + l.rgb * (1. - col) : col * (1. - l.a) + l.rgb;
 }
+// #284: the blend mode "color" as the browser draws it (CSS mix-blend-mode): the tint's hue and saturation, the
+// picture's own brightness
+float lum(vec3 c) { return dot(c, vec3(.3, .59, .11)); }
+vec3 setLum(vec3 c, float l) {
+  c += l - lum(c); l = lum(c);
+  float n = min(min(c.r, c.g), c.b), x = max(max(c.r, c.g), c.b);
+  if (n < 0.) c = l + (c - l) * l / (l - n);
+  if (x > 1.) c = l + (c - l) * (1. - l) / (x - l);
+  return c;
+}
 void main() {
   vec2 u = (v - rect.xy) / rect.zw;                    // the picture's place on the canvas; a moving picture may reach past it
-  vec2 uf = moved(u, mNew); float inF = inside(uf);
-  vec3 col = morphed(u);
-  if (smoothOn > .5) col = mix(col, texture(tS, uf).rgb, inF);
+  vec2 uw = warpK > 0. && inside(u) > .5 ? clamp(u - texture(tWarp, u).xy * warpK, 0., 1.) : u;
+  vec2 uf = moved(uw, mNew); float inF = inside(uf);
+  vec3 col = morphed(uw);
+  if (smoothOn > .5) col = mix(col, pic(tS, uf, pxS), inF);
   col = layer(layer(layer(col, tL0, u, lay.x), tL1, u, lay.y), tL2, u, lay.z);
   if (k > 0.) { vec3 f = clamp(hue * texture(tF, uf).rgb, 0., 1.); col = mix(col, f * (1. - 2. * inv) + inv, k * inF); }
+  if (tint.a > 0.) col = mix(col, setLum(tint.rgb, lum(col)), tint.a * inside(u));  // the poi's colour, "color"
+  if (paintK > 0.) col += texture(tP, u).rgb * inside(u) * paintK * (1. - col);   // the light painting over it, "screen"
   o = vec4(clamp(sat * clamp(col * br, 0., 1.), 0., 1.) * master, 1.);
 }`,
   };
@@ -209,6 +257,7 @@ void main() {
   const satMatrix = s => [0.213 + 0.787 * s, 0.715 - 0.715 * s, 0.072 - 0.072 * s,
     0.213 - 0.213 * s, 0.715 + 0.285 * s, 0.072 - 0.072 * s, 0.213 - 0.213 * s, 0.715 - 0.715 * s, 0.072 + 0.928 * s];
   const REST = [0.5, 0.5, 0, 1], FULL = [1, 1, 0, 0];
+  const NO_TINT = [0, 0, 0, 0];
   const FLOW_UNIT = 508;                                // the field's bytes: steps of 1/508 of the picture (flow.py)
   // a picture of iw × ih covering a buffer of w × h: scale and offset of its texture coordinates
   const cover = (iw, ih, w, h) => {
@@ -251,6 +300,7 @@ void main() {
         const l = loc(pr, n), x = vals[n];
         if (l === null) continue;
         if (typeof x === 'number') gl.uniform1f(l, x);
+        else if (x instanceof Float32Array) gl.uniform4fv(l, x);   // an array of vec4 (the light painting's strips)
         else if (x.length === 2) gl.uniform2fv(l, x); else if (x.length === 4) gl.uniform4fv(l, x);
         else if (x.length === 9) gl.uniformMatrix3fv(l, true, x); else gl.uniform3fv(l, x);
       }
@@ -321,6 +371,16 @@ void main() {
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
       flowOf = fl; shown = '';
     }
+    // #282: the motion field as a texture – two half floats per cell (dx, dy as shares of the picture), read between
+    // its cells; loaded anew only when the field has changed (its count n)
+    const warpTex = texture(gl.LINEAR);
+    let warpOf = -1;
+    function loadWarp(wp) {
+      if (wp.n === warpOf) return;
+      gl.bindTexture(gl.TEXTURE_2D, warpTex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, wp.cols, wp.rows, 0, gl.RG, gl.FLOAT, wp.data);
+      warpOf = wp.n;
+    }
     // small copies of what is shown, read back without making the graphics card wait (snapshot below) – one per reader
     // (the movement detection, #212 the room light): each keeps its own size and its own copy on the way
     const shots = {};
@@ -360,24 +420,53 @@ void main() {
       prevAt = done;
       return from;
     }
+    // #284: the light painting, piled up in a buffer of its own (and a second of its kind: every step is drawn from the
+    // one into the other). Kept as floating-point numbers it fades smoothly; in 8 bits a fade waits until it is a
+    // twelfth, as fx.js does. Once nothing new came for a long while there is nothing left to show and nothing is drawn.
+    const paintBufs = [target(gl.LINEAR, precise || BYTES), target(gl.LINEAR, precise || BYTES)];
+    let paintAt = 0, paintReady = false, paintWait = 0, paintIdle = 0;
+    function painted(p, w, h, dt) {
+      if (paintBufs.map(b => fit(b, w, h)).some(Boolean)) paintReady = false;
+      const strips = p.strips || [];
+      paintIdle = strips.length ? 0 : paintIdle + dt;
+      if (!paintReady) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, paintBufs[paintAt].fbo); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+        paintReady = true; paintWait = 0;
+      }
+      if (paintIdle > 6 * p.life) return null;          // all faded: nothing to draw, nothing to show
+      paintWait += dt;
+      let fade = Math.exp(-paintWait / Math.max(0.05, p.life));
+      if (!precise && fade > 0.92) fade = 1; else paintWait = 0;
+      if (fade < 1 || strips.length) {
+        for (let i = 0; i < Math.max(1, strips.length); i += PAINT_N) {
+          const part = strips.slice(i, i + PAINT_N), seg = new Float32Array(PAINT_N * 4), col = new Float32Array(PAINT_N * 4);
+          part.forEach((q, n) => { seg.set(q.slice(0, 4), n * 4); col.set(q.slice(4, 8), n * 4); });
+          draw('paint', { R: [w, h], fade: i ? 1 : fade, ns: part.length, seg, col }, { acc: paintBufs[paintAt].tex }, paintBufs[1 - paintAt]);
+          paintAt = 1 - paintAt;
+        }
+      }
+      return paintBufs[paintAt].tex;
+    }
     const present = () => { if (last) draw('final', last.vals, last.texs, null); };
     return {
       // f: {a, b, front (elements), mix (how far the front picture is there, 0…1), mA, mB (their motion), flow (#205: the
       //     field from the picture before to the front one, {cols, rows, data: Int8Array, k}, or null), rebase (#215: a new
       //     picture took over – how the one before lies against it, or null), tau, dt, fx, k, br, sat, master,
       //     layers: [{el, screen} or null], view (the canvas in CSS pixels), dpr (device pixels per CSS pixel),
-      //     rect (the picture's place on the canvas, as shares), fxSize, smoothSize (the buffers at their largest)}
+      //     rect (the picture's place on the canvas, as shares), fxSize, smoothSize (the buffers at their largest),
+      //     warp (#282: the motion field, {cols, rows, data: Float32Array of dx, dy, k, energy, n}, or null), sharp (0…1)}
       draw(f) {
         for (const el of [f.a, f.b]) { if (!pics.has(el)) pics.set(el, pic()); load(pics.get(el), el); }
         const A = pics.get(f.a), B = pics.get(f.b), front = pics.get(f.front), back = front === A ? B : A;
         const p = f.fx, k = p ? f.k : 0, on = f.layers.map(l => l && l.el.width ? l : null);
+        const paint = f.poi && f.poi.paint && f.poi.paint.k > 0 ? f.poi.paint : null, tint = f.poi && f.poi.tint && f.poi.tint[3] > 0 ? f.poi.tint : null;   // #284
         // #210: the canvas is as fine as the finest thing on it – a picture covering its place at its own resolution, the
         // effects' buffer, a touch layer – and never finer than the screen: every pixel more is work the AI waits for
         const [vw, vh] = f.view, bw = vw * f.rect[2], bh = vh * f.rect[3], own = q => q.w ? Math.min(q.w / bw, q.h / bh) : 0;
-        const fine = Math.min(f.dpr, Math.max(own(A), own(B), k > 0 ? f.fxSize[0] / bw : 0, ...on.map(l => l ? l.el.width / bw : 0)) || f.dpr);
+        const fine = Math.min(f.dpr, Math.max(own(A), own(B), k > 0 || paint ? f.fxSize[0] / bw : 0, ...on.map(l => l ? l.el.width / bw : 0)) || f.dpr);
         const [w, h] = Fx.fit(vw * fine, vh * fine, 2560);
         if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; shown = ''; }
-        if (!front.w) { smoothReady = false; prevAt = -1; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); last = null; return; }
+        if (!front.w) { smoothReady = false; prevAt = -1; paintReady = false; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); last = null; return; }
         // #205: for a frame or two the element of a new picture is still loading and its texture holds the picture from
         // two pictures ago – blending towards that would move the stage back: the picture before stays until it is there
         const late = front.src !== f.front.src && back.w > 0;
@@ -415,6 +504,8 @@ void main() {
         } else { smoothReady = false; smoothWait = 0; }
         let result = null;
         if (k > 0) result = effects({ ...f, smoothing }, (pw, ph) => pair(pw, ph, false)); else prevAt = -1;
+        const paintTex = paint ? painted(paint, f.fxSize[0], f.fxSize[1], f.dt) : null;
+        if (!paint) paintReady = false;
         const lay = [0, 0, 0];
         on.forEach((l, i) => {
           if (!l) return;
@@ -423,13 +514,18 @@ void main() {
         });
         const hue = p && p.hue ? Math.round(p.hue) : 0, inv = p && p.inv > 0.02 ? Math.min(0.85, p.inv) : 0;
         const lying = pair(w * f.rect[2], h * f.rect[3], true);
+        // #282: the movement's field (nothing to bend while it rests) and the sharpening, one pixel of each picture apart
+        const wp = f.warp && f.warp.k > 0 && f.warp.energy > 0 && f.warp.data && f.warp.data.length === f.warp.cols * f.warp.rows * 2 ? f.warp : null;
+        if (wp) loadWarp(wp);
+        const sharp = Math.max(0, Math.min(1, +f.sharp || 0)), px = q => (q.w ? [1 / q.w, 1 / q.h] : [0, 0]);
         const vals = { ...lying.vals, rect: f.rect, smoothOn: smoothing ? 1 : 0, k, inv, br: f.br, master: f.master, lay,
-          hue: hueMatrix(hue), sat: satMatrix(f.sat) };
-        // a still picture (no motion or fade, the smoothing caught up, no effect or layer at work) is not drawn again
-        const still = (!smoothing || rest <= SETTLED) && !result && !lay.some(Boolean) ? JSON.stringify(vals) : '';
+          hue: hueMatrix(hue), sat: satMatrix(f.sat), warpK: wp ? wp.k : 0, warpN: wp ? wp.n : 0, sharp,
+          pxNew: px(front), pxOld: px(back), pxS: [1 / smooth.w, 1 / smooth.h], paintK: paintTex ? paint.k : 0, tint: tint || NO_TINT };
+        // a still picture (no motion or fade, the smoothing caught up, no effect, layer or light painting at work) is not drawn again
+        const still = (!smoothing || rest <= SETTLED) && !result && !lay.some(Boolean) && !paintTex ? JSON.stringify(vals) : '';
         if (still && still === shown) return;
         shown = still; drawn++;
-        last = { vals, texs: { ...lying.texs, tS: smooth.tex, tF: (result || smooth).tex, tL0: layerTex[0], tL1: layerTex[1], tL2: layerTex[2] } };
+        last = { vals, texs: { ...lying.texs, tS: smooth.tex, tF: (result || smooth).tex, tL0: layerTex[0], tL1: layerTex[1], tL2: layerTex[2], tWarp: warpTex, tP: paintTex || smooth.tex } };
         present();
       },
       // #205 (Pf-6 of #187): what the audience sees, small (w × h), as a canvas – without holding up the graphics card.
@@ -474,13 +570,20 @@ void main() {
   }
 
   // ---------- one view: the elements of a page, drawn by the chain or – without WebGL 2 – by fx.js as before ----------
-  // o: {box, a, b, smooth, fx, gl (elements), layers: [{el, screen, on()}], contain (the picture letterboxed in the
-  //     window), fxMax, smoothMax (buffer widths), canvas (true: never WebGL – the address ?render=canvas asks for
-  //     that too), software (true: a software WebGL counts too), random, onRenderer(name, why)}
+  // o: {box, a, b, smooth, fx, gl (elements), layers: [{el, screen, on()}], poi (#284: {paint: a canvas laid over the
+  //     picture with "screen", tint: an element laid over everything with the blend mode "color"} – what the Canvas 2D
+  //     drawing shows the poi's light painting and colour with), contain (the picture letterboxed in the window),
+  //     fxMax, smoothMax (buffer widths), canvas (true: never WebGL – the address ?render=canvas asks for that too),
+  //     software (true: a software WebGL counts too), random, onRenderer(name, why)}
   function create(o) {
-    const { box, a, b, smooth, fx, gl: glcv, layers = [], fxMax = 960, smoothMax = 1920, random = Math.random } = o;
+    const { box, a, b, smooth, fx, gl: glcv, layers = [], poi = null, fxMax = 960, smoothMax = 1920, random = Math.random } = o;
     const engine = Fx.create(fx, fxMax, random), smoother = Fx.smoother(smooth, smoothMax);
-    const stacked = [a, b, smooth, fx, ...layers.map(l => l.el)];
+    const painter = poi ? Fx.lightPaint(poi.paint, fxMax) : null;
+    const stacked = [a, b, smooth, fx, ...layers.map(l => l.el), ...(poi ? [poi.paint, poi.tint] : [])];
+    // #284: the strips of the light painting that came since a frame was last drawn (a preview draws less often), and
+    // the colour the Canvas 2D drawing's tint element has
+    const strips = [];
+    let tintShown = '';
     const asked = new URLSearchParams(location.search).get('render');
     const canvasOnly = o.canvas || asked === 'canvas';
     let chain = null, master = null, front = a, fxK = 0, rect = [0, 0, 1, 1], drawnAt = -1e9, owed = 0;
@@ -496,7 +599,7 @@ void main() {
       if (key === placedFor) return;
       placedFor = key;
       const s = Math.min(innerWidth / iw, innerHeight / ih);
-      for (const el of [smooth, fx]) Object.assign(el.style, { width: iw * s + 'px', height: ih * s + 'px', left: (innerWidth - iw * s) / 2 + 'px', top: (innerHeight - ih * s) / 2 + 'px' });
+      for (const el of [smooth, fx, ...(poi ? [poi.paint, poi.tint] : [])]) Object.assign(el.style, { width: iw * s + 'px', height: ih * s + 'px', left: (innerWidth - iw * s) / 2 + 'px', top: (innerHeight - ih * s) / 2 + 'px' });
     }
     function turnTo(c, why) {
       chain = c; master = null; laidFor = '';
@@ -506,6 +609,7 @@ void main() {
         for (const el of [a, b, smooth, fx]) el.style.transform = '';
         smooth.style.display = 'none'; smoother.reset(); engine.reset(); fx.style.opacity = 0; fx.style.filter = '';
         box.style.filter = ''; box.style.opacity = '';
+        if (poi) { painter.reset(); poi.paint.style.display = poi.tint.style.display = 'none'; tintShown = ''; }
       }
       if (o.onRenderer) o.onRenderer(c ? 'webgl2' : 'canvas', why);
     }
@@ -526,8 +630,23 @@ void main() {
         fx.style.filter = Fx.cssFilter(p);
       } else if (fx.width) { engine.reset(); fx.style.filter = ''; }
       fx.style.opacity = fxK.toFixed(3);
+      if (poi) poiCanvas(f.poi, f.dt);
       box.style.filter = f.br !== 1 || f.sat !== 1 ? `brightness(${f.br.toFixed(3)}) saturate(${f.sat.toFixed(3)})` : '';
       box.style.opacity = f.master;
+    }
+    // #284: the poi in the Canvas 2D drawing – the light painting on its canvas, the colour on its element
+    function poiCanvas(q, dt) {
+      const paint = q && q.paint && q.paint.k > 0 ? q.paint : null, tint = q && q.tint && q.tint[3] > 0.005 ? q.tint : null;
+      if (paint) {
+        poi.paint.style.display = 'block'; poi.paint.style.opacity = Math.min(1, paint.k).toFixed(3);   // (shown first: it is measured)
+        painter.step(paint.strips, paint.life, dt);
+      } else if (poi.paint.style.display !== 'none') { painter.reset(); poi.paint.style.display = 'none'; }
+      poi.tint.style.display = tint ? 'block' : 'none';
+      if (tint) {
+        const c = `rgb(${tint.slice(0, 3).map(v => Math.round(Math.min(1, Math.max(0, v)) * 255)).join(',')})`;
+        if (c !== tintShown) { tintShown = c; poi.tint.style.backgroundColor = c; }   // written only when it changed
+        poi.tint.style.opacity = Math.min(1, tint[3]).toFixed(3);
+      }
     }
     // #205 (Pf-6 of #187): where the picture lies on the WebGL canvas. The sizes come from Fx.box (the browser tells
     // when one changes); the offsets are asked for only when a size changed – nothing makes the browser lay the page
@@ -549,7 +668,7 @@ void main() {
       const laid = layout();
       chain.draw({ a, b, front, mix: mixAt(f.now), flow: coming.flow, mA: motion(a), mB: motion(b),
         rebase: rebase && [rebase.px, rebase.py, rebase.r * Math.PI / 180, rebase.s],
-        tau: f.tau, dt: f.dt, fx: f.fx, k: fxK, br: f.br, sat: f.sat, master, layers: layers.map(l => l.on() ? l : null),
+        tau: f.tau, dt: f.dt, fx: f.fx, k: fxK, br: f.br, sat: f.sat, master, layers: layers.map(l => l.on() ? l : null), warp: f.warp || null, sharp: f.sharp || 0, poi: f.poi,
         dpr: devicePixelRatio || 1, rect, ...laid });
     }
     return {
@@ -568,16 +687,25 @@ void main() {
       // one screen frame. f: {front (the picture element now shown), now (ms), dt (s), tau (smoothing, s), fx (the
       // effects' numbers as fx.js takes them, or null), k (how much of the effects shows, 0…1), sc (zoom of the whole
       // box), br, sat (brightness and saturation, 1 = unchanged), master (0…1), fps (#210: the WebGL chain draws at
-      // most this often – a preview beside the real output; 0 or missing: every frame)}
+      // most this often – a preview beside the real output; 0 or missing: every frame), warp (#282: the movement's
+      // field, see the chain's draw – only the WebGL chain bends the picture), sharp (#282: sharpening, 0…1 – WebGL only),
+      // poi (#284: {tint: [r, g, b (0 … 1), how much] | null – the dream takes on that colour; paint: {strips (poi.js, the
+      // ones new since the last frame), k (how bright), life (seconds a strip lasts)} | null – the light painting} | null)}
       draw(f) {
         if (f.front !== front) rebase = Fx.morph.rel(front, f.front, f.now);   // kept until a frame is really drawn
         front = f.front; fxK = f.fx ? Math.max(0, Math.min(1, f.k)) : 0;
         const sc = f.sc !== 1 ? `scale(${f.sc.toFixed(4)})` : '';
         if (box.style.transform !== sc) box.style.transform = sc;
-        if (!chain) { drawCanvas(f, front === a ? b : a); rebase = null; return; }
+        // the strips wait for the frame that is drawn; without the light painting there is nothing to keep
+        const paint = f.poi && f.poi.paint;
+        if (paint && paint.strips) strips.push(...paint.strips.slice(0, 64 - strips.length));
+        else if (!paint) strips.length = 0;
+        const got = () => (paint ? { ...f, poi: { ...f.poi, paint: { ...paint, strips: strips.splice(0) } } } : f);
+        if (!chain) { drawCanvas(got(), front === a ? b : a); rebase = null; return; }
         if (f.fps > 0 && f.now - drawnAt < 1000 / f.fps - 4) { owed += f.dt; return; }   // its time counts for the next one
         const dt = f.dt + owed; owed = 0; drawnAt = f.now;
-        try { drawGl(dt === f.dt ? f : { ...f, dt }); } catch (e) { console.warn('Dream: WebGL 2 drawing failed –', e); turnTo(null, 'error'); }
+        const now = got();
+        try { drawGl(dt === f.dt ? now : { ...now, dt }); } catch (e) { console.warn('Dream: WebGL 2 drawing failed –', e); turnTo(null, 'error'); }
         rebase = null;
       },
       // what the audience sees, drawn into another canvas (the movement detection looks at it). The WebGL chain hands
@@ -588,6 +716,14 @@ void main() {
         const src = smoother.ready ? smooth : front;
         if (src.naturalWidth || src.width) ctx.drawImage(src, 0, 0, w, h);
         if (fx.width && fxK > 0.02) { ctx.globalAlpha = fxK; ctx.drawImage(fx, 0, 0, w, h); ctx.globalAlpha = 1; }
+        // #284: the poi's colour and light painting – what is projected of them is subtracted too (#93) and lights the room
+        if (poi && poi.tint.style.display === 'block') {
+          ctx.globalAlpha = +poi.tint.style.opacity; ctx.globalCompositeOperation = 'color'; ctx.fillStyle = poi.tint.style.backgroundColor; ctx.fillRect(0, 0, w, h);
+        }
+        if (poi && poi.paint.style.display === 'block' && poi.paint.width) {
+          ctx.globalAlpha = +poi.paint.style.opacity; ctx.globalCompositeOperation = 'screen'; ctx.drawImage(poi.paint, 0, 0, w, h);
+        }
+        ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       },
       // #212: the pixels of what the audience sees, w × h, without the master fader – for the room light. The WebGL
       // chain hands out its own copy (slot "light", a frame old, never waited for: null until the first has come);

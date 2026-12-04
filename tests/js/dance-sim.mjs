@@ -26,9 +26,40 @@ export const NOT_MOVES = {
   reach: (t) => ({ l: [0.6, -1.4], r: [-0.7, -1.4 + 2.6 / (1 + Math.exp(-(t - 3) * 6))] }),
   // the whole body sways, the arms hang
   sway: (t) => ({ l: [0.6, -1.4], r: [-0.6, -1.4], body: [0.05 * Math.sin(2 * Math.PI * 1.0 * t), 0] }),
-  // both arms up and held (cheering once)
-  cheer: (t) => { const up = 2.4 / (1 + Math.exp(-(t - 2) * 5)); return { l: [0.7, -1.3 + up], r: [-0.7, -1.3 + up] }; },
+  // #279: both arms raised slowly over the head and held – a stretch, no throw (a cheer, fast, is one: SINGLES)
+  stretch: (t) => { const up = 2.4 / (1 + Math.exp(-(t - 3) * 1.5)); return { l: [0.7, -1.3 + up], r: [-0.7, -1.3 + up] }; },
+  // one hand goes up to the head and scratches there, the other hangs
+  scratch: (t) => { const up = 2.2 / (1 + Math.exp(-(t - 2) * 8)), s = t > 2.4 ? 0.08 * Math.sin(2 * Math.PI * 4 * t) : 0;
+    return { l: [0.6, -1.4], r: [-0.6 + 0.4 * up / 2.2 + s, -1.4 + up + s] }; },
+  // a shrug: both hands come up a little, quickly, and fall back, again and again while talking
+  shrug: (t) => { const x = (t % 2.5) / 2.5, up = x < 0.08 ? x / 0.08 : x < 0.3 ? 1 : Math.max(0, 1 - (x - 0.3) / 0.2); return { l: [0.5 + 0.2 * up, -0.7 + 0.45 * up], r: [-0.5 - 0.2 * up, -0.7 + 0.45 * up] }; },
+  // clapping in front of the chest, a few times a second
+  clap: (t) => { const o = 0.15 + 0.35 * (0.5 + 0.5 * Math.sin(2 * Math.PI * 2.2 * t)); return { l: [o, -0.3], r: [-o, -0.3] }; },
 };
+
+// #279: single accents – one stroke of both hands that starts at `start` seconds and covers `way` shoulder widths in `dur`
+// seconds (a smooth start and stop), then stays; with `every` the stroke comes again every that many seconds (back
+// slowly in between). way: for the throw the hands' rise, for the push their shift sideways, for the opening how much
+// further apart they get.
+const stroke = (t, { start = 1.5, dur = 0.3, every = 0 }) => {
+  let x = t - start;
+  if (every && x > 0) { x %= every; const back = every - dur - 0.25; if (x > dur + 0.25) return Math.max(0, 1 - (x - dur - 0.25) / (0.8 * back)); }
+  return x <= 0 ? 0 : x >= dur ? 1 : (1 - Math.cos(Math.PI * x / dur)) / 2;
+};
+export const SINGLES = {
+  // from `low` up (the hips: -1.3, the waist: -0.6); a throw ends with the hands above the shoulders
+  throwOnce: (t, o) => { const p = (o.way || 2) * stroke(t, o), v = (o.low ?? -1.3) + p; return { l: [0.7 - 0.2 * p / 2.6, v], r: [-0.7 + 0.2 * p / 2.6, v] }; },
+  // both hands in front of the chest, pushed to the picture's right together
+  pushOnce: (t, o) => { const p = (o.way || 1.6) * stroke(t, o); return { l: [0.4 + p, -0.2], r: [-0.4 + p, -0.2] }; },
+  // the hands together in front, flung wide open
+  openOnce: (t, o) => { const p = (o.way || 2.2) * stroke(t, o) / 2; return { l: [0.4 + p, -0.3 + 0.1 * p], r: [-0.4 - p, -0.3 + 0.1 * p] }; },
+  // #279: half a circle with the right hand – no circle (a circle is two or three of them)
+  halfCircle: (t, o) => { const a = Math.PI * stroke(t, { ...o, dur: o.dur || 0.5 }); return { l: [0.7, -1.3], r: [-0.8 + 0.6 * Math.cos(a), 0.2 + 0.6 * Math.sin(a)] }; },
+  // one stroke of a wave: the left hand up, the right down, once
+  halfWave: (t, o) => { const p = 0.9 * (2 * stroke(t, o) - 1); return { l: [0.9, p], r: [-0.9, -p] }; },
+};
+// the gesture each single stroke is (the last two are none)
+export const SINGLE_OF = { throwOnce: 'throw', pushOnce: 'push', openOnce: 'accordion', halfCircle: null, halfWave: null };
 
 // #236: moves a dancer might teach – none of them is a built-in gesture
 export const OWN_MOVES = {
@@ -53,12 +84,12 @@ export const POSES = {
 // at ([x, y] of the body), jitter (picture heights), src, only ('l' | 'r': the other hand is not seen), noBody
 export function frames(move, opts = {}) {
   const { bpm = 110, size = 1, fps = 30, seconds = 6, S = 0.1, at = [0.5, 0.4], jitter = 0, src = 'pose', only = null, noBody = false, seed = 1, wobble = 0, from = 0 } = opts;
-  const rnd = rng(seed), fn = MOVES[move] || OWN_MOVES[move] || NOT_MOVES[move] || POSES[move], out = [], ph = rnd() * 6;
+  const rnd = rng(seed), fn = MOVES[move] || OWN_MOVES[move] || NOT_MOVES[move] || POSES[move] || SINGLES[move], out = [], ph = rnd() * 6;
   let warp = 0;
   for (let i = 0; i < seconds * fps; i++) {
     const t = from + i / fps;
     warp += wobble * gauss(rnd) / fps;                 // the tempo wanders a little
-    const m = fn(i / fps + warp, { f: bpm / 60, k: size }, ph), b = m.body || [0, 0];
+    const m = fn(i / fps + warp, SINGLES[move] ? opts : { f: bpm / 60, k: size }, ph), b = m.body || [0, 0];
     const bx = at[0] + b[0], by = at[1] + b[1];
     const pt = ([u, v]) => ({ x: bx + (u * S) / ASPECT + jitter * gauss(rnd), y: by - v * S + jitter * gauss(rnd), c: 0.9, src });
     const hands = { l: only === 'r' ? null : pt(m.l), r: only === 'l' ? null : pt(m.r) };

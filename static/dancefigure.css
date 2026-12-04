@@ -1,0 +1,106 @@
+/* The small stick figure of a movement (#279, dancefigure.js) – in the pictograms' line, the colour of where it stands
+   (currentColor). Each key moves as Dream expects that movement: a single accent is one fast stroke that pauses, a
+   rhythmic gesture runs on in its tempo, a base movement goes slowly back and forth. Only transform and opacity move;
+   with reduced motion the figure stands in the movement's pose and its arrows say the movement. The rule before each
+   key's animation is that pose. */
+.dfig { width: 100%; height: 100%; overflow: visible; }
+.dfig path, .dfig circle, .dfig rect { fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.dfig .dfg-ground { fill: currentColor; opacity: .22; }
+.dfig .dfg-sign { stroke-width: 2.2; opacity: 0; }
+.dfig .dfg-stick { fill: currentColor; stroke-width: 1.6; }
+.dfig .dfg-hand { fill: currentColor; stroke-width: 1.4; }
+.dfig .dfg-up, .dfig .dfg-fore, .dfig .dfg-body, .dfig .dfg-ground, .dfig .dfg-stick, .dfig .dfg-knob { transform-box: view-box; transform-origin: 0 0; }
+.dfig .dfg-up { transform: rotate(14deg); }
+
+/* ---- the measuring's steps (#266) ---- */
+/* calm: breathing */
+.dfig[data-k="calm"] .dfg-body { animation: dfg-breathe 3.2s ease-in-out infinite; }
+/* wild – and the base movement "move a lot": jumping, the arms swinging one after the other */
+.dfig[data-k="wild"] .dfg-body { animation: dfg-jump .46s ease-in-out infinite alternate; }
+.dfig[data-k="wild"] .dfg-ground { animation: dfg-land .46s ease-in-out infinite alternate; }
+.dfig[data-k="wild"] .dfg-up { transform: rotate(150deg); animation: dfg-swing .46s ease-in-out infinite alternate; }
+.dfig[data-k="wild"] .dfg-r .dfg-up { animation-delay: -.46s; }
+.dfig[data-k="wild"] .dfg-fore { transform: rotate(-25deg); }
+/* closed, wide, up: from hanging into the pose, held, and back */
+.dfig[data-k="closed"] .dfg-up { transform: rotate(18deg); }
+.dfig[data-k="closed"] .dfg-fore { transform: rotate(-80deg); animation: dfg-closed 2.6s ease-in-out infinite; }
+.dfig[data-k="wide"] .dfg-up { transform: rotate(95deg); animation: dfg-wide 2.6s ease-in-out infinite; }
+.dfig[data-k="up"] .dfg-up { transform: rotate(160deg); animation: dfg-high 2.6s ease-in-out infinite; }
+
+/* ---- base movements: slowly back and forth, as long as you move ---- */
+/* opening: the arms open wide and close again in front of the chest */
+.dfig[data-k="opening"] .dfg-up { transform: rotate(55deg); animation: dfg-open-up 2.4s ease-in-out infinite alternate; }
+.dfig[data-k="opening"] .dfg-fore { transform: rotate(-40deg); animation: dfg-open-fore 2.4s ease-in-out infinite alternate; }
+/* hands circling: the upper arms still, the forearms running round */
+.dfig[data-k="turn"] .dfg-up { transform: rotate(30deg); }
+.dfig[data-k="turn"] .dfg-fore { animation: dfg-spin 1.1s linear infinite; }
+/* height: the arms go up over the head and down again */
+.dfig[data-k="height"] .dfg-up { transform: rotate(90deg); animation: dfg-height 2.6s ease-in-out infinite alternate; }
+/* the arm's rotation (a stick on the wrist): the right arm held out, turning about itself */
+.dfig[data-k="spin"] .dfg-r .dfg-up { transform: rotate(90deg); }
+.dfig[data-k="spin"] .dfg-stick { animation: dfg-turnover .8s ease-in-out infinite alternate; }
+
+/* ---- single accents: one fast stroke, a pause, slowly back – once is enough ---- */
+/* throw: both hands from the hips up over the head, fast */
+.dfig[data-k="throw"] .dfg-up { transform: rotate(165deg); animation: dfg-throw 2.2s infinite; }
+/* push: both hands from in front of the belly to one side together, fast */
+.dfig[data-k="push"] .dfg-l .dfg-up { transform: rotate(-35deg); animation: dfg-push-lu 2.2s infinite; }
+.dfig[data-k="push"] .dfg-l .dfg-fore { transform: rotate(-60deg); animation: dfg-push-lf 2.2s infinite; }
+.dfig[data-k="push"] .dfg-r .dfg-up { transform: rotate(85deg); animation: dfg-push-ru 2.2s infinite; }
+.dfig[data-k="push"] .dfg-r .dfg-fore { transform: rotate(-10deg); animation: dfg-push-rf 2.2s infinite; }
+/* flinging open: the hands together in front, flung wide apart, fast */
+.dfig[data-k="fling"] .dfg-up { transform: rotate(100deg); animation: dfg-fling-up 2.2s infinite; }
+.dfig[data-k="fling"] .dfg-fore { transform: rotate(0deg); animation: dfg-fling-fore 2.2s infinite; }
+/* the jolt of the arm with the stick: a short, hard jerk */
+.dfig[data-k="jolt"] .dfg-r .dfg-up { transform: rotate(80deg); animation: dfg-jolt 1.6s infinite; }
+.dfig[data-k="jolt"] .dfg-r .dfg-fore { transform: rotate(-20deg); }
+
+/* ---- rhythmic gestures: over and over in their tempo – two or three times before they count ---- */
+/* circle: the right hand draws circles in front of the shoulder, about one a second */
+.dfig[data-k="circle"] .dfg-r .dfg-up { transform: rotate(80deg); }
+.dfig[data-k="circle"] .dfg-r .dfg-fore { transform: rotate(-30deg); animation: dfg-spin .9s linear infinite; }
+/* wave: one arm up while the other goes down, a hundred times a minute */
+.dfig[data-k="wave"] .dfg-l .dfg-up { transform: rotate(125deg); animation: dfg-wave .3s ease-in-out infinite alternate; }
+.dfig[data-k="wave"] .dfg-r .dfg-up { transform: rotate(55deg); animation: dfg-wave .3s ease-in-out infinite alternate-reverse; }
+
+/* ---- the hands in the picture, and what the dancer taught ---- */
+.dfig[data-k="hands"] .dfg-up { transform: rotate(55deg); animation: dfg-drift 3s ease-in-out infinite alternate; }
+.dfig[data-k="hands"] .dfg-r .dfg-up { animation-delay: -1.5s; }
+.dfig[data-k="hands"] .dfg-fore { transform: rotate(-35deg); }
+.dfig[data-k="own"] .dfg-body { animation: dfg-sway 1.2s ease-in-out infinite alternate; }
+.dfig[data-k="own"] .dfg-l .dfg-up { transform: rotate(120deg); animation: dfg-own 1.2s ease-in-out infinite alternate; }
+.dfig[data-k="own"] .dfg-r .dfg-up { transform: rotate(40deg); animation: dfg-own 1.2s ease-in-out infinite alternate-reverse; }
+.dfig[data-k="fader"] .dfg-body { animation: dfg-dip 2.4s ease-in-out infinite alternate; }
+.dfig[data-k="fader"] .dfg-knob { animation: dfg-knob 2.4s ease-in-out infinite alternate; }
+
+@keyframes dfg-breathe { 50% { transform: translateY(-1.2px); } }
+@keyframes dfg-jump { from { transform: translateY(0); } to { transform: translateY(-7px); } }
+@keyframes dfg-land { from { transform: scale(1); } to { transform: scale(.65); } }
+@keyframes dfg-swing { from { transform: rotate(40deg); } to { transform: rotate(160deg); } }
+@keyframes dfg-closed { 0%, 12%, 100% { transform: rotate(0deg); } 40%, 82% { transform: rotate(-80deg); } }
+@keyframes dfg-wide { 0%, 12%, 100% { transform: rotate(14deg); } 40%, 82% { transform: rotate(95deg); } }
+@keyframes dfg-high { 0%, 12%, 100% { transform: rotate(14deg); } 40%, 82% { transform: rotate(160deg); } }
+@keyframes dfg-open-up { from { transform: rotate(20deg); } to { transform: rotate(95deg); } }
+@keyframes dfg-open-fore { from { transform: rotate(-80deg); } to { transform: rotate(0deg); } }
+@keyframes dfg-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes dfg-height { from { transform: rotate(14deg); } to { transform: rotate(160deg); } }
+@keyframes dfg-turnover { from { transform: scaleX(1); } to { transform: scaleX(.2); } }
+/* a stroke: resting until 30 %, there in a sixth of a second (ease-out), held, slowly back */
+@keyframes dfg-throw { 0%, 30% { transform: rotate(12deg); animation-timing-function: ease-out; } 38%, 62% { transform: rotate(165deg); animation-timing-function: ease-in-out; } 96%, 100% { transform: rotate(12deg); } }
+@keyframes dfg-push-lu { 0%, 30% { transform: rotate(25deg); animation-timing-function: ease-out; } 38%, 62% { transform: rotate(-35deg); animation-timing-function: ease-in-out; } 96%, 100% { transform: rotate(25deg); } }
+@keyframes dfg-push-lf { 0%, 30% { transform: rotate(-95deg); animation-timing-function: ease-out; } 38%, 62% { transform: rotate(-60deg); animation-timing-function: ease-in-out; } 96%, 100% { transform: rotate(-95deg); } }
+@keyframes dfg-push-ru { 0%, 30% { transform: rotate(25deg); animation-timing-function: ease-out; } 38%, 62% { transform: rotate(85deg); animation-timing-function: ease-in-out; } 96%, 100% { transform: rotate(25deg); } }
+@keyframes dfg-push-rf { 0%, 30% { transform: rotate(-95deg); animation-timing-function: ease-out; } 38%, 62% { transform: rotate(-10deg); animation-timing-function: ease-in-out; } 96%, 100% { transform: rotate(-95deg); } }
+@keyframes dfg-fling-up { 0%, 30% { transform: rotate(18deg); animation-timing-function: ease-out; } 38%, 62% { transform: rotate(100deg); animation-timing-function: ease-in-out; } 96%, 100% { transform: rotate(18deg); } }
+@keyframes dfg-fling-fore { 0%, 30% { transform: rotate(-85deg); animation-timing-function: ease-out; } 38%, 62% { transform: rotate(0deg); animation-timing-function: ease-in-out; } 96%, 100% { transform: rotate(-85deg); } }
+@keyframes dfg-jolt { 0%, 40% { transform: rotate(35deg); animation-timing-function: ease-out; } 44% { transform: rotate(80deg); animation-timing-function: ease-in; } 60%, 100% { transform: rotate(35deg); } }
+@keyframes dfg-wave { from { transform: rotate(55deg); } to { transform: rotate(125deg); } }
+@keyframes dfg-drift { from { transform: rotate(45deg); } to { transform: rotate(68deg); } }
+@keyframes dfg-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@keyframes dfg-own { from { transform: rotate(40deg); } to { transform: rotate(120deg); } }
+@keyframes dfg-dip { from { transform: translateY(0); } to { transform: translateY(4px); } }
+@keyframes dfg-knob { from { transform: translateY(-14px); } to { transform: translateY(14px); } }
+@media (prefers-reduced-motion: reduce) {
+  .dfig * { animation: none !important; }
+  .dfig .dfg-sign { opacity: .75; }
+}

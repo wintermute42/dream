@@ -1,0 +1,96 @@
+{
+  "$schema": "../flow.schema.json",
+  "story": 271,
+  "title": "Sternprojektoren träumen mit",
+  "effect": "Die Sternprojektoren tauchen den ganzen Raum in die Farbe des Traums: Der Nebel wandert mit dem Bild, ein Drop oder eine neue Szene dreht die Farbe.",
+  "needs": "Die Projektoren einmal eingerichtet (Handbuch „Sternprojektoren träumen mit → Einmal einrichten“, etwa 30 Minuten) und in Karte Ausgabe angekreuzt.",
+  "steps": [
+    {
+      "title": "Der Raum träumt mit",
+      "showcase": true,
+      "do": "Schau eine Minute lang auf Projektoren, Raum und Bühne.",
+      "see": "Der Nebel hat die Farbe des Traums und wandert mit ihr; seine Helligkeit folgt dem Bild. Die Sterne blenden nicht und atmen mit: helles Bild heller, dunkles gedämpfter. Die Liste zeigt „✨ träumt mit“.",
+      "more": "Gestellt: Nur Traum mit einer Aurora in tiefen Farben als Prompt, Farbdrift 6 (die Farbe wandert sichtbar), Karte an, Laser an, Projektorstärke und Master 100 %, Autopilot aus. Die Nebelfarbe wechselt höchstens einmal pro Sekunde (dieselbe ruhige Farbe wie die Hue-Lampen).\nListe leer: „🔍 Suchen“ findet die Projektoren nach etwa sieben Sekunden; ankreuzen (die Auswahl bleibt nach der Abnahme).",
+      "set": {
+        "mode": "dream",
+        "prompt": "a slowly shifting aurora of deep green, violet and crimson light over a dark sky, large soft colour fields",
+        "strength": 0.55,
+        "hue": 6.0,
+        "auto": false,
+        "master": 1.0,
+        "stars": true,
+        "star_laser": true,
+        "stars_amt": 1.0
+      },
+      "new": {
+        "selector": "#starrow",
+        "label": "Neu: Sternprojektoren träumen mit (Karte Ausgabe)"
+      }
+    },
+    {
+      "title": "Sterne an und aus",
+      "do": "Schalte zwischen A und B.",
+      "see": "A: die Sterne leuchten angenehm, nicht grell, und ihre Helligkeit schwankt sanft mit dem Bild. B: sie sind aus – spätestens nach einer halben Sekunde.",
+      "compare": [
+        {
+          "label": "A: Laser an",
+          "set": {
+            "star_laser": true
+          }
+        },
+        {
+          "label": "B: Laser aus",
+          "set": {
+            "star_laser": false
+          }
+        }
+      ]
+    },
+    {
+      "title": "Projektorstärke und Master",
+      "do": "Schalte zwischen A, B und C.",
+      "see": "A: volle Helligkeit (die Sterne trotzdem nicht grell). B: nur die Projektoren – wirklich gedämpft, die Sterne nur noch schwach. C: Projektoren und Bild zusammen so gedämpft.",
+      "compare": [
+        {
+          "label": "A: voll",
+          "set": {
+            "stars_amt": 1.0,
+            "master": 1.0
+          }
+        },
+        {
+          "label": "B: Stärke 30 %",
+          "set": {
+            "stars_amt": 0.3,
+            "master": 1.0
+          }
+        },
+        {
+          "label": "C: Master 30 %",
+          "set": {
+            "stars_amt": 1.0,
+            "master": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "title": "Neue Szene und Blackout",
+      "do": "Drück im Panel „Weiter“ (nächste Szene); dann „Blackout“, ein paar Sekunden warten, noch einmal „Blackout“.",
+      "see": "Die Nebelfarbe springt um ein Drittel des Farbkreises und gleitet in etwa acht Sekunden zurück; bei Blackout gehen die Projektoren sofort mit dunkel.",
+      "more": "Der Presenter hat die Playlist „Cosmos“ gewählt (ohne sie hätte „Weiter“ keine nächste Szene), mit einer Stunde je Szene, damit sie nicht von selbst weiterschaltet. Ein Drop in der Musik und eine Trance drehen die Farbe ebenso.",
+      "set": {
+        "playlist": "Cosmos",
+        "interval": 3600
+      }
+    },
+    {
+      "title": "Gegenprobe: Karte aus",
+      "do": "Schau auf die Projektoren – der Presenter hat die Karte ausgeschaltet.",
+      "see": "Jeder Projektor zeigt wieder, was er vorher zeigte (an oder aus, Farbe, Laser, Modus).",
+      "set": {
+        "stars": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "$schema": "../flow.schema.json",
+  "story": 262,
+  "title": "Seiten merken ein Update und bitten ums Neuladen",
+  "effect": "Nach einem Update weiß jede offene Seite Bescheid: Bediente Seiten bitten unaufdringlich ums Neuladen, unbediente laden in einem ruhigen Moment von selbst neu.",
+  "needs": "Ein Terminal im Dream-Ordner; wenn möglich Dream Control auf dem Handy und ein Ausgabefenster.",
+  "steps": [
+    {
+      "title": "Ein Update nachspielen",
+      "showcase": true,
+      "do": "Öffne Bühne, Dream Control und ein Ausgabefenster. Dann im Dream-Ordner „touch zz_reload_test.py“ und Dream neu starten (Ctrl-C, ./dream.sh).",
+      "see": "Nach höchstens 20 Sekunden steht auf Bühne und Dream Control unten links „Dream wurde aktualisiert …“ mit „Seite neu laden“ und „Später“.",
+      "more": "Die leere Datei ändert den Fingerabdruck des Codes – das spielt ein Update nach. Der Presenter verbindet sich nach dem Neustart von selbst wieder und stellt den Traum wieder ein. Keine Seite lädt von selbst neu, kein Vollbild-Overlay; im Vollbild der Bühne (F) ist der Hinweis nicht zu sehen. Die Seiten von Dream Dance und Flowtrack zeigen ihn ebenso.",
+      "set": {
+        "mode": "dream",
+        "prompt": "a calm deep blue dreamscape with slow glowing clouds",
+        "strength": 0.5
+      }
+    },
+    {
+      "title": "„Später“",
+      "do": "Tipp auf dem Handy (Dream Control) auf „Später“.",
+      "see": "Der Hinweis verschwindet dort und kommt erst in einer halben Stunde wieder."
+    },
+    {
+      "title": "Unbediente Seiten laden selbst",
+      "do": "Fass das Ausgabefenster (und Dreamy Eyes oder ein Traum-Fenster) nicht an und schau eine Minute zu. Ohne solche Seite: überspringen.",
+      "see": "Sie laden von selbst neu – jede nach einer eigenen Wartezeit von 5–45 Sekunden und erst nach einer Minute ohne Hand darauf."
+    },
+    {
+      "title": "„Seite neu laden“",
+      "do": "Klick auf der Bühne auf „Seite neu laden“.",
+      "see": "Die Bühne lädt neu und träumt gleich weiter; der Hinweis ist weg."
+    },
+    {
+      "title": "Gegenprobe und aufräumen",
+      "do": "Dream ohne Änderung neu starten, eine halbe Minute warten. Dann „rm zz_reload_test.py“, neu starten, einmal neu laden.",
+      "see": "Der Neustart ohne Änderung bringt keinen Hinweis – nur Code zählt. Nach dem Aufräumen einmal neu laden, dann ist alles aktuell."
+    }
+  ]
+}
