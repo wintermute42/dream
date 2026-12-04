@@ -1,7 +1,8 @@
 // Full-frame-rate effects drawn over the dream picture, shared by the stage (index.html) and the output windows
 // (output.html): they run at 60 fps however few pictures per second the AI makes. The autopilot picks which ones and
 // how strong (amounts 0…1); every renderer draws them from the same few numbers. This file is the Canvas 2D drawing;
-// gl-stage.js (#204) draws the same effects on the graphics card and falls back to this one without WebGL 2.
+// gl-stage.js (#204) draws the same effects on the graphics card and falls back to this one without WebGL 2. #284: and
+// the light painting of glowing poi (`lightPaint`).
 window.DreamFx = (() => {
   'use strict';
   // the order they are applied in: shapes first, then what reads the previous frame (feedback, trails)
@@ -179,6 +180,45 @@ window.DreamFx = (() => {
     if (p.inv > 0.02) f.push(`invert(${Math.min(0.85, p.inv).toFixed(2)})`);
     return f.join(' ');
   };
+  // #284: the light painting – the strips of the glowing poi (poi.js: [x0, y0, x1, y1 (the picture's 0 … 1), r, g, b
+  // (0 … 1), w (the strip's half width in picture heights)]) pile up on a black canvas and fade over `life` seconds, so
+  // a poi's picture builds up as the eye sees it. The page lays the canvas over the picture with "screen" (black adds
+  // nothing). Each strip is a capsule: a core in the poi's colour inside a glow of a third of it, where they meet the
+  // brighter wins (the WebGL chain draws the same, gl-stage.js).
+  const GLOW = 2.2, GLOW_K = 0.35;
+  function capsule(ctx, x0, y0, x1, y1, r) {
+    if (Math.hypot(x1 - x0, y1 - y0) < 0.5) { ctx.beginPath(); ctx.arc(x0, y0, r, 0, 7); ctx.fill(); return; }
+    ctx.lineWidth = 2 * r; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  }
+  const byte = x => Math.round(Math.min(1, Math.max(0, x)) * 255);
+  function lightPaint(cv, maxW = 960) {
+    let wait = 0, ready = false;
+    return {
+      // strips: this frame's (none: nothing new); life: seconds until a strip is about a third as bright; dt: seconds
+      // since the last step
+      step(strips, life, dt) {
+        const [w, h] = fit(...box(cv), maxW);
+        if (cv.width !== w || cv.height !== h) ready = false;
+        const ctx = size(cv, w, h);
+        if (!ready) { ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h); ready = true; wait = 0; }
+        // a canvas keeps 8 bits per colour: a fade of a hundredth a frame would be rounded away – it waits until it is a twelfth
+        wait += dt;
+        const keep = Math.exp(-wait / Math.max(0.05, life));
+        if (keep <= 0.92) { ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(0,0,0,${(1 - keep).toFixed(4)})`; ctx.fillRect(0, 0, w, h); wait = 0; }
+        if (!strips || !strips.length) return;
+        ctx.globalCompositeOperation = 'lighten'; ctx.lineCap = 'round';
+        for (const [x0, y0, x1, y1, r, g, b, hw] of strips) {
+          const R = Math.max(0.5, hw * h);
+          for (const [k, rad] of [[GLOW_K, R * GLOW], [1, R]]) {
+            ctx.fillStyle = ctx.strokeStyle = `rgb(${byte(r * k)},${byte(g * k)},${byte(b * k)})`;
+            capsule(ctx, x0 * w, y0 * h, x1 * w, y1 * h, rad);
+          }
+        }
+        ctx.globalCompositeOperation = 'source-over';
+      },
+      reset() { ready = false; wait = 0; cv.width = cv.height = 0; },
+    };
+  }
   // smoothing: every screen frame mixes a little of the newest AI picture into what is shown – a moving
   // average in time. Small jumps of detail from picture to picture (flicker) melt away, big changes still come
   // through, just softer. tau: seconds until a new picture is ~63 % there.
@@ -257,5 +297,5 @@ window.DreamFx = (() => {
   };
   // a drawing turned by m.r degrees and scaled by m.s around the pivot of a w × h canvas
   function placed(ctx, m, w, h) { ctx.translate(m.px * w, m.py * h); ctx.rotate(m.r * Math.PI / 180); ctx.scale(m.s, m.s); ctx.translate(-m.px * w, -m.py * h); }
-  return { create, cssFilter, smoother, morph, fit, box, slices, pixelGrid, rasterGrid, ORDER, FILTERS, ALL };
+  return { create, cssFilter, smoother, lightPaint, morph, fit, box, slices, pixelGrid, rasterGrid, ORDER, FILTERS, ALL, GLOW, GLOW_K };
 })();

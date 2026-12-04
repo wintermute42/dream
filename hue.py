@@ -34,9 +34,7 @@ from cryptography.x509.oid import NameOID
 import hub
 import mdns
 import net
-import outbox
 import paths
-import rights
 import roomlight
 
 PORT = 443
@@ -327,14 +325,7 @@ pairing: dict = {"task": None, "error": ""}
 
 def _say(**st) -> None:
     """The status to every page that may change it (the panel, Dream Control) – only when it changed."""
-    if st == status:
-        return
-    status.clear()
-    status.update(st)
-    text = json.dumps(msg(), ensure_ascii=False)
-    for c, r in list(hub.roles.items()):
-        if rights.can(r, "control"):
-            outbox.post(c, text)
+    hub.tell_control("hue", status, st)
 
 
 def msg() -> dict:
@@ -460,11 +451,6 @@ sender = Sender()
 
 def chosen() -> list:
     return [k for k in str(hub.state.get("hue_lamps_sel") or "").split("+") if k]
-
-
-def level(now: float) -> float:
-    amt = max(0.0, min(1.0, float(hub.state.get("hue_lamps_amt", 1.0))))
-    return roomlight.light.master(now, hub.state.get("master", 1.0)) * amt
 
 
 async def _until_wake(secs: float) -> bool:
@@ -596,7 +582,7 @@ async def light(ip: str, key: str) -> None:
         _say(**_base(st="down" if sender.fails >= 3 else st, lamps=_items_msg(items),
                      **({"n": len({lid for t in targets for lid in t[2]})} if st == "live" else {})))
         if targets or leaving:
-            rgb, lv = roomlight.light.colour(now), level(now)
+            rgb, lv = roomlight.light.colour(now), hub.light_level(now, "hue_lamps_amt")
             sender.step(now, ip, key, targets, lambda t: want_of(rgb, lv, t[3]), leaving)
         await _until_wake(TICK)
 

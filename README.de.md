@@ -35,6 +35,7 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
 - [Aufnehmen, was das Publikum sieht](#aufnehmen-was-das-publikum-sieht)
 - [Raumlicht (WLED)](#raumlicht-wled)
 - [Hue-Lampen träumen mit](#hue-lampen-träumen-mit)
+- [Sternprojektoren träumen mit](#sternprojektoren-träumen-mit)
 
 **Handys und Tablets**
 
@@ -55,6 +56,7 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
   - [Pose formt die Figur (ControlNet)](#pose-formt-die-figur-controlnet)
 - [Flowtrack](#flowtrack)
   - [Personen: ein Profil je Person](#personen-ein-profil-je-person)
+  - [Leuchtende Poi (LED-Poi)](#leuchtende-poi-led-poi)
 - [Tanz](#tanz)
   - [Dream Dance: die Seite, die Kupplung, die Sets](#dream-dance-die-seite-die-kupplung-die-sets)
   - [Die Sätze – was dein Tanz bewirkt](#die-sätze--was-dein-tanz-bewirkt)
@@ -84,6 +86,7 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
 
 - [Wenn etwas hakt](#wenn-etwas-hakt)
 - [Platz und Entfernen](#platz-und-entfernen)
+- [Abnahme](#abnahme)
 - [Tests](#tests)
 - [Lizenzen](#lizenzen)
 
@@ -160,6 +163,19 @@ cd <Dream-Ordner> && git switch main && git pull
 
 Danach Dream mit Strg+C beenden und neu starten – ein laufendes Dream behält sonst den alten Stand. Neue
 Python-Pakete installiert `dream.sh` beim Start von selbst.
+
+**Seiten, die noch offen sind** (#262), merken das Update von selbst – sie fragen Dream alle 20 Sekunden, welchen Code
+es ausführt. Eine Seite, die jemand bedient (die Bühne mit dem Bedienfeld, Dream Control, die Handy-Fernbedienung, die
+Seiten von Dream Dance und Flowtrack), zeigt unten links einen kleinen Hinweis: **„Dream wurde aktualisiert – lade
+diese Seite neu, damit alles zusammenpasst.“** mit **Seite neu laden** (auf der Bühne setzt das Bild kurz aus) und
+**Später** (fragt in einer halben Stunde wieder). Die Bühne lädt nie von selbst neu, und im Vollbild der Bühne zeigt
+sich der Hinweis nicht. Die Seiten, die niemand bedient – das Ausgabefenster, Dreamy Eyes, Traum-Fenster – laden in
+einem ruhigen Moment selbst neu: sobald Dream zweimal mit dem neuen Code geantwortet hat (der Neustart ist durch), nach
+einer eigenen Wartezeit von 5–45 Sekunden (damit nicht mehrere Geräte zugleich dunkel werden) und erst nach einer
+Minute ohne Hand darauf. Mit `DREAM_RELOAD=manual` in `dream.env` (oder `&reload=manual` an der Adresse eines Geräts)
+zeigen sie stattdessen den Hinweis. Eine Seite von Dream Dance oder Flowtrack, die aus einem älteren Bühnenfenster
+geöffnet wurde, bittet darum, die Bühne neu zu laden. Nur Code zählt: Ein Neustart ohne Update, eine geänderte
+Einstellung oder ein neues Bild bringen den Hinweis nie.
 
 Zum Ausprobieren eines Tickets vor der Abnahme: `git switch <branch>` (steht im Ticket), danach zurück mit
 `git switch main`.
@@ -466,6 +482,12 @@ mit der GPU gestoppt, deshalb ist der Lauf selbst etwas langsamer als sonst. Sta
   ein Feld kostet und für wie viele Bilder es eines gab. Grenzen: Der Morph beginnt, wenn das nächste Bild da ist (die
   Verzögerung von einem Bild bleibt); das Feld ist grob, feine Details blenden also weiter über, statt zu wandern;
   Formen, die zwischen zwei Bildern weiter als ein Viertel des Bildes wandern, werden nicht verfolgt.
+- **Schärfe beim Vergrößern** (Karte Traum, #282): Die Bühne schärft das KI-Bild, während sie es auf den Bildschirm
+  vergrößert – eine kontrastbegrenzte Unschärfemaske auf der Grafikkarte, nie heller oder dunkler als die Nachbarn
+  eines Pixels: Kanten werden knackig ohne Lichthöfe, glatte Flächen bleiben, wie sie sind. Am meisten bringt es bei
+  einem kleinen Bild (384 px, „⚡ Schnell“): Die KI malt mehr Bilder pro Sekunde, und der Beamer zeigt trotzdem ein
+  scharfes Bild. Standardmäßig aus (0); 40 % ist ein guter Wert zum Ausprobieren. Das Ausgabefenster schärft genauso; es braucht WebGL 2 (Canvas 2D und die
+  Syphon-Quelle zeigen das Bild ungeschärft).
 - **Glätten – gegen Flackern** (Karte Traum, auch am Handy und als MIDI-Ziel): Die KI malt jedes Bild neu, feine
   Details springen deshalb von Bild zu Bild leicht – das wirkt wie Flackern. Glätten mischt jedes neue KI-Bild mit
   voller Bildrate weich in das Gezeigte (ein gleitender Mittelwert): kleine Sprünge verschwinden, große Änderungen
@@ -760,7 +782,9 @@ Braucht **ffmpeg** (`brew install ffmpeg`). „Schärfen“ lädt den Hochskalie
 Schalter „Syphon-Ausgabe „Dream“ für Resolume“ (Bühne oder Handy). Dann erscheint in Resolume unter
 **Sources → Syphon** die Quelle **„Python – Dream“**. Dream schickt sie mit 30 Bildern pro Sekunde und blendet
 weich zwischen den KI-Bildern über – mit „Formen wandern zwischen den Bildern“ (#205) morpht es sie entlang des
-Flussfelds, wie die Bühne –, damit es auch bei 2–5 KI-Bildern pro Sekunde flüssig wirkt. Die Bühne muss
+Flussfelds, wie die Bühne –, damit es auch bei 2–5 KI-Bildern pro Sekunde flüssig wirkt. „Bewegung sofort im
+Bild“ und das Schärfen (#282) gibt es nur auf der Bühne und in den Ausgabefenstern: Syphon bekommt die KI-Bilder
+unverbogen. Die Bühne muss
 dafür offen sein (sie liefert die Bilder). Ohne Resolume einfach aus lassen.
 
 <sub>[↑ Inhalt](#inhalt)</sub>
@@ -875,6 +899,14 @@ Panel → Karte **Ausgabe** → **„Raumlicht (WLED) träumt mit“**:
   aber WLED antwortet nicht unter der Adresse), „im Netz nicht zu finden“, „liegt nicht im Heimnetz“.
 - Gäste (Dream Remote) können nichts davon ändern; die Einstellung bleibt nach einem Neustart, wie sie war.
 
+**Mit dem Autopiloten** (#274) folgt das Licht seiner Lebendigkeit, wie das Bild: Richtung **ruhig** bringt ein Drop
+keinen Blitz, der Takt-Puls ist nur ein sanftes Atmen und die Farbe wechselt langsam; Richtung **wild** pulsiert es
+kräftig, ein Drop blitzt heller und die Farbe folgt dem Bild schnell; in der Mitte (und ohne Autopilot) bleibt alles wie
+oben beschrieben. Die Hue-Lampen und die Sternprojektoren (unten) bleiben eine ruhige Stimmung – nur das Tempo ihrer Farbwechsel folgt
+ihm; am ruhigen Ende dreht ein Drop auch die Farbe der Projektoren nicht. Die
+Einstellungen des Raumlichts (an/aus, Stärke, Takt, Lampen) ändert der Autopilot nie, und der Blitz einer Trance der
+Dreamy Eyes ist kein Drop: Er bleibt.
+
 ### Die LEDs tanzen mit (Dream Dance)
 
 Solange das Raumlicht an ist und ein Gerät eingetragen ist, bietet Dream Dance neben den Wirkungen im Bild eine
@@ -988,6 +1020,125 @@ Story; für den Takt gibt es die WLED-Kette.
   Wandschalter aus), kann nicht mitträumen.
 - **Die Lampen sind in Dreams Farbe geblieben:** wurde Dream hart beendet (nicht gestoppt), konnte es den Lampen ihr
   Licht nicht zurückgeben – in der Hue-App einstellen.
+
+<sub>[↑ Inhalt](#inhalt)</sub>
+
+---
+
+## Sternprojektoren träumen mit
+
+Aurora- und Sternprojektoren der **Smart-Life**-App (Tuya-Geräte, z. B. SK20-ähnliche Galaxy-Projektoren) lassen ihren
+**Nebel** die Farbe des Traums annehmen – dieselbe geglättete Farbe dessen, was das Publikum sieht, die auch die
+Hue-Lampen bekommen –, so hell, wie das Bild, die **Projektorstärke** und der Master-Regler sagen; **Blackout** schaltet
+sie sofort aus. Ihr **Laser** (die Sterne) ist an oder aus nach dem Schalter „Laser (Sterne) an“, und eine Szene der
+Playlist kann ihn schalten (`laser=on`, `laser=off`). Ein **Drop**, eine Trance der Dreamy Eyes oder eine **neue Szene**
+dreht die Farbe des Nebels sofort um ein Drittel des Farbkreises; in etwa acht Sekunden gleitet sie zur Farbe des
+Traums zurück.
+
+Alles bleibt zu Hause, solange Dream läuft: Dream spricht direkt im WLAN mit den Projektoren, mit
+[tinytuya](https://github.com/jasonacox/tinytuya) (Tuyas lokales Protokoll) – keine Cloud. Nur die einmalige Einrichtung
+fragt die Tuya-Cloud einmal nach den **Local Keys** der Projektoren (der eigene Schlüssel jedes Geräts für das lokale
+Protokoll).
+
+**Die Grenze: Stimmung, nicht Takt.** Die Projektoren reagieren etwa eine halbe bis eine Sekunde später, deshalb ändert
+sich die Farbe höchstens einmal pro Sekunde; Laser und ein Drop oder eine neue Szene kommen spätestens nach einer halben
+Sekunde, ein Blackout sofort. Für den Takt gibt es die WLED-Kette.
+
+### Einmal einrichten (etwa 30 Minuten)
+
+1. Die Projektoren wie gewohnt in der **Smart-Life**-App einrichten, im WLAN zu Hause – **2,4 GHz**, nicht das Gäste-WLAN
+   (der Mac muss sie erreichen).
+2. **Jedem Projektor eine feste IP geben** im Router – z. B. in einer FRITZ!Box: Heimnetz → Netzwerk → der Projektor →
+   bearbeiten → „Diesem Netzwerkgerät immer die gleiche IPv4-Adresse zuweisen“.
+3. **Tuya-Entwicklerkonto:** kostenlos registrieren auf [iot.tuya.com](https://iot.tuya.com).
+4. **Cloud-Projekt anlegen:** Cloud → Development → **Create Cloud Project**; Entwicklungsmethode **„Smart Home“**,
+   Rechenzentrum **Central Europe**. **Access ID** und **Access Secret** notieren (Reiter Overview) – nie weitergeben.
+5. **API-Dienste:** das Projekt braucht **„IoT Core“** und **„Authorization Token Management“** (Service API → Go to
+   authorize; die kostenlose Testphase reicht – die Schlüssel braucht es nur dieses eine Mal).
+6. **App verknüpfen:** im Projekt → Devices → **Link App Account** → Add App Account → den QR-Code mit der Smart-Life-App
+   scannen (Ich → das Scan-Symbol oben). Die Projektoren stehen dann in der Geräteliste des Projekts.
+7. **Schlüssel holen:** im Dream-Ordner
+
+   ```bash
+   uv run python tuya.py
+   ```
+
+   Es fragt nach Access ID, Access Secret (wird beim Tippen nicht angezeigt) und Rechenzentrum (`eu`; es nimmt nur Tuyas
+   Rechenzentren: `eu`, `eu-w`, `us`, `us-e`, `in`, `sg`, `cn`), holt die Geräte
+   deines Smart-Life-Kontos mit ihren Local Keys und horcht etwa sieben Sekunden im WLAN nach ihren Adressen. Dream
+   behält das Ergebnis nur auf diesem Mac, in `~/.config/dream/tuya.json` (nur für dich lesbar, Modus 0600) – nie im
+   Repository, in einem Log oder auf einer Seite. Das Access Secret wird nirgends gespeichert; das Cloud-Projekt kannst
+   du danach löschen (Dream braucht es im Betrieb nicht). Kennt die Cloud kein Gerät (das App-Konto ist noch nicht
+   verknüpft), bleibt die Datei, wie sie war.
+8. **In Dream:** Panel → Karte **Ausgabe** → **„Sternprojektoren träumen mit“**: die Projektoren stehen in der Liste – die
+   ankreuzen, die mitträumen („träumt mit“), dann die Karte einschalten.
+9. **Ein Projektor, der in der App neu eingerichtet wird** (zurückgesetzt, neues WLAN), bekommt einen **neuen Local
+   Key** – Schritt 7 wiederholen. Dream liest die Datei von selbst neu.
+
+### In Dream
+
+- Die **Liste** zeigt jedes Gerät deines Smart-Life-Kontos (Farblampen der App können auch mitträumen; eine Steckdose
+  oder ein anderes Gerät ohne Farbe sagt angekreuzt „Modell unbekannt“) und wie es antwortet: seine Adresse, „✨ träumt mit“, „verbinde …“, „keine
+  Adresse“, „antwortet nicht“, „Modell unbekannt“. Ein Haken lässt es mitträumen.
+- **🔍 Suchen** horcht etwa sieben Sekunden im WLAN nach den Rundrufen der Projektoren und merkt sich ihre neuen Adressen
+  (wenn ein Projektor eine andere IP bekam). Dream horcht nur; es spricht nur mit Adressen im Heimnetz.
+- **Laser (Sterne) an:** die Sterne leuchten oder sind aus. Eine Szene einer Playlist schaltet ihn mit `laser=on` oder
+  `laser=off` hinter dem „|“, z. B. `deep space nebula | laser=off`. Die Sterne blenden nie: bei voller Stärke und
+  vollem Master leuchten sie mit 60 % dessen, was der Projektor kann, und sie **atmen mit dem Traum** – ein helles Bild
+  lässt sie voll leuchten, ein dunkles dimmt sie auf 40 % (dieselbe ruhige, geglättete Helligkeit wie die des Nebels,
+  höchstens eine Änderung pro Sekunde).
+- **Projektorstärke:** wie hell Nebel und Sterne höchstens sind (Master-Regler und Blackout wirken obendrauf). Ein
+  MIDI-Controller kann sie lernen („Sternprojektoren: Stärke“). Stärke × Master folgt einer Kurve wie das Auge (Gamma
+  2,2): 30 % sind wirklich gedämpft (der Nebel bei etwa 7 % der Gerätehelligkeit, nicht 30 %). Unter etwa 20 % gehen die
+  Sterne aus, statt beim kleinsten Laserwert des Projektors zu bleiben, der noch hell ist; der Nebel glimmt weiter.
+- **Danach bekommen die Projektoren ihren eigenen Zustand zurück:** wenn ein Projektor dazukommt, merkt sich Dream, was er
+  zeigte (an oder aus, seine Farbe, Laser, Modus), und gibt genau das zurück, wenn er geht – du nimmst den Haken weg,
+  schaltest die Karte aus, die Bühne schließt oder Dream stoppt. Blackout dunkelt nur ab.
+- Gäste (Dream Remote) können nichts davon ändern; Dream Control kann es.
+
+### Die DP-Zuordnung (kann je Modell Anpassung brauchen)
+
+Tuya-Geräte werden über nummerierte **Datenpunkte (DPs)** gesteuert, und die unterscheiden sich je Modell. Dream kennt
+drei Familien und nimmt die, deren DPs ein Projektor meldet, wenn er dazukommt:
+
+| Familie | Strom | Nebel an | Modus | Nebelfarbe | Laser | Laser-Helligkeit |
+|---|---|---|---|---|---|---|
+| `galaxy` (SK17/SK20-ähnliche Galaxy-Projektoren) | 20 | 52 | – | 24 | 53 | 54 |
+| `moes` (Moes-ähnliche Sternprojektoren) | 20 | 103 | 21 = `colour` | 24 | 102 | 22 |
+| `light` (Rückfall: eine Tuya-Farblampe, kein Laser) | 20 | – | 21 = `colour` | 24 | – | – |
+
+Die Farbe ist Tuyas `hhhhssssvvvv` (Farbton 0–360, Sättigung und Wert 0–1000, je vier Hex-Ziffern); die Helligkeit des
+Nebels ist ihr Wert. Einen DP, den der Projektor nicht meldet, lässt Dream weg. **Macht dein Modell etwas anderes** (die
+Liste sagt „Modell unbekannt“, der Laser schaltet nicht, die Farbe landet woanders), finde seine DPs – im Tuya-Projekt:
+Devices → der Projektor → **Debug Device** listet sie mit Nummern und Namen (die Gerätelisten der Community, z. B. von
+tuya-local, kennen ein Modell oft auch) – und trage dem Gerät in `~/.config/dream/tuya.json` eine eigene Zuordnung ein
+(Modus 0600 der Datei lassen), z. B.
+
+```json
+{"id": "…", "name": "Decke", "key": "…", "ip": "192.0.2.10", "version": "3.3",
+ "profile": "moes", "dps": {"laser": "106", "laser_bri": "107"}}
+```
+
+`profile` nennt eine Familie, `dps` überschreibt einzelne Rollen (`power`, `colour_on`, `mode` als `["21", "colour"]`,
+`colour`, `laser`, `laser_bri`). Dream liest die Datei neu, wenn sie sich ändert.
+
+### Wenn etwas nicht klappt
+
+- **„Keiner der gewählten Projektoren antwortet“:** die Liste sagt bei jedem, warum (keine Adresse, antwortet nicht,
+  Modell unbekannt) – siehe die Punkte unten.
+- **„Noch keine Sternprojektoren bekannt“:** Schritt 7 ist nicht gelaufen (oder hat keine Geräte mit Local Key gefunden –
+  ist das App-Konto verknüpft, Schritt 6?).
+- **„keine Adresse“ / „Kein Projektor hat sich gemeldet“:** der Projektor ist aus, in einem anderen WLAN (Gästenetz,
+  nur 5 GHz) oder der Mac darf nicht ins Netz: ab macOS 15 braucht das Programm, das Dream gestartet hat,
+  **Systemeinstellungen → Datenschutz & Sicherheit → Lokales Netzwerk**. Bei fester IP kannst du sie auch in die Datei
+  schreiben (`"ip"`).
+- **„antwortet nicht – Dream versucht es wieder“:** der Projektor ist aus oder hat eine andere Adresse (🔍 Suchen), oder
+  sein Local Key hat sich geändert (in der App neu eingerichtet: Schritt 7). Sonst bremst nichts in Dream; Dream fragt
+  immer seltener wieder nach.
+- **Smart-Life-App und Dream gleichzeitig:** viele Projektoren nehmen nur eine lokale Verbindung auf einmal – die App
+  schließen, solange Dream sie steuert.
+- **Die Projektoren sind in Dreams Farbe geblieben:** wurde Dream hart beendet (nicht gestoppt), konnte es ihnen ihren
+  Zustand nicht zurückgeben – in der Smart-Life-App einstellen.
 
 <sub>[↑ Inhalt](#inhalt)</sub>
 
@@ -1840,6 +1991,21 @@ die Vorhersage.
   stellt die vorherigen Werte wieder her; der Schalter bleibt über einen Neustart.
 - **Sofort sichtbar** sind die Effekte, Anfassen und Licht (60 Bilder/s, an das Ausgabefenster jetzt 60-mal pro
   Sekunde). Alles, was die KI neu malt (Malen, Inhalt, Pose), hat immer die Zeit eines KI-Bildes Verzögerung.
+- **Bewegung sofort im Bild** (#282, Karte Bewegung, direkt unter der Statuszeile): Zwischen zwei KI-Bildern verbiegt
+  sich das gezeigte Bild selbst dort, wo du dich bewegst – was um eine Hand, einen Ellenbogen oder ein Knie liegt, wird
+  in dessen Richtung geschoben (ein Stück voraus, damit es die Verzögerung der Kamera ausgleicht) und schwingt in etwa
+  einer halben Sekunde zurück, wenn du stillhältst; die KI zieht mit ihrem nächsten Bild nach. Mit „Hände (KI)“
+  schieben die Gelenke des Skeletts (Nase, Schultern, Ellenbogen, Handgelenke, Hüften, Knie, Knöchel), mit Lichtern und
+  Markern die Punkte, die die Erkennung sieht. Der Regler sagt, wie weit (standardmäßig aus – es ist die Grundlage für den Datamosh, #245; zum Ausprobieren hochziehen); wann es wirkt, ist
+  eine Zeile der Tabelle des Modus, „Jemand ist da → Bild bewegt sich sofort mit“ (Flowtrack und jeder Satz von Dream
+  Dance – dort nur bei eingelegter Kupplung). Ein ruhiger Körper bewegt nichts (das Zittern der Erkennung zählt nicht),
+  keine Verschiebung ist länger als 8 % des Bildes, und ein Punkt, der springt (ein Licht verloren und anderswo
+  wiedergefunden), gilt als neuer Punkt, nicht als schnelle Bewegung. Die Ausgabefenster verbiegen sich genauso (das
+  Feld reist zu ihnen, etwa 1,5 kB, höchstens 30-mal pro Sekunde, solange sich etwas bewegt). Es braucht WebGL 2; das
+  Canvas-2D-Zeichnen und die Syphon-Quelle zeigen das Bild unverbogen. Zusammen mit **⚡ Schnell** (384 px, mehr
+  KI-Bilder pro Sekunde) und **Schärfe beim Vergrößern** reagiert das Bild sofort und bleibt scharf. Das Feld
+  (`static/motionfield.js`) hält auch die Geschwindigkeit pro Zelle – die Grundlage, entlang der ein Datamosh-Effekt
+  das Bild verschmieren kann.
 - **Glätten** zieht das Bild nach (bei 45 % rund eine halbe Sekunde) – für Tanz auf 0. **Verwandlung 0** zeigt das
   Kamerabild ohne KI mit voller Bildrate; schon 0,02 schickt jedes Bild durch die KI.
 - **Kamera per USB** statt iPhone/Continuity (spart oft über 100 ms), am besten mit 60–120 fps (#89). **Beamer** im
@@ -1887,7 +2053,11 @@ also, was die Hände tun. „Direktheit der Hände“ und „Spiegeln“ stehen 
 Erkennung sieht: eine kleine Karte (das Kamerabild schwach dahinter) im Bildformat mit dem verfolgten Punkt und seiner Spur, allen Punkten und dem
 Kreuz, um das sich der Traum dreht, daneben speed, spread, Werte pro Sekunde, Licht und ob jemand da ist. Das Bild selbst
 bleibt frei; die Anzeige geht nicht in die Ausgabe, nicht in Syphon und nicht an die KI. Ausgeschaltet zeichnet sie
-nichts und gibt ihren Speicher frei. Bei ausgeblendetem Bedienfeld (H) ist auch die Diagnose nicht zu sehen.
+nichts und gibt ihren Speicher frei. #282: Die letzten Zeilen zeigen die KI-Bilder pro Sekunde und die Bilder pro
+Sekunde der Anzeige, wie lange eine Bewegung bis ins Bild braucht – sofort (Kamera + Erkennung + etwa zwei
+Bildschirmbilder, solange „Bewegung sofort im Bild“ wirkt) und über die KI (plus die Zeit von einem KI-Bild zum
+nächsten, grob geschätzt) – und wie stark das Bild gerade verbogen ist; die Karte zeigt das Bewegungsfeld als
+türkise Pfeile (viermal so lang wie die Verschiebung). Bei ausgeblendetem Bedienfeld (H) ist auch die Diagnose nicht zu sehen.
 
 Solange die Mac-Kamera läuft, gelten die Regeln unten (wer da ist – „niemand da beruhigt den Traum, jemand kommt gibt
 einen Impuls“ – ist nicht Sache der Mac-Kamera, sondern der Dreamy Eyes, siehe [Bewegung](#bewegung)). Die
@@ -1989,6 +2159,8 @@ diese bittet sie, ein Bühnenfenster neu zu laden, das vor einem Update von Drea
   Person zu lernen (unten).
 - **Personen** – lernen, wie sich eine Person bewegt, und Flowtrack auf sie abstimmen: siehe
   [Personen: ein Profil je Person](#personen-ein-profil-je-person).
+- **Poi** – was Dream von leuchtenden Poi liest: ihre Farben auf einem Ring, der sich dreht wie sie, wie schnell und
+  woraus gelesen, und der letzte Akzent: siehe [Leuchtende Poi (LED-Poi)](#leuchtende-poi-led-poi).
 
 Im Bedienfeld: **Automatik: AN/AUS**, die Zeile darunter, die sagt, was erkannt wurde und warum, und **Person: …** –
 das Profil, auf das Flowtrack abgestimmt ist.
@@ -2082,6 +2254,89 @@ zur Kamera voraus. Lerne neu, wenn die Person das Prop wechselt. Eine Minute ruh
 bessere Bereiche als fünfzehn Sekunden; ein Profil, das nur aus ruhiger Bewegung gelernt wurde, lässt alles wild
 aussehen. Bis zu 48 Profile werden gespeichert.
 
+### Leuchtende Poi (LED-Poi)
+
+LED-Poi (zum Beispiel Pixel-Poi mit programmierbaren Mustern) malen ihre Bilder nur im Auge: Die Kamera sieht pro Bild
+einen Streifen ihrer LEDs. Dream liest, was die Kamera von ihnen sagen kann – **ihre Bahnen und ihre Farben** – und
+lässt den Traum antworten: Lichtspuren und Wirbel folgen den Bahnen, der Traum nimmt ihre Farbmischung an, ein Wechsel
+der Richtung, der Ebene oder der Farbe ist ein Akzent, und die zuschaltbare **Lichtmalerei** sammelt die Streifen, bis
+sich das Bild aufbaut, wie es das Publikum sieht. Ein Armband am Poi-Arm (ein
+[StickS3](#getragene-geräte-sticks3-am-handgelenk)) hält die Drehung, wenn die Kamera die Poi verliert. Poi haben dafür
+keine offene Schnittstelle – die Kamera ist der Eingang; an die Poi wird nichts geschickt, und Dream weiß nicht, welches
+Bild auf ihnen läuft.
+
+**Einrichten**
+1. **Ein dunkler Raum.** Je dunkler, desto besser: Dann sind die Poi-Köpfe die einzigen hellen Punkte. Im Dunkeln nimmt
+   Dream ein Licht mit seiner eigenen Stärke, tiefblaue und rote LEDs werden also genauso gefunden wie weiße (in einem
+   hellen Raum zählt wie bisher nur, was im Grau hell ist).
+2. **Bewegungs-Modus Flowtrack**, Erkennung **Feuer/LED** – die Automatik wählt sie im dunklen Raum von selbst; mit
+   „Licht-Farbe: alles Helle“ (eine Token-Farbe ließe jede andere Farbe der Poi weg). Kurze Belichtung hilft: Die Poi
+   bleiben scharf und behalten ihre Farbe.
+3. **Kamera-Ausschnitt:** die ganze Reichweite der Poi im Bild – beide Arme ausgestreckt plus Schnüre, über dem Kopf bis
+   hinunter zu den Knien – mit etwas Rand; die Kamera fest, etwa auf Brusthöhe, zur Person gerichtet. Kalibrieren (📐),
+   wenn die Projektion genau auf den Bahnen der Poi liegen soll.
+4. **Wahlweise: den StickS3 an den Poi-Arm** (Handgelenk oder Unterarm der Hand, die dreht; bei zwei Poi die führende
+   Hand). Mehr als unter [Getragene Geräte](#getragene-geräte-sticks3-am-handgelenk) ist nicht einzurichten: Seine
+   Drehung kommt wie immer an.
+
+**Was jede Wirkung tut** – es sind Zeilen der Flowtrack-Tabelle (Seite von Flowtrack → **Wirkung**, oder „Was eine
+Bewegung bewirkt“ im Bedienfeld), jede mit Schalter und Stärke; sie ruhen, solange keine Poi zu sehen sind:
+
+| Zeile | Was sie tut |
+|---|---|
+| **Malen, Anfassen, Impulse, Licht in der Dunkelheit** (wie bisher) | die Poi sind die „Hände“: Ihre Bahnen ziehen kurze Lichtspuren – mit Feuer/LED **in der eigenen Farbe der Poi** – und schieben und verwirbeln das Bild. Ein schneller Poi-Kreis ist kein Peitschenschlag: Solange Poi gelesen werden, lösen sie keine Impuls-Wellen und keine Stöße der Effekte aus, schieben das Bild nicht stärker als eine schnelle Hand, und die Effekte setzen sich in die Mitte ihrer Kreise, statt mit jeder Runde mitzuschwingen |
+| **Drehung der Poi → Drehung der Effekte** | Richtung und Tempo, in dem die Poi kreisen, drehen Kaleidoskop, Mandala und die anderen drehenden Effekte (in beide Richtungen) – ruhig: höchstens halb so schnell, wie die Effekte drehen können, gleitend über etwa eine halbe Sekunde (kehren die Poi um, folgen die Effekte in ein bis zwei Sekunden, nie ruckartig). Gelesen daraus, wie rund ihre Bahnen sind: Ein Kreis, der von der Kante gesehen wird (eine Linie), verrät seine Richtung nicht |
+| **Poi wechseln Richtung oder Ebene → Lichtblitz im Bild** | ein sanftes Aufleuchten, wenn die Poi umkehren, nachdem sie eine Weile in eine Richtung gekreist sind, oder wenn ihre Ebene kippt (ein Kreis von vorn wird zur Linie oder zurück): Das Bild wird ein wenig heller (etwa ein Drittel eines vollen Blitzes), schwillt in einer Zehntelsekunde an und klingt über ein bis zwei Sekunden ab; höchstens eines alle anderthalb Sekunden, und Umkehren und gleich wieder Zurück ist ein Aufleuchten, nie ein Flackern. Eine Acht oder eine Blume ist kein Dauerfeuer von Akzenten |
+| **Farbe der Poi → Der Traum nimmt die Poi-Farbe an** | das Bild des Traums nimmt die Farbmischung der Poi an – ihre Farben addiert, wie das Auge sie addiert (Rot und Blau ergeben Violett), sanft geglättet (etwa eine Sekunde); weiße Poi lassen das Bild, wie es ist |
+| **Poi wechseln die Farbe → Stoß auf den Schlag** | ein deutlicher Farbwechsel (kein Muster, das schnell durch alle Farben läuft) stößt die Effekte sanft an (höchstens einmal alle anderthalb Sekunden), und die Farbe folgt für einen Moment schnell |
+| **Lichtmalerei: die Poi-Streifen bauen ein Bild auf** (aus) | einschalten: Malen mit Licht – die Bahnen der Poi werden zu langen, weichen Linien, die stehen bleiben und langsam verblassen (in fünf Sekunden auf etwa ein Drittel), so bauen sich Kreise, Blumen und die Farben der Poi zu einem Lichtbild über dem Traum auf – auf der Bühne und in den Ausgabefenstern. Die Linien laufen eine Bildzeit hinter den Poi auf einer glatten Kurve (das Zittern der Erkennung ist herausgenommen; ein Lichtpunkt weit neben seiner Bahn beginnt eine neue Linie statt eines Strichs quer durchs Bild). Solange sie malt, treten die kurzen Lichtspuren und Impulse der Hände zurück. Die Stärke der Zeile ist ihre Helligkeit; sind die Poi kurz nicht zu sehen, bleibt das Gemalte und verblasst von selbst; „Direktheit“ 0 schaltet sie mit den anderen Wirkungen der Hände aus |
+
+Die Karte **Poi** auf der Seite von Flowtrack zeigt, was Dream liest: die Farbmischung in der Mitte, die Farben der
+beiden Poi auf einem Ring, der sich so schnell und in dieselbe Richtung dreht wie die Poi, die Drehung in Umdrehungen
+pro Sekunde und woraus sie gelesen wurde (Kamera, „vom Armband geschärft“ oder „Armband – die Kamera hat die Poi
+verloren“), und den letzten Akzent.
+
+**Mit dem Armband:** Solange die Kamera die Poi sieht, sagt sie, in welche Richtung und wie schnell sie drehen; Dream
+lernt, wie das Band am Arm liegt und wie schnell es sich für die Drehung der Kamera dreht. Sind die Poi hinter dem
+Körper oder aus dem Bild, hält das Band die Drehung (Richtung und Tempo); dreht das Band schneller, als die Bahn der
+Kamera schon zeigt (ein schneller Start), schärft es die Drehung. **Es nimmt nie etwas weg:** Ein ruhender Arm lässt die
+Drehung der Kamera, wie sie ist, und ohne Band geht alles mit der Kamera allein. Ohne Band bleibt die Drehung etwa eine
+Sekunde, solange die Poi nicht zu sehen sind, dann klingt sie aus.
+
+**Grenzen**
+- **Keine Poi-Bilder:** Welches Bild oder Muster auf den Poi läuft, wird nicht erkannt (eine spätere Story) – nur Bahnen
+  und Farben. Ein Muster, das schnell durch viele Farben läuft, liest sich als ihre Mischung.
+- Bis zu **vier Lichter** malen und geben ihre Farbe; die Drehung und die Akzente lesen die beiden größten (wie die
+  beiden „Hände“ von Flowtrack). Feuer-Poi gehen genauso (ihre Farbe ist die des Feuers).
+- Die **Automatik** zählt, was in Reichweite der Person zwischen den Poi liegt; weit zur Seite geschwungene Poi können
+  am Rand dieser Reichweite herausfallen – „alle zählen“ auf der Seite wählen oder ein
+  [Profil der Person](#personen-ein-profil-je-person) mit dem Prop „Poi“ lernen (es lernt, wie weit sie reichen).
+- Die Drehung des Armbands zählt bis etwa 1,3 Umdrehungen pro Sekunde; schneller hält das Band das Tempo, das die
+  Kamera zuletzt sah.
+- Poi werden nur in Flowtrack mit Feuer/LED gelesen (nicht mit LED-Markern oder der Hand-KI), und nicht bei „Kamera
+  pur“ (Eingang Kamera mit Verwandlung 0: nichts von Dream selbst über dem Bild).
+
+**Aufnahmen für Tests:** **● Aufnehmen** auf der Seite von Flowtrack speichert die Lichtpunkte der Poi mit ihrer Farbe
+(Zahlen, nie ein Bild); eine Session in Flowtrack abzuspielen, spielt auch die Poi ab. Die Aufnahme einer echten
+Person sind persönliche Daten: mit **⬇** exportieren und privat aufbewahren (siehe [Tests](#tests)) – nie in diesem
+Repository.
+
+**Wenn etwas nicht geht**
+- *Die Karte Poi sagt, es sind keine Poi zu sehen:* Der Raum ist nicht dunkel genug (eine Lampe oder die Projektion ist
+  heller), oder die Erkennung ist nicht Feuer/LED – mit **D** (Diagnose) nachsehen, was die Kamera sieht.
+- *Nur die Farbe eines Poi erscheint:* Der andere ist aus dem Bild oder aus der Reichweite der Person (oben).
+- *Die Drehung springt oder steht:* Die Kamera sieht die Poi von der Kante (als Linie) – Kamera oder Person zueinander
+  drehen; mit einem Armband am Poi-Arm hält die Drehung.
+- *Der Traum wird grau oder einfarbig:* Die Poi sind weiß oder laufen durch alle Farben – die Zeile „Der Traum nimmt die
+  Poi-Farbe an“ leiser stellen oder ausschalten.
+- *Die Lichtmalerei verschmiert das Bild:* ihre Stärke senken oder sie für einen ruhigen Teil ausschalten.
+- *Die Effekte sind noch zu unruhig:* die Zeilen „Drehung der Poi“ und „Poi wechseln Richtung oder Ebene“ in der
+  Flowtrack-Tabelle leiser stellen oder ihre Glättung erhöhen. Eine Tabelle von vor den ruhigeren Zeilen hat sie von
+  selbst bekommen, außer eine Zeile war von Hand geändert.
+- *Die Kamera hält die projizierten Spuren für Poi* (die Projektion fällt auf die Person oder die Wand dahinter):
+  kalibrieren (📐) und **Projektion abziehen** ankreuzen – Dream nimmt dann sein eigenes Bild samt Lichtmalerei aus dem
+  heraus, was die Kamera sieht.
+
 <sub>[↑ Inhalt](#inhalt)</sub>
 
 ## Tanz
@@ -2106,6 +2361,20 @@ Obendrauf erkennt Dream **Gesten** – wiederholte, rhythmische Bewegungen: **Ho
 Wiederholungen und endet mit etwas Nachlauf, wenn du aufhörst (Hysterese) – Gehen, jemandem Winken, Gestikulieren beim
 Reden, einmal nach etwas Greifen oder Schunkeln lösen nichts aus. Ihre Größe wird zur Stärke des Effekts, ihr Tempo
 zum Schlag, der die Effekte anstößt.
+
+**Einzel-Akzente (#279): einmal genügt.** Drei der Gesten lösen auch **sofort bei einem einzelnen, deutlichen
+Schwung** aus – und mit jedem weiteren wieder: **Hochwerfen** (beide Hände schnell von unten bis über die Schultern),
+**Schieben** (beide Hände schnell zur selben Seite, im gleichen Abstand) und **Aufreißen** (beide Hände vorn zusammen,
+dann schnell weit auseinander – die halbe Ziehharmonika). Ein Schwung wird an deinem Körper in Schulterbreiten
+gemessen: Er braucht einen Weg (beim Hochwerfen der mittlere Anstieg der Hände, bei Toleranz normal 0,9
+Schulterbreiten) und ein Tempo (die beste Zehntelsekunde der langsameren Hand, normal 2,4 Schulterbreiten pro Sekunde),
+beide Hände zusammen, und er muss an seinem Ziel enden (Hochwerfen über den Schultern, Aufreißen weit offen). Die
+Toleranz des Akzents verschiebt beides: *genau* will 25 % mehr, *locker* 25 % weniger. Gehen, Reden, sich am Kopf
+kratzen, Schulterzucken, Klatschen, langsames Strecken und ein Arm allein lösen nichts aus. Ein Treffer wirkt eine
+Viertelsekunde voll und klingt in einer Sekunde aus; der nächste Schwung derselben Bewegung zählt ab dort, wo der letzte
+endete – zum nächsten Hochwerfen müssen die Arme also erst wieder runter. **Kreisen und Schlängeln bleiben rhythmisch**
+– ein halber Kreis oder ein einzelner Schlenker ist keine deutliche Geste. Einzel-Akzente brauchen das Skelett (seine
+Schultern sind ihr Maß): mit Leucht-Markern allein zählen nur die rhythmischen Gesten.
 
 **„Was eine Bewegung bewirkt“** in der Karte Bewegung:
 - Sie zeigt und ändert **die Tabelle des gewählten Modus** (Stimmung, Flowtrack oder Dream Dance; bei Bewegung aus:
@@ -2152,11 +2421,16 @@ stünde. Die Karte „Bewegung“ zeigt die Wahl des Modus, der gerade läuft.
 - **Leucht-Marker zusätzlich zur Hand-KI** (Häkchen, bei „Hände (KI)“): beides zugleich – wo sie übereinstimmen,
   bestätigen sie sich; im Dunkeln und bei schnellen Bewegungen hat der Marker Vorrang.
 - **Feuer/LED:** die zwei größten Lichter zählen als zwei Hände (Energie, Tempo, Hochwerfen, Kreisen – z. B. Poi).
-- **Bewegungssensor** (das Dream-Control-Handy in der Hand mit „🧭 Bewegung“, eine Handy-App, die OSC schickt, später
-  ein Armband – siehe „Sensor-Eingang“): schnell und unabhängig vom Licht. Allein liefert er Energie, Ruhe, Tempo und
-  Schlag, und seine Schläge sind die Quelle „Schlag (Sensor)“; Lage, Öffnung und die Gesten brauchen die Kamera.
-  Zusammen: Ein Sensor, der im Tempo schwingt, das die Kamera sieht, bestätigt eine Geste (eine kleine Bewegung zählt
-  dann eher), ein ruhender Arm bezweifelt sie, und fällt eine Quelle aus, macht die andere weiter.
+- **Bewegungssensor** (ein StickS3 am Handgelenk, das Dream-Control-Handy in der Hand mit „🧭 Bewegung“, eine
+  Handy-App, die OSC schickt – siehe „Sensor-Eingang“ und „Getragene Geräte“): schnell und unabhängig vom Licht.
+  Allein liefert er Energie, Ruhe, Tempo und Schlag, die **Drehung des Arms** („Drehung des Arms (Sensor)“, eine
+  Grundbewegung der Sätze) und seinen **Ruck** – ein kurzer, harter Ruck, gelesen aus der rohen Beschleunigung, der
+  Akzent „Ruck des Arms (Sensor)“ und die Quelle „Schlag (Sensor)“; Lage, Öffnung und die Gesten der Kamera brauchen
+  die Kamera. Zusammen: Ein Sensor, der im Tempo schwingt, das die Kamera sieht, bestätigt eine Geste (eine kleine
+  Bewegung zählt dann eher); ein Ruck macht es den Einzel-Akzenten der Kamera eine Viertelsekunde lang leichter (ihre
+  Schwelle ×0,7 – der Sensor spürt den Schwung, bevor die Kamera ihn ganz gesehen hat, also löst er früher aus); und
+  fällt eine Quelle aus, macht die andere weiter. Ein ruhender Sensor (auf dem Tisch oder am anderen Arm) ändert
+  nichts – ohne Sensor ist alles wie mit der Kamera allein.
 - **Finger (Hand-KI, 21 Punkte je Hand)** (ein zweites Modell, einmal heruntergeladen, etwa 8 MB, es kostet etwas
   Grafikchip; es läuft von selbst, solange Dream Dance mit „Hände (KI)“ erkennt, nie bei Flowtrack – das Häkchen zeigt
   es nur): je Hand **Faust ↔ offene Hand**, **Finger gespreizt**, **Greifen** (Daumen
@@ -2243,12 +2517,14 @@ keiner ist zu sehen. Die Worte dazu stehen beim Darüberfahren (und für Screenr
 
 **Sätze in drei Spuren.** Jeder Satz sagt eine Sache, z. B. **„Wenn ich [die Arme hochwerfe] → [ziehen Spuren nach]“**:
 - **Grundbewegung** (warmes Gelb, *solange du dich bewegst*) – 2 Sätze. Eine fließende Bewegung (viel bewegen, die
-  Arme öffnen, mit den Händen kreisen, die Arme heben) oder eine eigene Grundbewegung (siehe
+  Arme öffnen, mit den Händen kreisen, die Arme heben, #279: den Arm mit einem Bewegungssensor daran drehen) oder eine eigene Grundbewegung (siehe
   [Eigene Grundbewegungen](#eigene-grundbewegungen--ein-regler-durch-vormachen)) steuert eine Wirkung: „Wenn ich mich
   viel bewege → werden die Wellen stärker“.
-- **Akzente** (kaltes Blau, *ein kurzer Moment*) – 4 Sätze. Eine Geste (die Arme hochwerfen, Akkordeon spielen, nach
-  vorn schieben, einen Kreis ziehen, eine Welle machen) oder eine eigene Bewegung löst eine Wirkung aus: „Wenn ich
-  einen Kreis ziehe → blüht ein Mandala auf“.
+- **Akzente** (kaltes Blau, *ein kurzer Moment*) – 4 Sätze. Eine Geste (die Arme hochwerfen, die Arme aufreißen,
+  beide Hände zur Seite schieben, Kreise ziehen, Wellen machen, #279: mit dem Stick einen Ruck machen) oder eine
+  eigene Bewegung löst eine Wirkung aus: „Wenn ich Kreise ziehe → blüht ein Mandala auf“. Hochwerfen, Aufreißen,
+  Schieben und der Ruck lösen **sofort und jedes Mal** aus (siehe [Einzel-Akzente](#tanz)); Kreise und Wellen nach
+  zwei, drei hintereinander.
 - **Hände im Bild** (grün, *wo deine Hände sind*) – ein Satz aus Schaltern: „Meine Hände [malen Lichtspuren]
   [rühren das Bild um] [senden Impulse] [machen das Dunkel hell]“, höchstens zwei gleichzeitig.
 
@@ -2258,11 +2534,23 @@ Ist das Raumlicht an, hat die Auswahl der Wirkungen auch die Gruppe **Raumlicht*
 
 Die magentafarbene Hälfte eines Satzes ist deine Bewegung, die andere (in der Farbe ihrer Effekt-Gruppe umrandet) ist
 das, was im Bild passiert. **Klick auf eine Hälfte ändert sie:** Die Bewegung öffnet eine Auswahl der Bewegungen
-dieser Spur, jede mit einer kleinen Figur; die Wirkung öffnet eine Auswahl der Wirkungen nach Gruppen – was nicht passt,
+dieser Spur; die Wirkung öffnet eine Auswahl der Wirkungen nach Gruppen – was nicht passt (Wirkung wie Bewegung),
 ist ausgegraut, und auf der Karte steht, warum (schon in „Wenn ich …“ – welcher Satz sie hat, dieselbe Gruppe wie die andere
 Grundbewegung, dieselbe Gruppe wie eine Grundbewegung). Esc schließt ohne Änderung. **✕** entfernt einen Satz (mit
-„Rückgängig“), **＋ Satz** fügt einen hinzu, solange die Spur nicht voll ist. Jeder Satz beginnt mit einer kleinen Figur
-seiner Bewegung.
+„Rückgängig“), **＋ Satz** fügt einen hinzu, solange die Spur nicht voll ist.
+
+**Ein Strichmännchen für jede Bewegung (#279).** Jeder Satz beginnt mit einem kleinen, bewegten Strichmännchen seiner
+Bewegung, und die Bewegungsauswahl zeigt es größer, mit einer Zeile, wie die Bewegung gemeint ist – so weißt du ohne
+Ausprobieren, was Dream erkennt. Das Männchen macht genau, was die Erkennung erwartet: Das **Hochwerfen** geht in
+einer Sechstelsekunde von den Hüften bis über den Kopf, hält kurz und kommt langsam zurück (einmal genügt); beim
+**Schieben** gehen beide Hände zusammen von vor dem Bauch zur Seite; beim **Aufreißen** fliegen die Hände von
+zusammen weit auseinander; **Kreise** laufen vor der Schulter etwa einmal pro Sekunde weiter, und die **Welle** wippt
+hundertmal pro Minute (rhythmisch: zwei, drei, bevor sie zählen); die Grundbewegungen gehen langsam hin und her;
+**Drehung** und **Ruck des Arms** tragen den Stick am Handgelenk; eine eigene Bewegung oder Grundbewegung zeigt ein
+allgemeines Männchen. Die Auswahl sagt es auch in Worten: „Einmal genügt: …“, „Rhythmisch: … – ein halber Kreis reicht
+nicht“, „Braucht einen Bewegungssensor am Arm (StickS3)“ – und solange kein Bewegungssensor sendet, sagen es die beiden Bewegungen des Arms auf ihrer Karte. Mit reduzierter Bewegung (Systemeinstellung) steht das
+Männchen still in der Pose der Bewegung, und Pfeile sagen, wie sie geht. Dasselbe Männchen zeigt die Schritte von
+[Deine Maße](#deine-maße--ruhig-und-wild).
 
 **Stärke: drei Stufen.** Jeder Satz hat **leicht · mittel · stark** – jede Stufe deutlich anders, und auch „leicht“
 sieht man klar (ein Satz ist da oder nicht, „fast nichts“ gibt es nicht). Kurve, Bereich und Glättung wählt Dream je
@@ -2273,10 +2561,13 @@ Glied): Sie skaliert alle Wirkungen des Tanzes (0 = nichts, 1 = wie die Stufen s
 **Toleranz eines Akzents.** Unter jedem Akzent: **erkennen genau · normal · locker** und ein Balken, wie sicher Dream
 diese Bewegung gerade erkennt, mit einem Strich, ab dem sie zählt. Genau nimmt nur eine deutliche Bewegung (weniger
 Fehlalarme), locker schon eine Andeutung (kommt leichter, ab und zu auch aus Versehen). Der Strich wandert mit der
-Toleranz. Der Lern-Wizard (unten) stellt sie für dich ein.
+Toleranz. Bei einem Einzel-Akzent ist der Balken der Schwung: wie weit und wie schnell er ging, gemessen an dem, was
+zählt (ein Hochwerfen erreicht den Strich bei normal mit 0,9 Schulterbreiten bei 2,4 pro Sekunde; der Ruck mit etwa
+30 m/s²). Der Lern-Wizard (unten) stellt sie für dich ein.
 
 **Sehen, wie es wirkt.** Ein Satz leuchtet in der Farbe seiner Spur, solange er wirkt, mit einem Pegel (ein Satz, den
-seine Gruppe oder das Budget zurückhält, leuchtet schwächer); ein Akzent blitzt, wenn seine Geste erkannt wird. Links die
+seine Gruppe oder das Budget zurückhält, leuchtet schwächer); ein Akzent blitzt, wenn seine Geste erkannt wird – und
+mit jedem Einzel-Akzent, der auslöst. Links die
 Live-Figur: Skelett bzw. Marker, jede Hand leuchtet in der Farbe der Wirkung, die gerade am stärksten wirkt.
 
 **Ein neuer Satz durch Vormachen.** **＋ Neuer Satz: vormachen** – 1. die Wirkung antippen, die passieren soll,
@@ -2354,7 +2645,8 @@ eine Bewegung beibringt – eine eingebaute genauer oder eine eigene. Starten mi
 3. **Gegenprobe: 30 Sekunden frei tanzen – ohne die Bewegung.** Dream zählt, wie oft es etwas anderes dafür halten
    würde (das verhindert Fehlalarme). **Überspringen** geht früher weiter.
 4. **Prüfen.** Tanz mit und ohne sie: Jedes Mal, wenn Dream sie erkennt, erscheint ein Punkt und fragt –
-   **👍 richtig erkannt** (Taste **G**) oder **👎 falsch erkannt** (Taste **B**). **Fertig → Ergebnis**, wenn du genug
+   **👍 richtig erkannt** (Taste **G**) oder **👎 falsch erkannt** (Taste **B**) – #279: bei Hochwerfen, Schieben und
+   Aufreißen ist jeder einzelne Schwung, der auslöst, ein eigener Punkt. **Fertig → Ergebnis**, wenn du genug
    hast.
 5. **Ergebnis.** Punkte für Treffer, verpasste und Fehlalarme, und die **Toleranz**, die Dream daraus gewählt hat (die
    lockerste ohne Fehlalarm; haben alle welche, die mit den wenigsten). **Behalten** setzt sie auf den Akzent mit
@@ -2530,7 +2822,8 @@ beim Tanzen abstimmen lässt:
   Feedback-Marken; Abspielen/Pause, **1× · ½× · ¼×**, ein Regler für die Stelle (ein Klick auf das Band springt
   dorthin), **[ ab hier** / **bis hier ]** spielen einen Ausschnitt in Schleife (die Mehrfachbelichtung zeigt dann die
   Posen dieses Ausschnitts), **↩ Live** beendet es. **Feedback-Momente dieser Session** listet jede Marke mit dem, was
-  erkannt wurde und was die Bewegung gesteuert hat; ein Klick springt dorthin und spielt ihre Sekunden in Schleife.
+  erkannt wurde (eine rhythmische Geste, die einen guten Teil davon an war, sonst – #279 – der letzte Einzel-Akzent
+  darin) und was die Bewegung gesteuert hat; ein Klick springt dorthin und spielt ihre Sekunden in Schleife.
   **⬇** schreibt eine Session als **Testdatei** für die Erkennung nach `~/.local/state/dream/dance/exports/` auf dem Mac (echte Bewegung: privat halten, nie ins öffentliche Repository – siehe „Tests“), **🗑** löscht sie (fragt auf dem
   Knopf noch einmal nach).
 
@@ -2608,7 +2901,8 @@ Ergebnis neu lernen.
 
 **Bewegungs-Modi:** Solange ein Modus darauf hört (und diese Art von Quelle nicht abgeschaltet ist), geht das Gyroskop (eine Adresse mit `gyro` oder `rotation_rate`
 darin) zusätzlich unverändert an die Tanz-Erkennung – Energie, Tempo und Schlag ohne Kamera und eine zweite Meinung
-mit Kamera (siehe [Tanz](#tanz)). Zuordnen muss man dafür nichts. Das geht auch, wenn Port 7020 von einem anderen
+mit Kamera (siehe [Tanz](#tanz)) – und mit ihm die rohe Beschleunigung des führenden Sensors, aus der die Bühne den
+Ruck des Arms liest (#279: der Akzent „Ruck des Arms“, die Quelle „Schlag (Sensor)“). Zuordnen muss man dafür nichts. Das geht auch, wenn Port 7020 von einem anderen
 Programm belegt ist: Die Bewegung des Dream-Control-Geräts kommt über dessen Verbindung.
 
 **Die Taste eines Armbands:** Eine Adresse mit `btn` oder `button` darin (Wert 1 solange gedrückt, z. B.
@@ -2793,10 +3087,21 @@ sagt „der Knopf am Handgelenk legt ein und löst“, und beim Drücken erschei
 eingelegt“. **Taste B** (die kleinere – nicht der Ein-/Aus-Knopf) gibt dem [Tanz-Labor](#tanz-labor) sein Feedback:
 einmal „gut“, zweimal schnell „schlecht“.
 
+**Mit leuchtenden Poi** am Arm, der dreht, hält er die Drehung der Poi, während die Kamera sie verliert (siehe
+[Leuchtende Poi](#leuchtende-poi-led-poi)).
+
 Seine Bewegung geht in den [Sensor-Eingang](#sensor-eingang-bewegung-im-dunkeln-handy-am-arm-später-armband) als
 `/sticks3/<id>/accelerometer` und `/sticks3/<id>/gyroscope` – lernbar auf Regler, Schläge, Schwung und die
 Tanz-Erkennung, genau wie ein Handy am Arm – und, mit ihren eigenen Zeitstempeln, in die Sessions des Tanz-Labors
 (unten).
+
+**In Dream Dance (#279)** gibt der Stick den Sätzen zwei eigene Bewegungen: **„Wenn ich den Arm mit dem Stick drehe →
+…“** (eine Grundbewegung: die Drehung des Arms um seine lebhafteste Achse, in beide Richtungen) und **„Wenn ich mit
+dem Stick einen Ruck mache → …“** (ein Akzent: ein kurzer, harter Ruck – er geht im Dunkeln und kommt schneller als
+die Kamera). Sein Ruck hilft auch der Kamera: eine Viertelsekunde danach zählt ein Hochwerfen, Schieben oder Aufreißen
+schon ab 70 % seiner Schwelle und löst so früher aus. Wähle sie in der Bewegungsauswahl eines Satzes (ihr
+Strichmännchen trägt den Stick). Ohne Stick werden sie angeboten, tun aber nichts; ein Stick, der ruht – auf dem
+Tisch oder am Arm, der sich nicht bewegt –, ändert nichts an dem, was die Kamera erkennt.
 
 **Was das Bedienfeld von ihm zeigt** (Steuerung → Getragene Geräte und ein Abzeichen in der Statuszeile): ob der Stick
 da ist (Werte pro Sekunde) oder weg (seit wann), seinen Akku – ab 15 % als Warnung, Zeile und Abzeichen rot – und
@@ -3230,6 +3535,80 @@ Lizenzen: SD-Turbo und SDXL-Turbo stehen unter der Stability AI Community Licens
 
 <sub>[↑ Inhalt](#inhalt)</sub>
 
+## Abnahme
+
+Mit `./acceptance/run 282` begleitet dich der Presenter Schritt für Schritt durch die Abnahme einer Story – mehrere nacheinander mit
+`./acceptance/run 282 279 284`. Es ist ein Werkzeug neben Dream, nur für Abnahmen: Dream selbst wird dafür nicht
+geändert, und es braucht nur ein laufendes Dream auf diesem Mac (Port `DREAM_PORT`, sonst 7860).
+
+**Was passiert**
+- Neben Dream öffnet sich ein kleines Fenster: der **Presenter** (ein eigenes Fenster – Google Chrome, wenn es da ist,
+  sonst dein Standard-Browser – nie ein Tab neben der Bühne). Jede Story beginnt mit **„So soll es wirken“**: was das
+  Feature erreichen soll, in ein, zwei Sätzen, und was du dafür brauchst (Geräte, dunkler Raum, Musik). Dann folgen 3–6
+  kurze Schritte, jeder mit einer Zeile **Tu** und einer Zeile **Du siehst**, groß; Hintergrund, was zu tun ist, wenn
+  es nicht klappt, und die Liste der gestellten Einstellungen stehen hinter **Mehr …**. Oben ein Punkt je Schritt (ein
+  Klick springt dorthin) und ob Dream verbunden ist.
+- **Zuerst der Showcase:** Der erste Schritt jeder Story stellt Dream so ein, dass das Feature seine stärkste,
+  überzeugendste Wirkung zeigt (Eingang, KI an mit passendem Prompt und passender Verwandlung, Modus, Effekte,
+  Raumlicht) – danach nur die wenigen Prüfungen, auf die es ankommt, wo es hilft mit einer kurzen Gegenprobe.
+- **Jeder Schritt stellt Dream selbst ein:** Der Runner verbindet sich mit Dreams Steuerleitung wie das Panel und
+  schickt die Einstellungen des Schritts – Eingang, Bewegungs-Modus, Erkennung, Regler, Schalter. Du suchst keine
+  Einstellungen, und kein Schritt hängt davon ab, wie du Dream hinterlassen hast: Was ein Schritt vergleicht, wirkt mit
+  allem, was es braucht, vom Flow gestellt (z. B. Drehung nur mit KI an). Schritte mit **Vergleichen** haben Knöpfe (A,
+  B, …), um live zwischen Varianten zu wechseln, z. B. ein Regler auf 0 und auf 0,6. Gehst du zurück, nimmt das auch die
+  Einstellungen späterer Schritte zurück.
+- **Was neu ist**, zeigt ein Bildschirmfoto des Panels (oder von Dream Control) mit dem neuen
+  Element pink umrahmt – im Hintergrund in einem unsichtbaren Chrome gemacht, das das Panel mit deinen
+  aktuellen Einstellungen zeigt, aber mit niemandem sonst spricht (es ist keine zweite Bühne; dein Dream merkt nichts
+  davon). Ein Klick zeigt es größer.
+- **✓ Passt / ✗ Passt nicht** und eine **Notiz** je Schritt. „Passt“ geht zum nächsten Schritt; „Passt nicht“ setzt
+  den Cursor in die Notiz. ← und → auf der Tastatur blättern.
+- **Schritte ohne Urteil** listet der Presenter vor dem Ende („Fertig ✓“ oder **Beenden**) auf: einen antippen, um
+  zu ihm zurückzugehen, oder **✓ Alle ohne Notiz: passt** – ein Schritt mit Notiz bleibt offen, die Notiz sagt, dass
+  etwas nicht ganz stimmt.
+- **Am Ende** – „Fertig ✓“ im letzten Schritt, **Beenden** oben, das Fenster schließen oder Ctrl-C im Terminal –
+  stehen Dreams Einstellungen wieder wie vor der Abnahme – auch was Dream unterwegs selbst geändert hat (z. B. die
+  Werte, die „⚡ Schnell“ ersetzt) und was du während der Abnahme von Hand geändert hast. Was du beim Befolgen eines Schritts eingerichtet hast, bleibt: Adressen und Auswahl
+  der Geräte (WLED, Hue, Sternprojektoren), die Kalibrierung, Kameras, Profile und Bewegungs-Sets, die Marker-Farben,
+  Cloud und Claude-Budget und die Stilwelten. Beginnt die nächste Story, wird Dream auch zuerst zurückgestellt – jede
+  Story beginnt beim selben Dream.
+- **Das Ergebnis** steht in `~/.local/state/dream/acceptance/<Datum>-<Uhrzeit>-<Stories>.md` (zum Lesen) und `.json`
+  (für Claude), nach jedem Urteil neu geschrieben: jede Story „passt“, „passt nicht“ (ein Schritt passte nicht) oder
+  „offen“, jeder Schritt mit Urteil und Notiz, der Stand von Dream (git-Commit, Fingerabdruck des Codes). Die
+  Bildschirmfotos liegen daneben.
+- **Wenn etwas schiefgeht:** Startet Dream während einer Abnahme neu (z. B. weil #262 darum bittet), wartet der
+  Presenter und macht weiter. Wurde der Runner selbst abgewürgt (beendet, abgestürzt), stellt der nächste
+  `./acceptance/run` zuerst zurück, was er eingestellt hatte und was noch so steht – nichts, was du seitdem geändert
+  hast. `./acceptance/run --restore` stellt alles dieser Abnahme zurück, wie das Ende eines normalen Laufs.
+  `./acceptance/run --list` nennt die Stories, die einen Flow haben.
+
+Schritte, die du selbst machst – Schlüssel holen, ein Gerät flashen, Poi halten, den Raum abdunkeln –, sind Schritte
+nur mit Text. Was der Runner nicht einstellen kann (Zeilen der Tabelle eines Modus, Knöpfe wie Blackout), ist auch ein
+Textschritt und sagt das.
+
+**Flow-Dateien.** Der Branch jeder Story bringt ihren Flow mit, `acceptance/flows/<Story>.json` (Schema:
+`acceptance/flow.schema.json`): Nummer und Titel der Story, `effect` (was das Feature erreichen soll – ein, zwei Sätze,
+gezeigt als „So soll es wirken“), `needs` (wahlweise: was der Runner nicht stellen kann) und 3–6 Schritte – `title`,
+`showcase` (`true` beim ersten Schritt und nur dort), `do` (was du tust, eine Zeile mit höchstens 180 Zeichen), `see`
+(was du sehen solltest, höchstens 220; ein Schritt ohne ist eine Anleitung), `more` (Hintergrund hinter „Mehr …“),
+`set` (Schlüssel und Werte von Dreams Einstellungen, genau wie das Panel sie schickt, gültig auch für die späteren
+Schritte der Story), `compare` (2–4 Varianten, je mit `label` und `set`, nur für diesen Schritt) und `new` (`selector`:
+ein CSS-Selektor des neuen Elements – jeder Treffer wird umrahmt; `label`; `page`: `/` oder `/remote` – die Seiten von
+Flowtrack und Dream Dance leben nur von der Bühne, die sie geöffnet hat; ihre neuen Elemente nennt der Text).
+**Schritte für sich:** Jede Story beginnt bei `BASE`
+in `acceptance/flow.py` (nicht pausiert, Master oben, kein Autopilot, keine Playlist, kein Stil, kein Bewegungs-Modus,
+kein Effekt – ein Flow stellt seinen eigenen Wert, wo er einen braucht), und ein Schritt oder eine Variante, die eine
+Einstellung ändert, die nur über andere wirkt, stellt diese mit (in sich oder in einem früheren Schritt) und verlässt
+sich nie auf Dreams aktuellen Zustand – die Tabelle `NEEDS` dort (z. B. braucht Drehung die KI an: einen Eingang, einen
+Prompt und Verwandlung > 0), sonst das `needs` der Einstellung in `settings.SETTINGS`. Die
+Texte eines Flows sind deutsch (sie sind das Drehbuch des Besitzers); alles andere ist englisch.
+`tests/test_acceptance.py` prüft jede Flow-Datei gegen das Schema, gegen Dreams Einstellungstabelle (ein Schlüssel, den
+Dream nicht hat, oder ein Wert, den Dream begrenzen oder ablehnen würde, fällt durch) und gegen `NEEDS` (ein Schritt,
+der vom Zustand des Besitzers abhinge, fällt durch), dass er 3–6 Schritte hat und mit seinem Showcase beginnt, und lässt den Runner gegen eine nachgebaute Steuerleitung
+auf 127.0.0.1 laufen (nie ein echtes Dream): die Einstellungen jedes Schritts, vor und zurück, Varianten, die nächste
+Story beginnt beim alten Dream, ein Dream, das neu startet, Ctrl-C, ein abgewürgter Lauf, ein Dream, das am Ende nicht
+antwortet, und ein Bildschirmfoto im eigenen Chrome (ohne Chrome übersprungen).
+
 ## Tests
 
 `uv run pytest -n auto` startet die automatischen Tests auf allen Kernen des Macs (etwa eine halbe Minute; `uv run pytest`
@@ -3249,7 +3628,7 @@ gleichzeitig, eine Pause – und prüft, dass sich auf der Bühne nie etwas zur�
 (#195) an synthetischer Musik (House mit Raumgeräusch, punktierte Kick bei 100 BPM, ein Halftime-Teil, ein Break über
 4 Takte mit Drop, Drum & Bass mit Tippen, Musik ohne Schlagzeug, ein 120-Hz-Bildschirm) und das Taktraster.
 `node --test tests/js/soft.test.mjs` (#211) prüft die Anteile der weichen Wechsel (altes Eingangsbild, alter und
-neuer Prompt, ein Wechsel während einer laufenden Überblendung). `tests/test_wled.py` und `node --test tests/js/roomlight.test.mjs` (#212) prüfen das Raumlicht gegen einen nachgebauten WLED-Empfänger (ein UDP-Socket auf 127.0.0.1): die DDP-Pakete (Kopf, Push-Flag, LED-Zahl, mehrere Pakete für eine lange Kette), die geglättete Farbe, Stärke, Master und Blackout, den Takt-Puls und das Aufblitzen, #270 das Dimmen, Aufleuchten und Lauflicht des Tanzes (einmal pro Geste, seine Richtung, unter Master und Blackout, Pakete am nachgebauten Empfänger), dass ein Gerät, das nicht antwortet, nichts bremst, dass Licht nur ins Heimnetz geht, dass Gäste nichts davon ändern, und die mDNS-Antworten (`tests/test_mdns.py`). `tests/test_hue.py` und `node --test tests/js/huecard.test.mjs` (#272) prüfen die Hue-Lampen gegen eine nachgebaute Hue Bridge (ein https-Server auf 127.0.0.1 mit eigenem Zertifikat): Koppeln mit und ohne Knopfdruck, den Schlüssel (nur im Konfigurationsordner, Modus 0600, nie in einem Log oder einer Nachricht an eine Seite, nie an ein Gerät, dessen Zertifikat nicht das der Bridge ist), Räume, Zonen und Lampen, die Farbe im Farbraum jeder Lampe, höchstens eine Änderung pro Sekunde und Lampe und zehn pro Sekunde insgesamt, Master und Blackout, den vorherigen Zustand nach jeder Art von Ende, dass eine langsame oder verschwundene Bridge nichts bremst, und dass Gäste nichts davon ändern. `tests/test_recording.py` und `node --test tests/js/recorder.test.mjs` (#276) prüfen das Aufnehmen der Ausgabe: die Stücke in der richtigen Reihenfolge angehängt (ein doppelt geschicktes nicht doppelt, ein fehlendes abgewiesen), das Ende nach 15 Minuten – durch die Bühne, sonst durch Dream –, eine weggefallene Bühne (die Datei bleibt und spielt), die Plattengrenze (Stopp vor dem Vollwerden, kein Start mit zu wenig Platz), Größe und Bitrate, sichere Dateinamen, die Dream selbst vergibt, dass nur die Bühne an diesem Mac Video abgibt und nur dieser Mac und Dream Control starten oder stoppen (Gäste weder starten noch davon hören), und – wenn ffmpeg da ist – ein echtes WebM und MP4, in Stücke geschnitten, zusammengesetzt und mit ffprobe geprüft, ganz und abgebrochen; die Aufnahme der Bühne mit nachgebautem MediaRecorder und nachgebautem Dream (Formatwahl, das letzte Stück beim Stopp, die 15 Minuten, Dreams Stopp, ein scheiterndes oder nachhinkendes Hochladen) und die Worte des Knopfes (ein Knopf: die Laufzeit, die letzte Minute, was gespeichert wurde; keine Einstellungen, keine Taste). `tests/test_library.py` und `node --test tests/js/library.test.mjs` (#316) prüfen die Clip-Library und ihre Warteschlange mit Ersatz für den Maler (kein Modell, keine GPU): ein Stapel ist Motiv × Stile × Anzahl, was abgewiesen wird, dass ein Auftrag nur startet, solange der Traum ruht, und nichts an der GPU passiert, solange eine Bühne träumt, dass ein Live-Bild einen Auftrag sofort anhält (von vorn zurück in die Warteschlange, nichts Halbfertiges in der Library, unbenutzte Modelle freigegeben), die Speicherprüfung, Anhalten und ✕, ein fehlgeschlagener Auftrag, ein Neustart, die Dateien (Video, Bild, Beschreibung), Abspielen, Löschen, Neu würfeln, dass Gäste nichts davon erreichen, und – wenn ffmpeg da ist – ein echter 5-s-Clip und seine geschärfte 1080p-Fassung, mit ffprobe geprüft; die Worte des Bereichs, der Stapel und die Filter. `tests/test_journey.py` (#317) prüft die Traumreise: den Weg durch die Stationen und zurück, die Farbdrift, die endet, wo sie begann, das Zurückziehen zum ersten Bild, dass Prompt und Rauschen von Motiv zu Motiv blenden, mit mehr Schritten als live (mit Ersatz für das Malen eines Bildes), die feinere Größe, Neu würfeln einer Reise, und – wenn ffmpeg da ist – eine Reise durch die ganze Warteschlange: 120 Bilder bei 24 fps, deren letztes neben dem ersten liegt. `tests/test_motion.py` (#318) prüft die echte Bewegung mit Ersatz für das Videomodell: seine Größe, dass der Text-Encoder geht, bevor das Modell geladen wird, dass ein Schritt, der anhält, es beendet und die GPU freigibt, das Startbild aus Motiv und Stil, den Download beim ersten Auftrag (wie weit, vom Traum unterbrochen), ein Live-Bild, das den Auftrag anhält, Neu würfeln, beide Lizenzen und – wenn ffmpeg da ist – eine Schleife von 5 s mit 120 Bildern. `node --test tests/js/gl-stage.test.mjs` (#204) öffnet `tests/js/gl-stage.html` in einem Chrome oder Chromium ohne
+neuer Prompt, ein Wechsel während einer laufenden Überblendung). `tests/test_wled.py` und `node --test tests/js/roomlight.test.mjs` (#212) prüfen das Raumlicht gegen einen nachgebauten WLED-Empfänger (ein UDP-Socket auf 127.0.0.1): die DDP-Pakete (Kopf, Push-Flag, LED-Zahl, mehrere Pakete für eine lange Kette), die geglättete Farbe, Stärke, Master und Blackout, den Takt-Puls und das Aufblitzen, #270 das Dimmen, Aufleuchten und Lauflicht des Tanzes (einmal pro Geste, seine Richtung, unter Master und Blackout, Pakete am nachgebauten Empfänger), dass ein Gerät, das nicht antwortet, nichts bremst, dass Licht nur ins Heimnetz geht, dass Gäste nichts davon ändern, und die mDNS-Antworten (`tests/test_mdns.py`); `tests/test_roomlight_mood.py` (#274) das Licht mit der Stimmung des Autopiloten (ruhig: kein Blitz beim Drop, sanfter Puls, langsame Farbwechsel; wild: kräftiger Puls und hellerer Blitz; in der Mitte und ohne Autopilot wie bisher; der Blitz einer Trance bleibt; die Einstellungen des Raumlichts unberührt). `tests/test_hue.py` und `node --test tests/js/huecard.test.mjs` (#272) prüfen die Hue-Lampen gegen eine nachgebaute Hue Bridge (ein https-Server auf 127.0.0.1 mit eigenem Zertifikat): Koppeln mit und ohne Knopfdruck, den Schlüssel (nur im Konfigurationsordner, Modus 0600, nie in einem Log oder einer Nachricht an eine Seite, nie an ein Gerät, dessen Zertifikat nicht das der Bridge ist), Räume, Zonen und Lampen, die Farbe im Farbraum jeder Lampe, höchstens eine Änderung pro Sekunde und Lampe und zehn pro Sekunde insgesamt, Master und Blackout, den vorherigen Zustand nach jeder Art von Ende, dass eine langsame oder verschwundene Bridge nichts bremst, und dass Gäste nichts davon ändern. `tests/test_stars.py` und `node --test tests/js/starcard.test.mjs` (#271) prüfen die Sternprojektoren gegen nachgebaute Tuya-Geräte (Tuyas lokales Protokoll 3.3 auf einem TCP-Port von 127.0.0.1, verschlüsselt mit dem Local Key jedes Geräts – das echte tinytuya spricht mit ihnen – und ihre Rundrufe nur an 127.0.0.1): die Gerätedatei (nur im Konfigurationsordner, Modus 0600, wieder privat gemacht, wenn jemand sie gelockert hat), die DP-Familien und eine eigene Zuordnung, die Farbe mit Stärke, Master und einer Wendung der Stimmung, die Stärkekurve wie das Auge, die Obergrenze des Lasers, sein Ausschalten bei zu wenig Stärke und sein Atmen mit dem Bild, höchstens eine Änderung pro Sekunde und Projektor, Blackout und Laser sofort, das `laser=…` einer Szene, den vorherigen Zustand nach jeder Art von Ende, dass ein langsamer Projektor oder einer mit anderem Schlüssel nichts bremst, dass die Local Keys nie in einem Log (auch nicht mit jedem Logger auf DEBUG), der Ausgabe eines Tests oder einer Nachricht an eine Seite stehen, dass nichts an eine Adresse außerhalb des Heimnetzes geht, das Finden der Geräte an ihren Rundrufen, und dass Gäste nichts davon ändern. `tests/test_recording.py` und `node --test tests/js/recorder.test.mjs` (#276) prüfen das Aufnehmen der Ausgabe: die Stücke in der richtigen Reihenfolge angehängt (ein doppelt geschicktes nicht doppelt, ein fehlendes abgewiesen), das Ende nach 15 Minuten – durch die Bühne, sonst durch Dream –, eine weggefallene Bühne (die Datei bleibt und spielt), die Plattengrenze (Stopp vor dem Vollwerden, kein Start mit zu wenig Platz), Größe und Bitrate, sichere Dateinamen, die Dream selbst vergibt, dass nur die Bühne an diesem Mac Video abgibt und nur dieser Mac und Dream Control starten oder stoppen (Gäste weder starten noch davon hören), und – wenn ffmpeg da ist – ein echtes WebM und MP4, in Stücke geschnitten, zusammengesetzt und mit ffprobe geprüft, ganz und abgebrochen; die Aufnahme der Bühne mit nachgebautem MediaRecorder und nachgebautem Dream (Formatwahl, das letzte Stück beim Stopp, die 15 Minuten, Dreams Stopp, ein scheiterndes oder nachhinkendes Hochladen) und die Worte des Knopfes (ein Knopf: die Laufzeit, die letzte Minute, was gespeichert wurde; keine Einstellungen, keine Taste). `tests/test_library.py` und `node --test tests/js/library.test.mjs` (#316) prüfen die Clip-Library und ihre Warteschlange mit Ersatz für den Maler (kein Modell, keine GPU): ein Stapel ist Motiv × Stile × Anzahl, was abgewiesen wird, dass ein Auftrag nur startet, solange der Traum ruht, und nichts an der GPU passiert, solange eine Bühne träumt, dass ein Live-Bild einen Auftrag sofort anhält (von vorn zurück in die Warteschlange, nichts Halbfertiges in der Library, unbenutzte Modelle freigegeben), die Speicherprüfung, Anhalten und ✕, ein fehlgeschlagener Auftrag, ein Neustart, die Dateien (Video, Bild, Beschreibung), Abspielen, Löschen, Neu würfeln, dass Gäste nichts davon erreichen, und – wenn ffmpeg da ist – ein echter 5-s-Clip und seine geschärfte 1080p-Fassung, mit ffprobe geprüft; die Worte des Bereichs, der Stapel und die Filter. `tests/test_journey.py` (#317) prüft die Traumreise: den Weg durch die Stationen und zurück, die Farbdrift, die endet, wo sie begann, das Zurückziehen zum ersten Bild, dass Prompt und Rauschen von Motiv zu Motiv blenden, mit mehr Schritten als live (mit Ersatz für das Malen eines Bildes), die feinere Größe, Neu würfeln einer Reise, und – wenn ffmpeg da ist – eine Reise durch die ganze Warteschlange: 120 Bilder bei 24 fps, deren letztes neben dem ersten liegt. `tests/test_motion.py` (#318) prüft die echte Bewegung mit Ersatz für das Videomodell: seine Größe, dass der Text-Encoder geht, bevor das Modell geladen wird, dass ein Schritt, der anhält, es beendet und die GPU freigibt, das Startbild aus Motiv und Stil, den Download beim ersten Auftrag (wie weit, vom Traum unterbrochen), ein Live-Bild, das den Auftrag anhält, Neu würfeln, beide Lizenzen und – wenn ffmpeg da ist – eine Schleife von 5 s mit 120 Bildern. `node --test tests/js/gl-stage.test.mjs` (#204) öffnet `tests/js/gl-stage.html` in einem Chrome oder Chromium ohne
 Fenster (findet ihn selbst, oder `CHROME_BIN` nennt ihn; ein WebGL in Software genügt) und vergleicht Bild für Bild,
 was die WebGL-2-Kette und das Canvas-2D-Zeichnen aus jedem Effekt und jedem Schritt der Kette machen (Überblendung,
 Bewegung, Glättung, Berührungs-Ebenen, Farben, Master; #215: dass das geglättete Bild an seinem Platz bleibt, wenn
@@ -3257,7 +3636,7 @@ ein neues Bild übernimmt), dazu den Rückfall, wenn der Grafik-Kontext verloren
 dass die Kette sparsam zeichnet (#210: nichts, solange sich nichts bewegt, die Zeichenfläche nicht feiner als das
 Bild), und #205: dass der Morph entlang eines Flussfelds auf halbem Weg ein verschobenes Bild zeigt, wo die
 Überblendung es doppelt zeigt – auch innerhalb der Bewegung der Kamera –, und dass die stärkste Glättung beim neuen
-Bild ankommt; mit `KEEP=1` bleibt die Seite offen und zeigt beide Bilder nebeneinander. `node --test tests/js/window.test.mjs` (#214)
+Bild ankommt; #282: dass das Feld der Bewegung das Bild dorthin verschoben zeigt, wohin es schiebt, in Ruhe nichts verbiegt und beim selben Feld nichts neu zeichnet, und dass das Schärfen ein Bild verändert, ein glattes aber genau so lässt. `node --test tests/js/motionfield.test.mjs` (#282) spielt simulierte Bewegungen Bild für Bild in das Bewegungsfeld (eine Kamera mit 30, ein Bildschirm mit 60 Bildern pro Sekunde): Eine Hand schiebt das Bild um sich herum in ihre Richtung und nichts weit weg, keine Verschiebung länger als die Grenze, da schon in den ersten Kamerabildern und nach einem kurzen Nachlauf wieder genau nichts, das Zittern eines ruhigen Körpers bewegt nichts, ein springender Punkt ist ein neuer, Punkte ohne Namen werden verfolgt, zwei Gelenke eines Arms addieren sich nicht, das Raster nimmt das Bildformat an, und das gepackte Feld für die Ausgabefenster passt durch die Weiterleitung und kommt gleich wieder heraus; mit `KEEP=1` bleibt die Seite offen und zeigt beide Bilder nebeneinander. `node --test tests/js/window.test.mjs` (#214)
 öffnet vier Traum-Fenster verschiedener Größe im selben Browser und ist selbst ihr Dream (es spricht ihren Bilderstrom):
 je ein großes Motiv, der Traum als Wolken mit Dunkel dazwischen, das Augenpaar, das gemeinsam schaut, ein gemaltes
 Gesicht, das sich über seine Punkte bewegt, und eines ohne Punkte, das still bleibt, ein Motiv, das von einem Fenster ins
@@ -3278,7 +3657,13 @@ ein ruhiges Feuer. `node --test tests/js/eye.test.mjs`
 prüft, wie oft welche hypnotische Pupille kommt. `node --test tests/js/dance.test.mjs` (#235) prüft die Tanz-Erkennung
 (`static/dance.js`) an einem simulierten Tänzer (`tests/js/dance-sim.mjs`): jede Geste in 144 Varianten von Größe,
 Tempo, Ort und Größe des Körpers, Zittern und Bildrate (er gibt die Trefferquote aus und wie schnell eine Geste erkannt
-wird), die Fehlalarme bei Stehen, Gehen, Winken, Gestikulieren, einmal Greifen, Jubeln und Schunkeln (keine), die
+wird), die Fehlalarme bei Stehen, Gehen, Winken, Gestikulieren, einmal Greifen, langsamem Strecken und Schunkeln
+(keine); #279: einzelnes Hochwerfen, Schieben und Aufreißen in 90–108 Varianten von Weg, Tempo, Höhe, Körpergröße,
+Zittern und Bildrate (jedes muss einmal auslösen, binnen 0,75 s nach Beginn des Schwungs), wiederholte Schwünge (jeder
+löst aus), die Schwellen der Toleranz, Alltagsbewegungen, die bei keiner Toleranz einen Einzel-Akzent auslösen dürfen
+(Gehen, Reden, Kratzen, Schulterzucken, Klatschen, Strecken, ein Arm), ein halber Kreis und ein einzelner Schlenker
+(nichts), der Ruck des Arms aus roher Beschleunigung (ein scharfer Ruck löst aus, ein aufschaukelnder Schwung und ein
+ruhender Arm nicht) und wie er den Schwung der Kamera erleichtert; die
 Bewegungsuhr an bekannten Tempi, Marker allein, eine Hand allein, den Sensor allein und mit der Kamera, Leucht-Marker
 in gemalten Bildern (Lampen und Feuer sind keine) und die Fingerwerte an gemalten Händen jeder Größe und Drehung.
 `node --test tests/js/dancemap.test.mjs` prüft die Zuordnungstabelle (`static/dancemap.js`: Kurve, Bereiche, Glättung,
@@ -3302,6 +3687,11 @@ Sessions des Labors erreicht; `tests/js/flowauto.test.mjs` auch, dass eine auf e
 sie wartet und ihre Art der Erkennung hält; `tests/test_flowprofiles.py`, was Dream von einem Profil speichert, wer es
 erreicht, wohin ein Export geht, dass ein gelöschtes Profil nicht mehr in Gebrauch ist und dass ein Gast die Wahl nur
 als Nummer hört, nie den Namen der Person.
+`node --test tests/js/reloadnote.test.mjs` und `tests/test_build.py` (#262) prüfen den Hinweis nach einem Update: den
+Fingerabdruck des Codes (nur Code ändert ihn; jede Rolle darf fragen), den Hinweis auf einer bedienten Seite (nie ein
+Neuladen von selbst, „Später“), das ruhige Neuladen einer unbedienten Seite (erst wenn Dream wieder da ist, nach eigener
+Wartezeit, nie unter einer Hand; `DREAM_RELOAD=manual`), dass jede Seite ihn lädt, und dass die Bewegungsseiten die
+Bühne nach ihrem Code fragen.
 `node --test tests/js/movepage.test.mjs` (#251) prüft, was die Seiten der Modi teilen (`static/movepage.js`): Die
 Seite findet die Bühne, die sie geöffnet hat, und merkt, wenn sie neu geladen wird; wer den Schlag gibt, wenn die Uhr
 des Tanzes und die der Musik verglichen werden; und dass die Seite von Dream Dance keinen eigenen Socket und keine
@@ -3365,7 +3755,23 @@ hätte sein sollen (oder `"none"`). Die Datei enthält die echten Bahnen deiner 
 Board-Repository, Ordner `testdaten/dance-sessions/` – und lass denselben Test über diesen Ordner laufen, indem du ihn
 nennst: `DREAM_DANCE_SESSIONS=/pfad/zu/dream-board/testdaten/dance-sessions node --test tests/js/dancerec.test.mjs`
 (ohne die Variable wird dieser Test übersprungen; eine Datei, in der noch kein `want` steht, wird genannt, nicht als
-Fehler gezählt). Die Augen mit Feuer sehen, ohne eines anzuzünden:
+Fehler gezählt). Der Ordner darf Ordner enthalten (einen je Tag etwa), und #279: neben Testdateien auch die Sessions
+des Labors, wie es sie ablegt (`<id>.json` mit seiner `.meta.json`): Jede wird durch die Erkennung gespielt, die die
+ausgelösten Einzel-Akzente nennt (Geste und Sekunde) – um die Schwellen an echtem Tanz abzustimmen.
+`node --test tests/js/dancefigure.test.mjs` (#279) prüft die Strichmännchen: eines für jede Bewegung, nur transform und
+opacity animiert, und der Schwung jedes Einzel-Akzents so weit und so schnell, wie die Erkennung ihn will. `node --test tests/js/poi.test.mjs` (#284) prüft die Poi mit einem simulierten
+Poi-Spieler (`tests/js/poi-sim.mjs`: Kreise, ein Wechsel von Richtung oder Ebene, Blumen, Achten, eine oder zwei Farben,
+Farbwechsel, ein schneller Regenbogen, Aussetzer, ein Armband, das dreht oder ruht): Richtung und Tempo der Drehung, ein
+Akzent je Wechsel und keiner für gleichbleibende Figuren, das Armband, das die Drehung durch einen Aussetzer hält und
+nie schwächt, wie ruhig alles ist (die Drehung, die die Effekte bekommen, ändert sich höchstens um 1,2 pro Sekunde, ein
+Akzent schwillt an und ab ohne Sprung und stapelt sich nie, die Zeilen der Tabelle halten den Blitz sanft und die
+Drehung bei der Hälfte), die Farbmischung und ihre Wechsel, die Streifen der Lichtmalerei (eine glatte Bahn, ruhiger
+als die Lichtpunkte, kein Strich zu einem verirrten Punkt), eine tiefblaue oder rote LED, die im
+Dunkeln mit ihrer Farbe gefunden wird, und eine aufgenommene Session, die die Poi wieder abspielt. Aufnahmen echter
+Poi bleiben privat wie die des Tanzes: eine Session der Seite von Flowtrack mit **⬇** exportieren, zum Beispiel in
+`testdaten/poi-sessions/` des privaten Board-Repositorys ablegen und `DREAM_POI_SESSIONS=/pfad/zu/dream-board/testdaten/poi-sessions
+node --test tests/js/poi.test.mjs` laufen lassen – er liest jede Session dort als Poi, prüft, dass jeder Wert in seinem
+Bereich bleibt und Akzente höchstens etwa einmal pro Sekunde kommen, und sagt, was er gelesen hat. Die Augen mit Feuer sehen, ohne eines anzuzünden:
 `node scripts/fire_video.mjs fire.y4m` schreibt einen 70-s-Film desselben gemalten Feuers (etwa 90 MB), und ein Chrome
 oder Chromium, gestartet mit `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream
 --use-file-for-fake-video-capture=fire.y4m`, zeigt ihn den Dreamy Eyes als Kamera (ein nur dafür gestartetes Dream:
@@ -3397,7 +3803,7 @@ darf), die Einstellungen (`settings.py`: eine Tabelle mit jeder Einstellung, ihr
 darf), den gemeinsamen Zustand (`hub.py`), die Steuerleitung (`ctl.py`), Playlists (`scenes.py`), MIDI und Sensoren
 (`inputs.py`), die Tanz-Zuordnungstabelle (`dance.py`; die Erkennung selbst ist `static/dance.js`, die Zuordnung
 `static/dancemap.js`, die Karte `static/dancepanel.js`), das Tanz-Labor (`dancelab.py` hält die Sessions;
-`static/dancerec.js` ist ihr Format, Aufnahme und Wiedergabe, `static/dancelab.js` das Labor), die Ausgaben (`output.py`), Dreamy Eyes (`eyes.py`), Traum-Fenster (`windows.py`), das Raumlicht (`roomlight.py` die Farbe des Traums, `wled.py` die LED-Kette, `hue.py` und `static/huecard.js` die Hue-Lampen, `mdns.py` das Finden von Geräten, `static/roomlight.js` der Teil der Bühne), die Cloud-GPU
+`static/dancerec.js` ist ihr Format, Aufnahme und Wiedergabe, `static/dancelab.js` das Labor), die Ausgaben (`output.py`), Dreamy Eyes (`eyes.py`), Traum-Fenster (`windows.py`), das Raumlicht (`roomlight.py` die Farbe des Traums, `wled.py` die LED-Kette, `hue.py` und `static/huecard.js` die Hue-Lampen, `stars.py`, `tuya.py` und `static/starcard.js` die Sternprojektoren, `mdns.py` das Finden von Geräten, `static/roomlight.js` der Teil der Bühne), die Cloud-GPU
 (`cloud.py`), das Messen (`measure.py`), Uploads und die Galerie (`media.py`), Sprache (`voice.py`) und die Seiten mit
 ihren Links (`pages.py`, `net.py`). Die Seiten liegen in `static/`; was sie teilen, steht in `static/common.js`. Die Regler des
 Bedienfelds und von Dream Control zeichnet `static/sliders.js` (aus der Einstellungstabelle: Standard, Bereich und
@@ -3474,8 +3880,10 @@ Gebrauch herunter, und jedes hat seine eigene Lizenz:
 | [MediaPipe](https://ai.google.dev/edge/mediapipe)-Modelle (Pose, Hände, Gesicht, Freistellen) | Bewegung, Dreamy Eyes | Apache 2.0 | ja |
 
 Die Python-Bibliotheken (PyTorch, diffusers, transformers, FastAPI, uvicorn, Pillow, NumPy, cryptography, qrcode,
-python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, anthropic, …) stehen unter freizügigen Lizenzen (BSD, MIT,
+python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, anthropic, tinytuya, …) stehen unter freizügigen Lizenzen (BSD, MIT,
 Apache 2.0, MIT-CMU, Unlicense). Die Firmware der getragenen Geräte (`firmware/`, AGPL wie der Rest) baut auf dem
-Arduino-Kern für den ESP32 (LGPL 2.1) und den Bibliotheken M5Unified, M5GFX und WiFiManager (alle drei unter der MIT-Lizenz). Diese Liste ist eine Orientierung, keine Rechtsberatung; maßgeblich sind die Modellkarten.
+Arduino-Kern für den ESP32 (LGPL 2.1) und den Bibliotheken M5Unified, M5GFX und WiFiManager (alle drei unter der MIT-Lizenz).
+Mit den Sternprojektoren (#271) spricht Dream über [tinytuya](https://github.com/jasonacox/tinytuya) (MIT-Lizenz,
+kommerzielle Nutzung erlaubt; es bringt requests, Apache 2.0, und colorama, BSD, mit). Diese Liste ist eine Orientierung, keine Rechtsberatung; maßgeblich sind die Modellkarten.
 
 <sub>[↑ Inhalt](#inhalt)</sub>

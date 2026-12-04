@@ -79,7 +79,8 @@ def _mark(m) -> dict:
             "secs": min(max(float(_plain(m.get("secs", 4))), 0.0), 60.0)}
 
 
-FRAME_KEYS = frozenset({"t", "v", "c", "g", "gc", "s", "b", "o", "i", "p"})
+# #279: "a" – the single accent that fired in that frame (a short name), only in such a frame
+FRAME_KEYS = frozenset({"t", "v", "c", "g", "gc", "s", "b", "o", "i", "p", "a"})
 
 
 RAW_MAX = 32                               # #196: raw sensor values in one frame at most (static/dancerec.js)
@@ -89,6 +90,15 @@ def raw_ok(r) -> bool:
     """#196: a frame's raw sensor values – none, or [[seconds before the frame (≤ 0), kind 0…3, x, y, z], …]."""
     return r is None or (isinstance(r, list) and len(r) <= RAW_MAX and all(
         isinstance(v, list) and len(v) == 5 and all(_number(x) for x in v) and v[0] <= 0 and v[1] in (0, 1, 2, 3) for v in r))
+
+
+LIGHTS_MAX = 4                             # #284: spots of the light detection in one frame at most (static/dancerec.js)
+
+
+def lights_ok(lt) -> bool:
+    """#284: a frame's spots of the light detection – none, or [[x, y, size, r, g, b, length, angle], …]: numbers only."""
+    return lt is None or (isinstance(lt, list) and len(lt) <= LIGHTS_MAX and all(
+        isinstance(v, list) and len(v) == 8 and all(_number(x) for x in v) for v in lt))
 
 
 def clean_frames(frames: list, keys: list, more: frozenset = frozenset()) -> list | None:
@@ -112,7 +122,9 @@ def clean_frames(frames: list, keys: list, more: frozenset = frozenset()) -> lis
             return None
         if not all(p.get(k) is None or (isinstance(p[k], list) and all(_number(x) for x in p[k])) for k in ("b", "l", "r")):
             return None
-        if not raw_ok(i.get("r")):
+        if not raw_ok(i.get("r")) or not lights_ok(i.get("lt")):
+            return None
+        if "a" in f and not (isinstance(f["a"], str) and NAME.fullmatch(f["a"])):
             return None
         out.append(f)
     return out
@@ -144,18 +156,21 @@ def clean(s) -> dict | None:
 
 def about(sid: str, s: dict) -> dict:
     """What the list shows of a session: when, how long, its marks, and – for a feedback moment – what was recognised
-    and what the movement steered in its seconds."""
-    count, top = {}, {}
+    (a rhythmic gesture that was on for a good part of it, else the last single accent, #279) and what the movement
+    steered in its seconds."""
+    count, top, hit = {}, {}, None
     for f in s["frames"]:
         if isinstance(f.get("g"), str):
             count[f["g"]] = count.get(f["g"], 0) + 1
+        if isinstance(f.get("a"), str):
+            hit = f["a"]
         for k, v in (f.get("o") or {}).items() if isinstance(f.get("o"), dict) else ():
             if isinstance(v, (int, float)):
                 top[k] = max(top.get(k, 0.0), abs(v))
     g = max(count, key=count.get) if count else None
     return {"id": sid, "kind": s["kind"], "at": int(time.time()), "seconds": round(s["seconds"], 2), "frames": len(s["frames"]),
             "good": sum(m["mark"] == "good" for m in s["marks"]), "bad": sum(m["mark"] == "bad" for m in s["marks"]),
-            "gesture": g if g and count[g] >= 0.3 * len(s["frames"]) else None,
+            "gesture": g if g and count[g] >= 0.3 * len(s["frames"]) else hit,
             "targets": sorted(top, key=top.get, reverse=True)[:3]}
 
 
