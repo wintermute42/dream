@@ -123,6 +123,23 @@ def test_a_base_movement_may_be_one_of_ones_own_and_is_read_as_it_is():
     assert dance.rows_to_slots([{**row, "id": "x"}])["base"][0]["src"] == "f.f0a1b2c3d"   # and the way back
 
 
+def test_the_arms_own_sensor_has_a_base_movement_and_an_accent():
+    """#279: a motion sensor on the arm (a StickS3): its rotation is a base movement – both ways alike, as turning –,
+    its jolt an accent with a tolerance; neither the other way round. The stage knows both names (dance.js SOURCES)."""
+    got = dance.clean_slots({"base": [{"src": "spin", "fx": "waves", "amt": 1}, {"src": "g.jolt", "fx": "trails"}],
+                             "accents": [{"src": "g.jolt", "fx": "rgb", "tol": "loose"}, {"src": "spin", "fx": "hue"}]})
+    assert got["base"] == [{"src": "spin", "fx": "waves", "amt": 1.0}, None]
+    assert got["accents"] == [{"src": "g.jolt", "fx": "rgb", "amt": 1.0, "tol": "loose"}, None, None, None]
+    assert dance.tolerance_of(got) == {"jolt": "loose"}
+    rows = {r["id"]: r for r in dance.compile_slots(got)}
+    assert rows["base0"]["src"] == "spin" and rows["base0"]["in"] == [-1.0, 1.0] and rows["base0"]["curve"] == "v"
+    assert rows["accent0"]["src"] == "g.jolt" and rows["accent0"]["dst"] == "fx.rgb"
+    assert dance.clean_row(rows["base0"]) == rows["base0"] and dance.clean_row(rows["accent0"]) == rows["accent0"]
+    js = open(os.path.join(os.path.dirname(dance.__file__), "static", "dance.js")).read()
+    assert "const ARM_GESTURES = ['jolt'];" in js and "'spin'" in js
+    assert "spin" not in dance.BASE_SOURCES       # the measures of a dancer (#266) stay the camera's four
+
+
 def test_a_change_is_a_draft_and_a_built_in_set_is_saved_as_a_new_set(slots):
     before = slots.builtin_slots()
     changed = {**before["waves"], "hands": ["light"]}

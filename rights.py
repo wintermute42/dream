@@ -56,11 +56,11 @@ CAPABILITIES = {
 
 # #175: everything a guest (Dream Remote, the output window on a second device) may ask over HTTP; the rest is for
 # Dream Control and this Mac – a new route is closed to guests until it is added here
-GUEST_HTTP = re.compile(r"GET /(remote|output|health|remote-info|cloud)|GET /static/[\w./-]+|GET /media/[^/]+"
+GUEST_HTTP = re.compile(r"GET /(remote|output|health|remote-info|cloud|build)|GET /static/[\w./-]+|GET /media/[^/]+"
                         r"|GET /style-ref/[^/]+|GET /mp/[\w./-]+|POST /gallery/[^/]+/use")
 # #156: all Dreamy Eyes may reach over http – its page and its files; the rest is closed to it (fail closed)
-EYES_PATHS = re.compile(r"/eyes|/eyes/mask/[0-9a-f]{12}\.jpg|/static/[\w./-]+|/mp/[\w./-]+")   # #157: /mp – face detection; #160: masks
-WINDOW_PATHS = re.compile(r"/window|/static/[\w./-]+|/eyes/mask/[0-9a-f]{12}\.jpg")   # #201: all a dream window may ask
+EYES_PATHS = re.compile(r"/eyes|/build|/eyes/mask/[0-9a-f]{12}\.jpg|/static/[\w./-]+|/mp/[\w./-]+")   # #157: /mp – face detection; #160: masks
+WINDOW_PATHS = re.compile(r"/window|/build|/static/[\w./-]+|/eyes/mask/[0-9a-f]{12}\.jpg")   # #201: all a dream window may ask
 GUEST_CMDS = {"next", "tap", "tapoff", "make", "fx"}
 
 
@@ -186,7 +186,8 @@ CONTROL_ONLY = [("POST", r"/cloud/(start|stop)"), ("GET", r"/cloud"), ("POST", r
                 ("GET", r"/flow/profiles"), ("POST", r"/flow/profiles(/[^/]+(/export)?)?"), ("DELETE", r"/flow/profiles/[^/]+")]
 # #251, #252: the pages of Dream Dance and Flowtrack are this Mac's (they steer the stage in the window that opened them)
 # #276: recording the output – the stage on this Mac hands its video in and shows the file in the Finder
-LOCAL_ONLY = [("POST", r"/gallery"), ("GET", r"/dance"), ("GET", r"/flowtrack"), ("GET", r"/stages"),
+# #291: the new panel (a prototype) is this Mac's too
+LOCAL_ONLY = [("POST", r"/gallery"), ("GET", r"/dance"), ("GET", r"/flowtrack"), ("GET", r"/stages"), ("GET", r"/console"),
               ("POST", r"/rec/(start|reveal)"), ("POST", r"/rec/(chunk|end)/[^/]+")]
 
 

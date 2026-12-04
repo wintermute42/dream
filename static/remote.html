@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="/static/reccard.css">
 <link rel="stylesheet" href="/static/claudecard.css">
 <link rel="stylesheet" href="/static/wishcard.css">
+<link rel="stylesheet" href="/static/ui/ui.css"><!-- #256: the drawn controls answer the hand -->
 <style>
   :root { --idle: #35353e; --idle2: #24242a; --bg: #0b0a10; --card: #17141f; --text: #f2eefb; --muted: #b9b1cf; --accent: #c78bff; --line: rgba(255,255,255,.16);
     --fs: 18px; --warn: #ff6b7d; --ok: #7fe3a0; }
@@ -42,6 +43,7 @@
   section.closed > :not(h2) { display: none; }
   body.showview section:not([data-key]) { display: none; }
   .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .insplist { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .inspchip { flex: 0 0 auto; border-color: #f3b6ff; color: #f3b6ff; }
   .tools { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   .tools button { padding: 8px 10px; min-width: 48px; }
   .tools button[aria-pressed="true"] { background: var(--accent); color: #140b1f; }
@@ -130,7 +132,7 @@
   }
   /* #148: a guest (Dream Remote) sees only what a guest may steer; the server enforces it */
   body.guest [data-only="control"] { display: none !important; }
-  body.guest #modes { --n: 3; }
+  .cardslot { display: contents; }   /* #256: a card drawn whole (static/ui/remote.js) stands in the page as if it were here */
   /* #152: relieve – the face is the stage's load, a bar fills while it works */
   .relieve { position: relative; overflow: hidden; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .relieve::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--accent);
@@ -165,6 +167,7 @@
   #rolebox.control { color: var(--ok); }
   #takectl, #installapp { min-height: 44px; flex: 0 0 auto; }
 </style>
+<script src="/static/inspire.js"></script>
 <script src="/static/common.js" data-hide-key></script><!-- #175: the key stays in the cookie, not in the address bar; and what the pages share -->
 </head>
 <body>
@@ -192,12 +195,7 @@
       <button id="bar-black" data-only="control" aria-pressed="false">■ Blackout</button>
       <button id="bar-fs" class="fsbtn" aria-label="Fullscreen" title="Fullscreen">⛶</button>
     </div>
-    <div class="barsl">
-      <label for="bar-strength">Transformation <span class="val" id="bar-v-strength"></span></label>
-      <input type="range" id="bar-strength" data-setting="strength" min="0" max="0.95" step="0.01">
-      <label for="bar-master" data-only="control">Master brightness <span class="val" id="bar-v-master"></span></label>
-      <input type="range" data-only="control" id="bar-master" data-setting="master" min="0" max="1" step="0.01">
-    </div>
+    <div class="barsl" data-ui="strength master" data-ids="bar-strength bar-master"></div>
   </div>
   <div id="fsback" hidden><button id="fsagain">⛶ Fullscreen again?</button><button id="fsno" aria-label="No">✕</button></div>
   <dialog id="pvbig" aria-label="Live preview"><img id="pvlarge" alt="Live preview"><button id="pvclose">✕</button></dialog>
@@ -221,9 +219,8 @@
        the projector and Syphon see -->
   <section data-key data-sec="output" data-only="control">
     <h2>Output</h2>
-    <label for="master">Master brightness <span class="val" id="v-master"></span></label>
-    <div class="row">
-      <input type="range" id="master" min="0" max="1" step="0.01" style="flex:1;min-width:0">
+    <div class="row" style="align-items:flex-end">
+      <div data-ui="master" style="flex:1;min-width:0"></div>
       <button id="black" aria-pressed="false" style="flex:0 0 auto">■ Blackout</button>
     </div>
     <!-- #276: recording what the audience sees – the same button as in the panel; the stage on the Mac records -->
@@ -232,24 +229,18 @@
     </div>
     <div id="recstat" class="hint recstat" role="status"></div>
     <div id="recdone" class="recdone" hidden><span id="recdonetext"></span></div>
-    <label class="check"><input type="checkbox" id="syphon"> Syphon output for Resolume</label>
+    <div data-ui="syphon"></div>
   </section>
   <section data-key data-sec="scene">
     <h2>Scene</h2>
-    <label>Prompt</label>
-    <textarea id="prompt" enterkeyhint="done" placeholder="English works best"></textarea>
+    <div data-ui="prompt" data-as="area"></div>
     <div class="hint">To speak: use the microphone symbol of the phone keyboard (dictation).</div>
-    <div class="row" style="margin-top:10px">
-      <button id="send">Apply</button>
-      <button id="next">⏭ Next scene</button>
-    </div>
-    <label data-only="control">Playlist</label>
-    <select id="playlist" data-only="control"><option value="">– off (free prompt) –</option></select>
-    <div class="row" data-only="control" style="margin-top:8px">
-      <label style="margin:0;flex:0 0 auto">every</label><input type="number" id="interval" min="5" max="3600" inputmode="numeric">
-      <label style="margin:0;flex:0 0 auto">s</label>
-      <label class="check" style="margin:0"><input type="checkbox" id="shuffle"> Random</label>
-    </div>
+    <label for="inspword" style="margin-top:10px" title="A word the dream shows clearly: strongly for a few seconds, then woven in. At most two at once – a third replaces the oldest.">✦ Inspiration – a word the dream shows clearly (at most two)</label>
+    <div class="row"><input id="inspword" maxlength="32" enterkeyhint="done" placeholder="e.g. leaves, rainbow – English works best" style="flex:1;min-width:0;background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit"><button id="inspadd" style="flex:0 0 auto">✦ Inspire</button></div>
+    <div id="insplist" class="insplist"></div>
+    <div class="row" style="margin-top:8px"><button id="next">⏭ Next scene</button></div>
+    <div data-ui="playlist"></div>
+    <div class="row" style="margin-top:8px;align-items:flex-end" data-ui="interval shuffle" data-as="number check" data-wrap></div>
     <div class="row" style="margin-top:8px"><button id="pledit" data-only="control">✎ Edit</button><button id="plnew" data-only="control">＋ New</button></div>
     <div data-only="control" id="pleditor" style="display:none;margin-top:8px">
       <input id="plname" placeholder="Name of the playlist" style="width:100%;margin-bottom:6px;background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit">
@@ -262,18 +253,8 @@
     <div id="plstate" class="hint">AI playlists are temporary (gone after Dream restarts); “Keep” saves the chosen one.</div>
   </section>
 
-  <section data-sec="auto" data-only="control">
-    <h2>Autopilot</h2>
-    <input type="checkbox" id="auto" hidden aria-hidden="true">
-    <button id="autobtn" class="big keep" aria-pressed="false" style="width:100%;font-weight:700">🤖 Autopilot: OFF</button>
-    <div id="autostate" class="hint" role="status" aria-live="polite">Runs Dream by itself, led by the music.</div>
-    <label for="auto_level">Liveliness <span class="val" id="v-auto_level"></span></label>
-    <input type="range" id="auto_level" min="0" max="1" step="0.05" value="0.5">
-    <label class="check"><input type="checkbox" id="auto_media" checked> Make pictures &amp; clips and work them in</label>
-    <label class="check"><input type="checkbox" id="auto_cam"> Include the camera</label>
-    <label class="check"><input type="checkbox" id="auto_flow"> Include light trails (when movement is on)</label>
-    <div class="hint">What you change here, it leaves alone for 1 minute (input and prompt 2 minutes).</div>
-  </section>
+  <!-- #256: the autopilot's card, drawn whole from the settings' schema (static/ui/remote.js) -->
+  <div class="cardslot" data-ui-card="auto"></div>
 
   <section data-sec="make">
     <h2>Make picture &amp; clip</h2>
@@ -288,12 +269,9 @@
 
   <section>
     <h2>Input</h2>
-    <div class="seg" id="modes">
-      <button data-m="dream">Dream only</button><button data-m="cam" data-only="control">Camera</button><button data-m="img">Picture</button><button data-m="vid">Video</button>
-    </div>
-    <button data-m="flow" id="flowmode" data-only="control" style="width:100%;margin-top:6px">Light trails (movement)</button>
-    <label for="cam_device" data-only="control">Camera at the Mac</label>
-    <select id="cam_device" data-only="control"><option value="">Default camera</option></select>
+    <div data-ui="mode" data-as="seg" data-ids="modes" data-values="dream cam img vid"></div>
+    <div data-ui="mode" data-as="seg" data-ids="flowmode" data-values="flow" style="margin-top:6px"></div>
+    <div data-ui="cam_device"></div>
     <label data-only="control">Picture or video from the phone</label>
     <input type="file" id="file" data-only="control" accept="image/*,video/*">
     <div class="row" data-only="control" style="margin-top:8px"><button id="imgclear">✕ Picture away</button><button id="vidclear">✕ Video away</button></div>
@@ -331,8 +309,7 @@
     <!-- #251: the clutch and the movement set, as in the panel's Movement card -->
     <button id="clutchbtn" class="big clutchbtn" aria-pressed="false" style="width:100%" title="The clutch: engaged, your dance acts on top of what the sliders and the controllers set; released, only they do.">Clutch: released</button>
     <div class="clutchnote" id="clutchnote" role="status" aria-live="polite">Released: your dance does nothing yet – engage the clutch to let it steer.</div>
-    <input type="checkbox" id="clutch" hidden aria-hidden="true">
-    <select id="dance_set" aria-label="Movement set" title="A movement set: the sentences that say what your movements do – they are changed on the page of Dream Dance on the Mac." style="margin-top:8px"><option value="standard">Set: Standard</option></select>
+    <div data-ui="dance_set" style="margin-top:8px"></div>
     <div class="hint">Record a session of your dance: Dream keeps it as numbers (what it detected, what the movement steered) – never a camera picture. The lab itself is on the Mac.</div>
     <div class="row" style="margin-top:8px"><button id="dl-rec" aria-pressed="false">● Record</button><button id="dl-open" aria-pressed="false">Page on the Mac</button></div>
     <div id="dl-state" class="hint" role="status" aria-live="polite"></div>
@@ -365,14 +342,7 @@
 
   <section data-key data-sec="motion" class="haschar">
     <h2>Movement</h2><div class="character"></div>
-    <label>Transformation <span class="val" id="v-strength"></span></label><input type="range" id="strength" min="0" max="0.95" step="0.01">
-    <label>Dream share <span class="val" id="v-mix"></span></label><input type="range" id="mix" min="0" max="0.9" step="0.01">
-    <label>Zoom pull <span class="val" id="v-zoom"></span></label><input type="range" id="zoom" min="-0.04" max="0.06" step="0.002">
-    <label>Rotation <span class="val" id="v-rot"></span></label><input type="range" id="rot" min="-3" max="3" step="0.1">
-    <label>Colour drift <span class="val" id="v-hue"></span></label><input type="range" id="hue" min="0" max="20" step="0.5">
-    <label>Drift – the dream stays alive <span class="val" id="v-drift"></span></label><input type="range" id="drift" min="0" max="1" step="0.05">
-    <label>Smoothing – against flicker <span class="val" id="v-smooth"></span></label><input type="range" id="smooth" min="0" max="1" step="0.05">
-    <label class="check"><input type="checkbox" id="drift_prompt"> Vary the prompt gently</label>
+    <div data-ui="strength mix zoom rot hue drift smooth drift_prompt"></div>
     <!-- #250: the movement mode and the mood's strength, as in the panel's Movement card (static/movecard.js) -->
     <div class="movecard" id="movecard" data-only="control">
       <div class="movehead">
@@ -383,24 +353,17 @@
           <button type="button" data-mode="dance" aria-pressed="false" title="Your dance steers the dream: features and gestures">Dream Dance</button>
         </div>
       </div>
-      <select id="move_mode" hidden aria-hidden="true"><option value="off">Off</option><option value="mood">Mood</option><option value="flowtrack">Flowtrack</option><option value="dance">Dream Dance</option></select>
-      <label for="motion_sens" title="How strongly movement moves the dream: the energy in the room (Mood), all effects of the dance together (Dream Dance: the fine tuning of the three strengths of its sentences) – 0 = not at all">Movement – strength <span class="val" id="v-motion_sens"></span></label><input type="range" id="motion_sens" min="0" max="3" step="0.05">
+      <div data-ui="motion_sens"></div>
     </div>
   </section>
 
   <section data-sec="music">
     <h2>Music</h2>
-    <div class="seg keep" data-only="control" id="musics" style="--n:3"><button data-v="off">Off</button><button data-v="mic">Microphone</button><button data-v="file">File</button></div>
+    <div class="keep" data-ui="music" data-as="seg" data-ids="musics"></div>
     <div class="hint" data-only="control">“Microphone” and “File” use the microphone or player on the stage Mac.</div>
     <div class="row" style="margin-top:8px"><button id="tapbtn" class="big">👆 Tap</button><button id="tapoff" style="flex:0 0 auto" aria-label="End tap tempo">✕</button></div>
     <div id="tapstate" class="hint" role="status">Tap on the beat, starting on the one: from 2 taps the tempo stands.</div>
-    <label>Reaction <span class="val" id="v-sens"></span></label><input type="range" id="sens" min="0" max="2" step="0.05">
-    <label for="music_pattern">Pattern – how the picture reacts to the beats</label>
-    <select id="music_pattern"><option value="auto">Automatic</option><option value="Pulse">Pulse – flash and push on the beat</option><option value="Jolt">Jolt – spin jolt on the beat</option><option value="Jump">Jump – new motif every 2nd beat</option><option value="Flow">Flow – soft, lots of colour</option></select>
-    <label class="check" data-only="control"><input type="checkbox" id="music_patterns"> with Automatic: change pattern (every 16–32 bars)</label>
-    <label class="check" data-only="control"><input type="checkbox" id="music_drop"> Drop → next scene</label>
-    <label for="beat_snap" data-only="control">Snap changes to the beat (scene, drop, new effects)</label>
-    <select id="beat_snap" data-only="control"><option value="off">Off – at once</option><option value="beat">Beat</option><option value="bar">Bar (on the one)</option><option value="phrase">Phrase (4–16 bars)</option></select>
+    <div data-ui="sens music_pattern music_patterns music_drop beat_snap"></div>
   </section>
 
 
@@ -409,7 +372,7 @@
   <section data-sec="claude" data-only="control" class="claudecard wishcard" id="claudecard">
     <h2>Claude</h2>
     <div class="row" style="align-items:center">
-      <label class="check" style="flex:1 1 auto"><input type="checkbox" id="claude"> Dream may ask Claude</label>
+      <div data-ui="claude" style="flex:1 1 auto"></div>
       <span id="claudelamp" class="claudelamp" data-st="wait" aria-hidden="true"></span>
     </div>
     <div id="claudestat" class="hint" role="status" aria-live="polite"></div>
@@ -434,20 +397,15 @@
   <section data-sec="computing" data-only="control">
     <h2>Computing</h2>
     <div id="computing" class="compute"></div><!-- #238: who computes right now, drawn by DreamCompute -->
-    <div class="seg" id="backends" style="--n:2"><button data-b="local">Local (Mac)</button><button data-b="cloud">Cloud GPU</button></div>
-    <label class="check"><input type="checkbox" id="cloud_bridge"> Bridge on the Mac automatically (while the cloud prepares or does not answer)</label>
+    <div data-ui="backend" data-as="seg" data-ids="backends"></div>
+    <div data-ui="cloud_bridge"></div>
     <div id="cloudstate" class="hint"></div>
     <div class="row" style="margin-top:8px">
       <select id="gpu" aria-label="Cloud GPU"></select><!-- #231: filled by DreamCommon.fillGpus -->
       <button id="cloudstart">Start</button><button id="cloudstop">Delete</button>
     </div>
-    <label>Model</label>
-    <select id="model"><option value="sd-turbo">SD-Turbo (fast)</option><option value="sdxl-turbo">SDXL-Turbo (nicer)</option></select>
-    <div class="row" style="margin-top:8px">
-      <select id="quality"><option value="1">Fluid</option><option value="2">Fine</option><option value="3">Detailed</option></select>
-      <select id="size"><option value="384">384 px</option><option value="512">512 px</option><option value="768">768 px</option><option value="1024">1024 px</option></select>
-      <select id="aspect"><option value="square">Square</option><option value="wide">16:9 (projector)</option></select>
-    </div>
+    <div data-ui="model"></div>
+    <div class="row" style="margin-top:8px;align-items:flex-end" data-ui="quality size aspect" data-wrap></div>
   </section>
 
   <p class="hint" id="srcline" style="text-align:center;margin:18px 0 4px"><a id="srclink" href="https://github.com/wintermute42/dream" target="_blank" rel="noopener" style="color:var(--muted)">Source code (free software, AGPL-3.0)</a></p>
@@ -459,6 +417,7 @@
 </div>
 
 <script src="/static/i18n.js"></script>
+<script src="/static/reloadnote.js" data-page="remote"></script><!-- #262: "Dream was updated – reload this page" -->
 <script src="/static/measure.js"></script>
 <script src="/static/qrbox.js"></script>
 <script src="/static/sliders.js"></script>
@@ -469,7 +428,9 @@
 <script src="/static/reccard.js"></script>
 <script src="/static/claudecard.js"></script>
 <script src="/static/wishcard.js"></script>
-<script>
+<script type="module">
+  // #256: the settings' controls are drawn from the settings' schema (static/ui/remote.js); the rest of the page is here
+  import { mountRemote, mountChips, mountLine, afterDrawn } from '/static/ui/remote.js';
   // #132: the page in the chosen language (markup in English, I18N.apply translates it)
   const T = I18N.t;
   I18N.apply();
@@ -477,11 +438,16 @@
   document.documentElement.style.setProperty('--off-label', JSON.stringify(' · ' + T('off')));
   document.querySelectorAll('.langsw button').forEach(b => {
     b.setAttribute('aria-pressed', b.dataset.lang === I18N.lang); b.onclick = () => I18N.setLang(b.dataset.lang); });
-(() => {
-  'use strict';
+{
   // sections open/close (remembered), show view, font size, night mode – per phone
   const uiPref = DreamCommon.prefs('dream-rui-');
-  document.querySelectorAll('section').forEach((sec, i) => {
+  let ws = null;
+  const send = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
+  // #256: every setting's control, drawn where the page marks it; the store holds the shared state as signals
+  const store = mountRemote({ send, remember: uiPref });
+  const state = store.state, setKey = (k, v) => store.set(k, v, { now: true });
+  mountChips(document.getElementById('chips'), store);
+  document.querySelectorAll('section:not([data-card])').forEach((sec, i) => {
     const h = sec.querySelector('h2'); if (!h) return;
     const key = sec.dataset.sec || 'sec' + i;
     h.setAttribute('role', 'button'); h.tabIndex = 0;
@@ -509,35 +475,19 @@
   byId('uinight').onclick = () => setNight(!document.body.classList.contains('night'));
   setNight(uiPref('night') === '1'); setShow(uiPref('show') === '1');
   const $ = id => document.getElementById(id);
-  const NUM = new Set(['strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'seed', 'interval', 'motion_sens', 'drift', 'master']);
-  const FIELDS = ['cloud_bridge', 'prompt', 'strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'model', 'playlist', 'interval', 'shuffle', 'motion_sens', 'move_mode', 'drift', 'smooth', 'drift_prompt', 'music_patterns', 'music_drop', 'beat_snap', 'aspect', 'syphon', 'master', 'auto', 'music_pattern', 'auto_level', 'auto_media', 'auto_cam', 'auto_flow', 'cam_device', 'clutch', 'dance_set', 'claude'];
+  const bar = { run: $('bar-run'), auto: $('bar-auto'), black: $('bar-black') };
+  const say = mountLine($('live'), store);             // #256: the status line, a live value of its own
+  const seg = (id, attr, val) => document.querySelectorAll(`#${id} button`).forEach(b => b.classList.toggle('on', b.dataset[attr] === val));
   // #224: the style worlds of Dreamy Eyes and the dream windows – the band of worlds asks, Dream says what is
   const worldBand = WorldBand.mount(document.getElementById('worldband'), { send: set => { Object.assign(state, set); send({ set }); } });   // (one word for all of them)
-  let ws = null, state = {}, applying = false;
-  // status chips from the shared state: what matters during a show, without opening anything
-  setInterval(() => {
-    const idle = { auto: !state.auto, music: !state.music || state.music === 'off' };
-    for (const [k, v] of Object.entries(idle)) { const s = document.querySelector(`section[data-sec="${k}"]`); if (s) s.classList.toggle('idle', v); }
-    const c = [];
-    if (state.running === false) c.push(['warn', '⏸ Pause']);
-    if (state.auto) c.push(['ok', '🤖 Autopilot']);
-    if (cloudNow.busy || cloudNow.work || state.backend === 'cloud') c.push(['warn', T('☁ Cloud GPU')]);   // #238: it costs, whoever computes
-    if (state.playlist) c.push(['', '▶ ' + I18N.name(state.playlist)]);
-    if (state.music && state.music !== 'off') c.push(['ok', T('♪ Music')]);
-    if (state.move_mode && state.move_mode !== 'off') c.push(['ok', { mood: T('Mood'), flowtrack: 'Flowtrack', dance: 'Dream Dance' }[state.move_mode] || state.move_mode]);
-    if (ws && ws.readyState !== 1) c.push(['warn', T('no connection')]);
-    const box = document.getElementById('chips'); box.textContent = '';
-    for (const [cls, t] of c) { const sp = document.createElement('span'); if (cls) sp.className = cls; sp.textContent = t; box.append(sp); }
-  }, 700);
-  const send = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
+  // the music card is grey while there is no music (the autopilot's card says it itself)
+  const musicIdle = () => { const sec = document.querySelector('section[data-sec="music"]'); if (sec) sec.classList.toggle('idle', !state.music || state.music === 'off'); };
   const measureMe = DreamMeasure('remote', send);     // #180: its frames during a measurement run
-  const setKey = (k, v) => { state[k] = v; send({ set: { [k]: v } }); };
   // #250: the mode's buttons – the mode and the mood's strength are all of the movement card that is here; the pages
   // and the rest are the Mac's
   // #251: the dance's clutch (the button on the phone) and the movement sets
-  let danceSets = ['standard'];
-  const clutchSync = () => MoveCard.clutchShow(document.getElementById('clutchbtn'), document.getElementById('clutch').checked, document.getElementById('clutchnote'));
-  const clutchFlip = () => { const c = document.getElementById('clutch'); c.checked = !c.checked; setKey('clutch', c.checked); clutchSync(); };
+  const clutchSync = () => MoveCard.clutchShow(document.getElementById('clutchbtn'), !!state.clutch, document.getElementById('clutchnote'));
+  const clutchFlip = () => { setKey('clutch', !state.clutch); clutchSync(); };
   document.getElementById('clutchbtn').onclick = clutchFlip;
   const moveCard = MoveCard.mount(document.getElementById('movecard'), { send: set => Object.entries(set).forEach(([k, v]) => setKey(k, v)) });
 
@@ -546,78 +496,27 @@
   const signs = DreamSigns.create();
   const sliders = DreamSliders.create({ painted: signs.paint, on: k => !!state[k] && state[k] !== 'off' });
   document.querySelectorAll('.character').forEach(signs.shape);
-  const show = () => {
-    const f = (id, t) => { if ($('v-' + id)) $('v-' + id).textContent = t; };
-    f('strength', +$('strength').value <= 0.001 ? T('off (picture direct)') : (+$('strength').value).toFixed(2)); f('mix', Math.round($('mix').value * 100) + ' %');
-    f('zoom', (+$('zoom').value).toFixed(3)); f('rot', (+$('rot').value).toFixed(1) + '°');
-    f('hue', (+$('hue').value).toFixed(1) + '°'); f('drift', +$('drift').value ? Math.round($('drift').value * 100) + ' %' : T('off')); f('smooth', +$('smooth').value ? Math.round($('smooth').value * 100) + ' %' : T('off')); f('sens', (+$('sens').value).toFixed(2) + '×');
-    f('motion_sens', (+$('motion_sens').value).toFixed(2) + '×'); f('master', Math.round($('master').value * 100) + ' %');
-    const lv = +$('auto_level').value; f('auto_level', lv < 0.34 ? T('calm') : lv < 0.67 ? T('medium') : T('wild'));
-    const on = $('auto').checked, b = $('autobtn');
-    b.setAttribute('aria-pressed', String(on)); b.textContent = on ? T('🤖 Autopilot: ON') : T('🤖 Autopilot: OFF'); b.classList.toggle('on', on);
-    sliders.paint();
-  };
-  const seg = (id, attr, val) => document.querySelectorAll(`#${id} button`).forEach(b => b.classList.toggle('on', b.dataset[attr] === val));
-
-  // the Mac's cameras by name (#87); a chosen one that is unplugged stays in the list, marked
-  let cams = [];
-  function fillCams(list) {
-    cams = list;
-    const sel = $('cam_device'), keep = state.cam_device || '';
-    sel.textContent = '';
-    const add = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.append(o); };
-    add('', T('Default camera')); list.forEach(n => add(n, n));
-    add('device', T('📱 Live camera of a phone'));   // #146
-    if (keep && keep !== 'device' && !list.includes(keep)) add(keep, keep + T(' (not connected)'));
-    sel.value = keep;
-  }
-  function apply(st) {
-    applying = true;
-    if ('cam_device' in st && st.cam_device && !cams.includes(st.cam_device)) {
-      Object.assign(state, st); fillCams(cams);
-    }
-    Object.assign(state, st);
+  // #256: what the page's own parts do when a setting changes – said by Dream or changed here (the drawn controls show
+  // it themselves)
+  function changed(st) {
+    if ('inspire' in st) queueMicrotask(() => inspShow());   // #291: the chips of the inspirations
     worldBand.set(st);
-    for (const k of FIELDS) {
-      if (!(k in st)) continue;
-      const el = $(k);
-      if (k === 'prompt' && document.activeElement === el) continue;   // don't overwrite while typing
-      if (el.type === 'checkbox') el.checked = !!st[k]; else el.value = st[k];
-    }
-    if ('mode' in st) { seg('modes', 'm', st.mode); $('flowmode').classList.toggle('on', st.mode === 'flow'); }
-    if ('music' in st) seg('musics', 'v', st.music);
     if ('move_mode' in st) moveCard.set({ move_mode: st.move_mode });   // #250
     if ('clutch' in st) clutchSync();                  // #251
     if ('clutch' in st || 'move_mode' in st) glowClutch();   // #237: the clutch on the glowing screen
     if ('claude' in st) claudeCard.update();         // #294
-    if ('dance_set' in st) MoveCard.fillSets($('dance_set'), danceSets, st.dance_set);
-    if ('backend' in st) seg('backends', 'b', st.backend);
     if ('backend' in st || 'cloud_bridge' in st) showComputing();
-    if ('running' in st) $('run').textContent = st.running ? '⏸ Pause' : T('▶ Go on');
-    show(); applying = false;
+    if ('running' in st) $('run').textContent = bar.run.textContent = state.running === false ? T('▶ Go on') : '⏸ Pause';
+    if ('auto' in st) bar.auto.setAttribute('aria-pressed', String(!!state.auto));
+    if ('master' in st) for (const b of [bar.black, $('black')]) b.setAttribute('aria-pressed', String(+state.master <= 0.05));
+    if ('music' in st) musicIdle();
+    queueMicrotask(sliders.paint);
   }
-
-  // inputs → server (sliders throttled, text on "Apply" / Enter)
-  const timers = {};
-  FIELDS.filter(k => k !== 'prompt').forEach(k => {
-    const el = $(k);
-    el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input', () => {
-      if (applying) return;
-      show();
-      clearTimeout(timers[k]);
-      timers[k] = setTimeout(() => setKey(k, el.type === 'checkbox' ? el.checked : (NUM.has(k) ? +el.value : el.value)), 70);
-    });
-  });
-  const sendPrompt = () => { setKey('prompt', $('prompt').value.trim()); $('prompt').blur(); };
-  $('send').onclick = sendPrompt;
-  $('prompt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendPrompt(); } });
+  const apply = st => store.apply(st);
+  const chooseBackend = b => setKey('backend', b);
+  const inspShow = DreamCommon.inspireBox({ word: $('inspword'), add: $('inspadd'), list: $('insplist'), get: () => state.inspire, set: v => setKey('inspire', v) });   // #291
   $('next').onclick = () => send({ cmd: 'next' });
-  document.querySelectorAll('#modes button, #flowmode').forEach(b => b.onclick = () => { seg('modes', 'm', b.dataset.m); $('flowmode').classList.toggle('on', b.dataset.m === 'flow'); setKey('mode', b.dataset.m); });
-  document.querySelectorAll('#musics button').forEach(b => b.onclick = () => { seg('musics', 'v', b.dataset.v); setKey('music', b.dataset.v); });
-  const chooseBackend = b => { setKey('backend', b); apply({ backend: b }); };
-  document.querySelectorAll('#backends button').forEach(b => b.onclick = () => chooseBackend(b.dataset.b));
-  $('cloud_bridge').addEventListener('change', () => { state.cloud_bridge = $('cloud_bridge').checked; showComputing(); });
-  $('run').onclick = () => { setKey('running', !state.running); apply({ running: state.running }); };
+  $('run').onclick = () => setKey('running', !state.running);
   // #243: the dance lab from here – feedback and recording; the stage keeps the moments and says so
   let labNow = {}, labNote = 0;
   const labSay = t => { $('dl-state').textContent = t; clearTimeout(labNote); labNote = setTimeout(labShow, 4000); };
@@ -640,14 +539,14 @@
   $('vidclear').onclick = () => send({ cmd: 'vidclear' });
   $('file').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
-    $('live').textContent = T('uploading …');
+    say(T('uploading …'));
     const fd = new FormData(); fd.append('file', f);
     try {
       const r = await fetch('/upload', { method: 'POST', body: fd });
       const j = await r.json();
-      $('live').textContent = r.ok ? (j.kind === 'vid' ? T('The video is on the stage.') : T('The picture is on the stage.')) : (j.error || T('Error while uploading'));
+      say(r.ok ? (j.kind === 'vid' ? T('The video is on the stage.') : T('The picture is on the stage.')) : (j.error || T('Error while uploading')));
       if (r.ok) apply({ mode: j.kind });
-    } catch (err) { $('live').textContent = T('Error: {e}', { e: err.message }); }
+    } catch (err) { say(T('Error: {e}', { e: err.message })); }
     e.target.value = '';
   };
 
@@ -662,12 +561,12 @@
       plState(r.temp ? T('AI playlist (temporary) – Save keeps it for good.') : r.builtin && !r.own ? T('Built in – Save creates your own version.') : T('Your playlist.'));
     } catch (err) { plState(T('Could not load the playlist.')); }
   }
-  $('pledit').onclick = () => { const n = $('playlist').value; plOpen(n && !n.startsWith('✨') ? n : ''); };
+  $('pledit').onclick = () => { const n = state.playlist || ''; plOpen(n && !n.startsWith('✨') ? n : ''); };
   $('plnew').onclick = () => plOpen('');
   $('plclose').onclick = () => { $('pleditor').style.display = 'none'; };
   $('plsave').onclick = async () => {
     const { ok, r } = await DreamCommon.playlists.save($('plname').value, $('pltext').value);
-    if (ok) { plState(T('Saved: “{name}” ({n} scenes).', { name: r.name, n: r.count })); $('pleditor').style.display = 'none'; setKey('playlist', r.name); setTimeout(() => { $('playlist').value = r.name; }, 300); }
+    if (ok) { plState(T('Saved: “{name}” ({n} scenes).', { name: r.name, n: r.count })); $('pleditor').style.display = 'none'; setKey('playlist', r.name); }
     else plState(T('Not saved: a name and at least one scene are needed.'));
   };
   $('pldelete').onclick = async () => {
@@ -676,7 +575,7 @@
     plState(T('Your own version of “{n}” deleted.', { n })); $('pleditor').style.display = 'none';
   };
   $('plkeep').onclick = async () => {
-    const name = $('playlist').value;
+    const name = state.playlist || '';
     if (!name.startsWith('AI: ')) { plState(T('Choose an AI playlist first.')); return; }
     plState(await DreamCommon.playlists.keep(name) ? T('“{name}” stays for good now.', { name }) : T('Could not save.'));
   };
@@ -685,7 +584,7 @@
     plState(T('The language model on the Mac writes scenes … (up to a minute)')); $('plgen').disabled = true;
     try {
       const { ok, r } = await DreamCommon.playlists.generate(topic);
-      if (ok) { plState(T('New playlist “{name}” with {n} scenes – running.', { name: r.name, n: r.prompts.length })); setKey('playlist', r.name); setTimeout(() => { $('playlist').value = r.name; }, 300); send({ cmd: 'next' }); }
+      if (ok) { plState(T('New playlist “{name}” with {n} scenes – running.', { name: r.name, n: r.prompts.length })); setKey('playlist', r.name); send({ cmd: 'next' }); }
       else plState(r.error === 'ollama' ? T('The language model on the Mac is not running (Ollama).') : T('Too few usable scenes – try again.'));
     } catch (err) { plState(T('Error: {e}', { e: err.message })); }
     $('plgen').disabled = false;
@@ -709,7 +608,7 @@
     DreamCompute.draw($('computing'), DreamCompute.now(state.backend, cloudNow, !!state.cloud_bridge), () => chooseBackend('cloud'));
   }
   function showCloud(c) {
-    cloudNow = c;
+    cloudNow = c; store.live('cloud', c);             // (#256: the chips read it there)
     showComputing();
     const money = c.minutes !== undefined ? ` · ${c.minutes} min · ≈ ${(+c.cost_eur).toLocaleString(I18N.lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${c.currency === 'USD' ? '$' : '€'}` : '';   // #179: the device's number format
     const phase = c.work && c.work.phase;
@@ -726,7 +625,7 @@
     const choice = await DreamCommon.askCloudStart($('gpu').value, { community: T('Community Cloud: a private provider processes your pictures.'),
       costs: T('Costs money while it runs; deleted automatically after 2 hours at the latest.') });
     if (!choice) return;                                         // cancelled: nothing starts
-    const fd = new FormData(); fd.append('gpu', $('gpu').value); fd.append('model', $('model').value); fd.append('fallback', choice.fallback);
+    const fd = new FormData(); fd.append('gpu', $('gpu').value); fd.append('model', state.model); fd.append('fallback', choice.fallback);
     await cloud('/cloud/start', fd); pollCloud();
   };
   $('cloudstop').onclick = async () => {
@@ -743,7 +642,6 @@
   };
   $('tapbtn').addEventListener('pointerdown', e => { e.preventDefault(); send({ cmd: 'tap' }); });
   $('tapoff').onclick = () => send({ cmd: 'tapoff' });
-  $('autobtn').onclick = () => { $('auto').checked = !$('auto').checked; setKey('auto', $('auto').checked); show(); };
   $('makeimg').onclick = () => askMake('img', $('makeprompt').value);
   $('makeclip').onclick = () => askMake('clip', $('makeprompt').value);
   // feed in, save, delete – and #142: a deletion can be taken back for a few seconds
@@ -777,6 +675,7 @@
   // #189: what this device may do comes with its role, from the server's table of rights (rights.py)
   function setRole(m) {
     rights = m.can || [];
+    store.role(m);                                    // #256: a guest's controls are only a guest's
     document.body.classList.toggle('guest', can('set:guest'));
     $('rolebox').hidden = can('stage');
     $('rolebox').classList.toggle('control', m.role === 'control');
@@ -1005,7 +904,7 @@
     ws.onmessage = ev => {
       const m = JSON.parse(ev.data);
       measureMe(m);                                    // #180
-      if (m.playlists) DreamCommon.fillPlaylists($('playlist'), m.playlists);
+      if (m.playlists) store.list('playlists', m.playlists);   // #256: the lists the drawn controls offer
       if (m.role) { setRole(m); pollCloud(); }
       if (m.cloud) showCloud(m.cloud);                 // #176: pushed by the server
       if (m.rec) recCard.show(m.rec);                  // #276: recording the output
@@ -1016,11 +915,11 @@
       if (m.feeds) feedsOther(m.feeds, m.feeds_mine || []);
       if (m.sensors) devSensors(m.sensors);
       if (m.dance) danceLab(m.dance);                  // #243
-      if (m.dance && m.dance.slots && Array.isArray(m.dance.slots.sets)) { danceSets = m.dance.slots.sets; MoveCard.fillSets($('dance_set'), danceSets, m.dance.slots.use); }   // #251, #265
+      if (m.dance && m.dance.slots && Array.isArray(m.dance.slots.sets)) store.list('dance_sets', m.dance.slots.sets);   // #251, #265
       if (m.feed_taken) devStop(m.feed_taken, false, T('Another device took over.'));
       if ('glow' in m && dev.motion) glowShow(m.glow);   // #237: this phone's own glow, as Dream has it
-      if (m.cams) fillCams(m.cams);
-      if (m.schema) sliders.schema(m.schema);          // #216
+      if (m.cams) store.list('cams', m.cams);
+      if (m.schema) { store.greet({ schema: m.schema }); sliders.schema(m.schema); }   // #216, #256
       if (m.worlds) worldBand.worlds(m.worlds);             // #224
       if (m.world_drift) worldBand.drift(m.world_drift);
       if (m.reset) resetMsg(m.reset);
@@ -1029,51 +928,38 @@
       if (m.gallery) renderGallery(m.gallery);
       if (m.cmd === 'makestate' && m.arg) makeHint(m.arg.text);
       if (m.cmd === 'relievestate' && m.arg) relShow(m.arg);
-      if (m.cmd === 'autostate' && m.arg) $('autostate').textContent = m.arg.text;
+      if (m.cmd === 'autostate' && m.arg) store.live('autostate', m.arg.text);
       if (m.cmd === 'now' && m.arg) $('nowline').textContent = m.arg.text;
       if (m.cmd === 'tapstate' && m.arg) $('tapstate').textContent = m.arg.text || T('Tap on the beat, starting on the one: from 2 taps the tempo stands.');
       if (m.live) {
         const l = m.live, p = '';
         signs.tempo({ pics: l.stages ? l.fps : 0 });        // #217: the signs move in the stage's real tempo
         const ft = l.flowtrack ? T(' · movement {n}/s', { n: l.flowtrack }) : '';
-        $('live').textContent = l.stages ? T('Stage connected · {fps} pictures/s', { fps: l.fps || 0 }) + p + ft : T('No stage connected – open Dream on the Mac.');
+        say(l.stages ? T('Stage connected · {fps} pictures/s', { fps: l.fps || 0 }) + p + ft : T('No stage connected – open Dream on the Mac.'));
       }
       if (m.midi) {
         if (m.midi.ports) $('midistate').textContent = m.midi.error || (m.midi.ports.length ? T('MIDI at the Mac: {p}', { p: m.midi.ports.join(', ') }) : T('no MIDI device at the Mac'));
         if (m.midi.learned) $('midistate').textContent = T('Learned: {k} → {t}', { k: m.midi.learned.key, t: $('miditarget').querySelector(`[value="${m.midi.learned.target || m.midi.learned.action}"]`).textContent });
       }
-      if (m.scene) $('live').textContent = (m.scene.count ? T('Scene {i}/{n}', { i: m.scene.index + 1, n: m.scene.count }) : T('Surprise')) + ` · ${I18N.name(m.scene.playlist)}` + (m.scene.journey ? T(' · journey') : '');
+      if (m.scene) say((m.scene.count ? T('Scene {i}/{n}', { i: m.scene.index + 1, n: m.scene.count }) : T('Surprise')) + ` · ${I18N.name(m.scene.playlist)}` + (m.scene.journey ? T(' · journey') : ''));
     };
-    ws.onopen = () => { $('err').style.display = 'none'; devAnnounce(); };
+    ws.onopen = () => { $('err').style.display = 'none'; store.live('online', true); devAnnounce(); };
     ws.onclose = ev => {
       if (ev.code === 4403) { $('err').textContent = T('No access – please scan the QR code on the stage again.'); $('err').style.display = 'block'; $('rolebox').hidden = true; return; }
-      $('live').textContent = T('Connection lost – trying again …'); setTimeout(connect, 1500);
+      store.live('online', false); say(T('Connection lost – trying again …')); setTimeout(connect, 1500);
     };
   }
+  store.on(changed);                                 // #256: the page's own parts follow every setting
   connect();
   // ---------- #141: tablet – show bar, live preview, columns, fullscreen, screen stays on ----------
-  const bar = { run: $('bar-run'), auto: $('bar-auto'), black: $('bar-black'), strength: $('bar-strength'), master: $('bar-master') };
   bar.run.onclick = () => $('run').click();
   $('bar-next').onclick = () => $('next').click();
-  bar.auto.onclick = () => $('autobtn').click();
+  bar.auto.onclick = () => setKey('auto', !state.auto);
   bar.black.onclick = $('black').onclick = () => send({ cmd: 'blackout' });   // #241: master to 0 and back, the server keeps what it was
   const recCard = RecCard.mount({ el: $, send });      // #276: start/stop; the stage on the Mac records
-  const claudeCard = ClaudeCard.mount({ el: $, send });   // #294: the switch, what Claude does, what it cost
+  // #294: the switch, what Claude does, what it cost (#256: the switch is drawn from the schema – the card reads the setting)
+  const claudeCard = ClaudeCard.mount({ el: id => (id === 'claude' ? { checked: state.claude !== false, addEventListener() {} } : $(id)), send });
   const wishCard = WishCard.mount({ el: $, send });   // #296, #307: the Claude field
-  // the bar's sliders move the card's sliders (which send), and follow them when the value comes from elsewhere
-  for (const k of ['strength', 'master']) {
-    bar[k].addEventListener('input', () => { $(k).value = bar[k].value; $(k).dispatchEvent(new Event('input', { bubbles: true })); });
-  }
-  const pct = v => Math.round(v * 100) + ' %';
-  setInterval(() => {
-    bar.run.textContent = $('run').textContent;
-    bar.auto.setAttribute('aria-pressed', $('autobtn').getAttribute('aria-pressed') === 'true');
-    bar.black.setAttribute('aria-pressed', +$('master').value <= 0.05); $('black').setAttribute('aria-pressed', +$('master').value <= 0.05);
-    for (const k of ['strength', 'master']) if (document.activeElement !== bar[k]) bar[k].value = $(k).value;
-    $('bar-v-strength').textContent = +bar.strength.value <= 0.001 ? T('off') : (+bar.strength.value).toFixed(2);
-    $('bar-v-master').textContent = pct(+bar.master.value);
-    sliders.paint();
-  }, 250);
 
   // live preview: what the stage shows, a few pictures per second (tap: on/off, hold: large)
   const pv = { ws: null, on: uiPref('preview') !== '0', url: '', timer: 0 };
@@ -1107,7 +993,7 @@
 
   // columns: the cards dealt into 2 (upright) or 3 (lying) columns in their order, only when that changes –
   // folding a card never moves another one to a different column
-  const secs = [...document.querySelectorAll('main > section')];
+  const secs = [...document.querySelectorAll('main > section, main > .cardslot')];
   const cols = document.createElement('div'); cols.className = 'rcols';
   secs[0].before(cols);
   let colsKey = '';
@@ -1119,7 +1005,7 @@
     cols.replaceChildren(...Array.from({ length: n }, () => Object.assign(document.createElement('div'), { className: 'rcol' })));
     const c = [...cols.children];
     secs.forEach(sec => c[0].append(sec));            // measured at the column width
-    const hs = secs.map(sec => sec.getBoundingClientRect().height + 12), total = hs.reduce((a, b) => a + b, 0);
+    const hs = secs.map(sec => (sec.classList.contains('cardslot') && sec.firstElementChild || sec).getBoundingClientRect().height + 12), total = hs.reduce((a, b) => a + b, 0);
     let i = 0, used = 0;                              // in order: the next column once this one has its share
     secs.forEach((sec, k) => {
       if (i < n - 1 && used > 0 && used + hs[k] / 2 > total * (i + 1) / n) i++;
@@ -1128,6 +1014,9 @@
   }
   deal();
   addEventListener('resize', () => { deal(); pvShow(); });
+  // #256: once the controls stand (the role and the schema came): the sliders' drawing takes them in, the columns are
+  // dealt anew with their heights
+  afterDrawn(store, () => { sliders.scan(); colsKey = ''; deal(); });
 
   // fullscreen: one tap; coming back from another app asks once (browsers allow it only after a tap)
   const fsOn = () => !!document.fullscreenElement;
@@ -1158,7 +1047,7 @@
   document.addEventListener('pointerdown', keepAwake, { once: true });
   keepAwake();
   pvShow();
-})();
+}
 </script>
 <dialog id="startdlg" aria-labelledby="startdlg-text" aria-describedby="startdlg-note">
   <p id="startdlg-text"></p><p id="startdlg-note"></p>

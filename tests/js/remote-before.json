@@ -1,0 +1,1772 @@
+{
+ "guest": {
+  "role": "guest",
+  "controls": [
+   {
+    "key": "seed",
+    "tag": "button",
+    "type": "submit",
+    "id": "reseed",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "🎲 New seed"
+   },
+   {
+    "key": "prompt",
+    "tag": "textarea",
+    "type": "textarea",
+    "id": "prompt",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "Prompt"
+   },
+   {
+    "key": "mode",
+    "tag": "button",
+    "type": "submit",
+    "id": "",
+    "value": "dream",
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "Dream only"
+   },
+   {
+    "key": "mode",
+    "tag": "button",
+    "type": "submit",
+    "id": "",
+    "value": "img",
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "Picture"
+   },
+   {
+    "key": "mode",
+    "tag": "button",
+    "type": "submit",
+    "id": "",
+    "value": "vid",
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "Video"
+   },
+   {
+    "key": "strength",
+    "tag": "input",
+    "type": "range",
+    "id": "strength",
+    "value": null,
+    "min": "0",
+    "max": "0.95",
+    "step": "0.01",
+    "options": null,
+    "label": "Transformation"
+   },
+   {
+    "key": "mix",
+    "tag": "input",
+    "type": "range",
+    "id": "mix",
+    "value": null,
+    "min": "0",
+    "max": "0.9",
+    "step": "0.01",
+    "options": null,
+    "label": "Dream share"
+   },
+   {
+    "key": "zoom",
+    "tag": "input",
+    "type": "range",
+    "id": "zoom",
+    "value": null,
+    "min": "-0.04",
+    "max": "0.06",
+    "step": "0.002",
+    "options": null,
+    "label": "Zoom pull"
+   },
+   {
+    "key": "rot",
+    "tag": "input",
+    "type": "range",
+    "id": "rot",
+    "value": null,
+    "min": "-3",
+    "max": "3",
+    "step": "0.1",
+    "options": null,
+    "label": "Rotation"
+   },
+   {
+    "key": "hue",
+    "tag": "input",
+    "type": "range",
+    "id": "hue",
+    "value": null,
+    "min": "0",
+    "max": "20",
+    "step": "0.5",
+    "options": null,
+    "label": "Colour drift"
+   },
+   {
+    "key": "drift",
+    "tag": "input",
+    "type": "range",
+    "id": "drift",
+    "value": null,
+    "min": "0",
+    "max": "1",
+    "step": "0.05",
+    "options": null,
+    "label": "Drift – the dream stays alive"
+   },
+   {
+    "key": "smooth",
+    "tag": "input",
+    "type": "range",
+    "id": "smooth",
+    "value": null,
+    "min": "0",
+    "max": "1",
+    "step": "0.05",
+    "options": null,
+    "label": "Smoothing – against flicker"
+   },
+   {
+    "key": "drift_prompt",
+    "tag": "input",
+    "type": "checkbox",
+    "id": "drift_prompt",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "Vary the prompt gently"
+   },
+   {
+    "key": "sens",
+    "tag": "input",
+    "type": "range",
+    "id": "sens",
+    "value": null,
+    "min": "0",
+    "max": "2",
+    "step": "0.05",
+    "options": null,
+    "label": "Reaction"
+   },
+   {
+    "key": "music_pattern",
+    "tag": "select",
+    "type": "select-one",
+    "id": "music_pattern",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": [
+     "auto",
+     "Pulse",
+     "Jolt",
+     "Jump",
+     "Flow"
+    ],
+    "label": "Pattern – how the picture reacts to the beats"
+   }
+  ],
+  "touched": [
+   {
+    "key": "seed",
+    "id": "reseed",
+    "value": null,
+    "sends": [
+     {
+      "seed": 88112
+     }
+    ]
+   },
+   {
+    "key": "prompt",
+    "id": "prompt",
+    "value": null,
+    "sends": [
+     {
+      "prompt": "a test prompt"
+     }
+    ]
+   },
+   {
+    "key": "mode",
+    "id": "",
+    "value": "dream",
+    "sends": [
+     {
+      "mode": "dream"
+     }
+    ]
+   },
+   {
+    "key": "mode",
+    "id": "",
+    "value": "img",
+    "sends": [
+     {
+      "mode": "img"
+     }
+    ]
+   },
+   {
+    "key": "mode",
+    "id": "",
+    "value": "vid",
+    "sends": [
+     {
+      "mode": "vid"
+     }
+    ]
+   },
+   {
+    "key": "strength",
+    "id": "strength",
+    "value": null,
+    "sends": [
+     {
+      "strength": 0.29
+     }
+    ]
+   },
+   {
+    "key": "mix",
+    "id": "mix",
+    "value": null,
+    "sends": [
+     {
+      "mix": 0.27
+     }
+    ]
+   },
+   {
+    "key": "zoom",
+    "id": "zoom",
+    "value": null,
+    "sends": [
+     {
+      "zoom": -0.01
+     }
+    ]
+   },
+   {
+    "key": "rot",
+    "id": "rot",
+    "value": null,
+    "sends": [
+     {
+      "rot": -1.2
+     }
+    ]
+   },
+   {
+    "key": "hue",
+    "id": "hue",
+    "value": null,
+    "sends": [
+     {
+      "hue": 6
+     }
+    ]
+   },
+   {
+    "key": "drift",
+    "id": "drift",
+    "value": null,
+    "sends": [
+     {
+      "drift": 0.3
+     }
+    ]
+   },
+   {
+    "key": "smooth",
+    "id": "smooth",
+    "value": null,
+    "sends": [
+     {
+      "smooth": "0.3"
+     }
+    ]
+   },
+   {
+    "key": "drift_prompt",
+    "id": "drift_prompt",
+    "value": null,
+    "sends": [
+     {
+      "drift_prompt": false
+     }
+    ]
+   },
+   {
+    "key": "sens",
+    "id": "sens",
+    "value": null,
+    "sends": [
+     {
+      "sens": 0.6
+     }
+    ]
+   },
+   {
+    "key": "music_pattern",
+    "id": "music_pattern",
+    "value": null,
+    "sends": [
+     {
+      "music_pattern": "Flow"
+     }
+    ]
+   }
+  ],
+  "shown": [
+   {
+    "key": "seed",
+    "id": "reseed",
+    "value": null,
+    "shows": "|🎲 New seed"
+   },
+   {
+    "key": "prompt",
+    "id": "prompt",
+    "value": null,
+    "shows": "a lighthouse at night"
+   },
+   {
+    "key": "mode",
+    "id": "",
+    "value": "dream",
+    "shows": "|Dream only"
+   },
+   {
+    "key": "mode",
+    "id": "",
+    "value": "img",
+    "shows": "on|Picture"
+   },
+   {
+    "key": "mode",
+    "id": "",
+    "value": "vid",
+    "shows": "|Video"
+   },
+   {
+    "key": "strength",
+    "id": "strength",
+    "value": null,
+    "shows": "0.62"
+   },
+   {
+    "key": "mix",
+    "id": "mix",
+    "value": null,
+    "shows": "0.5"
+   },
+   {
+    "key": "zoom",
+    "id": "zoom",
+    "value": null,
+    "shows": "-0.01"
+   },
+   {
+    "key": "rot",
+    "id": "rot",
+    "value": null,
+    "shows": "1.5"
+   },
+   {
+    "key": "hue",
+    "id": "hue",
+    "value": null,
+    "shows": "7"
+   },
+   {
+    "key": "drift",
+    "id": "drift",
+    "value": null,
+    "shows": "0.25"
+   },
+   {
+    "key": "smooth",
+    "id": "smooth",
+    "value": null,
+    "shows": "0.6"
+   },
+   {
+    "key": "drift_prompt",
+    "id": "drift_prompt",
+    "value": null,
+    "shows": false
+   },
+   {
+    "key": "sens",
+    "id": "sens",
+    "value": null,
+    "shows": "1.4"
+   },
+   {
+    "key": "music_pattern",
+    "id": "music_pattern",
+    "value": null,
+    "shows": "Flow"
+   }
+  ]
+ },
+ "control": {
+  "role": "control",
+  "controls": [
+   {
+    "key": "running",
+    "tag": "button",
+    "type": "submit",
+    "id": "run",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "⏸ Pause"
+   },
+   {
+    "key": "seed",
+    "tag": "button",
+    "type": "submit",
+    "id": "reseed",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "🎲 New seed"
+   },
+   {
+    "key": "master",
+    "tag": "input",
+    "type": "range",
+    "id": "master",
+    "value": null,
+    "min": "0",
+    "max": "1",
+    "step": "0.01",
+    "options": null,
+    "label": "Master brightness"
+   },
+   {
+    "key": "syphon",
+    "tag": "input",
+    "type": "checkbox",
+    "id": "syphon",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "Syphon output for Resolume"
+   },
+   {
+    "key": "prompt",
+    "tag": "textarea",
+    "type": "textarea",
+    "id": "prompt",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "Prompt"
+   },
+   {
+    "key": "playlist",
+    "tag": "select",
+    "type": "select-one",
+    "id": "playlist",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": [
+     "",
+     "Fire",
+     "Water"
+    ],
+    "label": "Playlist"
+   },
+   {
+    "key": "interval",
+    "tag": "input",
+    "type": "number",
+    "id": "interval",
+    "value": null,
+    "min": "5",
+    "max": "3600",
+    "step": null,
+    "options": null,
+    "label": "every"
+   },
+   {
+    "key": "shuffle",
+    "tag": "input",
+    "type": "checkbox",
+    "id": "shuffle",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "Random"
+   },
+   {
+    "key": "auto",
+    "tag": "button",
+    "type": "submit",
+    "id": "autobtn",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "🤖 Autopilot: OFF"
+   },
+   {
+    "key": "auto_level",
+    "tag": "input",
+    "type": "range",
+    "id": "auto_level",
+    "value": null,
+    "min": "0",
+    "max": "1",
+    "step": "0.05",
+    "options": null,
+    "label": "Liveliness"
+   },
+   {
+    "key": "auto_media",
+    "tag": "input",
+    "type": "checkbox",
+    "id": "auto_media",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "Make pictures & clips and work them in"
+   },
+   {
+    "key": "auto_cam",
+    "tag": "input",
+    "type": "checkbox",
+    "id": "auto_cam",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "Include the camera"
+   },
+   {
+    "key": "auto_flow",
+    "tag": "input",
+    "type": "checkbox",
+    "id": "auto_flow",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "Include light trails (when movement is on)"
+   },
+   {
+    "key": "mode",
+    "tag": "button",
+    "type": "submit",
+    "id": "",
+    "value": "dream",
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "Dream only"
+   },
+   {
+    "key": "mode",
+    "tag": "button",
+    "type": "submit",
+    "id": "",
+    "value": "cam",
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "Camera"
+   },
+   {
+    "key": "mode",
+    "tag": "button",
+    "type": "submit",
+    "id": "",
+    "value": "img",
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "Picture"
+   },
+   {
+    "key": "mode",
+    "tag": "button",
+    "type": "submit",
+    "id": "",
+    "value": "vid",
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "Video"
+   },
+   {
+    "key": "mode",
+    "tag": "button",
+    "type": "submit",
+    "id": "flowmode",
+    "value": "flow",
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "Light trails (movement)"
+   },
+   {
+    "key": "cam_device",
+    "tag": "select",
+    "type": "select-one",
+    "id": "cam_device",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": [
+     "",
+     "Cam A",
+     "Cam B",
+     "device"
+    ],
+    "label": "Camera at the Mac"
+   },
+   {
+    "key": "clutch",
+    "tag": "button",
+    "type": "submit",
+    "id": "clutchbtn",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "Clutch: released"
+   },
+   {
+    "key": "dance_set",
+    "tag": "select",
+    "type": "select-one",
+    "id": "dance_set",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": [
+     "standard",
+     "mine"
+    ],
+    "label": "Movement set"
+   },
+   {
+    "key": "strength",
+    "tag": "input",
+    "type": "range",
+    "id": "strength",
+    "value": null,
+    "min": "0",
+    "max": "0.95",
+    "step": "0.01",
+    "options": null,
+    "label": "Transformation"
+   },
+   {
+    "key": "mix",
+    "tag": "input",
+    "type": "range",
+    "id": "mix",
+    "value": null,
+    "min": "0",
+    "max": "0.9",
+    "step": "0.01",
+    "options": null,
+    "label": "Dream share"
+   },
+   {
+    "key": "zoom",
+    "tag": "input",
+    "type": "range",
+    "id": "zoom",
+    "value": null,
+    "min": "-0.04",
+    "max": "0.06",
+    "step": "0.002",
+    "options": null,
+    "label": "Zoom pull"
+   },
+   {
+    "key": "rot",
+    "tag": "input",
+    "type": "range",
+    "id": "rot",
+    "value": null,
+    "min": "-3",
+    "max": "3",
+    "step": "0.1",
+    "options": null,
+    "label": "Rotation"
+   },
+   {
+    "key": "hue",
+    "tag": "input",
+    "type": "range",
+    "id": "hue",
+    "value": null,
+    "min": "0",
+    "max": "20",
+    "step": "0.5",
+    "options": null,
+    "label": "Colour drift"
+   },
+   {
+    "key": "drift",
+    "tag": "input",
+    "type": "range",
+    "id": "drift",
+    "value": null,
+    "min": "0",
+    "max": "1",
+    "step": "0.05",
+    "options": null,
+    "label": "Drift – the dream stays alive"
+   },
+   {
+    "key": "smooth",
+    "tag": "input",
+    "type": "range",
+    "id": "smooth",
+    "value": null,
+    "min": "0",
+    "max": "1",
+    "step": "0.05",
+    "options": null,
+    "label": "Smoothing – against flicker"
+   },
+   {
+    "key": "drift_prompt",
+    "tag": "input",
+    "type": "checkbox",
+    "id": "drift_prompt",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "Vary the prompt gently"
+   },
+   {
+    "key": "motion_sens",
+    "tag": "input",
+    "type": "range",
+    "id": "motion_sens",
+    "value": null,
+    "min": "0",
+    "max": "3",
+    "step": "0.05",
+    "options": null,
+    "label": "Movement – strength"
+   },
+   {
+    "key": "music",
+    "tag": "button",
+    "type": "submit",
+    "id": "",
+    "value": "off",
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "Off"
+   },
+   {
+    "key": "music",
+    "tag": "button",
+    "type": "submit",
+    "id": "",
+    "value": "mic",
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "Microphone"
+   },
+   {
+    "key": "music",
+    "tag": "button",
+    "type": "submit",
+    "id": "",
+    "value": "file",
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "File"
+   },
+   {
+    "key": "sens",
+    "tag": "input",
+    "type": "range",
+    "id": "sens",
+    "value": null,
+    "min": "0",
+    "max": "2",
+    "step": "0.05",
+    "options": null,
+    "label": "Reaction"
+   },
+   {
+    "key": "music_pattern",
+    "tag": "select",
+    "type": "select-one",
+    "id": "music_pattern",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": [
+     "auto",
+     "Pulse",
+     "Jolt",
+     "Jump",
+     "Flow"
+    ],
+    "label": "Pattern – how the picture reacts to the beats"
+   },
+   {
+    "key": "music_patterns",
+    "tag": "input",
+    "type": "checkbox",
+    "id": "music_patterns",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "with Automatic: change pattern (every 16–32 bars)"
+   },
+   {
+    "key": "music_drop",
+    "tag": "input",
+    "type": "checkbox",
+    "id": "music_drop",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "Drop → next scene"
+   },
+   {
+    "key": "beat_snap",
+    "tag": "select",
+    "type": "select-one",
+    "id": "beat_snap",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": [
+     "off",
+     "beat",
+     "bar",
+     "phrase"
+    ],
+    "label": "Snap changes to the beat (scene, drop, new effects)"
+   },
+   {
+    "key": "claude",
+    "tag": "input",
+    "type": "checkbox",
+    "id": "claude",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "Dream may ask Claude"
+   },
+   {
+    "key": "backend",
+    "tag": "button",
+    "type": "submit",
+    "id": "",
+    "value": "local",
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "Local (Mac)"
+   },
+   {
+    "key": "backend",
+    "tag": "button",
+    "type": "submit",
+    "id": "",
+    "value": "cloud",
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "Cloud GPU"
+   },
+   {
+    "key": "cloud_bridge",
+    "tag": "input",
+    "type": "checkbox",
+    "id": "cloud_bridge",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "Bridge on the Mac automatically (while the cloud prepares or does not answer)"
+   },
+   {
+    "key": "model",
+    "tag": "select",
+    "type": "select-one",
+    "id": "model",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": [
+     "sd-turbo",
+     "sdxl-turbo"
+    ],
+    "label": "Model"
+   },
+   {
+    "key": "quality",
+    "tag": "select",
+    "type": "select-one",
+    "id": "quality",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": [
+     "1",
+     "2",
+     "3"
+    ],
+    "label": "Computing"
+   },
+   {
+    "key": "size",
+    "tag": "select",
+    "type": "select-one",
+    "id": "size",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": [
+     "384",
+     "512",
+     "768",
+     "1024"
+    ],
+    "label": "Computing"
+   },
+   {
+    "key": "aspect",
+    "tag": "select",
+    "type": "select-one",
+    "id": "aspect",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": [
+     "square",
+     "wide"
+    ],
+    "label": "Computing"
+   }
+  ],
+  "touched": [
+   {
+    "key": "running",
+    "id": "run",
+    "value": null,
+    "sends": [
+     {
+      "running": false
+     }
+    ]
+   },
+   {
+    "key": "seed",
+    "id": "reseed",
+    "value": null,
+    "sends": [
+     {
+      "seed": 15440
+     }
+    ]
+   },
+   {
+    "key": "master",
+    "id": "master",
+    "value": null,
+    "sends": [
+     {
+      "master": 0.3
+     }
+    ]
+   },
+   {
+    "key": "syphon",
+    "id": "syphon",
+    "value": null,
+    "sends": [
+     {
+      "syphon": true
+     }
+    ]
+   },
+   {
+    "key": "prompt",
+    "id": "prompt",
+    "value": null,
+    "sends": [
+     {
+      "prompt": "a test prompt"
+     }
+    ]
+   },
+   {
+    "key": "playlist",
+    "id": "playlist",
+    "value": null,
+    "sends": [
+     {
+      "playlist": "Water"
+     }
+    ]
+   },
+   {
+    "key": "interval",
+    "id": "interval",
+    "value": null,
+    "sends": [
+     {
+      "interval": 120
+     }
+    ]
+   },
+   {
+    "key": "shuffle",
+    "id": "shuffle",
+    "value": null,
+    "sends": [
+     {
+      "shuffle": true
+     }
+    ]
+   },
+   {
+    "key": "auto",
+    "id": "autobtn",
+    "value": null,
+    "sends": [
+     {
+      "auto": true
+     }
+    ]
+   },
+   {
+    "key": "auto_level",
+    "id": "auto_level",
+    "value": null,
+    "sends": [
+     {
+      "auto_level": "0.3"
+     }
+    ]
+   },
+   {
+    "key": "auto_media",
+    "id": "auto_media",
+    "value": null,
+    "sends": [
+     {
+      "auto_media": false
+     }
+    ]
+   },
+   {
+    "key": "auto_cam",
+    "id": "auto_cam",
+    "value": null,
+    "sends": [
+     {
+      "auto_cam": true
+     }
+    ]
+   },
+   {
+    "key": "auto_flow",
+    "id": "auto_flow",
+    "value": null,
+    "sends": [
+     {
+      "auto_flow": true
+     }
+    ]
+   },
+   {
+    "key": "mode",
+    "id": "",
+    "value": "dream",
+    "sends": [
+     {
+      "mode": "dream"
+     }
+    ]
+   },
+   {
+    "key": "mode",
+    "id": "",
+    "value": "cam",
+    "sends": [
+     {
+      "mode": "cam"
+     }
+    ]
+   },
+   {
+    "key": "mode",
+    "id": "",
+    "value": "img",
+    "sends": [
+     {
+      "mode": "img"
+     }
+    ]
+   },
+   {
+    "key": "mode",
+    "id": "",
+    "value": "vid",
+    "sends": [
+     {
+      "mode": "vid"
+     }
+    ]
+   },
+   {
+    "key": "mode",
+    "id": "flowmode",
+    "value": "flow",
+    "sends": [
+     {
+      "mode": "flow"
+     }
+    ]
+   },
+   {
+    "key": "cam_device",
+    "id": "cam_device",
+    "value": null,
+    "sends": [
+     {
+      "cam_device": "device"
+     }
+    ]
+   },
+   {
+    "key": "clutch",
+    "id": "clutchbtn",
+    "value": null,
+    "sends": [
+     {
+      "clutch": true
+     }
+    ]
+   },
+   {
+    "key": "dance_set",
+    "id": "dance_set",
+    "value": null,
+    "sends": [
+     {
+      "dance_set": "mine"
+     }
+    ]
+   },
+   {
+    "key": "strength",
+    "id": "strength",
+    "value": null,
+    "sends": [
+     {
+      "strength": 0.29
+     }
+    ]
+   },
+   {
+    "key": "mix",
+    "id": "mix",
+    "value": null,
+    "sends": [
+     {
+      "mix": 0.27
+     }
+    ]
+   },
+   {
+    "key": "zoom",
+    "id": "zoom",
+    "value": null,
+    "sends": [
+     {
+      "zoom": -0.01
+     }
+    ]
+   },
+   {
+    "key": "rot",
+    "id": "rot",
+    "value": null,
+    "sends": [
+     {
+      "rot": -1.2
+     }
+    ]
+   },
+   {
+    "key": "hue",
+    "id": "hue",
+    "value": null,
+    "sends": [
+     {
+      "hue": 6
+     }
+    ]
+   },
+   {
+    "key": "drift",
+    "id": "drift",
+    "value": null,
+    "sends": [
+     {
+      "drift": 0.3
+     }
+    ]
+   },
+   {
+    "key": "smooth",
+    "id": "smooth",
+    "value": null,
+    "sends": [
+     {
+      "smooth": "0.3"
+     }
+    ]
+   },
+   {
+    "key": "drift_prompt",
+    "id": "drift_prompt",
+    "value": null,
+    "sends": [
+     {
+      "drift_prompt": false
+     }
+    ]
+   },
+   {
+    "key": "motion_sens",
+    "id": "motion_sens",
+    "value": null,
+    "sends": [
+     {
+      "motion_sens": 0.9
+     }
+    ]
+   },
+   {
+    "key": "music",
+    "id": "",
+    "value": "off",
+    "sends": [
+     {
+      "music": "off"
+     }
+    ]
+   },
+   {
+    "key": "music",
+    "id": "",
+    "value": "mic",
+    "sends": [
+     {
+      "music": "mic"
+     }
+    ]
+   },
+   {
+    "key": "music",
+    "id": "",
+    "value": "file",
+    "sends": [
+     {
+      "music": "file"
+     }
+    ]
+   },
+   {
+    "key": "sens",
+    "id": "sens",
+    "value": null,
+    "sends": [
+     {
+      "sens": 0.6
+     }
+    ]
+   },
+   {
+    "key": "music_pattern",
+    "id": "music_pattern",
+    "value": null,
+    "sends": [
+     {
+      "music_pattern": "Flow"
+     }
+    ]
+   },
+   {
+    "key": "music_patterns",
+    "id": "music_patterns",
+    "value": null,
+    "sends": [
+     {
+      "music_patterns": false
+     }
+    ]
+   },
+   {
+    "key": "music_drop",
+    "id": "music_drop",
+    "value": null,
+    "sends": [
+     {
+      "music_drop": false
+     }
+    ]
+   },
+   {
+    "key": "beat_snap",
+    "id": "beat_snap",
+    "value": null,
+    "sends": [
+     {
+      "beat_snap": "phrase"
+     }
+    ]
+   },
+   {
+    "key": "claude",
+    "id": "claude",
+    "value": null,
+    "sends": [
+     {
+      "claude": false
+     }
+    ]
+   },
+   {
+    "key": "backend",
+    "id": "",
+    "value": "local",
+    "sends": [
+     {
+      "backend": "local"
+     }
+    ]
+   },
+   {
+    "key": "backend",
+    "id": "",
+    "value": "cloud",
+    "sends": [
+     {
+      "backend": "cloud"
+     }
+    ]
+   },
+   {
+    "key": "cloud_bridge",
+    "id": "cloud_bridge",
+    "value": null,
+    "sends": [
+     {
+      "cloud_bridge": false
+     }
+    ]
+   },
+   {
+    "key": "model",
+    "id": "model",
+    "value": null,
+    "sends": [
+     {
+      "model": "sdxl-turbo"
+     }
+    ]
+   },
+   {
+    "key": "quality",
+    "id": "quality",
+    "value": null,
+    "sends": [
+     {
+      "quality": 3
+     }
+    ]
+   },
+   {
+    "key": "size",
+    "id": "size",
+    "value": null,
+    "sends": [
+     {
+      "size": 1024
+     }
+    ]
+   },
+   {
+    "key": "aspect",
+    "id": "aspect",
+    "value": null,
+    "sends": [
+     {
+      "aspect": "wide"
+     }
+    ]
+   }
+  ],
+  "shown": [
+   {
+    "key": "running",
+    "id": "run",
+    "value": null,
+    "shows": "|▶ Go on"
+   },
+   {
+    "key": "seed",
+    "id": "reseed",
+    "value": null,
+    "shows": "|🎲 New seed"
+   },
+   {
+    "key": "master",
+    "id": "master",
+    "value": null,
+    "shows": "0.4"
+   },
+   {
+    "key": "syphon",
+    "id": "syphon",
+    "value": null,
+    "shows": true
+   },
+   {
+    "key": "prompt",
+    "id": "prompt",
+    "value": null,
+    "shows": "a lighthouse at night"
+   },
+   {
+    "key": "playlist",
+    "id": "playlist",
+    "value": null,
+    "shows": "Fire"
+   },
+   {
+    "key": "interval",
+    "id": "interval",
+    "value": null,
+    "shows": "90"
+   },
+   {
+    "key": "shuffle",
+    "id": "shuffle",
+    "value": null,
+    "shows": true
+   },
+   {
+    "key": "auto",
+    "id": "autobtn",
+    "value": null,
+    "shows": "true|🤖 Autopilot: ON"
+   },
+   {
+    "key": "auto_level",
+    "id": "auto_level",
+    "value": null,
+    "shows": "0.9"
+   },
+   {
+    "key": "auto_media",
+    "id": "auto_media",
+    "value": null,
+    "shows": false
+   },
+   {
+    "key": "auto_cam",
+    "id": "auto_cam",
+    "value": null,
+    "shows": true
+   },
+   {
+    "key": "auto_flow",
+    "id": "auto_flow",
+    "value": null,
+    "shows": true
+   },
+   {
+    "key": "mode",
+    "id": "",
+    "value": "dream",
+    "shows": "|Dream only"
+   },
+   {
+    "key": "mode",
+    "id": "",
+    "value": "cam",
+    "shows": "|Camera"
+   },
+   {
+    "key": "mode",
+    "id": "",
+    "value": "img",
+    "shows": "on|Picture"
+   },
+   {
+    "key": "mode",
+    "id": "",
+    "value": "vid",
+    "shows": "|Video"
+   },
+   {
+    "key": "mode",
+    "id": "flowmode",
+    "value": "flow",
+    "shows": "|Light trails (movement)"
+   },
+   {
+    "key": "cam_device",
+    "id": "cam_device",
+    "value": null,
+    "shows": "Cam B"
+   },
+   {
+    "key": "clutch",
+    "id": "clutchbtn",
+    "value": null,
+    "shows": "true|Clutch: engaged"
+   },
+   {
+    "key": "dance_set",
+    "id": "dance_set",
+    "value": null,
+    "shows": "mine"
+   },
+   {
+    "key": "strength",
+    "id": "strength",
+    "value": null,
+    "shows": "0.62"
+   },
+   {
+    "key": "mix",
+    "id": "mix",
+    "value": null,
+    "shows": "0.5"
+   },
+   {
+    "key": "zoom",
+    "id": "zoom",
+    "value": null,
+    "shows": "-0.01"
+   },
+   {
+    "key": "rot",
+    "id": "rot",
+    "value": null,
+    "shows": "1.5"
+   },
+   {
+    "key": "hue",
+    "id": "hue",
+    "value": null,
+    "shows": "7"
+   },
+   {
+    "key": "drift",
+    "id": "drift",
+    "value": null,
+    "shows": "0.25"
+   },
+   {
+    "key": "smooth",
+    "id": "smooth",
+    "value": null,
+    "shows": "0.6"
+   },
+   {
+    "key": "drift_prompt",
+    "id": "drift_prompt",
+    "value": null,
+    "shows": false
+   },
+   {
+    "key": "motion_sens",
+    "id": "motion_sens",
+    "value": null,
+    "shows": "2"
+   },
+   {
+    "key": "music",
+    "id": "",
+    "value": "off",
+    "shows": "|Off"
+   },
+   {
+    "key": "music",
+    "id": "",
+    "value": "mic",
+    "shows": "on|Microphone"
+   },
+   {
+    "key": "music",
+    "id": "",
+    "value": "file",
+    "shows": "|File"
+   },
+   {
+    "key": "sens",
+    "id": "sens",
+    "value": null,
+    "shows": "1.4"
+   },
+   {
+    "key": "music_pattern",
+    "id": "music_pattern",
+    "value": null,
+    "shows": "Flow"
+   },
+   {
+    "key": "music_patterns",
+    "id": "music_patterns",
+    "value": null,
+    "shows": false
+   },
+   {
+    "key": "music_drop",
+    "id": "music_drop",
+    "value": null,
+    "shows": false
+   },
+   {
+    "key": "beat_snap",
+    "id": "beat_snap",
+    "value": null,
+    "shows": "phrase"
+   },
+   {
+    "key": "claude",
+    "id": "claude",
+    "value": null,
+    "shows": false
+   },
+   {
+    "key": "backend",
+    "id": "",
+    "value": "local",
+    "shows": "|Local (Mac)"
+   },
+   {
+    "key": "backend",
+    "id": "",
+    "value": "cloud",
+    "shows": "on|Cloud GPU"
+   },
+   {
+    "key": "cloud_bridge",
+    "id": "cloud_bridge",
+    "value": null,
+    "shows": false
+   },
+   {
+    "key": "model",
+    "id": "model",
+    "value": null,
+    "shows": "sdxl-turbo"
+   },
+   {
+    "key": "quality",
+    "id": "quality",
+    "value": null,
+    "shows": "3"
+   },
+   {
+    "key": "size",
+    "id": "size",
+    "value": null,
+    "shows": "768"
+   },
+   {
+    "key": "aspect",
+    "id": "aspect",
+    "value": null,
+    "shows": "wide"
+   }
+  ]
+ }
+}
