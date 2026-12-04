@@ -103,7 +103,7 @@ test('an odd answer is no answer', async () => {
 
 test('every page of Dream loads the note; the unattended ones reload by themselves', () => {
   const pages = { 'static/index.html': 'stage', 'static/remote.html': 'remote', 'static/dance.html': 'dance', 'static/flowtrack.html': 'flowtrack',
-    'static/output.html': 'output', 'static/eyes.html': 'eyes', 'static/window.html': 'window' };
+    'static/output.html': 'output', 'static/eyes.html': 'eyes', 'static/window.html': 'window', 'static/console.html': 'console' };
   for (const [f, page] of Object.entries(pages)) {
     const html = read(f), m = html.match(/<script src="\/static\/reloadnote\.js" data-page="(\w+)"( data-auto)?><\/script>/);
     assert.ok(m, `${f} loads static/reloadnote.js`);
