@@ -405,10 +405,12 @@ def acts_by_claude(story: str, world: str, element: str, arch: dict | None, infl
 
 
 def new_scene(story: str = "", world: str = "", element: str = "", archetype: str = "", influence="",
-              climax: str = "", write: bool = False, title: str = "", **given) -> tuple:
+              climax: str = "", write: bool = False, title: str = "", where: str = "mac", **given) -> tuple:
     """A scene for the queue (and how its acts were written: "given", "claude" or "rule"). `influence`: a text or an
     influence of `influences()` (#327: with a photo the scene first dreams from that memory)."""
     import settings as dream_settings
+    if where not in WHERE:
+        raise ValueError("where")
     worlds = dream_settings.WORLDS
     world = world or random.choice(worlds)
     if world not in worlds and world not in ELEMENTS:
@@ -443,6 +445,7 @@ def new_scene(story: str = "", world: str = "", element: str = "", archetype: st
              "memory": infl.get("picture", ""), "start": acts["start"],
              "action": acts["action"], "climax": acts.get("climax", ""), "dissolve": acts["dissolve"],
              "emerge": acts.get("emerge") or acts["dissolve"], "seed": random.randrange(1, 2**31), "state": "waiting",
+             "where": where,
              "added": time.strftime("%Y-%m-%dT%H:%M:%S")}
     return scene, how
 
@@ -528,8 +531,28 @@ def retry(sid: str) -> bool:
     return s is not None and s["state"] == "waiting"
 
 
+WHERE = ("mac", "runpod")      # #319: where a scene is made – this Mac (the service) or the clip pod (workshop_cloud.py)
+
+
+def here(s: dict) -> bool:
+    """Whether this Mac's service makes the scene (a scene for RunPod waits for `dream-dreams cloud run`)."""
+    return s.get("where", "mac") == "mac"
+
+
+def waiting_here(q: list) -> list:
+    return [s for s in q if s["state"] == "waiting" and here(s)]
+
+
 def next_scene() -> dict | None:
-    return next((s for s in queue() if s["state"] == "waiting"), None)
+    return next(iter(waiting_here(queue())), None)
+
+
+def place(sid: str, where: str) -> bool:
+    """A waiting or failed scene moves to the Mac or to RunPod."""
+    if where not in WHERE:
+        raise ValueError("where")
+    s = change(sid, lambda x: x.update(where=where) if x["state"] in ("waiting", "failed") else None)
+    return s is not None and s["state"] in ("waiting", "failed") and s.get("where") == where
 
 
 # ---------- how long ----------
@@ -725,7 +748,7 @@ class Service:
             night = False
         q = queue()
         under_way = self.scene is not None and any(x["id"] == self.scene for x in q)
-        return {"mode": mode(), "work": under_way or any(x["state"] == "waiting" for x in q),
+        return {"mode": mode(), "work": under_way or bool(waiting_here(q)),
                 "worker": self.worker(), "frozen_s": time.time() - self.frozen_at if self.frozen_at else 0,
                 "mains": p.on_mains(), "dream": yielded() or p.dream_runs(), "idle_s": p.idle_s(), "night": night,
                 "free_gb": p.free_gb(), **s}
@@ -820,7 +843,7 @@ class Service:
     def tell(self, c: dict):
         st = {"service": os.getpid(), "updated": round(time.time(), 1), "mode": c["mode"], "why": self.why,
               "worker": self.worker(), "pid": self.proc.pid if self.proc is not None else None,
-              "waiting": sum(1 for x in queue() if x["state"] == "waiting"), "night": c["night"],
+              "waiting": len(waiting_here(queue())), "night": c["night"],
               "free_gb": round(c["free_gb"], 1) if c.get("free_gb") is not None else None, "scene": None}
         if self.scene:
             s = next((x for x in queue() if x["id"] == self.scene), None)
@@ -853,7 +876,7 @@ def status() -> dict:
     """The service's last status, or {"service": None} when it does not run."""
     st = _read(_file("status.json"), {})
     if not st or time.time() - float(st.get("updated", 0)) > 15:
-        return {"service": None, "mode": mode(), "waiting": sum(1 for x in queue() if x["state"] == "waiting")}
+        return {"service": None, "mode": mode(), "waiting": len(waiting_here(queue()))}
     return st
 
 
@@ -1091,6 +1114,37 @@ def work(sid: str) -> int:
     return 0
 
 
+# ---------- #319: the batch on the clip pod ----------
+def batch(run=None) -> dict:
+    """`batch` – on the clip pod (workshop_cloud.py starts it there): every waiting scene of the pod's queue, one after
+    the other, each in a process of its own (the memory is free between scenes). `batch.json` tells the Mac what is done;
+    the file `batch.stop` (the Mac's cost cap) lets no further scene start."""
+    run = run or (lambda sid: subprocess.run([sys.executable, os.path.abspath(__file__), "work", sid]).returncode)
+    out = {"done": {}, "failed": {}, "current": None, "finished": False, "started": round(time.time(), 1)}
+    path = _file("batch.json")
+    _write(path, out)
+    for s in queue():
+        if s["state"] != "waiting":
+            continue
+        if os.path.exists(_file("batch.stop")):
+            break
+        out.update(current=s["id"], since=round(time.time(), 1))
+        _write(path, out)
+        rc = run(s["id"])
+        prog = _read(os.path.join(scene_dir(s["id"]), "progress.json"), {})
+        if rc == 0 and prog.get("clip"):
+            out["done"][s["id"]] = {"clip": prog["clip"], "secs": round(time.time() - out["since"], 1)}
+            change(s["id"], lambda x: x.update(state="done", clip=prog["clip"]))
+        else:
+            out["failed"][s["id"]] = str(prog.get("error") or f"code {rc}")[:300]
+            change(s["id"], lambda x: x.update(state="failed"))
+        out["current"] = None
+        _write(path, out)
+    out["finished"] = True
+    _write(path, out)
+    return out
+
+
 # ---------- the menu bar (its look; dreams_menubar.py draws it) ----------
 def _dur(s: float) -> str:
     m = max(1, round(s / 60))
@@ -1195,16 +1249,16 @@ def _say(text: str, **values) -> None:
 def _row(s: dict) -> str:
     extra = f"  → {s['clip']}" if s.get("clip") else (f"  ✖ {s.get('error', '')}" if s["state"] == "failed" else "")
     who = f" [{s['archetype']}]" if s.get("archetype") else ""
-    return f"{s['id']}  {s['state']:<8} {s['world']:<9} {s['title']}{who}{extra}"
+    where = "☁ " if not here(s) else "💻 "
+    return f"{s['id']}  {where}{s['state']:<8} {s['world']:<9} {s['title']}{who}{extra}"
 
 
 def plan(as_json: bool = False) -> dict:
     """The waiting scenes with their estimated time, and how many fit into the next night window."""
     f, s, t = speed(), settings(), 0.0
     rows = []
-    for x in queue():
-        if x["state"] != "waiting":
-            continue
+    q = queue()
+    for x in waiting_here(q):
         d = estimate_s(x, f)
         t += d
         rows.append({"id": x["id"], "title": x["title"], "estimate_min": round(d / 60), "total_min": round(t / 60)})
@@ -1215,8 +1269,9 @@ def plan(as_json: bool = False) -> dict:
         length = (b - a if a < b else b + 1440 - a) * 60
         avg = (t / len(rows)) if rows else estimate_s({"action": "x", "dissolve": "x", "emerge": "x"}, f)
         fits = int(length // avg)
+    cloud = [{"id": x["id"], "title": x["title"]} for x in q if x["state"] == "waiting" and not here(x)]
     return {"scenes": rows, "night": s["night"], "idle_min": s["idle_min"], "per_night": fits, "speed": f,
-            "settings": s}
+            "settings": s, "runpod": cloud}
 
 
 def main(argv=None) -> int:
@@ -1234,6 +1289,7 @@ def main(argv=None) -> int:
     for k in ("start", "action", "dissolve", "emerge"):
         a.add_argument(f"--{k}", default=None, help=f"the prompt of '{k}' as given")
     a.add_argument("--first", action="store_true", help="next in line")
+    a.add_argument("--where", default="mac", choices=WHERE, help="made on this Mac (default) or on RunPod (#319)")
     for name in ("list", "status", "plan"):
         p = sub.add_parser(name)
         p.add_argument("--json", action="store_true")
@@ -1244,6 +1300,12 @@ def main(argv=None) -> int:
             p.add_argument("--freeze-max", type=int, help="minutes frozen before it stops")
     for name in ("remove", "retry"):
         sub.add_parser(name).add_argument("id")
+    p = sub.add_parser("place", help="a scene to this Mac or to RunPod")
+    p.add_argument("id")
+    p.add_argument("where", choices=WHERE)
+    sub.add_parser("batch", help="(on the clip pod) make the pod's queue")
+    sub.add_parser("cloud", help="scenes on RunPod: plan | run | status | stop (see workshop_cloud.py)",
+                   add_help=False).add_argument("rest", nargs=argparse.REMAINDER)
     p = sub.add_parser("move")
     p.add_argument("id")
     p.add_argument("pos", type=int)
@@ -1272,7 +1334,7 @@ def main(argv=None) -> int:
             infl = influences()[int(infl) - 1]
         try:
             scene, how = new_scene(o.story, o.world, o.element, o.archetype, infl, o.climax, o.write, o.title,
-                                   start=o.start, action=o.action, dissolve=o.dissolve, emerge=o.emerge)
+                                   where=o.where, start=o.start, action=o.action, dissolve=o.dissolve, emerge=o.emerge)
         except ValueError as e:
             if str(e) == "world":
                 _say("Unknown style world (see: dream-dreams worlds).")
@@ -1320,7 +1382,19 @@ def main(argv=None) -> int:
         _say("Works when idle for {idle} min; night window: {night}.", idle=p["idle_min"], night=p["night"] or "–")
         if p["per_night"] is not None:
             _say("About {n} scenes fit into one night window.", n=p["per_night"])
+        if p["runpod"]:
+            _say("{n} scenes wait for RunPod (dream-dreams cloud plan).", n=len(p["runpod"]))
         return 0
+    if cmd == "place":
+        ok = place(o.id, o.where)
+        _say("Done.") if ok else _say("No such scene (or it is done already).")
+        return 0 if ok else 2
+    if cmd == "batch":
+        out = batch()
+        return 0 if not out["failed"] else 1
+    if cmd == "cloud":
+        import workshop_cloud
+        return workshop_cloud.main(o.rest)
     if cmd in ("remove", "retry", "move"):
         if cmd == "remove":
             ok = remove(o.id)

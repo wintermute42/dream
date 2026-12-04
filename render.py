@@ -842,7 +842,19 @@ MOTION = {"repo": "Wan-AI/Wan2.2-TI2V-5B-Diffusers", "frames": 61, "fps": 24, "s
           "words": "slow dreamlike motion, gentle flowing movement",
           "negative": "static, still picture, frozen, blurry, low quality, jpeg artifacts, deformed, distorted limbs, "
                       "extra fingers, watermark, text, subtitles, logo"}
-MOTION_FILES = ["model_index.json", "scheduler/*", "text_encoder/*", "tokenizer/*", "transformer/*", "vae/*"]
+# #319: on a rented GPU the dream workshop may take the larger Wan 2.2 A14B (picture → video, two experts of 14B –
+# transformer and transformer_2 –, an 80 GB GPU); DREAM_MOTION_MODEL chooses, the Mac keeps TI2V-5B
+MOTION_MODELS = {"ti2v-5b": "Wan-AI/Wan2.2-TI2V-5B-Diffusers", "a14b": "Wan-AI/Wan2.2-I2V-A14B-Diffusers"}
+MOTION_DEFAULT = MOTION["repo"]
+
+
+def motion_repo(name: str) -> str:
+    return MOTION_MODELS.get(name or "", MOTION_DEFAULT)
+
+
+MOTION["repo"] = motion_repo(os.environ.get("DREAM_MOTION_MODEL", ""))
+MOTION_FILES = ["model_index.json", "scheduler/*", "text_encoder/*", "tokenizer/*", "transformer/*", "transformer_2/*",
+                "vae/*"]
 _motion: dict = {}
 
 

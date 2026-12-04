@@ -794,9 +794,49 @@ Schritt bleibt), **↺ Automatik** und *Library öffnen*.
 
 **Grenzen:** etwa 3 Szenen pro Nacht auf einem 32-GB-Mac. Der Mac darf nicht einschlafen, bevor die eingestellten
 Minuten Untätigkeit um sind (Systemeinstellungen → Displays/Energie: am Netzteil nur den Bildschirm schlafen lassen,
-nicht den Mac) – läuft eine Szene, hält sie den Mac selbst wach. Größere Videomodelle (Wan 2.2 A14B) sind noch nicht
-ausprobiert. Szenen entstehen nur auf diesem Mac, nie in der Cloud. Der Schritt Erinnerung braucht Wan 2.2 wie die Akte
+nicht den Mac) – läuft eine Szene, hält sie den Mac selbst wach. Szenen entstehen auf diesem Mac, außer du schickst sie
+zu RunPod (unten). Der Schritt Erinnerung braucht Wan 2.2 wie die Akte
 und verlängert eine Szene um etwa 10 Minuten.
+
+#### Auf RunPod (Szenen in der Cloud)
+
+Szenen können stattdessen auf einer gemieteten GPU entstehen – gesteuert nur über die Kommandozeile (und von Claude in
+einem Projekt-Thread), nie aus Dreams Seiten. Eine Szene mit `--where runpod` (oder verschoben mit
+`place <id> runpod`) lässt der Dienst auf dem Mac liegen; sie wartet auf einen RunPod-Lauf:
+
+```bash
+./dream-dreams add "a lighthouse breathes slowly" --world aurora --where runpod
+./dream-dreams place <id> runpod | mac
+./dream-dreams cloud plan [--model ti2v-5b|a14b] [--cap 5]     # Anzahl, Stunden, Dollar, Obergrenze – startet nichts
+./dream-dreams cloud run --model ti2v-5b --cap 5 --ok          # startet den Pod, arbeitet im Hintergrund
+./dream-dreams cloud status | stop
+```
+
+- **Erst dein OK:** `cloud run` startet nichts ohne `--cap` und `--ok`. Claude zeigt den Plan (Szenen, Stunden,
+  Dollar, Obergrenze) und gibt `--ok` erst weiter, wenn du in Worten zugestimmt hast.
+- **Ein eigener Pod:** „dream-clips“, in einem europäischen Rechenzentrum (RunPod Secure Cloud, der Schlüssel aus dem
+  Schlüsselbund wie bei `dream-cloud`), nie der Pod des Live-Traums. Kein Volume: Dreams Code, Python und die Modelle
+  werden bei jedem Start geladen (etwa 15 Minuten mit TI2V-5B, 25 mit A14B, im Plan eingerechnet) – ist der Pod weg,
+  kostet nichts mehr.
+- **Derselbe Szenen-Generator** (`workshop.py batch` auf dem Pod: Erinnerung, Startbild, Handlung, Höhepunkt, Auflösen,
+  Entstehen). Jeder fertige Clip wird sofort in die Library auf dem Mac geholt und seine Szene als fertig markiert.
+- **Deine Bilder:** Nur die Referenzbilder und Erinnerungen, die die geschickten Szenen brauchen, gehen auf den Pod
+  (nie die Texte deiner Einflüsse, sonst nichts aus dem Konfigurationsordner), und sie verschwinden mit ihm.
+- **Am Ende weg:** Der Pod wird gelöscht, wenn der Stapel fertig ist, drei Minuten vor der Obergrenze, bei
+  `cloud stop` und bei jedem Fehler; der Lauf prüft, dass er weg ist (sonst sagt es `cloud status`: dann in der
+  RunPod-Konsole löschen). Passt die nächste Szene nicht mehr unter die Obergrenze, startet nach der laufenden keine
+  mehr. Ist der Mac weg (Ruhezustand, offline), löscht sich der Pod zur Zeit der Obergrenze selbst (`runpodctl` mit dem
+  eigenen Schlüssel des Pods); während eines Laufs hält sich der Mac wach.
+- **Modelle:** `ti2v-5b` (Wan 2.2 TI2V-5B, wie auf dem Mac) auf einer RTX 4090, `a14b` (Wan 2.2 A14B Bild → Video, das
+  größere Modell) auf einer H100 80 GB. Welches der Standard wird, entscheidet ein Vergleichslauf, nur mit deinem OK.
+
+**Was eine Szene kostet** (Schätzungen bis zum ersten echten Lauf – jede fertige Szene lehrt das echte Tempo; Preise
+der RunPod Secure Cloud, Stand Dezember 2026: RTX 4090 0,89 $/h, H100 2,89 $/h):
+
+| Modell | GPU | pro Szene (7–10 s) | Start eines Laufs | 10 Szenen |
+|---|---|---|---|---|
+| Wan 2.2 TI2V-5B | RTX 4090 | etwa 9–12 min, 0,13–0,17 $ | etwa 0,22 $ | etwa 1,50–1,90 $ |
+| Wan 2.2 A14B | H100 80 GB | etwa 15–19 min, 0,70–0,92 $ | etwa 1,20 $ | etwa 8–10 $ |
 
 ## Playlists und Autostart
 
@@ -3729,7 +3769,12 @@ mit erfundenen Bildern: mehrere Referenzbilder pro Archetyp (ohne EXIF, private 
 Adapter schwächer als 0,6), Einflüsse mit Art und Foto (ohne EXIF gespeichert, mit dem Einfluss gelöscht, das Format von
 #326 übernommen), Claude liest das Foto verkleinert und schreibt daraus, der Schritt Erinnerung (das Foto als erstes Bild
 des Videos, ein spätes Bild als Grund des Startbilds, das Foto nie im Clip, nach einem Stopp nicht doppelt gemacht) und
-der Befehl. `node --test tests/js/gl-stage.test.mjs` (#204) öffnet `tests/js/gl-stage.html` in einem Chrome oder Chromium ohne
+der Befehl. `tests/test_workshop_cloud.py` (#319) prüft den RunPod-Lauf mit einem Schein-Pod (keine GPU, kein SSH, kein
+Geld): nur Szenen für RunPod gehen dorthin und der Dienst auf dem Mac nimmt sie nie, der Plan (Anzahl, Stunden, Dollar,
+Obergrenze), nichts ohne `--cap` und `--ok`, ein Lauf zur Zeit, Name und Frist des eigenen Pods, nur die Bilder, die die
+Szenen brauchen, Clips in die Library und Szenen als fertig markiert, der Pod gelöscht nach dem Stapel, an der
+Obergrenze, bei Stopp und bei Fehlern (und laut gesagt, wenn er nicht geht), keine neue Szene über die Obergrenze, der
+Stapel auf dem Pod, das gelernte Tempo und das Videomodell über `DREAM_MOTION_MODEL`. `node --test tests/js/gl-stage.test.mjs` (#204) öffnet `tests/js/gl-stage.html` in einem Chrome oder Chromium ohne
 Fenster (findet ihn selbst, oder `CHROME_BIN` nennt ihn; ein WebGL in Software genügt) und vergleicht Bild für Bild,
 was die WebGL-2-Kette und das Canvas-2D-Zeichnen aus jedem Effekt und jedem Schritt der Kette machen (Überblendung,
 Bewegung, Glättung, Berührungs-Ebenen, Farben, Master; #215: dass das geglättete Bild an seinem Platz bleibt, wenn
@@ -3974,6 +4019,7 @@ Gebrauch herunter, und jedes hat seine eigene Lizenz:
 | Stil-LoRA: Sticker | Stil | MIT | ja |
 | [Real-ESRGAN x2plus](https://github.com/xinntao/Real-ESRGAN) | „Schärfen“ in der Clip-Library (Hochskalieren auf 1080p) | BSD-3-Clause | ja |
 | [Wan 2.2 TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B-Diffusers) (Alibaba) | Akte und Erinnerungen der Traumwerkstatt (Bild → Video, beim ersten Mal: 34 GB) | Apache 2.0 | ja |
+| [Wan 2.2 I2V-A14B](https://huggingface.co/Wan-AI/Wan2.2-I2V-A14B-Diffusers) (Alibaba) | Traumwerkstatt auf RunPod, wahlweise (`--model a14b`, H100) | Apache 2.0 | ja |
 | [SDXL 1.0](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) + [Refiner](https://huggingface.co/stabilityai/stable-diffusion-xl-refiner-1.0) | das Startbild einer Szene der Traumwerkstatt (beim ersten Mal ca. 13 GB) | CreativeML Open RAIL++-M | ja, mit seinen Nutzungsbeschränkungen |
 | [ffmpeg](https://ffmpeg.org/legal.html) `minterpolate` (installierst du selbst, Dream lädt es nicht herunter) | Zwischenbilder der Traumreise | LGPL 2.1+ (Homebrew-Build: GPL) | ja, als eigenes Programm |
 | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MLX) | Sprache | MIT | ja |

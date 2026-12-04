@@ -761,8 +761,46 @@ queue is empty), **⏸ Pause** (frozen, the memory stays taken), **■ Stop** (t
 
 **Limits:** about 3 scenes per night on a 32 GB Mac. The Mac must not go to sleep before you have been idle for the
 set minutes (System Settings → Displays/Energy: let the display sleep, not the Mac, on the power adapter) – once a scene
-runs it keeps the Mac awake itself. Larger video models (Wan 2.2 A14B) are not tried yet. Scenes are made only on this
-Mac, never in the cloud. The memory step needs Wan 2.2 like the acts and adds about 10 minutes to a scene.
+runs it keeps the Mac awake itself. Scenes are made on this Mac unless you send them to RunPod (below). The memory step needs Wan 2.2 like the acts and adds about 10 minutes to a scene.
+
+#### On RunPod (scenes in the cloud)
+
+Scenes can be made on a rented GPU instead – steered only from the command line (and by Claude in a project thread),
+never from Dream's pages. A scene added with `--where runpod` (or moved with `place <id> runpod`) is left alone by the
+Mac's service and waits for a RunPod run:
+
+```bash
+./dream-dreams add "a lighthouse breathes slowly" --world aurora --where runpod
+./dream-dreams place <id> runpod | mac
+./dream-dreams cloud plan [--model ti2v-5b|a14b] [--cap 5]     # count, hours, dollars, cap – nothing starts
+./dream-dreams cloud run --model ti2v-5b --cap 5 --ok          # starts the pod, works in the background
+./dream-dreams cloud status | stop
+```
+
+- **Your OK first:** `cloud run` starts nothing without `--cap` and `--ok`. Claude shows the plan (scenes, hours,
+  dollars, cap) and passes `--ok` only after you said yes in words.
+- **A pod of its own:** “dream-clips”, in a European data centre (RunPod Secure Cloud, the key from the keychain as for
+  `dream-cloud`), never the live dream's pod. No volume: Dream's code, Python and the models are loaded on every start
+  (about 15 minutes with TI2V-5B, 25 with A14B, counted in the plan) – nothing costs once the pod is gone.
+- **The same scene generator** (`workshop.py batch` on the pod: memory, start picture, action, climax, dissolving,
+  forming). Every finished clip is fetched into the Mac's library at once and its scene is marked done.
+- **Your pictures:** only the reference pictures and memories the sent scenes need go to the pod (never your texts of
+  influences, nothing else of the config folder) and they vanish with it.
+- **Gone at the end:** the pod is deleted when the batch is done, three minutes before the cap, on `cloud stop` and on
+  any error; the run checks that it is gone (if not, `cloud status` says so: delete it in the RunPod console). When
+  the next scene would no longer fit under the cap, none starts after the current one. Should the Mac be gone (asleep,
+  offline), the pod removes itself at the cap's time (`runpodctl` with the pod's own key); the Mac keeps itself awake
+  while a run is under way.
+- **Models:** `ti2v-5b` (Wan 2.2 TI2V-5B, as on the Mac) on an RTX 4090, `a14b` (Wan 2.2 A14B picture → video, the
+  larger model) on an H100 80 GB. Which one is the default is decided by one comparison run, made only with your OK.
+
+**What a scene costs** (estimates until the first real run – every finished scene teaches the real pace; prices of
+RunPod's Secure Cloud as of December 2026: RTX 4090 0.89 $/h, H100 2.89 $/h):
+
+| Model | GPU | per scene (7–10 s) | start of a run | 10 scenes |
+|---|---|---|---|---|
+| Wan 2.2 TI2V-5B | RTX 4090 | about 9–12 min, 0.13–0.17 $ | about 0.22 $ | about 1.50–1.90 $ |
+| Wan 2.2 A14B | H100 80 GB | about 15–19 min, 0.70–0.92 $ | about 1.20 $ | about 8–10 $ |
 
 ## Playlists and autostart
 
@@ -3481,7 +3519,12 @@ invented pictures only: several reference pictures per archetype (no EXIF, priva
 scene, the adapter weaker than 0.6), influences with a kind and a photo (kept without EXIF, deleted with the influence,
 the #326 format taken over), Claude reading the photo small and writing from it, the memory step (the photo as the
 video's first frame, a late frame the start picture's ground, the photo never in the clip, not made twice after a stop)
-and the command. `node --test tests/js/gl-stage.test.mjs` (#204) opens
+and the command. `tests/test_workshop_cloud.py` (#319) tests the RunPod run with a fake pod (no GPU, no SSH, no money):
+only scenes for RunPod go there and the Mac's service never takes them, the plan (count, hours, dollars, cap), nothing
+without `--cap` and `--ok`, one run at a time, the pod's own name and deadline, only the pictures the scenes need,
+clips into the library and scenes marked done, the pod deleted after the batch, at the cap, on stop and on errors (and
+said loudly when it will not go), no new scene past the cap, the batch on the pod, the pace learned, and the video
+model chosen by `DREAM_MOTION_MODEL`. `node --test tests/js/gl-stage.test.mjs` (#204) opens
 `tests/js/gl-stage.html` in a headless Chrome or Chromium (found by itself, or named with `CHROME_BIN`; a software
 WebGL is enough) and compares picture by picture what the WebGL 2 chain and the Canvas 2D drawing make of every effect
 and every step of the chain (cross-fade, motion, smoothing, touch layers, colours, master; #215: that the smoothed
@@ -3716,6 +3759,7 @@ use, and each comes with its own licence:
 | Style LoRA: sticker | style | MIT | yes |
 | [Real-ESRGAN x2plus](https://github.com/xinntao/Real-ESRGAN) | “Sharpen” in the clip library (upscaling to 1080p) | BSD-3-Clause | yes |
 | [Wan 2.2 TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B-Diffusers) (Alibaba) | the dream workshop's acts and memories (picture → video, on first use: 34 GB) | Apache 2.0 | yes |
+| [Wan 2.2 I2V-A14B](https://huggingface.co/Wan-AI/Wan2.2-I2V-A14B-Diffusers) (Alibaba) | the dream workshop on RunPod, if chosen (`--model a14b`, H100) | Apache 2.0 | yes |
 | [SDXL 1.0](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) + [refiner](https://huggingface.co/stabilityai/stable-diffusion-xl-refiner-1.0) | the start picture of a dream workshop scene (on first use: about 13 GB) | CreativeML Open RAIL++-M | yes, with its use restrictions |
 | [ffmpeg](https://ffmpeg.org/legal.html) `minterpolate` (installed by you, not downloaded by Dream) | in-between frames of a dream journey | LGPL 2.1+ (Homebrew's build: GPL) | yes, as a separate program |
 | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MLX) | speech | MIT | yes |

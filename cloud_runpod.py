@@ -80,10 +80,11 @@ def call(method, path, body=None):
         fail("RunPod not reachable ({e}).", e=e)
 
 
-def pods():
+def pods(name=NAME):
+    """Dream's pods of that name (#319: the dream workshop's clip pod has a name of its own, "dream-clips")."""
     d = call("GET", "/pods")
     items = d.get("pods", []) if isinstance(d, dict) else d
-    return [p for p in items or [] if p.get("name") == NAME and p.get("status") != "TERMINATED"]
+    return [p for p in items or [] if p.get("name") == name and p.get("status") != "TERMINATED"]
 
 
 def ssh_of(p):
@@ -113,19 +114,24 @@ def public_key():
 
 
 def cmd_create(choice):
+    print(create(choice))
+
+
+def create(choice, name=NAME, disk=60, env=None):
+    """Creates the pod (env: more variables for it); returns its id. #319 uses it for the clip pod."""
     # "…-community": RunPod's Community Cloud – machines of private providers, often cheaper and more often free;
     # the pictures are then processed on such a machine instead of in a RunPod data center (the owner chooses it)
     community = choice.endswith("-community")
     choice = choice.removesuffix("-community")
     if choice not in GPUS:
         fail("unknown RunPod GPU {g}", g=choice)
-    if pods():
+    if pods(name):
         fail("A Dream pod is already running.")
-    body = {"name": NAME, "image": IMAGE, "cloud": "COMMUNITY" if community else "SECURE", "dataCenterIds": EUROPE,
+    body = {"name": name, "image": IMAGE, "cloud": "COMMUNITY" if community else "SECURE", "dataCenterIds": EUROPE,
             "gpu": {"id": GPUS[choice], "count": 1},
-            "disk": 60, "ports": ["22/tcp"],
+            "disk": disk, "ports": ["22/tcp"],
             # the Mac's public key: the image starts sshd with it (no key needs to be registered at RunPod)
-            "env": {"PUBLIC_KEY": public_key()}}
+            "env": {"PUBLIC_KEY": public_key(), **(env or {})}}
     d = call("POST", "/pods", body)
     if d.get("queued") or d.get("status") == "QUEUED" or (not d.get("id") and d.get("queuedPod")):
         q = d.get("id") or (d.get("queuedPod") or {}).get("id")
@@ -134,7 +140,7 @@ def cmd_create(choice):
         fail("No fitting GPU free in Europe right now – choose another GPU or try again in a few minutes.", NO_GPU)
     if not d.get("id"):
         fail("RunPod did not create a pod.")
-    print(d["id"])
+    return d["id"]
 
 
 def cmd_delete(pid):

@@ -2491,5 +2491,15 @@
  "At most {n} reference pictures.": "Höchstens {n} Referenzbilder.",
  "The picture does not open.": "Das Bild lässt sich nicht öffnen.",
  "Archetype {key} has {n} reference pictures.": "Archetyp {key} hat {n} Referenzbilder.",
- "An influence needs a text or --picture.": "Ein Einfluss braucht einen Text oder --picture."
+ "An influence needs a text or --picture.": "Ein Einfluss braucht einen Text oder --picture.",
+ "{n} scenes wait for RunPod (dream-dreams cloud plan).": "{n} Szenen warten auf RunPod (dream-dreams cloud plan).",
+ "No such scene (or it is done already).": "Keine solche Szene (oder sie ist schon fertig).",
+ "{n} scenes on RunPod with {model} ({gpu}, {price} $/h): about {h} h and {cost} $ ({per} $ a scene), cap {cap} $.": "{n} Szenen auf RunPod mit {model} ({gpu}, {price} $/h): etwa {h} h und {cost} $ ({per} $ pro Szene), Obergrenze {cap} $.",
+ "No scene waits for RunPod (dream-dreams add … --where runpod).": "Keine Szene wartet auf RunPod (dream-dreams add … --where runpod).",
+ "Starts only with --cap and --ok, after the owner said yes to this plan.": "Startet nur mit --cap und --ok, nachdem der Besitzer diesem Plan zugestimmt hat.",
+ "A RunPod run is under way already (dream-dreams cloud status).": "Ein RunPod-Lauf ist schon unterwegs (dream-dreams cloud status).",
+ "The RunPod run works in the background (dream-dreams cloud status; log in the state folder).": "Der RunPod-Lauf arbeitet im Hintergrund (dream-dreams cloud status; Log im Statusordner).",
+ "RunPod: {state} – {made} of {n} scenes, {spent} $ of {cap} $.": "RunPod: {state} – {made} von {n} Szenen, {spent} $ von {cap} $.",
+ "The pod {pod} could not be deleted – delete it in the RunPod console now.": "Der Pod {pod} ließ sich nicht löschen – lösch ihn jetzt in der RunPod-Konsole.",
+ "The RunPod run stops; the pod is deleted (finished clips are kept).": "Der RunPod-Lauf stoppt; der Pod wird gelöscht (fertige Clips bleiben)."
 }
