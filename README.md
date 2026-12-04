@@ -786,7 +786,8 @@ Mac's service and waits for a RunPod run:
 - **Your OK first:** `cloud run` starts nothing without `--cap` and `--ok`. Claude shows the plan (scenes, hours,
   dollars, cap) and passes `--ok` only after you said yes in words.
 - **A pod of its own:** “dream-clips”, in a European data centre (RunPod Secure Cloud, the key from the keychain as for
-  `dream-cloud`), never the live dream's pod. No volume: Dream's code, Python and the models are loaded on every start
+  `dream-cloud`; `--community` takes RunPod's Community Cloud instead: machines of private providers, more often free
+  when the Secure Cloud has no GPU), never the live dream's pod. No volume: Dream's code, Python and the models are loaded on every start
   (about 15 minutes with TI2V-5B, 25 with A14B, counted in the plan) – nothing costs once the pod is gone.
 - **The same scene generator** (`workshop.py batch` on the pod: memory, start picture, action, climax, dissolving,
   forming). Every finished clip is fetched into the Mac's library at once and its scene is marked done.

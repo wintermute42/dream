@@ -41,6 +41,12 @@ MODELS = {"ti2v-5b": {"gpu": "RTX-4090", "disk": 100, "setup_min": 15, "speed": 
           "a14b": {"gpu": "H100", "disk": 220, "setup_min": 25, "speed": 6.0}}
 # dollars an hour, RunPod Secure Cloud on demand (pricing page as of 2026-12-03); the pod's own price wins once it runs
 PRICE = {"RTX-4090": 0.89, "H100": 2.89}
+# "--community": RunPod's Community Cloud (machines of private providers, more often free); the estimate keeps the
+# Secure Cloud price, the pod's own price wins once it runs
+
+
+def gpu_of(model: str, community: bool = False) -> str:
+    return MODELS[model]["gpu"] + ("-community" if community else "")
 MARGIN_S = 180          # the pod is gone this long before the cap would be reached
 POLL_S = 30
 START_MIN = 20          # a pod that is not reachable by then is deleted
@@ -79,7 +85,7 @@ def scene_s(scene: dict, model: str) -> float:
     return workshop.estimate_s(scene) / speed(model)
 
 
-def offer(model: str = "ti2v-5b", cap: float | None = None) -> dict:
+def offer(model: str = "ti2v-5b", cap: float | None = None, community: bool = False) -> dict:
     """What Claude names before the owner's OK: count, hours, dollars, the cap (default: the estimate + 30 %)."""
     if model not in MODELS:
         raise ValueError("model")
@@ -89,7 +95,7 @@ def offer(model: str = "ti2v-5b", cap: float | None = None) -> dict:
     cost = secs / 3600 * price
     per = (sum(scene_s(s, model) for s in todo) / len(todo) / 3600 * price) if todo else \
         workshop.estimate_s({"action": "x", "dissolve": "x", "emerge": "x"}) / speed(model) / 3600 * price
-    return {"model": model, "gpu": m["gpu"], "price_h": price, "scenes": len(todo),
+    return {"model": model, "gpu": gpu_of(model, community), "price_h": price, "scenes": len(todo),
             "ids": [s["id"] for s in todo], "hours": round(secs / 3600, 2), "cost": round(cost, 2),
             "per_scene": round(per, 2), "cap": float(cap) if cap else (math.ceil(cost * 1.3) if todo else 0.0)}
 
@@ -210,12 +216,13 @@ def status() -> dict:
 
 
 class Run:
-    def __init__(self, model: str, cap: float, pod=None, remote=None, clock=time.time, sleep=time.sleep):
+    def __init__(self, model: str, cap: float, pod=None, remote=None, clock=time.time, sleep=time.sleep,
+                 community: bool = False):
         if model not in MODELS:
             raise ValueError("model")
         if not cap or cap <= 0:
             raise ValueError("cap")
-        self.model, self.cap = model, float(cap)
+        self.model, self.cap, self.community = model, float(cap), community
         self.pod = pod or Pod()
         self.remote = remote or Remote
         self.clock, self.sleep = clock, sleep
@@ -256,12 +263,12 @@ class Run:
             return _status(state="done", reason="empty", made=0)
         self.price, self.t0, pid = PRICE[m["gpu"]], self.clock(), None
         made, failed, reason = [], [], "done"
-        _status(state="starting", model=self.model, gpu=m["gpu"], cap=self.cap, scenes=len(todo), made=0, spent=0.0,
+        _status(state="starting", model=self.model, gpu=gpu_of(self.model, self.community), cap=self.cap, scenes=len(todo), made=0, spent=0.0,
                 started=round(self.t0, 1), reason=None, pod=None)
         try:
             if self.pod.find():
                 raise RuntimeError("a clip pod is there already")
-            pid = self.pod.create(m["gpu"], m["disk"])
+            pid = self.pod.create(gpu_of(self.model, self.community), m["disk"])
             _status(pod=pid)
             p = None
             while self.clock() - self.t0 < START_MIN * 60:
@@ -381,6 +388,7 @@ def main(argv=None) -> int:
         p.add_argument("--model", default="ti2v-5b", choices=list(MODELS))
         p.add_argument("--cap", type=float, default=None, help="dollars at most; the pod is gone before")
         p.add_argument("--json", action="store_true")
+        p.add_argument("--community", action="store_true", help="RunPod's Community Cloud (private providers)")
         if name == "run":
             p.add_argument("--ok", action="store_true", help="the owner said yes to this plan, in words")
             p.add_argument("--here", action="store_true", help=argparse.SUPPRESS)
@@ -388,11 +396,11 @@ def main(argv=None) -> int:
     sub.add_parser("stop")
     o = ap.parse_args(argv)
     if o.cmd == "plan":
-        off = offer(o.model, o.cap)
+        off = offer(o.model, o.cap, o.community)
         print(json.dumps(off, indent=1)) if o.json else _offer_lines(off)
         return 0
     if o.cmd == "run":
-        off = offer(o.model, o.cap)
+        off = offer(o.model, o.cap, o.community)
         if not off["scenes"]:
             _say("No scene waits for RunPod (dream-dreams add … --where runpod).")
             return 2
@@ -406,11 +414,11 @@ def main(argv=None) -> int:
                 _say("A RunPod run is under way already (dream-dreams cloud status).")
                 return 2
             _status(state="starting", reason=None, cap=o.cap, model=o.model, pid=None)
-            pid = detach(["run", "--model", o.model, "--cap", str(o.cap), "--ok"])
+            pid = detach(["run", "--model", o.model, "--cap", str(o.cap), "--ok"] + (["--community"] if o.community else []))
             _say("The RunPod run works in the background (dream-dreams cloud status; log in the state folder).")
             _status(pid=pid)
             return 0
-        st = Run(o.model, o.cap).go()
+        st = Run(o.model, o.cap, community=o.community).go()
         return 0 if st.get("reason") == "done" and not st.get("pod_left") else 1
     if o.cmd == "status":
         st = status()

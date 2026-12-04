@@ -822,7 +822,8 @@ einem Projekt-Thread), nie aus Dreams Seiten. Eine Szene mit `--where runpod` (o
 - **Erst dein OK:** `cloud run` startet nichts ohne `--cap` und `--ok`. Claude zeigt den Plan (Szenen, Stunden,
   Dollar, Obergrenze) und gibt `--ok` erst weiter, wenn du in Worten zugestimmt hast.
 - **Ein eigener Pod:** „dream-clips“, in einem europäischen Rechenzentrum (RunPod Secure Cloud, der Schlüssel aus dem
-  Schlüsselbund wie bei `dream-cloud`), nie der Pod des Live-Traums. Kein Volume: Dreams Code, Python und die Modelle
+  Schlüsselbund wie bei `dream-cloud`; `--community` nimmt stattdessen RunPods Community Cloud: Rechner privater
+  Anbieter, öfter frei, wenn die Secure Cloud keine GPU hat), nie der Pod des Live-Traums. Kein Volume: Dreams Code, Python und die Modelle
   werden bei jedem Start geladen (etwa 15 Minuten mit TI2V-5B, 25 mit A14B, im Plan eingerechnet) – ist der Pod weg,
   kostet nichts mehr.
 - **Derselbe Szenen-Generator** (`workshop.py batch` auf dem Pod: Erinnerung, Startbild, Handlung, Höhepunkt, Auflösen,

@@ -261,3 +261,15 @@ def test_remote_offers_the_key_the_pod_got(tmp_path, monkeypatch):
     i = r.opts.index("-i")
     assert r.opts[i + 1] == str(ssh / "id_ed25519")
     assert "IdentitiesOnly=yes" in r.opts
+
+
+def test_the_community_cloud_is_asked_for_by_name(monkeypatch):
+    scene()
+    assert wc.offer(community=True)["gpu"] == "RTX-4090-community"
+    clock, pod = Clock(), FakePod()
+    wc.Run("ti2v-5b", 5, pod=pod, remote=FakeRemote([{"done": {}, "finished": True}]), clock=clock, sleep=clock.sleep,
+           community=True).go()
+    assert pod.calls[0] == ("create", "RTX-4090-community", 100)
+    started = []
+    monkeypatch.setattr(wc, "detach", lambda argv: started.append(argv) or 4242)
+    assert wc.main(["run", "--cap", "1", "--ok", "--community"]) == 0 and "--community" in started[0]
