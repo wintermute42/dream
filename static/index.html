@@ -3836,7 +3836,9 @@
       return { strength: { music: p.music, body: p.motion }, zoom: { music: modPart.zoom.music(), body: modPart.zoom.body() },
         hue: { music: modPart.hue.music(), body: modPart.hue.body() },
         fx_amt: { music: $('fx_beat').checked ? 0.3 * mu.beatEnv : 0, body: 0.5 * fxBody },
-        beat: mu.beatEnv, clutch: clutchOn() };
+        beat: mu.beatEnv, clutch: clutchOn(),
+        // the picture or clip fed in: what an own look keeps of the input (null: none the server has – a file picked here)
+        src: (mode === 'img' || mode === 'vid') && srcUrl ? { kind: mode, url: srcUrl } : null };
     },
     hand: key => { if (['strength', 'zoom', 'hue'].includes(key)) handAt[key] = performance.now(); },
   };

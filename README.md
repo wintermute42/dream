@@ -494,7 +494,9 @@ What it has, from top to bottom – one window, nothing shows or hides by itself
 - **Looks:** tap a pad = play it with the chosen transition (cut, 2, 4, 8 or 16 s; the numbers glide, input and motif
   come at once; a hand on a slider takes it out of the glide). Hold a free pad (or one of your own) = keep the stand of
   now there: input, motif with its inspirations, the dream's sliders and fine settings, effects, style and seed – never
-  the brightness. ✕ deletes your own look (tap twice). A dot on the pad: changed since it was played. Four looks are
+  the brightness. With the input picture or clip the look also keeps the picture or clip fed in (a copy, so it stays
+  when the gallery is cleared) and feeds it in again when played; a file picked on the stage itself cannot be kept – such
+  a look leaves the input as it is. Two of your looks never share a name (“ 2”, “ 3”). ✕ deletes your own look (tap twice). A dot on the pad: changed since it was played. Four looks are
   fixed and cannot be changed or deleted – **Mirror, Aura, Me in the dream, Costume**: they set only the sliders
   “Transform the room”, “Transform me” and “Aura” and switch the camera on; motif, inspirations and effects stay. Your
   looks live in `~/.config/dream/looks.json`. The fine settings of the looks hold the playlist (choose, next, interval,

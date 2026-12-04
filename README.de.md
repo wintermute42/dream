@@ -511,7 +511,10 @@ Was es hat, von oben nach unten – ein Fenster, nichts blendet von selbst ein o
 - **Looks:** Taste antippen = mit dem gewählten Übergang spielen (Schnitt, 2, 4, 8 oder 16 s; die Zahlen gleiten,
   Eingabe und Motiv kommen sofort; fasst die Hand einen Regler an, nimmt sie ihn aus dem Gleiten). Freie (oder eigene)
   Taste lange drücken = den aktuellen Stand dort merken: Eingabe, Motiv mit Inspirationen, die Regler des Traums und ihre
-  Feinheiten, Effekte, Stil und Seed – nie die Helligkeit. ✕ löscht einen eigenen Look (zweimal tippen). Ein Punkt auf
+  Feinheiten, Effekte, Stil und Seed – nie die Helligkeit. Mit der Eingabe Bild oder Clip merkt sich der Look auch das
+  eingespeiste Bild oder den Clip (als Kopie, sie bleibt, wenn die Galerie geleert wird) und speist es beim Spielen wieder
+  ein; eine direkt auf der Bühne gewählte Datei kann er sich nicht merken – so ein Look lässt die Eingabe, wie sie ist.
+  Zwei eigene Looks heißen nie gleich („ 2“, „ 3“). ✕ löscht einen eigenen Look (zweimal tippen). Ein Punkt auf
   der Taste: seit dem Spielen geändert. Vier Looks sind fest und lassen sich weder ändern noch löschen – **Spiegel,
   Aura, Ich im Traum, Kostüm**: Sie stellen nur die Regler „Raum verwandeln“, „Ich verwandeln“ und „Aura“ und schalten
   die Kamera ein; Motiv, Inspirationen und Effekte bleiben. Deine Looks liegen in `~/.config/dream/looks.json`. In den

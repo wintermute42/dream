@@ -8,7 +8,10 @@ plays it with a transition the user chooses, a long press keeps the stand of now
   come later) – a look keeps their values, so the panel shows them, and nothing else reads them.
 - The six pads of the inspirations (TILES at first): each can be given another word or emptied – kept in the same file.
 - Own looks: OWN_SLOTS pads that keep what makes the picture now (LOOK_KEYS of the shared state, plus "me" and "aura")
-  and can be deleted again. They live in the config folder (`looks.json`), never in the repository.
+  and can be deleted again. They live in the config folder (`looks.json`), never in the repository. With the input
+  "picture" or "clip" a look also keeps the picture or clip fed in (a copy `look-…` beside the media, so it outlives the
+  gallery); played, it feeds it in again. A look whose input file is gone does not switch the input at all – it never
+  shows another picture as its own. Two own looks never carry the same name (" 2", " 3" …).
 
 Playing a look goes through `hub.glide_to`: the numbers that shape the picture glide in the chosen time, everything
 else is set at once, and a hand on a slider takes that slider out of the glide (hub.apply). Only roles with the right
@@ -17,7 +20,12 @@ import json
 import os
 import re
 
+import contextlib
+import shutil
+import uuid
+
 import hub
+import media
 import paths
 import settings
 
@@ -87,6 +95,18 @@ def clean_word(v) -> str | None:
     return v.split("|")[-1] if v else None
 
 
+MEDIA_URL = re.compile(r"/media/([\w-]{1,80}\.(?:jpg|png|webp|gif|mp4|mov|webm))")
+
+
+def media_path(m) -> str | None:
+    """The file of {"kind": "img"|"vid", "url": "/media/…"} when it is one and exists, else None."""
+    if not isinstance(m, dict) or m.get("kind") not in ("img", "vid") or not isinstance(m.get("url"), str):
+        return None
+    hit = MEDIA_URL.fullmatch(m["url"])
+    path = hit and os.path.join(media.MEDIA_DIR, hit.group(1))
+    return path if path and os.path.isfile(path) else None
+
+
 def clean_look(look) -> dict | None:
     """An own look as Dream keeps it, or None for anything that is not one."""
     if not isinstance(look, dict):
@@ -94,7 +114,42 @@ def clean_look(look) -> dict | None:
     values = clean_values(look.get("values"))
     if not values:
         return None
-    return {"name": clean_name(look.get("name")) or "Look", "values": values, "me": share(look.get("me")), "aura": share(look.get("aura"))}
+    out = {"name": clean_name(look.get("name")) or "Look", "values": values, "me": share(look.get("me")), "aura": share(look.get("aura"))}
+    m = look.get("media")
+    if media_path(m) and os.path.basename(m["url"]).startswith("look-"):
+        out["media"] = {"kind": m["kind"], "url": m["url"]}
+    return out
+
+
+def unique_name(name: str, slot: int) -> str:
+    """The name, with " 2", " 3" … when another own pad already carries it."""
+    taken = {o["name"].lower() for i, o in enumerate(own) if o and i != slot}
+    n, out = 1, name
+    while out.lower() in taken:
+        n += 1
+        out = f"{name[:24 - len(str(n)) - 1].rstrip()} {n}"
+    return out
+
+
+def drop_media(look) -> None:
+    """The copy of the input a look kept (gone with the look or replaced)."""
+    path = media_path(look.get("media")) if look else None
+    if path and os.path.basename(path).startswith("look-"):
+        with contextlib.suppress(OSError):
+            os.remove(path)
+
+
+def copy_media(m) -> dict | None:
+    """A copy of the picture or clip fed in now, which the look keeps (the gallery and uploads are cleared)."""
+    path = media_path(m)
+    if not path:
+        return None
+    name = f"look-{uuid.uuid4().hex[:12]}{os.path.splitext(path)[1]}"
+    try:
+        shutil.copyfile(path, os.path.join(media.MEDIA_DIR, name))
+    except OSError:
+        return None
+    return {"kind": m["kind"], "url": f"/media/{name}"}
 
 
 def load() -> None:
@@ -159,16 +214,32 @@ async def play(look_id, secs=None) -> bool:
     look, goal = found
     secs = secs if secs in TRANSITIONS else prefs["secs"]
     now.update(id=look_id, me=look["me"], aura=look["aura"])
+    if goal.get("mode") in ("img", "vid"):
+        m = look.get("media")
+        if media_path(m):
+            await media.show(m["kind"], m["url"])
+        else:
+            goal.pop("mode")        # the look's picture is gone: never show the one loaded now as if it were the look's
     await hub.glide_to({k: v for k, v in goal.items() if k in settings.SETTINGS}, secs=secs, by="look")
     return True
 
 
-def keep(slot, name) -> bool:
-    """The stand of now on an own pad (it replaces what was there)."""
+def keep(slot, name, src=...) -> bool:
+    """The stand of now on an own pad (it replaces what was there). `src`: the picture or clip the stage feeds in, as
+    the panel read it from the stage ({"kind", "url"}, or None: none the server has – a file picked on the stage);
+    left out, the one the server fed in last."""
     if not isinstance(slot, int) or isinstance(slot, bool) or not 0 <= slot < OWN_SLOTS:
         return False
-    own[slot] = {"name": clean_name(name) or f"Look {slot + 1}", "values": clean_values({k: hub.state[k] for k in LOOK_KEYS}),
-                 "me": now["me"], "aura": now["aura"]}
+    values = clean_values({k: hub.state[k] for k in LOOK_KEYS})
+    look = {"name": unique_name(clean_name(name) or f"Look {slot + 1}", slot), "values": values, "me": now["me"], "aura": now["aura"]}
+    if values.get("mode") in ("img", "vid"):
+        kept = copy_media(media.current["media"] if src is ... else src)
+        if kept and kept["kind"] == values["mode"]:
+            look["media"] = kept
+        elif kept:
+            drop_media({"media": kept})
+    drop_media(own[slot])
+    own[slot] = look
     now["id"] = f"own:{slot}"
     save()
     return True
@@ -177,6 +248,7 @@ def keep(slot, name) -> bool:
 def delete(slot) -> bool:
     if not isinstance(slot, int) or isinstance(slot, bool) or not 0 <= slot < OWN_SLOTS or own[slot] is None:
         return False
+    drop_media(own[slot])
     own[slot] = None
     if now["id"] == f"own:{slot}":
         now["id"] = ""
@@ -205,7 +277,8 @@ def set_tile(i, word) -> bool:
 
 
 async def op(m) -> bool:
-    """One message of a panel: {"play": id, "secs": n} | {"keep": slot, "name": text} | {"delete": slot} | {"secs": n}
+    """One message of a panel: {"play": id, "secs": n} | {"keep": slot, "name": text[, "media": {kind, url} | null]}
+    | {"delete": slot} | {"secs": n}
     | {"tile": i, "word": text} (an inspiration pad; "" empties it).
     True when something changed that every panel must hear."""
     if not isinstance(m, dict):
@@ -213,7 +286,7 @@ async def op(m) -> bool:
     if "play" in m:
         return await play(m["play"], m.get("secs"))
     if "keep" in m:
-        return keep(m["keep"], m.get("name"))
+        return keep(m["keep"], m.get("name"), *(() if "media" not in m else (m["media"],)))
     if "delete" in m:
         return delete(m["delete"])
     if "secs" in m:

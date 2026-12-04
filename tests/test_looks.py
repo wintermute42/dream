@@ -53,7 +53,7 @@ def test_a_fixed_look_can_be_neither_kept_over_nor_deleted(server, looks):
 
 def test_an_own_look_keeps_the_stand_of_now_and_brings_it_back(server, looks):
     st = server.hub.state
-    st.update(prompt="a forest of glass", inspire="leaves|rainbow", strength=0.7, drift=0.2, zoom=-0.01, hue=4.0, fx="tunnel", fx_amt=0.5, mode="img",
+    st.update(prompt="a forest of glass", inspire="leaves|rainbow", strength=0.7, drift=0.2, zoom=-0.01, hue=4.0, fx="tunnel", fx_amt=0.5, mode="cam",
               seed=4242, master=0.5)
     assert looks.keep(2, "Glass forest")
     saved = json.load(open(looks.LOOKS_FILE))
@@ -62,10 +62,84 @@ def test_an_own_look_keeps_the_stand_of_now_and_brings_it_back(server, looks):
     st.update(prompt="something else", inspire="", strength=0.1, fx="", mode="dream", seed=1, master=0.9)
     looks.load()                                           # as after a restart
     assert play(server, looks, "own:2")
-    assert (st["prompt"], st["strength"], st["fx"], st["mode"], st["seed"]) == ("a forest of glass", 0.7, "tunnel", "img", 4242)
+    assert (st["prompt"], st["strength"], st["fx"], st["mode"], st["seed"]) == ("a forest of glass", 0.7, "tunnel", "cam", 4242)
     assert st["master"] == 0.9 and st["inspire"] == "leaves|rainbow", "the inspirations come back with the look"
     assert looks.delete(2) and looks.own[2] is None and not play(server, looks, "own:2")
     assert json.load(open(looks.LOOKS_FILE))["own"][2] is None
+
+
+@pytest.fixture
+def fed(server, looks, monkeypatch):
+    """What the looks feed in: every `cmd media` they send, and a picture to feed (a stand-in for an upload)."""
+    sent = []
+
+    async def broadcast(m, *a, **k):
+        if m.get("cmd") == "media":
+            sent.append(m["arg"])
+    monkeypatch.setattr(server.hub, "broadcast", broadcast)
+    md = server.media
+    monkeypatch.setitem(md.current, "media", None)
+    made = []
+
+    def picture(name, kind="img"):
+        path = os.path.join(md.MEDIA_DIR, name)
+        open(path, "wb").write(b"\xff\xd8 " + name.encode())
+        made.append(path)
+        asyncio.run(md.show(kind, f"/media/{name}"))
+        sent.clear()
+        return f"/media/{name}"
+    yield sent, picture
+    for p in made:
+        if os.path.exists(p):
+            os.remove(p)
+    for name in os.listdir(md.MEDIA_DIR):
+        if name.startswith("look-"):
+            os.remove(os.path.join(md.MEDIA_DIR, name))
+
+
+def test_a_look_with_a_picture_brings_its_own_picture_back(server, looks, fed):
+    """The owner's acceptance 2026-12-04: a look of "hippies" showed the manta rays loaded later – the picture fed in
+    is part of the look, and it outlives the gallery."""
+    sent, picture = fed
+    st = server.hub.state
+    st.update(prompt="hippies dancing around a fire", mode="img")
+    picture("g-0123456789ab.jpg")
+    assert looks.keep(0, "hippies")
+    kept = looks.own[0]["media"]
+    assert kept["kind"] == "img" and kept["url"].startswith("/media/look-"), "a copy of its own, beside the media"
+    st.update(prompt="manta rays", mode="img")
+    picture("g-ba9876543210.jpg")
+    os.remove(os.path.join(server.media.MEDIA_DIR, "g-0123456789ab.jpg"))      # the gallery is cleared (a restart)
+    looks.load()
+    assert play(server, looks, "own:0")
+    assert sent == [kept] and st["prompt"] == "hippies dancing around a fire" and st["mode"] == "img"
+    # the panel tells which picture the stage shows; None: a file picked on the stage, which Dream cannot bring back
+    st.update(mode="vid")
+    clip = picture("g-aaaaaaaaaaaa.mp4", "vid")
+    assert looks.keep(1, "clip", {"kind": "vid", "url": clip}) and looks.own[1]["media"]["kind"] == "vid"
+    assert looks.keep(2, "file", None) and "media" not in looks.own[2]
+    for bad in ({"kind": "img", "url": "/media/../looks.json"}, {"kind": "img", "url": "/etc/passwd"}, {"kind": "x", "url": clip}, "x"):
+        assert looks.keep(3, "bad", bad) and "media" not in looks.own[3]
+    # deleting or replacing a look takes its copy with it
+    copy = os.path.join(server.media.MEDIA_DIR, os.path.basename(looks.own[1]["media"]["url"]))
+    assert os.path.exists(copy) and looks.delete(1) and not os.path.exists(copy)
+
+
+def test_a_look_whose_picture_is_gone_never_shows_another_one(server, looks, fed):
+    sent, picture = fed
+    st = server.hub.state
+    st.update(prompt="hippies", mode="img")
+    assert looks.keep(0, "old")                            # nothing fed in: like a look kept before this fix
+    st.update(prompt="manta rays", mode="dream")
+    assert play(server, looks, "own:0")
+    assert sent == [] and st["prompt"] == "hippies" and st["mode"] == "dream", "the input stays as it is"
+
+
+def test_two_own_looks_never_carry_the_same_name(server, looks):
+    assert looks.keep(0, "hippies danci…") and looks.keep(1, "hippies danci…") and looks.keep(2, "Hippies danci…")
+    assert [looks.own[i]["name"] for i in range(3)] == ["hippies danci…", "hippies danci… 2", "Hippies danci… 3"]
+    assert looks.keep(0, "hippies danci…") and looks.own[0]["name"] == "hippies danci…", "a pad kept again keeps its name"
+    assert looks.keep(3, "x" * 24) and looks.keep(4, "x" * 24) and looks.own[4]["name"] == "x" * 22 + " 2"
 
 
 def test_a_broken_file_or_broken_looks_leave_no_own_looks(server, looks):

@@ -227,7 +227,10 @@
     let timer = 0, long = false;
     const keep = () => {
       if (opts.fixed) { say(T('A fixed look cannot be changed – hold a free pad or one of your own.')); return; }
-      send({ looks: { keep: opts.slot, name: C.lookName(state.prompt, T('Look {n}', { n: opts.slot + 1 })) } });
+      // the input picture or clip as the stage that opened this panel knows it; without the stage Dream takes the one it fed in last
+      const b = bridge(), live = b ? safeLive(b) : null, m = { keep: opts.slot, name: C.lookName(state.prompt, T('Look {n}', { n: opts.slot + 1 })) };
+      if (live && 'src' in live) m.media = live.src;
+      send({ looks: m });
       say(T('Kept on pad {n}.', { n: opts.slot + 1 }));
     };
     const play = () => {
