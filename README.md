@@ -511,11 +511,13 @@ What it has, from top to bottom – one window, nothing shows or hides by itself
   pushes the oldest out. Tapped, a word leads the prompt strongly for about 8 s and then stays woven in; tapped again it
   fades out softly. The old panel and Dream Remote/Dream Control have a field “✦ Inspiration” under the prompt (a word,
   ✦ Inspire; ✕ on a word fades it out) – guests may set them too. “Make a picture”, “Make a
-  clip” and the gallery), **2 Dream** (the main sliders Transform the room, Transform me, Aura, Liveliness, Zoom,
-  Colour; 📌 Hold, 🎲 Variant – a new seed – and ↩ back to the version before), **3 Effects** (the slider Effects, five
+  clip” and the gallery), **2 Dream** (the main sliders Transform the room, Transform me, Aura, Liveliness, Dream share,
+  Rotation, Zoom, Colour; 📌 Hold, 🎲 Variant – a new seed – and ↩ back to the version before), **3 Effects** (the slider Effects, five
   groups – symmetry, space, afterglow, glitch, colour – of which at most three act at once, the oldest goes; triggers),
   **4 Output** (Brightness, ■ Blackout, ● Record). Every stage folds out its **Fine settings** by hand (the panel
-  remembers which are open).
+  remembers which are open). What stands away from its default in a fold shows on its line, also folded
+  (e.g. “Playlist: City ✕”, “Style model: Pixel art ✕”; ✕ sets it back). A running playlist also shows under the
+  input buttons – it changes motif and source by itself (“✕ Stop” ends it).
 - **Who moves a slider:** the dots beside each main slider – white the hand (this panel, the old one, Dream Control,
   MIDI, a look), yellow the music, magenta the body, cyan the autopilot; the bars on the track show what music and body
   add on top of the hand's value. A hand on one of Transform the room, Zoom or Colour wins: the music's and the body's

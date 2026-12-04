@@ -312,6 +312,12 @@ def page_schema() -> dict:
             for k, s in SETTINGS.items() if s.number}
 
 
+def page_homes() -> dict:
+    """#291: the default of every setting that is no number (the numbers' are in page_schema) – the new panel shows a
+    fine setting away from it on its folded line."""
+    return {k: s.default for k, s in SETTINGS.items() if not s.number}
+
+
 def guest_changes(changes: dict) -> dict:
     """#148: the part of a guest's changes a guest may make."""
     return {k: v for k, v in changes.items()

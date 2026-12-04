@@ -2416,5 +2416,11 @@
  "A word the dream shows clearly: strongly for a few seconds, then woven in. At most two at once – a third replaces the oldest.": "Ein Wort, das der Traum deutlich zeigt: einige Sekunden kräftig, danach eingewoben. Höchstens zwei zugleich – ein drittes ersetzt das älteste.",
  "✦ Inspiration – a word the dream shows clearly (at most two)": "✦ Inspiration – ein Wort, das der Traum deutlich zeigt (höchstens zwei)",
  "Inspiration": "Inspiration",
- "e.g. leaves, rainbow – English works best": "z. B. leaves, rainbow – Englisch wirkt am besten"
+ "e.g. leaves, rainbow – English works best": "z. B. leaves, rainbow – Englisch wirkt am besten",
+ "Stop the playlist – motif and source stay as they are now": "Playlist anhalten – Motiv und Quelle bleiben, wie sie gerade sind",
+ "✕ Stop": "✕ Stopp",
+ "Back to the default": "Zurück auf den Grundwert",
+ "{what} – back to the default": "{what} – zurück auf den Grundwert",
+ "▶ Playlist “{name}” changes motif and source every {n} s": "▶ Playlist „{name}“ wechselt Motiv und Quelle alle {n} s",
+ "How the picture turns – left of the middle the other way": "Wie sich das Bild dreht – links der Mitte andersherum"
 }

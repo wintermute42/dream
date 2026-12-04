@@ -16,7 +16,7 @@
     b.setAttribute('aria-pressed', b.dataset.lang === I18N.lang); b.onclick = () => I18N.setLang(b.dataset.lang); });
 
   // ---------- the line to Dream ----------
-  let ws = null, state = {}, schema = {}, looks = null, recOn = false, fps = 0;
+  let ws = null, state = {}, schema = {}, homes = {}, looks = null, recOn = false, fps = 0;
   const send = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
   const setKey = (k, v) => { state[k] = v; send({ set: { [k]: v } }); };
   let sayTimer = 0;
@@ -61,13 +61,15 @@
   const sliders = DreamSliders.create({ on: k => k === 'move_mode' ? state.move_mode !== 'off' : k === 'music' ? state.music !== 'off' : !!state[k] });
 
   // ---------- the main sliders ----------
-  const NAMES = { room: T('Transform the room'), me: T('Transform me'), aura: T('Aura'), live: T('Liveliness'), zoom: T('Zoom'),
+  const NAMES = { room: T('Transform the room'), me: T('Transform me'), aura: T('Aura'), live: T('Liveliness'), share: T('Dream share'), turn: T('Rotation'), zoom: T('Zoom'),
     colour: T('Colour'), fx: T('Effects'), bright: T('Brightness') };
   const HINTS = {
     room: T('How much the AI transforms the picture (today: “Transformation”)'),
     me: T('How much the AI transforms the person – needs person detection, not there yet'),
     aura: T('Magic around the person (AR) – not there yet'),
     live: T('How alive the dream stays on its own (today: “Drift”)'),
+    share: T('Dream share (how much of the last picture flows along)'),
+    turn: T('How the picture turns – left of the middle the other way'),
     zoom: T('Into the picture or out of it (today: “Zoom pull”)'),
     colour: T('How fast the colours wander (today: “Colour drift”)'),
     fx: T('How strongly the effect groups act'),
@@ -110,7 +112,7 @@
     input.disabled = !active;
     const u = C.share(+v || 0, r);
     if (document.activeElement !== input || !active) input.value = u;
-    val.textContent = s.id === 'zoom' ? (v > 0 ? T('in {v}', { v: num(v * 1000) }) : v < 0 ? T('out {v}', { v: num(-v * 1000) }) : '0')
+    val.textContent = s.id === 'turn' ? num(v, 1) : s.id === 'zoom' ? (v > 0 ? T('in {v}', { v: num(v * 1000) }) : v < 0 ? T('out {v}', { v: num(-v * 1000) }) : '0')
       : num(u * 100) + ' %';
   }
   const showMains = () => Object.values(mains).forEach(showMain);
@@ -430,10 +432,50 @@
     if (pref('fine-' + d.dataset.fine) === '1') d.open = true;
     d.addEventListener('toggle', () => pref('fine-' + d.dataset.fine, d.open ? '1' : '0'));
   });
+  // what stands away from home in a fold shows on its line, open or folded, with ✕ back home (owner, 2026-12-04)
+  const FINE_SKIP = ['cam_device', 'interval', 'shuffle'];          // a device, and how a playlist runs (shown with it)
+  const FINE_NEEDS = { style_amt: 'style', style_ref_amt: 'style_ref' };   // acts only with the other one
+  const folds = [...document.querySelectorAll('details.fine')].map(d => {
+    const line = el('span', 'fineon');
+    d.querySelector('summary').append(line);
+    return { line, keys: [...d.querySelectorAll('input[id], select[id]')].map(e => e.id).filter(k => !FINE_SKIP.includes(k)), shown: '' };
+  });
+  function labelOf(e) {
+    const l = document.querySelector(`label[for="${e.id}"]`) || e.closest('label');
+    return l ? [...l.childNodes].filter(n => n.nodeType === 3 || n.tagName !== 'INPUT').map(n => n.textContent).join('').trim() : e.id;
+  }
+  function valueOf(e) {
+    if (e.type === 'checkbox') return state[e.id] ? '' : T('off');
+    if (e.tagName === 'SELECT') { const o = [...e.options].find(x => x.value === String(state[e.id])); return o ? o.textContent.trim() : String(state[e.id]); }
+    return num(+state[e.id], 2);
+  }
+  function home(k) { return schema[k] ? schema[k].d : homes[k]; }
+  function showFolds() {
+    const sch = { ...schema };
+    for (const [k, n] of Object.entries(FINE_NEEDS)) if (sch[k]) sch[k] = { ...sch[k], needs: n };
+    for (const f of folds) {
+      const away = C.fineAway(f.keys, state, homes, sch), key = away.map(k => k + '=' + state[k]).join('|');
+      if (key === f.shown) continue;
+      f.shown = key; f.line.textContent = '';
+      for (const k of away) {
+        const e = $(k), full = C.fineText(labelOf(e), valueOf(e)), chip = el('span', 'finechip');
+        chip.title = full; chip.append(el('span', 'finet', full));
+        const x = el('button', 'finex', '✕');
+        x.title = T('Back to the default'); x.setAttribute('aria-label', T('{what} – back to the default', { what: full }));
+        x.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); setKey(k, home(k)); showAll(); };
+        chip.append(x); f.line.append(chip);
+      }
+    }
+    // the playlist steers motif and source from outside: say so where they are
+    const pl = state.playlist ? valueOf($('playlist')) : '';
+    $('plsteer').hidden = !pl;
+    if (pl) $('plsteer-t').textContent = T('▶ Playlist “{name}” changes motif and source every {n} s', { name: pl, n: num(+state.interval || 0, 0) });
+  }
+  $('plstop').onclick = () => { setKey('playlist', ''); showAll(); };
 
   // ---------- everything shown anew ----------
   function showAll() {
-    showPlain(); showMains(); showPlayers(); showSource(); showDream(); showEffects(); showOutput(); renderLooks(); sliders.paint();
+    showPlain(); showMains(); showPlayers(); showSource(); showDream(); showEffects(); showOutput(); renderLooks(); showFolds(); sliders.paint();
     $('sg-fps').textContent = fps ? T('AI {n} pictures/s', { n: num(fps, 1) }) : T('AI –'); $('sg-fps').classList.toggle('pale', !fps);
   }
   function onSet(set, by) {
@@ -451,6 +493,7 @@
       if (m.state) {
         state = { ...m.state };
         if (m.schema) { schema = m.schema; sliders.schema(schema); }
+        if (m.homes) homes = m.homes;
         if (m.playlists) DreamCommon.fillPlaylists($('playlist'), m.playlists);
         if (m.gallery) renderGallery(m.gallery);
         fillCams(m.cams || []);

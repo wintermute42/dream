@@ -530,10 +530,13 @@ Was es hat, von oben nach unten – ein Fenster, nichts blendet von selbst ein o
   eingewoben; nochmal angetippt blendet es weich aus. Das alte Bedienfeld und Dream Remote/Dream Control haben unter dem
   Prompt ein Feld „✦ Inspiration“ (ein Wort, ✦ Inspirieren; ✕ an einem Wort blendet es aus) – auch Gäste dürfen das.
   „Bild machen“, „Clip machen“ und die Galerie), **2 Traum** (die Hauptregler Raum verwandeln, Ich verwandeln, Aura, Lebendigkeit,
-  Zoom, Farbe; 📌 Halten, 🎲 Variante – ein neuer Seed – und ↩ zurück zur Fassung davor), **3 Effekte** (der Regler
+  Traum-Anteil, Drehung, Zoom, Farbe; 📌 Halten, 🎲 Variante – ein neuer Seed – und ↩ zurück zur Fassung davor), **3 Effekte** (der Regler
   Effekte, fünf Gruppen – Symmetrie, Raum, Nachleuchten, Glitch, Farbe –, von denen höchstens drei zugleich wirken, die
   älteste geht; Auslöser), **4 Ausgabe** (Helligkeit, ■ Blackout, ● Aufnehmen). Jede Stufe klappt ihre **Feinheiten**
-  von Hand aus (das Bedienfeld merkt sich, welche offen sind).
+  von Hand aus (das Bedienfeld merkt sich, welche offen sind). Was in einer Feinheit vom Grundwert abweicht, steht
+  auch zugeklappt in ihrer Zeile (z. B. „Playlist: Stadt ✕“, „Stilmodell: Pixel-Art ✕“; ✕ stellt es zurück). Eine
+  laufende Playlist zeigt sich außerdem unter den Eingabe-Knöpfen – sie wechselt Motiv und Quelle von selbst („✕ Stopp“
+  beendet sie).
 - **Wer einen Regler bewegt:** die Punkte neben jedem Hauptregler – weiß die Hand (dieses Bedienfeld, das alte, Dream
   Control, MIDI, ein Look), gelb die Musik, magenta der Körper, cyan der Autopilot; die Balken auf der Schiene zeigen,
   was Musik und Körper auf den Hand-Wert legen. Fasst die Hand „Raum verwandeln“, „Zoom“ oder „Farbe“ an, gewinnt sie:

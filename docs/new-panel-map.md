@@ -59,7 +59,8 @@ new panel (owner's decision), still in the old panel.
 | Dream | Transformation | S main slider “Transform the room” |
 | | Style model and strength | F source |
 | | Style reference picture | ⚙ (choose) · F source (strength) |
-| | Dream share, rotation, smoothing, motion between the pictures, shapes travel, vary the prompt gently | F dream |
+| | Dream share, rotation | S main sliders “Dream share”, “Rotation” (owner 2026-12-04) |
+| | Smoothing, motion between the pictures, shapes travel, vary the prompt gently | F dream |
 | | Zoom pull | S main slider “Zoom” |
 | | Colour drift | S main slider “Colour” |
 | | Drift | S main slider “Liveliness” |

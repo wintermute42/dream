@@ -156,6 +156,17 @@ details.fine > summary { cursor: pointer; color: var(--muted); font-size: 13px; 
 details.fine > summary::before { content: '▸ '; }
 details.fine[open] > summary::before { content: '▾ '; }
 details.fine > summary:hover { color: var(--text); }
+/* what stands away from home in a fold: on its line, also when folded (#291) */
+.fineon { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 8px; vertical-align: middle; }
+.finechip { display: inline-flex; align-items: center; gap: 2px; max-width: 260px; padding: 1px 2px 1px 8px; border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 22%, transparent); border: 1px solid var(--accent); color: var(--text); font-size: 12px;
+  white-space: nowrap; }
+.finet { overflow: hidden; text-overflow: ellipsis; }
+.finex { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 12px; padding: 0 5px; border-radius: 8px; }
+.finex:hover { color: var(--text); background: color-mix(in srgb, var(--accent) 40%, transparent); }
+.plsteer { display: flex; align-items: center; gap: 8px; margin: 6px 0; padding: 6px 8px; border-radius: 8px; font-size: 13px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent); border: 1px solid var(--accent); }
+.plsteer span { flex: 1; }
 
 @media (max-width: 1100px) { .chain { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stage:nth-child(2)::after { content: none; } }
 @media (max-width: 700px) { .chain, .players { grid-template-columns: 1fr; } .stage::after { content: none !important; } }

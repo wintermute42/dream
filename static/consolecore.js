@@ -19,6 +19,8 @@
     { id: 'me', key: null, stage: 2, cam: true },
     { id: 'aura', key: null, stage: 2, cam: true },
     { id: 'live', key: 'drift', stage: 2 },
+    { id: 'share', key: 'mix', stage: 2 },      // owner 2026-12-04: too essential for the fine settings
+    { id: 'turn', key: 'rot', stage: 2 },
     { id: 'zoom', key: 'zoom', stage: 2 },
     { id: 'colour', key: 'hue', stage: 2 },
     { id: 'fx', key: 'fx_amt', stage: 3 },
@@ -135,12 +137,31 @@
     const words = String(prompt || '').split(/,/)[0].split(/\s+/).filter(Boolean).slice(0, 3).join(' ');
     return (words || fallback).slice(0, 24);
   }
+  // ---------- folded fine settings ----------
+  // Which of these settings stand away from home now (the owner, 2026-12-04: a playlist or a style set in the fine
+  // settings and folded away must stay visible)? keys: the settings of one fold; homes: the defaults of the settings
+  // that are no number; schema: the numbers' ({d, needs}). A setting that only acts with another (`needs`) counts only
+  // while that one is on; one Dream does not know (not in state) never.
+  function fineAway(keys, state = {}, homes = {}, schema = {}) {
+    return keys.filter(k => {
+      if (!(k in state)) return false;
+      const r = schema[k];
+      if (r) return !(r.needs && !state[r.needs]) && Math.abs((+state[k] || 0) - r.d) > 1e-6;
+      return k in homes && state[k] !== homes[k];
+    });
+  }
+  // The text of a fine setting's chip: its label up to a bracket or a dash, and the value (a choice's name, on/off, a number)
+  function fineText(label, value) {
+    const short = String(label || '').split(/\s[(–]|\s-\s/)[0].trim();
+    return value === '' || value == null ? short : `${short}: ${value}`;
+  }
+
   // A long press: down → up within LONG_MS is a tap, at LONG_MS it is a press (the page keeps the look)
   const LONG_MS = 650;
 
   const api = { MAIN, sliderActive, share, value, GROUPS, MAX_GROUPS, ALL_FX, groupOf, groupsOn, toggleGroup, toggleEffect,
     INSPIRE_ICONS, inspireIcon, PLAYERS, changedBy, playing, bars, SHOW_SECS, lookChanged,
-    lookName, LONG_MS };
+    lookName, LONG_MS, fineAway, fineText };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DreamConsole = api;
 })(typeof window !== 'undefined' ? window : globalThis);

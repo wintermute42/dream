@@ -99,7 +99,7 @@ async def ctl(sock: WebSocket):
                 outbox.post(sock, json.dumps({"cmd": "calm"}))
             outbox.post(sock, json.dumps(rights.scrub(role, {"state": hub.state, "playlists": scenes.playlist_names(), "gallery": media.gallery_list(),
                                              "cams": hub.live.get("cams", []), "lan": config.LAN,
-                                             "schema": settings.page_schema(), "worlds": list(settings.WORLDS),   # #224: the band of worlds
+                                             "schema": settings.page_schema(), "homes": settings.page_homes(), "worlds": list(settings.WORLDS),   # #224: the band of worlds
                                              **eyes.drift_msg(time.monotonic()), **hub.status_msg()}), ensure_ascii=False))
         if rights.can(role, "control"):                # #212: the room light's status (after the state: the page knows the switch)
             outbox.post(sock, json.dumps(wled.msg()))

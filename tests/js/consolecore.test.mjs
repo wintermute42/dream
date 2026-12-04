@@ -5,10 +5,22 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const C = require('../../static/consolecore.js');
 
-test('the main sliders: eight, fixed, each with the setting it moves today – or none yet', () => {
-  assert.deepEqual(C.MAIN.map(s => s.id), ['room', 'me', 'aura', 'live', 'zoom', 'colour', 'fx', 'bright']);
+test('the folded fine settings show what stands away from home', () => {
+  const homes = { playlist: '', style: '', edges: false, drift_prompt: true }, schema = { smooth: { d: 0.3 }, edges_scale: { d: 0.8, needs: 'edges' } };
+  const keys = ['playlist', 'style', 'edges', 'edges_scale', 'drift_prompt', 'smooth', 'unknown'];
+  assert.deepEqual(C.fineAway(keys, { playlist: '', style: '', edges: false, edges_scale: 1.2, drift_prompt: true, smooth: 0.3 }, homes, schema), [],
+    'at home – and a strength whose switch is off does not count');
+  assert.deepEqual(C.fineAway(keys, { playlist: 'city', style: 'pixel', edges: true, edges_scale: 1.2, drift_prompt: false, smooth: 0.5, unknown: 1 }, homes, schema),
+    ['playlist', 'style', 'edges', 'edges_scale', 'drift_prompt', 'smooth']);
+  assert.equal(C.fineText('Smoothing – against flicker', '0.5'), 'Smoothing: 0.5');
+  assert.equal(C.fineText('Dream share (how much flows)', ''), 'Dream share');
+  assert.equal(C.fineText('Style model', 'Pixel art'), 'Style model: Pixel art');
+});
+
+test('the main sliders: ten, fixed, each with the setting it moves today – or none yet', () => {
+  assert.deepEqual(C.MAIN.map(s => s.id), ['room', 'me', 'aura', 'live', 'share', 'turn', 'zoom', 'colour', 'fx', 'bright']);
   assert.deepEqual(Object.fromEntries(C.MAIN.map(s => [s.id, s.key])),
-    { room: 'strength', me: null, aura: null, live: 'drift', zoom: 'zoom', colour: 'hue', fx: 'fx_amt', bright: 'master' });
+    { room: 'strength', me: null, aura: null, live: 'drift', share: 'mix', turn: 'rot', zoom: 'zoom', colour: 'hue', fx: 'fx_amt', bright: 'master' });
   const by = id => C.MAIN.find(s => s.id === id);
   assert.equal(C.sliderActive(by('room'), { mode: 'dream' }), true);
   for (const mode of ['dream', 'cam']) {
