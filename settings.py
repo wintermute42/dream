@@ -153,6 +153,14 @@ def _hue_items(v: str) -> str:
     return "+".join(list(dict.fromkeys(k for k in v.lower().split("+") if HUE_ITEM.fullmatch(k)))[:50])
 
 
+# #271: the star projectors that dream along – Tuya device ids (tuya.DEVICE_ID), joined by "+"; anything else is dropped
+STAR_ID = re.compile(r"[0-9A-Za-z]{10,32}")
+
+
+def _star_ids(v: str) -> str:
+    return "+".join(list(dict.fromkeys(k for k in v.split("+") if STAR_ID.fullmatch(k)))[:20])
+
+
 # #235: the colours an LED marker on a hand can have – never red, orange or yellow: those are fire
 MARKERS = ("cyan", "magenta", "green", "blue")
 
@@ -210,6 +218,13 @@ SETTINGS: dict[str, Setting] = {
     "hue_bridge": text("", clean=_host),
     "hue_lamps_amt": num(1.0, 0.0, 1.0, target=True),
     "hue_lamps_sel": text("", clean=_hue_items),
+    # #271: star projectors (Smart Life / Tuya) take the dream's colour as their nebula's (stars.py): on/off, how bright
+    # (a MIDI fader can move it; the master and its blackout act on top), which ones, and whether their laser (the
+    # stars) shines – a playlist scene can switch it (laser=on|off)
+    "stars": flag(False),
+    "stars_amt": num(1.0, 0.0, 1.0, target=True),
+    "stars_sel": text("", clean=_star_ids),
+    "star_laser": flag(True),
     "pose": flag(False),                                        # the dancer's skeleton (flowtrack) shapes the figure
     "pose_scale": num(0.8, 0.2, 1.5, target=True, weight=0.5, needs="pose"),
     # what the Mac's camera detects: on (light: fire, LED) | hand (pose) | marker (#235: two LED markers, one per hand)

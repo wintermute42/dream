@@ -22,11 +22,15 @@ dance. A flash or a pulse sooner than DANCE_GAP after the last is not taken: nev
 calm 1 at the calm end, power 1 at the wild end – mood_of). Calm: a drop brings no flash, the beat's pulse is shallow and
 the colour changes slowly; wild: a deep pulse, a brighter flash and quick colour changes. The colour's pace is the only
 part a slow lamp (colour(), Hue) sees. A trance of Dreamy Eyes is no drop: its flash stays. Without the autopilot both
-are 0 and everything is as before; the room light's own settings are never touched."""
+are 0 and everything is as before; the room light's own settings are never touched.
+
+#271: turned(now) – the seconds since the mood last turned: a drop (the stage's flash), a trance of Dreamy Eyes or a new
+scene of the playlist (scenes.py, turn()). Slow lamps that make a change of colour of it read that."""
 import math
 import time
 
 import hub
+import logtap
 
 COLOUR_TAU = 0.45                # seconds: how softly the colour follows the picture
 MASTER_GLIDE = 0.12              # seconds from full to black – as the stage's master fader
@@ -82,6 +86,7 @@ class Light:
         self.dflash, self.dflash_at = 0.0, -1e9
         self.chases: list = []          # [(amount, direction, when)], the newest last
         self.calm, self.power = 0.0, 0.0   # #274: the autopilot's mood (mood_of), set with every word of the stage
+        self.turn_at = -1e9             # #271: when the mood turned last (a drop, a trance, a new scene)
 
     def mood(self, calm: float, power: float) -> None:
         """#274: the autopilot's mood (each 0…1; both 0 without the autopilot)."""
@@ -103,8 +108,9 @@ class Light:
             self.beat, self.beat_at = max(self.pulse_of(now), min(1.0, float(msg["beat"]))), now
         if _num(msg.get("flash")) and msg["flash"] > 0:
             amount = min(1.0, float(msg["flash"])) * ((1 - self.calm) if drop else 1.0)
-            if amount > 0:
+            if amount > 0:                  # #271: a flash taken turns the mood (a calm autopilot's held-back drop does not)
                 self.flash, self.flash_at = max(self.flash_of(now), amount), now
+                self.turn_at = now
         if _num(msg.get("dim")):
             self.dim_to, self.dim_at = min(1.0, max(0.0, float(msg["dim"]))), now
         if _num(msg.get("dflash")) and msg["dflash"] > 0 and now - self.dflash_at >= DANCE_GAP:
@@ -182,6 +188,10 @@ class Light:
         """#270: whether the dance shows on the chain right now (otherwise the chain is one colour)."""
         return self.dim(now) > 0 or self.dflash_of(now) > 0.004 or bool(self.pulses(now))
 
+    def turned(self, now: float) -> float:
+        """#271: seconds since the mood turned last (a drop, a trance, a new scene)."""
+        return now - self.turn_at
+
     def master(self, now: float, to: float) -> float:
         """The master fader (to: the setting, 0–1) as the light shows it: gliding like the stage's, a blackout is 0."""
         self.master_to = max(0.0, min(1.0, float(to)))
@@ -197,9 +207,17 @@ light = Light()
 def take(msg) -> None:
     """The stage's word over /ctl (ctl.py) – with the autopilot's mood of this moment (#274)."""
     light.mood(*mood_of(hub.state))
+    before = light.turn_at
     light.take(msg, time.monotonic())
+    if light.turn_at != before:                 # a drop the light took: a moment for a logbook (logtap.py)
+        logtap.hint("drop")
 
 
 def flash(v: float = 1.0) -> None:
     """A trance of Dreamy Eyes (ctl.py): the light flashes – no drop, so the autopilot's calm does not hold it back."""
     light.take({"flash": v}, time.monotonic(), drop=False)
+
+
+def turn() -> None:
+    """#271: a new scene of the playlist (scenes.py): the mood turns."""
+    light.turn_at = time.monotonic()

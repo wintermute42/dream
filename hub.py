@@ -12,6 +12,7 @@ import movement
 import outbox
 import playlists
 import rights
+import roomlight
 import settings
 
 STATE_DIR = rights.STATE_DIR                               # #186: DREAM_STATE_DIR, default ~/.local/state/dream
@@ -94,6 +95,26 @@ def save_now():
         save_state()
     except (OSError, ValueError) as e:           # a full disk must not end the show; the next change tries again
         print("state not saved:", repr(e)[:200], flush=True)
+
+
+def tell_control(name: str, status: dict, st: dict) -> None:
+    """A room-light output's status (#212 wled, #272 hue, #271 stars) – kept in status – to every page that may change
+    it (the panel, Dream Control), only when it changed: {name: status}."""
+    if st == status:
+        return
+    status.clear()
+    status.update(st)
+    text = json.dumps({name: dict(status)}, ensure_ascii=False)
+    for c, r in list(roles.items()):
+        if rights.can(r, "control"):
+            outbox.post(c, text)
+
+
+def light_level(now: float, amt_key: str) -> float:
+    """How bright a room-light output is: its strength (the setting amt_key, 0–1) × the master as the light shows it
+    (gliding, a blackout is 0)."""
+    amt = max(0.0, min(1.0, float(state.get(amt_key, 1.0))))
+    return roomlight.light.master(now, state.get("master", 1.0)) * amt
 
 
 async def broadcast(msg: dict, exclude=None, only=None):
