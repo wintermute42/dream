@@ -46,8 +46,8 @@ test('the filters: every style, as the dream, one style; one method', () => {
   assert.deepEqual(L.filter(null, '', ''), []);
 });
 
-test('three methods, in the order of the tiles', () => {
-  assert.deepEqual(L.METHODS.map(m => m.key), ['camera', 'journey', 'motion']);
+test('two methods, in the order of the tiles – #327: real motion only in the dream workshop', () => {
+  assert.deepEqual(L.METHODS.map(m => m.key), ['camera', 'journey']);
   assert.equal(L.styleName('papercut'), 'Paper cut');
   assert.equal(L.styleName(''), 'As the dream');
 });
@@ -59,9 +59,7 @@ test('#317: a dream journey shows its way through the motifs', () => {
   assert.equal(L.jobText({ method: 'journey', style: '' }).what, 'Dream journey · As the dream');
 });
 
-test('#318: real motion says how far its first download is', () => {
-  assert.equal(L.jobText({ method: 'motion', style: '', state: 'running', progress: 0.05, note: '12/34 GB' }).state,
-    'downloads the video model: 12/34 GB');
-  assert.equal(L.jobText({ method: 'motion', style: '', state: 'running', progress: 0.5, note: '' }).state, '50 %');
+test('#326/#327: clips of the dream workshop keep their names in the library', () => {
   assert.equal(L.jobText({ method: 'motion', style: '' }).what, 'Real motion · As the dream');
+  assert.equal(L.jobText({ method: 'scene', style: '' }).what, 'Dream scene · As the dream');
 });

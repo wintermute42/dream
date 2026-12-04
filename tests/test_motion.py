@@ -1,15 +1,12 @@
-"""#318: real motion – Dream paints a start picture from motif and style, a video model (Wan 2.2 TI2V-5B) moves it.
-No model, no GPU, no download: render.make_motion runs with a stand-in for the video model (it calls the step callback
-like diffusers does and returns frames), the queue's job with stand-ins for the download and the model. What is checked:
-the video's size, the text encoder gone before the model comes, a live picture stops the job after the step under way
-(the GPU is free again), the first job downloads the model and says how far, the clip is a 5 s loop with both
-licences, and rolling anew keeps the method."""
-import asyncio
+"""#318: real motion – a video model (Wan 2.2 TI2V-5B) moves a picture. No model, no GPU, no download:
+render.make_motion runs with a stand-in for the video model (it calls the step callback like diffusers does and returns
+frames). What is checked: the video's size, the text encoder gone before the model comes, a step that stops ends it and
+frees the GPU, every picture model goes first – and #327: the clip queue beside the live dream takes no real motion
+any more (the dream workshop makes it, tests/test_workshop.py)."""
 import contextlib
 import json
 import os
 import shutil
-import subprocess
 import threading
 import types
 
@@ -126,120 +123,32 @@ def test_the_text_encoder_goes_before_the_model_comes(server, monkeypatch):
     assert r._motion == {}
 
 
-def _motion_job(lib, monkeypatch, ready=True, download=None):
-    r = lib.server.render
-    monkeypatch.setattr(r, "motion_ready", lambda: ready)
-    if download:
-        monkeypatch.setattr(r, "motion_download", download)
-
-    def motion(start, prompt, seed, step=None, **kw):
-        lib.calls["motion"] = {"start": start.size, "prompt": prompt}
-        for i in range(4):
-            if lib.calls["gate"] is not None:
-                lib.calls["gate"].wait(2)
-            lib.calls["frames"] += 1
-            step(i, 4)
-        return [Image.new("RGB", (128, 72), (i * 4, 80, 160)) for i in range(61)]
-    monkeypatch.setattr(r, "make_motion", motion)
-    monkeypatch.setattr(r, "release_all", lambda: lib.calls.__setitem__("released", lib.calls["released"] + 1))
-
-
-def test_a_motion_job_paints_the_start_picture_and_moves_it(lib, server, monkeypatch):
-    _motion_job(lib, monkeypatch)
-    monkeypatch.setitem(server.hub.state, "running", False)
-    r = post(server, "/library/jobs", {"method": "motion", "prompt": "a choir of moths", "styles": ["watercolour"]})
-    assert r.json() == {"added": 1}
-    assert lib.cq.need_gb(lib.cq.q["jobs"][0]) >= 15                   # the video model needs a lot of memory
-    step(lib.cq)
-    assert lib.cq.q["jobs"] == []
-    pic = lib.calls["picture"][0]
-    assert pic["look"] == {"style": "watercolour", "sa": 1.0}            # motif and style as for every clip
-    assert lib.calls["motion"]["prompt"] == "a choir of moths"
-    assert lib.calls["released"] >= 1                                   # the picture models go before the video model
-    c = lib.lib.clips()[0]
-    assert c["method"] == "motion" and c["secs"] == 5
-    assert "Stability AI" in c["licence"] and "Apache 2.0" in c["licence"]
-
-
 def test_every_picture_model_goes_before_the_video_model(server, monkeypatch):
-    """Even the dream's own (it rests): on a 32 GB Mac the video model needs nearly all memory. The memory check counts
-    what goes with it."""
+    """Even the dream's own: on a 32 GB Mac the video model needs nearly all memory."""
     r, freed = server.render, []
     monkeypatch.setattr(r, "_pipes", {"sd-turbo": object(), "sdxl-turbo": object()})
     monkeypatch.setitem(r.model_state, "active", "sd-turbo")
-    job = {"method": "motion", "model": "sd-turbo"}
-    assert server.clipqueue.need_gb(job) == server.clipqueue.MOTION_GB - 4.0 - 9.0
     monkeypatch.setattr(r, "release", lambda key: (freed.append(key), r._pipes.pop(key)))
     r.release_all()
     assert sorted(freed) == ["sd-turbo", "sdxl-turbo"] and r.model_state["active"] is None
-    assert server.clipqueue.need_gb(job) == server.clipqueue.MOTION_GB
 
 
-def test_the_first_motion_job_downloads_the_model(lib, server, monkeypatch):
-    notes = []
-
-    def download(stop, report):
-        for gb in (0.0, 12.0, 34.2):
-            report(gb)
-            notes.append(lib.cq.q["jobs"][0].get("note"))
-        return True
-    _motion_job(lib, monkeypatch, ready=False, download=download)
-    monkeypatch.setitem(server.hub.state, "running", False)
-    post(server, "/library/jobs", {"method": "motion", "prompt": "x"})
-    step(lib.cq)
-    assert notes == ["0/34 GB", "12/34 GB", "34/34 GB"]
-    assert len(lib.lib.clips()) == 1
-
-
-def test_a_download_stopped_by_the_dream_puts_the_job_back(lib, server, monkeypatch):
-    _motion_job(lib, monkeypatch, ready=False, download=lambda stop, report: False)
-    monkeypatch.setitem(server.hub.state, "running", False)
-    post(server, "/library/jobs", {"method": "motion", "prompt": "x"})
-    step(lib.cq)
-    job = lib.cq.q["jobs"][0]
-    assert job["state"] == "waiting" and job["progress"] == 0.0 and not job.get("note")
-    assert lib.lib.clips() == []
-
-
-def test_the_live_dream_stops_a_motion_job(lib, server, monkeypatch):
-    _motion_job(lib, monkeypatch)
-    post(server, "/library/jobs", {"method": "motion", "prompt": "smoke"})
-    gate = threading.Event()
-    lib.calls["gate"] = gate
-
-    async def go():
-        task = asyncio.create_task(lib.cq.step())
-        while lib.calls["frames"] < 1:
-            gate.set(); gate.clear()
-            await asyncio.sleep(0.01)
-        lib.cq.live_frame()
-        gate.set()
-        await asyncio.wait_for(task, 5)
-    monkeypatch.setitem(server.hub.state, "running", False)
-    asyncio.run(go())
-    job = lib.cq.q["jobs"][0]
-    assert job["state"] == "waiting" and lib.calls["frames"] < 4 and lib.lib.clips() == []
-
-
-def test_roll_anew_keeps_real_motion(lib, server, monkeypatch):
-    _motion_job(lib, monkeypatch)
-    monkeypatch.setitem(server.hub.state, "running", False)
-    post(server, "/library/jobs", {"method": "motion", "prompt": "sea"})
-    step(lib.cq)
-    old = lib.lib.clips()[0]
-    post(server, f"/library/{old['id']}/replace")
-    assert lib.cq.q["jobs"][0]["method"] == "motion"
-
-
-@pytest.mark.skipif(not FFMPEG, reason="needs ffmpeg")
-def test_a_real_motion_clip_is_a_5_s_loop(lib, server, monkeypatch):
-    _motion_job(lib, monkeypatch)
-    monkeypatch.setitem(server.hub.state, "running", False)
-    post(server, "/library/jobs", {"method": "motion", "prompt": "sea"})
-    step(lib.cq)
-    c = lib.lib.clips()[0]
-    path = os.path.join(lib.lib.folder(), c["id"] + ".mp4")
-    probe = json.loads(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-count_frames", "-show_entries",
-                                       "stream=nb_read_frames,r_frame_rate", "-of", "json", path],
-                                      capture_output=True, text=True, check=True).stdout)["streams"][0]
-    assert (int(probe["nb_read_frames"]), probe["r_frame_rate"]) == (120, "24/1")     # 61 frames forth and back
+def test_real_motion_is_made_only_in_the_dream_workshop(lib, server, tmp_path):  # noqa: F811
+    """#327: the queue beside the live dream takes no real motion any more; a job of an earlier version is dropped, a
+    real-motion clip of the library is rolled anew in the workshop."""
+    r = post(server, "/library/jobs", {"method": "motion", "prompt": "a choir of moths"})
+    assert r.status_code == 400 and r.json()["error"] == "method"
+    assert "motion" not in lib.cq.status()["ready"]
+    with open(lib.cq.FILE, "w", encoding="utf-8") as f:
+        json.dump({"jobs": [{"id": "a", "method": "motion", "state": "waiting"},
+                            {"id": "b", "method": "camera", "state": "running"}]}, f)
+    lib.cq.load()
+    assert [(j["id"], j["state"]) for j in lib.cq.q["jobs"]] == [("b", "waiting")]
+    os.makedirs(lib.lib.folder(), exist_ok=True)
+    cid = "20261204-010203-sea-ab12"
+    Image.new("RGB", (8, 8)).save(os.path.join(lib.lib.folder(), cid + ".jpg"))
+    open(os.path.join(lib.lib.folder(), cid + ".mp4"), "wb").close()
+    with open(os.path.join(lib.lib.folder(), cid + ".json"), "w", encoding="utf-8") as f:
+        json.dump({"method": "motion", "prompt": "sea"}, f)
+    r = post(server, f"/library/{cid}/replace")
+    assert r.status_code == 400 and r.json()["error"] == "workshop"

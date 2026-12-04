@@ -19,7 +19,6 @@
   const METHODS = [
     { key: 'camera', icon: '🎥', name: () => T('Camera ride'), tip: () => T('Zooms and turns slowly into a picture while the dream paints on (as “✨ Clip”)') },
     { key: 'journey', icon: '🌀', name: () => T('Dream journey'), tip: () => T('The picture wanders from motif to motif – the classic AI morph, computed slowly and finely') },
-    { key: 'motion', icon: '🎬', name: () => T('Real motion'), tip: () => T('A video model moves the picture: waves, hair, cloth') },
   ];
   // the style models (#123, SDXL-Turbo) – the rest of the styles are words added to the motif (their own text)
   const STYLE_MODELS = new Map([['watercolour', () => T('Watercolour')], ['crayon', () => T('Crayon')], ['pixel', () => T('Pixel art')],
@@ -35,12 +34,15 @@
     ['style', () => T('Unknown style.')], ['count', () => T('1 to 10 clips per style.')],
     ['batch', () => T('At most 30 clips at once.')], ['full', () => T('The queue is full (100 jobs).')],
     ['ffmpeg', () => T('ffmpeg is missing (brew install ffmpeg).')], ['gone', () => T('No longer there.')],
-    ['stations', () => T('A dream journey needs 2 to 4 motifs.')]]);
+    ['stations', () => T('A dream journey needs 2 to 4 motifs.')],
+    ['workshop', () => T('Made in the dream workshop – roll it anew there (dream-dreams).')]]);
 
   const styleName = key => (!key ? T('As the dream') : pick(STYLE_MODELS, key, String(key)));
-  // #326: the dream workshop's scenes are made outside Dream (dream-dreams) – shown and played here, never queued here
-  const SCENE = { key: 'scene', icon: '🌙', name: () => T('Dream scene'), tip: () => '' };
-  const methodOf = key => METHODS.find(m => m.key === key) || (key === 'scene' ? SCENE : { key, icon: '✨', name: () => T('Sharpen'), tip: () => '' });
+  // #326/#327: the dream workshop's clips are made outside Dream (dream-dreams) – shown and played here, never queued here
+  const WORKSHOP = [
+    { key: 'scene', icon: '🌙', name: () => T('Dream scene'), tip: () => '' },
+    { key: 'motion', icon: '🎬', name: () => T('Real motion'), tip: () => '' }];
+  const methodOf = key => METHODS.find(m => m.key === key) || WORKSHOP.find(m => m.key === key) || { key, icon: '✨', name: () => T('Sharpen'), tip: () => '' };
 
   // the line above the queue: why it waits, or what it does
   function why(q) {
@@ -102,8 +104,6 @@
       return i;
     });
     stationBox.append(el('div', 'libhint', T('The journey goes from the motif above through these and back to the start.')), ...stations);
-    // #318: what real motion costs – said once, before the first job
-    const motionHint = el('div', 'libhint', T('Real motion: a video model moves the picture – slow on a Mac (see the README); the first clip downloads the model (34 GB).'));
     const styleBox = el('div', 'libstyles'), more = el('details', 'libmore'), moreSum = el('summary', '', T('more styles (words)'));
     const moreBox = el('div', 'libstyles');
     more.append(moreSum, moreBox);
@@ -121,7 +121,7 @@
     }, 'libadd');
     countBox.append(minus, countNum, plus, add);
     const noteLine = el('div', 'libnote'); noteLine.setAttribute('role', 'status'); noteLine.setAttribute('aria-live', 'polite');
-    make.append(motif, methods, stationBox, motionHint, styleBox, more, countBox, noteLine);
+    make.append(motif, methods, stationBox, styleBox, more, countBox, noteLine);
 
     // ---- the queue ----
     const qBox = el('div', 'libq');
@@ -188,7 +188,6 @@
         c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on));
       }
       stationBox.hidden = method !== 'journey';
-      motionHint.hidden = method !== 'motion';
       // one empty field more than filled ones, at most three
       const filled = stations.filter(i => i.value.trim()).length;
       stations.forEach((i, k) => { i.hidden = k > filled; });
@@ -243,7 +242,7 @@
       opt(fStyle, '', T('all styles'));
       for (const s of styles) opt(fStyle, s || '-', styleName(s));
       opt(fMethod, '', T('all methods'));
-      for (const m of [...METHODS, SCENE]) if (clipsNow.some(c => c.method === m.key)) opt(fMethod, m.key, `${m.icon} ${m.name()}`);
+      for (const m of [...METHODS, ...WORKSHOP]) if (clipsNow.some(c => c.method === m.key)) opt(fMethod, m.key, `${m.icon} ${m.name()}`);
       fStyle.value = [...fStyle.options].some(o => o.value === keep[0]) ? keep[0] : '';
       fMethod.value = [...fMethod.options].some(o => o.value === keep[1]) ? keep[1] : '';
       view.style = fStyle.value; view.method = fMethod.value;
@@ -264,7 +263,7 @@
         if (c.sharp) { const hd = el('span', 'libhd', 'HD'); hd.title = T('Sharpened to 1080p'); badges.append(hd); }
         const acts = el('div', 'libacts');
         if (!c.sharp) acts.append(button('✨', T('Sharpen: upscale to 1080p on this Mac (a few minutes, while the dream rests)'), () => post(`/library/${encodeURIComponent(c.id)}/sharpen`).then(r => r && note(T('Sharpening is in the queue.')))));
-        if (c.method !== 'scene') acts.append(button('↻', T("Roll anew: the same motif and style, the new clip takes this one's place"), () => post(`/library/${encodeURIComponent(c.id)}/replace`).then(r => r && note(T('A new version is in the queue.')))));
+        if (!WORKSHOP.some(m => m.key === c.method)) acts.append(button('↻', T("Roll anew: the same motif and style, the new clip takes this one's place"), () => post(`/library/${encodeURIComponent(c.id)}/replace`).then(r => r && note(T('A new version is in the queue.')))));
         if (opts.finder) acts.append(button('📂', T('Show in the Finder (for Resolume)'), () => post(`/library/${encodeURIComponent(c.id)}/reveal`)));
         acts.append(button('🗑', T('Delete from the library'), () => { if (confirm(T('Delete this clip for good?'))) post(`/library/${encodeURIComponent(c.id)}/delete`); }));
         it.title = `${journeyWay(c)}\n${(c.date || '').replace('T', ' ')} · ${c.model || ''}`;

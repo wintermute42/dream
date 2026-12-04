@@ -318,7 +318,7 @@ def test_control_hears_the_queue_when_it_connects(server):
             m = ws.receive_json()
             if "clipq" in m:
                 assert set(m["clipq"]) >= {"hold", "why", "jobs", "ready", "styles"}
-                assert m["clipq"]["ready"] == ["camera", "journey", "motion"]
+                assert m["clipq"]["ready"] == ["camera", "journey"]
                 break
         else:
             pytest.fail("no clip queue in the greeting")

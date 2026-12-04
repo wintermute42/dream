@@ -5,8 +5,11 @@ outside Dream: `dream-dreams` (this file behind a small shell script) fills, pla
 
 A scene, step by step (each kept the moment it is done – see `run_scene`):
   portrait  an archetype without a reference picture gets one first (SDXL), kept with the archetype for every scene
-  start     the start picture: SDXL 1.0 + refiner, film look, 35 steps (render.make_still; with the archetype's
-            reference picture through the IP-Adapter)
+  memory    #327, only with an influence's photo: the video model lets the photo become a dream (25 frames); a late,
+            changed frame is what the start picture grows from – the photo itself is never part of the clip
+  start     the start picture: SDXL 1.0 + refiner, film look, 35 steps (render.make_still; #327: the archetype's
+            reference pictures through the IP-Adapter, mixed with new weights every scene and weaker than a copy;
+            from the memory's frame when there is one)
   action    5 s of the dream action in one go (Wan 2.2 TI2V-5B, 121 frames – the most a 32 GB Mac makes at once)
   climax    optional, 2.5 s more from the action's last frame (61 frames)
   dissolve  ~1 s: the last frame dissolves into the element (25 frames)
@@ -23,7 +26,7 @@ the battery → it stops (the process ends, every finished step is kept). Every 
 Dream, memory) is one method of `Probes`, so the tests hand in their own.
 
 Files: the queue, the status and the scenes under way in the state folder (`dreams/`); the settings, the archetypes
-(name, description, reference picture) and the influences in the config folder (`dreams/`) – the owner's own, never
+(name, description, reference pictures) and the influences (text, kind, a photo) in the config folder (`dreams/`) – the owner's own, never
 in this repository. Nothing here loads PyTorch: the worker (`work`) imports render.py, the service does not."""
 from __future__ import annotations
 
@@ -184,34 +187,76 @@ def archetypes() -> dict:
     return _read(os.path.join(config_dir(), "archetypes.json"), {})
 
 
-def archetype_picture(key: str) -> str:
+def _key_ok(key: str) -> str:
     if not re.fullmatch(r"[a-z0-9-]{1,40}", key or ""):
         raise ValueError("not an archetype")
-    return os.path.join(config_dir(), "archetypes", key + ".jpg")
+    return key
 
 
-def add_archetype(name: str, about: str, picture: str | None = None) -> str:
+def archetype_folder(key: str) -> str:
+    return os.path.join(config_dir(), "archetypes", _key_ok(key))
+
+
+def archetype_pictures(key: str) -> list:
+    """#327: an archetype's reference pictures (several; a single `<key>.jpg` of #326 moves into its folder)."""
+    old = os.path.join(config_dir(), "archetypes", _key_ok(key) + ".jpg")
+    if os.path.isfile(old):
+        os.makedirs(archetype_folder(key), mode=0o700, exist_ok=True)
+        os.replace(old, os.path.join(archetype_folder(key), "01.jpg"))
+    try:
+        names = sorted(n for n in os.listdir(archetype_folder(key)) if re.fullmatch(r"\d{2}\.jpg", n))
+    except OSError:
+        return []
+    return [os.path.join(archetype_folder(key), n) for n in names]
+
+
+def add_archetype(name: str, about: str, pictures=()) -> str:
     key = slug(name)
     if not key or not about.strip():
         raise ValueError("archetype")
     all_ = archetypes()
     all_[key] = {"name": name.strip()[:80], "about": about.strip()[:600]}
-    if picture:
-        set_archetype_picture(key, picture)
+    try:
+        for pic in pictures:
+            add_archetype_picture(key, pic)
+    except (OSError, ValueError):
+        if key not in archetypes():                  # a new archetype is kept whole or not at all
+            clear_archetype_pictures(key)
+        raise
     _write(os.path.join(config_dir(), "archetypes.json"), all_)
     return key
 
 
-def set_archetype_picture(key: str, source) -> None:
-    """A file path or a PIL picture → the archetype's reference picture (JPEG, at most 1024 px)."""
-    from PIL import Image
-    img = Image.open(source).convert("RGB") if isinstance(source, str) else source.convert("RGB")
-    img.thumbnail((1024, 1024))
-    path = archetype_picture(key)
+MAX_REFS = 12
+
+
+def _private_jpeg(source, path: str, size: int) -> None:
+    """A picture of the owner's → a JPEG of at most `size` px, written anew: no EXIF (place, time, camera) goes along."""
+    from PIL import Image, ImageOps
+    img = Image.open(source) if isinstance(source, str) else source
+    img = ImageOps.exif_transpose(img).convert("RGB")
+    img.thumbnail((size, size))
     os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
     tmp = path + ".tmp.jpg"
-    img.save(tmp, quality=92)
+    Image.frombytes("RGB", img.size, img.tobytes()).save(tmp, quality=92)
+    os.chmod(tmp, 0o600)
     os.replace(tmp, path)
+
+
+def add_archetype_picture(key: str, source) -> int:
+    """A file path or a PIL picture → one more reference picture of the archetype (JPEG, at most 1024 px)."""
+    have = archetype_pictures(key)
+    if len(have) >= MAX_REFS:
+        raise ValueError("full")
+    nr = max([int(os.path.basename(p)[:2]) for p in have] or [0]) + 1
+    _private_jpeg(source, os.path.join(archetype_folder(key), f"{nr:02d}.jpg"), 1024)
+    return len(have) + 1
+
+
+def clear_archetype_pictures(key: str) -> None:
+    for p in archetype_pictures(key):
+        with contextlib.suppress(OSError):
+            os.remove(p)
 
 
 def remove_archetype(key: str) -> bool:
@@ -220,17 +265,54 @@ def remove_archetype(key: str) -> bool:
         return False
     all_.pop(key)
     _write(os.path.join(config_dir(), "archetypes.json"), all_)
+    clear_archetype_pictures(key)
     with contextlib.suppress(OSError):
-        os.remove(archetype_picture(key))
+        os.rmdir(archetype_folder(key))
     return True
 
 
+def ref_weights(n: int, seed: int) -> list:
+    """#327: how much of each reference picture goes into this scene – new for every scene, so the figure is
+    recognisable but never the same picture twice."""
+    rnd = random.Random(seed)
+    return [round(0.3 + rnd.random(), 3) for _ in range(n)]
+
+
+# influences: an experience, a feeling, a surreal scene or a dynamic – text, optionally with a photo (#327), which acts
+# like a memory: it is never shown, the dream grows out of it
+KINDS = ("feeling", "scene", "dynamic", "")
+
+
 def influences() -> list:
-    return [x for x in _read(os.path.join(config_dir(), "influences.json"), []) if isinstance(x, str)]
+    out = []
+    for x in _read(os.path.join(config_dir(), "influences.json"), []):
+        if isinstance(x, str):                         # #326 kept text only
+            x = {"text": x}
+        if isinstance(x, dict) and isinstance(x.get("text", ""), str):
+            pic = x.get("picture") if re.fullmatch(r"[0-9a-f]{12}", str(x.get("picture") or "")) else ""
+            out.append({"text": x.get("text", ""), "kind": x.get("kind") if x.get("kind") in KINDS else "",
+                        "picture": pic})
+    return out
 
 
-def add_influence(text: str) -> int:
-    all_ = influences() + [text.strip()[:600]]
+def memory_path(pid: str) -> str:
+    if not re.fullmatch(r"[0-9a-f]{12}", pid or ""):
+        raise ValueError("not a memory")
+    return os.path.join(config_dir(), "influences", pid + ".jpg")
+
+
+def add_influence(text: str, picture: str | None = None, kind: str = "") -> int:
+    """Kept in the config folder; a photo is copied there (EXIF gone, at most 1536 px) – the source can be deleted."""
+    if kind not in KINDS:
+        raise ValueError("kind")
+    text = (text or "").strip()[:600]
+    if not text and not picture:
+        raise ValueError("influence")
+    pid = ""
+    if picture:
+        pid = uuid.uuid4().hex[:12]
+        _private_jpeg(picture, memory_path(pid), 1536)
+    all_ = influences() + [{"text": text, "kind": kind, "picture": pid}]
     _write(os.path.join(config_dir(), "influences.json"), all_)
     return len(all_)
 
@@ -239,8 +321,11 @@ def remove_influence(n: int) -> bool:
     all_ = influences()
     if not 1 <= n <= len(all_):
         return False
-    all_.pop(n - 1)
+    gone = all_.pop(n - 1)
     _write(os.path.join(config_dir(), "influences.json"), all_)
+    if gone["picture"]:
+        with contextlib.suppress(OSError):
+            os.remove(memory_path(gone["picture"]))
     return True
 
 
@@ -270,33 +355,59 @@ The scene forms out of an element, plays one dream action and dissolves into the
 Style: dreamlike, surreal, psychedelic and absurd; realistic or pseudo-realistic is welcome; never kitsch, never a
 comic or cartoon look (at most artistic anime); always artistically interesting. Adult audience. If an archetype is
 given, keep the figure exactly as described so it is recognisable; read an influence as a dream would - symbolic,
-displaced, never literal. Each prompt at most 60 words."""
+displaced, never literal. An influence may be a feeling (it sets the mood and the light), a scene (it gives place and
+symbols) or a dynamic (it sets how things move). If a photo comes with it, it is a memory: never describe the photo as
+it is and never name a real person, a place or a text in it - take its mood, its symbols, its colours and its motion
+and let the dream make something else of them. Each prompt at most 60 words."""
 
 SCHEMA = {"type": "object", "additionalProperties": False, "required": ["title", "start", "action", "climax", "dissolve"],
           "properties": {k: {"type": "string"} for k in ("title", "start", "action", "climax", "dissolve")}}
 
+PHOTO_PX = 768          # a memory is sent to Claude at most this large (and never kept there)
 
-def acts_by_claude(story: str, world: str, element: str, arch: dict | None, influence: str, climax: str) -> dict | None:
-    """Claude writes the acts (claude.py: the owner's sign-in, budget and ledger); None without Claude."""
+
+def memory_picture(pid: str):
+    """The photo of a memory for Claude (a JPEG of at most PHOTO_PX), or None when it is gone."""
+    from PIL import Image
+
     import claude
+    try:
+        img = Image.open(memory_path(pid)).convert("RGB")
+    except (OSError, ValueError):
+        return None
+    img.thumbnail((PHOTO_PX, PHOTO_PX))
+    return claude.Picture(_jpeg(img, 85))
+
+
+def acts_by_claude(story: str, world: str, element: str, arch: dict | None, influence, climax: str) -> dict | None:
+    """Claude writes the acts (claude.py: the owner's sign-in, budget and ledger); None without Claude. `influence`: a
+    text, or an influence of `influences()` – its photo goes along as a memory to read."""
+    import claude
+    infl = influence if isinstance(influence, dict) else {"text": influence or "", "kind": "", "picture": ""}
     ask = [f"Style world: {world} - its element: {element}."]
     if story:
         ask.append(f"The dream: {story}")
     if arch:
         ask.append(f"Archetype: {arch['name']} - {arch['about']}")
-    if influence:
-        ask.append(f"Influence: {influence}")
+    if infl["text"]:
+        ask.append(f"Influence ({infl['kind'] or 'free'}): {infl['text']}")
     if climax:
         ask.append(f"Climax wanted: {climax}")
-    out = claude.ask("dream workshop", "write", SYSTEM, "\n".join(ask), schema=SCHEMA, max_tokens=1500, timeout=90.0)
+    content: list = ["\n".join(ask)]
+    pic = memory_picture(infl["picture"]) if infl.get("picture") else None
+    if pic is not None:
+        content = ["A memory to dream from (the photo below):", pic, content[0]]
+    out = claude.ask("dream workshop", "write", SYSTEM, content if pic is not None else content[0], schema=SCHEMA,
+                     max_tokens=1500, timeout=90.0)
     if not out:
         return None
     return {k: str(out["data"].get(k, "")).strip()[:600] for k in SCHEMA["required"]}
 
 
-def new_scene(story: str = "", world: str = "", element: str = "", archetype: str = "", influence: str = "",
+def new_scene(story: str = "", world: str = "", element: str = "", archetype: str = "", influence="",
               climax: str = "", write: bool = False, title: str = "", **given) -> tuple:
-    """A scene for the queue (and how its acts were written: "given", "claude" or "rule")."""
+    """A scene for the queue (and how its acts were written: "given", "claude" or "rule"). `influence`: a text or an
+    influence of `influences()` (#327: with a photo the scene first dreams from that memory)."""
     import settings as dream_settings
     worlds = dream_settings.WORLDS
     world = world or random.choice(worlds)
@@ -307,25 +418,29 @@ def new_scene(story: str = "", world: str = "", element: str = "", archetype: st
         arch = archetypes().get(archetype)
         if arch is None:
             raise ValueError("archetype")
+    infl = influence if isinstance(influence, dict) else {"text": influence or "", "kind": "", "picture": ""}
+    text = infl["text"]
     el = element_of(world, element)
     who = f"{arch['name']} ({arch['about']})" if arch else ""
     how, acts = "rule", None
     if write:
-        acts = acts_by_claude(story, world, el, arch, influence, climax)
+        acts = acts_by_claude(story, world, el, arch, infl, climax)
         how = "claude" if acts else "rule"
     if acts is None:
-        if not story and not given.get("action"):
+        if not story and not given.get("action") and not text and not infl.get("picture"):
             raise ValueError("story")
-        acts = acts_by_rule(story or given.get("action", ""), el, who, climax, influence)
+        acts = acts_by_rule(story or given.get("action") or "a remembered moment, half forgotten", el, who, climax,
+                            text)
     for k in ("start", "action", "climax", "dissolve", "emerge"):
         if given.get(k) is not None:
             acts[k] = given[k].strip()[:600]
             how = "given" if how == "rule" else how
-    rule = acts_by_rule(story or acts.get("action") or "a dream", el, who, climax, influence)
+    rule = acts_by_rule(story or acts.get("action") or "a dream", el, who, climax, text)
     for k in ("start", "action", "dissolve"):           # never a scene without one of its acts (it would fail at the end)
         acts[k] = (acts.get(k) or "").strip() or rule[k]
-    scene = {"id": uuid.uuid4().hex[:8], "title": (title or acts.get("title") or story)[:80], "world": world,
-             "element": el, "archetype": archetype or "", "influence": influence[:600], "start": acts["start"],
+    scene = {"id": uuid.uuid4().hex[:8], "title": (title or acts.get("title") or story or text)[:80], "world": world,
+             "element": el, "archetype": archetype or "", "influence": text[:600], "kind": infl.get("kind", ""),
+             "memory": infl.get("picture", ""), "start": acts["start"],
              "action": acts["action"], "climax": acts.get("climax", ""), "dissolve": acts["dissolve"],
              "emerge": acts.get("emerge") or acts["dissolve"], "seed": random.randrange(1, 2**31), "state": "waiting",
              "added": time.strftime("%Y-%m-%dT%H:%M:%S")}
@@ -421,8 +536,10 @@ def next_scene() -> dict | None:
 def parts_of(scene: dict) -> list:
     """(part, steps, seconds per step) in the order the worker makes them."""
     out = []
-    if scene.get("archetype") and not os.path.isfile(archetype_picture(scene["archetype"])):
+    if scene.get("archetype") and not archetype_pictures(scene["archetype"]):
         out.append(("portrait", 35, STILL_S / 35))
+    if scene.get("memory"):
+        out.append(("memory", STEPS, STEP_S[MEMORY_FRAMES]))
     out.append(("start", 35, STILL_S / 35))
     for act, frames in ACTS:
         if scene.get(act):
@@ -784,9 +901,9 @@ class SceneError(Exception):
 class Painter:
     """The real models (render.py). The tests hand in their own."""
 
-    def still(self, prompt, seed, ref, step):
+    def still(self, prompt, seed, refs, weights, init, step):
         import render
-        return render.make_still(prompt, seed, ref=ref, step=step)
+        return render.make_still(prompt, seed, refs=refs, weights=weights, init=init, step=step)
 
     def motion(self, start, prompt, seed, frames, step, checkpoint):
         import render
@@ -830,6 +947,38 @@ def portrait_prompt(arch: dict) -> str:
     return f"portrait of {arch['name']}, {arch['about']}, full figure, plain dark background, character reference"
 
 
+MEMORY_FRAMES = 25      # #327: the memory's own short video (never part of the clip)
+MEMORY_AT = 0.85        # the frame the start picture grows from: late, already a dream
+STILL_SIZE = (1344, 768)  # render.STILL["size"] (not imported here: render.py loads PyTorch)
+
+
+def memory_prompt(scene: dict) -> str:
+    return (f"the remembered moment slowly turns into a dream, it melts and shifts towards: {scene['start']}, "
+            f"{scene['element']} rising")
+
+
+def remembered(scene: dict, folder: str, painter, tell, step):
+    """#327: the photo as a memory – the video model takes it as its first frame and lets it become a dream; a late
+    frame, already changed, is what the start picture is painted from (and painted over once more there). Only that
+    frame is kept in the scene's folder; the photo itself never goes into the clip."""
+    from PIL import Image, ImageOps
+    kept = os.path.join(folder, "memory.png")
+    if not os.path.isfile(kept):
+        try:
+            photo = Image.open(memory_path(scene["memory"])).convert("RGB")
+        except (OSError, ValueError):
+            raise SceneError("the memory's photo is gone") from None
+        photo = ImageOps.fit(photo, STILL_SIZE, Image.LANCZOS)    # the scene's shape: a portrait photo is not squeezed
+        tell("memory", 0, STEPS)
+        frames = painter.motion(photo, memory_prompt(scene), scene["seed"] + 77, MEMORY_FRAMES, step,
+                                os.path.join(folder, "memory.ckpt"))
+        _save_png(frames[min(len(frames) - 1, int(len(frames) * MEMORY_AT))], kept)
+        for ext in ("", ".prompt", ".part", ".prompt.part"):
+            with contextlib.suppress(OSError):
+                os.remove(os.path.join(folder, f"memory.ckpt{ext}"))
+    return Image.open(kept).convert("RGB")
+
+
 def run_scene(scene: dict, painter=None, report=None) -> str:
     """Makes the scene (or goes on with it) and adds it to the library; returns the clip's id. report(part, step,
     steps, done) after every step. Each part checks what is kept already and starts where it ended."""
@@ -837,8 +986,8 @@ def run_scene(scene: dict, painter=None, report=None) -> str:
     painter = painter or Painter()
     folder = scene_dir(scene["id"])
     os.makedirs(folder, mode=0o700, exist_ok=True)
-    done: list = [p for p in ("portrait", "start", *(a for a, _ in ACTS)) if os.path.exists(
-        os.path.join(folder, p + ".png" if p in ("portrait", "start") else p))]
+    done: list = [p for p in ("memory", "start", *(a for a, _ in ACTS)) if os.path.exists(
+        os.path.join(folder, p + ".png" if p in ("memory", "start") else p))]
 
     def tell(part, i, n):
         if report:
@@ -847,22 +996,27 @@ def run_scene(scene: dict, painter=None, report=None) -> str:
     def stepper(part):
         return lambda i, n: tell(part, i + 1, n)
 
-    ref = None
+    refs, weights = [], []
     if scene.get("archetype"):
         arch = archetypes().get(scene["archetype"])
         if arch is None:
             raise SceneError(f"the archetype {scene['archetype']} is gone")
-        pic = archetype_picture(scene["archetype"])
-        if not os.path.isfile(pic):
+        if not archetype_pictures(scene["archetype"]):
             tell("portrait", 0, 35)
-            set_archetype_picture(scene["archetype"], painter.still(portrait_prompt(arch), scene["seed"] + 99, None,
-                                                                    stepper("portrait")))
-        ref = Image.open(pic).convert("RGB")
+            add_archetype_picture(scene["archetype"], painter.still(portrait_prompt(arch), scene["seed"] + 99, [], [],
+                                                                    None, stepper("portrait")))
+        refs = [Image.open(p).convert("RGB") for p in archetype_pictures(scene["archetype"])]
+        weights = ref_weights(len(refs), scene["seed"])
         done.append("portrait")
+    init = None
+    if scene.get("memory"):
+        init = remembered(scene, folder, painter, tell, stepper("memory"))
+        if "memory" not in done:
+            done.append("memory")
     start_png = os.path.join(folder, "start.png")
     if not os.path.isfile(start_png):
         tell("start", 0, 35)
-        _save_png(painter.still(scene["start"], scene["seed"], ref, stepper("start")), start_png)
+        _save_png(painter.still(scene["start"], scene["seed"], refs, weights, init, stepper("start")), start_png)
     start = Image.open(start_png).convert("RGB")
     if "start" not in done:
         done.append("start")
@@ -943,7 +1097,7 @@ def _dur(s: float) -> str:
     return i18n.t("{h} h {m} min", h=m // 60, m=m % 60) if m >= 60 else i18n.t("{m} min", m=m)
 
 
-PART_NAMES = {"portrait": lambda: i18n.t("Portrait"), "start": lambda: i18n.t("Start picture"),
+PART_NAMES = {"portrait": lambda: i18n.t("Portrait"), "memory": lambda: i18n.t("Memory"), "start": lambda: i18n.t("Start picture"),
               "action": lambda: i18n.t("Action"), "climax": lambda: i18n.t("Climax"),
               "dissolve": lambda: i18n.t("Dissolving"), "emerge": lambda: i18n.t("Forming"),
               "join": lambda: i18n.t("Joining")}
@@ -1097,13 +1251,15 @@ def main(argv=None) -> int:
         sub.add_parser(name)
     sub.add_parser("work").add_argument("id")
     p = sub.add_parser("archetype")
-    p.add_argument("action", choices=("add", "list", "remove", "picture"))
+    p.add_argument("action", choices=("add", "list", "remove", "picture", "clear"))
     p.add_argument("name", nargs="?", default="")
     p.add_argument("--about", default="")
-    p.add_argument("--picture", default="")
+    p.add_argument("--picture", action="append", default=[], help="a reference picture (again for more)")
     p = sub.add_parser("influence")
     p.add_argument("action", choices=("add", "list", "remove"))
     p.add_argument("text", nargs="?", default="")
+    p.add_argument("--picture", default="", help="a photo: a memory the dream grows from (copied, without EXIF)")
+    p.add_argument("--kind", default="", choices=[k for k in KINDS if k], help="feeling, scene or dynamic")
     o = ap.parse_args(argv)
     cmd = o.cmd
 
@@ -1195,13 +1351,14 @@ def main(argv=None) -> int:
     if cmd == "archetype":
         if o.action == "list":
             for k, v in archetypes().items():
-                pic = "🖼" if os.path.isfile(archetype_picture(k)) else "…"
-                print(f"{k:<20} {pic} {v['name']}: {v['about']}")
+                n = len(archetype_pictures(k))
+                pic = f"🖼×{n}" if n else "…"
+                print(f"{k:<20} {pic:<4} {v['name']}: {v['about']}")
             return 0
         key = slug(o.name)
         if o.action == "add":
             try:
-                add_archetype(o.name, o.about, o.picture or None)
+                add_archetype(o.name, o.about, o.picture)
             except (ValueError, OSError):
                 _say("An archetype needs a name and --about (and a picture that opens).")
                 return 2
@@ -1214,7 +1371,22 @@ def main(argv=None) -> int:
             if key not in archetypes() or not o.picture:
                 _say("No such archetype, or no --picture.")
                 return 2
-            set_archetype_picture(key, o.picture)
+            try:
+                for pic in o.picture:
+                    n = add_archetype_picture(key, pic)
+            except ValueError:
+                _say("At most {n} reference pictures.", n=MAX_REFS)
+                return 2
+            except OSError:
+                _say("The picture does not open.")
+                return 2
+            _say("Archetype {key} has {n} reference pictures.", key=key, n=n)
+            return 0
+        if o.action == "clear":
+            if key not in archetypes():
+                _say("No such archetype.")
+                return 2
+            clear_archetype_pictures(key)
             _say("Done.")
             return 0
         ok = remove_archetype(key)
@@ -1223,12 +1395,18 @@ def main(argv=None) -> int:
     if cmd == "influence":
         if o.action == "list":
             for i, t in enumerate(influences(), 1):
-                print(f"{i:>3}  {t}")
+                print(f"{i:>3}  {'📷' if t['picture'] else '  '} {t['kind'] or '-':<8} {t['text']}")
             return 0
         if o.action == "add":
-            if not o.text.strip():
+            try:
+                n = add_influence(o.text, o.picture or None, o.kind)
+            except ValueError:
+                _say("An influence needs a text or --picture.")
                 return 2
-            _say("Influence {n} is kept.", n=add_influence(o.text))
+            except OSError:
+                _say("The picture does not open.")
+                return 2
+            _say("Influence {n} is kept.", n=n)
             return 0
         ok = o.text.isdigit() and remove_influence(int(o.text))
         _say("Done.") if ok else _say("No such influence.")

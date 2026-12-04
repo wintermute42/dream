@@ -157,14 +157,15 @@ class Painter:
     def __init__(self, fail=None):
         self.calls, self.fail = [], fail
 
-    def still(self, prompt, seed, ref, step):
-        self.calls.append(("still", prompt, ref.size if ref else None))
+    def still(self, prompt, seed, refs, weights, init, step):
+        self.calls.append(("still", prompt, [r.size for r in refs] or None, weights, init.getpixel((0, 0)) if init else None))
         for i in range(35):
             step(i, 35)
         return Image.new("RGB", (1344, 768), (200, 10, 10))
 
     def motion(self, start, prompt, seed, frames, step, checkpoint):
         self.calls.append(("motion", prompt, frames, start.getpixel((0, 0)), os.path.basename(checkpoint)))
+        self.sizes = getattr(self, "sizes", []) + [start.size]
         first = 0
         if os.path.isfile(checkpoint):
             first = json.load(open(checkpoint))["step"]
@@ -174,7 +175,7 @@ class Painter:
             with open(checkpoint, "w") as f:
                 json.dump({"step": i + 1}, f)
             step(i, ws.STEPS)
-        shade = {"A": 30, "C": 60, "D": 90, "E": 120}[prompt[0]]
+        shade = {"A": 30, "C": 60, "D": 90, "E": 120}.get(prompt[0], 150)
         return [Image.new("RGB", (960, 544), (shade, i, 0)) for i in range(frames)]
 
 
@@ -243,12 +244,12 @@ def test_an_archetype_gets_its_reference_picture_once(made):
     p = Painter()
     ws.run_scene(s, p)
     assert p.calls[0][0] == "still" and "fern" in p.calls[0][1] and p.calls[0][2] is None   # the portrait first, …
-    assert p.calls[1][1].startswith("S") and p.calls[1][2] == (1024, 585)                  # … then the start with it
-    assert os.path.isfile(ws.archetype_picture("fern-witch"))
+    assert p.calls[1][1].startswith("S") and p.calls[1][2] == [(1024, 585)]                # … then the start with it
+    assert len(ws.archetype_pictures("fern-witch")) == 1
     p2 = Painter()
     ws.enqueue(s2 := scene(archetype="fern-witch", **acts()))
     ws.run_scene(s2, p2)
-    assert [c[0] for c in p2.calls].count("still") == 1 and p2.calls[0][2] == (1024, 585)
+    assert [c[0] for c in p2.calls].count("still") == 1 and p2.calls[0][2] == [(1024, 585)]
 
 
 def test_the_worker_reports_its_pace_and_the_clip(made, monkeypatch):
@@ -550,7 +551,8 @@ def test_the_command(capsys):
     assert ws.main(["resume"]) == 0 and ws.mode() == "auto"
     capsys.readouterr()
     assert ws.main(["status", "--json"]) == 0 and json.loads(capsys.readouterr().out)["service"] is None
-    assert ws.main(["influence", "add", "a long night train"]) == 0 and ws.influences() == ["a long night train"]
+    assert ws.main(["influence", "add", "a long night train"]) == 0
+    assert ws.influences() == [{"text": "a long night train", "kind": "", "picture": ""}]
     assert ws.main(["add", "y", "--world", "ink", "--influence", "1"]) == 0 and "night train" in ws.queue()[-1]["start"]
     assert ws.main(["add", "y", "--world", "ink", "--influence", "7"]) == 2
     assert ws.main(["archetype", "add", "Office stallion", "--about", "a clerk with a horse's head"]) == 0
@@ -562,7 +564,7 @@ def test_an_archetype_with_its_own_picture(tmp_path):
     pic = tmp_path / "ref.png"
     Image.new("RGB", (2000, 1000), (0, 120, 0)).save(pic)
     assert ws.main(["archetype", "add", "Fern witch", "--about", "hair of fern", "--picture", str(pic)]) == 0
-    assert Image.open(ws.archetype_picture("fern-witch")).size == (1024, 512)
+    assert Image.open(ws.archetype_pictures("fern-witch")[0]).size == (1024, 512)
     assert ws.parts_of(scene(archetype="fern-witch"))[0][0] == "start"     # no portrait to paint
 
 
@@ -589,4 +591,136 @@ def test_a_scene_is_not_rolled_anew_by_the_clip_queue(server):
     open(os.path.join(library.folder(), cid + ".mp4"), "wb").close()
     json.dump({"method": "scene", "prompt": "Glass whale"}, open(os.path.join(library.folder(), cid + ".json"), "w"))
     r = post(server, f"/library/{cid}/replace")
-    assert r.status_code == 400 and r.json()["error"] == "scene"
+    assert r.status_code == 400 and r.json()["error"] == "workshop"
+
+
+# ---------- #327 dream memories: photos and archetypes as inspiration (invented pictures only) ----------
+def invented(path, colour, size=(2400, 1600)):
+    """A made-up 'photo' with EXIF (camera, a place) – what must never travel on."""
+    exif = Image.Exif()
+    exif[0x010F] = "InventedCam"                 # Make
+    exif[0x8825] = {2: (1.0, 2.0, 3.0)}          # GPS
+    Image.new("RGB", size, colour).save(path, "JPEG", exif=exif)
+    return str(path)
+
+
+def test_an_archetype_keeps_several_reference_pictures_privately(tmp_path):
+    ws.add_archetype("Fern witch", "a young witch whose hair is made of fern",
+                     [invented(tmp_path / f"{i}.jpg", (0, 40 * i, 0)) for i in range(3)])
+    pics = ws.archetype_pictures("fern-witch")
+    assert [os.path.basename(p) for p in pics] == ["01.jpg", "02.jpg", "03.jpg"]
+    for p in pics:
+        img = Image.open(p)
+        assert max(img.size) == 1024 and not img.getexif() and oct(os.stat(p).st_mode & 0o777) == "0o600"
+    assert ws.add_archetype_picture("fern-witch", Image.new("RGB", (64, 64))) == 4
+    ws.clear_archetype_pictures("fern-witch")
+    assert ws.archetype_pictures("fern-witch") == []
+    with pytest.raises(OSError):                 # a picture that does not open: a new archetype is not kept half
+        ws.add_archetype("Moth clerk", "a clerk with moth wings", [str(tmp_path / "missing.jpg")])
+    assert "moth-clerk" not in ws.archetypes() and ws.archetype_pictures("moth-clerk") == []
+    old = os.path.join(ws.config_dir(), "archetypes", "fern-witch.jpg")   # #326 kept one picture beside the folder
+    Image.new("RGB", (32, 32)).save(old)
+    assert [os.path.basename(p) for p in ws.archetype_pictures("fern-witch")] == ["01.jpg"] and not os.path.exists(old)
+    assert ws.remove_archetype("fern-witch") and not os.path.exists(ws.archetype_folder("fern-witch"))
+
+
+def test_the_references_are_mixed_anew_every_scene_and_weaker_than_a_copy(made, tmp_path):
+    import render
+    assert render.STILL["ref_scale"] < 0.6
+    w1, w2 = ws.ref_weights(3, 1), ws.ref_weights(3, 2)
+    assert w1 != w2 and w1 == ws.ref_weights(3, 1) and all(0.3 <= w <= 1.3 for w in w1 + w2)
+    ws.add_archetype("Fern witch", "hair of fern", [invented(tmp_path / f"{i}.jpg", (0, 9, 0), (800, 600)) for i in range(3)])
+    s = scene(archetype="fern-witch", **acts())
+    ws.enqueue(s)
+    assert [p for p, _, _ in ws.parts_of(s)][0] == "start"
+    p = Painter()
+    ws.run_scene(s, p)
+    still = p.calls[0]
+    assert still[2] == [(800, 600)] * 3 and still[3] == ws.ref_weights(3, s["seed"])
+
+    class Fake:                                  # the weighted mean of the IP-Adapter's features
+        def prepare_ip_adapter_image_embeds(self, imgs, _, dev, n, cfg):
+            return [float(imgs[0].getpixel((0, 0))[0])]
+    pics = [Image.new("RGB", (8, 8), (v, 0, 0)) for v in (10, 50)]
+    assert render.ref_mix(Fake(), pics, [1.0, 3.0]) == pytest.approx(40.0)
+
+
+def test_an_influence_with_a_photo_is_kept_privately(tmp_path):
+    os.makedirs(ws.config_dir(), exist_ok=True)
+    json.dump(["a long night train"], open(os.path.join(ws.config_dir(), "influences.json"), "w"))   # as #326 kept it
+    assert ws.influences() == [{"text": "a long night train", "kind": "", "picture": ""}]
+    n = ws.add_influence("the sea at my grandmother's", invented(tmp_path / "beach.jpg", (20, 90, 200)), "feeling")
+    infl = ws.influences()[n - 1]
+    stored = ws.memory_path(infl["picture"])
+    img = Image.open(stored)
+    assert infl["kind"] == "feeling" and max(img.size) == 1536 and not img.getexif()
+    assert oct(os.stat(stored).st_mode & 0o777) == "0o600" and stored.startswith(ws.config_dir())
+    with pytest.raises(ValueError):
+        ws.add_influence("", None)
+    with pytest.raises(ValueError):
+        ws.add_influence("x", kind="mood")
+    with pytest.raises(ValueError):
+        ws.memory_path("../../x")
+    assert ws.remove_influence(n) and not os.path.exists(stored)
+
+
+def test_claude_reads_the_memory_and_writes_from_it(claude, tmp_path):  # noqa: F811
+    claude.fake.reply = answer(json.dumps({"title": "Salt hours", "start": "S", "action": "A", "climax": "",
+                                           "dissolve": "D"}))
+    n = ws.add_influence("a summer that never ended", invented(tmp_path / "p.jpg", (200, 180, 40)), "feeling")
+    s, how = ws.new_scene("", "deepsea", influence=ws.influences()[n - 1], write=True)
+    assert how == "claude" and s["memory"] == ws.influences()[n - 1]["picture"] and s["kind"] == "feeling"
+    content = claude.fake.calls[0]["messages"][0]["content"]
+    pics = [b for b in content if b["type"] == "image"]
+    assert len(pics) == 1
+    sent = Image.open(__import__("io").BytesIO(__import__("base64").b64decode(pics[0]["source"]["data"])))
+    assert max(sent.size) <= ws.PHOTO_PX and not sent.getexif()
+    text = " ".join(b["text"] for b in content if b["type"] == "text")
+    assert "Influence (feeling): a summer" in text and "memory" in claude.fake.calls[0]["system"][0]["text"]
+    claude.fake.error = RuntimeError("offline")           # without Claude: by rule, the memory stays with the scene
+    s, how = ws.new_scene("", "ink", influence=ws.influences()[n - 1], write=True)
+    assert how == "rule" and "summer" in s["start"] and s["memory"]
+
+
+def test_the_memory_becomes_a_dream_and_never_shows_as_it_is(made, tmp_path):
+    n = ws.add_influence("", invented(tmp_path / "p.jpg", (250, 250, 250), (1200, 1600)))
+    s = scene(**acts(), influence=ws.influences()[n - 1])
+    ws.enqueue(s)
+    assert [p for p, _, _ in ws.parts_of(s)][:2] == ["memory", "start"]
+    p = Painter(fail=("S the opening", 0))
+    p.still = lambda *a: (_ for _ in ()).throw(KeyboardInterrupt)     # stopped right after the memory
+    with pytest.raises(KeyboardInterrupt):
+        ws.run_scene(s, p)
+    first = p.calls[0]
+    assert first[0] == "motion" and near(first[3], (250, 250, 250)) and first[2] == ws.MEMORY_FRAMES
+    assert first[4] == "memory.ckpt" and "dream" in first[1] and p.sizes[0] == ws.STILL_SIZE   # a portrait is not squeezed
+    import render
+    assert render.STILL["size"] == ws.STILL_SIZE
+    folder = ws.scene_dir(s["id"])
+    assert os.path.isfile(os.path.join(folder, "memory.png")) and not os.path.exists(os.path.join(folder, "memory.ckpt"))
+    again = Painter()
+    ws.run_scene(s, again)
+    assert again.calls[0][0] == "still" and again.calls[0][4] == (150, int(ws.MEMORY_FRAMES * ws.MEMORY_AT), 0)
+    assert [c[1][0] for c in again.calls if c[0] == "motion"] == ["A", "C", "D", "E"]   # the memory is not made again
+    assert not any(near(f.getpixel((0, 0)), (250, 250, 250), 30) for f in made["frames"])
+    os.remove(os.path.join(folder, "memory.png"))
+    os.remove(ws.memory_path(s["memory"]))
+    with pytest.raises(ws.SceneError):
+        ws.run_scene(s, Painter())
+
+
+def test_the_command_for_memories_and_references(tmp_path, capsys):
+    pic = invented(tmp_path / "p.jpg", (10, 10, 10))
+    assert ws.main(["influence", "add", "--picture", pic, "--kind", "scene"]) == 0
+    assert ws.main(["influence", "add"]) == 2
+    assert ws.main(["influence", "add", "x", "--picture", str(tmp_path / "none.jpg")]) == 2
+    capsys.readouterr()
+    assert ws.main(["influence", "list"]) == 0
+    out = capsys.readouterr().out
+    assert "📷" in out and "scene" in out and str(tmp_path) not in out
+    assert ws.main(["add", "", "--world", "ink", "--influence", "1"]) == 0 and ws.queue()[-1]["memory"]
+    assert ws.main(["archetype", "add", "Fern witch", "--about", "hair of fern", "--picture", pic, "--picture", pic]) == 0
+    assert ws.main(["archetype", "picture", "Fern witch", "--picture", pic]) == 0
+    assert len(ws.archetype_pictures("fern-witch")) == 3
+    assert ws.main(["archetype", "clear", "Fern witch"]) == 0 and ws.archetype_pictures("fern-witch") == []
+    assert ws.main(["archetype", "clear", "Nobody"]) == 2

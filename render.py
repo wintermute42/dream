@@ -14,7 +14,7 @@ import time
 
 import numpy as np
 import torch
-from PIL import Image
+from PIL import Image, ImageOps
 
 import config
 import models
@@ -1054,10 +1054,13 @@ def _resumed(pipe, saved, steps):
 
 # ---------- #326: a scene's start picture ----------
 # Painted slowly and finely: SDXL 1.0 and its refiner (CreativeML Open RAIL++-M), film look, 35 steps (~75 s on a
-# 32 GB Mac); an archetype's reference picture through the IP-Adapter plus (Apache 2.0), so a figure stays
-# recognisable from scene to scene. Loaded for the picture and let go again – never beside the video model.
+# 32 GB Mac). #327: an archetype's reference pictures (several) go in through the IP-Adapter plus (Apache 2.0) as one
+# mix of their features – weighted anew for every scene and weaker than a copy (0.4), so the figure is recognisable but
+# looks different each time; a memory (a frame the video model dreamed out of a photo) is the start of the picture,
+# painted over strongly (img2img), never kept as it is. Loaded for the picture and let go again – never beside the
+# video model.
 STILL = {"base": "stabilityai/stable-diffusion-xl-base-1.0", "refiner": "stabilityai/stable-diffusion-xl-refiner-1.0",
-         "size": (1344, 768), "steps": 35, "high_noise": 0.8, "guidance": 6.0, "ref_scale": 0.6,
+         "size": (1344, 768), "steps": 35, "high_noise": 0.8, "guidance": 6.0, "ref_scale": 0.4, "memory": 0.75,
          "adapter": ("h94/IP-Adapter", "sdxl_models", "ip-adapter-plus_sdxl_vit-h.safetensors", "models/image_encoder"),
          "words": "35mm film still, cinematic lighting, subtle film grain, shallow depth of field, rich colour",
          "negative": "cartoon, comic, kitsch, plastic skin, oversaturated, lowres, blurry, watermark, text, logo, "
@@ -1073,14 +1076,27 @@ def _still_pipe(cls, repo):
     return p
 
 
-def make_still(prompt, seed, ref=None, step=None, size=None):
-    """#326: a scene's start picture (PIL). ref: the archetype's reference picture (PIL) or None. step(i, n) after every
-    step; it may raise to stop (the picture is then lost – one step of a scene)."""
+def ref_mix(p, refs, weights):
+    """#327: the reference pictures' IP-Adapter features as one weighted mean (with the empty picture's for the
+    guidance, as diffusers puts them: [negative, positive])."""
+    total = float(sum(weights)) or 1.0
+    mixed = None
+    for img, w in zip(refs, weights):
+        e = p.prepare_ip_adapter_image_embeds([img.convert("RGB")], None, device, 1, True)[0]
+        mixed = e * (w / total) if mixed is None else mixed + e * (w / total)
+    return mixed
+
+
+def make_still(prompt, seed, refs=None, weights=None, init=None, step=None, size=None):
+    """#326: a scene's start picture (PIL). #327 refs: an archetype's reference pictures (PIL) mixed with weights;
+    init: a memory to paint from (PIL, painted over with STILL["memory"]). step(i, n) after every step; it may raise
+    to stop (the picture is then lost – one step of a scene)."""
     from diffusers import StableDiffusionXLImg2ImgPipeline, StableDiffusionXLPipeline
     S = STILL
     w, h = size or S["size"]
     n, full = S["steps"], f"{prompt}, {S['words']}"
-    split = round(n * S["high_noise"])
+    refs = list(refs or [])
+    weights = list(weights or [1.0] * len(refs))
 
     def each(offset):
         def cb(p, i, t, kw):
@@ -1088,9 +1104,15 @@ def make_still(prompt, seed, ref=None, step=None, size=None):
                 step(min(n - 1, offset + i), n)
             return kw
         return cb
-    base = _still_pipe(StableDiffusionXLPipeline, S["base"])
+    base = _still_pipe(StableDiffusionXLImg2ImgPipeline if init is not None else StableDiffusionXLPipeline, S["base"])
+    done = [0]
+
+    def counted(p, i, t, kw):
+        done[0] = i + 1
+        return each(0)(p, i, t, kw)
     try:
-        if ref is not None:
+        more = {}
+        if refs:
             repo, sub, file, enc = S["adapter"]
             with _load_lock:
                 base.load_ip_adapter(repo, subfolder=sub, weight_name=file, image_encoder_folder=enc)
@@ -1098,11 +1120,16 @@ def make_still(prompt, seed, ref=None, step=None, size=None):
         with gpu_lock:
             base.to(device)
         with gpu_lock, torch.no_grad():
-            latents = base(prompt=full, negative_prompt=S["negative"], width=w, height=h, num_inference_steps=n,
+            if refs:
+                more["ip_adapter_image_embeds"] = [ref_mix(base, refs, weights)]
+            if init is not None:
+                more.update(image=ImageOps.fit(init.convert("RGB"), (w, h), Image.LANCZOS), strength=S["memory"])
+            else:
+                more.update(width=w, height=h)
+            latents = base(prompt=full, negative_prompt=S["negative"], num_inference_steps=n,
                            denoising_end=S["high_noise"], guidance_scale=S["guidance"],
                            generator=torch.Generator(device="cpu").manual_seed(seed), output_type="latent",
-                           callback_on_step_end=each(0),
-                           **({"ip_adapter_image": ref.convert("RGB")} if ref is not None else {})).images
+                           callback_on_step_end=counted, **more).images
     finally:
         del base
         _free_memory()
@@ -1113,7 +1140,7 @@ def make_still(prompt, seed, ref=None, step=None, size=None):
         with gpu_lock, torch.no_grad():
             img = refiner(prompt=full, negative_prompt=S["negative"], image=latents, num_inference_steps=n,
                           denoising_start=S["high_noise"], guidance_scale=S["guidance"],
-                          generator=torch.Generator(device="cpu").manual_seed(seed), callback_on_step_end=each(split),
+                          generator=torch.Generator(device="cpu").manual_seed(seed), callback_on_step_end=each(done[0]),
                           ).images[0]
     finally:
         del refiner, latents

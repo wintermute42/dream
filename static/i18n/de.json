@@ -2265,7 +2265,6 @@
  "The picture wanders from motif to motif – the classic AI morph, computed slowly and finely": "Das Bild wandert von Motiv zu Motiv – der klassische KI-Morph, langsam und fein gerechnet",
  "all methods": "alle Macharten",
  "Library ({n})": "Library ({n})",
- "A video model moves the picture: waves, hair, cloth": "Ein Videomodell bewegt das Bild: Wellen, Haare, Stoff",
  "Real motion": "Echte Bewegung",
  "No clips yet – the queue fills the library.": "Noch keine Clips – die Warteschlange füllt die Library.",
  "Play into the dream as video: {p}": "Als Video in den Traum spielen: {p}",
@@ -2309,7 +2308,6 @@
  "Motif {n}": "Motiv {n}",
  "Motif {n} of the journey": "Motiv {n} der Reise",
  "1 clip into the queue.": "1 Clip in der Warteschlange.",
- "Real motion: a video model moves the picture – slow on a Mac (see the README); the first clip downloads the model (34 GB).": "Echte Bewegung: Ein Videomodell bewegt das Bild – auf dem Mac langsam (siehe README); der erste Clip lädt das Modell herunter (34 GB).",
  "downloads the video model: {gb}": "lädt das Videomodell: {gb}",
  "End": "Beenden",
  "Ends the acceptance now: Dream's settings back as they were, the result saved": "Beendet die Abnahme jetzt: Dreams Einstellungen wieder wie vorher, das Ergebnis gespeichert",
@@ -2487,5 +2485,11 @@
  "⏸ Pause (freeze)": "⏸ Pausieren (einfrieren)",
  "■ Stop (every step is kept)": "■ Stoppen (jeder Schritt bleibt)",
  "▶ Start now": "▶ Jetzt starten",
- "about {n} min (in all {t} min)": "ca. {n} min (insgesamt {t} min)"
+ "about {n} min (in all {t} min)": "ca. {n} min (insgesamt {t} min)",
+ "Made in the dream workshop – roll it anew there (dream-dreams).": "In der Traumwerkstatt entstanden – dort neu würfeln (dream-dreams).",
+ "Memory": "Erinnerung",
+ "At most {n} reference pictures.": "Höchstens {n} Referenzbilder.",
+ "The picture does not open.": "Das Bild lässt sich nicht öffnen.",
+ "Archetype {key} has {n} reference pictures.": "Archetyp {key} hat {n} Referenzbilder.",
+ "An influence needs a text or --picture.": "Ein Einfluss braucht einen Text oder --picture."
 }

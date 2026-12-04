@@ -620,7 +620,7 @@ in the panel (Dream Control has the same area, without 📂).
 - **A new job:** the **motif** (leave empty = the dream's prompt), the **method**, one or more **styles**, the
   **count**. Motif × styles × count is the batch: one motif in 6 styles, 2 each, are 12 clips (at most 30 at once,
   100 in the queue). Methods: **🎥 Camera ride** (as “✨ Clip”: a picture, then the camera zooms and turns slowly into
-  it while the dream paints on); **🌀 Dream journey** and **🎬 Real motion** (both below).
+  it while the dream paints on) and **🌀 Dream journey** (below). Real motion is made in the dream workshop.
   Styles: **As the dream**, the six style models (watercolour, crayon, pixel art, paper cut, sticker, illustration –
   they paint with SDXL-Turbo, whatever model the dream uses) and under “more styles” the style words of the playlists,
   added to the motif.
@@ -654,27 +654,12 @@ end flows into the start. Between two key pictures ffmpeg computes two more by m
 the Mac (more with SDXL-Turbo), like every job only while the dream rests. Styles, “Roll anew” (same motifs) and
 “Sharpen” work for journeys too.
 
-**🎬 Real motion** – a video model moves the picture: waves, hair, cloth, smoke, a face that turns. Dream paints the
-start picture from motif and style (as “✨ Picture”, at 1.5× the dream's size), then **Wan 2.2 TI2V-5B** (Alibaba's
-open video model, Apache 2.0) turns it into 61 frames at 24 fps (2.5 s) at about 960×544 (16:9; square: 736×736),
-played forth and back: a seamless 5 s loop. The prompt gets “slow dreamlike motion” added; what the model shall not do
-(static, blurry, extra fingers, text …) is fixed. Limits:
-
-- **Slow:** measured on a Mac with 32 GB: **27 minutes per clip** – 30 steps of 46 s, then 3.5 minutes for the
-  decoder (the first job also downloads the model). So about two clips an hour, best overnight with the dream paused.
-  `uv run python scripts/measure_motion.py` measures your Mac (Dream not running; `--quick` first: 2 steps, about
-  2 minutes). Its numbers and the clip go to `~/.local/state/dream/measure/`.
-- **Memory:** about 21 GB free when it starts (on the 32 GB Mac about 1 GB stayed free at the peak). The text encoder (11 GB) runs first and goes before the model (10 GB)
-  is loaded; every picture model goes too, the dream's own as well (it rests meanwhile; its next picture loads it again
-  in a few seconds). With too little free memory the job
-  waits and says so (close other programs, e.g. a local language model).
-- **The dream first, but a step is not cut:** a live picture stops the job after the step under way – on the Mac
-  a step takes about 46 s, and the decoder at the end 3.5 minutes, so the dream's first picture can come that much
-  later. Pause the dream or close the stage while real-motion jobs run; to play, hold the queue (⏸) first.
-- **Download:** the first real-motion job downloads the model once – **34 GB** into the Hugging Face cache
-  (`~/.cache/huggingface`); its row says how far. Stopped by the dream, the download goes on by itself and the job
-  takes it up later. `uv run python scripts/measure_motion.py --download` downloads it without a job.
-- The clip's `.json` names both licences (the picture model's and the video model's).
+**🎬 Real motion** is no method of the queue any more: a video model needs half an hour and more per clip, which fits
+the idle and night hours of the [dream workshop](#dream-workshop-scenes-in-the-background), not the pauses of the live
+dream. Clips made with it earlier stay in the library (filter 🎬 *Real motion*) and play as before; they are not rolled
+anew. `uv run python scripts/measure_motion.py` still measures the video model (Wan 2.2 TI2V-5B) on your Mac (Dream
+not running; `--quick` first; `--download` only downloads it, 34 GB): on a 32 GB Mac about 46 s per step, about 21 GB
+free memory at the start. Its numbers and clip go to `~/.local/state/dream/measure/`.
 
 Needs **ffmpeg** (`brew install ffmpeg`). “Sharpen” downloads the upscaler once (67 MB, checked) into
 `~/.cache/dream/`.
@@ -689,13 +674,17 @@ moon in the **menu bar**. Quality before speed: one scene takes about **1.5–2 
 
 **A scene, step by step** (each kept the moment it is done):
 
-1. **Start picture:** SDXL 1.0 + refiner, film look, 35 steps (about 75 s). With an archetype: its reference picture
-   through the IP-Adapter, so the figure stays recognisable.
-2. **Action:** 5 s in one go (Wan 2.2 TI2V-5B, 121 frames, about 65 minutes – the most a 32 GB Mac makes at once).
-3. **Climax** (optional): 2.5 s more from the action's last frame.
-4. **Dissolving** (~1 s) and **forming** (~1 s: the start picture dissolving, played backwards – the scene forms out of
+1. **Memory** (only with a photo, see below): the video model takes the photo as its first frame and lets it become a
+   dream (25 frames, about 10 minutes); a late frame, already changed, is what the start picture grows from.
+2. **Start picture:** SDXL 1.0 + refiner, film look, 35 steps (about 75 s). With an archetype: its reference pictures
+   through the IP-Adapter, mixed with new weights in every scene and weaker than a copy – the figure is recognisable,
+   but never the same picture twice. From a memory: painted over the memory's frame (img2img at 0.75), so the photo
+   never appears in the clip as it was.
+3. **Action:** 5 s in one go (Wan 2.2 TI2V-5B, 121 frames, about 65 minutes – the most a 32 GB Mac makes at once).
+4. **Climax** (optional): 2.5 s more from the action's last frame.
+5. **Dissolving** (~1 s) and **forming** (~1 s: the start picture dissolving, played backwards – the scene forms out of
    the element and ends seamlessly on the start picture).
-5. **Joined forward only** into a clip of the library: `.mp4` (24 fps, plays once, no loop), `.jpg` (the start
+6. **Joined forward only** into a clip of the library: `.mp4` (24 fps, plays once, no loop), `.jpg` (the start
    picture), `.json` (the acts' prompts, world, element, archetype, licences). In the library it shows as 🌙 *Dream
    scene*; it is played, shown in the Finder and deleted like every clip (rolled anew only in the workshop).
 
@@ -717,7 +706,7 @@ free memory. While a scene is made the Mac does not fall asleep (the display may
 ```
 
 The first scene downloads SDXL 1.0 and its refiner (about 13 GB), the IP-Adapter (3 GB, with an archetype) and – if
-not there yet from “Real motion” – Wan 2.2 (34 GB). `./dream-dreams uninstall` removes the service and the menu bar;
+not there yet – Wan 2.2 (34 GB). `./dream-dreams uninstall` removes the service and the menu bar;
 the queue and the scenes under way stay. Log: `~/Library/Logs/dream-dreams.log`.
 
 **Filling the queue:**
@@ -741,14 +730,29 @@ night window (the estimate learns your Mac's pace).
 **Archetypes and influences** (your own, kept in `~/.config/dream/dreams/`, never in the repository):
 
 ```bash
-./dream-dreams archetype add "Fern witch" --about "a young witch whose hair is made of fern" [--picture witch.jpg]
-./dream-dreams archetype list | remove "Fern witch" | picture "Fern witch" new.jpg
-./dream-dreams influence add "the night train I took as a child"    # an experience, read as a dream would
+./dream-dreams archetype add "Fern witch" --about "a young witch whose hair is made of fern" --picture a.jpg --picture b.jpg
+./dream-dreams archetype picture "Fern witch" --picture c.jpg     # one more reference picture (at most 12)
+./dream-dreams archetype list | clear "Fern witch" | remove "Fern witch"
+./dream-dreams influence add "the night train I took as a child" --kind scene     # read as a dream would
+./dream-dreams influence add "that summer" --picture beach.jpg --kind feeling     # a photo as a memory
 ./dream-dreams influence list | remove 2
+./dream-dreams add --world deepsea --influence 3 --write          # Claude dreams from the memory
 ```
 
 An archetype without a picture gets one: its first scene paints a portrait first and keeps it as the reference for
-every later scene.
+every later scene. Give several pictures of the same figure: every scene mixes them anew (each with a weight of its
+own, the IP-Adapter at 0.4), so the figure is recognisable but looks a little different every time.
+
+An **influence** is a text – a **feeling** (it sets mood and light), a **scene** (place and symbols) or a **dynamic**
+(how things move) – and may bring a **photo**. A photo works like a memory, not like a picture to copy: with `--write`
+Claude looks at it (sent small, 768 px, through your sign-in) and writes the acts from its mood, symbols, colours and
+motion together with your text – never describing it as it is, never naming a person or a place; without Claude the
+rule writes from your text. The scene then begins with the **memory** step above. Photos are copied into
+`~/.config/dream/dreams/influences/` (at most 1536 px, re-encoded without EXIF – no place, time or camera; only you can
+read them); `influence remove` deletes the copy. They never go into the repository, a log or the clip's description.
+**From a project thread:** upload the photos in your pinned thread and ask Claude to give them to the workshop – Claude
+puts them on the Mac through the thread's access to it and calls `dream-dreams influence add … --picture` there, then
+deletes the file it put there (the workshop keeps its own copy). The upload itself stays in the thread.
 
 **Menu bar:** a moon ☾ with the progress (☾ 42 %, ❄ when frozen). The menu shows the status, the scene under way, its
 part and step, the progress and the time left, and **▶ Start now** (works even while you are at the Mac, until the
@@ -758,7 +762,7 @@ queue is empty), **⏸ Pause** (frozen, the memory stays taken), **■ Stop** (t
 **Limits:** about 3 scenes per night on a 32 GB Mac. The Mac must not go to sleep before you have been idle for the
 set minutes (System Settings → Displays/Energy: let the display sleep, not the Mac, on the power adapter) – once a scene
 runs it keeps the Mac awake itself. Larger video models (Wan 2.2 A14B) are not tried yet. Scenes are made only on this
-Mac, never in the cloud.
+Mac, never in the cloud. The memory step needs Wan 2.2 like the acts and adds about 10 minutes to a scene.
 
 ## Playlists and autostart
 
@@ -3472,7 +3476,12 @@ not have becomes the nearest one for the stage, Dream Control and whoever sent i
 that nothing on the stage ever moves back. `node --test tests/js/beat.test.mjs` tests the beat detection (#195) on synthesised music (house with
 room noise, a dotted kick at 100 BPM, a half-time section, a 4-bar break with a drop, drum & bass with taps, music
 without drums, a 120 Hz display) and the beat grid. `node --test tests/js/soft.test.mjs` (#211) tests the shares of the soft switches
-(old input picture, old and new prompt, a change during a running fade). `tests/test_wled.py` and `node --test tests/js/roomlight.test.mjs` (#212) test the room light against a fake WLED receiver (a UDP socket on 127.0.0.1): the DDP packets (header, push flag, LED count, several packets for a long chain), the smoothed colour, strength, master and blackout, the beat pulse and the flash, #270 the dance's dimming, flash and running pulse (one per gesture, its direction, under master and blackout, packets at the fake receiver), that a device that does not answer slows nothing, that light goes only to the home network, that guests change none of it, and the mDNS answers (`tests/test_mdns.py`); `tests/test_roomlight_mood.py` (#274) the light with the autopilot's mood (calm: no flash on a drop, a soft pulse, slow colour changes; wild: a strong pulse and a brighter flash; in the middle and without the autopilot as before; a trance's flash stays; the room light's settings untouched). `tests/test_hue.py` and `node --test tests/js/huecard.test.mjs` (#272) test the Hue lamps against a fake Hue Bridge (an https server on 127.0.0.1 with a certificate of its own): pairing with and without the link button, the key (only in the config folder, mode 0600, never in a log or a message to a page, never to a device whose certificate is not the bridge's), the rooms, zones and lamps, the colour in each lamp's gamut, at most one change a second per lamp and ten a second in all, master and blackout, the previous state back after every kind of end, that a slow or gone bridge slows nothing, and that guests change none of it. `tests/test_stars.py` and `node --test tests/js/starcard.test.mjs` (#271) test the star projectors against fake Tuya devices (Tuya's local protocol 3.3 on a TCP port of 127.0.0.1, encrypted with each device's Local Key – the real tinytuya talks to them – and their broadcasts sent to 127.0.0.1 only): the device file (only in the config folder, mode 0600, made private again when someone loosened it), the DP families and an owner's own mapping, the colour with strength, master and a turn of the mood, the perceptual strength curve, the laser's cap, its switching off when too low and its breathing with the picture, at most one change a second per projector, blackout and laser at once, a scene's `laser=…`, the previous state back after every kind of end, that a slow projector or one with another key slows nothing, that the Local Keys are never in a log (not even with every logger at DEBUG), a test's output or a message to a page, that nothing goes to an address outside the home network, finding the devices by their broadcasts, and that guests change none of it. `tests/test_recording.py` and `node --test tests/js/recorder.test.mjs` (#276) test recording the output: the pieces appended in order (a piece sent twice is not written twice, a missing one is refused), the end after 15 minutes – by the stage, else by Dream –, a stage that went away (the file stays and plays), the disk limit (the stop before it is full, no start with too little room), size and bit rate, path-safe names Dream gives itself, that only the stage on this Mac hands video in and only this Mac and Dream Control start or stop (guests neither start nor hear it), and – with ffmpeg at hand – a real WebM and MP4 cut into pieces, joined and checked with ffprobe, whole and broken off; the engine of the stage with a fake MediaRecorder and a fake Dream (format choice, the stop's last piece, the 15 minutes, Dream's stop, a failing or lagging upload) and the button's words (one button: the running time, the last minute, what was saved; no settings, no hotkey). `tests/test_library.py` and `node --test tests/js/library.test.mjs` (#316) test the clip library and its queue with stand-ins for the painter (no model, no GPU): a batch is motif × styles × count, what is refused, that a job starts only while the dream rests and nothing of the GPU is touched while a stage dreams, that a live picture stops a job at once (back to the queue from its start, nothing half made in the library, the unused models freed), the memory check, hold and ✕, a failed job, a restart, the files (video, picture, description), playing, deleting, rolling anew, that guests reach none of it, and – with ffmpeg at hand – a real 5 s clip and its sharpened 1080p version checked with ffprobe; the area's words, the batch and the filters. `tests/test_journey.py` (#317) tests the dream journey: the way through the stations and back, the colour drift that ends where it began, the pull back to the first picture, that prompt and noise blend from motif to motif with more steps than live (with a stand-in for one picture's painting), the finer size, rolling a journey anew, and – with ffmpeg – a journey through the whole queue: 120 frames at 24 fps whose last frame is next to the first. `tests/test_motion.py` (#318) tests real motion with a stand-in for the video model: its size, that the text encoder is let go before the model is loaded, that a step that stops ends it and frees the GPU, the start picture from motif and style, the first job's download (how far, stopped by the dream), a live picture that stops the job, rolling anew, both licences, and – with ffmpeg – a 5 s loop of 120 frames. `tests/test_workshop.py` (#326) tests the dream workshop with a stand-in painter, stand-in probes of the Mac and stand-in workers: when the service starts, freezes, thaws and stops (battery, Dream, your activity, the night window, memory, a long freeze, pause, stop, “Start now”), `yield` from dream.sh, a real process frozen and stopped by signals, a scene's parts in order and joined forward only, a stop in the middle that loses no finished act, the video model going on from its last step with the solver's state (the same result as without the stop), an archetype's portrait painted once, Claude writing the acts (or the rule), the queue, the plan, the menu bar's lines and the launchd agents. `node --test tests/js/gl-stage.test.mjs` (#204) opens
+(old input picture, old and new prompt, a change during a running fade). `tests/test_wled.py` and `node --test tests/js/roomlight.test.mjs` (#212) test the room light against a fake WLED receiver (a UDP socket on 127.0.0.1): the DDP packets (header, push flag, LED count, several packets for a long chain), the smoothed colour, strength, master and blackout, the beat pulse and the flash, #270 the dance's dimming, flash and running pulse (one per gesture, its direction, under master and blackout, packets at the fake receiver), that a device that does not answer slows nothing, that light goes only to the home network, that guests change none of it, and the mDNS answers (`tests/test_mdns.py`); `tests/test_roomlight_mood.py` (#274) the light with the autopilot's mood (calm: no flash on a drop, a soft pulse, slow colour changes; wild: a strong pulse and a brighter flash; in the middle and without the autopilot as before; a trance's flash stays; the room light's settings untouched). `tests/test_hue.py` and `node --test tests/js/huecard.test.mjs` (#272) test the Hue lamps against a fake Hue Bridge (an https server on 127.0.0.1 with a certificate of its own): pairing with and without the link button, the key (only in the config folder, mode 0600, never in a log or a message to a page, never to a device whose certificate is not the bridge's), the rooms, zones and lamps, the colour in each lamp's gamut, at most one change a second per lamp and ten a second in all, master and blackout, the previous state back after every kind of end, that a slow or gone bridge slows nothing, and that guests change none of it. `tests/test_stars.py` and `node --test tests/js/starcard.test.mjs` (#271) test the star projectors against fake Tuya devices (Tuya's local protocol 3.3 on a TCP port of 127.0.0.1, encrypted with each device's Local Key – the real tinytuya talks to them – and their broadcasts sent to 127.0.0.1 only): the device file (only in the config folder, mode 0600, made private again when someone loosened it), the DP families and an owner's own mapping, the colour with strength, master and a turn of the mood, the perceptual strength curve, the laser's cap, its switching off when too low and its breathing with the picture, at most one change a second per projector, blackout and laser at once, a scene's `laser=…`, the previous state back after every kind of end, that a slow projector or one with another key slows nothing, that the Local Keys are never in a log (not even with every logger at DEBUG), a test's output or a message to a page, that nothing goes to an address outside the home network, finding the devices by their broadcasts, and that guests change none of it. `tests/test_recording.py` and `node --test tests/js/recorder.test.mjs` (#276) test recording the output: the pieces appended in order (a piece sent twice is not written twice, a missing one is refused), the end after 15 minutes – by the stage, else by Dream –, a stage that went away (the file stays and plays), the disk limit (the stop before it is full, no start with too little room), size and bit rate, path-safe names Dream gives itself, that only the stage on this Mac hands video in and only this Mac and Dream Control start or stop (guests neither start nor hear it), and – with ffmpeg at hand – a real WebM and MP4 cut into pieces, joined and checked with ffprobe, whole and broken off; the engine of the stage with a fake MediaRecorder and a fake Dream (format choice, the stop's last piece, the 15 minutes, Dream's stop, a failing or lagging upload) and the button's words (one button: the running time, the last minute, what was saved; no settings, no hotkey). `tests/test_library.py` and `node --test tests/js/library.test.mjs` (#316) test the clip library and its queue with stand-ins for the painter (no model, no GPU): a batch is motif × styles × count, what is refused, that a job starts only while the dream rests and nothing of the GPU is touched while a stage dreams, that a live picture stops a job at once (back to the queue from its start, nothing half made in the library, the unused models freed), the memory check, hold and ✕, a failed job, a restart, the files (video, picture, description), playing, deleting, rolling anew, that guests reach none of it, and – with ffmpeg at hand – a real 5 s clip and its sharpened 1080p version checked with ffprobe; the area's words, the batch and the filters. `tests/test_journey.py` (#317) tests the dream journey: the way through the stations and back, the colour drift that ends where it began, the pull back to the first picture, that prompt and noise blend from motif to motif with more steps than live (with a stand-in for one picture's painting), the finer size, rolling a journey anew, and – with ffmpeg – a journey through the whole queue: 120 frames at 24 fps whose last frame is next to the first. `tests/test_motion.py` (#318) tests real motion with a stand-in for the video model: its size, that the text encoder is let go before the model is loaded, that a step that stops ends it and frees the GPU, every picture model gone before the video model comes, and (#327) that the queue no longer takes real motion – it is made only in the dream workshop: an old job is dropped, an earlier clip is not rolled anew there. `tests/test_workshop.py` (#326) tests the dream workshop with a stand-in painter, stand-in probes of the Mac and stand-in workers: when the service starts, freezes, thaws and stops (battery, Dream, your activity, the night window, memory, a long freeze, pause, stop, “Start now”), `yield` from dream.sh, a real process frozen and stopped by signals, a scene's parts in order and joined forward only, a stop in the middle that loses no finished act, the video model going on from its last step with the solver's state (the same result as without the stop), an archetype's portrait painted once, Claude writing the acts (or the rule), the queue, the plan, the menu bar's lines and the launchd agents; #327 with
+invented pictures only: several reference pictures per archetype (no EXIF, private files, mixed with new weights per
+scene, the adapter weaker than 0.6), influences with a kind and a photo (kept without EXIF, deleted with the influence,
+the #326 format taken over), Claude reading the photo small and writing from it, the memory step (the photo as the
+video's first frame, a late frame the start picture's ground, the photo never in the clip, not made twice after a stop)
+and the command. `node --test tests/js/gl-stage.test.mjs` (#204) opens
 `tests/js/gl-stage.html` in a headless Chrome or Chromium (found by itself, or named with `CHROME_BIN`; a software
 WebGL is enough) and compares picture by picture what the WebGL 2 chain and the Canvas 2D drawing make of every effect
 and every step of the chain (cross-fade, motion, smoothing, touch layers, colours, master; #215: that the smoothed
@@ -3706,7 +3715,7 @@ use, and each comes with its own licence:
 | Style LoRAs: pixel art, paper cut | styles | CreativeML OpenRAIL-M | yes, with its use restrictions |
 | Style LoRA: sticker | style | MIT | yes |
 | [Real-ESRGAN x2plus](https://github.com/xinntao/Real-ESRGAN) | “Sharpen” in the clip library (upscaling to 1080p) | BSD-3-Clause | yes |
-| [Wan 2.2 TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B-Diffusers) (Alibaba) | “Real motion” in the clip library (picture → video, on first use: 34 GB) | Apache 2.0 | yes |
+| [Wan 2.2 TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B-Diffusers) (Alibaba) | the dream workshop's acts and memories (picture → video, on first use: 34 GB) | Apache 2.0 | yes |
 | [SDXL 1.0](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) + [refiner](https://huggingface.co/stabilityai/stable-diffusion-xl-refiner-1.0) | the start picture of a dream workshop scene (on first use: about 13 GB) | CreativeML Open RAIL++-M | yes, with its use restrictions |
 | [ffmpeg](https://ffmpeg.org/legal.html) `minterpolate` (installed by you, not downloaded by Dream) | in-between frames of a dream journey | LGPL 2.1+ (Homebrew's build: GPL) | yes, as a separate program |
 | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MLX) | speech | MIT | yes |

@@ -46,10 +46,10 @@ MAX_JOBS, MAX_BATCH, MAX_COUNT = 100, 30, 10
 FPS = 12
 CAMERA = {"frames": 30, "zoom": 0.009, "rot": 0.2, "strength": 0.25}   # the picture + 30, forth and back: 60 frames, 5 s
 WORK_GB = {"sd-turbo": 1.5, "sdxl-turbo": 3.0, "sharpen": 2.0}   # memory a job needs beside a loaded model
-MOTION_GB = 21.0                  # #318: measured on a 32 GB Mac: 21 GB for the process at its peak (25 GB on the GPU)
 STYLE_MODELS = playlists.PICTURE_STYLES           # #123: style models (SDXL-Turbo)
 TEXT_STYLES = tuple(playlists.STYLES)             # words added to the motif (every model)
-READY = ("camera", "journey", "motion")           # the methods that can be queued
+READY = ("camera", "journey")                     # the methods that can be queued (#327: real motion only in the
+                                                  # dream workshop, workshop.py – never beside the live dream)
 STATIONS = (2, 4)                                 # #317: a dream journey wanders through 2 to 4 motifs
 STATES = ("waiting", "running", "failed")
 
@@ -69,7 +69,7 @@ def load():
             data = json.load(f)
     except (OSError, ValueError):
         return
-    jobs = [j for j in data.get("jobs", []) if isinstance(j, dict) and j.get("method") in (*library.METHODS, "sharpen")]
+    jobs = [j for j in data.get("jobs", []) if isinstance(j, dict) and j.get("method") in (*READY, "sharpen")]
     for j in jobs:                                 # a job under way when Dream stopped starts again
         if j.get("state") not in STATES or j["state"] == "running":
             j.update(state="waiting", progress=0)
@@ -123,9 +123,6 @@ def free_gb() -> float | None:
 def need_gb(job) -> float:
     if job["method"] == "sharpen":
         return WORK_GB["sharpen"]
-    if job["method"] == "motion":                   # every picture model goes before the video model comes
-        loaded = sum(models.NEED_GB.get(k, 9.0) for k in render._pipes)
-        return max(WORK_GB["sharpen"], MOTION_GB - loaded)
     key = job.get("model", "sd-turbo")
     finer = 1.5 if job["method"] == "journey" else 0.0          # #317: larger pictures than live
     return WORK_GB.get(key, 3.0) + finer + (0.0 if key in render._pipes else models.NEED_GB.get(key, 9.0))
@@ -229,39 +226,6 @@ def make_journey(job, stop, report):
     return {"frames": frames, "loop": "plain", "fps": render.JOURNEY["fps"], "smooth": render.JOURNEY["smooth"]}
 
 
-def make_motion(job, stop, report):
-    """#318: Dream paints the start picture from motif and style (as for "✨ Picture"), then the video model moves it.
-    The first job downloads the model (34 GB) – the job says how far; stopped, the download goes on by itself."""
-    key, look, prompt = job["model"], look_of(job), prompt_of(job)
-    _ready_to_paint(job, stop)
-    pic = render.make_picture(key, prompt, job["w"], job["h"], job["seed"], refine=True, look=look)
-    report(0.02, pic)
-    if stop.is_set():
-        raise Stopped
-    render.release_all()                             # every picture model goes, the dream's too (it rests meanwhile)
-    if not render.motion_ready():
-        total = render.MOTION["download_gb"]
-
-        def arrived(gb):
-            job["note"] = f"{min(gb, total):.0f}/{total:.0f} GB"
-            report(0.02 + 0.08 * min(1.0, gb / total), pic)
-        if not render.motion_download(stop, arrived):
-            raise Stopped
-    job["note"] = ""
-    report(0.1, pic)
-
-    def step(i, n):
-        if stop.is_set():
-            raise Stopped
-        report(0.1 + 0.85 * (i + 1) / n, pic)
-
-    frames = render.make_motion(pic, prompt, job["seed"], step)
-    if stop.is_set():
-        raise Stopped
-    report(0.97, frames[len(frames) // 2])
-    return {"frames": [_jpeg(f) for f in frames], "loop": "pingpong", "fps": render.MOTION["fps"]}
-
-
 def sharpen(job, stop, report):
     """#316 "Sharpen": every frame of a clip at 1080 lines (Real-ESRGAN, render.upscale), as `<id>-1080p.mp4`."""
     src = os.path.join(library.folder(), job["clip"] + ".mp4")
@@ -285,7 +249,7 @@ def sharpen(job, stop, report):
         library.add_sharp(job["clip"], out)
 
 
-MAKERS = {"camera": make_camera, "journey": make_journey, "motion": make_motion}
+MAKERS = {"camera": make_camera, "journey": make_journey}
 
 
 def work(job, stop, report):
@@ -484,8 +448,8 @@ async def library_replace(cid: str):
     m = library.meta(cid)
     if not m:
         return _error("gone", 404)
-    if m.get("method") == "scene":                    # #326: a dream scene is rolled anew in the dream workshop
-        return _error("scene")
+    if m.get("method") in ("scene", "motion"):        # #326/#327: made in the dream workshop, rolled anew there
+        return _error("workshop")
     method = m.get("method") if m.get("method") in READY else "camera"
     style = m.get("style") if m.get("style") in ("", *STYLE_MODELS, *TEXT_STYLES) else ""
     if len(q["jobs"]) >= MAX_JOBS:
