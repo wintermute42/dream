@@ -38,6 +38,7 @@ The whole interface is available in English and German (switch **DE | EN** at th
 - [Recording what the audience sees](#recording-what-the-audience-sees)
 - [Room light (WLED)](#room-light-wled)
 - [Hue lamps dream along](#hue-lamps-dream-along)
+- [Star projectors dream along](#star-projectors-dream-along)
 
 **Phones and tablets**
 
@@ -804,8 +805,8 @@ Panel → card **Output** → **“Room light (WLED) dreams along”**:
 **With the autopilot** (#274) the light follows its liveliness, as the picture does: towards **calm** a drop brings no
 flash, the pulse on the beat is only a soft breath and the colour changes slowly; towards **wild** the pulse is strong,
 a drop flashes brighter and the colour follows the picture quickly; in the middle (and with the autopilot off)
-everything is as described above. The Hue lamps (below) stay a calm mood – only the pace of their colour changes follows
-it. The autopilot never changes the room light's own settings (on/off, strength, pulse, lamps), and the flash of a
+everything is as described above. The Hue lamps and the star projectors (below) stay a calm mood – only the pace of their colour changes follows
+it; at the calm end a drop does not turn the projectors' colour either. The autopilot never changes the room light's own settings (on/off, strength, pulse, lamps), and the flash of a
 trance of Dreamy Eyes is no drop: it stays.
 
 ### The LEDs dance along (Dream Dance)
@@ -911,6 +912,119 @@ Entertainment API (a stream to an entertainment area) – that is another story;
   them – stop that. A lamp that is unreachable in the Hue app (switched off at the wall) cannot dream along.
 - **The lamps stayed in Dream's colour:** if Dream was killed hard (not stopped), it could not give the lamps their
   light back – set them in the Hue app.
+
+<sub>[↑ Contents](#contents)</sub>
+
+---
+
+## Star projectors dream along
+
+Aurora and star projectors of the **Smart Life** app (Tuya devices, e.g. SK20-like galaxy projectors) let their
+**nebula** take the dream's colour – the same smoothed colour of what the audience sees as the Hue lamps get –, as bright
+as the picture, the **Projector strength** and the master fader say; **Blackout** switches them off at once. Their
+**laser** (the stars) is on or off by the switch “Laser (stars) on”, and a playlist scene can switch it (`laser=on`,
+`laser=off`). A **drop**, a trance of Dreamy Eyes or a **new scene** turns the nebula's colour by a third of the
+colour wheel at once; within about eight seconds it glides back to the dream's colour.
+
+Everything stays at home while Dream runs: Dream talks to the projectors directly in the Wi-Fi with
+[tinytuya](https://github.com/jasonacox/tinytuya) (Tuya's local protocol) – no cloud. Only the one-time setup asks the
+Tuya cloud once for the projectors' **Local Keys** (each device's own key for the local protocol).
+
+**The limit: mood, not beat.** The projectors react about half a second to a second late, so the colour changes at most
+once a second; the laser and a drop or a new scene come after half a second at the latest, a blackout at once. For the
+beat there is the WLED chain.
+
+### Set up once (about 30 minutes)
+
+1. Set the projectors up in the **Smart Life** app as usual, in your home Wi-Fi – **2.4 GHz**, not the guest network (the
+   Mac must reach them).
+2. **Give each projector a fixed IP** in the router – e.g. in a FRITZ!Box: Home Network → Network → the projector →
+   edit → “Always assign this network device the same IPv4 address”.
+3. **Tuya developer account:** register for free at [iot.tuya.com](https://iot.tuya.com).
+4. **Create a cloud project:** Cloud → Development → **Create Cloud Project**; development method **“Smart Home”**, data
+   centre **Central Europe**. Note its **Access ID** and **Access Secret** (Overview tab) – never share them.
+5. **API services:** the project needs **“IoT Core”** and **“Authorization Token Management”** (Service API → Go to
+   authorize; the free trial is enough – the keys are needed only this once).
+6. **Link the app:** in the project → Devices → **Link App Account** → Add App Account → scan the QR code with the Smart
+   Life app (Me → the scan symbol at the top). The projectors now appear in the project's device list.
+7. **Fetch the keys:** in the Dream folder run
+
+   ```bash
+   uv run python tuya.py
+   ```
+
+   It asks for the Access ID, the Access Secret (not shown while you type) and the data centre (`eu`; it takes only
+   Tuya's data centres: `eu`, `eu-w`, `us`, `us-e`, `in`, `sg`, `cn`), fetches the
+   devices of your Smart Life account with their Local Keys and listens about seven seconds for their addresses in the
+   Wi-Fi. Dream keeps the result only on this Mac, in `~/.config/dream/tuya.json` (readable only by you, mode 0600) –
+   never in the repository, a log or any page. The Access Secret is kept nowhere; you can delete the cloud project
+   afterwards (Dream does not need it while it runs). If the cloud knows no device (the app account is not linked yet),
+   the file stays as it was.
+8. **In Dream:** panel → card **Output** → **“Star projectors dream along”**: the projectors stand in the list – tick the
+   ones that dream along (“dreams along”), then switch the card on.
+9. **A projector set up anew in the app** (reset, new Wi-Fi) gets a **new Local Key** – run step 7 again. Dream reads the
+   file again by itself.
+
+### In Dream
+
+- The **list** shows every device of your Smart Life account (colour bulbs of the app can dream along too; a plug or
+  another device without a colour says “model unknown” when ticked) with how it answers: its address, “✨ dreams along”, “connecting …”,
+  “no address”, “does not answer”, “model unknown”. A tick makes it dream along.
+- **🔍 Find** listens about seven seconds for the projectors' broadcasts in the Wi-Fi and keeps their new addresses (when a
+  projector got another IP). Dream only listens; it talks only to addresses in the home network.
+- **Laser (stars) on:** the stars shine or are off. A scene of a playlist switches it with `laser=on` or `laser=off`
+  after the “|”, e.g. `deep space nebula | laser=off`. The stars are never glaring: at full strength and master they
+  shine at 60 % of what the projector can, and they **breathe with the dream** – a bright picture lets them shine fully,
+  a dark one dims them to 40 % (the same calm, smoothed brightness as the nebula's, at most one change a second).
+- **Projector strength:** how bright the nebula and the stars are at most (the master fader and Blackout act on top). A
+  MIDI controller can learn it (“Star projectors: strength”). Strength × master follows a perceptual curve (gamma 2.2):
+  30 % really looks dim (the nebula at about 7 % of the device's brightness, not 30 %). Below about 20 % the stars go off
+  rather than staying at the projector's lowest laser value, which is still bright; the nebula keeps glowing softly.
+- **Afterwards the projectors get their own state back:** when a projector joins, Dream notes what it showed (on or off,
+  its colour, laser, mode) and gives exactly that back when it leaves – you untick it, switch the card off, the stage
+  closes, or Dream stops. Blackout only darkens.
+- Guests (Dream Remote) cannot change any of it; Dream Control can.
+
+### The DP mapping (may need adjusting per model)
+
+Tuya devices are steered by numbered **data points (DPs)**, and they differ per model. Dream knows three families and
+picks the one whose DPs a projector reports when it joins:
+
+| Family | Power | Nebula on | Mode | Nebula colour | Laser | Laser brightness |
+|---|---|---|---|---|---|---|
+| `galaxy` (SK17/SK20-like galaxy projectors) | 20 | 52 | – | 24 | 53 | 54 |
+| `moes` (Moes-like star projectors) | 20 | 103 | 21 = `colour` | 24 | 102 | 22 |
+| `light` (fallback: a Tuya colour light, no laser) | 20 | – | 21 = `colour` | 24 | – | – |
+
+The colour is Tuya's `hhhhssssvvvv` (hue 0–360, saturation and value 0–1000, four hex digits each); the nebula's
+brightness is its value. A DP the projector does not report is left out. **If your model does something else** (the
+list says “model unknown”, the laser does not switch, the colour lands elsewhere), find its DPs – in the Tuya project:
+Devices → the projector → **Debug Device** lists them with their numbers and names (the community's device lists, e.g.
+of tuya-local, often know a model too) – and add your own mapping to the device in `~/.config/dream/tuya.json` (keep the file's mode 0600), e.g.
+
+```json
+{"id": "…", "name": "Ceiling", "key": "…", "ip": "192.0.2.10", "version": "3.3",
+ "profile": "moes", "dps": {"laser": "106", "laser_bri": "107"}}
+```
+
+`profile` names a family, `dps` overrides single roles (`power`, `colour_on`, `mode` as `["21", "colour"]`, `colour`,
+`laser`, `laser_bri`). Dream reads the file again when it changes.
+
+### If something does not work
+
+- **“None of the chosen projectors answers”:** the list says why for each one (no address, does not answer, model
+  unknown) – see the points below.
+- **“No star projectors known yet”:** step 7 has not run (or found no devices with a Local Key – is the app account linked,
+  step 6?).
+- **“no address” / “No projector answered”:** the projector is off, in another Wi-Fi (guest network, 5 GHz only) or
+  the Mac may not reach the network: on macOS 15 and later the program that started Dream needs **System Settings →
+  Privacy & Security → Local Network**. With a fixed IP you can also write it into the file (`"ip"`).
+- **“does not answer – Dream tries again”:** the projector is off or got another address (🔍 Find), or its Local Key
+  changed (set up anew in the app: step 7). Nothing else in Dream slows down; Dream asks again, more and more rarely.
+- **The Smart Life app and Dream at once:** many projectors take only one local connection at a time – close the app
+  while Dream steers them.
+- **The projectors stayed in Dream's colour:** if Dream was killed hard (not stopped), it could not give them their state
+  back – set them in the Smart Life app.
 
 <sub>[↑ Contents](#contents)</sub>
 
@@ -3206,7 +3320,7 @@ not have becomes the nearest one for the stage, Dream Control and whoever sent i
 that nothing on the stage ever moves back. `node --test tests/js/beat.test.mjs` tests the beat detection (#195) on synthesised music (house with
 room noise, a dotted kick at 100 BPM, a half-time section, a 4-bar break with a drop, drum & bass with taps, music
 without drums, a 120 Hz display) and the beat grid. `node --test tests/js/soft.test.mjs` (#211) tests the shares of the soft switches
-(old input picture, old and new prompt, a change during a running fade). `tests/test_wled.py` and `node --test tests/js/roomlight.test.mjs` (#212) test the room light against a fake WLED receiver (a UDP socket on 127.0.0.1): the DDP packets (header, push flag, LED count, several packets for a long chain), the smoothed colour, strength, master and blackout, the beat pulse and the flash, #270 the dance's dimming, flash and running pulse (one per gesture, its direction, under master and blackout, packets at the fake receiver), that a device that does not answer slows nothing, that light goes only to the home network, that guests change none of it, and the mDNS answers (`tests/test_mdns.py`); `tests/test_roomlight_mood.py` (#274) the light with the autopilot's mood (calm: no flash on a drop, a soft pulse, slow colour changes; wild: a strong pulse and a brighter flash; in the middle and without the autopilot as before; a trance's flash stays; the room light's settings untouched). `tests/test_hue.py` and `node --test tests/js/huecard.test.mjs` (#272) test the Hue lamps against a fake Hue Bridge (an https server on 127.0.0.1 with a certificate of its own): pairing with and without the link button, the key (only in the config folder, mode 0600, never in a log or a message to a page, never to a device whose certificate is not the bridge's), the rooms, zones and lamps, the colour in each lamp's gamut, at most one change a second per lamp and ten a second in all, master and blackout, the previous state back after every kind of end, that a slow or gone bridge slows nothing, and that guests change none of it. `tests/test_recording.py` and `node --test tests/js/recorder.test.mjs` (#276) test recording the output: the pieces appended in order (a piece sent twice is not written twice, a missing one is refused), the end after 15 minutes – by the stage, else by Dream –, a stage that went away (the file stays and plays), the disk limit (the stop before it is full, no start with too little room), size and bit rate, path-safe names Dream gives itself, that only the stage on this Mac hands video in and only this Mac and Dream Control start or stop (guests neither start nor hear it), and – with ffmpeg at hand – a real WebM and MP4 cut into pieces, joined and checked with ffprobe, whole and broken off; the engine of the stage with a fake MediaRecorder and a fake Dream (format choice, the stop's last piece, the 15 minutes, Dream's stop, a failing or lagging upload) and the button's words (one button: the running time, the last minute, what was saved; no settings, no hotkey). `node --test tests/js/gl-stage.test.mjs` (#204) opens
+(old input picture, old and new prompt, a change during a running fade). `tests/test_wled.py` and `node --test tests/js/roomlight.test.mjs` (#212) test the room light against a fake WLED receiver (a UDP socket on 127.0.0.1): the DDP packets (header, push flag, LED count, several packets for a long chain), the smoothed colour, strength, master and blackout, the beat pulse and the flash, #270 the dance's dimming, flash and running pulse (one per gesture, its direction, under master and blackout, packets at the fake receiver), that a device that does not answer slows nothing, that light goes only to the home network, that guests change none of it, and the mDNS answers (`tests/test_mdns.py`); `tests/test_roomlight_mood.py` (#274) the light with the autopilot's mood (calm: no flash on a drop, a soft pulse, slow colour changes; wild: a strong pulse and a brighter flash; in the middle and without the autopilot as before; a trance's flash stays; the room light's settings untouched). `tests/test_hue.py` and `node --test tests/js/huecard.test.mjs` (#272) test the Hue lamps against a fake Hue Bridge (an https server on 127.0.0.1 with a certificate of its own): pairing with and without the link button, the key (only in the config folder, mode 0600, never in a log or a message to a page, never to a device whose certificate is not the bridge's), the rooms, zones and lamps, the colour in each lamp's gamut, at most one change a second per lamp and ten a second in all, master and blackout, the previous state back after every kind of end, that a slow or gone bridge slows nothing, and that guests change none of it. `tests/test_stars.py` and `node --test tests/js/starcard.test.mjs` (#271) test the star projectors against fake Tuya devices (Tuya's local protocol 3.3 on a TCP port of 127.0.0.1, encrypted with each device's Local Key – the real tinytuya talks to them – and their broadcasts sent to 127.0.0.1 only): the device file (only in the config folder, mode 0600, made private again when someone loosened it), the DP families and an owner's own mapping, the colour with strength, master and a turn of the mood, the perceptual strength curve, the laser's cap, its switching off when too low and its breathing with the picture, at most one change a second per projector, blackout and laser at once, a scene's `laser=…`, the previous state back after every kind of end, that a slow projector or one with another key slows nothing, that the Local Keys are never in a log (not even with every logger at DEBUG), a test's output or a message to a page, that nothing goes to an address outside the home network, finding the devices by their broadcasts, and that guests change none of it. `tests/test_recording.py` and `node --test tests/js/recorder.test.mjs` (#276) test recording the output: the pieces appended in order (a piece sent twice is not written twice, a missing one is refused), the end after 15 minutes – by the stage, else by Dream –, a stage that went away (the file stays and plays), the disk limit (the stop before it is full, no start with too little room), size and bit rate, path-safe names Dream gives itself, that only the stage on this Mac hands video in and only this Mac and Dream Control start or stop (guests neither start nor hear it), and – with ffmpeg at hand – a real WebM and MP4 cut into pieces, joined and checked with ffprobe, whole and broken off; the engine of the stage with a fake MediaRecorder and a fake Dream (format choice, the stop's last piece, the 15 minutes, Dream's stop, a failing or lagging upload) and the button's words (one button: the running time, the last minute, what was saved; no settings, no hotkey). `node --test tests/js/gl-stage.test.mjs` (#204) opens
 `tests/js/gl-stage.html` in a headless Chrome or Chromium (found by itself, or named with `CHROME_BIN`; a software
 WebGL is enough) and compares picture by picture what the WebGL 2 chain and the Canvas 2D drawing make of every effect
 and every step of the chain (cross-fade, motion, smoothing, touch layers, colours, master; #215: that the smoothed
@@ -3367,7 +3481,7 @@ may do), the settings (`settings.py`: one table with every setting, its range an
 shared state (`hub.py`), the control line (`ctl.py`), playlists (`scenes.py`), MIDI and sensors (`inputs.py`), the dance mapping table (`dance.py`; the detection itself is
 `static/dance.js`, the mapping `static/dancemap.js`, the card `static/dancepanel.js`), the dance lab (`dancelab.py`
 keeps the sessions; `static/dancerec.js` is their format, recording and playback, `static/dancelab.js` the lab), the
-outputs (`output.py`), Dreamy Eyes (`eyes.py`), dream windows (`windows.py`), the room light (`roomlight.py` the dream's colour, `wled.py` the LED chain, `hue.py` and `static/huecard.js` the Hue lamps, `mdns.py` finding devices, `static/roomlight.js` the stage's part), the cloud GPU (`cloud.py`), measuring
+outputs (`output.py`), Dreamy Eyes (`eyes.py`), dream windows (`windows.py`), the room light (`roomlight.py` the dream's colour, `wled.py` the LED chain, `hue.py` and `static/huecard.js` the Hue lamps, `stars.py`, `tuya.py` and `static/starcard.js` the star projectors, `mdns.py` finding devices, `static/roomlight.js` the stage's part), the cloud GPU (`cloud.py`), measuring
 (`measure.py`), uploads and the gallery (`media.py`), voice (`voice.py`), and the pages with their links (`pages.py`,
 `net.py`). The pages are in `static/`; what they share is in `static/common.js`, the sliders of the panel and of Dream
 Control in `static/sliders.js` (drawn from the settings table: default, range and `weight` of a setting), their moving
@@ -3445,8 +3559,10 @@ use, and each comes with its own licence:
 | [MediaPipe](https://ai.google.dev/edge/mediapipe) models (pose, hands, face, segmentation) | movement, Dreamy Eyes | Apache 2.0 | yes |
 
 The Python libraries (PyTorch, diffusers, transformers, FastAPI, uvicorn, Pillow, NumPy, cryptography, qrcode,
-python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, anthropic, …) are under permissive licences (BSD, MIT,
+python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, anthropic, tinytuya, …) are under permissive licences (BSD, MIT,
 Apache 2.0, MIT-CMU, Unlicense). The firmware of the worn devices (`firmware/`, AGPL like the rest) builds on the
-Arduino core for the ESP32 (LGPL 2.1) and the libraries M5Unified, M5GFX and WiFiManager (all three under the MIT licence). This list is a guide, not legal advice; the model cards are what counts.
+Arduino core for the ESP32 (LGPL 2.1) and the libraries M5Unified, M5GFX and WiFiManager (all three under the MIT licence).
+The star projectors (#271) are spoken to with [tinytuya](https://github.com/jasonacox/tinytuya) (MIT licence, commercial
+use allowed; it brings requests, Apache 2.0, and colorama, BSD). This list is a guide, not legal advice; the model cards are what counts.
 
 <sub>[↑ Contents](#contents)</sub>

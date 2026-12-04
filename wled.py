@@ -20,8 +20,6 @@ import urllib.request
 import hub
 import mdns
 import net
-import outbox
-import rights
 import roomlight
 
 PORT = 4048                      # DDP
@@ -163,14 +161,7 @@ run: dict = {"seq": 0, "sent": 0}
 
 def _say(**st) -> None:
     """The light's status to every page that may change it (the panel, Dream Control) – only when it changed."""
-    if st == status:
-        return
-    status.clear()
-    status.update(st)
-    text = json.dumps(msg())
-    for c, r in list(hub.roles.items()):
-        if rights.can(r, "control"):
-            outbox.post(c, text)
+    hub.tell_control("wled", status, st)
 
 
 def msg() -> dict:
@@ -259,8 +250,7 @@ async def session(host: str, ip: str) -> None:
             dt, last = min(max(now - last, 0.0), 0.25), now
             n = found.get("leds") or UNKNOWN_LEDS
             base = roomlight.light.lit(now, bool(hub.state.get("wled_beat", True)))
-            amt = max(0.0, min(1.0, float(hub.state.get("wled_amt", 1.0))))
-            level = roomlight.light.master(now, hub.state.get("master", 1.0)) * amt
+            level = hub.light_level(now, "wled_amt")
             rgb = encode(base, compose(base, n, dt, now), n, level)
             if transport.get_write_buffer_size() < 64 * 1024:    # never a queue that grows: a frame is skipped
                 run["seq"] = run["seq"] % 15 + 1

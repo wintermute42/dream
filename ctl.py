@@ -30,6 +30,7 @@ import rights
 import roomlight
 import scenes
 import settings
+import stars
 import windows
 import wish
 import wled
@@ -103,6 +104,7 @@ async def ctl(sock: WebSocket):
         if rights.can(role, "control"):                # #212: the room light's status (after the state: the page knows the switch)
             outbox.post(sock, json.dumps(wled.msg()))
             outbox.post(sock, json.dumps(hue.msg(), ensure_ascii=False))   # #272: the Hue lamps' (never the bridge's key)
+            outbox.post(sock, json.dumps(stars.msg(), ensure_ascii=False))   # #271: the star projectors' (never a Local Key)
             recording.greet(sock)                      # #276: whether the output is recorded, the room left
             outbox.post(sock, json.dumps(inputs.wear_msg()))   # #277: the worn devices (never a token)
             outbox.post(sock, json.dumps(claude.msg(), ensure_ascii=False))   # #294: Claude's state and what it cost
@@ -163,6 +165,8 @@ async def ctl(sock: WebSocket):
                     hub.live["hue_pair"] = asyncio.create_task(hue.pair())
                 if msg.get("hue_unpair") is True:
                     hue.unpair()
+                if msg.get("stars_find") is True:      # #271: listen for the star projectors' addresses (writes the device file)
+                    hub.live["stars_find"] = asyncio.create_task(stars.find())
                 if "wear" in msg:                      # #277: allow a StickS3's button to move the clutch, or not
                     inputs.wear_op(msg["wear"])
                 if isinstance(msg.get("wish"), str) and (not hub.live.get("wish") or hub.live["wish"].done()):
