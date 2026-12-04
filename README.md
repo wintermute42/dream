@@ -741,7 +741,9 @@ night window (the estimate learns your Mac's pace).
 
 An archetype without a picture gets one: its first scene paints a portrait first and keeps it as the reference for
 every later scene. Give several pictures of the same figure: every scene mixes them anew (each with a weight of its
-own, the IP-Adapter at 0.4), so the figure is recognisable but looks a little different every time.
+own, the IP-Adapter at 0.2 – stronger, the figure paints over the scene), so the figure is recognisable but looks a
+little different every time. **Crop the pictures to the figure** (little background): what is around it would come into
+every scene too. A long start prompt is read whole (SDXL gets it in pieces of 77 tokens, nothing is cut off).
 
 An **influence** is a text – a **feeling** (it sets mood and light), a **scene** (place and symbols) or a **dynamic**
 (how things move) – and may bring a **photo**. A photo works like a memory, not like a picture to copy: with `--write`

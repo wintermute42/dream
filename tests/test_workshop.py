@@ -626,7 +626,7 @@ def test_an_archetype_keeps_several_reference_pictures_privately(tmp_path):
 
 def test_the_references_are_mixed_anew_every_scene_and_weaker_than_a_copy(made, tmp_path):
     import render
-    assert render.STILL["ref_scale"] < 0.6
+    assert render.STILL["ref_scale"] <= 0.25        # measured on the Mac: 0.3 and more paint the figure over the scene
     w1, w2 = ws.ref_weights(3, 1), ws.ref_weights(3, 2)
     assert w1 != w2 and w1 == ws.ref_weights(3, 1) and all(0.3 <= w <= 1.3 for w in w1 + w2)
     ws.add_archetype("Fern witch", "hair of fern", [invented(tmp_path / f"{i}.jpg", (0, 9, 0), (800, 600)) for i in range(3)])
@@ -724,3 +724,32 @@ def test_the_command_for_memories_and_references(tmp_path, capsys):
     assert len(ws.archetype_pictures("fern-witch")) == 3
     assert ws.main(["archetype", "clear", "Fern witch"]) == 0 and ws.archetype_pictures("fern-witch") == []
     assert ws.main(["archetype", "clear", "Nobody"]) == 2
+
+
+def test_a_long_prompt_is_read_whole(monkeypatch):
+    """#327 (first run on the Mac): the start prompt and the film words are longer than CLIP's 77 tokens – SDXL is
+    given every piece side by side instead of a cut prompt."""
+    import render
+
+    class Tok:
+        def __call__(self, text, add_special_tokens=False):
+            return types.SimpleNamespace(input_ids=text.split())
+
+        def decode(self, ids):
+            return " ".join(ids)
+
+    class Pipe:
+        tokenizer, tokenizer_2, seen = Tok(), None, []
+
+        def encode_prompt(self, prompt, device, num_images_per_prompt, do_classifier_free_guidance, negative_prompt):
+            self.seen.append((prompt, negative_prompt))
+            return [prompt], [negative_prompt], "pool:" + prompt, "npool:" + negative_prompt
+    monkeypatch.setattr(render, "torch", types.SimpleNamespace(cat=lambda xs, dim: sum(xs, [])))
+    words = " ".join(f"w{i}" for i in range(160))
+    assert render.chunks(Tok(), "a b c") == ["a b c"]
+    assert [len(c.split()) for c in render.chunks(Tok(), words)] == [75, 75, 10]
+    p = Pipe()
+    out = render.long_prompt(p, words, "blurry text")
+    assert " ".join(out["prompt_embeds"]).split() == words.split()               # nothing cut
+    assert out["negative_prompt_embeds"] == ["blurry text", "", ""]              # the same length
+    assert out["pooled_prompt_embeds"].startswith("pool:w0 ")
