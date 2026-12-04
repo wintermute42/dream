@@ -985,7 +985,8 @@ def plists(uv_dir: str = "") -> dict:
     """The two agents: the service (always) and the menu bar (in the login session; Quit ends it until the next login)."""
     home = os.path.expanduser("~")
     env = {"PATH": f"{home}/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"}
-    for v in ("DREAM_ENV", "DREAM_CONFIG_DIR", "DREAM_STATE_DIR", "DREAM_SAVE_DIR", "DREAM_PORT", "DREAM_LANG", "LANG"):
+    for v in ("DREAM_ENV", "DREAM_CONFIG_DIR", "DREAM_STATE_DIR", "DREAM_SAVE_DIR", "DREAM_PORT", "DREAM_LANG", "LANG",
+              "UV_PROJECT_ENVIRONMENT"):          # a second copy with a venv of its own keeps it
         if os.environ.get(v):
             env[v] = os.environ[v]
     log = os.path.join(home, "Library", "Logs", "dream-dreams.log")
