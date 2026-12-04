@@ -688,6 +688,10 @@ moon in the **menu bar**. Quality before speed: one scene takes about **1.5–2 
    climax keeps the palette. Then SDXL paints the **pure element** once (no figure, about 75 s), and the last half
    second of dissolving and forming crosses softly into it – the scene really begins and ends in the element even when
    the video model keeps the figure.
+
+   A figure with a face moves calmly in action and climax (slow gestures, no fast turns: the video model warps a face
+   in fast motion into a mask), and the place and main motif of a scene stand in the start picture already – the video
+   model hardly adds them later.
 6. **Joined forward only** into a clip of the library: `.mp4` (24 fps, plays once, no loop), `.jpg` (the start
    picture), `.json` (the acts' prompts, world, element, archetype, licences). In the library it shows as 🌙 *Dream
    scene*; it is played, shown in the Finder and deleted like every clip (rolled anew only in the workshop).

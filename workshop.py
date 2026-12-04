@@ -354,7 +354,8 @@ def acts_by_rule(story: str, element: str, who: str = "", climax: str = "", infl
     dream = f", echoing {influence}" if influence else ""
     return {"title": story[:60],
             "start": f"{figure}{story}{dream}, a surreal dream scene, {element} in the air",
-            "action": f"{figure}{story}, surreal and dreamlike, {element} moving around",
+            "action": f"{figure}{story}, surreal and dreamlike, {element} moving around"
+                      + (", slow calm gestures, the face calm and clear" if who else ""),
             "climax": climax,
             "dissolve": f"the figure and the whole room dissolve completely into {element}, every shape is gone, "
                         f"at the end nothing but {element} fills the whole frame"}
@@ -362,9 +363,13 @@ def acts_by_rule(story: str, element: str, who: str = "", climax: str = "", infl
 
 SYSTEM = """You write the acts of a short surreal dream scene (7-10 seconds) for a video model.
 The scene forms out of an element, plays one dream action and dissolves into the element again. Write English prompts:
-- start: the opening still (subject, place, light, camera, mood) - painted by SDXL with a film look.
+- start: the opening still (subject, place, light, camera, mood) - painted by SDXL with a film look. The place and the
+  scene's main motif (with how they look, e.g. glowing) are in this picture already - the video model hardly adds them
+  later.
 - action: what moves during 5 seconds, from that picture on (one clear, slow, strange movement; camera movement allowed).
-- climax: an optional surreal turn for 2.5 more seconds ("" when the scene needs none).
+  A figure with a face moves calmly - slow gestures, at most a slow turn of the head, never a fast spin or turn of the
+  body (the video model warps a face in fast motion into a mask); the surreal happens around the figure.
+- climax: an optional surreal turn for 2.5 more seconds ("" when the scene needs none); a face stays calm here too.
 - dissolve: how the last picture dissolves completely into the element - the figure and every object vanish, at the end
   nothing but the element fills the whole frame (used backwards for the beginning too, so the scene forms out of it).
 - title: 2-6 words.
@@ -998,6 +1003,8 @@ def act_prompt(scene: dict, act: str) -> str:
     """What the video model reads for an act: its prompt, the world's colours, and for dissolving and forming the end
     that nothing but the element is left."""
     out = scene[act]
+    if act in ("action", "climax") and scene.get("archetype") and out:     # a fast turn warps a face (Mac run 2026-12-04)
+        out += ", the figure moves slowly and calmly, its face stays undistorted"
     if act in ("dissolve", "emerge"):
         out += f", in the end only {scene['element']} fills the frame, no figure left"
     colours = COLOURS.get(scene.get("world", ""))

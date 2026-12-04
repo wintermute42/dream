@@ -762,3 +762,13 @@ def test_a_long_prompt_is_read_whole(monkeypatch):
     assert " ".join(out["prompt_embeds"]).split() == words.split()               # nothing cut
     assert out["negative_prompt_embeds"] == ["blurry text", "", ""]              # the same length
     assert out["pooled_prompt_embeds"].startswith("pool:w0 ")
+
+
+def test_a_figure_with_a_face_moves_calmly_and_the_place_is_in_the_start_picture():
+    sc = {"action": "she raises her hands", "climax": "spores rise", "dissolve": "all goes", "element": "ferns",
+          "world": "", "archetype": "fern-witch"}
+    assert "calmly" in ws.act_prompt(sc, "action") and "calmly" in ws.act_prompt(sc, "climax")
+    assert "calmly" not in ws.act_prompt({**sc, "archetype": ""}, "action")
+    assert "calm" in ws.acts_by_rule("a witch in a forest", "ferns", who="the witch")["action"]
+    assert "calm" not in ws.acts_by_rule("a moth reads a map", "ferns")["action"]
+    assert "main motif" in ws.SYSTEM and "never a fast spin" in ws.SYSTEM
