@@ -691,7 +691,8 @@ was das Modell nicht tun soll (starr, unscharf, zusätzliche Finger, Text …), 
   pausiertem Traum. `uv run python scripts/measure_motion.py` misst deinen Mac (Dream läuft nicht; zuerst `--quick`:
   2 Schritte, etwa 2 Minuten). Zahlen und Clip landen in `~/.local/state/dream/measure/`.
 - **Speicher:** etwa 21 GB frei beim Start (auf dem 32-GB-Mac blieb in der Spitze etwa 1 GB frei). Der Text-Encoder (11 GB) läuft zuerst und geht, bevor das Modell
-  (10 GB) geladen wird; das Modell des Startbilds geht auch, außer der Traum malt damit. Bei zu wenig freiem Speicher
+  (10 GB) geladen wird; alle Bildmodelle gehen auch, das des Traums ebenso (er ruht ja; sein nächstes Bild lädt es
+  in ein paar Sekunden wieder). Bei zu wenig freiem Speicher
   wartet der Auftrag und sagt es (andere Programme schließen, z. B. ein lokales Sprachmodell).
 - **Der Traum zuerst, aber ein Schritt wird nicht abgebrochen:** Ein Live-Bild stoppt den Auftrag nach dem laufenden
   Schritt – auf dem Mac dauert ein Schritt etwa 46 s und der Decoder am Ende 3,5 Minuten, so lange kann das erste Bild

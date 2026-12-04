@@ -664,7 +664,8 @@ played forth and back: a seamless 5 s loop. The prompt gets “slow dreamlike mo
   `uv run python scripts/measure_motion.py` measures your Mac (Dream not running; `--quick` first: 2 steps, about
   2 minutes). Its numbers and the clip go to `~/.local/state/dream/measure/`.
 - **Memory:** about 21 GB free when it starts (on the 32 GB Mac about 1 GB stayed free at the peak). The text encoder (11 GB) runs first and goes before the model (10 GB)
-  is loaded; the start picture's model goes too, unless the dream paints with it. With too little free memory the job
+  is loaded; every picture model goes too, the dream's own as well (it rests meanwhile; its next picture loads it again
+  in a few seconds). With too little free memory the job
   waits and says so (close other programs, e.g. a local language model).
 - **The dream first, but a step is not cut:** a live picture stops the job after the step under way – on the Mac
   a step takes about 46 s, and the decoder at the end 3.5 minutes, so the dream's first picture can come that much

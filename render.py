@@ -963,6 +963,15 @@ def make_motion(start, prompt, seed, step=None, frames=None, steps=None, area=No
     return list(out)
 
 
+def release_all():
+    """#318: before the video model – every picture model goes, the dream's own too (the dream rests while a job runs;
+    its next picture loads its model again, a few seconds). On a 32 GB Mac the video model needs nearly all memory."""
+    for key in list(_pipes):
+        if model_state["active"] == key:
+            model_state["active"] = None
+        release(key)
+
+
 def release_unused():
     """#316: after the clip queue (or when the live dream comes back): every model the live dream does not paint with
     goes, and the upscaler and the video model too – the memory is the dream's again."""

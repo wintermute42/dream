@@ -123,8 +123,9 @@ def free_gb() -> float | None:
 def need_gb(job) -> float:
     if job["method"] == "sharpen":
         return WORK_GB["sharpen"]
-    if job["method"] == "motion":                   # the start picture's model goes before the video model comes
-        return MOTION_GB
+    if job["method"] == "motion":                   # every picture model goes before the video model comes
+        loaded = sum(models.NEED_GB.get(k, 9.0) for k in render._pipes)
+        return max(WORK_GB["sharpen"], MOTION_GB - loaded)
     key = job.get("model", "sd-turbo")
     finer = 1.5 if job["method"] == "journey" else 0.0          # #317: larger pictures than live
     return WORK_GB.get(key, 3.0) + finer + (0.0 if key in render._pipes else models.NEED_GB.get(key, 9.0))
@@ -237,7 +238,7 @@ def make_motion(job, stop, report):
     report(0.02, pic)
     if stop.is_set():
         raise Stopped
-    render.release_unused()                          # the picture model goes (unless the dream paints with it)
+    render.release_all()                             # every picture model goes, the dream's too (it rests meanwhile)
     if not render.motion_ready():
         total = render.MOTION["download_gb"]
 

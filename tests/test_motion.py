@@ -141,6 +141,7 @@ def _motion_job(lib, monkeypatch, ready=True, download=None):
             step(i, 4)
         return [Image.new("RGB", (128, 72), (i * 4, 80, 160)) for i in range(61)]
     monkeypatch.setattr(r, "make_motion", motion)
+    monkeypatch.setattr(r, "release_all", lambda: lib.calls.__setitem__("released", lib.calls["released"] + 1))
 
 
 def test_a_motion_job_paints_the_start_picture_and_moves_it(lib, server, monkeypatch):
@@ -154,10 +155,24 @@ def test_a_motion_job_paints_the_start_picture_and_moves_it(lib, server, monkeyp
     pic = lib.calls["picture"][0]
     assert pic["look"] == {"style": "watercolour", "sa": 1.0}            # motif and style as for every clip
     assert lib.calls["motion"]["prompt"] == "a choir of moths"
-    assert lib.calls["released"] >= 1                                   # the picture model goes before the video model
+    assert lib.calls["released"] >= 1                                   # the picture models go before the video model
     c = lib.lib.clips()[0]
     assert c["method"] == "motion" and c["secs"] == 5
     assert "Stability AI" in c["licence"] and "Apache 2.0" in c["licence"]
+
+
+def test_every_picture_model_goes_before_the_video_model(server, monkeypatch):
+    """Even the dream's own (it rests): on a 32 GB Mac the video model needs nearly all memory. The memory check counts
+    what goes with it."""
+    r, freed = server.render, []
+    monkeypatch.setattr(r, "_pipes", {"sd-turbo": object(), "sdxl-turbo": object()})
+    monkeypatch.setitem(r.model_state, "active", "sd-turbo")
+    job = {"method": "motion", "model": "sd-turbo"}
+    assert server.clipqueue.need_gb(job) == server.clipqueue.MOTION_GB - 4.0 - 9.0
+    monkeypatch.setattr(r, "release", lambda key: (freed.append(key), r._pipes.pop(key)))
+    r.release_all()
+    assert sorted(freed) == ["sd-turbo", "sdxl-turbo"] and r.model_state["active"] is None
+    assert server.clipqueue.need_gb(job) == server.clipqueue.MOTION_GB
 
 
 def test_the_first_motion_job_downloads_the_model(lib, server, monkeypatch):
