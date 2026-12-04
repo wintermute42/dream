@@ -38,7 +38,9 @@
     ['stations', () => T('A dream journey needs 2 to 4 motifs.')]]);
 
   const styleName = key => (!key ? T('As the dream') : pick(STYLE_MODELS, key, String(key)));
-  const methodOf = key => METHODS.find(m => m.key === key) || { key, icon: '✨', name: () => T('Sharpen'), tip: () => '' };
+  // #326: the dream workshop's scenes are made outside Dream (dream-dreams) – shown and played here, never queued here
+  const SCENE = { key: 'scene', icon: '🌙', name: () => T('Dream scene'), tip: () => '' };
+  const methodOf = key => METHODS.find(m => m.key === key) || (key === 'scene' ? SCENE : { key, icon: '✨', name: () => T('Sharpen'), tip: () => '' });
 
   // the line above the queue: why it waits, or what it does
   function why(q) {
@@ -241,7 +243,7 @@
       opt(fStyle, '', T('all styles'));
       for (const s of styles) opt(fStyle, s || '-', styleName(s));
       opt(fMethod, '', T('all methods'));
-      for (const m of METHODS) if (clipsNow.some(c => c.method === m.key)) opt(fMethod, m.key, `${m.icon} ${m.name()}`);
+      for (const m of [...METHODS, SCENE]) if (clipsNow.some(c => c.method === m.key)) opt(fMethod, m.key, `${m.icon} ${m.name()}`);
       fStyle.value = [...fStyle.options].some(o => o.value === keep[0]) ? keep[0] : '';
       fMethod.value = [...fMethod.options].some(o => o.value === keep[1]) ? keep[1] : '';
       view.style = fStyle.value; view.method = fMethod.value;
@@ -262,7 +264,7 @@
         if (c.sharp) { const hd = el('span', 'libhd', 'HD'); hd.title = T('Sharpened to 1080p'); badges.append(hd); }
         const acts = el('div', 'libacts');
         if (!c.sharp) acts.append(button('✨', T('Sharpen: upscale to 1080p on this Mac (a few minutes, while the dream rests)'), () => post(`/library/${encodeURIComponent(c.id)}/sharpen`).then(r => r && note(T('Sharpening is in the queue.')))));
-        acts.append(button('↻', T("Roll anew: the same motif and style, the new clip takes this one's place"), () => post(`/library/${encodeURIComponent(c.id)}/replace`).then(r => r && note(T('A new version is in the queue.')))));
+        if (c.method !== 'scene') acts.append(button('↻', T("Roll anew: the same motif and style, the new clip takes this one's place"), () => post(`/library/${encodeURIComponent(c.id)}/replace`).then(r => r && note(T('A new version is in the queue.')))));
         if (opts.finder) acts.append(button('📂', T('Show in the Finder (for Resolume)'), () => post(`/library/${encodeURIComponent(c.id)}/reveal`)));
         acts.append(button('🗑', T('Delete from the library'), () => { if (confirm(T('Delete this clip for good?'))) post(`/library/${encodeURIComponent(c.id)}/delete`); }));
         it.title = `${journeyWay(c)}\n${(c.date || '').replace('T', ' ')} · ${c.model || ''}`;

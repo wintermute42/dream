@@ -931,36 +931,194 @@ def _motion_pipe():
     return _motion["pipe"]
 
 
-def make_motion(start, prompt, seed, step=None, frames=None, steps=None, area=None, times=None) -> list:
+def make_motion(start, prompt, seed, step=None, frames=None, steps=None, area=None, times=None, checkpoint=None) -> list:
     """#318: the picture moves – frames (PIL) of a video whose first frame is the picture. step(i, steps) after every
     step of the model, and it may raise to stop it (the clip queue gives way to the live dream; the step under way
-    is finished first – the GPU cannot be taken from it). times, a dict: seconds per part, for scripts/measure_motion.py."""
+    is finished first – the GPU cannot be taken from it). times, a dict: seconds per part, for scripts/measure_motion.py.
+    #326 checkpoint: a file path – after every step the video's state is kept there (`<path>` and the prompt's
+    embeddings beside it); a later call with the same path goes on from the last step kept, so a process that is
+    killed loses at most the step under way."""
     frames, steps = frames or MOTION["frames"], steps or MOTION["steps"]
     times = {} if times is None else times
     w, h = motion_size(*start.size, area=area)
     img = start.convert("RGB").resize((w, h), Image.LANCZOS)
     t0 = time.time()
-    pe, ne = _motion_embeds(f"{prompt}, {MOTION['words']}")
+    pe, ne = _motion_prompt(f"{prompt}, {MOTION['words']}", checkpoint)
     t1 = time.time()
     pipe = _motion_pipe()
     t2 = time.time()
+    saved = _ckpt_load(checkpoint) if checkpoint and os.path.isfile(checkpoint) else None
+    if saved and (saved.get("steps") != steps or saved.get("frames") != frames or saved.get("size") != [w, h]):
+        saved = None                                   # kept for another video: start afresh
+    first = saved["step"] if saved else 0
     marks = []
 
     def each(p, i, t, kw):
         marks.append(time.time())
+        if checkpoint:
+            _ckpt_save(checkpoint, {"step": first + i + 1, "steps": steps, "frames": frames, "size": [w, h],
+                                    "latents": _to(kw["latents"], "cpu"),
+                                    "scheduler": _sched_state(getattr(p.scheduler, "inner", p.scheduler))})
         if step:
-            step(i, steps)
+            step(first + i, steps)
         return kw
-    with gpu_lock, torch.no_grad():
+    more = {"latents": _to(saved["latents"], device)} if saved else {}
+    with gpu_lock, torch.no_grad(), _resumed(pipe, saved, steps):
         out = pipe(image=img, prompt_embeds=pe, negative_prompt_embeds=ne, height=h, width=w, num_frames=frames,
                    num_inference_steps=steps, guidance_scale=MOTION["guidance"],
                    generator=torch.Generator(device="cpu").manual_seed(seed), output_type="pil",
-                   callback_on_step_end=each).frames[0]
+                   callback_on_step_end=each, **more).frames[0]
     t3 = time.time()
     times.update(size=[w, h], frames=frames, steps=steps, encode_s=round(t1 - t0, 1), load_s=round(t2 - t1, 1),
                  step_s=round((marks[-1] - t2) / len(marks), 1) if marks else None,
-                 decode_s=round(t3 - marks[-1], 1) if marks else None, total_s=round(t3 - t0, 1))
+                 decode_s=round(t3 - marks[-1], 1) if marks else None, total_s=round(t3 - t0, 1), resumed_at=first)
     return list(out)
+
+
+# ---------- #326: a video that goes on where it stopped ----------
+def _ckpt_save(path, data):
+    """Written beside and then renamed: a kill in the middle leaves the last complete state."""
+    tmp = path + ".part"
+    torch.save(data, tmp)
+    os.replace(tmp, path)
+
+
+def _ckpt_load(path):
+    try:
+        return torch.load(path, map_location="cpu", weights_only=False)     # our own file in the state folder
+    except Exception as e:                            # a broken file: the act starts afresh
+        print(f"checkpoint {os.path.basename(path)} unreadable: {e!r}", flush=True)
+        return None
+
+
+def _to(v, dev):
+    """Tensors (also in lists and tuples) on another device; everything else as it is."""
+    if isinstance(v, (list, tuple)):
+        return type(v)(_to(x, dev) for x in v)
+    if hasattr(v, "detach") and hasattr(v, "to"):
+        return v.detach().to(dev)
+    return v
+
+
+def _sched_state(s) -> dict:
+    """The scheduler's whole state (a multistep solver remembers the last outputs) – its config is made anew."""
+    return {k: _to(v, "cpu") for k, v in vars(s).items() if k != "_internal_dict"}
+
+
+def _motion_prompt(prompt, checkpoint):
+    """The prompt's embeddings – kept beside the checkpoint, so going on needs no text encoder (11 GB) again."""
+    path = checkpoint + ".prompt" if checkpoint else None
+    if path and os.path.isfile(path):
+        kept = _ckpt_load(path)
+        if kept and kept.get("prompt") == prompt:
+            return _to(kept["pe"], device), _to(kept["ne"], device)
+    pe, ne = _motion_embeds(prompt)
+    if path:
+        _ckpt_save(path, {"prompt": prompt, "pe": _to(pe, "cpu"), "ne": _to(ne, "cpu")})
+    return pe, ne
+
+
+class _Resumed:
+    """The scheduler of a video going on at step k: its state as kept, the steps from k on. diffusers' pipeline calls
+    set_timesteps and walks `timesteps`; the solver itself keeps counting with all of them."""
+    def __init__(self, inner, k):
+        self.inner, self.k = inner, k
+
+    def set_timesteps(self, *a, **kw):
+        pass                                          # the state was restored already
+
+    @property
+    def timesteps(self):
+        return self.inner.timesteps[self.k:]
+
+    def __getattr__(self, name):
+        return getattr(self.inner, name)
+
+
+@contextlib.contextmanager
+def _resumed(pipe, saved, steps):
+    if not saved:
+        yield
+        return
+    inner = pipe.scheduler
+    inner.set_timesteps(steps, device=device)
+    for k, v in saved["scheduler"].items():
+        fresh = getattr(inner, k, None)
+        setattr(inner, k, _to(v, fresh.device if hasattr(fresh, "device") else device))
+    object.__setattr__(pipe, "scheduler", _Resumed(inner, saved["step"]))   # not as a new part of the pipeline
+    try:
+        yield
+    finally:
+        object.__setattr__(pipe, "scheduler", inner)
+
+
+# ---------- #326: a scene's start picture ----------
+# Painted slowly and finely: SDXL 1.0 and its refiner (CreativeML Open RAIL++-M), film look, 35 steps (~75 s on a
+# 32 GB Mac); an archetype's reference picture through the IP-Adapter plus (Apache 2.0), so a figure stays
+# recognisable from scene to scene. Loaded for the picture and let go again – never beside the video model.
+STILL = {"base": "stabilityai/stable-diffusion-xl-base-1.0", "refiner": "stabilityai/stable-diffusion-xl-refiner-1.0",
+         "size": (1344, 768), "steps": 35, "high_noise": 0.8, "guidance": 6.0, "ref_scale": 0.6,
+         "adapter": ("h94/IP-Adapter", "sdxl_models", "ip-adapter-plus_sdxl_vit-h.safetensors", "models/image_encoder"),
+         "words": "35mm film still, cinematic lighting, subtle film grain, shallow depth of field, rich colour",
+         "negative": "cartoon, comic, kitsch, plastic skin, oversaturated, lowres, blurry, watermark, text, logo, "
+                     "deformed, extra limbs"}
+
+
+def _still_pipe(cls, repo):
+    dt = torch.float16 if device != "cpu" else torch.float32
+    with _load_lock:
+        p = cls.from_pretrained(repo, torch_dtype=dt, use_safetensors=True,
+                                **({"variant": "fp16"} if dt == torch.float16 else {}))
+    p.set_progress_bar_config(disable=True)
+    return p
+
+
+def make_still(prompt, seed, ref=None, step=None, size=None):
+    """#326: a scene's start picture (PIL). ref: the archetype's reference picture (PIL) or None. step(i, n) after every
+    step; it may raise to stop (the picture is then lost – one step of a scene)."""
+    from diffusers import StableDiffusionXLImg2ImgPipeline, StableDiffusionXLPipeline
+    S = STILL
+    w, h = size or S["size"]
+    n, full = S["steps"], f"{prompt}, {S['words']}"
+    split = round(n * S["high_noise"])
+
+    def each(offset):
+        def cb(p, i, t, kw):
+            if step:
+                step(min(n - 1, offset + i), n)
+            return kw
+        return cb
+    base = _still_pipe(StableDiffusionXLPipeline, S["base"])
+    try:
+        if ref is not None:
+            repo, sub, file, enc = S["adapter"]
+            with _load_lock:
+                base.load_ip_adapter(repo, subfolder=sub, weight_name=file, image_encoder_folder=enc)
+            base.set_ip_adapter_scale(S["ref_scale"])
+        with gpu_lock:
+            base.to(device)
+        with gpu_lock, torch.no_grad():
+            latents = base(prompt=full, negative_prompt=S["negative"], width=w, height=h, num_inference_steps=n,
+                           denoising_end=S["high_noise"], guidance_scale=S["guidance"],
+                           generator=torch.Generator(device="cpu").manual_seed(seed), output_type="latent",
+                           callback_on_step_end=each(0),
+                           **({"ip_adapter_image": ref.convert("RGB")} if ref is not None else {})).images
+    finally:
+        del base
+        _free_memory()
+    refiner = _still_pipe(StableDiffusionXLImg2ImgPipeline, S["refiner"])
+    try:
+        with gpu_lock:
+            refiner.to(device)
+        with gpu_lock, torch.no_grad():
+            img = refiner(prompt=full, negative_prompt=S["negative"], image=latents, num_inference_steps=n,
+                          denoising_start=S["high_noise"], guidance_scale=S["guidance"],
+                          generator=torch.Generator(device="cpu").manual_seed(seed), callback_on_step_end=each(split),
+                          ).images[0]
+    finally:
+        del refiner, latents
+        _free_memory()
+    return img.convert("RGB")
 
 
 def release_all():

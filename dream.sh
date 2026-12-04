@@ -112,4 +112,8 @@ if [ -n "$BEAMER" ]; then
       open "$OUT"; tx "Output opened: drag it to the second display, F = fullscreen (for it to happen by itself: Google Chrome)."
     fi ) &
 fi
+# #326: the dream workshop gives the Mac back before Dream loads a model (its scene stops; every finished step is kept)
+if [ -f "${DREAM_STATE_DIR:-$HOME/.local/state/dream}/dreams/status.json" ]; then
+  "$UV" run --quiet python workshop.py yield >/dev/null 2>&1 || true
+fi
 exec "$UV" run uvicorn server:app --host "$HOST" --port "$PORT"

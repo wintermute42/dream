@@ -484,6 +484,8 @@ async def library_replace(cid: str):
     m = library.meta(cid)
     if not m:
         return _error("gone", 404)
+    if m.get("method") == "scene":                    # #326: a dream scene is rolled anew in the dream workshop
+        return _error("scene")
     method = m.get("method") if m.get("method") in READY else "camera"
     style = m.get("style") if m.get("style") in ("", *STYLE_MODELS, *TEXT_STYLES) else ""
     if len(q["jobs"]) >= MAX_JOBS:

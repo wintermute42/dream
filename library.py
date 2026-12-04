@@ -23,14 +23,17 @@ import hub
 import paths
 from web import app
 
-METHODS = ("camera", "journey", "motion")          # camera ride (today's clip), dream journey (#317), real motion (#318: Wan 2.2)
+METHODS = ("camera", "journey", "motion", "scene")  # camera ride (today's clip), dream journey (#317), real motion (#318: Wan 2.2),
+                                                   # #326: a dream scene of the dream workshop (workshop.py, made outside Dream)
 ID = re.compile(r"[0-9]{8}-[0-9]{6}-[a-z0-9-]{0,48}[0-9a-f]{4}")
 FILE = re.compile(r"(" + ID.pattern + r")(\.mp4|\.jpg|-1080p\.mp4)")
 SECS = 5                                           # every clip of the library lasts 5 s (owner 2026-12-03)
 SHARP_HEIGHT = 1080
 LICENCES = {"sd-turbo": "Stability AI Community License (SD-Turbo)",
-            "sdxl-turbo": "Stability AI Community License (SDXL-Turbo)"}
-VIDEO_LICENCES = {"motion": "Apache 2.0 (Wan 2.2 TI2V-5B)"}       # #318: the video model that moved the start picture
+            "sdxl-turbo": "Stability AI Community License (SDXL-Turbo)",
+            "sdxl": "CreativeML Open RAIL++-M (SDXL 1.0 + refiner)"}            # #326: a scene's start picture
+VIDEO_LICENCES = {"motion": "Apache 2.0 (Wan 2.2 TI2V-5B)",       # #318: the video model that moved the start picture
+                  "scene": "Apache 2.0 (Wan 2.2 TI2V-5B)"}
 rev = {"n": 0}                                     # changes with every change of the library (the pages fetch anew)
 
 
@@ -86,21 +89,22 @@ def public(m: dict) -> dict:
     return {**{k: m.get(k) for k in keep}, "url": f"/library/file/{m['id']}.mp4", "thumb": f"/library/file/{m['id']}.jpg"}
 
 
-def add(cid: str, frames: list, info: dict, fps: int) -> dict:
+def add(cid: str, frames: list, info: dict, fps: int, thumb: bytes | None = None) -> dict:
     """A finished clip: its frames (JPEG, forth and back as a loop) → the video, its tile picture, its description.
-    Blocking (ffmpeg): called from the queue's thread."""
+    Blocking (ffmpeg): called from the queue's thread. #326: a dream scene plays once ("plain", info["secs"] its
+    length) and brings its own tile picture (thumb, JPEG: its start picture – the first frame is only the element)."""
     import media
     os.makedirs(folder(), exist_ok=True)
     tmp = _path(cid, ".part.mp4")
     try:
         media.encode_clip(frames, fps, tmp, loop=info.get("loop", "pingpong"), smooth=int(info.get("smooth") or 1))
-        thumb = Image.open(io.BytesIO(frames[0])).convert("RGB")
-        thumb.thumbnail((320, 320))
-        thumb.save(_path(cid, ".jpg"), quality=85)
-        m = {k: v for k, v in info.items() if k not in ("loop", "smooth")}
+        tile = Image.open(io.BytesIO(thumb or frames[0])).convert("RGB")
+        tile.thumbnail((320, 320))
+        tile.save(_path(cid, ".jpg"), quality=85)
+        m = {k: v for k, v in info.items() if k not in ("loop", "smooth", "secs")}
         m["fps"] = fps * int(info.get("smooth") or 1)
         licence = [x for x in (LICENCES.get(str(info.get("model")), ""), VIDEO_LICENCES.get(str(info.get("method")), "")) if x]
-        m.update(date=time.strftime("%Y-%m-%dT%H:%M:%S"), secs=SECS, licence=" + ".join(licence))
+        m.update(date=time.strftime("%Y-%m-%dT%H:%M:%S"), secs=info.get("secs") or SECS, licence=" + ".join(licence))
         with open(_path(cid, ".json"), "w", encoding="utf-8") as f:
             json.dump(m, f, ensure_ascii=False, indent=1)
         os.replace(tmp, _path(cid, ".mp4"))

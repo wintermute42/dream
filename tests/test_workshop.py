@@ -1,0 +1,559 @@
+"""#326 the dream workshop (workshop.py, render.py's checkpoint and start picture): no model, no GPU, no launchd. The
+painter is a stand-in (pictures and frames of plain colours), the Mac's probes (power, idle time, Dream, memory) are
+handed in, the worker is a stand-in process or a real one that only sleeps. What is checked: when the service starts,
+freezes, thaws and stops the worker (battery, Dream, activity, the night window, memory, a long freeze, pause and stop);
+a scene's parts in order and joined forward only (formed backwards out of the element, action, climax, dissolving) into
+a clip of the library; a stop in the middle loses no finished part and the video model goes on from its last step with
+the solver's state; an archetype's reference picture (painted once when there is none); Claude writes the acts, or the
+rule does; the queue, the plan, the menu bar's lines and the launchd agents."""
+import datetime
+import json
+import os
+import pickle
+import signal
+import subprocess
+import sys
+import threading
+import time
+import types
+
+import pytest
+from PIL import Image
+
+import workshop as ws
+from test_claude import answer, claude  # noqa: F401
+from test_rights import saved_state  # noqa: F401
+
+
+# ---------- what to do ----------
+def ctx(**kw):
+    base = {"mode": "auto", "work": True, "worker": "none", "frozen_s": 0, "mains": True, "dream": False,
+            "idle_s": 600.0, "night": False, "free_gb": 25.0, **ws.DEFAULTS}
+    base.update(kw)
+    return base
+
+
+@pytest.mark.parametrize("kw, want", [
+    ({}, ("start", "working")),
+    ({"worker": "running"}, ("none", "working")),
+    ({"idle_s": 10.0}, ("none", "busy")),                              # the owner is at the Mac: nothing starts
+    ({"idle_s": 10.0, "worker": "running"}, ("freeze", "busy")),       # … and a job under way is frozen at once
+    ({"idle_s": 10.0, "worker": "frozen"}, ("none", "busy")),
+    ({"idle_s": 10.0, "worker": "frozen", "frozen_s": 601}, ("stop", "long")),
+    ({"idle_s": 10.0, "worker": "frozen", "free_gb": 1.0}, ("stop", "memory")),
+    ({"idle_s": None}, ("none", "busy")),                              # idle time unknown: the safe side
+    ({"idle_s": 10.0, "night": True}, ("start", "working")),           # the night window needs no idleness
+    ({"idle_s": 10.0, "mode": "now"}, ("start", "working")),           # "Start" works while the owner is there
+    ({"worker": "frozen"}, ("thaw", "working")),
+    ({"mains": False}, ("none", "battery")),
+    ({"mains": False, "worker": "running"}, ("stop", "battery")),
+    ({"mains": None, "worker": "frozen"}, ("stop", "power")),
+    ({"dream": True, "worker": "running"}, ("stop", "dream")),
+    ({"dream": True, "mode": "now"}, ("none", "dream")),
+    ({"mode": "pause", "worker": "running"}, ("freeze", "paused")),
+    ({"mode": "pause"}, ("none", "paused")),
+    ({"mode": "stop", "worker": "frozen"}, ("stop", "stopped")),
+    ({"work": False}, ("none", "empty")),
+    ({"free_gb": 10.0}, ("none", "memory")),                           # too little memory to start
+    ({"free_gb": None}, ("start", "working")),
+])
+def test_decide(kw, want):
+    assert ws.decide(ctx(**kw)) == want
+
+
+def test_the_night_window():
+    at = lambda h, m=0: datetime.datetime(2026, 12, 4, h, m)   # noqa: E731
+    assert ws.parse_window("01:00-07:00") == (60, 420) and ws.parse_window("off") is None
+    assert ws.in_window("1-7", at(3)) and not ws.in_window("1-7", at(7)) and not ws.in_window("1-7", at(0, 59))
+    assert ws.in_window("23:00-06:00", at(23, 30)) and ws.in_window("23:00-06:00", at(2)) and not ws.in_window("23:00-06:00", at(12))
+    assert not ws.in_window("", at(3))
+    for bad in ("7", "25:00-01:00", "3-3", "soon"):
+        with pytest.raises(ValueError):
+            ws.parse_window(bad)
+
+
+# ---------- the queue ----------
+def scene(**kw):
+    s, _ = ws.new_scene(story=kw.pop("story", "a whale of glass swims through a library"), world=kw.pop("world", "smoke"), **kw)
+    return s
+
+
+def test_a_scene_by_rule_forms_out_of_its_worlds_element():
+    s, how = ws.new_scene("a diver without a face walks through a flooded office", "deepsea")
+    assert how == "rule" and s["state"] == "waiting" and len(s["id"]) == 8
+    assert "plankton" in s["element"] and "plankton" in s["dissolve"] and s["emerge"] == s["dissolve"]
+    assert "diver" in s["start"] and "diver" in s["action"] and s["climax"] == ""
+    s, how = ws.new_scene("x", "ink", action="a hand writes itself", climax="the ink becomes birds")
+    assert how == "given" and s["action"] == "a hand writes itself" and s["climax"] == "the ink becomes birds"
+    for kw, code in (({"world": "nowhere"}, "world"), ({"archetype": "nobody"}, "archetype"), ({"story": ""}, "story")):
+        with pytest.raises(ValueError, match=code):
+            ws.new_scene(**{"story": "x", "world": "smoke", **kw})
+
+
+def test_claude_writes_the_acts(claude):  # noqa: F811
+    claude.fake.reply = answer(json.dumps({"title": "Glass whale", "start": "S", "action": "A", "climax": "C",
+                                           "dissolve": "D"}))
+    ws.add_archetype("Faceless diver", "a diver in an old brass suit, no face behind the glass")
+    s, how = ws.new_scene("", "deepsea", archetype="faceless-diver", influence="a long night train", write=True)
+    assert how == "claude" and (s["title"], s["start"], s["action"], s["climax"], s["dissolve"]) == ("Glass whale", "S", "A", "C", "D")
+    sent = claude.fake.calls[0]
+    text = sent["messages"][0]["content"][0]["text"]
+    assert "brass suit" in text and "night train" in text and "plankton" in text
+    assert "kitsch" in sent["system"][0]["text"]
+    claude.fake.error = RuntimeError("offline")                 # without Claude: by rule, and the command says so
+    s, how = ws.new_scene("a moth reads a map", "smoke", write=True)
+    assert how == "rule" and "moth" in s["action"]
+
+
+def test_queue_order_move_remove_retry():
+    a, b, c = scene(), scene(), scene()
+    for s in (a, b):
+        ws.enqueue(s)
+    ws.enqueue(c, first=True)
+    assert [s["id"] for s in ws.queue()] == [c["id"], a["id"], b["id"]]
+    assert ws.move(b["id"], 1) and [s["id"] for s in ws.queue()] == [b["id"], c["id"], a["id"]]
+    assert ws.next_scene()["id"] == b["id"]
+    ws.change(b["id"], lambda s: s.update(state="failed", error="x"))
+    assert ws.next_scene()["id"] == c["id"] and not ws.move(b["id"], 1)
+    assert ws.main(["retry", b["id"]]) == 0 and ws.next_scene()["id"] == b["id"] and "error" not in ws.queue()[0]
+    os.makedirs(ws.scene_dir(a["id"]))
+    assert ws.remove(a["id"]) and not os.path.exists(ws.scene_dir(a["id"])) and not ws.remove(a["id"])
+    with pytest.raises(ValueError):
+        ws.scene_dir("../x")
+
+
+def test_the_plan_and_its_settings(capsys):
+    ws.enqueue(scene())
+    ws.enqueue(scene(climax="the whale opens like a book"))
+    assert ws.main(["plan", "--night", "01:00-07:00", "--idle", "3"]) == 0
+    assert ws.settings()["night"] == "01:00-07:00" and ws.settings()["idle_min"] == 3
+    capsys.readouterr()
+    assert ws.main(["plan", "--json"]) == 0
+    p = json.loads(capsys.readouterr().out)
+    a, b = p["scenes"]
+    assert 80 <= a["estimate_min"] <= 95 and b["estimate_min"] - a["estimate_min"] >= 25   # the climax: 30 × 55 s
+    assert b["total_min"] == a["estimate_min"] + b["estimate_min"] and p["per_night"] == 3
+    assert ws.main(["plan", "--night", "soon"]) == 2
+
+
+# ---------- one scene ----------
+def near(a, b, tol=4):
+    """Colours through JPEG: within a few steps."""
+    return all(abs(x - y) <= tol for x, y in zip(a, b))
+
+
+class Painter:
+    """Pictures and videos of plain colours; `fail` = (part, step) makes it stop there like a kill."""
+    def __init__(self, fail=None):
+        self.calls, self.fail = [], fail
+
+    def still(self, prompt, seed, ref, step):
+        self.calls.append(("still", prompt, ref.size if ref else None))
+        for i in range(35):
+            step(i, 35)
+        return Image.new("RGB", (1344, 768), (200, 10, 10))
+
+    def motion(self, start, prompt, seed, frames, step, checkpoint):
+        self.calls.append(("motion", prompt, frames, start.getpixel((0, 0)), os.path.basename(checkpoint)))
+        first = 0
+        if os.path.isfile(checkpoint):
+            first = json.load(open(checkpoint))["step"]
+        for i in range(first, ws.STEPS):
+            if self.fail == (prompt, i):
+                raise KeyboardInterrupt
+            with open(checkpoint, "w") as f:
+                json.dump({"step": i + 1}, f)
+            step(i, ws.STEPS)
+        shade = {"A": 30, "C": 60, "D": 90, "E": 120}[prompt[0]]
+        return [Image.new("RGB", (960, 544), (shade, i, 0)) for i in range(frames)]
+
+
+@pytest.fixture
+def made(monkeypatch):
+    out = {}
+
+    def encode(frames, fps, path, loop="pingpong", smooth=1):
+        out.update(frames=[Image.open(__import__("io").BytesIO(f)).convert("RGB") for f in frames], fps=fps, loop=loop)
+        with open(path, "wb") as f:
+            f.write(b"mp4")
+    import media
+    monkeypatch.setattr(media, "encode_clip", encode)
+    return out
+
+
+def acts():
+    return {"start": "S the opening", "action": "A whale swims", "climax": "C it opens like a book",
+            "dissolve": "D into smoke", "emerge": "E into smoke"}
+
+
+def test_a_scene_forms_plays_and_dissolves_forward_only(made):
+    import library
+    s = scene(**acts())
+    ws.enqueue(s)
+    p, told = Painter(), []
+    cid = ws.run_scene(s, p, lambda part, i, n, done: told.append((part, i, n)))
+    motions = [c for c in p.calls if c[0] == "motion"]
+    assert [c[1][0] for c in motions] == ["A", "C", "D", "E"]                       # action, climax, dissolving, forming
+    assert [c[2] for c in motions] == [121, 61, 25, 25]
+    assert motions[0][3] == (200, 10, 10) and motions[3][3] == (200, 10, 10)        # action and forming from the start picture
+    assert near(motions[1][3], (30, 120, 0)) and near(motions[2][3], (60, 60, 0))   # climax from the action's last frame, …
+    f = made["frames"]
+    assert made["loop"] == "plain" and made["fps"] == 24 and len(f) == 25 + 120 + 60 + 24
+    assert near(f[0].getpixel((0, 0)), (120, 24, 0)) and near(f[24].getpixel((0, 0)), (120, 0, 0))   # formed backwards …
+    assert near(f[25].getpixel((0, 0)), (30, 1, 0)) and near(f[-1].getpixel((0, 0)), (90, 24, 0))   # … then forward
+    m = library.meta(cid)
+    assert m["method"] == "scene" and m["secs"] == 9.5 and m["world"] == "smoke" and m["model"] == "sdxl"
+    assert "Wan 2.2" in m["licence"] and "SDXL 1.0" in m["licence"] and m["acts"]["climax"].startswith("C")
+    tile = Image.open(os.path.join(library.folder(), cid + ".jpg"))
+    assert tile.getpixel((5, 5))[0] > 150                                            # the tile is the start picture
+    assert ("join", 1, 1) in told and ("action", 30, 30) in told
+
+
+def test_a_stop_loses_no_finished_part_and_the_video_goes_on(made):
+    s = scene(**acts())
+    p = Painter(fail=("C it opens like a book", 12))
+    with pytest.raises(KeyboardInterrupt):
+        ws.run_scene(s, p)
+    folder = ws.scene_dir(s["id"])
+    assert os.path.isfile(os.path.join(folder, "start.png")) and len(os.listdir(os.path.join(folder, "action"))) == 121
+    assert json.load(open(os.path.join(folder, "climax.ckpt")))["step"] == 12
+    again = Painter()
+    ws.run_scene(s, again)
+    assert [c[0] for c in again.calls].count("still") == 0                          # the start picture is kept
+    assert [c[1][0] for c in again.calls] == ["C", "D", "E"]                         # the action is not made again
+    assert not os.path.exists(os.path.join(folder, "climax.ckpt")) and len(made["frames"]) == 229
+
+
+def test_an_archetype_gets_its_reference_picture_once(made):
+    ws.add_archetype("Fern witch", "a young witch whose hair is made of fern")
+    s = scene(archetype="fern-witch", **acts())
+    assert [p for p, _, _ in ws.parts_of(s)][:2] == ["portrait", "start"]
+    p = Painter()
+    ws.run_scene(s, p)
+    assert p.calls[0][0] == "still" and "fern" in p.calls[0][1] and p.calls[0][2] is None   # the portrait first, …
+    assert p.calls[1][1].startswith("S") and p.calls[1][2] == (1024, 585)                  # … then the start with it
+    assert os.path.isfile(ws.archetype_picture("fern-witch"))
+    p2 = Painter()
+    ws.run_scene(scene(archetype="fern-witch", **acts()), p2)
+    assert [c[0] for c in p2.calls].count("still") == 1 and p2.calls[0][2] == (1024, 585)
+
+
+def test_the_worker_reports_its_pace_and_the_clip(made, monkeypatch):
+    s = scene(**acts())
+    ws.enqueue(s)
+    monkeypatch.setattr(ws, "Painter", Painter)
+    assert ws.work(s["id"]) == 0
+    prog = json.load(open(os.path.join(ws.scene_dir(s["id"]), "progress.json")))
+    assert prog["clip"] and prog["part"] == "join" and "emerge" in prog["done"]
+    ws.enqueue(bad := scene(**acts()))
+    monkeypatch.setattr(ws, "Painter", lambda: types.SimpleNamespace(still=lambda *a: 1 / 0))
+    assert ws.work(bad["id"]) == 2
+    assert "ZeroDivisionError" in json.load(open(os.path.join(ws.scene_dir(bad["id"]), "progress.json")))["error"]
+    assert ws.work("00000000") == 2
+
+
+def test_the_speed_is_learned():
+    assert ws.speed() == 1.0
+    ws.learn_speed(260.0, 130.0)
+    assert ws.speed() == pytest.approx(1.3)
+    s = scene()
+    assert ws.estimate_s(s, 2.0) == pytest.approx(2 * ws.estimate_s(s))
+    prog = {"part": "action", "step": 15, "steps": 30, "done": ["start"], "rate": 100.0}
+    left = ws.remaining_s(s, prog, 1.0)
+    assert left == pytest.approx(15 * 100 + 30 * 20 * 2 + ws.JOIN_S)
+    assert 0.3 < ws.progress_of(s, prog, 1.0) < 0.7
+
+
+# ---------- render.py: the video goes on where it stopped ----------
+class Solver:
+    """A multistep solver like diffusers': it remembers the last output and counts its steps itself."""
+    def __init__(self):
+        self.timesteps, self._step_index, self.last = [], None, 0.0
+
+    def set_timesteps(self, n, device=None):
+        self.timesteps, self._step_index, self.last = list(range(n * 10, 0, -10)), None, 0.0
+
+    def step(self, out, t, x, return_dict=False):
+        self._step_index = 0 if self._step_index is None else self._step_index
+        x = x * 0.9 + out + 0.5 * self.last + self._step_index * 0.01 + len(self.timesteps) * 0.001
+        self.last, self._step_index = out, self._step_index + 1
+        return (x,)
+
+
+class Video:
+    """Walks the scheduler like WanImageToVideoPipeline.__call__: set_timesteps, then every timestep, the callback."""
+    def __init__(self):
+        self.scheduler, self.walked = Solver(), []
+
+    def __call__(self, image, prompt_embeds, negative_prompt_embeds, height, width, num_frames, num_inference_steps,
+                 guidance_scale, generator, output_type, callback_on_step_end, latents=None):
+        self.scheduler.set_timesteps(num_inference_steps)
+        x = 1.0 if latents is None else latents
+        for i, t in enumerate(self.scheduler.timesteps):
+            self.walked.append(t)
+            x = self.scheduler.step(t / 1000.0, t, x)[0]
+            x = callback_on_step_end(self, i, t, {"latents": x}).get("latents", x)
+        self.result = x
+        return types.SimpleNamespace(frames=[[Image.new("RGB", (width, height))] * num_frames])
+
+
+@pytest.fixture
+def video(server, monkeypatch):
+    r, made = server.render, {"encoded": 0}
+
+    def embeds(prompt):
+        made["encoded"] += 1
+        return ("pe", "ne")
+    monkeypatch.setattr(r, "_motion_embeds", embeds)
+    monkeypatch.setattr(r, "_ckpt_save", lambda path, data: pickle.dump(data, open(path, "wb")))
+    monkeypatch.setattr(r, "_ckpt_load", lambda path: pickle.load(open(path, "rb")))
+    monkeypatch.setattr(r.torch, "Generator", lambda device: types.SimpleNamespace(manual_seed=lambda s: s), raising=False)
+    monkeypatch.setattr(r.torch, "no_grad", __import__("contextlib").nullcontext)
+    return made
+
+
+def test_the_video_goes_on_from_its_last_step(server, video, monkeypatch, tmp_path):
+    r = server.render
+    whole = Video()
+    monkeypatch.setattr(r, "_motion_pipe", lambda: whole)
+    r.make_motion(Image.new("RGB", (64, 64)), "x", 1, frames=25, steps=8)
+    cut, ckpt = Video(), str(tmp_path / "act.ckpt")
+    monkeypatch.setattr(r, "_motion_pipe", lambda: cut)
+
+    def kill(i, n):
+        if i == 4:
+            raise KeyboardInterrupt
+    with pytest.raises(KeyboardInterrupt):
+        r.make_motion(Image.new("RGB", (64, 64)), "x", 1, kill, frames=25, steps=8, checkpoint=ckpt)
+    assert pickle.load(open(ckpt, "rb"))["step"] == 5 and video["encoded"] == 2
+    on, seen, times = Video(), [], {}
+    monkeypatch.setattr(r, "_motion_pipe", lambda: on)
+    r.make_motion(Image.new("RGB", (64, 64)), "x", 1, lambda i, n: seen.append(i), frames=25, steps=8, checkpoint=ckpt,
+                  times=times)
+    assert on.walked == whole.walked[5:] and seen == [5, 6, 7] and times["resumed_at"] == 5
+    assert on.result == pytest.approx(whole.result)                 # the same video as without the stop
+    assert isinstance(on.scheduler, Solver) and video["encoded"] == 2   # the prompt's embeddings were kept
+    other = Video()                                                 # a checkpoint of another video is not taken
+    monkeypatch.setattr(r, "_motion_pipe", lambda: other)
+    r.make_motion(Image.new("RGB", (64, 64)), "x", 1, frames=25, steps=6, checkpoint=ckpt)
+    assert len(other.walked) == 6
+
+
+# ---------- the service ----------
+class Mac(ws.Probes):
+    def __init__(self):
+        self.mains, self.idle, self.dream, self.free, self.when = True, 900.0, False, 30.0, datetime.datetime(2026, 12, 4, 15)
+
+    def on_mains(self):
+        return self.mains
+
+    def idle_s(self):
+        return self.idle
+
+    def dream_runs(self):
+        return self.dream
+
+    def free_gb(self):
+        return self.free
+
+    def now(self):
+        return self.when
+
+
+class Proc:
+    def __init__(self, sid):
+        self.sid, self.pid, self.returncode = sid, 4242, None
+
+    def poll(self):
+        return self.returncode
+
+    def wait(self, timeout=None):
+        return self.returncode
+
+
+@pytest.fixture
+def service():
+    mac, procs, sent = Mac(), [], []
+
+    def spawn(sid):
+        procs.append(Proc(sid))
+        return procs[-1]
+
+    def kill(pid, sig):
+        sent.append(sig)
+        if sig == signal.SIGKILL:
+            procs[-1].returncode = -signal.SIGKILL
+    svc = ws.Service(mac, spawn, kill)
+    return types.SimpleNamespace(svc=svc, mac=mac, procs=procs, sent=sent)
+
+
+def test_the_service_freezes_thaws_and_stops(service):
+    sv, mac = service.svc, service.mac
+    s = scene()
+    ws.enqueue(s)
+    assert sv.tick() == ("start", "working") and service.procs[-1].sid == s["id"]
+    assert ws.status()["worker"] == "running" and ws.status()["scene"]["title"] == s["title"]
+    mac.idle = 3.0                                              # the owner comes back
+    assert sv.tick() == ("freeze", "busy") and service.sent == [signal.SIGSTOP]
+    assert ws.menu(ws.status())["title"].endswith("❄")
+    mac.idle = 900.0
+    assert sv.tick() == ("thaw", "working") and service.sent[-1] == signal.SIGCONT
+    mac.idle = 3.0
+    sv.tick()
+    sv.frozen_at -= 11 * 60                                    # frozen too long: the memory is given back
+    assert sv.tick() == ("stop", "long") and service.sent[-1] == signal.SIGKILL and sv.proc is None
+    assert ws.queue()[0]["state"] == "waiting" and sv.scene == s["id"]   # it goes on later from its last step
+    mac.idle, mac.mains = 900.0, False
+    assert sv.tick() == ("none", "battery")
+    mac.mains, mac.dream = True, True
+    assert sv.tick() == ("none", "dream")
+    mac.dream = False
+    assert sv.tick() == ("start", "working") and len(service.procs) == 2
+
+
+def test_dream_starting_stops_the_worker_at_once(service):
+    sv = service.svc
+    ws.enqueue(scene())
+    sv.tick()
+    os.makedirs(ws.state_dir(), exist_ok=True)
+    open(ws._file("yield"), "w").close()                      # dream.sh: `dream-dreams yield`
+    assert sv.tick() == ("stop", "dream") and sv.proc is None
+    assert sv.tick() == ("none", "dream")
+
+
+def test_a_finished_failed_or_crashed_worker(service):
+    sv = service.svc
+    a, b = scene(), scene()
+    ws.enqueue(a)
+    ws.enqueue(b)
+    sv.tick()
+    ws._write(os.path.join(ws.scene_dir(a["id"]), "progress.json"), {"clip": "20261204-010203-x-abcd"})
+    service.procs[-1].returncode = 0
+    sv.tick()
+    assert ws.queue()[0]["state"] == "done" and ws.queue()[0]["clip"].endswith("abcd")
+    assert not os.path.exists(ws.scene_dir(a["id"])) and service.procs[-1].sid == b["id"]
+    for n in range(ws.CRASHES):                                # died by itself: again after a rest, then set aside
+        service.procs[-1].returncode = -6
+        sv.tick()
+        assert ws.queue()[1]["state"] == ("failed" if n == ws.CRASHES - 1 else "waiting")
+        sv.rest_until = 0
+        sv.tick()
+    assert "ended 3 times" in ws.queue()[1]["error"]
+
+
+def test_start_works_now_until_the_queue_is_empty(service):
+    sv, mac = service.svc, service.mac
+    mac.idle = 1.0
+    ws.enqueue(s := scene())
+    assert sv.tick() == ("none", "busy")
+    ws.set_mode("now")
+    assert sv.tick() == ("start", "working")
+    ws.remove(s["id"])                                         # removed while under way: the worker ends
+    sv.tick()
+    assert sv.proc is None and ws.mode() == "auto"
+
+
+def test_the_night_window_works_while_the_owner_is_there(service):
+    sv, mac = service.svc, service.mac
+    ws.set_settings(night="01:00-07:00")
+    mac.idle, mac.when = 1.0, datetime.datetime(2026, 12, 5, 2, 30)
+    ws.enqueue(scene())
+    assert sv.tick() == ("start", "working")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="signals")
+def test_freezing_and_stopping_a_real_process():
+    """The real signals on a real process: frozen it does not run, stopped it is gone at once."""
+    p = subprocess.Popen([sys.executable, "-c", "import time\nwhile True: time.sleep(0.05)"])
+    sv = ws.Service(Mac(), spawn=lambda sid: p)
+    sv.proc, sv.scene = p, "0000aaaa"
+    sv.freeze()
+    if os.path.exists(f"/proc/{p.pid}/stat"):
+        time.sleep(0.2)
+        assert open(f"/proc/{p.pid}/stat").read().split(")")[1].split()[0] == "T"
+    sv.thaw()
+    sv.stop()
+    assert p.poll() == -signal.SIGKILL and sv.proc is None
+
+
+def test_yield_ends_the_worker_named_in_the_status(monkeypatch):
+    p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+    monkeypatch.setattr(ws, "is_worker", lambda pid: False)     # a pid of an old status: never killed blindly
+    ws._write(ws._file("status.json"), {"pid": p.pid, "updated": time.time()})
+    assert ws.give_way(wait=1) and p.poll() is None
+    monkeypatch.setattr(ws, "is_worker", lambda pid: pid == p.pid)
+    threading.Thread(target=p.wait, daemon=True).start()       # the service reaps its worker
+    ws._write(ws._file("status.json"), {"pid": p.pid, "updated": time.time()})
+    assert ws.give_way(wait=5) and p.returncode == -signal.SIGKILL and ws.yielded()
+    os.remove(ws._file("status.json"))
+    assert ws.give_way()
+
+
+# ---------- the menu bar, the command, launchd ----------
+def test_the_menu_bar():
+    m = ws.menu({})
+    assert m["title"] == "☾ –" and "off" in m["lines"][0]
+    st = {"service": 1, "updated": time.time(), "mode": "auto", "why": "working", "worker": "running", "waiting": 2,
+          "scene": {"title": "Glass whale", "part": "climax", "nr": 4, "parts": 7, "step": 12, "steps": 30,
+                    "progress": 0.62, "left_s": 3900}}
+    m = ws.menu(st)
+    assert m["title"] == "☾ 62%"
+    assert m["lines"] == ["Dreaming", "“Glass whale”", "Climax (4/7) · step 12/30", "62 % · about 1 h 5 min left",
+                          "Queue: 2 scenes"]
+    assert [(k, on) for k, _, on in m["actions"]] == [("now", True), ("pause", True), ("stop", True), ("auto", False),
+                                                      ("library", True)]
+    assert ws.i18n.t("{pct} % · about {left} left", "de", pct=5, left="3 min") == "5 % · noch etwa 3 min"
+
+
+def test_the_command(capsys):
+    assert ws.main(["add", "a lighthouse breathes slowly", "--world", "aurora", "--climax", "the light turns to moths"]) == 0
+    assert "is in the queue" in capsys.readouterr().out
+    assert ws.main(["add", "x", "--world", "nowhere"]) == 2
+    capsys.readouterr()
+    assert ws.main(["list", "--json"]) == 0
+    q = json.loads(capsys.readouterr().out)
+    assert q[0]["world"] == "aurora" and "northern lights" in q[0]["dissolve"]
+    assert ws.main(["pause"]) == 0 and ws.mode() == "pause"
+    assert ws.main(["start"]) == 0 and ws.mode() == "now"
+    assert ws.main(["resume"]) == 0 and ws.mode() == "auto"
+    capsys.readouterr()
+    assert ws.main(["status", "--json"]) == 0 and json.loads(capsys.readouterr().out)["service"] is None
+    assert ws.main(["influence", "add", "a long night train"]) == 0 and ws.influences() == ["a long night train"]
+    assert ws.main(["add", "y", "--world", "ink", "--influence", "1"]) == 0 and "night train" in ws.queue()[-1]["start"]
+    assert ws.main(["archetype", "add", "Office stallion", "--about", "a clerk with a horse's head"]) == 0
+    assert "office-stallion" in ws.archetypes() and ws.main(["archetype", "remove", "Office stallion"]) == 0
+    assert ws.main(["remove", "nothing0"]) == 2
+
+
+def test_an_archetype_with_its_own_picture(tmp_path):
+    pic = tmp_path / "ref.png"
+    Image.new("RGB", (2000, 1000), (0, 120, 0)).save(pic)
+    assert ws.main(["archetype", "add", "Fern witch", "--about", "hair of fern", "--picture", str(pic)]) == 0
+    assert Image.open(ws.archetype_picture("fern-witch")).size == (1024, 512)
+    assert ws.parts_of(scene(archetype="fern-witch"))[0][0] == "start"     # no portrait to paint
+
+
+def test_the_launchd_agents(monkeypatch):
+    import plistlib
+    calls = []
+    paths_ = ws.install(run=lambda cmd, **kw: calls.append(cmd))
+    agents = {os.path.basename(p): plistlib.load(open(p, "rb")) for p in paths_}
+    svc, menu = agents[ws.SERVICE + ".plist"], agents[ws.MENU + ".plist"]
+    assert svc["ProgramArguments"][1:] == ["serve"] and svc["KeepAlive"] is True and svc["RunAtLoad"]
+    assert menu["ProgramArguments"][1:] == ["menubar"] and menu["KeepAlive"] == {"SuccessfulExit": False}
+    assert svc["ProgramArguments"][0].endswith("dream-dreams") and os.environ["DREAM_STATE_DIR"] == svc["EnvironmentVariables"]["DREAM_STATE_DIR"]
+    assert [c[1] for c in calls] == ["bootout", "bootstrap", "bootout", "bootstrap"]
+    ws.uninstall(run=lambda cmd, **kw: calls.append(cmd))
+    assert not os.listdir(ws.agents_dir())
+
+
+def test_a_scene_is_not_rolled_anew_by_the_clip_queue(server):
+    from test_library import post
+    import library
+    os.makedirs(library.folder(), exist_ok=True)
+    cid = "20261204-010203-glass-whale-ab12"
+    Image.new("RGB", (8, 8)).save(os.path.join(library.folder(), cid + ".jpg"))
+    open(os.path.join(library.folder(), cid + ".mp4"), "wb").close()
+    json.dump({"method": "scene", "prompt": "Glass whale"}, open(os.path.join(library.folder(), cid + ".json"), "w"))
+    r = post(server, f"/library/{cid}/replace")
+    assert r.status_code == 400 and r.json()["error"] == "scene"

@@ -1,0 +1,14 @@
+#!/bin/bash
+# dream-dreams – the dream workshop (#326): this Mac dreams scenes for the clip library while nobody needs it.
+#   dream-dreams add "a diver without a face walks through a flooded office" --world deepsea [--write]
+#   dream-dreams list | status | plan [--night 01:00-07:00 --idle 5] | start | pause | resume | stop
+#   dream-dreams archetype add "Fern witch" --about "a young witch whose hair is made of fern" [--picture x.jpg]
+#   dream-dreams install | uninstall      the background service and the menu bar (launchd)
+# Everything else: dream-dreams --help and the README (section "Dream workshop").
+set -euo pipefail
+cd "$(dirname "$0")"
+ENV_FILE="${DREAM_ENV:-${DREAM_CONFIG_DIR:-$HOME/.config/dream}/dream.env}"
+if [ -f "$ENV_FILE" ]; then set -a; . "$ENV_FILE" >/dev/null 2>&1 || true; set +a; fi
+export HF_HUB_DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 PYTORCH_ENABLE_MPS_FALLBACK=1
+UV="$(command -v uv || echo "$HOME/.local/bin/uv")"
+exec "$UV" run --quiet python workshop.py "$@"

@@ -78,7 +78,7 @@ def used_texts():
                 found.append((f, ln, unescape(m.group(2))))
     for f in PY:
         for ln, line in enumerate(open(os.path.join(ROOT, f), encoding="utf-8"), 1):
-            for m in re.finditer(r"\b(?:i18n\.t|fail)\(" + STR, line):
+            for m in re.finditer(r"\b(?:i18n\.t|fail|_say)\(" + STR, line):
                 found.append((f, ln, unescape(m.group(2))))
             for m in re.finditer(r"""state\["error"\] = \(""" + STR, line):
                 found.append((f, ln, unescape(m.group(2))))
