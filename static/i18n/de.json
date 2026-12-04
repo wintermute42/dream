@@ -2486,5 +2486,6 @@
  "↺ Automatic": "↺ Automatik",
  "⏸ Pause (freeze)": "⏸ Pausieren (einfrieren)",
  "■ Stop (every step is kept)": "■ Stoppen (jeder Schritt bleibt)",
- "▶ Start now": "▶ Jetzt starten"
+ "▶ Start now": "▶ Jetzt starten",
+ "about {n} min (in all {t} min)": "ca. {n} min (insgesamt {t} min)"
 }

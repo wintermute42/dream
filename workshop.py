@@ -321,6 +321,9 @@ def new_scene(story: str = "", world: str = "", element: str = "", archetype: st
         if given.get(k) is not None:
             acts[k] = given[k].strip()[:600]
             how = "given" if how == "rule" else how
+    rule = acts_by_rule(story or acts.get("action") or "a dream", el, who, climax, influence)
+    for k in ("start", "action", "dissolve"):           # never a scene without one of its acts (it would fail at the end)
+        acts[k] = (acts.get(k) or "").strip() or rule[k]
     scene = {"id": uuid.uuid4().hex[:8], "title": (title or acts.get("title") or story)[:80], "world": world,
              "element": el, "archetype": archetype or "", "influence": influence[:600], "start": acts["start"],
              "action": acts["action"], "climax": acts.get("climax", ""), "dissolve": acts["dissolve"],
@@ -371,9 +374,17 @@ def remove(sid: str) -> bool:
         if len(left) == len(q):
             return False
         _save_queue(left)
-    with contextlib.suppress(OSError, ValueError):
-        shutil.rmtree(scene_dir(sid))
-    return True
+    return True                                        # its folder: the service tidies it once its worker has ended
+
+
+def tidy(keep: str | None = None) -> None:
+    """The folders of scenes no longer in the queue (removed, done) go – never the one under way."""
+    root = os.path.join(state_dir(), "scenes")
+    ids = {s["id"] for s in queue() if s["state"] in ("waiting", "failed")}   # a failed one keeps its acts for a retry
+    with contextlib.suppress(OSError):
+        for name in os.listdir(root):
+            if name not in ids and name != keep:
+                shutil.rmtree(os.path.join(root, name), ignore_errors=True)
 
 
 def move(sid: str, pos: int) -> bool:
@@ -389,6 +400,17 @@ def move(sid: str, pos: int) -> bool:
         q.insert(at, s)
         _save_queue(q)
     return True
+
+
+def retry(sid: str) -> bool:
+    """A failed scene waits again, with a clean count of the worker's ends (a done one stays done)."""
+    def again(s):
+        if s["state"] == "failed":
+            s["state"] = "waiting"
+            s.pop("error", None)
+            s.pop("crashes", None)
+    s = change(sid, again)
+    return s is not None and s["state"] == "waiting"
 
 
 def next_scene() -> dict | None:
@@ -536,6 +558,8 @@ def decide(c: dict) -> tuple:
     allowed = c["mode"] == "now" or c["night"] or (idle is not None and idle >= c["idle_min"] * 60)
     if not allowed:
         return hold("busy")
+    if w == "running" and tight:
+        return "stop", "memory"
     if w == "frozen":
         return "thaw", "working"
     if w == "running":
@@ -557,7 +581,6 @@ class Service:
         self.scene = None
         self.frozen_at = None
         self.stopping = False
-        self.crashes: dict = {}
         self.rest_until = 0.0
         self.why = ""
         self.caffeinate = None
@@ -594,9 +617,8 @@ class Service:
         self.reap()
         if self.proc is not None and not any(x["id"] == self.scene for x in queue()):
             self.stop()                                # removed while under way
-            with contextlib.suppress(OSError, ValueError):
-                shutil.rmtree(scene_dir(self.scene))
             self.scene = None
+        tidy(self.scene)
         c = self.look()
         action, why = decide(c)
         if action == "start" and time.time() < self.rest_until:
@@ -649,7 +671,7 @@ class Service:
         if self.proc is None or self.proc.poll() is None:
             return
         rc, sid = self.proc.returncode, self.scene
-        stopped = self.stopping or rc == -signal.SIGKILL
+        stopped = self.stopping or (rc == -signal.SIGKILL and yielded())   # ours or dream.sh's – not the system's
         self.proc, self.frozen_at, self.stopping = None, None, False
         if self.caffeinate is not None:
             with contextlib.suppress(Exception):
@@ -660,17 +682,20 @@ class Service:
             change(sid, lambda s: s.update(state="done", clip=prog["clip"], made=time.strftime("%Y-%m-%dT%H:%M:%S")))
             with contextlib.suppress(OSError):
                 shutil.rmtree(scene_dir(sid))
-            self.crashes.pop(sid, None)
             self.scene = None
             print(f"dreams: scene {sid} done → {prog['clip']}", flush=True)
         elif rc == 2:
             change(sid, lambda s: s.update(state="failed", error=str(prog.get("error", ""))[:300]))
             self.scene = None
             print(f"dreams: scene {sid} failed: {prog.get('error', '')}", flush=True)
-        elif not stopped:                              # died by itself (an abort of the GPU, memory): again later
-            n = self.crashes[sid] = self.crashes.get(sid, 0) + 1
-            if n >= CRASHES:
-                change(sid, lambda s: s.update(state="failed", error=f"the worker ended {n} times (code {rc})"))
+        elif not stopped:                              # died by itself (the system, the GPU, the network): again later
+            def count(s):
+                s["crashes"] = int(s.get("crashes", 0)) + 1
+                if s["crashes"] >= CRASHES:
+                    s.update(state="failed", error=f"the worker ended {s['crashes']} times (code {rc}): "
+                                                   f"{prog.get('error', '')}"[:300])
+            s = change(sid, count)
+            if s is None or s["state"] == "failed":
                 self.scene = None
             self.rest_until = time.time() + 60
             print(f"dreams: worker of {sid} ended with {rc}", flush=True)
@@ -752,6 +777,10 @@ def give_way(wait: float = 10.0) -> bool:
 
 
 # ---------- the worker: one scene, step by step ----------
+class SceneError(Exception):
+    """Something about the scene itself (not the Mac, not the network): it is set aside at once."""
+
+
 class Painter:
     """The real models (render.py). The tests hand in their own."""
 
@@ -822,7 +851,7 @@ def run_scene(scene: dict, painter=None, report=None) -> str:
     if scene.get("archetype"):
         arch = archetypes().get(scene["archetype"])
         if arch is None:
-            raise RuntimeError(f"the archetype {scene['archetype']} is gone")
+            raise SceneError(f"the archetype {scene['archetype']} is gone")
         pic = archetype_picture(scene["archetype"])
         if not os.path.isfile(pic):
             tell("portrait", 0, 35)
@@ -853,6 +882,8 @@ def run_scene(scene: dict, painter=None, report=None) -> str:
         done.append(act)
     tell("join", 0, 1)
     seq = made["emerge"][::-1] + made["action"][1:] + made.get("climax", [])[1:] + made["dissolve"][1:]
+    if not any(s["id"] == scene["id"] for s in queue()):
+        raise SceneError("removed from the queue")
     import library
     cid = library.new_id(scene["title"], "")
     w, h = seq[0].size
@@ -867,20 +898,25 @@ def run_scene(scene: dict, painter=None, report=None) -> str:
 
 
 def work(sid: str) -> int:
-    """`work ID` – the worker process the service starts. 0: the clip is in the library; 2: failed (the reason in
-    progress.json)."""
+    """`work ID` – the worker process the service starts. 0: the clip is in the library; 2: the scene cannot be made
+    (set aside); 3: something else went wrong – a download, the memory, the GPU – it is tried again later (the reason
+    in progress.json either way)."""
     scene = next((s for s in queue() if s["id"] == sid), None)
     if scene is None:
         return 2
     path = os.path.join(scene_dir(sid), "progress.json")
     prog = {"pid": os.getpid(), "part": "", "step": 0, "steps": 0, "done": [], "rate": None}
-    pace = {"part": None, "t": 0.0, "from": 0, "last": 0}
+    pace = {"part": None, "t": None, "from": 0, "last": 0}
 
     def report(part, i, n, done):
+        """The pace is measured from a part's first step on: loading and downloading before it do not count."""
         now = time.time()
         if part != pace["part"] or i != pace["last"] + 1:    # a new part, or one going on from its checkpoint
-            pace.update(part=part, t=now, last=i, **{"from": i})
+            pace.update(part=part, t=None, last=i, **{"from": i})
             prog["rate"] = None
+        if pace["t"] is None:
+            if i >= 1:
+                pace.update(t=now, last=i, **{"from": i})
         else:
             pace["last"] = i
             prog["rate"] = round((now - pace["t"]) / (i - pace["from"]), 2)
@@ -895,7 +931,7 @@ def work(sid: str) -> int:
         prog["error"] = f"{type(e).__name__}: {e}"[:300]
         _write(path, prog)
         print(f"dreams: scene {sid}: {prog['error']}", flush=True)
-        return 2
+        return 2 if isinstance(e, SceneError) else 3
     prog["clip"] = cid
     _write(path, prog)
     return 0
@@ -1021,7 +1057,7 @@ def plan(as_json: bool = False) -> dict:
     fits = None
     if window:
         a, b = window
-        length = (b - a) % 1440 * 60
+        length = (b - a if a < b else b + 1440 - a) * 60
         avg = (t / len(rows)) if rows else estimate_s({"action": "x", "dissolve": "x", "emerge": "x"}, f)
         fits = int(length // avg)
     return {"scenes": rows, "night": s["night"], "idle_min": s["idle_min"], "per_night": fits, "speed": f,
@@ -1072,7 +1108,10 @@ def main(argv=None) -> int:
 
     if cmd == "add":
         infl = o.influence
-        if infl.isdigit() and 1 <= int(infl) <= len(influences()):
+        if infl.isdigit():
+            if not 1 <= int(infl) <= len(influences()):
+                _say("No such influence.")
+                return 2
             infl = influences()[int(infl) - 1]
         try:
             scene, how = new_scene(o.story, o.world, o.element, o.archetype, infl, o.climax, o.write, o.title,
@@ -1119,7 +1158,8 @@ def main(argv=None) -> int:
             print(json.dumps(p, ensure_ascii=False, indent=1))
             return 0
         for r in p["scenes"]:
-            print(f"{r['id']}  ~{r['estimate_min']:>4} min  (Σ {r['total_min']} min)  {r['title']}")
+            print(f"{r['id']}  " + i18n.t("about {n} min (in all {t} min)", n=r["estimate_min"], t=r["total_min"])
+                  + f"  {r['title']}")
         _say("Works when idle for {idle} min; night window: {night}.", idle=p["idle_min"], night=p["night"] or "–")
         if p["per_night"] is not None:
             _say("About {n} scenes fit into one night window.", n=p["per_night"])
@@ -1128,7 +1168,7 @@ def main(argv=None) -> int:
         if cmd == "remove":
             ok = remove(o.id)
         elif cmd == "retry":
-            ok = change(o.id, lambda s: (s.update(state="waiting"), s.pop("error", None))) is not None
+            ok = retry(o.id)
         else:
             ok = move(o.id, o.pos)
         if ok:

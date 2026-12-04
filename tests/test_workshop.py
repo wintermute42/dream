@@ -56,6 +56,7 @@ def ctx(**kw):
     ({"work": False}, ("none", "empty")),
     ({"free_gb": 10.0}, ("none", "memory")),                           # too little memory to start
     ({"free_gb": None}, ("start", "working")),
+    ({"worker": "running", "free_gb": 1.0}, ("stop", "memory")),       # the Mac runs out of memory while it works
 ])
 def test_decide(kw, want):
     assert ws.decide(ctx(**kw)) == want
@@ -85,6 +86,8 @@ def test_a_scene_by_rule_forms_out_of_its_worlds_element():
     assert "diver" in s["start"] and "diver" in s["action"] and s["climax"] == ""
     s, how = ws.new_scene("x", "ink", action="a hand writes itself", climax="the ink becomes birds")
     assert how == "given" and s["action"] == "a hand writes itself" and s["climax"] == "the ink becomes birds"
+    s, _ = ws.new_scene("a moth reads a map", "ink", action="", dissolve=" ")   # never an empty act
+    assert "moth" in s["action"] and "ink" in s["dissolve"] and s["emerge"] == s["dissolve"]
     for kw, code in (({"world": "nowhere"}, "world"), ({"archetype": "nobody"}, "archetype"), ({"story": ""}, "story")):
         with pytest.raises(ValueError, match=code):
             ws.new_scene(**{"story": "x", "world": "smoke", **kw})
@@ -116,8 +119,13 @@ def test_queue_order_move_remove_retry():
     ws.change(b["id"], lambda s: s.update(state="failed", error="x"))
     assert ws.next_scene()["id"] == c["id"] and not ws.move(b["id"], 1)
     assert ws.main(["retry", b["id"]]) == 0 and ws.next_scene()["id"] == b["id"] and "error" not in ws.queue()[0]
+    ws.change(c["id"], lambda s: s.update(state="done", clip="x"))
+    assert ws.main(["retry", c["id"]]) == 2 and ws.queue()[1]["state"] == "done"    # a done scene is never made twice
     os.makedirs(ws.scene_dir(a["id"]))
-    assert ws.remove(a["id"]) and not os.path.exists(ws.scene_dir(a["id"])) and not ws.remove(a["id"])
+    os.makedirs(ws.scene_dir(b["id"]))
+    assert ws.remove(a["id"]) and not ws.remove(a["id"])
+    ws.tidy(keep=None)
+    assert not os.path.exists(ws.scene_dir(a["id"])) and os.path.exists(ws.scene_dir(b["id"]))
     with pytest.raises(ValueError):
         ws.scene_dir("../x")
 
@@ -134,6 +142,8 @@ def test_the_plan_and_its_settings(capsys):
     assert 80 <= a["estimate_min"] <= 95 and b["estimate_min"] - a["estimate_min"] >= 25   # the climax: 30 × 55 s
     assert b["total_min"] == a["estimate_min"] + b["estimate_min"] and p["per_night"] == 3
     assert ws.main(["plan", "--night", "soon"]) == 2
+    ws.set_settings(night="00:00-24:00")
+    assert ws.plan()["per_night"] == 14
 
 
 # ---------- one scene ----------
@@ -211,6 +221,7 @@ def test_a_scene_forms_plays_and_dissolves_forward_only(made):
 
 def test_a_stop_loses_no_finished_part_and_the_video_goes_on(made):
     s = scene(**acts())
+    ws.enqueue(s)
     p = Painter(fail=("C it opens like a book", 12))
     with pytest.raises(KeyboardInterrupt):
         ws.run_scene(s, p)
@@ -227,6 +238,7 @@ def test_a_stop_loses_no_finished_part_and_the_video_goes_on(made):
 def test_an_archetype_gets_its_reference_picture_once(made):
     ws.add_archetype("Fern witch", "a young witch whose hair is made of fern")
     s = scene(archetype="fern-witch", **acts())
+    ws.enqueue(s)
     assert [p for p, _, _ in ws.parts_of(s)][:2] == ["portrait", "start"]
     p = Painter()
     ws.run_scene(s, p)
@@ -234,7 +246,8 @@ def test_an_archetype_gets_its_reference_picture_once(made):
     assert p.calls[1][1].startswith("S") and p.calls[1][2] == (1024, 585)                  # … then the start with it
     assert os.path.isfile(ws.archetype_picture("fern-witch"))
     p2 = Painter()
-    ws.run_scene(scene(archetype="fern-witch", **acts()), p2)
+    ws.enqueue(s2 := scene(archetype="fern-witch", **acts()))
+    ws.run_scene(s2, p2)
     assert [c[0] for c in p2.calls].count("still") == 1 and p2.calls[0][2] == (1024, 585)
 
 
@@ -247,9 +260,27 @@ def test_the_worker_reports_its_pace_and_the_clip(made, monkeypatch):
     assert prog["clip"] and prog["part"] == "join" and "emerge" in prog["done"]
     ws.enqueue(bad := scene(**acts()))
     monkeypatch.setattr(ws, "Painter", lambda: types.SimpleNamespace(still=lambda *a: 1 / 0))
-    assert ws.work(bad["id"]) == 2
+    assert ws.work(bad["id"]) == 3                             # not the scene's fault: tried again later
     assert "ZeroDivisionError" in json.load(open(os.path.join(ws.scene_dir(bad["id"]), "progress.json")))["error"]
     assert ws.work("00000000") == 2
+    ws.enqueue(gone := scene(**acts()))
+    monkeypatch.setattr(ws, "Painter", Painter)
+    ws.remove(gone["id"])
+    assert ws.work(gone["id"]) == 2                            # removed: never a clip in the library
+
+
+def test_a_scene_removed_while_its_worker_joins_adds_no_clip(made):
+    s = scene(**acts())
+    ws.enqueue(s)
+
+    class Removing(Painter):
+        def motion(self, start, prompt, seed, frames, step, checkpoint):
+            if prompt.startswith("E"):
+                ws.remove(s["id"])
+            return super().motion(start, prompt, seed, frames, step, checkpoint)
+    with pytest.raises(ws.SceneError):
+        ws.run_scene(s, Removing())
+    assert "frames" not in made
 
 
 def test_the_speed_is_learned():
@@ -433,12 +464,13 @@ def test_a_finished_failed_or_crashed_worker(service):
     assert ws.queue()[0]["state"] == "done" and ws.queue()[0]["clip"].endswith("abcd")
     assert not os.path.exists(ws.scene_dir(a["id"])) and service.procs[-1].sid == b["id"]
     for n in range(ws.CRASHES):                                # died by itself: again after a rest, then set aside
-        service.procs[-1].returncode = -6
+        service.procs[-1].returncode = -6 if n else -signal.SIGKILL   # the system's kill (memory) counts too
         sv.tick()
         assert ws.queue()[1]["state"] == ("failed" if n == ws.CRASHES - 1 else "waiting")
         sv.rest_until = 0
         sv.tick()
     assert "ended 3 times" in ws.queue()[1]["error"]
+    assert ws.retry(b["id"]) and "crashes" not in ws.queue()[1]          # a retry counts afresh
 
 
 def test_start_works_now_until_the_queue_is_empty(service):
@@ -520,6 +552,7 @@ def test_the_command(capsys):
     assert ws.main(["status", "--json"]) == 0 and json.loads(capsys.readouterr().out)["service"] is None
     assert ws.main(["influence", "add", "a long night train"]) == 0 and ws.influences() == ["a long night train"]
     assert ws.main(["add", "y", "--world", "ink", "--influence", "1"]) == 0 and "night train" in ws.queue()[-1]["start"]
+    assert ws.main(["add", "y", "--world", "ink", "--influence", "7"]) == 2
     assert ws.main(["archetype", "add", "Office stallion", "--about", "a clerk with a horse's head"]) == 0
     assert "office-stallion" in ws.archetypes() and ws.main(["archetype", "remove", "Office stallion"]) == 0
     assert ws.main(["remove", "nothing0"]) == 2
