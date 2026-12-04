@@ -283,6 +283,8 @@ SETTINGS: dict[str, Setting] = {
                                              "vanish, big changes come a little softer"),
     "morph": num(1.0, 0.0, 1.0, weight=0.5, step=0.05, label="Morph between pictures", fmt="pct", off="off"),   # #194
     "flow": num(1.0, 0.0, 1.0, weight=0.4, step=0.05, label="Shapes flow between pictures", fmt="pct", off="off"),   # #205
+    "sharpen": num(0.0, 0.0, 1.0, weight=0.3, step=0.05, label="Sharpness when enlarging", fmt="pct", off="off",
+                   help="The stage sharpens the AI picture as it enlarges it to the screen: a picture rendered small (384 px, “Fast”) comes out crisp – without halos. Only with the graphics card (WebGL 2)"),   # #282 (0 = off, the default)
     # auto, or a fixed pattern (Pulse, Jolt, Jump, Flow; #133: old German names too)
     "music_pattern": text("auto", choices=("auto", *playlists.PATTERNS), guest=True,
                           clean=lambda v: playlists.OLD_PATTERNS.get(v, v), label="Pattern – how the picture reacts to the beats",
@@ -293,6 +295,10 @@ SETTINGS: dict[str, Setting] = {
                    names=(("square", "Square"), ("wide", "16:9 (projector)"))),   # picture format: square | wide (16:9)
     # direct touch – how direct; what the hands do (paint, stir, impulses, light) are targets of the mapping (#249)
     "touch_amt": num(0.6, 0.0, 1.0, weight=0.5, needs="move_mode", step=0.05, label="Directness", fmt="pct"),
+    # #282: movement bends the shown picture at once, between the AI pictures (how much; the mode's table says when:
+    # its target "stage.move"); off by default: groundwork for #245
+    "move_now": num(0.0, 0.0, 1.0, weight=0.5, needs="move_mode", step=0.05, label="Movement at once in the picture (0 = off)",
+                    fmt="pct", off="off", help="Between two AI pictures the shown picture bends where you move, at once – the AI follows with the next picture. Flowtrack and Dream Dance, with the camera; only with the graphics card (WebGL 2)"),
     "touch_mirror": flag(False, label="Mirror the camera"),
     # master brightness (MIDI fader, blackout): 0 = black
     "master": num(1.0, 0.0, 1.0, target=True, step=0.01, label="Master brightness", fmt="pct"),

@@ -62,6 +62,20 @@ test('WebGL 2 chain against the Canvas 2D drawing', { skip: !chrome && !process.
     assert.ok(m.camera.flow.mean <= MEAN && m.camera.fade.mean > 3 * m.camera.flow.mean,
       `within the camera's motion (#215) the field leads to the half-way picture too (${m.camera.flow.mean}, cross-fade ${m.camera.fade.mean})`);
   });
+  await t.test('the movement bends the shown picture at once (#282)', st => {
+    st.diagnostic(JSON.stringify(report.warp));
+    const w = report.warp;
+    assert.ok(w, 'no report on the warp');
+    assert.ok(w.moved.mean <= MEAN, `a field 8 pixels to the right shows the picture moved 8 pixels (${w.moved.mean})`);
+    assert.ok(w.unmoved > 3 * w.moved.mean, `without the field it is not moved (${w.unmoved})`);
+    assert.ok(w.rest <= 0.01, `a field at rest bends nothing (${w.rest})`);
+    assert.equal(w.again, 0, 'the same field again is a still picture: not drawn again');
+  });
+  await t.test('the stage sharpens the picture it enlarges (#282)', st => {
+    st.diagnostic(JSON.stringify(report.sharp));
+    assert.ok(report.sharp.changed > 0.3, `sharpened, the picture changes (${report.sharp.changed})`);
+    assert.ok(report.sharp.flat <= 0.01, `a flat picture stays as it is – no halos, no shift (${report.sharp.flat})`);
+  });
   await t.test('the room light reads the picture without the master (#212)', st => {
     st.diagnostic(JSON.stringify(report.light));
     const l = report.light;
