@@ -150,9 +150,9 @@ def test_the_picture_moves_at_once_in_flowtrack_and_the_dance_and_a_table_kept_b
     with open(table.MAP_FILE, "w") as f:
         json.dump({"version": 4, "tables": {"flowtrack": own}}, f)
     got = table.load_tables()["flowtrack"]
-    assert got[:4] == own and [r["dst"] for r in got[4:]] == ["stage.move"]
+    assert got[:4] == own and [r["dst"] for r in got[4:]] == ["stage.move"] + [r["dst"] for r in table.POI_ROWS]   # (#284 joins too)
     table.tables = table.load_tables()
-    table.set_rows(own, "flowtrack")                                             # deleted by the owner
+    table.set_rows(own, "flowtrack")                                             # deleted by the owner (and the poi rows)
     assert table.load_tables()["flowtrack"] == own
 
 
@@ -428,7 +428,8 @@ def test_a_table_kept_before_the_poi_gets_their_rows_once(table, tmp_path):
     with open(dance.MAP_FILE, "w") as f:
         json.dump({"version": 4, "tables": {"flowtrack": own + [dict(dance.PROFILE_ROWS[0])]}}, f)
     got = dance.load_tables()["flowtrack"]
-    assert got == own + [dance.PROFILE_ROWS[0]] + dance.POI_ROWS
+    instant = [r for r in dance.TOUCH_ROWS if r["dst"] == "stage.move" and r["id"] not in {o["id"] for o in own}]   # (#282's row joins too)
+    assert got == own + [dance.PROFILE_ROWS[0]] + instant + dance.POI_ROWS
     table.tables = dance.load_tables()
     dance.set_rows([r for r in got if r["id"] != "poiflip"], "flowtrack")
     with open(dance.MAP_FILE) as f:
