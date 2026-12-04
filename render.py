@@ -1060,7 +1060,7 @@ def _resumed(pipe, saved, steps):
 # painted over strongly (img2img), never kept as it is. Loaded for the picture and let go again – never beside the
 # video model.
 STILL = {"base": "stabilityai/stable-diffusion-xl-base-1.0", "refiner": "stabilityai/stable-diffusion-xl-refiner-1.0",
-         "size": (1344, 768), "steps": 35, "high_noise": 0.8, "guidance": 6.0, "ref_scale": 0.4, "memory": 0.75,
+         "size": (1344, 768), "steps": 35, "high_noise": 0.8, "guidance": 6.0, "ref_scale": 0.2, "memory": 0.75,
          "adapter": ("h94/IP-Adapter", "sdxl_models", "ip-adapter-plus_sdxl_vit-h.safetensors", "models/image_encoder"),
          "words": "35mm film still, cinematic lighting, subtle film grain, shallow depth of field, rich colour",
          "negative": "cartoon, comic, kitsch, plastic skin, oversaturated, lowres, blurry, watermark, text, logo, "
@@ -1074,6 +1074,37 @@ def _still_pipe(cls, repo):
                                 **({"variant": "fp16"} if dt == torch.float16 else {}))
     p.set_progress_bar_config(disable=True)
     return p
+
+
+CHUNK = 75              # CLIP reads 77 tokens: start, 75 words' tokens, end
+
+
+def chunks(tokenizer, text: str, size: int = CHUNK) -> list:
+    """#327: a prompt longer than CLIP reads, cut into pieces it reads whole (by its tokens, so nothing is lost)."""
+    ids = tokenizer(text, add_special_tokens=False).input_ids
+    if len(ids) <= size:
+        return [text]
+    return [tokenizer.decode(ids[i:i + size]) for i in range(0, len(ids), size)]
+
+
+def long_prompt(p, prompt: str, negative: str) -> dict:
+    """The prompt's embeddings for an SDXL pipeline (base or refiner) without cutting it at 77 tokens: each piece
+    through both text encoders, the pieces side by side (the pooled one from the first), the negative padded with
+    empty pieces to the same length."""
+    tok = p.tokenizer or p.tokenizer_2
+    parts = chunks(tok, prompt)
+    negs = (chunks(tok, negative) + [""] * len(parts))[:max(len(parts), 1)]
+    parts += [""] * (len(negs) - len(parts))
+    pe, ne, pp, npool = [], [], None, None
+    for a, b in zip(parts, negs):
+        e, n, pool, npl = p.encode_prompt(prompt=a, device=device, num_images_per_prompt=1,
+                                          do_classifier_free_guidance=True, negative_prompt=b)
+        pe.append(e)
+        ne.append(n)
+        if pp is None:
+            pp, npool = pool, npl
+    return {"prompt_embeds": torch.cat(pe, dim=1), "negative_prompt_embeds": torch.cat(ne, dim=1),
+            "pooled_prompt_embeds": pp, "negative_pooled_prompt_embeds": npool}
 
 
 def ref_mix(p, refs, weights):
@@ -1126,7 +1157,7 @@ def make_still(prompt, seed, refs=None, weights=None, init=None, step=None, size
                 more.update(image=ImageOps.fit(init.convert("RGB"), (w, h), Image.LANCZOS), strength=S["memory"])
             else:
                 more.update(width=w, height=h)
-            latents = base(prompt=full, negative_prompt=S["negative"], num_inference_steps=n,
+            latents = base(**long_prompt(base, full, S["negative"]), num_inference_steps=n,
                            denoising_end=S["high_noise"], guidance_scale=S["guidance"],
                            generator=torch.Generator(device="cpu").manual_seed(seed), output_type="latent",
                            callback_on_step_end=counted, **more).images
@@ -1138,7 +1169,7 @@ def make_still(prompt, seed, refs=None, weights=None, init=None, step=None, size
         with gpu_lock:
             refiner.to(device)
         with gpu_lock, torch.no_grad():
-            img = refiner(prompt=full, negative_prompt=S["negative"], image=latents, num_inference_steps=n,
+            img = refiner(**long_prompt(refiner, full, S["negative"]), image=latents, num_inference_steps=n,
                           denoising_start=S["high_noise"], guidance_scale=S["guidance"],
                           generator=torch.Generator(device="cpu").manual_seed(seed), callback_on_step_end=each(done[0]),
                           ).images[0]

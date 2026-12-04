@@ -773,7 +773,10 @@ ein Nachtfenster passen (die Schätzung lernt das Tempo deines Macs).
 
 Ein Archetyp ohne Bild bekommt eins: Seine erste Szene malt zuerst ein Porträt und behält es als Referenz für alle
 weiteren Szenen. Gib mehrere Bilder derselben Figur: Jede Szene mischt sie neu (jedes mit eigenem Gewicht, der
-IP-Adapter auf 0,4), die Figur ist also wiederzuerkennen, sieht aber jedes Mal etwas anders aus.
+IP-Adapter auf 0,2 – stärker übermalt die Figur die Szene), die Figur ist also wiederzuerkennen, sieht aber jedes Mal
+etwas anders aus. **Schneide die Bilder auf die Figur zu** (wenig Hintergrund): Was um sie herum ist, käme sonst in jede
+Szene mit. Ein langer Start-Prompt wird ganz gelesen (SDXL bekommt ihn in Stücken zu 77 Tokens, nichts wird
+abgeschnitten).
 
 Ein **Einfluss** ist ein Text – ein **Gefühl** (`feeling`: Stimmung und Licht), eine **Szene** (`scene`: Ort und
 Symbole) oder eine **Dynamik** (`dynamic`: wie sich die Dinge bewegen) – und kann ein **Foto** mitbringen. Ein Foto
