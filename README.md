@@ -683,7 +683,11 @@ moon in the **menu bar**. Quality before speed: one scene takes about **1.5–2 
 3. **Action:** 5 s in one go (Wan 2.2 TI2V-5B, 121 frames, about 65 minutes – the most a 32 GB Mac makes at once).
 4. **Climax** (optional): 2.5 s more from the action's last frame.
 5. **Dissolving** (~1 s) and **forming** (~1 s: the start picture dissolving, played backwards – the scene forms out of
-   the element and ends seamlessly on the start picture).
+   the element and ends seamlessly on the start picture). Both follow their prompt more strictly (guidance 7 instead of
+   5) and are told that at the end nothing but the element is left; every act names the style world's colours, so a
+   climax keeps the palette. Then SDXL paints the **pure element** once (no figure, about 75 s), and the last half
+   second of dissolving and forming crosses softly into it – the scene really begins and ends in the element even when
+   the video model keeps the figure.
 6. **Joined forward only** into a clip of the library: `.mp4` (24 fps, plays once, no loop), `.jpg` (the start
    picture), `.json` (the acts' prompts, world, element, archetype, licences). In the library it shows as 🌙 *Dream
    scene*; it is played, shown in the Finder and deleted like every clip (rolled anew only in the workshop).

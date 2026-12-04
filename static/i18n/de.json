@@ -2491,5 +2491,6 @@
  "At most {n} reference pictures.": "Höchstens {n} Referenzbilder.",
  "The picture does not open.": "Das Bild lässt sich nicht öffnen.",
  "Archetype {key} has {n} reference pictures.": "Archetyp {key} hat {n} Referenzbilder.",
- "An influence needs a text or --picture.": "Ein Einfluss braucht einen Text oder --picture."
+ "An influence needs a text or --picture.": "Ein Einfluss braucht einen Text oder --picture.",
+ "Element": "Element"
 }

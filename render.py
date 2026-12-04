@@ -931,7 +931,8 @@ def _motion_pipe():
     return _motion["pipe"]
 
 
-def make_motion(start, prompt, seed, step=None, frames=None, steps=None, area=None, times=None, checkpoint=None) -> list:
+def make_motion(start, prompt, seed, step=None, frames=None, steps=None, area=None, times=None, checkpoint=None,
+                guidance=None) -> list:
     """#318: the picture moves – frames (PIL) of a video whose first frame is the picture. step(i, steps) after every
     step of the model, and it may raise to stop it (the clip queue gives way to the live dream; the step under way
     is finished first – the GPU cannot be taken from it). times, a dict: seconds per part, for scripts/measure_motion.py.
@@ -965,7 +966,7 @@ def make_motion(start, prompt, seed, step=None, frames=None, steps=None, area=No
     more = {"latents": _to(saved["latents"], device)} if saved else {}
     with gpu_lock, torch.no_grad(), _resumed(pipe, saved, steps):
         out = pipe(image=img, prompt_embeds=pe, negative_prompt_embeds=ne, height=h, width=w, num_frames=frames,
-                   num_inference_steps=steps, guidance_scale=MOTION["guidance"],
+                   num_inference_steps=steps, guidance_scale=guidance or MOTION["guidance"],
                    generator=torch.Generator(device="cpu").manual_seed(seed), output_type="pil",
                    callback_on_step_end=each, **more).frames[0]
     t3 = time.time()
