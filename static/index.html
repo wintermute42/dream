@@ -4174,6 +4174,8 @@
     ap.mediaAt = performance.now() + (240000 + r() * 240000) * (1.4 - L);   // the next in ~3–9 minutes
     ap.busy = true;
     try {
+      // #320: rather a clip of the library made for the world the band shows (Dream picks it; none labelled: on as before)
+      if (r() < 0.5 && await apWorldClip()) { ap.holdUntil = performance.now() + apPhraseMs() * (1 + Math.floor(r() * 2)); return; }
       if (galleryNow.length && r() < 0.3) {
         const g = galleryNow[Math.floor(r() * galleryNow.length)];
         apSay(g.kind === 'clip' ? T('plays a clip from the gallery') : T('takes a picture from the gallery'));
@@ -4186,6 +4188,15 @@
       }
       ap.holdUntil = performance.now() + apPhraseMs() * (1 + Math.floor(r() * 2));
     } finally { ap.busy = false; }
+  }
+  async function apWorldClip() {
+    try {
+      const prev = srcBy; srcBy = 'auto';               // the clip comes back as {"cmd": "media"} – the autopilot's own
+      const res = await fetch('/library/autoplay', { method: 'POST' });
+      const j = res.ok ? await res.json() : null;
+      if (j && j.clip) { apSay(T('plays a clip of the world {w}', { w: WorldBand.name(j.world) })); return true; }
+      srcBy = prev; return false;
+    } catch (e) { return false; }
   }
   function apPlaylist(now) {
     ap.playlistAt = now + (300000 + Math.random() * 300000) * (1.4 - apLevel());   // the next in ~3–10 minutes
@@ -4265,7 +4276,7 @@
   function nowLine() {
     let src = MODE_NAMES[mode] || mode;
     if (mode === 'img') src += srcImage ? (srcFrom === 'gallery' ? T(' from the gallery') : srcFrom === 'phone' ? T(' from the phone') : srcFrom === 'file' ? T(' (own file)') : '') : T(' – none chosen, dreams on');
-    if (mode === 'vid') src = ($('vid').src ? (srcFrom === 'gallery' ? T('Clip from the gallery') : srcFrom === 'phone' ? T('Video from the phone') : T('Video (own file)')) + T(' (loop)') : T('Video – none chosen, dreams on'));
+    if (mode === 'vid') src = ($('vid').src ? (srcFrom === 'gallery' ? T('Clip from the gallery') : srcFrom === 'library' ? T('Clip from the library') : srcFrom === 'phone' ? T('Video from the phone') : T('Video (own file)')) + T(' (loop)') : T('Video – none chosen, dreams on'));
     if (mode === 'flow' && !flowOn()) src += T(' – movement is off');
     const g = (mode === 'img' || mode === 'vid') && srcFrom === 'gallery' ? galleryNow.find(x => x.url === srcUrl) : null;
     if (g && g.prompt) src += ' ' + T('“{t}”', { t: g.prompt.slice(0, 40) + (g.prompt.length > 40 ? '…' : '') });
@@ -4310,7 +4321,7 @@
     if (c === 'rest') calm = false;                    // no eyes report any more: the calm ends without an impulse
     if (c === 'media' && arg) {
       // setMode (not origSetMode): the phone shows the new source too
-      srcUrl = arg.url; srcFrom = arg.url.startsWith('/media/g-') ? 'gallery' : 'phone';
+      srcUrl = arg.url; srcFrom = arg.url.startsWith('/media/g-') ? 'gallery' : arg.url.startsWith('/library/') ? 'library' : 'phone';   // #320: the library's own
       if (arg.kind === 'img') { const img = new Image(); img.onload = () => { srcImage = img; last = null; setMode('img'); renderGallery(galleryNow); }; img.src = arg.url; }
       else { const v = $('vid'); v.src = arg.url; v.play(); last = null; setMode('vid'); renderGallery(galleryNow); }
     }

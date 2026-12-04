@@ -58,3 +58,12 @@ test('#317: a dream journey shows its way through the motifs', () => {
   assert.equal(L.jobText({ method: 'journey', style: '', prompt: 'sea', stations: ['sea', 'city'] }).motif, 'sea → city');
   assert.equal(L.jobText({ method: 'journey', style: '' }).what, 'Dream journey · As the dream');
 });
+
+test('#320: the filter by style world, and the scene book at a glance', () => {
+  const clips = [{ id: 1, world: 'ink' }, { id: 2, world: 'aurora' }, { id: 3 }];
+  assert.deepEqual(L.filter(clips, '', '', 'ink').map(c => c.id), [1]);
+  assert.deepEqual(L.filter(clips, '', '', '-').map(c => c.id), [3]);
+  assert.deepEqual(L.filter(clips, '', '').map(c => c.id), [1, 2, 3]);
+  assert.deepEqual(L.sceneSum([{ clip: {} }, { queued: true }, {}, { clip: {}, queued: true }]), { total: 4, made: 2, queued: 1, missing: 1 });
+  assert.deepEqual(L.sceneSum(null), { total: 0, made: 0, queued: 0, missing: 0 });
+});
