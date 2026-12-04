@@ -38,8 +38,8 @@ POD_NAME = "dream-clips"
 # much faster a scene is than on the measured Mac. #319: the speeds are estimates until the comparison run (only with
 # the owner's OK) – every finished scene teaches the real one (`learn`).
 # "gpus": tried in this order until one is free in Europe (owner 2026-12-04: one type alone was often taken)
-MODELS = {"ti2v-5b": {"gpu": "RTX-4090", "gpus": ["RTX-4090", "RTX-5090", "L40S", "RTX-A6000", "A40"], "disk": 100, "setup_min": 15, "speed": 10.0},
-          "a14b": {"gpu": "H100", "gpus": ["H100"], "disk": 220, "setup_min": 25, "speed": 6.0}}
+MODELS = {"ti2v-5b": {"gpu": "RTX-4090", "gpus": ["RTX-4090", "RTX-5090", "L40S", "RTX-A6000", "A40"], "disk": 100, "setup_min": 40, "speed": 10.0},
+          "a14b": {"gpu": "H100", "gpus": ["H100"], "disk": 220, "setup_min": 60, "speed": 6.0}}
 # dollars an hour, RunPod Secure Cloud on demand (pricing page as of 2026-12-03); the pod's own price wins once it runs
 PRICE = {"RTX-4090": 0.89, "H100": 2.89}
 # the fallbacks' prices, rough (the pod's own price wins once it runs, and the cap holds whatever it costs)
@@ -143,6 +143,24 @@ class Pod:
         self._do(self.rp.cmd_delete, pid)
 
 
+def hf_token() -> str:
+    """The Mac's Hugging Face sign-in (HF_TOKEN or `hf auth login`), if any: anonymous downloads are throttled – the first
+    real run spent its whole cap fetching the model (2026-12-04). Never printed or logged."""
+    try:
+        from huggingface_hub import get_token
+        return get_token() or ""
+    except Exception:                       # noqa: BLE001 - no sign-in, no package: download anonymously
+        return ""
+
+
+def _token_lines(token: str) -> str:
+    """Shell lines that put the token into the pod's Hugging Face cache (0600; it goes with the pod)."""
+    if not token or not re.fullmatch(r"[\w-]+", token):
+        return ""
+    return (f"(umask 077; mkdir -p /root/.cache/huggingface && printf %s {shlex.quote(token)} "
+            f"> /root/.cache/huggingface/token)\n")
+
+
 class Remote:
     """The pod over SSH and rsync (as root, a known_hosts file of its own per pod)."""
 
@@ -178,6 +196,7 @@ class Remote:
             return False
 
     def setup(self, model: str, deadline_s: int) -> None:
+        token = hf_token()
         self._ssh("command -v rsync >/dev/null && command -v ffmpeg >/dev/null || "
                   "{ apt-get update -qq && apt-get install -y -qq rsync ffmpeg; } >/dev/null 2>&1", timeout=900)
         self._rsync("--delete", "--exclude", ".venv*", "--exclude", "__pycache__", "--exclude", ".git",
@@ -187,7 +206,7 @@ class Remote:
 nohup sh -c 'sleep {int(deadline_s)}; runpodctl pod delete "$RUNPOD_POD_ID" || runpodctl remove pod "$RUNPOD_POD_ID"' \\
   >/dev/null 2>&1 &
 mkdir -p {WORK} && chmod 700 {WORK}
-bash /opt/dream/scripts/pod-python.sh
+{_token_lines(token)}bash /opt/dream/scripts/pod-python.sh
 """, timeout=3600)
 
     def upload(self, local_root: str) -> None:
@@ -196,7 +215,7 @@ bash /opt/dream/scripts/pod-python.sh
     def start(self, model: str) -> None:
         self._ssh(f"""cd /opt/dream
 nohup env DREAM_STATE_DIR={WORK}/state DREAM_CONFIG_DIR={WORK}/config DREAM_SAVE_DIR={WORK}/save \\
-  DREAM_MOTION_MODEL={shlex.quote(model)} HF_HUB_DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 \\
+  DREAM_MOTION_MODEL={shlex.quote(model)} HF_HUB_DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 HF_XET_HIGH_PERFORMANCE=1 \\
   .venv/bin/python workshop.py batch </dev/null >/var/log/dreams.log 2>&1 &
 """, timeout=60)
 

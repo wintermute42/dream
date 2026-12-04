@@ -119,7 +119,7 @@ def test_the_offer_names_count_hours_cost_and_cap(capsys):
     a, b = scene(), scene(climax="it opens like a book")
     o = wc.offer()
     assert o["scenes"] == 2 and o["gpu"] == "RTX-4090" and o["price_h"] == wc.PRICE["RTX-4090"]
-    secs = 15 * 60 + (ws.estimate_s(a) + ws.estimate_s(b)) / wc.MODELS["ti2v-5b"]["speed"]
+    secs = wc.MODELS["ti2v-5b"]["setup_min"] * 60 + (ws.estimate_s(a) + ws.estimate_s(b)) / wc.MODELS["ti2v-5b"]["speed"]
     assert o["hours"] == pytest.approx(secs / 3600, abs=0.01) and o["cost"] == pytest.approx(secs / 3600 * 0.89, abs=0.01)
     assert o["cap"] >= o["cost"] * 1.3 - 1e-9 and wc.offer(cap=4)["cap"] == 4.0
     h = wc.offer("a14b")
@@ -302,3 +302,19 @@ def test_the_fallback_cards_are_the_clip_pods_alone():
     assert not set(cloud_runpod.CLIP_GPUS) & set(cloud_runpod.GPUS)
     assert all(g in cloud_runpod.GPUS or g in cloud_runpod.CLIP_GPUS for m in wc.MODELS.values() for g in m["gpus"])
     assert all(g in wc.PRICE for m in wc.MODELS.values() for g in m["gpus"])
+
+
+def test_the_pod_downloads_with_the_macs_hugging_face_sign_in(monkeypatch):
+    sent = []
+    r = wc.Remote("p1", "203.0.113.5", 22022, key="")
+    monkeypatch.setattr(r, "_ssh", lambda script, timeout=None: sent.append(script) or "")
+    monkeypatch.setattr(r, "_rsync", lambda *a: None)
+    monkeypatch.setattr(wc, "hf_token", lambda: "hf_abcDEF123")
+    r.setup("ti2v-5b", 3600)
+    assert any("hf_abcDEF123" in s and "umask 077" in s for s in sent)
+    sent.clear()
+    monkeypatch.setattr(wc, "hf_token", lambda: "bad token; rm -rf /")
+    r.setup("ti2v-5b", 3600)
+    assert not any("rm -rf" in s or "huggingface/token" in s for s in sent)
+    r.start("ti2v-5b")
+    assert "HF_XET_HIGH_PERFORMANCE=1" in sent[-1]

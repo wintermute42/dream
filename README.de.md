@@ -828,7 +828,9 @@ einem Projekt-Thread), nie aus Dreams Seiten. Eine Szene mit `--where runpod` (o
 - **Ein eigener Pod:** „dream-clips“, in einem europäischen Rechenzentrum (RunPod Secure Cloud, der Schlüssel aus dem
   Schlüsselbund wie bei `dream-cloud`; `--community` nimmt stattdessen RunPods Community Cloud: Rechner privater
   Anbieter, öfter frei, wenn die Secure Cloud keine GPU hat), nie der Pod des Live-Traums. Kein Volume: Dreams Code, Python und die Modelle
-  werden bei jedem Start geladen (etwa 15 Minuten mit TI2V-5B, 25 mit A14B, im Plan eingerechnet) – ist der Pod weg,
+  werden bei jedem Start geladen (etwa 40 Minuten mit TI2V-5B, 60 mit A14B, im Plan eingerechnet – das meiste ist der Download des Modells; der Pod lädt
+  mit deiner Hugging-Face-Anmeldung vom Mac, `hf auth login` oder `HF_TOKEN`, falls vorhanden: anonyme Downloads sind
+  gedrosselt, und der erste echte Lauf hat seine ganze Obergrenze damit verbracht) – ist der Pod weg,
   kostet nichts mehr.
 - **Derselbe Szenen-Generator** (`workshop.py batch` auf dem Pod: Erinnerung, Startbild, Handlung, Höhepunkt, Auflösen,
   Entstehen). Jeder fertige Clip wird sofort in die Library auf dem Mac geholt und seine Szene als fertig markiert.
@@ -849,8 +851,8 @@ der RunPod Secure Cloud, Stand Dezember 2026: RTX 4090 0,89 $/h, H100 2,89 $/h):
 
 | Modell | GPU | pro Szene (7–10 s) | Start eines Laufs | 10 Szenen |
 |---|---|---|---|---|
-| Wan 2.2 TI2V-5B | RTX 4090 | etwa 9–12 min, 0,13–0,17 $ | etwa 0,22 $ | etwa 1,50–1,90 $ |
-| Wan 2.2 A14B | H100 80 GB | etwa 15–19 min, 0,70–0,92 $ | etwa 1,20 $ | etwa 8–10 $ |
+| Wan 2.2 TI2V-5B | RTX 4090 | etwa 9–12 min, 0,13–0,17 $ | etwa 0,60 $ | etwa 1,90–2,30 $ |
+| Wan 2.2 A14B | H100 80 GB | etwa 15–19 min, 0,70–0,92 $ | etwa 2,90 $ | etwa 10–12 $ |
 
 ## Playlists und Autostart
 
