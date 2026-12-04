@@ -719,6 +719,10 @@ Szene braucht auf einem Mac mit 32 GB etwa **1,5–2 Stunden**.
    die Palette hält. Danach malt SDXL einmal das **reine Element** (ohne Figur, ca. 75 s), und die letzte halbe Sekunde
    von Auflösen und Entstehen blendet weich hinein – die Szene beginnt und endet wirklich im Element, auch wenn das
    Videomodell die Figur stehen lässt.
+
+   Eine Figur mit Gesicht bewegt sich in Handlung und Höhepunkt ruhig (langsame Gesten, keine schnellen Drehungen: das
+   Videomodell verzerrt ein Gesicht in schneller Bewegung zur Maske), und Schauplatz und Hauptmotiv einer Szene stehen
+   schon im Startbild – das Videomodell fügt sie später kaum noch hinzu.
 6. **Nur vorwärts zusammengefügt** zu einem Clip der Library: `.mp4` (24 fps, läuft einmal, kein Loop), `.jpg` (das
    Startbild), `.json` (die Prompts der Akte, Welt, Element, Archetyp, Lizenzen). In der Library erscheint er als
    🌙 *Traumszene*; er wird wie jeder Clip abgespielt, im Finder gezeigt und gelöscht (neu würfeln nur in der Werkstatt).
