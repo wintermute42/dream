@@ -46,9 +46,10 @@ MAX_JOBS, MAX_BATCH, MAX_COUNT = 100, 30, 10
 FPS = 12
 CAMERA = {"frames": 30, "zoom": 0.009, "rot": 0.2, "strength": 0.25}   # the picture + 30, forth and back: 60 frames, 5 s
 WORK_GB = {"sd-turbo": 1.5, "sdxl-turbo": 3.0, "sharpen": 2.0}   # memory a job needs beside a loaded model
+MOTION_GB = 18.0                  # #318: the video model at work (10 GB in bfloat16, the frames, the decoder in tiles)
 STYLE_MODELS = playlists.PICTURE_STYLES           # #123: style models (SDXL-Turbo)
 TEXT_STYLES = tuple(playlists.STYLES)             # words added to the motif (every model)
-READY = ("camera", "journey")                     # the methods that can be queued (#318: motion)
+READY = ("camera", "journey", "motion")           # the methods that can be queued
 STATIONS = (2, 4)                                 # #317: a dream journey wanders through 2 to 4 motifs
 STATES = ("waiting", "running", "failed")
 
@@ -83,7 +84,7 @@ def save():
 
 
 def status() -> dict:
-    keep = ("id", "method", "prompt", "style", "state", "progress", "error", "clip", "replaces", "stations")
+    keep = ("id", "method", "prompt", "style", "state", "progress", "error", "clip", "replaces", "stations", "note")
     return {"hold": q["hold"], "why": q["why"], "running": now["job"], "ready": list(READY), "place": "mac",
             "styles": {"models": list(STYLE_MODELS), "words": list(TEXT_STYLES)},
             "jobs": [{k: j[k] for k in keep if k in j} for j in q["jobs"]]}
@@ -122,6 +123,8 @@ def free_gb() -> float | None:
 def need_gb(job) -> float:
     if job["method"] == "sharpen":
         return WORK_GB["sharpen"]
+    if job["method"] == "motion":                   # the start picture's model goes before the video model comes
+        return MOTION_GB
     key = job.get("model", "sd-turbo")
     finer = 1.5 if job["method"] == "journey" else 0.0          # #317: larger pictures than live
     return WORK_GB.get(key, 3.0) + finer + (0.0 if key in render._pipes else models.NEED_GB.get(key, 9.0))
@@ -167,16 +170,21 @@ def prompt_of(job) -> str:
     return f"{job['prompt']}, {job['style']}" if job["style"] in TEXT_STYLES else job["prompt"]
 
 
-def make_camera(job, stop, report):
-    """Today's clip (#56): a picture from the motif, then a camera ride into it while the dream paints on."""
-    key, look, prompt = job["model"], look_of(job), prompt_of(job)
-    render.pipeline(key)
-    if look and not render.style_ready(job["style"], stop):
+def _ready_to_paint(job, stop):
+    """The job's picture model loaded and its style model downloaded (a clip never without the style it asked for)."""
+    render.pipeline(job["model"])
+    if look_of(job) and not render.style_ready(job["style"], stop):
         if stop.is_set():
             raise Stopped
         raise RuntimeError(f"the style model {job['style']} could not be loaded")
     if stop.is_set():
         raise Stopped
+
+
+def make_camera(job, stop, report):
+    """Today's clip (#56): a picture from the motif, then a camera ride into it while the dream paints on."""
+    key, look, prompt = job["model"], look_of(job), prompt_of(job)
+    _ready_to_paint(job, stop)
     pic = render.make_picture(key, prompt, job["w"], job["h"], job["seed"], refine=False, look=look)
     frames, n = [_jpeg(pic)], CAMERA["frames"]
     report(0.05, pic)
@@ -205,11 +213,7 @@ def make_journey(job, stop, report):
     """#317: the picture wanders from motif to motif and back (render.make_journey), in-between frames by interpolation."""
     key, look = job["model"], look_of(job)
     stations = [prompt_of({**job, "prompt": p}) for p in job["stations"]]
-    render.pipeline(key)
-    if look and not render.style_ready(job["style"], stop):
-        if stop.is_set():
-            raise Stopped
-        raise RuntimeError(f"the style model {job['style']} could not be loaded")
+    _ready_to_paint(job, stop)
     frames, keys = [], render.JOURNEY["keys"]
 
     def emit(i, img):
@@ -222,6 +226,39 @@ def make_journey(job, stop, report):
     if stop.is_set():
         raise Stopped
     return {"frames": frames, "loop": "plain", "fps": render.JOURNEY["fps"], "smooth": render.JOURNEY["smooth"]}
+
+
+def make_motion(job, stop, report):
+    """#318: Dream paints the start picture from motif and style (as for "✨ Picture"), then the video model moves it.
+    The first job downloads the model (34 GB) – the job says how far; stopped, the download goes on by itself."""
+    key, look, prompt = job["model"], look_of(job), prompt_of(job)
+    _ready_to_paint(job, stop)
+    pic = render.make_picture(key, prompt, job["w"], job["h"], job["seed"], refine=True, look=look)
+    report(0.02, pic)
+    if stop.is_set():
+        raise Stopped
+    render.release_unused()                          # the picture model goes (unless the dream paints with it)
+    if not render.motion_ready():
+        total = render.MOTION["download_gb"]
+
+        def arrived(gb):
+            job["note"] = f"{min(gb, total):.0f}/{total:.0f} GB"
+            report(0.02 + 0.08 * min(1.0, gb / total), pic)
+        if not render.motion_download(stop, arrived):
+            raise Stopped
+    job["note"] = ""
+    report(0.1, pic)
+
+    def step(i, n):
+        if stop.is_set():
+            raise Stopped
+        report(0.1 + 0.85 * (i + 1) / n, pic)
+
+    frames = render.make_motion(pic, prompt, job["seed"], step)
+    if stop.is_set():
+        raise Stopped
+    report(0.97, frames[len(frames) // 2])
+    return {"frames": [_jpeg(f) for f in frames], "loop": "pingpong", "fps": render.MOTION["fps"]}
 
 
 def sharpen(job, stop, report):
@@ -247,7 +284,7 @@ def sharpen(job, stop, report):
         library.add_sharp(job["clip"], out)
 
 
-MAKERS = {"camera": make_camera, "journey": make_journey}
+MAKERS = {"camera": make_camera, "journey": make_journey, "motion": make_motion}
 
 
 def work(job, stop, report):
@@ -269,6 +306,7 @@ async def run(job):
     now.update(stop=stop, job=job["id"], preview=None, used=True)
     job.update(state="running", progress=0.0)
     job.pop("error", None)
+    job.pop("note", None)
     await tell()
 
     def report(p, img):
@@ -286,7 +324,7 @@ async def run(job):
         try:
             cid = fut.result()
         except Stopped:
-            job.update(state="waiting", progress=0.0)       # from its start again, once the renderer is free
+            job.update(state="waiting", progress=0.0, note="")   # from its start again, once the renderer is free
             await loop.run_in_executor(None, render.release_unused)
             now["used"] = False
             return

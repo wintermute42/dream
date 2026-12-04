@@ -833,14 +833,145 @@ def make_journey(key, stations, w, h, seed, emit, look=None, keys=None):
         emit(i, img)
 
 
+# #318 "Real motion": a video model moves a picture of Dream's – Wan 2.2 TI2V-5B (Apache 2.0), its image-to-video
+# mode. 61 frames at 24 fps (2.5 s; the library plays them forth and back: 5 s), at about 960 × 544 pixels (its native
+# size is 1280 × 704 – a third of the pixels is much faster). The text encoder (11 GB) runs first and goes before the
+# model itself (10 GB in bfloat16) is loaded, so the two never sit in memory together. The first use downloads 34 GB.
+MOTION = {"repo": "Wan-AI/Wan2.2-TI2V-5B-Diffusers", "frames": 61, "fps": 24, "steps": 30, "guidance": 5.0,
+          "area": 960 * 544, "multiple": 32, "download_gb": 34.2,
+          "words": "slow dreamlike motion, gentle flowing movement",
+          "negative": "static, still picture, frozen, blurry, low quality, jpeg artifacts, deformed, distorted limbs, "
+                      "extra fingers, watermark, text, subtitles, logo"}
+MOTION_FILES = ["model_index.json", "scheduler/*", "text_encoder/*", "tokenizer/*", "transformer/*", "vae/*"]
+_motion: dict = {}
+
+
+def motion_size(w, h, area=None) -> tuple:
+    """The video's size: the picture's shape at about MOTION["area"] pixels, both sides a multiple of 32."""
+    m = MOTION["multiple"]
+    s = math.sqrt((area or MOTION["area"]) / (w * h))
+    return max(m, round(w * s / m) * m), max(m, round(h * s / m) * m)
+
+
+def motion_ready() -> bool:
+    """Whether the video model is downloaded completely (its parts are many files; the transformer's index is last)."""
+    try:
+        from huggingface_hub import try_to_load_from_cache
+        return all(isinstance(try_to_load_from_cache(MOTION["repo"], f), str) for f in
+                   ("model_index.json", "transformer/diffusion_pytorch_model.safetensors.index.json",
+                    "text_encoder/model.safetensors.index.json", "vae/diffusion_pytorch_model.safetensors"))
+    except Exception:
+        return False
+
+
+def motion_download(stop=None, report=None, wait=0.5) -> bool:
+    """Downloads the video model once (34 GB, resumes where it stopped). report(gb) while it arrives. False: stop was
+    set – the download goes on in the background and the next job takes it up."""
+    if motion_ready():
+        return True
+    box = {}
+
+    def run():
+        try:
+            from huggingface_hub import snapshot_download
+            snapshot_download(MOTION["repo"], allow_patterns=MOTION_FILES)
+        except Exception as e:
+            box["error"] = e
+        finally:
+            box["done"] = True
+    threading.Thread(target=run, daemon=True, name="motion-download").start()
+    while not box.get("done"):
+        if stop is not None and stop.is_set():
+            return False
+        if report:
+            report(downloaded_gb(MOTION["repo"]) or 0.0)
+        time.sleep(wait)
+    if "error" in box:
+        raise box["error"]
+    return True
+
+
+def _motion_dtype():
+    return torch.bfloat16 if device in ("mps", "cuda") else torch.float32
+
+
+def _motion_embeds(prompt):
+    """The prompt (and what is not wanted) through the text encoder – loaded for this, then let go again."""
+    from diffusers import WanImageToVideoPipeline
+    with _load_lock:
+        enc = WanImageToVideoPipeline.from_pretrained(MOTION["repo"], transformer=None, vae=None,
+                                                      torch_dtype=_motion_dtype(), local_files_only=True)
+    try:
+        with gpu_lock, torch.no_grad():
+            enc.text_encoder.to(device)
+            pe, ne = enc.encode_prompt(prompt=prompt, negative_prompt=MOTION["negative"], do_classifier_free_guidance=True,
+                                       max_sequence_length=512, device=device)
+        return pe, ne
+    finally:
+        del enc
+        _free_memory()
+
+
+def _motion_pipe():
+    """The video model without its text encoder (the prompt comes as embeddings), kept until release_unused()."""
+    if "pipe" not in _motion:
+        from diffusers import AutoencoderKLWan, WanImageToVideoPipeline
+        with _load_lock:
+            vae = AutoencoderKLWan.from_pretrained(MOTION["repo"], subfolder="vae", torch_dtype=torch.float32,
+                                                   local_files_only=True)
+            pipe = WanImageToVideoPipeline.from_pretrained(MOTION["repo"], vae=vae, text_encoder=None, tokenizer=None,
+                                                           torch_dtype=_motion_dtype(),
+                                                           local_files_only=True)
+        with gpu_lock:
+            pipe.to(device)
+        with contextlib.suppress(Exception):
+            pipe.vae.enable_tiling()                   # the decoder in tiles: the 61 frames need far less memory at once
+        pipe.set_progress_bar_config(disable=True)
+        _motion["pipe"] = pipe
+    return _motion["pipe"]
+
+
+def make_motion(start, prompt, seed, step=None, frames=None, steps=None, area=None, times=None) -> list:
+    """#318: the picture moves – frames (PIL) of a video whose first frame is the picture. step(i, steps) after every
+    step of the model, and it may raise to stop it (the clip queue gives way to the live dream; the step under way
+    is finished first – the GPU cannot be taken from it). times, a dict: seconds per part, for scripts/measure_motion.py."""
+    frames, steps = frames or MOTION["frames"], steps or MOTION["steps"]
+    times = {} if times is None else times
+    w, h = motion_size(*start.size, area=area)
+    img = start.convert("RGB").resize((w, h), Image.LANCZOS)
+    t0 = time.time()
+    pe, ne = _motion_embeds(f"{prompt}, {MOTION['words']}")
+    t1 = time.time()
+    pipe = _motion_pipe()
+    t2 = time.time()
+    marks = []
+
+    def each(p, i, t, kw):
+        marks.append(time.time())
+        if step:
+            step(i, steps)
+        return kw
+    with gpu_lock, torch.no_grad():
+        out = pipe(image=img, prompt_embeds=pe, negative_prompt_embeds=ne, height=h, width=w, num_frames=frames,
+                   num_inference_steps=steps, guidance_scale=MOTION["guidance"],
+                   generator=torch.Generator(device="cpu").manual_seed(seed), output_type="pil",
+                   callback_on_step_end=each).frames[0]
+    t3 = time.time()
+    times.update(size=[w, h], frames=frames, steps=steps, encode_s=round(t1 - t0, 1), load_s=round(t2 - t1, 1),
+                 step_s=round((marks[-1] - t2) / len(marks), 1) if marks else None,
+                 decode_s=round(t3 - marks[-1], 1) if marks else None, total_s=round(t3 - t0, 1))
+    return list(out)
+
+
 def release_unused():
     """#316: after the clip queue (or when the live dream comes back): every model the live dream does not paint with
-    goes, and the upscaler too – the memory is the dream's again."""
+    goes, and the upscaler and the video model too – the memory is the dream's again."""
     for key in [k for k in list(_pipes) if k != model_state["active"] and k != model_state["loading"]]:
         release(key)
-    if _upscaler:
+    if _upscaler or _motion:
         with gpu_lock:
             _upscaler.clear()
+            _motion.clear()
         _free_memory()
 
 

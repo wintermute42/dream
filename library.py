@@ -23,13 +23,14 @@ import hub
 import paths
 from web import app
 
-METHODS = ("camera", "journey", "motion")          # camera ride (today's clip), dream journey (#317), real motion (#318)
+METHODS = ("camera", "journey", "motion")          # camera ride (today's clip), dream journey (#317), real motion (#318: Wan 2.2)
 ID = re.compile(r"[0-9]{8}-[0-9]{6}-[a-z0-9-]{0,48}[0-9a-f]{4}")
 FILE = re.compile(r"(" + ID.pattern + r")(\.mp4|\.jpg|-1080p\.mp4)")
 SECS = 5                                           # every clip of the library lasts 5 s (owner 2026-12-03)
 SHARP_HEIGHT = 1080
 LICENCES = {"sd-turbo": "Stability AI Community License (SD-Turbo)",
             "sdxl-turbo": "Stability AI Community License (SDXL-Turbo)"}
+VIDEO_LICENCES = {"motion": "Apache 2.0 (Wan 2.2 TI2V-5B)"}       # #318: the video model that moved the start picture
 rev = {"n": 0}                                     # changes with every change of the library (the pages fetch anew)
 
 
@@ -98,8 +99,8 @@ def add(cid: str, frames: list, info: dict, fps: int) -> dict:
         thumb.save(_path(cid, ".jpg"), quality=85)
         m = {k: v for k, v in info.items() if k not in ("loop", "smooth")}
         m["fps"] = fps * int(info.get("smooth") or 1)
-        m.update(date=time.strftime("%Y-%m-%dT%H:%M:%S"), secs=SECS,
-                 licence=LICENCES.get(str(info.get("model")), ""))
+        licence = [x for x in (LICENCES.get(str(info.get("model")), ""), VIDEO_LICENCES.get(str(info.get("method")), "")) if x]
+        m.update(date=time.strftime("%Y-%m-%dT%H:%M:%S"), secs=SECS, licence=" + ".join(licence))
         with open(_path(cid, ".json"), "w", encoding="utf-8") as f:
             json.dump(m, f, ensure_ascii=False, indent=1)
         os.replace(tmp, _path(cid, ".mp4"))
