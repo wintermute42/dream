@@ -1177,6 +1177,9 @@ def work(sid: str) -> int:
         return 2 if isinstance(e, SceneError) else 3
     prog["clip"] = cid
     _write(path, prog)
+    # done in the queue at once: a scene made by hand (`workshop.py work ID`, no service around) would stay "waiting"
+    # and be made again (owner's acceptance 2026-12-04); the service's reap does the same again, harmlessly
+    change(sid, lambda s: s.update(state="done", clip=cid, made=time.strftime("%Y-%m-%dT%H:%M:%S")))
     return 0
 
 

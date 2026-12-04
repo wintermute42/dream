@@ -268,6 +268,8 @@ def test_the_worker_reports_its_pace_and_the_clip(made, monkeypatch):
     assert ws.work(s["id"]) == 0
     prog = json.load(open(os.path.join(ws.scene_dir(s["id"]), "progress.json")))
     assert prog["clip"] and prog["part"] == "join" and "emerge" in prog["done"]
+    q = next(x for x in ws.queue() if x["id"] == s["id"])
+    assert q["state"] == "done" and q["clip"] == prog["clip"]   # also when made by hand, without the service
     ws.enqueue(bad := scene(**acts()))
     monkeypatch.setattr(ws, "Painter", lambda: types.SimpleNamespace(still=lambda *a: 1 / 0))
     assert ws.work(bad["id"]) == 3                             # not the scene's fault: tried again later
