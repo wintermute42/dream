@@ -56,7 +56,7 @@ def lib(server, monkeypatch, tmp_path):
     monkeypatch.setattr(r, "make_clip", clip)
     monkeypatch.setattr(r, "release_unused", released)
     if not FFMPEG:                                  # without ffmpeg the video is a stand-in file (the real one: below)
-        def encode(frames, fps, out, loop="pingpong"):
+        def encode(frames, fps, out, loop="pingpong", smooth=1):
             with open(out, "wb") as f:
                 f.write(b"fake mp4 " + str(len(frames)).encode())
         monkeypatch.setattr(server.media, "encode_clip", encode)
