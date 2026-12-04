@@ -66,6 +66,19 @@
       <div class="hint">What the performer's movement does, one slider per target. In the camera picture below: the dashed frame is where Dream's picture lies (the calibration), the green circle is the one person.</div>
       <div class="mp-effects" id="effects"></div>
     </div>
+    <!-- #284: glowing poi – what Dream reads of them: their colours, how they turn, the last accent -->
+    <div class="mp-card mp-poi" id="poicard">
+      <h2>Poi</h2>
+      <div class="mp-poi-row">
+        <div class="mp-poi-orb" aria-hidden="true"><i class="mp-poi-ring" id="poi-ring"></i><i class="mp-poi-core" id="poi-core"></i></div>
+        <dl class="mp-poi-facts">
+          <dt>Colour</dt><dd id="poi-colour">–</dd>
+          <dt>Turning</dt><dd id="poi-turn">–</dd>
+          <dt>Accent</dt><dd id="poi-last">–</dd>
+        </dl>
+      </div>
+      <div class="hint" id="poi-hint" role="status"></div>
+    </div>
   </section>
   <!-- #253: the performers – learn one person's way of moving, and fit Flowtrack to them -->
   <section class="mp-card" id="profiles"></section>
@@ -79,6 +92,7 @@
 <script src="/static/dancemoves.js"></script>
 <script src="/static/dance.js"></script>
 <script src="/static/flowprofile.js"></script>
+<script src="/static/poi.js"></script>
 <script src="/static/dancelab.js"></script>
 <script src="/static/movecard.js"></script>
 <script src="/static/movepage.js"></script>
@@ -94,7 +108,7 @@
   // what this page calls and reads of the stage's bridge – a stage loaded before Dream was updated lacks some of it,
   // and is asked to reload instead of being shown half (tests/js/movepage.test.mjs keeps the list complete)
   const NEEDS = { calls: ['attach', 'detach', 'state', 'setAuto', 'setMode', 'setKind', 'setShort', 'setPerson', 'release', 'calibrate', 'setUnproject', 'setRows', 'setProfile', 'profilesChanged', 'lab.live'],
-    state: ['mode', 'auto', 'kind', 'short', 'person', 'calib', 'rows', 'held', 'camera', 'status', 'rate', 'present', 'profile', 'profiles'] };
+    state: ['mode', 'auto', 'kind', 'short', 'person', 'calib', 'rows', 'held', 'camera', 'status', 'rate', 'present', 'profile', 'profiles', 'poi'] };
   MovePage.link('flowtrack', {
     needs: NEEDS,
     old() { $('nostage').hidden = true; $('page').hidden = true; $('oldstage').hidden = false; say('pagestate', T('The stage window is older than this page.')); },
@@ -135,7 +149,9 @@
       for (const r of rows) {
         const row = document.createElement('div'), on = document.createElement('input'), lab = document.createElement('label'), amt = document.createElement('input'), live = document.createElement('i');
         row.className = 'mp-effect' + (r.on ? '' : ' off'); row.dataset.id = r.id;
-        const name = DancePanel.label(r.dst, bridge.lab.fxNames), from = DancePanel.label(r.src, bridge.lab.fxNames);
+        // a target two rows move (#284: the wristband's and the poi's turning) says which movement moves it
+        const from = DancePanel.label(r.src, bridge.lab.fxNames), twice = rows.filter(q => q.dst === r.dst).length > 1;
+        const name = DancePanel.label(r.dst, bridge.lab.fxNames) + (twice ? ' · ' + from : '');
         on.type = 'checkbox'; on.checked = r.on; on.id = 'fx-on-' + r.id; on.setAttribute('aria-label', T('{t}: on', { t: name }));
         lab.htmlFor = on.id; lab.textContent = name; lab.title = T('{s} → {t}', { s: from, t: name });
         amt.type = 'range'; amt.min = 0; amt.max = 1; amt.step = 0.05; amt.value = Math.abs(r.out[1]); amt.setAttribute('aria-label', T('{t}: strength', { t: name }));
@@ -146,6 +162,35 @@
       }
       if (keep) { const again = box.querySelector(`[data-id="${keep[0]}"] input[type="${keep[1]}"]`); if (again) again.focus(); }
     } else for (const r of rows) { const s = box.querySelector(`[data-id="${r.id}"] input[type=range]`); if (s && document.activeElement !== s) s.value = Math.abs(r.out[1]); }
+  }
+  // #284: the poi – their colour mix and the two poi's colours on a ring that turns as they turn, a flash at an accent
+  const COLOUR = { red: T('red'), orange: T('orange'), yellow: T('yellow'), green: T('green'), cyan: T('cyan'), blue: T('blue'), violet: T('violet'), pink: T('pink'), white: T('white') };
+  const ACCENT = { direction: T('change of direction'), plane: T('change of plane'), colour: T('change of colour') };
+  const FROM = { light: T('camera'), sensor: T('wristband – the camera lost the poi'), 'light+sensor': T('camera, sharpened by the wristband') };
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const one = new Intl.NumberFormat(I18N.lang || undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });   // 1.2 / 1,2
+  const css = c => `rgb(${c.map(v => Math.round(v * 255)).join(',')})`;
+  let ringAt = 0, ringAng = 0, ringPaint = '', lastAccent = null;   // (lastAccent: '' once the page has looked)
+  function poi(p, now) {
+    const seen = p.on && p.known > 0.05 && p.rgb;
+    $('poicard').classList.toggle('off', !seen);
+    const name = c => COLOUR[DreamPoi.colourName(c)];
+    say('poi-colour', !seen ? '–' : p.colours.length > 1 && name(p.colours[0]) !== name(p.colours[1])
+      ? T('{a} + {b} → {m}', { a: name(p.colours[0]), b: name(p.colours[1]), m: name(p.rgb) }) : name(p.rgb));
+    const turns = Math.abs(p.swirl) * 2;               // the swirl's −1 … 1 is two turns a second either way
+    say('poi-turn', !seen && !p.from ? '–' : turns < 0.15 ? T('hardly') : T('{w} {n} turns a second · {f}', { w: p.swirl > 0 ? '↺' : '↻', n: one.format(turns), f: FROM[p.from] || '' }));
+    say('poi-last', p.last && p.last.ago < 60 ? T('{a}, {s} s ago', { a: ACCENT[p.last.kind] || p.last.kind, s: Math.round(p.last.ago) }) : '–');
+    say('poi-hint', p.kind !== 'on' ? T('Dream reads glowing poi with the detection “Fire/LED”, best in a dark room.')
+      : !p.on ? T('Poi are read in the mode Flowtrack.') : !seen ? T('No glowing poi in the camera picture yet – darken the room and bring the poi into the picture.')
+        : T('What the poi do: the rows “Poi …” and “Light painting” under Effect.'));
+    const paint = seen ? `conic-gradient(${[...(p.colours.length ? p.colours : [p.rgb]), p.colours[0] || p.rgb].map(css).join(', ')})` : '';
+    if (paint !== ringPaint) { ringPaint = paint; $('poi-ring').style.background = paint; $('poi-core').style.background = seen ? `radial-gradient(circle, ${css(p.rgb)} 0 40%, transparent 72%)` : ''; }
+    const dt = ringAt ? Math.min(0.1, (now - ringAt) / 1000) : 0; ringAt = now;
+    if (!still.matches) { ringAng = (ringAng - p.swirl * 720 * dt) % 360; $('poi-ring').style.transform = `rotate(${ringAng.toFixed(1)}deg)`; }
+    const key = p.last ? p.last.kind + p.last.at : null;
+    if (key && key !== lastAccent && lastAccent !== null && p.last.ago < 0.5 && !still.matches && $('poi-core').animate)
+      $('poi-core').animate([{ transform: 'scale(1.5)', opacity: 1 }, { transform: 'scale(1)', opacity: 0.9 }], { duration: 450, easing: 'ease-out' });
+    lastAccent = key || '';
   }
   function choice(key, c, value, auto) {
     say(key + '-value', value); say(key + '-why', auto ? (c.hand ? T('Chosen by hand.') : c.why) : T('Automatic off – your choice.'));
@@ -173,6 +218,7 @@
     $('unproject').disabled = !st.calib.on; if (document.activeElement !== $('unproject')) $('unproject').checked = st.calib.unproject;
     say('unproject-state', st.calib.unproject && st.calib.amount != null ? T('({p} % of the picture taken out)', { p: Math.round(st.calib.amount * 100) }) : '');
     effects(st.rows);
+    if (st.poi) poi(st.poi, performance.now());
     if (performers) performers.tick();
     for (const r of st.rows) { const dot = $('effects').querySelector(`[data-id="${r.id}"] i`); if (dot) dot.style.opacity = Math.min(1, Math.abs(st.held(r.id)) * 1.5).toFixed(2); }
     $('nomode').hidden = flowing;
