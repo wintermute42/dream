@@ -56,11 +56,11 @@ CAPABILITIES = {
 
 # #175: everything a guest (Dream Remote, the output window on a second device) may ask over HTTP; the rest is for
 # Dream Control and this Mac – a new route is closed to guests until it is added here
-GUEST_HTTP = re.compile(r"GET /(remote|output|health|remote-info|cloud)|GET /static/[\w./-]+|GET /media/[^/]+"
+GUEST_HTTP = re.compile(r"GET /(remote|output|health|remote-info|cloud|build)|GET /static/[\w./-]+|GET /media/[^/]+"
                         r"|GET /style-ref/[^/]+|GET /mp/[\w./-]+|POST /gallery/[^/]+/use")
 # #156: all Dreamy Eyes may reach over http – its page and its files; the rest is closed to it (fail closed)
-EYES_PATHS = re.compile(r"/eyes|/eyes/mask/[0-9a-f]{12}\.jpg|/static/[\w./-]+|/mp/[\w./-]+")   # #157: /mp – face detection; #160: masks
-WINDOW_PATHS = re.compile(r"/window|/static/[\w./-]+|/eyes/mask/[0-9a-f]{12}\.jpg")   # #201: all a dream window may ask
+EYES_PATHS = re.compile(r"/eyes|/build|/eyes/mask/[0-9a-f]{12}\.jpg|/static/[\w./-]+|/mp/[\w./-]+")   # #157: /mp – face detection; #160: masks
+WINDOW_PATHS = re.compile(r"/window|/build|/static/[\w./-]+|/eyes/mask/[0-9a-f]{12}\.jpg")   # #201: all a dream window may ask
 GUEST_CMDS = {"next", "tap", "tapoff", "make", "fx"}
 
 

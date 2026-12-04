@@ -205,3 +205,14 @@ test('tuned to a performer: the kind of detection they were learned with is take
   b = watch(known, phones, A.SETTLE_AWAY, b.t + 0.5, b.now);
   assert.equal(b.kind.value, 'marker'); assert.equal(b.known, false);
 });
+
+test('#284: two poi swinging out to either side both belong to the performer between them', () => {
+  const auto = A.create(), spin = t => [{ x: 0.33 + 0.07 * Math.cos(8 * t), y: 0.5 + 0.12 * Math.sin(8 * t), w: 1 }, { x: 0.67 + 0.07 * Math.cos(8 * t), y: 0.5 - 0.12 * Math.sin(8 * t), w: 1 }];
+  let p;
+  for (let t = 0; t < 3; t += 0.1) { p = auto.person([...spin(t), { x: 0.04, y: 0.5, w: 2 }], t); assert.deepEqual(p.keep, [0, 1], `t ${t.toFixed(1)}: both poi, not the phone at the edge`); }
+  assert.ok(Math.abs(p.centre[0] - 0.5) < 0.08, `the middle is between them (${p.centre[0]})`);
+  // … but a light beside a performer in the middle (a phone held up near the stage) is no partner: it stays out
+  const one = A.create(), alone = [{ x: 0.5, y: 0.5, w: 1 }, { x: 0.15, y: 0.5, w: 1 }];
+  for (let t = 0; t < 2; t += 0.1) p = one.person(alone, t);
+  assert.deepEqual(p.keep, [0]); assert.ok(Math.abs(p.centre[0] - 0.5) < 0.02);
+});

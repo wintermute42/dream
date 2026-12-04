@@ -193,10 +193,11 @@ def beat_of(text: str) -> float | None:
         return None
     try:
         msg = json.loads(text)
+        own = _unit(msg["pulse"]) if "pulse" in msg else None   # #284: beside the effects when only the poi are sent
         if isinstance(msg.get("fx"), dict):
             fx = msg["fx"]
-            return min(1.0, _unit(fx.get("pulse")) * _unit(fx.get("k")) + _unit(fx.get("bass")) * 0.3)
-        return _unit(msg["pulse"]) if "pulse" in msg else None
+            return max(own or 0.0, min(1.0, _unit(fx.get("pulse")) * _unit(fx.get("k")) + _unit(fx.get("bass")) * 0.3))
+        return own
     except (ValueError, TypeError, AttributeError):
         return None
 

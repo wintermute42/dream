@@ -92,7 +92,7 @@ def test_the_table_is_kept_in_one_file_and_comes_back(table):
     assert table.load_tables() == built_in                              # no file: the built-in tables
     assert table.set_rows([GOOD, {"id": "bad", "src": "energy", "dst": "nowhere"}], "flowtrack") == [{**GOOD, "out": [0.0, 0.8]}]
     with open(table.MAP_FILE) as f:     # #265: the dance's table is not kept – it is its set's
-        assert json.load(f) == {"version": 4, "tables": {"mood": built_in["mood"], "flowtrack": [{**GOOD, "out": [0.0, 0.8]}]}}
+        assert json.load(f) == {"version": table.VERSION, "tables": {"mood": built_in["mood"], "flowtrack": [{**GOOD, "out": [0.0, 0.8]}]}}
     assert table.load_tables()["flowtrack"] == [{**GOOD, "out": [0.0, 0.8]}]
     assert table.set_rows([], "flowtrack") == [] and table.load_tables()["flowtrack"] == []   # an empty table is a table: nothing steers
     assert table.set_rows("reset", "flowtrack") == built_in["flowtrack"] and not os.path.exists(table.MAP_FILE)
@@ -130,11 +130,30 @@ def test_the_presets_are_what_the_modes_are_for():
     touch = {"touch.paint", "touch.warp", "touch.impulse", "touch.light", "touch.shape"}
     for mode in ("flowtrack", "dance"):
         assert touch | {"ai.prompt", "ai.react"} <= {r["dst"] for r in t[mode]}
-        off = {r["dst"] for r in t[mode] if not r["on"] and r not in dance.PROFILE_ROWS}   # (#253: a profile's rows are their own)
+        off = {r["dst"] for r in t[mode] if not r["on"] and r not in dance.PROFILE_ROWS + dance.POI_ROWS}   # (#253, #284: a profile's and the poi's rows are their own)
         assert off == {"touch.light", "ai.react"} | ({"touch.impulse"} if mode == "dance" else set()), "as the old cards were set (the dance: as its set Standard)"
     assert {"g.throw", "g.push", "g.circle", "g.wave"} <= {r["src"] for r in t["dance"]}   # Standard's four accents
     assert not any(r["src"].startswith("g.") for r in t["flowtrack"] + t["mood"])
     assert touch <= set(dance.TARGETS)
+
+
+def test_the_picture_moves_at_once_in_flowtrack_and_the_dance_and_a_table_kept_before_gets_the_row_once(table):
+    """#282: "stage.move" is a target like any other – a row of flowtrack's table and of every dance set, on; a
+    flowtrack table kept before it gets the row once, and a row the owner deleted then stays deleted."""
+    t = table.default_tables()
+    for mode in ("flowtrack", "dance"):
+        assert [r["on"] for r in t[mode] if r["dst"] == "stage.move"] == [True], mode
+    assert not any(r["dst"] == "stage.move" for r in t["mood"])                   # the mood moves no picture by hand
+    assert "stage.move" in table.TARGETS
+    own = [r for r in t["flowtrack"] if r["dst"] != "stage.move"][:4]
+    os.makedirs(os.path.dirname(table.MAP_FILE), exist_ok=True)
+    with open(table.MAP_FILE, "w") as f:
+        json.dump({"version": 4, "tables": {"flowtrack": own}}, f)
+    got = table.load_tables()["flowtrack"]
+    assert got[:4] == own and [r["dst"] for r in got[4:]] == ["stage.move"] + [r["dst"] for r in table.POI_ROWS]   # (#284 joins too)
+    table.tables = table.load_tables()
+    table.set_rows(own, "flowtrack")                                             # deleted by the owner (and the poi rows)
+    assert table.load_tables()["flowtrack"] == own
 
 
 OLD_STATE = {"flowtrack": "hand", "dance": True, "motion": True, "motion_ai": True, "touch_paint": False,
@@ -378,3 +397,75 @@ def test_the_room_lights_sentences_compile_to_its_targets():
     assert (rows["accent1"]["dst"], rows["accent1"]["out"][1]) == ("led.chase", dance.SLOT_MIN)
     assert {"led.flash", "led.chase", "led.level"} <= set(dance.TARGETS)
     assert not set(dance.LED_LANE) & set(dance.GROUP_OF)
+
+
+# ---------- #284: glowing poi in flowtrack ----------
+def test_the_poi_rows_are_part_of_flowtracks_table_and_the_light_painting_waits_to_be_switched_on():
+    """The poi's sources (static/poi.js) move flowtrack's targets – the turning of the effects, a flash, the dream's
+    colour, the push of the effects – and the light painting; only flowtrack has them, the light painting is off."""
+    rows = {r["id"]: r for r in dance.POI_ROWS}
+    assert {(r["src"], r["dst"]) for r in rows.values()} == {
+        ("poi.swirl", "fx.spin"), ("poi.flip", "stage.flash"), ("poi.colour", "stage.tint"), ("poi.change", "fx.pulse"),
+        ("present", "touch.lightpaint")}
+    assert rows["poiswirl"]["in"] == [-1.0, 1.0] and rows["poiswirl"]["out"][0] < 0 < rows["poiswirl"]["out"][1]   # both ways
+    assert [r["id"] for r in dance.POI_ROWS if not r["on"]] == ["lightpaint"], "the light painting is off by default"
+    assert dance.clean_rows(dance.POI_ROWS) == dance.POI_ROWS and all(r["dst"] in dance.TARGETS for r in dance.POI_ROWS)
+    t = dance.default_tables()
+    assert t["flowtrack"][-len(dance.POI_ROWS):] == dance.POI_ROWS
+    assert not any(r["src"].startswith("poi.") or r["dst"] in ("stage.tint", "stage.flash", "touch.lightpaint") for m in ("mood", "dance") for r in t[m])
+    # the stage knows the same targets (static/dancemap.js): a row the server keeps is one the stage can act on
+    with open(os.path.join(os.path.dirname(dance.__file__), "static", "dancemap.js"), encoding="utf-8") as f:
+        js = f.read()
+    for dst in ("stage.tint", "stage.flash", "touch.lightpaint"):
+        assert f"'{dst}'" in js, dst
+
+
+def test_a_table_kept_before_the_poi_gets_their_rows_once(table, tmp_path):
+    """A flowtrack table of version 4 (with the profile's rows) keeps the owner's rows and gets the poi's once; the
+    profile's are not added twice; a row the owner deletes afterwards stays deleted."""
+    own = [r for r in dance.default_tables()["flowtrack"] if r["id"] not in {p["id"] for p in dance.POI_ROWS}][:4]
+    os.makedirs(os.path.dirname(dance.MAP_FILE), exist_ok=True)
+    with open(dance.MAP_FILE, "w") as f:
+        json.dump({"version": 4, "tables": {"flowtrack": own + [dict(dance.PROFILE_ROWS[0])]}}, f)
+    got = dance.load_tables()["flowtrack"]
+    instant = [r for r in dance.TOUCH_ROWS if r["dst"] == "stage.move" and r["id"] not in {o["id"] for o in own}]   # (#282's row joins too)
+    assert got == own + [dance.PROFILE_ROWS[0]] + instant + dance.POI_ROWS
+    table.tables = dance.load_tables()
+    dance.set_rows([r for r in got if r["id"] != "poiflip"], "flowtrack")
+    with open(dance.MAP_FILE) as f:
+        assert json.load(f)["version"] == dance.VERSION
+    assert "poiflip" not in [r["id"] for r in dance.load_tables()["flowtrack"]]
+
+
+def test_the_poi_rows_are_calm():
+    """After the owner's acceptance (#284): the effects follow the poi calmly – the turning at most half of what the
+    effects can do and smoothed over half a second, the flash of a change of direction a soft glow (a third of the
+    whole picture's flash at most, swelling and ebbing), a change of colour a gentle push. tests/js/poi.test.mjs plays
+    the same numbers through the table."""
+    rows = {r["id"]: r for r in dance.POI_ROWS}
+    assert max(abs(v) for v in rows["poiswirl"]["out"]) <= 0.5 and rows["poiswirl"]["smooth"] >= 0.5
+    assert rows["poiflip"]["out"][1] <= 0.3 and rows["poiflip"]["smooth"] >= 0.2
+    assert rows["poichange"]["out"][1] <= 0.4 and rows["poichange"]["smooth"] >= 0.2
+
+
+def test_a_table_kept_with_the_first_poi_rows_gets_the_calmer_ones_unless_the_owner_changed_them(table, tmp_path):
+    """A flowtrack table of version 5 with the poi's rows as they were first built in gets the calmer ones, once – a
+    row switched off stays off, a row the owner changed stays as the owner left it."""
+    old = {r["id"]: r for r in dance.RETUNED_ROWS[0][1]}
+    mine = {**old["poichange"], "out": [0.0, 0.6]}
+    rows = [dict(r) for r in dance.default_tables()["flowtrack"] if r["id"] not in old]
+    rows += [old["poiswirl"], {**old["poiflip"], "on": False}, mine]
+    os.makedirs(os.path.dirname(dance.MAP_FILE), exist_ok=True)
+    with open(dance.MAP_FILE, "w") as f:
+        json.dump({"version": 5, "tables": {"flowtrack": rows}}, f)
+    got = {r["id"]: r for r in dance.load_tables()["flowtrack"]}
+    new = {r["id"]: r for r in dance.POI_ROWS}
+    assert got["poiswirl"] == new["poiswirl"]
+    assert got["poiflip"] == {**new["poiflip"], "on": False}
+    assert got["poichange"] == mine
+    # saved again, the file is of the new version and the rows stay as they are
+    table.tables = dance.load_tables()
+    dance.set_rows(list(got.values()), "flowtrack")
+    with open(dance.MAP_FILE) as f:
+        assert json.load(f)["version"] == dance.VERSION
+    assert {r["id"]: r for r in dance.load_tables()["flowtrack"]}["poichange"] == mine

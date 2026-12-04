@@ -5,7 +5,8 @@ A playlist in playlists.json (shipped) or ~/.config/dream/playlists.json (the ow
   - a journey: {"journey": true, "fade": 8, "scenes": [...]} – played in order (never shuffled), an arc from a
     calm start over a peak to a calm end, with long soft transitions.
 A scene is a prompt string or {"prompt": "...", "strength": 0.6, "drift": 0.4, "hue": 6, "zoom": 0.02, "rot": 0.5,
-"mix": 0.3, "fx": "tunnel+waves", "fx_amt": 0.8, "pattern": "Flow", "secs": 40} – every key but the prompt is optional.
+"mix": 0.3, "fx": "tunnel+waves", "fx_amt": 0.8, "laser": "off", "pattern": "Flow", "secs": 40} – every key but the prompt
+is optional ("laser", #271: the star projectors' laser on or off – the setting star_laser).
 
 The names used to be German (#133): OLD_NAMES and friends map them, so saved settings, scenes and the owner's own
 playlists written before keep working.
@@ -29,6 +30,7 @@ OLD_NAMES = {"Psychedelisch": "Psychedelic", "Feuer": "Fire", "Wasser": "Water",
 OLD_PATTERNS = {"Puls": "Pulse", "Ruck": "Jolt", "Sprung": "Jump", "Fluss": "Flow"}
 OLD_STYLES = {"aquarell": "watercolour", "wachsmal": "crayon", "papier": "papercut"}
 OFF = ("", "off", "none", "-", "aus")      # "aus" (German "off") from earlier scenes still switches off
+ON, NO = ("on", "1", "true", "yes"), ("false", "0", "no")   # #271: laser=on|off
 
 
 def new_name(name: str) -> str:
@@ -122,6 +124,9 @@ def scene(item) -> dict | None:
             settings["style_ref"] = ""
         elif re.fullmatch(r"[0-9a-f]{12}", ref):
             settings["style_ref"] = ref
+    laser = str(item.get("laser", "?")).strip().lower()
+    if laser in ON or laser in OFF + NO:                    # #271: the star projectors' laser
+        settings["star_laser"] = laser in ON
     pattern = OLD_PATTERNS.get(item.get("pattern"), item.get("pattern"))
     pattern = pattern if pattern in PATTERNS else None
     secs = _num(item.get("secs"), 5, 600)
@@ -154,7 +159,8 @@ def to_text(entry) -> str:
     scenes, journey, fade = playlist(entry)
     lines = ["# Journey" + (f" fade={fade:g}" if fade != JOURNEY_FADE else "")] if journey else []
     for s in scenes:
-        opts = [f"{k}={v or 'off'}" if k in ("fx", "style", "style_ref") else f"{k}={v:g}" for k, v in s["settings"].items()]
+        opts = [f"laser={'on' if v else 'off'}" if k == "star_laser" else f"{k}={v or 'off'}" if k in ("fx", "style", "style_ref")
+                else f"{k}={v:g}" for k, v in s["settings"].items()]
         if s["pattern"]:
             opts.append(f"pattern={s['pattern']}")
         if s["secs"]:
@@ -182,7 +188,7 @@ def from_text(text: str):
             item[k] = v
         if (s := scene(item)) is None:
             continue
-        out = {"prompt": s["prompt"], **s["settings"]}
+        out = {"prompt": s["prompt"], **{"laser" if k == "star_laser" else k: v for k, v in s["settings"].items()}}
         if s["pattern"]:
             out["pattern"] = s["pattern"]
         if s["secs"]:

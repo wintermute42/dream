@@ -42,7 +42,7 @@
     return (Array.isArray(devices) ? devices : []).filter(d => d && typeof d.id === 'string' && d.kind === 'sticks3').map(d => {
       const parts = [];
       if (d.live) {
-        if (LINKS[d.link]) parts.push(LINKS[d.link]());
+        if (Object.hasOwn(LINKS, d.link)) parts.push(LINKS[d.link]());   // only a link it knows (never one of Object's own names)
         parts.push(T('{n} values/s', { n: Math.round(clean(d.rate)) }));
         const lat = delayText(d.latency); if (lat) parts.push(lat);
         const b = battery(d.battery, d.low); if (b) parts.push(b);
@@ -69,7 +69,7 @@
   function receiverItems(receivers) {
     return (Array.isArray(receivers) ? receivers : []).filter(r => r && typeof r.id === 'string').map(r => {
       const sticks = (Array.isArray(r.sticks) ? r.sticks : []).map(n => String(n).slice(0, 40));
-      const led = LED[r.led] ? r.led : 'r', pairing = Math.max(0, Math.round(clean(r.pairing)));
+      const led = Object.hasOwn(LED, r.led) ? r.led : 'r', pairing = Math.max(0, Math.round(clean(r.pairing)));
       const parts = [T('USB · channel {c}', { c: Math.round(clean(r.channel)) || '?' })];
       parts.push(sticks.length ? T('by radio: {d}', { d: sticks.join(', ') }) : T('no wristband by radio'));
       let note;
