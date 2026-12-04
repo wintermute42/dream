@@ -13,10 +13,10 @@ from html.parser import HTMLParser
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGES = ["static/index.html", "static/remote.html", "static/output.html", "static/eyes.html", "static/window.html", "static/dance.html", "static/flowtrack.html",
-         "acceptance/guide.html"]   # #315: the guide window of the acceptance
+         "static/console.html", "acceptance/guide.html"]   # #315: the guide window of the acceptance
 SCRIPTS = ["static/motion.js", "static/calib.js", "static/fx.js", "static/qrbox.js", "static/common.js", "static/sliders.js", "static/signs.js", "static/worldband.js",
            "static/compute.js", "static/danceslots.js", "static/dancepanel.js", "static/dancelab.js", "static/movecard.js", "static/movepage.js", "static/flowauto.js", "static/moveteach.js", "static/faderteach.js", "static/danceintro.js", "static/huecard.js", "static/starcard.js", "static/dancecal.js", "static/reccard.js", "static/wearcard.js", "static/claudecard.js", "static/wishcard.js",
-           "static/flowprofile.js", "static/flowprofiles.js", "static/reloadnote.js"]
+           "static/flowprofile.js", "static/flowprofiles.js", "static/console.js", "static/reloadnote.js"]
 PY = sorted(f for f in os.listdir(ROOT) if f.endswith(".py"))   # #189: every module of the server and the scripts
 # #315: the acceptance runner – what it prints goes through `say(…)`, its result file through `t(…)`
 ACCEPTANCE = sorted(os.path.join("acceptance", f) for f in os.listdir(os.path.join(ROOT, "acceptance")) if f.endswith(".py")) \

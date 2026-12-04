@@ -42,6 +42,7 @@
   section.closed > :not(h2) { display: none; }
   body.showview section:not([data-key]) { display: none; }
   .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .insplist { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .inspchip { flex: 0 0 auto; border-color: #f3b6ff; color: #f3b6ff; }
   .tools { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   .tools button { padding: 8px 10px; min-width: 48px; }
   .tools button[aria-pressed="true"] { background: var(--accent); color: #140b1f; }
@@ -165,6 +166,7 @@
   #rolebox.control { color: var(--ok); }
   #takectl, #installapp { min-height: 44px; flex: 0 0 auto; }
 </style>
+<script src="/static/inspire.js"></script>
 <script src="/static/common.js" data-hide-key></script><!-- #175: the key stays in the cookie, not in the address bar; and what the pages share -->
 </head>
 <body>
@@ -239,6 +241,9 @@
     <label>Prompt</label>
     <textarea id="prompt" enterkeyhint="done" placeholder="English works best"></textarea>
     <div class="hint">To speak: use the microphone symbol of the phone keyboard (dictation).</div>
+    <label for="inspword" style="margin-top:10px" title="A word the dream shows clearly: strongly for a few seconds, then woven in. At most two at once – a third replaces the oldest.">✦ Inspiration – a word the dream shows clearly (at most two)</label>
+    <div class="row"><input id="inspword" maxlength="32" enterkeyhint="done" placeholder="e.g. leaves, rainbow – English works best" style="flex:1;min-width:0;background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit"><button id="inspadd" style="flex:0 0 auto">✦ Inspire</button></div>
+    <div id="insplist" class="insplist"></div>
     <div class="row" style="margin-top:10px">
       <button id="send">Apply</button>
       <button id="next">⏭ Next scene</button>
@@ -578,6 +583,7 @@
       Object.assign(state, st); fillCams(cams);
     }
     Object.assign(state, st);
+    if ('inspire' in st) inspShow();
     worldBand.set(st);
     for (const k of FIELDS) {
       if (!(k in st)) continue;
@@ -609,6 +615,7 @@
       timers[k] = setTimeout(() => setKey(k, el.type === 'checkbox' ? el.checked : (NUM.has(k) ? +el.value : el.value)), 70);
     });
   });
+  const inspShow = DreamCommon.inspireBox({ word: $('inspword'), add: $('inspadd'), list: $('insplist'), get: () => state.inspire, set: v => setKey('inspire', v) });   // #291
   const sendPrompt = () => { setKey('prompt', $('prompt').value.trim()); $('prompt').blur(); };
   $('send').onclick = sendPrompt;
   $('prompt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendPrompt(); } });

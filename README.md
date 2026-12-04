@@ -30,6 +30,7 @@ The whole interface is available in English and German (switch **DE | EN** at th
 **Play**
 
 - [Using Dream](#using-dream)
+  - [The new panel (prototype)](#the-new-panel-prototype)
   - [Autopilot](#autopilot)
   - [Pictures and clips on request](#pictures-and-clips-on-request)
 - [Playlists and autostart](#playlists-and-autostart)
@@ -493,6 +494,64 @@ Speed locally (M2 Max, 512 px): about 4 to 5 pictures per second with 1 step, ab
 - Too restless → lower the transformation, raise the dream share, lower drift.
 - 🎲 gives a new seed: the dream jumps somewhere else.
 - If a second Dream or another GPU program runs at the same time, everything gets much slower.
+
+<sub>[↑ Contents](#contents)</sub>
+
+### The new panel (prototype)
+
+A second panel beside the old one, built after the control concept “Dream as an instrument” (#291, part 1). The old
+panel stays as it is; both steer the same dream and show the same stand – what you change in one, the other shows at
+once. **Open it:** “🎛 New panel” at the top of the old panel opens it in a window of its own (put it on a second
+screen). Opened that way it also shows what the music and the body add to each slider right now; at
+`http://127.0.0.1:7860/console` it works too, only without those bars. It is a page of this Mac only (not over Wi-Fi).
+
+What it has, from top to bottom – one window, nothing shows or hides by itself:
+- **The picture** as the audience sees it (the output window's picture). 👁 switches it off here to spare the graphics
+  card (projector and Syphon go on; the frame says so, and a tap on it or 👁 brings it back), ⧉ opens an output window. Three lamps show the players (yellow music, magenta
+  body, cyan autopilot); the frame turns magenta while the clutch is engaged. Below it one line: input, motif, held,
+  recording, the AI's pictures per second, whether the stage is connected.
+- **Looks:** tap a pad = play it with the chosen transition (cut, 2, 4, 8 or 16 s; the numbers glide, input and motif
+  come at once; a hand on a slider takes it out of the glide). Hold a free pad (or one of your own) = keep the stand of
+  now there: input, motif with its inspirations, the dream's sliders and fine settings, effects, style and seed – never
+  the brightness. With the input picture or clip the look also keeps the picture or clip fed in (a copy, so it stays
+  when the gallery is cleared) and feeds it in again when played; a file picked on the stage itself cannot be kept – such
+  a look leaves the input as it is. Two of your looks never share a name (“ 2”, “ 3”). ✕ deletes your own look (tap twice). A dot on the pad: changed since it was played. Four looks are
+  fixed and cannot be changed or deleted – **Mirror, Aura, Me in the dream, Costume**: they set only the sliders
+  “Transform the room”, “Transform me” and “Aura” and switch the camera on; motif, inspirations and effects stay. Your
+  looks live in `~/.config/dream/looks.json`. The fine settings of the looks hold the playlist (choose, next, interval,
+  random).
+- **Players:** 🎵 Music, 🕺 Body and 🤖 Autopilot, each a switch with a strength. The body's switch is the clutch while
+  Dream Dance reads the body; “reads it” chooses who reads the body (Mood, Flowtrack, Dream Dance – the movement mode).
+  Released, the dance's values glide back to the hand in about 1.5 s.
+- **The chain** from left to right: **1 Source** (inputs Dream only, Camera, Picture, Video; the motif – the one prompt,
+  also for “Make a picture” and “Make a clip”; **inspirations**: a word the dream shows clearly – six pads (at first
+  leaves, flowers, rainbow, butterflies, stars, crystals; hold a pad to give it another word or to empty it, kept in
+  `looks.json`), or a word typed in the field (English works best). At most two at once, a third
+  pushes the oldest out. Tapped, a word leads the prompt strongly for about 8 s and then stays woven in; tapped again it
+  fades out softly. The old panel and Dream Remote/Dream Control have a field “✦ Inspiration” under the prompt (a word,
+  ✦ Inspire; ✕ on a word fades it out) – guests may set them too. “Make a picture”, “Make a
+  clip” and the gallery), **2 Dream** (the main sliders Transform the room, Transform me, Aura, Liveliness, Dream share,
+  Rotation, Zoom, Colour; 📌 Hold, 🎲 Variant – a new seed – and ↩ back to the version before), **3 Effects** (the slider Effects, five
+  groups – symmetry, space, afterglow, glitch, colour – of which at most three act at once, the oldest goes; triggers),
+  **4 Output** (Brightness, ■ Blackout, ● Record). Every stage folds out its **Fine settings** by hand (the panel
+  remembers which are open). What stands away from its default in a fold shows on its line, also folded
+  (e.g. “Playlist: City ✕”, “Style model: Pixel art ✕”; ✕ sets it back). A running playlist also shows under the
+  input buttons – it changes motif and source by itself (“✕ Stop” ends it).
+- **Who moves a slider:** the dots beside each main slider – white the hand (this panel, the old one, Dream Control,
+  MIDI, a look), yellow the music, magenta the body, cyan the autopilot; the bars on the track show what music and body
+  add on top of the hand's value. A hand on one of Transform the room, Zoom or Colour wins: the music's and the body's
+  part of that slider step back while you hold it and come back within a second after.
+
+**What it cannot do yet** (part 1 of a prototype):
+- “Transform me” and “Aura” have no setting yet (they need person detection); they are shown greyed and striped. A
+  look keeps their values all the same. Triggers “Shockwave” and “Colour change” are greyed too (not there yet); the
+  ones that act today are Swirl, Light pulse and New.
+- No dance bar, no set “Natural”, no “What Dream sees” on the stage, no persons and elements (part 2).
+- **⚙ Setup** is still the old panel: computing and cloud, cameras and detection, devices, room light, MIDI and sensors,
+  editing playlists, your own picture or video file, the style reference picture, Dreamy Eyes and dream windows. The
+  input “Light trails” is not offered here any more (it lives on in the old panel).
+- Dream Control on the phone is unchanged; the looks are this Mac's (Dream Control hears of them but has no pads yet).
+- The picture at the top is a second output window: it counts as one and costs the graphics card a little (👁 off).
 
 <sub>[↑ Contents](#contents)</sub>
 
@@ -1055,8 +1114,8 @@ show and hide it): the dream goes on behind it and the keys keep working.
 ### Dream Remote (guests) and Dream Control (you)
 
 There are two keys, so the audience may play along without being able to cost you money or switch anything off:
-- **Dream Remote – the QR code on the stage – is for guests.** A guest steers the dream: prompt, next scene,
-  new seed, sliders (transformation, zoom, drift …), styles, effects, music reaction, pattern and tap, making
+- **Dream Remote – the QR code on the stage – is for guests.** A guest steers the dream: prompt, inspirations (✦, at most two
+  words – a third pushes the oldest out), next scene, new seed, sliders (transformation, zoom, drift …), styles, effects, music reaction, pattern and tap, making
   pictures and clips, using pictures from the gallery. A guest cannot: pause, “New”, the QR code on the stage, blackout
   or master brightness, the autopilot, the Mac's camera (inputs “Camera” and “Light trails”), removing the picture or
   video you set, the playlist (choice, interval, random), the whole movement card (the movement mode, the mood's
@@ -2245,8 +2304,9 @@ Dream. On the page: the clutch, the detection, the beat, below them the sentence
 **The clutch** decides whether your dance acts. What the sliders, the panel and a MIDI controller set is the **base**;
 the dance acts **on top of it** – an effect at 30 % by hand and 40 % by the dance shows at 70 %, and a fader moved
 while you dance shifts the base while the dance stays on top. **Released**, only the base is left. Engaging and
-releasing fades the dance's part in and out in about a third of a second, never a jolt – so you can change between
-dancing and working the controls without a break. Four ways to it, all the same switch:
+engaging brings the dance's part in within about a third of a second; releasing lets the values glide back to what the
+hand set in about 1.5 s (#291), never a jolt – so you can change between dancing and working the controls without a
+break. Four ways to it, all the same switch:
 - the big button on the page and **Clutch: engaged / released** in the Movement card,
 - key **K** on the stage or on the page (in the mode Dream Dance),
 - a MIDI button: learn “**Button: clutch in/out**” (see [MIDI controller](#midi-controller)),
@@ -3378,8 +3438,13 @@ fingerprint (only code changes it; every role may ask), the note on an operated 
 `node --test tests/js/movepage.test.mjs` (#251) tests what the pages of the modes share (`static/movepage.js`): the
 page finds the stage that opened it and notices when it is reloaded, who gives the beat when the dancer's clock and
 the music's are compared, and that the page of Dream Dance opens no socket and no camera of its own;
-`tests/js/movement.test.mjs` also plays the clutch (out and in within a third of a second, without a step) and the
-dance on top of the base. `tests/test_dance.py` checks the tables (kept in the file, who may change them – the dance's
+`tests/js/movement.test.mjs` also plays the clutch (in within a third of a second, out gliding in 1.5 s, without a step) and the
+dance on top of the base. The new panel (#291): `node --test tests/js/consolecore.test.mjs` checks its rules (the main
+sliders and their settings, at most three effect groups, who moves a slider and the bars of
+music and body), `tests/test_looks.py` the looks (the fixed ones set only the sliders and the camera, own ones keep and
+bring back the stand, a broken file, the transition, and that only this Mac and Dream Control play, keep or delete one);
+`node --test tests/js/inspire.test.mjs` the inspirations (at most two, strong first, then woven in).
+`tests/test_dance.py` checks the tables (kept in the file, who may change them – the dance's
 never by rows) and how a set is chosen (MIDI, scene).
 The sentences of Dream Dance (#265): `node --test tests/js/dancemap.test.mjs` checks the engine's rules (one effect
 per group, at most three groups at once – the weakest steps back for an accent and returns softly – and every
