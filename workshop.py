@@ -81,6 +81,20 @@ ELEMENTS = {
     "mushroom": "mycelium threads and drifting spores",
     "organic": "unfurling fern fronds and moss",
 }
+# #327 (first real scene): a world's colours, said in every act – without them a climax drifted into gold fireworks
+COLOURS = {
+    "classic": "neon magenta, cyan and violet on black",
+    "deepsea": "deep blue and teal with glowing cyan specks",
+    "ink": "black ink on milky white, a little indigo",
+    "etching": "sepia, copper brown and warm paper white",
+    "aurora": "green, teal and violet light on a dark night sky",
+    "smoke": "soft greys and muted blue",
+    "fractal": "iridescent violet, turquoise and gold",
+    "yantra": "saffron, crimson and gold on deep indigo",
+    "geometry": "clean white, cobalt and coral",
+    "mushroom": "earthy browns, pale cream and soft bioluminescent green",
+    "organic": "moss green, fern green and warm earth",
+}
 
 
 # ---------- folders and small files ----------
@@ -342,7 +356,8 @@ def acts_by_rule(story: str, element: str, who: str = "", climax: str = "", infl
             "start": f"{figure}{story}{dream}, a surreal dream scene, {element} in the air",
             "action": f"{figure}{story}, surreal and dreamlike, {element} moving around",
             "climax": climax,
-            "dissolve": f"everything slowly dissolves into {element}, the figure and the room become {element}"}
+            "dissolve": f"the figure and the whole room dissolve completely into {element}, every shape is gone, "
+                        f"at the end nothing but {element} fills the whole frame"}
 
 
 SYSTEM = """You write the acts of a short surreal dream scene (7-10 seconds) for a video model.
@@ -350,12 +365,14 @@ The scene forms out of an element, plays one dream action and dissolves into the
 - start: the opening still (subject, place, light, camera, mood) - painted by SDXL with a film look.
 - action: what moves during 5 seconds, from that picture on (one clear, slow, strange movement; camera movement allowed).
 - climax: an optional surreal turn for 2.5 more seconds ("" when the scene needs none).
-- dissolve: how the last picture dissolves into the element (used backwards for the beginning too).
+- dissolve: how the last picture dissolves completely into the element - the figure and every object vanish, at the end
+  nothing but the element fills the whole frame (used backwards for the beginning too, so the scene forms out of it).
 - title: 2-6 words.
 Style: dreamlike, surreal, psychedelic and absurd; realistic or pseudo-realistic is welcome; never kitsch, never a
 comic or cartoon look (at most artistic anime); always artistically interesting. Adult audience. If an archetype is
 given, keep the figure exactly as described so it is recognisable; read an influence as a dream would - symbolic,
-displaced, never literal. An influence may be a feeling (it sets the mood and the light), a scene (it gives place and
+displaced, never literal. Keep the style world's colours in every act (they are given) - a climax never changes the
+palette. An influence may be a feeling (it sets the mood and the light), a scene (it gives place and
 symbols) or a dynamic (it sets how things move). If a photo comes with it, it is a memory: never describe the photo as
 it is and never name a real person, a place or a text in it - take its mood, its symbols, its colours and its motion
 and let the dream make something else of them. Each prompt at most 60 words."""
@@ -384,7 +401,7 @@ def acts_by_claude(story: str, world: str, element: str, arch: dict | None, infl
     text, or an influence of `influences()` – its photo goes along as a memory to read."""
     import claude
     infl = influence if isinstance(influence, dict) else {"text": influence or "", "kind": "", "picture": ""}
-    ask = [f"Style world: {world} - its element: {element}."]
+    ask = [f"Style world: {world} - its element: {element}; its colours: {COLOURS.get(world, 'free')}."]
     if story:
         ask.append(f"The dream: {story}")
     if arch:
@@ -567,6 +584,7 @@ def parts_of(scene: dict) -> list:
     for act, frames in ACTS:
         if scene.get(act):
             out.append((act, STEPS, STEP_S[frames]))
+    out.append(("element", 35, STILL_S / 35))     # #327: the pure element the scene fades out into and forms from
     out.append(("join", 1, JOIN_S))
     return out
 
@@ -928,10 +946,11 @@ class Painter:
         import render
         return render.make_still(prompt, seed, refs=refs, weights=weights, init=init, step=step)
 
-    def motion(self, start, prompt, seed, frames, step, checkpoint):
+    def motion(self, start, prompt, seed, frames, step, checkpoint, guidance=None):
         import render
         render.motion_download()                      # the first scene downloads the video model (34 GB, resumes)
-        return render.make_motion(start, prompt, seed, step, frames=frames, steps=STEPS, checkpoint=checkpoint)
+        return render.make_motion(start, prompt, seed, step, frames=frames, steps=STEPS, checkpoint=checkpoint,
+                                  guidance=guidance)
 
 
 def _jpeg(img, q=92) -> bytes:
@@ -971,6 +990,37 @@ def portrait_prompt(arch: dict) -> str:
 
 
 MEMORY_FRAMES = 25      # #327: the memory's own short video (never part of the clip)
+FADE = 12               # the last ~0.5 s of dissolving (and forming) cross into the pure element: the figure is gone
+GONE_GUIDANCE = 7.0     # dissolving and forming follow their prompt more strictly than the action (5.0)
+
+
+def act_prompt(scene: dict, act: str) -> str:
+    """What the video model reads for an act: its prompt, the world's colours, and for dissolving and forming the end
+    that nothing but the element is left."""
+    out = scene[act]
+    if act in ("dissolve", "emerge"):
+        out += f", in the end only {scene['element']} fills the frame, no figure left"
+    colours = COLOURS.get(scene.get("world", ""))
+    return f"{out}, colours: {colours}" if colours else out
+
+
+def element_prompt(scene: dict) -> str:
+    colours = COLOURS.get(scene.get("world", ""))
+    return f"{scene['element']} filling the whole frame, abstract, no figure, no objects" + (
+        f", {colours}" if colours else "")
+
+
+def into_element(frames: list, element) -> list:
+    """The last FADE frames cross softly into the element picture (the last one is the element)."""
+    if not frames:
+        return frames
+    from PIL import Image
+    el = element.convert("RGB").resize(frames[0].size)
+    n = min(FADE, len(frames))
+    out = list(frames[:-n])
+    for i, f in enumerate(frames[-n:], 1):
+        out.append(Image.blend(f.convert("RGB"), el, i / n))
+    return out
 MEMORY_AT = 0.85        # the frame the start picture grows from: late, already a dream
 STILL_SIZE = (1344, 768)  # render.STILL["size"] (not imported here: render.py loads PyTorch)
 
@@ -1009,8 +1059,8 @@ def run_scene(scene: dict, painter=None, report=None) -> str:
     painter = painter or Painter()
     folder = scene_dir(scene["id"])
     os.makedirs(folder, mode=0o700, exist_ok=True)
-    done: list = [p for p in ("memory", "start", *(a for a, _ in ACTS)) if os.path.exists(
-        os.path.join(folder, p + ".png" if p in ("memory", "start") else p))]
+    done: list = [p for p in ("element", "memory", "start", *(a for a, _ in ACTS)) if os.path.exists(
+        os.path.join(folder, p + ".png" if p in ("element", "memory", "start") else p))]
 
     def tell(part, i, n):
         if report:
@@ -1053,12 +1103,21 @@ def run_scene(scene: dict, painter=None, report=None) -> str:
             continue
         src = start if act in ("action", "emerge") else (made.get("climax") or made["action"])[-1]
         tell(act, 0, STEPS)
-        out = painter.motion(src, scene[act], scene["seed"] + k, frames, stepper(act), os.path.join(folder, act + ".ckpt"))
+        out = painter.motion(src, act_prompt(scene, act), scene["seed"] + k, frames, stepper(act),
+                             os.path.join(folder, act + ".ckpt"),
+                             guidance=GONE_GUIDANCE if act in ("dissolve", "emerge") else None)
         _keep_act(folder, act, out)
         made[act] = _frames_of(kept)
         done.append(act)
+    element_png = os.path.join(folder, "element.png")
+    if not os.path.isfile(element_png):
+        tell("element", 0, 35)
+        _save_png(painter.still(element_prompt(scene), scene["seed"] + 55, [], [], None, stepper("element")), element_png)
+        done.append("element")
+    element = Image.open(element_png).convert("RGB")
     tell("join", 0, 1)
-    seq = made["emerge"][::-1] + made["action"][1:] + made.get("climax", [])[1:] + made["dissolve"][1:]
+    seq = (into_element(made["emerge"], element)[::-1] + made["action"][1:] + made.get("climax", [])[1:]
+           + into_element(made["dissolve"], element)[1:])
     if not any(s["id"] == scene["id"] for s in queue()):
         raise SceneError("removed from the queue")
     import library
@@ -1151,7 +1210,7 @@ def _dur(s: float) -> str:
     return i18n.t("{h} h {m} min", h=m // 60, m=m % 60) if m >= 60 else i18n.t("{m} min", m=m)
 
 
-PART_NAMES = {"portrait": lambda: i18n.t("Portrait"), "memory": lambda: i18n.t("Memory"), "start": lambda: i18n.t("Start picture"),
+PART_NAMES = {"portrait": lambda: i18n.t("Portrait"), "element": lambda: i18n.t("Element"), "memory": lambda: i18n.t("Memory"), "start": lambda: i18n.t("Start picture"),
               "action": lambda: i18n.t("Action"), "climax": lambda: i18n.t("Climax"),
               "dissolve": lambda: i18n.t("Dissolving"), "emerge": lambda: i18n.t("Forming"),
               "join": lambda: i18n.t("Joining")}

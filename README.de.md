@@ -714,7 +714,11 @@ Szene braucht auf einem Mac mit 32 GB etwa **1,5–2 Stunden**.
    schafft).
 4. **Höhepunkt** (optional): 2,5 s mehr ab dem letzten Bild der Handlung.
 5. **Auflösen** (~1 s) und **Entstehen** (~1 s: das Startbild löst sich auf, rückwärts abgespielt – die Szene formt sich
-   aus dem Element und endet nahtlos auf dem Startbild).
+   aus dem Element und endet nahtlos auf dem Startbild). Beide folgen ihrem Prompt strenger (Guidance 7 statt 5) und
+   bekommen gesagt, dass am Ende nur das Element bleibt; jeder Akt nennt die Farben der Stilwelt, damit ein Höhepunkt
+   die Palette hält. Danach malt SDXL einmal das **reine Element** (ohne Figur, ca. 75 s), und die letzte halbe Sekunde
+   von Auflösen und Entstehen blendet weich hinein – die Szene beginnt und endet wirklich im Element, auch wenn das
+   Videomodell die Figur stehen lässt.
 6. **Nur vorwärts zusammengefügt** zu einem Clip der Library: `.mp4` (24 fps, läuft einmal, kein Loop), `.jpg` (das
    Startbild), `.json` (die Prompts der Akte, Welt, Element, Archetyp, Lizenzen). In der Library erscheint er als
    🌙 *Traumszene*; er wird wie jeder Clip abgespielt, im Finder gezeigt und gelöscht (neu würfeln nur in der Werkstatt).

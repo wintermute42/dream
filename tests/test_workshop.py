@@ -161,16 +161,19 @@ class Painter:
         self.calls.append(("still", prompt, [r.size for r in refs] or None, weights, init.getpixel((0, 0)) if init else None))
         for i in range(35):
             step(i, 35)
+        if "filling the whole frame" in prompt:              # the pure element (#327)
+            return Image.new("RGB", (1344, 768), (5, 200, 5))
         return Image.new("RGB", (1344, 768), (200, 10, 10))
 
-    def motion(self, start, prompt, seed, frames, step, checkpoint):
+    def motion(self, start, prompt, seed, frames, step, checkpoint, guidance=None):
         self.calls.append(("motion", prompt, frames, start.getpixel((0, 0)), os.path.basename(checkpoint)))
+        self.guidance = getattr(self, "guidance", []) + [guidance]
         self.sizes = getattr(self, "sizes", []) + [start.size]
         first = 0
         if os.path.isfile(checkpoint):
             first = json.load(open(checkpoint))["step"]
         for i in range(first, ws.STEPS):
-            if self.fail == (prompt, i):
+            if self.fail and prompt.startswith(self.fail[0]) and self.fail[1] == i:
                 raise KeyboardInterrupt
             with open(checkpoint, "w") as f:
                 json.dump({"step": i + 1}, f)
@@ -210,8 +213,11 @@ def test_a_scene_forms_plays_and_dissolves_forward_only(made):
     assert near(motions[1][3], (30, 120, 0)) and near(motions[2][3], (60, 60, 0))   # climax from the action's last frame, …
     f = made["frames"]
     assert made["loop"] == "plain" and made["fps"] == 24 and len(f) == 25 + 120 + 60 + 24
-    assert near(f[0].getpixel((0, 0)), (120, 24, 0)) and near(f[24].getpixel((0, 0)), (120, 0, 0))   # formed backwards …
-    assert near(f[25].getpixel((0, 0)), (30, 1, 0)) and near(f[-1].getpixel((0, 0)), (90, 24, 0))   # … then forward
+    assert near(f[0].getpixel((0, 0)), (5, 200, 5)) and near(f[24].getpixel((0, 0)), (120, 0, 0))   # formed backwards
+    assert near(f[25].getpixel((0, 0)), (30, 1, 0)) and near(f[-1].getpixel((0, 0)), (5, 200, 5))   # … out of the element
+    assert near(f[-13].getpixel((0, 0)), (90, 12, 0))                       # the fade into it: only the last 12 frames
+    assert all("colours: soft greys" in c[1] for c in motions)               # the world's colours in every act
+    assert "only slowly drifting smoke fills the frame" in motions[2][1] and p.guidance == [None, None, 7.0, 7.0]
     m = library.meta(cid)
     assert m["method"] == "scene" and m["secs"] == 9.5 and m["world"] == "smoke" and m["model"] == "sdxl"
     assert "Wan 2.2" in m["licence"] and "SDXL 1.0" in m["licence"] and m["acts"]["climax"].startswith("C")
@@ -231,8 +237,9 @@ def test_a_stop_loses_no_finished_part_and_the_video_goes_on(made):
     assert json.load(open(os.path.join(folder, "climax.ckpt")))["step"] == 12
     again = Painter()
     ws.run_scene(s, again)
-    assert [c[0] for c in again.calls].count("still") == 0                          # the start picture is kept
-    assert [c[1][0] for c in again.calls] == ["C", "D", "E"]                         # the action is not made again
+    stills = [c[1] for c in again.calls if c[0] == "still"]
+    assert len(stills) == 1 and "filling the whole frame" in stills[0]              # the start picture is kept
+    assert [c[1][0] for c in again.calls if c[0] == "motion"] == ["C", "D", "E"]     # the action is not made again
     assert not os.path.exists(os.path.join(folder, "climax.ckpt")) and len(made["frames"]) == 229
 
 
@@ -241,15 +248,17 @@ def test_an_archetype_gets_its_reference_picture_once(made):
     s = scene(archetype="fern-witch", **acts())
     ws.enqueue(s)
     assert [p for p, _, _ in ws.parts_of(s)][:2] == ["portrait", "start"]
+    assert [p for p, _, _ in ws.parts_of(s)][-2:] == ["element", "join"]
     p = Painter()
     ws.run_scene(s, p)
     assert p.calls[0][0] == "still" and "fern" in p.calls[0][1] and p.calls[0][2] is None   # the portrait first, …
     assert p.calls[1][1].startswith("S") and p.calls[1][2] == [(1024, 585)]                # … then the start with it
+    assert "filling the whole frame" in p.calls[-1][1] and p.calls[-1][2] is None          # the element: no figure
     assert len(ws.archetype_pictures("fern-witch")) == 1
     p2 = Painter()
     ws.enqueue(s2 := scene(archetype="fern-witch", **acts()))
     ws.run_scene(s2, p2)
-    assert [c[0] for c in p2.calls].count("still") == 1 and p2.calls[0][2] == [(1024, 585)]
+    assert [c[0] for c in p2.calls].count("still") == 2 and p2.calls[0][2] == [(1024, 585)]
 
 
 def test_the_worker_reports_its_pace_and_the_clip(made, monkeypatch):
@@ -275,10 +284,10 @@ def test_a_scene_removed_while_its_worker_joins_adds_no_clip(made):
     ws.enqueue(s)
 
     class Removing(Painter):
-        def motion(self, start, prompt, seed, frames, step, checkpoint):
+        def motion(self, start, prompt, seed, frames, step, checkpoint, guidance=None):
             if prompt.startswith("E"):
                 ws.remove(s["id"])
-            return super().motion(start, prompt, seed, frames, step, checkpoint)
+            return super().motion(start, prompt, seed, frames, step, checkpoint, guidance)
     with pytest.raises(ws.SceneError):
         ws.run_scene(s, Removing())
     assert "frames" not in made
@@ -292,7 +301,7 @@ def test_the_speed_is_learned():
     assert ws.estimate_s(s, 2.0) == pytest.approx(2 * ws.estimate_s(s))
     prog = {"part": "action", "step": 15, "steps": 30, "done": ["start"], "rate": 100.0}
     left = ws.remaining_s(s, prog, 1.0)
-    assert left == pytest.approx(15 * 100 + 30 * 20 * 2 + ws.JOIN_S)
+    assert left == pytest.approx(15 * 100 + 30 * 20 * 2 + ws.JOIN_S + ws.STILL_S)     # the element still to paint
     assert 0.3 < ws.progress_of(s, prog, 1.0) < 0.7
 
 

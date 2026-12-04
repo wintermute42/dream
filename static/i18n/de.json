@@ -2501,5 +2501,6 @@
  "The RunPod run works in the background (dream-dreams cloud status; log in the state folder).": "Der RunPod-Lauf arbeitet im Hintergrund (dream-dreams cloud status; Log im Statusordner).",
  "RunPod: {state} – {made} of {n} scenes, {spent} $ of {cap} $.": "RunPod: {state} – {made} von {n} Szenen, {spent} $ von {cap} $.",
  "The pod {pod} could not be deleted – delete it in the RunPod console now.": "Der Pod {pod} ließ sich nicht löschen – lösch ihn jetzt in der RunPod-Konsole.",
- "The RunPod run stops; the pod is deleted (finished clips are kept).": "Der RunPod-Lauf stoppt; der Pod wird gelöscht (fertige Clips bleiben)."
+ "The RunPod run stops; the pod is deleted (finished clips are kept).": "Der RunPod-Lauf stoppt; der Pod wird gelöscht (fertige Clips bleiben).",
+ "Element": "Element"
 }
