@@ -108,7 +108,7 @@ def _fx(v: str) -> str:
 
 # #221: the style worlds Dreamy Eyes and the dream windows can be drawn in. Each is one file `static/world-<name>.js`
 # that registers itself with the style layer (static/dreamstyle.js); the first is today's look. A test compares.
-WORLDS = ("classic", "deepsea", "ink", "etching", "aurora", "smoke", "fractal", "yantra", "geometry", "mushroom")
+WORLDS = ("classic", "deepsea", "ink", "etching", "aurora", "smoke", "fractal", "yantra", "geometry", "mushroom", "organic")
 
 
 # #249: movement is one engine with one mode at a time – a mode is a preset of the mapping table (dance.py: which
@@ -192,7 +192,7 @@ MARKER_NAMES = (("cyan", "Cyan"), ("magenta", "Magenta"), ("green", "Green"), ("
 # #256: the worlds' names, as the band of worlds shows them (static/worldband.js)
 WORLD_NAMES = (("classic", "Classic"), ("deepsea", "Bioluminescence"), ("ink", "Ink & watercolour"), ("etching", "Engraving"),
                ("aurora", "Aurora"), ("smoke", "Smoke & growth"), ("fractal", "Fractal"), ("yantra", "Yantra"),
-               ("geometry", "Impossible geometry"), ("mushroom", "Magic mushrooms"))
+               ("geometry", "Impossible geometry"), ("mushroom", "Magic mushrooms"), ("organic", "Organic"))
 
 
 def world_next(name: str) -> str:

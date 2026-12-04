@@ -2469,7 +2469,6 @@
  "Open an output window (projector)": "Ein Ausgabefenster öffnen (Beamer)",
  "Picture on/off here (off saves the graphics card; projector and Syphon go on)": "Bild hier an/aus (aus schont die Grafikkarte; Beamer und Syphon laufen weiter)",
  "Playlist – a row of scenes": "Playlist – eine Reihe von Szenen",
- "Pose shapes the figure": "Pose formt die Figur",
  "Projector, devices, room light and recording folder: ⚙ Setup.": "Beamer, Geräte, Raumlicht und Aufnahmeordner: ⚙ Einrichten.",
  "Record what the audience sees": "Aufnehmen, was das Publikum sieht",
  "Setup is in the old panel for now (the window that opened this one).": "Einrichten liegt vorerst im alten Bedienfeld (dem Fenster, das dieses geöffnet hat).",
@@ -2574,5 +2573,7 @@
  "{what} – back to the default": "{what} – zurück auf den Grundwert",
  "▶ Playlist “{name}” changes motif and source every {n} s": "▶ Playlist „{name}“ wechselt Motiv und Quelle alle {n} s",
  "How the picture turns – left of the middle the other way": "Wie sich das Bild dreht – links der Mitte andersherum",
- "👁 The picture is off here only – projector and Syphon go on. Tap to show it again.": "👁 Das Bild ist nur hier aus – Beamer und Syphon laufen weiter. Antippen zeigt es wieder."
+ "👁 The picture is off here only – projector and Syphon go on. Tap to show it again.": "👁 Das Bild ist nur hier aus – Beamer und Syphon laufen weiter. Antippen zeigt es wieder.",
+ "Organic": "Organisch",
+ "Organic – ferns unrolling, blossoms opening, cells dividing, leaves and veins breathing": "Organisch – Farne rollen sich auf, Blüten öffnen sich, Zellen teilen sich, Blätter und Adern atmen"
 }
