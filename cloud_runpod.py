@@ -104,13 +104,18 @@ def cmd_find():
         return
 
 
-def public_key():
-    for name in ("id_ed25519.pub", "id_ecdsa.pub", "id_rsa.pub"):
+def key_file():
+    """The private key whose public half goes to the pod (ssh must offer this one, whatever ~/.ssh/config says)."""
+    for name in ("id_ed25519", "id_ecdsa", "id_rsa"):
         path = os.path.expanduser("~/.ssh/" + name)
-        if os.path.isfile(path):
-            with open(path) as f:
-                return f.read().strip()
+        if os.path.isfile(path + ".pub"):
+            return path
     fail("No SSH key on this Mac (~/.ssh/id_rsa.pub): run ssh-keygen.")
+
+
+def public_key():
+    with open(key_file() + ".pub") as f:
+        return f.read().strip()
 
 
 def cmd_create(choice):

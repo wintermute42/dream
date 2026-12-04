@@ -127,9 +127,15 @@ class Pod:
 class Remote:
     """The pod over SSH and rsync (as root, a known_hosts file of its own per pod)."""
 
-    def __init__(self, pid: str, host: str, port: int):
+    def __init__(self, pid: str, host: str, port: int, key: str | None = None):
         self.host = f"root@{host}"
-        self.opts = ["-4", "-p", str(port), "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=accept-new",
+        if key is None:
+            import cloud_runpod
+            key = cloud_runpod.key_file()
+        # The key whose public half the pod got, offered explicitly: an IdentityFile in ~/.ssh/config would offer
+        # another one and the pod would refuse (Mac run 2026-12-04).
+        ident = ["-i", key, "-o", "IdentitiesOnly=yes"] if key else []
+        self.opts = [*ident, "-4", "-p", str(port), "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=accept-new",
                      "-o", f"UserKnownHostsFile={_file('known_hosts_' + pid)}", "-o", "ConnectTimeout=10",
                      "-o", "ServerAliveInterval=30"]
 

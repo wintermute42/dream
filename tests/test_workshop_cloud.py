@@ -245,3 +245,19 @@ def test_the_video_model_is_chosen_by_the_environment():
     assert render.motion_repo("a14b") == "Wan-AI/Wan2.2-I2V-A14B-Diffusers"
     assert render.motion_repo("") == render.motion_repo("ti2v-5b") == "Wan-AI/Wan2.2-TI2V-5B-Diffusers"
     assert "transformer_2/*" in render.MOTION_FILES and "DREAM_MOTION_MODEL={" in open(wc.__file__).read()
+
+
+def test_remote_offers_the_key_the_pod_got(tmp_path, monkeypatch):
+    import cloud_runpod
+    ssh = tmp_path / ".ssh"
+    ssh.mkdir()
+    (ssh / "id_rsa").write_text("x")
+    (ssh / "id_rsa.pub").write_text("ssh-rsa AAA test")
+    (ssh / "id_ed25519").write_text("x")
+    (ssh / "id_ed25519.pub").write_text("ssh-ed25519 AAA test")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    assert cloud_runpod.public_key() == "ssh-ed25519 AAA test"
+    r = wc.Remote("p1", "203.0.113.5", 22022)
+    i = r.opts.index("-i")
+    assert r.opts[i + 1] == str(ssh / "id_ed25519")
+    assert "IdentitiesOnly=yes" in r.opts
