@@ -273,3 +273,32 @@ def test_the_community_cloud_is_asked_for_by_name(monkeypatch):
     started = []
     monkeypatch.setattr(wc, "detach", lambda argv: started.append(argv) or 4242)
     assert wc.main(["run", "--cap", "1", "--ok", "--community"]) == 0 and "--community" in started[0]
+
+
+def test_a_taken_gpu_type_hands_over_to_the_next_one():
+    scene()
+
+    class Busy(FakePod):
+        def create(self, gpu, disk):
+            if gpu in ("RTX-4090", "RTX-5090"):
+                self.calls.append(("busy", gpu))
+                raise wc.NoGPU("taken")
+            return super().create(gpu, disk)
+
+    st, pod, _, _ = run([{"done": {}, "finished": True}], pod=Busy())
+    assert [c[:2] for c in pod.calls[:3]] == [("busy", "RTX-4090"), ("busy", "RTX-5090"), ("create", "L40S")]
+    assert st["gpu"] == "L40S" and st["reason"] == "done"
+
+    class Full(FakePod):
+        def create(self, gpu, disk):
+            raise wc.NoGPU("taken")
+
+    st, pod, _, _ = run([], pod=Full())
+    assert "free in Europe" in st["reason"] and not st["pod_left"] and not pod.pods
+
+
+def test_the_fallback_cards_are_the_clip_pods_alone():
+    import cloud_runpod
+    assert not set(cloud_runpod.CLIP_GPUS) & set(cloud_runpod.GPUS)
+    assert all(g in cloud_runpod.GPUS or g in cloud_runpod.CLIP_GPUS for m in wc.MODELS.values() for g in m["gpus"])
+    assert all(g in wc.PRICE for m in wc.MODELS.values() for g in m["gpus"])

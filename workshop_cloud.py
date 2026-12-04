@@ -37,16 +37,23 @@ POD_NAME = "dream-clips"
 # video model, downloaded on every start), the minutes before the first scene starts (pod, setup, download) and how
 # much faster a scene is than on the measured Mac. #319: the speeds are estimates until the comparison run (only with
 # the owner's OK) – every finished scene teaches the real one (`learn`).
-MODELS = {"ti2v-5b": {"gpu": "RTX-4090", "disk": 100, "setup_min": 15, "speed": 10.0},
-          "a14b": {"gpu": "H100", "disk": 220, "setup_min": 25, "speed": 6.0}}
+# "gpus": tried in this order until one is free in Europe (owner 2026-12-04: one type alone was often taken)
+MODELS = {"ti2v-5b": {"gpu": "RTX-4090", "gpus": ["RTX-4090", "RTX-5090", "L40S", "RTX-A6000", "A40"], "disk": 100, "setup_min": 15, "speed": 10.0},
+          "a14b": {"gpu": "H100", "gpus": ["H100"], "disk": 220, "setup_min": 25, "speed": 6.0}}
 # dollars an hour, RunPod Secure Cloud on demand (pricing page as of 2026-12-03); the pod's own price wins once it runs
 PRICE = {"RTX-4090": 0.89, "H100": 2.89}
+# the fallbacks' prices, rough (the pod's own price wins once it runs, and the cap holds whatever it costs)
+PRICE.update({"RTX-5090": 0.99, "L40S": 0.99, "RTX-A6000": 0.59, "A40": 0.49})
 # "--community": RunPod's Community Cloud (machines of private providers, more often free); the estimate keeps the
 # Secure Cloud price, the pod's own price wins once it runs
 
 
+def gpu_of_name(gpu: str, community: bool = False) -> str:
+    return gpu + ("-community" if community else "")
+
+
 def gpu_of(model: str, community: bool = False) -> str:
-    return MODELS[model]["gpu"] + ("-community" if community else "")
+    return gpu_of_name(MODELS[model]["gpu"], community)
 MARGIN_S = 180          # the pod is gone this long before the cap would be reached
 POLL_S = 30
 START_MIN = 20          # a pod that is not reachable by then is deleted
@@ -101,6 +108,10 @@ def offer(model: str = "ti2v-5b", cap: float | None = None, community: bool = Fa
 
 
 # ---------- the provider and the way to the pod (the tests hand in their own) ----------
+class NoGPU(RuntimeError):
+    """This GPU is not free in Europe right now (cloud_runpod's exit code NO_GPU)."""
+
+
 class Pod:
     """RunPod through cloud_runpod.py (the key from the keychain, never printed)."""
 
@@ -112,6 +123,8 @@ class Pod:
         try:
             return fn(*a, **kw)
         except SystemExit as e:                     # cloud_runpod says what went wrong on stderr and exits
+            if e.code == self.rp.NO_GPU:
+                raise NoGPU("no fitting GPU free in Europe") from None
             raise RuntimeError(f"RunPod: {e.code}") from None
 
     def find(self) -> dict | None:
@@ -268,8 +281,17 @@ class Run:
         try:
             if self.pod.find():
                 raise RuntimeError("a clip pod is there already")
-            pid = self.pod.create(gpu_of(self.model, self.community), m["disk"])
-            _status(pod=pid)
+            pid = None
+            for g in m["gpus"]:
+                try:
+                    pid = self.pod.create(g + ("-community" if self.community else ""), m["disk"])
+                except NoGPU:
+                    continue
+                self.price = PRICE[g]
+                _status(pod=pid, gpu=gpu_of_name(g, self.community))
+                break
+            if pid is None:
+                raise NoGPU(f"none of {', '.join(m['gpus'])} free in Europe")
             p = None
             while self.clock() - self.t0 < START_MIN * 60:
                 p = self.pod.find()

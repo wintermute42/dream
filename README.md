@@ -800,6 +800,8 @@ Mac's service and waits for a RunPod run:
   while a run is under way.
 - **Models:** `ti2v-5b` (Wan 2.2 TI2V-5B, as on the Mac) on an RTX 4090, `a14b` (Wan 2.2 A14B picture → video, the
   larger model) on an H100 80 GB. Which one is the default is decided by one comparison run, made only with your OK.
+  When no RTX 4090 is free in Europe, `ti2v-5b` takes the next free card of RTX 5090, L40S, RTX A6000, A40 (only the
+  clip pod, never the live dream); the cap holds whatever the card costs, `cloud status` names the card.
 
 **What a scene costs** (estimates until the first real run – every finished scene teaches the real pace; prices of
 RunPod's Secure Cloud as of December 2026: RTX 4090 0.89 $/h, H100 2.89 $/h):

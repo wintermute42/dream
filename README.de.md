@@ -837,6 +837,8 @@ einem Projekt-Thread), nie aus Dreams Seiten. Eine Szene mit `--where runpod` (o
   eigenen Schlüssel des Pods); während eines Laufs hält sich der Mac wach.
 - **Modelle:** `ti2v-5b` (Wan 2.2 TI2V-5B, wie auf dem Mac) auf einer RTX 4090, `a14b` (Wan 2.2 A14B Bild → Video, das
   größere Modell) auf einer H100 80 GB. Welches der Standard wird, entscheidet ein Vergleichslauf, nur mit deinem OK.
+  Ist in Europa keine RTX 4090 frei, nimmt `ti2v-5b` die nächste freie Karte aus RTX 5090, L40S, RTX A6000, A40 (nur
+  der Clip-Pod, nie der Live-Traum); die Obergrenze gilt, was die Karte auch kostet, `cloud status` nennt die Karte.
 
 **Was eine Szene kostet** (Schätzungen bis zum ersten echten Lauf – jede fertige Szene lehrt das echte Tempo; Preise
 der RunPod Secure Cloud, Stand Dezember 2026: RTX 4090 0,89 $/h, H100 2,89 $/h):

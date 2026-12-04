@@ -25,6 +25,9 @@ NAME = "dream-gpu"
 # the panel's choice → RunPod's GPU type ids
 # (no L40S: for Dream no faster than the RTX 4090, but dearer – owner's decision 2026-11-16)
 GPUS = {"RTX-4090": "NVIDIA GeForce RTX 4090", "RTX-5090": "NVIDIA GeForce RTX 5090", "H100": "NVIDIA H100 80GB HBM3"}
+# #319: further cards only the dream workshop's clip pod may take when the ones above are not free (owner 2026-12-04;
+# never offered for the live dream)
+CLIP_GPUS = {"L40S": "NVIDIA L40S", "RTX-A6000": "NVIDIA RTX A6000", "A40": "NVIDIA A40"}
 # European data centers: short way to the Mac (Romania, Sweden, Netherlands, Czechia, France, Iceland, Norway)
 EUROPE = ["EU-RO-1", "EU-SE-1", "EU-NL-1", "EU-CZ-1", "EU-FR-1", "EUR-IS-1", "EUR-IS-2", "EUR-IS-3", "EUR-NO-1"]
 IMAGE = "runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404"
@@ -97,7 +100,7 @@ def cmd_find():
         if p.get("status") == "RUNNING":              # the list leaves out the SSH port: the pod's own view has it
             p = call("GET", f"/pods/{p['id']}")
         host, port = ssh_of(p)
-        gpu = next((k for k, v in GPUS.items() if v == (p.get("gpu") or {}).get("id")), "GPU")
+        gpu = next((k for k, v in {**GPUS, **CLIP_GPUS}.items() if v == (p.get("gpu") or {}).get("id")), "GPU")
         if p.get("cloud") == "COMMUNITY":
             gpu += "-community"
         print(p["id"], p.get("status", "?"), gpu, host, port, p.get("cost") or 0)
@@ -128,12 +131,12 @@ def create(choice, name=NAME, disk=60, env=None):
     # the pictures are then processed on such a machine instead of in a RunPod data center (the owner chooses it)
     community = choice.endswith("-community")
     choice = choice.removesuffix("-community")
-    if choice not in GPUS:
+    if choice not in GPUS and not (name != NAME and choice in CLIP_GPUS):
         fail("unknown RunPod GPU {g}", g=choice)
     if pods(name):
         fail("A Dream pod is already running.")
     body = {"name": name, "image": IMAGE, "cloud": "COMMUNITY" if community else "SECURE", "dataCenterIds": EUROPE,
-            "gpu": {"id": GPUS[choice], "count": 1},
+            "gpu": {"id": {**GPUS, **CLIP_GPUS}[choice], "count": 1},
             "disk": disk, "ports": ["22/tcp"],
             # the Mac's public key: the image starts sshd with it (no key needs to be registered at RunPod)
             "env": {"PUBLIC_KEY": public_key(), **(env or {})}}
