@@ -572,6 +572,8 @@
     <input type="range" id="morph" min="0" max="1" step="0.05" value="1">
     <label for="flow" title="What the AI changes from one picture to the next travels there instead of fading: Dream estimates where the shapes have gone and moves both pictures along that way while it blends them. Pictures that have too little in common (a new seed, a new scene) cross-fade as before">Shapes travel between the pictures <span class="val" id="v-flow"></span></label>
     <input type="range" id="flow" min="0" max="1" step="0.05" value="1">
+    <label for="sharpen" title="The stage sharpens the AI picture as it enlarges it to the screen: a picture rendered small (384 px, “Fast”) comes out crisp – without halos. Only with the graphics card (WebGL 2)">Sharpness when enlarging <span class="val" id="v-sharpen"></span></label>
+    <input type="range" id="sharpen" min="0" max="1" step="0.05" value="0">
     <label style="display:flex;align-items:center;gap:6px;margin:4px 0 0"><input type="checkbox" id="drift_prompt" checked> Vary the prompt gently (light, colour, material)</label>
   </div>
   </details>
@@ -718,6 +720,8 @@
     </div>
   <div class="row">
     <div id="flowstate" style="font-size:12px;color:var(--muted)">Movement off</div>
+    <label for="move_now" style="margin-top:6px" title="Between two AI pictures the shown picture bends where you move, at once – the AI follows with the next picture. Flowtrack and Dream Dance, with the camera; only with the graphics card (WebGL 2)">Movement at once in the picture (0 = off) <span class="val" id="v-movenow"></span></label>
+    <input type="range" id="move_now" min="0" max="1" step="0.05" value="0">
     <button class="btn" id="fastbtn" aria-pressed="false" style="width:100%;margin-top:6px" title="For fast movement: values follow at once, smoothing off, 1 step, 384 px, little dream share – press again to restore everything">⚡ Fast (dance/flow): OFF</button>
     <input type="checkbox" id="fast" hidden aria-hidden="true">
     <div class="btns compact" style="margin-top:6px">
@@ -961,6 +965,7 @@
 <script src="/static/morph.js"></script>
 <script src="/static/fx.js"></script>
 <script src="/static/gl-stage.js"></script>
+<script src="/static/motionfield.js"></script>
 <script src="/static/calib.js"></script>
 <script src="/static/dancemoves.js"></script>
 <script src="/static/dancefaders.js"></script>
@@ -1044,9 +1049,11 @@
     $('v-smooth').textContent = +$('smooth').value ? Math.round($('smooth').value * 100) + ' %' : T('off');
     $('v-morph').textContent = +$('morph').value ? Math.round($('morph').value * 100) + ' %' : T('off');
     $('v-flow').textContent = +$('flow').value ? Math.round($('flow').value * 100) + ' %' : T('off');
+    $('v-sharpen').textContent = +$('sharpen').value ? Math.round($('sharpen').value * 100) + ' %' : T('off');
+    $('v-movenow').textContent = +$('move_now').value ? Math.round($('move_now').value * 100) + ' %' : T('off');
     sliders.paint();
   };
-  Object.values(ui).forEach(el => el.addEventListener('input', show)); $('sens').addEventListener('input', show); $('motion_sens').addEventListener('input', show); $('pose_scale').addEventListener('input', show); $('edges_scale').addEventListener('input', show); $('edges').addEventListener('change', show); $('style').addEventListener('change', show); $('style_amt').addEventListener('input', show); $('style_ref_amt').addEventListener('input', show); $('drift').addEventListener('input', show); $('smooth').addEventListener('input', show); $('morph').addEventListener('input', show); $('flow').addEventListener('input', show); show();
+  Object.values(ui).forEach(el => el.addEventListener('input', show)); $('sens').addEventListener('input', show); $('motion_sens').addEventListener('input', show); $('pose_scale').addEventListener('input', show); $('edges_scale').addEventListener('input', show); $('edges').addEventListener('change', show); $('style').addEventListener('change', show); $('style_amt').addEventListener('input', show); $('style_ref_amt').addEventListener('input', show); $('drift').addEventListener('input', show); $('smooth').addEventListener('input', show); $('morph').addEventListener('input', show); $('flow').addEventListener('input', show); $('sharpen').addEventListener('input', show); $('move_now').addEventListener('input', show); show();
   // #108: to the cloud the line is the limit – WebP both ways (where the browser can write it), and live sources go
   // up at 5/8 of the size; the cloud scales them back before dreaming. A dream or picture that builds on its last
   // result keeps the full size, so it never gets softer from round to round. On this Mac nothing changes.
@@ -2286,7 +2293,7 @@
   if (params.get('stage') === '1') document.body.classList.add('hide', 'stage-only');
   const BIND = { prompt: 'prompt', strength: 'strength', mix: 'mix', zoom: 'zoom', rot: 'rot', hue: 'hue', sens: 'sens',
     quality: 'quality', size: 'size', seed: 'seed', model: 'model', rewrite: 'rewrite', playlist: 'playlist',
-    motion_sens: 'motion_sens', move_mode: 'move_mode', move_cam: 'move_cam', flow_kind: 'flow_kind', dance_kind: 'dance_kind', master: 'master', drift: 'drift', smooth: 'smooth', morph: 'morph', flow: 'flow', drift_prompt: 'drift_prompt', touch_amt: 'touch_amt', touch_mirror: 'touch_mirror', ap_words: 'ap_words', music_patterns: 'music_patterns', music_drop: 'music_drop', beat_snap: 'beat_snap', aspect: 'aspect', syphon: 'syphon', pose: 'pose', pose_scale: 'pose_scale',
+    motion_sens: 'motion_sens', move_mode: 'move_mode', move_cam: 'move_cam', flow_kind: 'flow_kind', dance_kind: 'dance_kind', master: 'master', drift: 'drift', smooth: 'smooth', morph: 'morph', flow: 'flow', sharpen: 'sharpen', drift_prompt: 'drift_prompt', touch_amt: 'touch_amt', move_now: 'move_now', touch_mirror: 'touch_mirror', ap_words: 'ap_words', music_patterns: 'music_patterns', music_drop: 'music_drop', beat_snap: 'beat_snap', aspect: 'aspect', syphon: 'syphon', pose: 'pose', pose_scale: 'pose_scale',
     interval: 'interval', shuffle: 'shuffle',
     music_pattern: 'music_pattern', auto: 'auto', auto_level: 'auto_level', auto_media: 'auto_media', auto_cam: 'auto_cam', auto_flow: 'auto_flow',
     cloud_bridge: 'cloud_bridge', fx: 'fx', fx_amt: 'fx_amt', fx_beat: 'fx_beat', cam_device: 'cam_device', flow_device: 'flow_device', flow_unproject: 'flow_unproject', fast: 'fast', edges: 'edges', edges_scale: 'edges_scale', flow_color: 'flow_color', flow_short: 'flow_short', clutch: 'clutch', dance_set: 'dance_set', dance_profile: 'dance_profile', flow_auto: 'flow_auto', flow_profile: 'flow_profile', flow_markers: 'flow_markers', marker_l: 'marker_l', marker_r: 'marker_r', style: 'style', style_amt: 'style_amt', style_ref: 'style_ref', style_ref_amt: 'style_ref_amt',
@@ -2295,7 +2302,7 @@
     claude: 'claude', claude_month: 'claude_month', claude_day: 'claude_day' };   // #294 (the rest: claudecard.js)
   // #224: the style worlds of Dreamy Eyes and the dream windows – the band of worlds asks, Dream says what is
   const worldBand = WorldBand.mount($('worldband'), { send: set => sendCtl({ set }) });
-  const NUM = new Set(['strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'seed', 'interval', 'motion_sens', 'pose_scale', 'drift', 'smooth', 'morph', 'flow', 'touch_amt', 'master', 'auto_level', 'fx_amt', 'edges_scale', 'style_amt', 'style_ref_amt', 'wled_amt', 'hue_lamps_amt', 'claude_month', 'claude_day']);
+  const NUM = new Set(['strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'seed', 'interval', 'motion_sens', 'pose_scale', 'drift', 'smooth', 'morph', 'flow', 'sharpen', 'touch_amt', 'move_now', 'master', 'auto_level', 'fx_amt', 'edges_scale', 'style_amt', 'style_ref_amt', 'wled_amt', 'hue_lamps_amt', 'claude_month', 'claude_day']);
   let ctl = null, applying = false;
   const sendCtl = m => { if (ctl && ctl.readyState === 1) ctl.send(JSON.stringify(m)); };
   // ---------- #212: the room light – the stage tells Dream the colour of what the audience sees (roomlight.js) ----------
@@ -2869,6 +2876,58 @@
   }, 500);
   ['flow_kind'].forEach(id => $(id).addEventListener('change', () => flowHand('kind')));
   $('flow_short').addEventListener('change', () => flowHand('short'));
+  // ---------- #282: movement at once in the picture ----------
+  // Between two AI pictures the shown picture bends where the body moves (static/motionfield.js): the skeleton's
+  // joints (with "Hands (AI)") or the points the detection sees (lights, markers) push the picture around them the way
+  // they go, and it settles back when they stop – the AI follows with its next picture. How much: the setting
+  // move_now; when: the mode's table (its target "stage.move"; in the dance only while the clutch is in). The WebGL
+  // chain draws it (gl-stage.js), the output windows get the field (the message "warp"); #245 builds on the field.
+  const instant = DreamMotionField.create();
+  const INSTANT_JOINTS = [0, 11, 12, 13, 14, 15, 16, 19, 20, 23, 24, 25, 26, 27, 28];   // nose, shoulders, elbows, wrists, hands, hips, knees, ankles
+  const instant_ = { sentAt: 0, sentN: -1, sentOn: false, shownAt: 0, fedAt: 0 };
+  const instantK = () => (flowOn() ? clamp(+$('move_now').value, 0, 1) * clamp(moveGain('stage.move'), 0, 1) : 0);
+  function instantPoints(f) {
+    if (!f.present) return [];
+    const mirror = $('touch_mirror').checked, out = [];
+    const put = (x, y, id) => { if (Number.isFinite(x) && Number.isFinite(y)) out.push({ x: mirror ? 1 - x : x, y, id }); };
+    const lm = tracker.kind === 'hand' ? f.landmarks : null;
+    if (lm) for (const i of INSTANT_JOINTS) {
+      const l = lm[i];
+      if (l && !(l.visibility < 0.3)) { const [x, y] = tracker.toPic(l.x, l.y); put(x, y, 'j' + i); }
+    }
+    if (!out.length) {                                 // lights and markers: the points the detection sees
+      const one = flowOne(), all = f.points || [];     // #252: with flowtrack's automatic only the one performer's
+      if (one && !one.keep.length) return [];
+      const p = one && all.length / 2 > one.keep.length ? one.keep.flatMap(i => [all[i * 2], all[i * 2 + 1]]) : all;
+      for (let i = 0; i + 1 < p.length; i += 2) put(p[i], p[i + 1], null);
+    }
+    return out;
+  }
+  function instantFeed(f) {
+    if (!(instantK() > 0)) return;
+    instant.feed(instantPoints(f), f.at || performance.now()); instant_.fedAt = performance.now();
+  }
+  // one screen frame: the field to draw (null while nothing moves), its step done here
+  function instantStep(now) {
+    const k = instantK();
+    if (!(k > 0)) { if (instant.energy) instant.reset(); return null; }
+    if (front.naturalWidth) instant.aspect(front.naturalWidth / front.naturalHeight);
+    const f = instant.step(now);
+    if (!f.energy) return null;
+    instant_.shownAt = now;
+    return { ...f, k };
+  }
+  // to the output windows: at most 30 times a second while it moves (an unchanged field five times a second, so a window
+  // knows it still holds), once "nothing" when it has settled
+  function instantOut(warp, now) {
+    if (!outViewers || !outWs || outWs.readyState !== 1) return;
+    if (warp) {
+      if (now - instant_.sentAt < 33 || (warp.n === instant_.sentN && now - instant_.sentAt < 200)) return;   // unchanged: a sign of life only
+      outWs.send(JSON.stringify({ warp: DreamMotionField.pack(warp, warp.k) }));
+      Object.assign(instant_, { sentAt: now, sentN: warp.n, sentOn: true });
+    } else if (instant_.sentOn) { outWs.send(JSON.stringify({ warp: null })); instant_.sentOn = false; instant_.sentN = -1; }
+  }
+
   // the detection itself (static/motion.js): it reports like flowtrack did; its rules go to the server
   const tracker = DreamMotion.create({
     picture: (ctx, w, h) => {                          // what the beamer shows now: the picture and the effects over it
@@ -2877,6 +2936,7 @@
     onFrame: f => {
       mo = f; moAt = performance.now();
       flowPerson(f);
+      instantFeed(f);                                  // #282: the picture moves with you at once
       if (danceOn() && f.dance) danceStep(f.dance);
       const k = $('fast').checked ? 0.6 : 0.25;          // "Schnell": the dream follows the tempo at once
       msm.speed += ((+f.speed || 0) - msm.speed) * k; msm.spread += ((+f.spread || 0) - msm.spread) * k;
@@ -4138,13 +4198,15 @@
     const k = on ? clamp(top * 1.6, 0, 1) : 0, now = performance.now();
     // pure camera (#111): no smoothing, zoom or brightness of Dream's own – only the chosen effects
     const plain = bodyHas('pure'), tau = smoothTau();
-    const drawnBefore = view.drawn;
-    view.draw({ front, now, dt: dt0, tau: plain ? 0 : tau, fx: on ? p : null, k, sc: plain ? 1 : look.sc, br: plain ? 1 : look.br, sat: plain ? 1 : look.sat, master: look.master, fps: previewFps() });
+    const drawnBefore = view.drawn, warp = instantStep(now);   // #282: the movement bends the picture at once
+    view.draw({ front, now, dt: dt0, tau: plain ? 0 : tau, fx: on ? p : null, k, sc: plain ? 1 : look.sc, br: plain ? 1 : look.br, sat: plain ? 1 : look.sat, master: look.master, fps: previewFps(),
+      warp, sharp: plain ? 0 : +$('sharpen').value });
+    instantOut(warp, now);
     roomLight.dance(dn, danceNow(), now);              // #270: the dance's flash, running pulse and brightness for the LEDs
     recFrame(now, plain ? 1 : look.sc, view.drawn !== drawnBefore);   // #276: the same frame into the recording
     roomLight.tick(now);                               // #212: a dozen times a second, the colour for the room light
     if ((outViewers || $('syphon').checked) && outWs && outWs.readyState === 1 && now - smoothSentAt > 1000) {
-      outWs.send(JSON.stringify({ smooth: +tau.toFixed(3) })); smoothSentAt = now;
+      outWs.send(JSON.stringify({ smooth: +tau.toFixed(3), sharp: plain ? 0 : +$('sharpen').value })); smoothSentAt = now;
     }
     if ((outViewers || $('syphon').checked) && outWs && outWs.readyState === 1 && now - fxOut.sentAt > 15 && (k > 0.005 || !fxOut.sentOff)) {
       const amts = Object.fromEntries(Object.entries(ap.fxAmts).filter(([, v]) => v > 0.01).map(([e, v]) => [e, +v.toFixed(3)]));
@@ -4492,7 +4554,7 @@
       (tracker.kind === 'hand' ? ' · KI ' + tracker.poseMs.toFixed(0) + ' ms' : '') +
       (tracker.kind === 'on' ? (tracker.exposure.on ? T(' · short exposure') : tracker.exposure.supported === false && $('flow_short').checked ? T(' · the camera allows no fixed exposure') : '') + ($('flow_color').value ? T(' · looks for {c}', { c: $('flow_color').selectedOptions[0].textContent.replace(T('Light: '), '') }) : '') : '') +
       (tracker.unprojected != null ? T(' · projection −{p} %', { p: Math.round(tracker.unprojected * 100) }) : '') +
-      '<br>' + latText());
+      '<br>' + latText() + '<br>' + instantText());
     // points, the main point with its recent trail, and the pivot the dream swirls around
     (mo.points || []).forEach((v, i, a) => {
       if (i % 2) return;
@@ -4506,6 +4568,18 @@
       dctx.fillStyle = '#c79bff'; dctx.beginPath();
       dctx.arc(clamp(mo.x, 0, 1) * Sw, clamp(mo.y, 0, 1) * Sh, 3 + 6 * clamp(mo.speed / 1.5, 0, 1), 0, 7); dctx.fill();
     } else diagTrail.length = 0;
+    // #282: the motion field the picture is bent along right now – an arrow per cell, four times as long as the shift
+    const fl = instant.field();
+    if (instant.energy > 0) {
+      dctx.strokeStyle = 'rgba(120,230,255,.85)'; dctx.lineWidth = 1.2; dctx.beginPath();
+      for (let j = 0; j < fl.rows; j += 2) for (let i = 0; i < fl.cols; i += 2) {
+        const c = (j * fl.cols + i) * 2, dx = fl.data[c], dy = fl.data[c + 1];
+        if (Math.abs(dx) + Math.abs(dy) < 0.002) continue;
+        const x = (i + 0.5) / fl.cols * Sw, y = (j + 0.5) / fl.rows * Sh;
+        dctx.moveTo(x, y); dctx.lineTo(x + dx * 4 * Sw, y + dy * 4 * Sh);
+      }
+      dctx.stroke();
+    }
     const qx = pivot.x * Sw, qy = pivot.y * Sh;
     dctx.strokeStyle = '#fff'; dctx.lineWidth = 1;
     dctx.beginPath(); dctx.moveTo(qx - 6, qy); dctx.lineTo(qx + 6, qy); dctx.moveTo(qx, qy - 6); dctx.lineTo(qx, qy + 6); dctx.stroke();
@@ -4543,6 +4617,17 @@
     const l = tracker.latency, ms = v => Math.round(v) + ' ms';
     return T('Delay: ') + (l.cam != null ? T('camera {ms}', { ms: ms(l.cam) }) + ' · ' : '') + T('detection {ms}', { ms: ms(l.proc) }) +
       (calib ? T(' · projector→camera {ms}', { ms: ms(calib.delay) }) : T(' · projector→camera: calibrating measures it')) + T(' · prediction {ms}', { ms: ms(l.lead) }) + (l.fast ? ' · ⚡' : '');
+  }
+  // #282: how fast the AI paints and the screen draws, and how long a movement takes into the picture – at once (the
+  // stage bends the shown picture: the camera's and the detection's time plus about two screen frames) and through the
+  // AI (plus the time from one AI picture to the next, a rough guess)
+  function instantText() {
+    const l = tracker.latency, base = (l.cam || 0) + (l.proc || 0), frame = 1000 / Math.max(20, rafFps || 60);
+    const ai = fps > 0.05 ? Math.round(base + 1000 / fps) : null, ms = v => Math.round(v) + ' ms';
+    const k = instantK(), gl = view.renderer === 'webgl2';
+    return T('AI {a} pictures/s · display {d} fps', { a: fps.toFixed(1), d: rafFps }) + '<br>' + T('Movement → picture: ') +
+      (k > 0 && gl ? T('at once ≈ {ms}', { ms: ms(base + 2 * frame) }) : !gl ? T('at once: needs WebGL 2') : T('at once: off')) +
+      (ai != null ? T(' · through the AI ≈ {ms}', { ms: ms(ai) }) : '') + (k > 0 && instant.energy > 0 ? T(' · bending {p} %', { p: Math.round(instant.energy * k * 100) }) : '');
   }
   setInterval(() => tracker.setLead(calib && calib.delay ? calib.delay + tracker.latency.proc : 80), 1000);
   const FAST = { smooth: 0, quality: 1, size: 384 };

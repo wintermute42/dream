@@ -2447,5 +2447,17 @@
  "Needs a motion sensor on the arm (StickS3): a short, hard jerk – in the dark too": "Braucht einen Bewegungssensor am Arm (StickS3): ein kurzer, harter Ruck – auch im Dunkeln",
  "{g} · fired once": "{g} · einmal ausgelöst",
  "Flinging open (accordion)": "Aufreißen (Ziehharmonika)",
- "No motion sensor is sending right now": "Gerade sendet kein Bewegungssensor"
+ "No motion sensor is sending right now": "Gerade sendet kein Bewegungssensor",
+ "Picture moves with you at once": "Bild bewegt sich sofort mit",
+ "AI {a} pictures/s · display {d} fps": "KI {a} Bilder/s · Anzeige {d} fps",
+ "Movement → picture: ": "Bewegung → Bild: ",
+ "at once ≈ {ms}": "sofort ≈ {ms}",
+ "at once: needs WebGL 2": "sofort: braucht WebGL 2",
+ "at once: off": "sofort: aus",
+ " · bending {p} %": " · biegt {p} %",
+ " · through the AI ≈ {ms}": " · über die KI ≈ {ms}",
+ "Sharpness when enlarging": "Schärfe beim Vergrößern",
+ "The stage sharpens the AI picture as it enlarges it to the screen: a picture rendered small (384 px, “Fast”) comes out crisp – without halos. Only with the graphics card (WebGL 2)": "Die Bühne schärft das KI-Bild, wenn sie es auf den Bildschirm vergrößert: Ein klein gerechnetes Bild (384 px, „Schnell“) wird knackig – ohne Lichthöfe. Nur mit der Grafikkarte (WebGL 2)",
+ "Between two AI pictures the shown picture bends where you move, at once – the AI follows with the next picture. Flowtrack and Dream Dance, with the camera; only with the graphics card (WebGL 2)": "Zwischen zwei KI-Bildern verbiegt sich das gezeigte Bild sofort dort, wo du dich bewegst – die KI zieht mit dem nächsten Bild nach. Flowtrack und Dream Dance, mit Kamera; nur mit der Grafikkarte (WebGL 2)",
+ "Movement at once in the picture (0 = off)": "Bewegung sofort im Bild (0 = aus)"
 }

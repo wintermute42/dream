@@ -13,6 +13,7 @@
 // #236: … and the piece of prompt a taught move brings along ("ai.piece": blended in by as much as the row says).
 // #270: … and the room light's LED chain ("led.flash", "led.chase": a flash, a running pulse – the stage sends one per
 // rise; "led.level": how far the chain is dimmed, negative) – in no group: they light the room, not the picture.
+// #282: … and "stage.move": the shown picture bends with the movement at once (static/motionfield.js).
 // Whether a target is fast or slow the mapping knows (`kind`); the stage only asks what each target is at.
 (function (root) {
   'use strict';
@@ -24,7 +25,7 @@
   const bend = (name, x) => (name === 'soft' ? CURVES.soft(x) : name === 'hard' ? CURVES.hard(x) : name === 's' ? CURVES.s(x) : name === 'v' ? CURVES.v(x) : CURVES.lin(x));
   const AI = ['strength', 'mix', 'zoom', 'rot', 'hue'];
   const LED = ['led.flash', 'led.chase', 'led.level'];
-  const MORE = { instant: ['stage.calm', 'touch.paint', 'touch.warp', 'touch.impulse', 'touch.light', 'touch.shape', ...LED], slow: ['ai.prompt', 'ai.react', 'ai.piece'] };
+  const MORE = { instant: ['stage.calm', 'stage.move', 'touch.paint', 'touch.warp', 'touch.impulse', 'touch.light', 'touch.shape', ...LED], slow: ['ai.prompt', 'ai.react', 'ai.piece'] };
   const BIPOLAR = new Set(['fx.spin', 'ai.rot', 'ai.zoom', 'led.level']);     // targets that go both ways around their rest at 0
   const SLOW_MIN = 0.5;                                // seconds: an AI slider is never moved faster than the AI paints
   // every target there is, given the effects of the instant layer (DreamFx.ALL): name → 'instant' | 'slow'
