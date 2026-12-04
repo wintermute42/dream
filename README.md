@@ -505,7 +505,7 @@ screen). Opened that way it also shows what the music and the body add to each s
 
 What it has, from top to bottom – one window, nothing shows or hides by itself:
 - **The picture** as the audience sees it (the output window's picture). 👁 switches it off here to spare the graphics
-  card (projector and Syphon go on), ⧉ opens an output window. Three lamps show the players (yellow music, magenta
+  card (projector and Syphon go on; the frame says so, and a tap on it or 👁 brings it back), ⧉ opens an output window. Three lamps show the players (yellow music, magenta
   body, cyan autopilot); the frame turns magenta while the clutch is engaged. Below it one line: input, motif, held,
   recording, the AI's pictures per second, whether the stage is connected.
 - **Looks:** tap a pad = play it with the chosen transition (cut, 2, 4, 8 or 16 s; the numbers glide, input and motif

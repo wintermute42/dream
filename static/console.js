@@ -33,10 +33,12 @@
     const on = picOn();
     $('picon').setAttribute('aria-pressed', String(on));
     $('frame').classList.toggle('off', !on);
+    $('picoff').hidden = on;
     const want = on ? '/output' : 'about:blank';
     if ($('out').getAttribute('src') !== want) $('out').setAttribute('src', want);
   }
   $('picon').onclick = () => { pref('picture', picOn() ? '0' : '1'); picShow(); };
+  $('picoff').onclick = () => { pref('picture', '1'); picShow(); };
   $('openout').onclick = () => window.open('/output', 'dream-output', 'popup,width=960,height=540');
   picShow();
 

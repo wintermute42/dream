@@ -524,7 +524,7 @@ auf einen zweiten Bildschirm). So geöffnet zeigt es auch, was Musik und Körper
 
 Was es hat, von oben nach unten – ein Fenster, nichts blendet von selbst ein oder aus:
 - **Das Bild**, wie das Publikum es sieht (das Bild des Ausgabefensters). 👁 schaltet es hier aus und schont die
-  Grafikkarte (Beamer und Syphon laufen weiter), ⧉ öffnet ein Ausgabefenster. Drei Lämpchen zeigen die Mitspieler (gelb
+  Grafikkarte (Beamer und Syphon laufen weiter; der Rahmen sagt das, Antippen oder 👁 holt es zurück), ⧉ öffnet ein Ausgabefenster. Drei Lämpchen zeigen die Mitspieler (gelb
   Musik, magenta Körper, cyan Autopilot); der Rahmen wird magenta, solange die Kupplung an ist. Darunter eine Zeile:
   Eingabe, Motiv, gehalten, Aufnahme, Bilder pro Sekunde der KI, ob die Bühne verbunden ist.
 - **Looks:** Taste antippen = mit dem gewählten Übergang spielen (Schnitt, 2, 4, 8 oder 16 s; die Zahlen gleiten,

@@ -2459,5 +2459,6 @@
  "Sharpness when enlarging": "Schärfe beim Vergrößern",
  "The stage sharpens the AI picture as it enlarges it to the screen: a picture rendered small (384 px, “Fast”) comes out crisp – without halos. Only with the graphics card (WebGL 2)": "Die Bühne schärft das KI-Bild, wenn sie es auf den Bildschirm vergrößert: Ein klein gerechnetes Bild (384 px, „Schnell“) wird knackig – ohne Lichthöfe. Nur mit der Grafikkarte (WebGL 2)",
  "Between two AI pictures the shown picture bends where you move, at once – the AI follows with the next picture. Flowtrack and Dream Dance, with the camera; only with the graphics card (WebGL 2)": "Zwischen zwei KI-Bildern verbiegt sich das gezeigte Bild sofort dort, wo du dich bewegst – die KI zieht mit dem nächsten Bild nach. Flowtrack und Dream Dance, mit Kamera; nur mit der Grafikkarte (WebGL 2)",
- "Movement at once in the picture (0 = off)": "Bewegung sofort im Bild (0 = aus)"
+ "Movement at once in the picture (0 = off)": "Bewegung sofort im Bild (0 = aus)",
+ "👁 The picture is off here only – projector and Syphon go on. Tap to show it again.": "👁 Das Bild ist nur hier aus – Beamer und Syphon laufen weiter. Antippen zeigt es wieder."
 }
