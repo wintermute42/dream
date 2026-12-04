@@ -85,6 +85,7 @@ if config.ROLE == "app":
     import hub
     import hue
     import inputs
+    import logtap
     import measure
     import media
     import movement
