@@ -1,8 +1,8 @@
 """#318: real motion – a video model (Wan 2.2 TI2V-5B) moves a picture. No model, no GPU, no download:
 render.make_motion runs with a stand-in for the video model (it calls the step callback like diffusers does and returns
 frames). What is checked: the video's size, the text encoder gone before the model comes, a step that stops ends it and
-frees the GPU, every picture model goes first – and #327: the clip queue beside the live dream takes no real motion
-any more (the dream workshop makes it, tests/test_workshop.py)."""
+frees the GPU, every picture model goes first (#327: real motion is made only by the dream
+workshop, tests/test_workshop.py)."""
 import contextlib
 import json
 import os
@@ -13,7 +13,6 @@ import types
 import pytest
 from PIL import Image
 
-from test_library import lib, post, step  # noqa: F401  (the queue's sandbox)
 
 FFMPEG = shutil.which("ffmpeg") is not None
 
@@ -131,24 +130,3 @@ def test_every_picture_model_goes_before_the_video_model(server, monkeypatch):
     monkeypatch.setattr(r, "release", lambda key: (freed.append(key), r._pipes.pop(key)))
     r.release_all()
     assert sorted(freed) == ["sd-turbo", "sdxl-turbo"] and r.model_state["active"] is None
-
-
-def test_real_motion_is_made_only_in_the_dream_workshop(lib, server, tmp_path):  # noqa: F811
-    """#327: the queue beside the live dream takes no real motion any more; a job of an earlier version is dropped, a
-    real-motion clip of the library is rolled anew in the workshop."""
-    r = post(server, "/library/jobs", {"method": "motion", "prompt": "a choir of moths"})
-    assert r.status_code == 400 and r.json()["error"] == "method"
-    assert "motion" not in lib.cq.status()["ready"]
-    with open(lib.cq.FILE, "w", encoding="utf-8") as f:
-        json.dump({"jobs": [{"id": "a", "method": "motion", "state": "waiting"},
-                            {"id": "b", "method": "camera", "state": "running"}]}, f)
-    lib.cq.load()
-    assert [(j["id"], j["state"]) for j in lib.cq.q["jobs"]] == [("b", "waiting")]
-    os.makedirs(lib.lib.folder(), exist_ok=True)
-    cid = "20261204-010203-sea-ab12"
-    Image.new("RGB", (8, 8)).save(os.path.join(lib.lib.folder(), cid + ".jpg"))
-    open(os.path.join(lib.lib.folder(), cid + ".mp4"), "wb").close()
-    with open(os.path.join(lib.lib.folder(), cid + ".json"), "w", encoding="utf-8") as f:
-        json.dump({"method": "motion", "prompt": "sea"}, f)
-    r = post(server, f"/library/{cid}/replace")
-    assert r.status_code == 400 and r.json()["error"] == "workshop"

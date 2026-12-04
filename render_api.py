@@ -24,7 +24,6 @@ import styles
 from web import app
 
 guard = None                   # set by the app: may this socket paint?
-on_frame: list = []            # #316: told of every live picture that arrives (the clip queue gives way at once)
 
 # #205: the flow field between two pictures is estimated in a process of its own. In this process its many small steps
 # would take turns with the thread that paints (Python runs one thread at a time): measured, the picture took as much
@@ -174,8 +173,6 @@ async def ws(sock: WebSocket):
                         s.update(m)
                         continue
                     if msg.get("bytes"):
-                        for tell in on_frame:
-                            tell()
                         t_dec = time.perf_counter()
                         img, pose = await loop.run_in_executor(None, decode, msg["bytes"])
                         render.perf_add("decode_in", (time.perf_counter() - t_dec) * 1000)   # #180

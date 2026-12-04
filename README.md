@@ -613,56 +613,23 @@ Good to know:
 
 ### Clip library
 
-The gallery keeps the last 5 and forgets them at a restart. The **clip library** keeps clips for good, in many looks,
-and makes them in a **queue** while you do not need the Mac – never beside the live dream. Card **“🎞 Clip library”**
-in the panel (Dream Control has the same area, without 📂).
+The gallery keeps the last 5 and forgets them at a restart. The **clip library** keeps clips for good. Clips are
+**never made from a page**: the [dream workshop](#dream-workshop-scenes-in-the-background) makes them in the
+background, while you do not need the Mac (`dream-dreams`, steered by you or by Claude). Card **“🎞 Clip library”** in
+the panel (Dream Control has the same area, without 📂).
 
-- **A new job:** the **motif** (leave empty = the dream's prompt), the **method**, one or more **styles**, the
-  **count**. Motif × styles × count is the batch: one motif in 6 styles, 2 each, are 12 clips (at most 30 at once,
-  100 in the queue). Methods: **🎥 Camera ride** (as “✨ Clip”: a picture, then the camera zooms and turns slowly into
-  it while the dream paints on) and **🌀 Dream journey** (below). Real motion is made in the dream workshop.
-  Styles: **As the dream**, the six style models (watercolour, crayon, pixel art, paper cut, sticker, illustration –
-  they paint with SDXL-Turbo, whatever model the dream uses) and under “more styles” the style words of the playlists,
-  added to the motif.
-- **Queue:** one row per job – a preview while it is computed, method and style, the motif, where (💻 Mac), how far.
-  ✕ removes a job (also the one under way). **⏸ Hold** stops the whole queue (the clip under way goes back to the
-  queue), **▶ Go on** lets it run. The line above says why it waits.
-- **Where and when:** on this Mac, and **only while the dream rests**: paused (⏸, space bar) or no stage open, and no
-  live picture for a few seconds. When the dream paints on this Mac again, the job stops at once (after the step under
-  way, under a second), goes back to the queue from its start and the memory the dream does not use is freed. So
-  the dream's frame rate is the same with a full queue as with an empty one. A job that would need more memory than is
-  free waits and says so. While the dream runs on the cloud GPU the queue waits too (pause the dream to let it run).
-  The queue survives a restart of Dream.
-- **Library:** tiles with a picture, filters by style and method. **Tap a tile** and the clip plays into the dream as
-  input “Video”. ✨ **Sharpen** upscales it to 1080 lines on this Mac (Real-ESRGAN x2, a few minutes, through the
-  queue, so also only while the dream rests; the tile then shows **HD**). ↻ **Roll anew** makes the same motif and
-  style with a new seed; the new clip takes the old one's place when it is done. 📂 shows the file in the Finder (for
-  Resolume; the sharpened one when there is one). 🗑 deletes it (asks once).
-- **Files:** `~/Pictures/Dream/Library/` (the save folder, `DREAM_SAVE_DIR`): per clip `<date>-<motif>-<style>-<id>.mp4`
-  (5 s, 12 frames a second, a seamless loop, H.264), a `.jpg` for the tile and a `.json` with motif, style, method,
-  model, licence, seed, date and size; “Sharpen” adds `…-1080p.mp4`. No DXV: Resolume's Alley converts when needed.
-- **Guests** (Dream Remote) make single clips as before, but no batches and nothing of the queue or the library.
+- **Tiles** with a picture; a filter by kind (🌙 dream scene; clips of earlier versions keep their sign: 🎥 camera
+  ride, 🌀 dream journey, 🎬 real motion). **Tap a tile** and the clip plays into the dream as input “Video”. 📂 shows
+  the file in the Finder (for Resolume). 🗑 deletes it (asks once).
+- **Files:** `~/Pictures/Dream/Library/` (the save folder, `DREAM_SAVE_DIR`): per clip `<date>-<title>-<id>.mp4`
+  (H.264), a `.jpg` for the tile and a `.json` with title, kind, model, licence, seed, date and size. No DXV:
+  Resolume's Alley converts when needed.
+- **Guests** (Dream Remote) see nothing of the library.
 
-**🌀 Dream journey** – the classic AI morph: the picture wanders from motif to motif and back to the first. Choose
-the method, type the first motif above and one to three more in the fields that appear (“Motif 2” …). Dream paints
-the first picture, then 40 key pictures, each grown out of the one before like the live dream, but finer: 8 steps at
-transformation 0.4 (live: 2 at about 0.5) and 1.5× the dream's height (at least 768, at most 1024 lines; 16:9 at
-512 px: 1344×768). Prompt and start noise blend smoothly from one motif to the next, the camera moves in slowly and
-turns a little, the colours drift in one slow wave; in the last fifth the picture is drawn back to the first, so the
-end flows into the start. Between two key pictures ffmpeg computes two more by motion-compensated interpolation
-(`minterpolate`, no model to download): 120 frames at 24 fps, a seamless 5 s loop. A journey takes some minutes on
-the Mac (more with SDXL-Turbo), like every job only while the dream rests. Styles, “Roll anew” (same motifs) and
-“Sharpen” work for journeys too.
-
-**🎬 Real motion** is no method of the queue any more: a video model needs half an hour and more per clip, which fits
-the idle and night hours of the [dream workshop](#dream-workshop-scenes-in-the-background), not the pauses of the live
-dream. Clips made with it earlier stay in the library (filter 🎬 *Real motion*) and play as before; they are not rolled
-anew. `uv run python scripts/measure_motion.py` still measures the video model (Wan 2.2 TI2V-5B) on your Mac (Dream
-not running; `--quick` first; `--download` only downloads it, 34 GB): on a 32 GB Mac about 46 s per step, about 21 GB
-free memory at the start. Its numbers and clip go to `~/.local/state/dream/measure/`.
-
-Needs **ffmpeg** (`brew install ffmpeg`). “Sharpen” downloads the upscaler once (67 MB, checked) into
-`~/.cache/dream/`.
+The library's page is a first version: browsing many clips quickly (filters, search, favourites) comes with its
+redesign. `uv run python scripts/measure_motion.py` measures the video model of the workshop (Wan 2.2 TI2V-5B) on your
+Mac (Dream not running; `--quick` first; `--download` only downloads it, 34 GB); its numbers and clip go to
+`~/.local/state/dream/measure/`. Needs **ffmpeg** (`brew install ffmpeg`).
 
 ### Dream workshop (scenes in the background)
 
@@ -670,7 +637,7 @@ While you do not need the Mac, it dreams **scenes of 7–10 s** for the clip lib
 a scene **forms out of the element** of a style world (smoke, northern lights, ink, plankton …), plays **one dream
 action** and **dissolves into the element** again. It is made by a background service with a queue of its own, outside
 Dream, steered with the command `dream-dreams` (also by Claude in a project thread, e.g. over Remote Control) and from a
-moon in the **menu bar**. Quality before speed: one scene takes about **1.5–2 hours** on a 32 GB Mac.
+a star ✺ in the **menu bar**. Quality before speed: one scene takes about **1.5–2 hours** on a 32 GB Mac.
 
 **A scene, step by step** (each kept the moment it is done):
 
@@ -764,7 +731,7 @@ read them); `influence remove` deletes the copy. They never go into the reposito
 puts them on the Mac through the thread's access to it and calls `dream-dreams influence add … --picture` there, then
 deletes the file it put there (the workshop keeps its own copy). The upload itself stays in the thread.
 
-**Menu bar:** a moon ☾ with the progress (☾ 42 %, ❄ when frozen). The menu shows the status, the scene under way, its
+**Menu bar:** a star ✺ with the progress (✺ 42 %, ❄ when frozen; not a moon: macOS shows one for Focus). The menu shows the status, the scene under way, its
 part and step, the progress and the time left, and **▶ Start now** (works even while you are at the Mac, until the
 queue is empty), **⏸ Pause** (frozen, the memory stays taken), **■ Stop** (the memory is free, every step is kept),
 **↺ Automatic** and *Open the library*.
@@ -3438,7 +3405,7 @@ asks for.
 
 Locally: the Python environment `.venv` in the Dream folder (about 1.2 GB) and the models in the Hugging Face cache
 (SD-Turbo about 2.6 GB, SDXL-Turbo about 7 GB if used locally, style models 10–320 MB each, the reference adapter about
-3 GB, the upscaler of the clip library 67 MB in `~/.cache/dream/`). Saved pictures and clips lie in `~/Pictures/Dream/`,
+3 GB). Saved pictures and clips lie in `~/Pictures/Dream/`,
 the clip library in `~/Pictures/Dream/Library/`. To remove:
 
 ```bash
@@ -3772,7 +3739,6 @@ use, and each comes with its own licence:
 | Style LoRAs: watercolour, crayon ([ostris](https://huggingface.co/ostris)), illustration | styles | Apache 2.0 | yes |
 | Style LoRAs: pixel art, paper cut | styles | CreativeML OpenRAIL-M | yes, with its use restrictions |
 | Style LoRA: sticker | style | MIT | yes |
-| [Real-ESRGAN x2plus](https://github.com/xinntao/Real-ESRGAN) | “Sharpen” in the clip library (upscaling to 1080p) | BSD-3-Clause | yes |
 | [Wan 2.2 TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B-Diffusers) (Alibaba) | the dream workshop's acts and memories (picture → video, on first use: 34 GB) | Apache 2.0 | yes |
 | [Wan 2.2 I2V-A14B](https://huggingface.co/Wan-AI/Wan2.2-I2V-A14B-Diffusers) (Alibaba) | the dream workshop on RunPod, if chosen (`--model a14b`, H100) | Apache 2.0 | yes |
 | [SDXL 1.0](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) + [refiner](https://huggingface.co/stabilityai/stable-diffusion-xl-refiner-1.0) | the start picture of a dream workshop scene (on first use: about 13 GB) | CreativeML Open RAIL++-M | yes, with its use restrictions |

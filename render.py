@@ -687,34 +687,9 @@ def _decoder(p, key):
         p.vae = fast
 
 
-def _look_now(key, look):
-    """#316: a style model for a picture on request (SDXL only; the picture generator shares the model's weights). Under
-    the GPU lock – the next live picture sets its own style again."""
-    if look and models.MODELS[key][2]:
-        styles.apply(_pipes[key], look.get("style"), look.get("sa", 0))
-        if look.get("style") and styles.state["key"] != look.get("style"):   # never a clip without the style it was asked for
-            raise RuntimeError(f"style {look.get('style')} is not ready")
-
-
-def style_ready(key, stop=None, wait=900.0) -> bool:
-    """#316: a style model downloaded before a picture on request paints with it (the live dream dreams on meanwhile;
-    a clip of the library waits). False: it could not be loaded, or stop was set."""
-    if not key or key not in styles.LORAS or key in styles._paths:
-        return True
-    if styles.state["loading"] != key:
-        styles._download(key)
-    t0 = time.time()
-    while styles.state["loading"] == key and time.time() - t0 < wait:
-        if stop is not None and stop.is_set():
-            return False
-        time.sleep(0.2)
-    return key in styles._paths
-
-
-def make_picture(key, prompt, w, h, seed, refine=True, steps=4, look=None):
+def make_picture(key, prompt, w, h, seed, refine=True, steps=4):
     """One picture from text: 4 steps at the live size, then a light pass at 1.5× size for detail.
-    #160: steps=1 for a quick sketch (a Dreamy Eyes mask) that holds the stage only a moment.
-    #316: look – a style model for the clip library's pictures (SDXL-Turbo)."""
+    #160: steps=1 for a quick sketch (a Dreamy Eyes mask) that holds the stage only a moment."""
     key = key if _ready(key) else (model_state["active"] or key)
     key = key if key in models.MODELS else "sd-turbo"
     t = _maker(key)
@@ -722,7 +697,6 @@ def make_picture(key, prompt, w, h, seed, refine=True, steps=4, look=None):
     t0 = time.time()
     try:
         with gpu_lock, torch.no_grad(), _decoder(t, key):
-            _look_now(key, look)
             img = t(prompt=prompt, width=w, height=h, num_inference_steps=steps, guidance_scale=0.0,
                     generator=gen, output_type="pil").images[0]
         if refine:
@@ -754,83 +728,17 @@ def _view_at(img, zoom, rot, i):
     return out.crop((dx, dy, w - dx, h - dy)).resize((w, h), Image.BICUBIC)
 
 
-def make_clip(key, start, prompt, frames, zoom, rot, strength, seed, emit, look=None):
+def make_clip(key, start, prompt, frames, zoom, rot, strength, seed, emit):
     """A clip from a picture: the view moves in while the dream keeps painting. Each frame grows out of the one
-    before (smooth), held half-way to the first picture seen from the same place (no drift into mush).
-    emit(i, picture) may raise to stop it (#316: the clip queue gives way to the live dream)."""
+    before (smooth), held half-way to the first picture seen from the same place (no drift into mush)."""
     key = key if _ready(key) else (model_state["active"] or key)
     key = key if key in models.MODELS else "sd-turbo"
     pipeline(key)
     img = start
     for i in range(1, frames + 1):
         moved = Image.blend(_step_view(img, zoom, rot), _view_at(start, zoom, rot, i), 0.5)
-        img = _render(key, moved, prompt, strength, 4, seed, look=look)
+        img = _render(key, moved, prompt, strength, 4, seed)
         emit(i - 1, img)
-
-
-# #317 "Dream journey": the live dream's morph loop, computed without hurry. Per key picture 8 steps at strength 0.4
-# (3 denoising steps; live: 2 × about 0.5 = 1), 40 key pictures, then 3 frames each by interpolation (media.py):
-# 120 frames at 24 fps = 5 s. The camera moves in a little and turns, the colours drift and come back; in the last
-# fifth the picture is drawn back to the first one, so the end flows into the start.
-JOURNEY = {"keys": 40, "steps": 8, "strength": 0.4, "zoom": 0.008, "rot": 0.12, "hue": 10, "close": 0.2, "fps": 8,
-           "smooth": 3}
-
-
-def _smooth(u):
-    return u * u * (3 - 2 * u)
-
-
-def journey_plan(keys, n):
-    """Per key picture: (station, next station, how far towards it 0…1) – n stations once round, back to the first."""
-    out = []
-    for i in range(keys):
-        t = i * n / keys
-        seg = int(t)
-        out.append((seg % n, (seg + 1) % n, _smooth(t - seg)))
-    return out
-
-
-def journey_hue(i, keys, amount):
-    """The colour drift at key picture i (hue steps of 256): one slow wave that ends where it began."""
-    return round(amount * math.sin(2 * math.pi * i / keys))
-
-
-def _hue_shift(img, d):
-    if not d:
-        return img
-    hsv = np.asarray(img.convert("HSV")).copy()
-    hsv[..., 0] = ((hsv[..., 0].astype(np.int16) + int(d)) % 256).astype(np.uint8)
-    return Image.fromarray(hsv, "HSV").convert("RGB")
-
-
-def journey_closing(i, keys, part):
-    """How strongly key picture i is drawn back to the first picture (0 until the last part, then up to 0.85)."""
-    c = (i / keys - (1 - part)) / part
-    return 0.85 * _smooth(min(1.0, c)) if c > 0 else 0.0
-
-
-def make_journey(key, stations, w, h, seed, emit, look=None, keys=None):
-    """#317: a dream journey – the picture wanders from station to station (the prompt and the start noise blend from
-    one to the next) while the camera moves and the colours drift, and returns to the first: a seamless loop.
-    emit(i, picture) gets every key picture, the first included, and may raise to stop it."""
-    J = JOURNEY
-    keys = keys or J["keys"]
-    key = key if key in models.MODELS else "sd-turbo"
-    pipeline(key)
-    first = make_picture(key, stations[0], w, h, seed, refine=False, look=look).resize((w, h), Image.LANCZOS)
-    emit(0, first)
-    plan, img, hue = journey_plan(keys, len(stations)), first, 0
-    for i in range(1, keys):
-        a, b, u = plan[i]
-        moved = _step_view(img, J["zoom"], J["rot"])
-        now = journey_hue(i, keys, J["hue"])
-        moved, hue = _hue_shift(moved, now - hue), now
-        back = journey_closing(i, keys, J["close"])
-        if back:
-            moved = Image.blend(moved, first, back)
-        img = _render(key, moved, stations[a], J["strength"], J["steps"], seed + a, seed2=seed + b, st=u,
-                      prompt2=stations[b], pt=u, look=look)
-        emit(i, img)
 
 
 # #318 "Real motion": a video model moves a picture of Dream's – Wan 2.2 TI2V-5B (Apache 2.0), its image-to-video
@@ -1202,29 +1110,15 @@ def release_all():
 
 
 def release_unused():
-    """#316: after the clip queue (or when the live dream comes back): every model the live dream does not paint with
-    goes, and the upscaler and the video model too – the memory is the dream's again."""
+    """#316: after background work (or when the live dream comes back): every model the live dream does not paint with
+    goes, and the video model too – the memory is the dream's again."""
     for key in [k for k in list(_pipes) if k != model_state["active"] and k != model_state["loading"]]:
         release(key)
-    if _upscaler or _motion:
+    if _motion:
         with gpu_lock:
-            _upscaler.clear()
             _motion.clear()
         _free_memory()
 
-
-_upscaler: dict = {}
-
-
-def upscale(img, height):
-    """#316 "Sharpen": a picture at twice its size with Real-ESRGAN (upscale.py), then to the wanted height."""
-    import upscale as up
-    with gpu_lock:
-        if "net" not in _upscaler:
-            _upscaler["net"] = up.load(device, dtype)
-        big = up.run(_upscaler["net"], img, device, dtype)
-    w = round(big.width * height / big.height / 2) * 2
-    return big.resize((w, height), Image.LANCZOS)
 
 
 def _jpeg(img, q=92) -> bytes:

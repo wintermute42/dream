@@ -1,11 +1,12 @@
 """#316: the clip library – clips kept for good in the folder `Library` under Dream's save folder (DREAM_SAVE_DIR,
 default ~/Pictures/Dream/Library), unlike the gallery (the last few, until Dream restarts). Per clip three files with one
-name: the video (`<id>.mp4`, a seamless loop), a picture for the tiles (`<id>.jpg`) and what it was made from
-(`<id>.json`: motif, style, method, model, licence, seed, date, size); "Sharpen" adds `<id>-1080p.mp4`.
+name: the video (`<id>.mp4`), a picture for the tiles (`<id>.jpg`) and what it was made from (`<id>.json`: title,
+method, model, licence, seed, date, size); clips of an earlier version may have a sharpened `<id>-1080p.mp4` beside them.
 
-The clips are made by the clip queue (clipqueue.py); here they are listed, played into the dream (input "Video"),
-deleted, replaced and shown in the Finder. Every route is Dream Control's or this Mac's (rights.CONTROL_ONLY,
-LOCAL_ONLY): a guest makes single clips as before (the gallery), never anything here. Nothing here loads PyTorch."""
+The clips are made by the dream workshop only (workshop.py, #326 – owner's concept of 2026-12-04: never from a page);
+here they are listed, played into the dream (input "Video"), deleted and shown in the Finder. Every route is Dream
+Control's or this Mac's (rights.CONTROL_ONLY, LOCAL_ONLY): a guest never reaches anything here. Nothing here loads
+PyTorch."""
 import contextlib
 import io
 import json
@@ -91,7 +92,7 @@ def public(m: dict) -> dict:
 
 def add(cid: str, frames: list, info: dict, fps: int, thumb: bytes | None = None) -> dict:
     """A finished clip: its frames (JPEG, forth and back as a loop) → the video, its tile picture, its description.
-    Blocking (ffmpeg): called from the queue's thread. #326: a dream scene plays once ("plain", info["secs"] its
+    Blocking (ffmpeg): called from the workshop's worker. #326: a dream scene plays once ("plain", info["secs"] its
     length) and brings its own tile picture (thumb, JPEG: its start picture – the first frame is only the element)."""
     import media
     os.makedirs(folder(), exist_ok=True)
@@ -112,10 +113,6 @@ def add(cid: str, frames: list, info: dict, fps: int, thumb: bytes | None = None
         with contextlib.suppress(OSError):
             os.remove(tmp)
     return meta(cid) or {}
-
-
-def add_sharp(cid: str, tmp_mp4: str):
-    os.replace(tmp_mp4, _path(cid, "-1080p.mp4"))
 
 
 def remove(cid: str) -> bool:

@@ -534,12 +534,12 @@ def test_yield_ends_the_worker_named_in_the_status(monkeypatch):
 # ---------- the menu bar, the command, launchd ----------
 def test_the_menu_bar():
     m = ws.menu({})
-    assert m["title"] == "☾ –" and "off" in m["lines"][0]
+    assert m["title"] == "✺ –" and "off" in m["lines"][0]
     st = {"service": 1, "updated": time.time(), "mode": "auto", "why": "working", "worker": "running", "waiting": 2,
           "scene": {"title": "Glass whale", "part": "climax", "nr": 4, "parts": 7, "step": 12, "steps": 30,
                     "progress": 0.62, "left_s": 3900}}
     m = ws.menu(st)
-    assert m["title"] == "☾ 62%"
+    assert m["title"] == "✺ 62%"
     assert m["lines"] == ["Dreaming", "“Glass whale”", "Climax (4/7) · step 12/30", "62 % · about 1 h 5 min left",
                           "Queue: 2 scenes"]
     assert [(k, on) for k, _, on in m["actions"]] == [("now", True), ("pause", True), ("stop", True), ("auto", False),
@@ -589,18 +589,6 @@ def test_the_launchd_agents(monkeypatch):
     assert [c[1] for c in calls] == ["bootout", "bootstrap", "bootout", "bootstrap"]
     ws.uninstall(run=lambda cmd, **kw: calls.append(cmd))
     assert not os.listdir(ws.agents_dir())
-
-
-def test_a_scene_is_not_rolled_anew_by_the_clip_queue(server):
-    from test_library import post
-    import library
-    os.makedirs(library.folder(), exist_ok=True)
-    cid = "20261204-010203-glass-whale-ab12"
-    Image.new("RGB", (8, 8)).save(os.path.join(library.folder(), cid + ".jpg"))
-    open(os.path.join(library.folder(), cid + ".mp4"), "wb").close()
-    json.dump({"method": "scene", "prompt": "Glass whale"}, open(os.path.join(library.folder(), cid + ".json"), "w"))
-    r = post(server, f"/library/{cid}/replace")
-    assert r.status_code == 400 and r.json()["error"] == "workshop"
 
 
 # ---------- #327 dream memories: photos and archetypes as inspiration (invented pictures only) ----------

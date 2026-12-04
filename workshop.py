@@ -1230,17 +1230,17 @@ WHY = {"working": lambda: i18n.t("Dreaming"), "busy": lambda: i18n.t("Frozen –
 
 
 def menu(st: dict) -> dict:
-    """What the menu bar shows: the title beside the moon, lines to read, and the actions (key, label, enabled)."""
+    """What the menu bar shows: the title beside the star, lines to read, and the actions (key, label, enabled)."""
     m, scene, worker = st.get("mode", "auto"), st.get("scene"), st.get("worker", "none")
     if not st.get("service"):
-        title, lines = "☾ –", [i18n.t("The dream workshop is off (dream-dreams install)")]
+        title, lines = "✺ –", [i18n.t("The dream workshop is off (dream-dreams install)")]
     else:
         why = st.get("why", "")
         lines = [WHY[why]() if why in WHY else i18n.t("Waits")]
-        title = "☾"
+        title = "✺"
         if scene:
             pct = round(100 * float(scene.get("progress", 0)))
-            title = f"☾ {pct}%" + (" ❄" if worker == "frozen" else "")
+            title = f"✺ {pct}%" + (" ❄" if worker == "frozen" else "")
             lines += [f"“{scene.get('title', '')}”",
                       i18n.t("{part} ({nr}/{parts}) · step {step}/{steps}", part=PART_NAMES.get(scene.get("part"), PART_NAMES["start"])(),
                              nr=scene.get("nr", 1), parts=scene.get("parts", 1), step=scene.get("step", 0), steps=scene.get("steps", 0)),

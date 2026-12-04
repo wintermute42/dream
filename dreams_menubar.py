@@ -1,4 +1,4 @@
-"""#326 The dream workshop in the menu bar of the Mac: a moon with the scene's progress, the status, the scene under way
+"""#326 The dream workshop in the menu bar of the Mac: a star (✺) with the scene's progress, the status, the scene under way
 (its part, step, progress and the time left) and Start, Pause, Stop, Automatic. What it shows and offers is
 `workshop.menu` (tested); this file only draws it with AppKit (pyobjc, already there for Syphon) and is started by its
 launchd agent (`dream-dreams install`). It reads the service's status file every 2 s and writes only the mode."""
@@ -26,7 +26,7 @@ class Bar(NSObject):
         try:
             m = workshop.menu(workshop.status())
         except Exception as e:                       # a broken status file never ends the widget
-            m = {"title": "☾ ?", "lines": [repr(e)[:80]], "actions": []}
+            m = {"title": "✺ ?", "lines": [repr(e)[:80]], "actions": []}
         if m == self.shown:
             return
         self.shown = m

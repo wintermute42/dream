@@ -638,60 +638,23 @@ Gut zu wissen:
 
 ### Clip-Library
 
-Die Galerie behält die letzten 5 und vergisst sie beim Neustart. Die **Clip-Library** behält Clips dauerhaft, in vielen
-Looks, und rechnet sie in einer **Warteschlange**, während du den Mac nicht brauchst – nie neben dem Live-Traum. Karte
+Die Galerie behält die letzten 5 und vergisst sie beim Neustart. Die **Clip-Library** behält Clips dauerhaft. Clips
+entstehen **nie aus einer Seite heraus**: Die [Traumwerkstatt](#traumwerkstatt-szenen-im-hintergrund) rechnet sie im
+Hintergrund, während du den Mac nicht brauchst (`dream-dreams`, gesteuert von dir oder von Claude). Karte
 **„🎞 Clip-Library“** im Bedienfeld (Dream Control hat denselben Bereich, ohne 📂).
 
-- **Neuer Auftrag:** das **Motiv** (leer lassen = Prompt des Traums), die **Machart**, ein oder mehrere **Stile**, die
-  **Anzahl**. Motiv × Stile × Anzahl ergibt den Stapel: ein Motiv in 6 Stilen, je 2, sind 12 Clips (höchstens 30 auf
-  einmal, 100 in der Warteschlange). Macharten: **🎥 Kamerafahrt** (wie „✨ Clip“: ein Bild, dann zoomt und dreht die
-  Kamera langsam hinein, während der Traum weitermalt) und **🌀 Traumreise** (unten). Echte Bewegung entsteht in der
-  Traumwerkstatt.
-  Stile: **Wie der Traum**, die sechs Stil-Modelle (Aquarell, Wachsmalstift, Pixel-Art,
-  Scherenschnitt, Sticker, Illustration – sie malen mit SDXL-Turbo, egal welches Modell der Traum nutzt) und unter
-  „weitere Stile“ die Stil-Wörter der Playlists, die ans Motiv angehängt werden.
-- **Warteschlange:** eine Zeile pro Auftrag – Vorschau, während er gerechnet wird, Machart und Stil, das Motiv, wo
-  (💻 Mac), wie weit. ✕ entfernt einen Auftrag (auch den laufenden). **⏸ Anhalten** hält die ganze Warteschlange an
-  (der angefangene Clip kommt zurück in die Warteschlange), **▶ Weiter** lässt sie laufen. Die Zeile darüber sagt, warum
-  sie wartet.
-- **Wo und wann:** auf diesem Mac, und **nur, solange der Traum ruht**: pausiert (⏸, Leertaste) oder keine Bühne offen,
-  und seit ein paar Sekunden kein Live-Bild. Malt der Traum wieder auf diesem Mac, hält der Auftrag sofort an (nach dem
-  laufenden Schritt, unter einer Sekunde), kommt von vorn zurück in die Warteschlange, und der Speicher, den der Traum
-  nicht braucht, wird freigegeben. Die Bildrate des Traums ist mit voller Warteschlange also dieselbe wie ohne. Ein
-  Auftrag, der mehr Speicher bräuchte als frei ist, wartet und sagt das. Rechnet der Traum auf der Cloud-GPU, wartet die
-  Warteschlange auch (Traum pausieren, dann läuft sie). Die Warteschlange übersteht einen Neustart von Dream.
-- **Library:** Kacheln mit Bild, Filter nach Stil und Machart. **Kachel antippen**, und der Clip läuft als Quelle
-  „Video“ in den Traum. ✨ **Schärfen** skaliert ihn auf diesem Mac auf 1080 Zeilen hoch (Real-ESRGAN x2, einige
-  Minuten, über die Warteschlange, also auch nur, solange der Traum ruht; die Kachel zeigt dann **HD**). ↻ **Neu
-  würfeln** rechnet dasselbe Motiv im selben Stil mit neuem Startwert; der neue Clip ersetzt den alten, sobald er fertig
-  ist. 📂 zeigt die Datei im Finder (für Resolume; die geschärfte, wenn es sie gibt). 🗑 löscht (fragt einmal nach).
-- **Dateien:** `~/Pictures/Dream/Library/` (der Speicherordner, `DREAM_SAVE_DIR`): pro Clip
-  `<Datum>-<Motiv>-<Stil>-<id>.mp4` (5 s, 12 Bilder pro Sekunde, nahtlose Schleife, H.264), ein `.jpg` für die Kachel
-  und ein `.json` mit Motiv, Stil, Machart, Modell, Lizenz, Startwert, Datum und Größe; „Schärfen“ legt `…-1080p.mp4`
-  dazu. Kein DXV: Resolumes Alley wandelt bei Bedarf um.
-- **Gäste** (Dream Remote) machen wie bisher einzelne Clips, aber keine Stapel und nichts an Warteschlange oder Library.
+- **Kacheln** mit Bild; ein Filter nach Art (🌙 Traumszene; Clips früherer Versionen behalten ihr Zeichen: 🎥 Kamerafahrt,
+  🌀 Traumreise, 🎬 Echte Bewegung). **Kachel antippen**, und der Clip läuft als Eingang „Video“ im Traum. 📂 zeigt die
+  Datei im Finder (für Resolume). 🗑 löscht ihn (fragt einmal).
+- **Dateien:** `~/Pictures/Dream/Library/` (der Speicherordner, `DREAM_SAVE_DIR`): pro Clip `<Datum>-<Titel>-<id>.mp4`
+  (H.264), ein `.jpg` für die Kachel und ein `.json` mit Titel, Art, Modell, Lizenz, Seed, Datum und Größe. Kein DXV:
+  Resolumes Alley wandelt bei Bedarf um.
+- **Gäste** (Dream Remote) sehen nichts von der Library.
 
-**🌀 Traumreise** – der klassische KI-Morph: Das Bild wandert von Motiv zu Motiv und zurück zum ersten. Machart wählen,
-oben das erste Motiv eintippen und in den Feldern, die erscheinen („Motiv 2“ …), ein bis drei weitere. Dream malt das
-erste Bild, dann 40 Schlüsselbilder, jedes aus dem vorigen gewachsen wie beim Live-Traum, aber feiner: 8 Schritte bei
-Verwandlung 0,4 (live: 2 bei etwa 0,5) und 1,5-fache Höhe des Traums (mindestens 768, höchstens 1024 Zeilen; 16:9 bei
-512 px: 1344×768). Prompt und Startrauschen blenden weich von einem Motiv zum nächsten, die Kamera fährt langsam hinein
-und dreht sich etwas, die Farben driften in einer langsamen Welle; im letzten Fünftel wird das Bild zum ersten
-zurückgezogen, damit das Ende in den Anfang fließt. Zwischen zwei Schlüsselbildern rechnet ffmpeg zwei weitere per
-bewegungskompensierter Interpolation (`minterpolate`, kein Modell zum Herunterladen): 120 Bilder bei 24 fps, eine
-nahtlose Schleife von 5 s. Eine Reise dauert auf dem Mac einige Minuten (mit SDXL-Turbo länger), wie jeder Auftrag nur,
-solange der Traum ruht. Stile, „Neu würfeln“ (gleiche Motive) und „Schärfen“ gehen auch für Reisen.
-
-**🎬 Echte Bewegung** ist keine Machart der Warteschlange mehr: Ein Videomodell braucht eine halbe Stunde und mehr pro
-Clip, das passt in die Ruhe- und Nachtstunden der [Traumwerkstatt](#traumwerkstatt-szenen-im-hintergrund), nicht in die
-Pausen des Live-Traums. Clips, die damit früher entstanden sind, bleiben in der Library (Filter 🎬 *Echte Bewegung*) und
-spielen wie bisher; neu gewürfelt werden sie nicht. `uv run python scripts/measure_motion.py` misst das Videomodell
-(Wan 2.2 TI2V-5B) weiterhin auf deinem Mac (Dream läuft nicht; zuerst `--quick`; `--download` lädt es nur herunter,
-34 GB): auf einem 32-GB-Mac etwa 46 s pro Schritt, etwa 21 GB frei beim Start. Zahlen und Clip landen in
-`~/.local/state/dream/measure/`.
-
-Braucht **ffmpeg** (`brew install ffmpeg`). „Schärfen“ lädt den Hochskalierer einmal herunter (67 MB, geprüft) nach
-`~/.cache/dream/`.
+Die Seite der Library ist eine erste Fassung: Schnelles Stöbern in vielen Clips (Filter, Suche, Favoriten) kommt mit
+ihrer Neugestaltung. `uv run python scripts/measure_motion.py` misst das Videomodell der Werkstatt (Wan 2.2 TI2V-5B) auf
+deinem Mac (Dream läuft nicht; zuerst `--quick`; `--download` lädt es nur, 34 GB); Zahlen und Clip landen in
+`~/.local/state/dream/measure/`. Braucht **ffmpeg** (`brew install ffmpeg`).
 
 ### Traumwerkstatt (Szenen im Hintergrund)
 
@@ -699,7 +662,7 @@ Wenn du den Mac nicht brauchst, träumt er **Szenen von 7–10 s** für die Clip
 Geschichten: Eine Szene **formt sich aus dem Element** einer Stilwelt (Rauch, Nordlicht, Tusche, Plankton …), spielt
 **eine Traumhandlung** und **löst sich wieder ins Element auf**. Erzeugt wird sie von einem Hintergrund-Dienst mit
 eigener Warteschlange, außerhalb von Dream, gesteuert mit dem Befehl `dream-dreams` (auch von Claude in einem
-Projekt-Thread, z. B. über Remote Control) und über einen Mond in der **Menüleiste**. Qualität geht vor Dauer: Eine
+Projekt-Thread, z. B. über Remote Control) und über einen Stern ✺ in der **Menüleiste**. Qualität geht vor Dauer: Eine
 Szene braucht auf einem Mac mit 32 GB etwa **1,5–2 Stunden**.
 
 **Eine Szene, Schritt für Schritt** (jeder wird gesichert, sobald er fertig ist):
@@ -798,7 +761,7 @@ Szene beginnt dann mit dem Schritt **Erinnerung** oben. Fotos werden nach `~/.co
 geben – Claude legt sie über den Zugriff des Threads auf den Mac, ruft dort `dream-dreams influence add … --picture` auf
 und löscht danach die abgelegte Datei (die Werkstatt behält ihre eigene Kopie). Der Upload selbst bleibt im Thread.
 
-**Menüleiste:** ein Mond ☾ mit dem Fortschritt (☾ 42 %, ❄ wenn eingefroren). Das Menü zeigt Status, laufende Szene,
+**Menüleiste:** ein Stern ✺ mit dem Fortschritt (✺ 42 %, ❄ wenn eingefroren; kein Mond, den zeigt macOS für den Fokus). Das Menü zeigt Status, laufende Szene,
 Teil und Schritt, Fortschritt und Restzeit, dazu **▶ Jetzt starten** (arbeitet auch, während du am Mac bist, bis die
 Warteschlange leer ist), **⏸ Pausieren** (eingefroren, Speicher bleibt belegt), **■ Stoppen** (Speicher frei, jeder
 Schritt bleibt), **↺ Automatik** und *Library öffnen*.
@@ -3676,7 +3639,7 @@ willkommen, siehe `CONTRIBUTING.md`; wer einen schickt, unterschreibt einmal die
 ## Platz und Entfernen
 
 Lokal: Python-Umgebung `.venv` im Dream-Ordner (etwa 1,2 GB) und die Modelle im Hugging-Face-Cache (SD-Turbo etwa 2,6 GB,
-SDXL-Turbo etwa 7 GB, falls lokal benutzt; der Hochskalierer der Clip-Library 67 MB in `~/.cache/dream/`). Gespeicherte
+SDXL-Turbo etwa 7 GB, falls lokal benutzt). Gespeicherte
 Bilder und Clips liegen in `~/Pictures/Dream/`, die Clip-Library in `~/Pictures/Dream/Library/`. Entfernen:
 
 ```bash
@@ -4033,7 +3996,6 @@ Gebrauch herunter, und jedes hat seine eigene Lizenz:
 | Stil-LoRAs: Aquarell, Wachsmalstift ([ostris](https://huggingface.co/ostris)), Illustration | Stile | Apache 2.0 | ja |
 | Stil-LoRAs: Pixel-Art, Scherenschnitt | Stile | CreativeML OpenRAIL-M | ja, mit deren Nutzungsbeschränkungen |
 | Stil-LoRA: Sticker | Stil | MIT | ja |
-| [Real-ESRGAN x2plus](https://github.com/xinntao/Real-ESRGAN) | „Schärfen“ in der Clip-Library (Hochskalieren auf 1080p) | BSD-3-Clause | ja |
 | [Wan 2.2 TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B-Diffusers) (Alibaba) | Akte und Erinnerungen der Traumwerkstatt (Bild → Video, beim ersten Mal: 34 GB) | Apache 2.0 | ja |
 | [Wan 2.2 I2V-A14B](https://huggingface.co/Wan-AI/Wan2.2-I2V-A14B-Diffusers) (Alibaba) | Traumwerkstatt auf RunPod, wahlweise (`--model a14b`, H100) | Apache 2.0 | ja |
 | [SDXL 1.0](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) + [Refiner](https://huggingface.co/stabilityai/stable-diffusion-xl-refiner-1.0) | das Startbild einer Szene der Traumwerkstatt (beim ersten Mal ca. 13 GB) | CreativeML Open RAIL++-M | ja, mit seinen Nutzungsbeschränkungen |

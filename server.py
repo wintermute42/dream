@@ -40,7 +40,6 @@ This file only puts the parts together (#189):
                measure.py      measurement runs
                media.py        uploads, the gallery, style reference pictures
                library.py      the clip library: clips kept for good, played, deleted, shown in the Finder (#316)
-               clipqueue.py    the clip queue: jobs for the library, computed only while the live dream rests (#316)
                voice.py        voice to prompt, energy words
                mpfiles.py      the MediaPipe files of the movement detection
                net.py          this Mac's addresses and links, the https listener
@@ -75,7 +74,6 @@ if config.ROLE == "app":
     # `server.<part>` is where a test or a script finds it
     import build
     import claude
-    import clipqueue
     import cloud
     import ctl
     import dance
@@ -127,7 +125,6 @@ if config.ROLE == "app":
     _background("wled", wled.keep)                     # #212
     app.router.on_shutdown.append(wled.stop)           # #212: WLED back to its own program at once
     _background("hue", hue.keep)                       # #272
-    _background("clipqueue", clipqueue.keep)          # #316: the clip library's jobs, only while the dream rests
     _background("troubles", troubles.loop)             # #307: what went wrong lately, for "it stutters"
     app.router.on_shutdown.append(hue.stop)            # #272: the Hue lamps get their previous state back
     _background("stars", stars.keep)                   # #271

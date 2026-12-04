@@ -519,7 +519,7 @@
     <div id="promptmix" role="status" aria-live="off" aria-label="What the AI really gets"></div>
   </div>
   </details>
-  <!-- #316: the clip library – a new job, the queue (computed only while the dream rests), the clips kept for good
+  <!-- #316: the clip library – the clips the dream workshop made (#326), played into the dream from here
        (library.js draws it all; the same area is in Dream Control) -->
   <details class="sec" data-sec="library">
     <summary>🎞 Clip library</summary>
@@ -4527,7 +4527,6 @@
       if (m.stars) starCard.show(m.stars);                                                 // #271
       if (m.rec) recCard.show(m.rec);                  // #276
       if (m.claude) claudeCard.show(m.claude);         // #294
-      if (m.clipq) library.queue(m.clipq);             // #316
       if (m.library) library.changed();
       if (m.wish) wishCard.show(m.wish);               // #296
       if (m.wear) wearShow(m.wear);                    // #277: the worn devices
