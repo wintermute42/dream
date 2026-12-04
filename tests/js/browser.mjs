@@ -60,10 +60,12 @@ export function runPage(chrome, page, { gl = true } = {}) {
         res.end(readFileSync(path.join(ROOT, 'static', real[1] + '.html'), 'utf8').replace('<head>', '<head><script src="/tests/still.js"></script>'));
         return;
       }
-      const file = req.url === '/' ? path.join(ROOT, 'tests', 'js', page)
+      const wanted = req.url === '/' ? path.join(ROOT, 'tests', 'js', page)
         : /^\/static\/(?:(?:ui|vendor)\/)?[\w-]+\.(js|css)$/.test(req.url) ? path.join(ROOT, req.url.slice(1))
         : /^\/tests\/[\w-]+\.js$/.test(req.url) ? path.join(ROOT, 'tests', 'js', req.url.slice(7)) : '';   // what test pages share
-      if (!file || !existsSync(file)) { res.writeHead(404); res.end(); return; }
+      // only files inside the repository, whatever the address says
+      const file = wanted ? path.resolve(wanted) : '';
+      if (!file || !file.startsWith(path.resolve(ROOT) + path.sep) || !existsSync(file)) { res.writeHead(404); res.end(); return; }
       res.writeHead(200, { 'Content-Type': file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : 'text/html' });
       res.end(readFileSync(file));
     });
