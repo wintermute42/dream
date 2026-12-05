@@ -892,6 +892,10 @@ into symbols); without, a simple rule does. `list` and `add` show the length, th
   yantra: their pattern only faintly in the background) or a strongly stylised look. Claude rejects a start picture in
   which a main symbol is missing or lost in a pattern or a swirl of colour – with symbols it looks at a single
   variant too, and paints one more round if needed.
+- **Clear, absurd, not always the same figures:** the interpreter keeps the symbolism clear and the imagery absurd –
+  sometimes direct (the thing itself in an impossible situation) instead of veiled. Archetypes play only when an
+  impression names them or your note says they mattered, never by default; other people, animals and events come
+  without one.
 - **Finish:** every clip gets the world's colour grade (a 3D LUT), grain and a vignette, and in-between frames for a
   slow motion (`plan --tween 1–4`, default 2: 48 fps). The in-between frames come from **RIFE** – install it once
   with `./dream-subconscious rife` (rife-ncnn-vulkan, about 440 MB, into the state folder); without it ffmpeg's
