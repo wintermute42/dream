@@ -59,6 +59,7 @@ class Bar(NSObject):
         """The owner looked: the summary in the first line counts from now on."""
         subconscious.saw()
 
+    @objc.python_method
     def news(self, led):
         """A macOS notification for every clip finished since the bar last looked (not for those before it started)."""
         known, self.clips = self.clips, int(led.get("clips", 0))
@@ -69,6 +70,7 @@ class Bar(NSObject):
                             text, subconscious.i18n.t("Subconscious")], check=False, timeout=10,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
+    @objc.python_method
     def draw(self, title, tone):
         """The title in its tone: "work" in the accent colour, "idle" grey (nothing computed, nothing waiting)."""
         button = self.item.button()
