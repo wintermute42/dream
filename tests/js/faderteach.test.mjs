@@ -62,7 +62,7 @@ test('the page loads the learner before the teacher, the stage before the stream
   assert.ok(at(page, 'danceslots.js') < at(page, 'faderteach.js') && page.includes('<section id="faderteach"></section>'));
   assert.ok(at(stage, 'dancefaders.js') >= 0 && at(stage, 'dancefaders.js') < at(stage, 'dance.js'));
   assert.ok(page.includes('FaderTeach.mount(') && page.includes('learnBase:') && page.includes('fadersChanged()'));
-  assert.ok(stage.includes('danceDet.setFaders(') && stage.includes("fetch('/dance/faders')") && stage.includes('m.dance.faders'));
+  assert.ok(stage.includes('for (const d of dets) d.setFaders(') && stage.includes("fetch('/dance/faders')") && stage.includes('m.dance.faders'));
   const css = readFileSync(new URL('../../static/moveteach.css', import.meta.url), 'utf8');
   for (const m of css.matchAll(/transition:([^;}]+)/g)) for (const part of m[1].split(',')) assert.match(part.trim(), /^(transform|opacity)\b/);
   // with less motion wished for, the cards keep their layout – only the animation goes

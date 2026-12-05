@@ -1,0 +1,48 @@
+{
+  "$schema": "../flow.schema.json",
+  "story": 196,
+  "title": "Sensor-Rohdaten in Tanz-Sessions",
+  "effect": "Ein mit dem Armband aufgenommener Tanz löst beim Abspielen seine Rucke wieder aus – ohne Armband, und so, wie die Erkennung heute eingestellt ist.",
+  "needs": "StickS3 am Handgelenk (über WLAN oder den USB-Empfänger), die Seite von Dream Dance offen.",
+  "steps": [
+    {
+      "title": "Mit dem Stick aufnehmen",
+      "showcase": true,
+      "do": "Satz „Wenn ich mit dem Stick rucke → Tunnel“ (Toleranz normal) anlegen. Tanz-Labor: ● Aufnehmen, drei harte und zwei sanfte Rucke, ■.",
+      "see": "Live reißen nur die drei harten Rucke den Tunnel auf.",
+      "more": "Gestellt: Nur Traum mit ruhigem Nebel (der Tunnel hebt sich deutlich ab), Dream Dance, Set „Standard“, Kupplung eingelegt, Autopilot und Effekte aus. Ein harter Ruck: kurz und scharf wie ein Peitschenschlag; ein sanfter: halb so heftig. Licht darf aus sein.",
+      "set": {
+        "mode": "dream",
+        "prompt": "a vast calm nebula of soft violet and teal light, gentle large shapes, dark background",
+        "strength": 0.5,
+        "fx": "",
+        "auto": false,
+        "move_mode": "dance",
+        "dance_set": "standard",
+        "clutch": true
+      }
+    },
+    {
+      "title": "Abspielen ohne Stick",
+      "do": "Stick ablegen. In der Liste der Sessions ▶ bei der neuen Session.",
+      "see": "An denselben drei Stellen reißt der Tunnel wieder auf. Im Zeitband oben die Aufnahme, darunter (heller) dieselben drei Rucke, jetzt erkannt."
+    },
+    {
+      "title": "Gleicher Tanz, lockerere Toleranz",
+      "do": "Beim Ruck-Satz die Toleranz auf „locker“ stellen, die Session noch einmal von vorn abspielen.",
+      "see": "Jetzt lösen auch die zwei sanften Rucke aus: unten im Band fünf Marken, oben weiter drei.",
+      "more": "„genau“ statt „locker“: unten eher weniger als oben. Die Aufnahme selbst ändert sich nie."
+    },
+    {
+      "title": "Zurück zu Live",
+      "do": "↩ Live, Stick wieder an, ein harter Ruck.",
+      "see": "Sofort Tunnel – die Live-Erkennung lief beim Abspielen ungestört weiter."
+    },
+    {
+      "title": "Test mit der echten Session",
+      "do": "Im Terminal im Dream-Ordner: `DREAM_DANCE_SESSIONS=~/.local/state/dream/dance node --test tests/js/dancerec.test.mjs`.",
+      "see": "Eine Zeile für die Session: „jolts recorded 3, again 3“ (mit Toleranz locker aufgenommen: mehr recorded als again).",
+      "more": "Für #281 die Session nach dream-board testdaten/dance-sessions/ kopieren, nie ins öffentliche Repo."
+    }
+  ]
+}

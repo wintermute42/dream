@@ -156,3 +156,19 @@ export function poseFrames(poseAt, { fps = 30, seconds = 3, from = 0, seed = 1, 
   }
   return out;
 }
+
+// #196: a wristband on the arm over the dancer's frames – its raw acceleration (m/s², with gravity: kind 0) at `rate` a
+// second, resting but for a sharp jolt at each time of `jolts` and a softer one at each of `soft` (only a loose tolerance
+// takes those), and its gyroscope at rest. Each frame gets the raw values that came since the frame before, on the
+// frames' clock, as the stage hands them to the detection (inputs.sensor_dance → `raw`).
+export function wristband(list, { jolts = [], soft = [], rate = 50 } = {}) {
+  const near = (t, at) => at.some(a => Math.abs(t - a) < 0.03);
+  const raw = [];
+  const end = list.length ? list[list.length - 1].t : 0, from = list.length ? list[0].t : 0;
+  for (let i = 0; from + i / rate <= end; i++) {
+    const t = from + i / rate;
+    raw.push(near(t, jolts) ? [t, 0, 38, 9.81 + 12, 0] : near(t, soft) ? [t, 0, 25, 9.81 + 8, 0] : [t, 0, 0, 9.81, 0]);
+  }
+  return list.map((f, i) => ({ ...f, sensor: { g: [0, 0, 0], age: 0.01 },
+    raw: raw.filter(r => r[0] > (i ? list[i - 1].t : -Infinity) && r[0] <= f.t).map(r => r.map(x => Math.round(x * 1e4) / 1e4)) }));
+}
