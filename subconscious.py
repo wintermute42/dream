@@ -824,6 +824,9 @@ class Service:
             self.stop()
         if c["mode"] == "now" and not c["work"]:
             set_mode("auto")                           # "Start" lasts until the queue is empty
+        with contextlib.suppress(Exception):           # #333: the batch order starts a RunPod batch by itself
+            import subconscious_cloud
+            subconscious_cloud.tick()
         self.why = why
         self.tell(c)
         return action, why
@@ -1383,7 +1386,7 @@ def main(argv=None) -> int:
     p.add_argument("id")
     p.add_argument("where", choices=WHERE)
     sub.add_parser("batch", help="(on the clip pod) make the pod's queue")
-    sub.add_parser("cloud", help="scenes on RunPod: plan | run | status | stop (see subconscious_cloud.py)",
+    sub.add_parser("cloud", help="scenes on RunPod: plan | run | status | stop | auto | volume (see subconscious_cloud.py)",
                    add_help=False).add_argument("rest", nargs=argparse.REMAINDER)
     p = sub.add_parser("move")
     p.add_argument("id")

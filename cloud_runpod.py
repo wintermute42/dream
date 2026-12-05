@@ -125,8 +125,9 @@ def cmd_create(choice):
     print(create(choice))
 
 
-def create(choice, name=NAME, disk=60, env=None):
-    """Creates the pod (env: more variables for it); returns its id. #319 uses it for the clip pod."""
+def create(choice, name=NAME, disk=60, env=None, volume=None):
+    """Creates the pod (env: more variables for it); returns its id. #319 uses it for the clip pod. #333: `volume`
+    ({"id", "dataCenter"}) mounts a network volume at /workspace – the pod must then be in the volume's data centre."""
     # "…-community": RunPod's Community Cloud – machines of private providers, often cheaper and more often free;
     # the pictures are then processed on such a machine instead of in a RunPod data center (the owner chooses it)
     community = choice.endswith("-community")
@@ -140,6 +141,11 @@ def create(choice, name=NAME, disk=60, env=None):
             "disk": disk, "ports": ["22/tcp"],
             # the Mac's public key: the image starts sshd with it (no key needs to be registered at RunPod)
             "env": {"PUBLIC_KEY": public_key(), **(env or {})}}
+    if volume:
+        if community:
+            fail("A network volume needs RunPod's Secure Cloud (not --community).")
+        body["dataCenterIds"] = [volume["dataCenter"]]
+        body["mounts"] = {"network": [{"volumeId": volume["id"], "path": "/workspace"}]}
     d = call("POST", "/pods", body)
     if d.get("queued") or d.get("status") == "QUEUED" or (not d.get("id") and d.get("queuedPod")):
         q = d.get("id") or (d.get("queuedPod") or {}).get("id")
@@ -149,6 +155,28 @@ def create(choice, name=NAME, disk=60, env=None):
     if not d.get("id"):
         fail("RunPod did not create a pod.")
     return d["id"]
+
+
+# ---------- #333: network volumes (the clip pod's models, kept between runs) ----------
+def volumes(name):
+    """Dream's network volumes of that name: [{"id", "name", "size", "dataCenter", …}]."""
+    d = call("GET", "/network-volumes")
+    items = d.get("networkVolumes", []) if isinstance(d, dict) else d
+    return [v for v in items or [] if v.get("name") == name]
+
+
+def create_volume(name, data_center, size):
+    """A network volume (costs every month until it is deleted); returns {"id", "dataCenter", "size", …}."""
+    if data_center not in EUROPE:
+        fail("Not a European data centre: {d}", d=data_center)
+    d = call("POST", "/network-volumes", {"name": name, "size": int(size), "dataCenter": data_center})
+    if not d.get("id"):
+        fail("RunPod did not create a volume.")
+    return d
+
+
+def delete_volume(vid):
+    call("DELETE", f"/network-volumes/{vid}")
 
 
 def cmd_delete(pid):
