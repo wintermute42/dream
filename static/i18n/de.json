@@ -2837,5 +2837,12 @@
  "Acts: {ways}": "Akte: {ways}",
  "video motion": "Bewegung",
  "camera move": "Kamerafahrt",
- "dream journey": "Traumreise"
+ "dream journey": "Traumreise",
+ "inwards": "hinein",
+ "outwards": "heraus",
+ "to the left": "nach links",
+ "to the right": "nach rechts",
+ "upwards": "nach oben",
+ "downwards": "nach unten",
+ "drifting": "schwebend"
 }

@@ -8,7 +8,8 @@
   motif; the frames between two key pictures are blended. For transitions and for dissolving.
 
 Pure: PIL and numpy only (render.journey_key paints a key picture). Every act starts exactly on the picture it gets
-(the start picture or the last frame of the act before), so acts join without a jump."""
+(the start picture or the last frame of the act before), so acts join without a jump – except a first act that moves
+"out": it begins inside the start picture (never in a dream that goes on from an earlier one's last picture)."""
 from __future__ import annotations
 
 import math

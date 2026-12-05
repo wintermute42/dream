@@ -205,6 +205,9 @@ class Painter:
         out.paste((255, 255, 255), (0, 0, 4, 4))
         return out
 
+    def rest(self):
+        self.calls.append(("rest",))
+
     def journey(self, img, prompt, prompt2, u, seed, seed2):
         """#335: a key picture whose red tells how far the journey is (u), its green what it was painted from."""
         self.calls.append(("journey", prompt, prompt2, round(u, 3), seed, seed2, img.size))

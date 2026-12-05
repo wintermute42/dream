@@ -948,7 +948,7 @@ geschätzte Rechenzeit.
 
   Ohne Claude mischt die Regel (mit Figuren: Bewegung, der letzte von mehreren Akten vielleicht eine Traumreise).
   `--way motion|camera|journey` legt die Art aller Akte fest (wo sie erlaubt ist). `add` zeigt sie an, z. B. *Akte: 5 s
-  Kamerafahrt out · 2.5 s Bewegung · 2.5 s Traumreise*. Jeder Akt hat die Größe des Videomodells (960 × 544) und
+  Kamerafahrt heraus · 2.5 s Bewegung · 2.5 s Traumreise*. Jeder Akt hat die Größe des Videomodells (960 × 544) und
   beginnt auf dem letzten Bild des vorigen – sie gehen ohne Sprung ineinander über; eine Traumreise behält jedes
   Schlüsselbild (ein Stopp kostet höchstens eins). Die `.json` des Clips nennt seine `ways`; die Lizenz nennt Wan 2.2
   nur, wenn er sich bewegt hat, SDXL-Turbo bei einer Traumreise. Eine Traumreise lädt SDXL-Turbo einmal herunter

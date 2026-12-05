@@ -147,7 +147,7 @@ def test_claude_chooses_the_way_per_act(claude):  # noqa: F811
     assert how == "claude"
     assert [(a["way"], a["move"]) for a in ws.acts_of(s)] == [("camera", "out"), ("motion", ""), ("journey", "")]
     assert ws.turns(s) == []                                                    # a journey changes its look itself
-    assert ws.ways_line(s) == "5 s camera move out · 2.5 s video motion · 2.5 s dream journey"
+    assert ws.ways_line(s) == "5 s camera move outwards · 2.5 s video motion · 2.5 s dream journey"
     parts = ws.parts_of(s)
     assert ("act1", 1, ways.CAMERA_S) in parts and ("act3", 20, ways.JOURNEY_KEY_S) in parts
     assert ws.estimate_s(s) < ws.estimate_s({**s, "acts": [{**a, "way": "motion"} for a in s["acts"]]}) - 60 * 60
@@ -156,7 +156,7 @@ def test_claude_chooses_the_way_per_act(claude):  # noqa: F811
 def test_the_owner_can_name_the_way(capsys):
     assert ws.main(["add", "a lighthouse breathes fog", "--world", "ink", "--secs", "5", "--way", "camera"]) == 0
     out = capsys.readouterr().out
-    assert "Acts: 5 s camera move in" in out and "computing time about" in out
+    assert "Acts: 5 s camera move " in out and "computing time about" in out
     s = ws.queue()[-1]
     assert [a["way"] for a in ws.acts_of(s)] == ["camera"]
     ws.add_archetype("Fern witch", "a young witch whose hair is made of fern")
@@ -164,6 +164,12 @@ def test_the_owner_can_name_the_way(capsys):
     assert [a["way"] for a in ws.acts_of(t)] == ["motion", "journey"]           # her face is never morphed
     with pytest.raises(ValueError, match="way"):
         ws.new_scene("x", "ink", way="teleport")
+    for seed in range(12):                                                      # whatever the rule chose:
+        random.seed(seed)
+        u, _ = ws.new_scene("she listens", "organic", archetype="fern-witch", secs=8, climax="she turns to moss")
+        assert [a["way"] for a in ws.acts_of(u)][:-1] == ["motion"] * (len(u["acts"]) - 1)   # a climax after a journey
+        v, _ = ws.new_scene("x", "ink", action="a hand opens slowly")
+        assert ws.acts_of(v)[0]["way"] == "motion"                              # the owner's action is acted
 
 
 # ---------- a scene of mixed ways ----------
@@ -201,6 +207,7 @@ def test_mixed_ways_join_without_a_jump(made):
     assert m["ways"] == ["camera", "motion", "journey"]
     assert "Wan 2.2" in m["licence"] and "SDXL-Turbo" in m["licence"] and "SDXL 1.0" in m["licence"]
     assert ("act1", 1, 1) in told and ("act3", 8, 8) in told
+    assert p.calls[p.calls.index(j[-1]) + 1] == ("rest",)                      # SDXL-Turbo goes after its journey
     assert not os.path.exists(os.path.join(ws.scene_dir(s["id"]), "act3.keys"))   # the key pictures went with the act
 
 
@@ -240,9 +247,13 @@ def test_a_key_picture_is_the_live_morph_with_more_steps(server, monkeypatch):
         got.update(key=key, prompt=prompt, prompt2=prompt2, st=st, pt=pt, seed=seed, seed2=seed2, denoise=strength * steps)
         return img
     monkeypatch.setattr(r, "_render", render)
+    monkeypatch.setitem(r._no_compile, "on", False)                 # restored afterwards: other tests compile
+    monkeypatch.setattr(r, "device", "cuda")
+    assert r._compile_wanted()
     r._motion["pipe"] = object()                                    # the video model of the act before
     img = Image.new("RGB", (960, 544))
     assert r.journey_key(img, "from", "to", 0.25, 7, 8) is img
     assert r._motion == {} and got["freed"] and got["loaded"] == got["key"] == "sdxl-turbo"
+    assert not r._compile_wanted()                                  # compiled for the stage's sizes: waste here
     assert (got["prompt"], got["prompt2"], got["st"], got["pt"], got["seed"], got["seed2"]) == ("from", "to", 0.25, 0.25, 7, 8)
     assert got["denoise"] > 3                                       # live: about 1 step

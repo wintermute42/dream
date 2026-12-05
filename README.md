@@ -904,7 +904,7 @@ into symbols); without, a simple rule does. `list` and `add` show the length, th
 
   Without Claude the rule mixes them (with figures: motion, the last of several acts maybe a journey). `--way
   motion|camera|journey` sets every act's way (where it is allowed). `add` shows them, e.g. *Acts: 5 s camera move
-  out · 2.5 s video motion · 2.5 s dream journey*. Every act has the video model's size (960 × 544) and begins on the
+  outwards · 2.5 s video motion · 2.5 s dream journey*. Every act has the video model's size (960 × 544) and begins on the
   last frame of the one before, so they join without a jump; a journey keeps every key picture (a stop loses at most
   one). The clip's `.json` names its `ways`; its licence names Wan 2.2 only when it moved, SDXL-Turbo when it
   journeyed. A journey downloads SDXL-Turbo (about 7 GB) once; a dream without motion needs no Wan 2.2.

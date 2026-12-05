@@ -191,8 +191,11 @@ START_SHAPES = tuple((w, h) for wide in (False, True) for h in START_SIZES
                      for w in [round(h * 16 / 9 / 64) * 64 if wide else h])
 
 
+_no_compile = {"on": False}     # #335: the subconscious' journey paints its own size – compiling for the stage's is waste
+
+
 def _compile_wanted() -> bool:
-    return device == "cuda" and os.environ.get("DREAM_COMPILE", "1") != "0"
+    return device == "cuda" and os.environ.get("DREAM_COMPILE", "1") != "0" and not _no_compile["on"]
 
 
 def _stance(run_only: bool) -> None:
@@ -751,6 +754,7 @@ def journey_key(img, prompt, prompt2, u, seed, seed2):
         with gpu_lock:
             _motion.clear()
         _free_memory()
+    _no_compile["on"] = True                           # the worker paints nothing else: it stays so in this process
     pipeline(J["model"])
     return _render(J["model"], img, prompt, J["strength"], J["steps"], seed, seed2=seed2, st=u, prompt2=prompt2, pt=u)
 

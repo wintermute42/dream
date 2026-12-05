@@ -581,10 +581,11 @@ def new_scene(story: str = "", world: str = "", element: str = "", archetype: st
     elif plan["style"] not in styles():
         plan["style"] = ""
     acts = plan["acts"]
-    if way:                                            # #335: the owner's way, where the act can be made so
-        for k, a in enumerate(acts):
-            a["way"], a["move"] = ways.fix(way, a.get("move") or ("in" if way == "camera" else ""), k,
-                                           bool(plan["figures"]), k == len(acts) - 1)
+    if not way and given.get("action") is not None and given["action"].strip():
+        acts[0].update(way="motion", move="")          # #335: an action given by the owner is acted, not looked at
+    for k, a in enumerate(acts):                       # #335: the gate again – a climax may have come after a journey
+        a["way"], a["move"] = ways.fix(way or a.get("way"), a.get("move") or ("in" if way == "camera" else ""), k,
+                                       bool(plan["figures"]), k == len(acts) - 1)
     first = plan["figures"][0]["archetype"] if plan["figures"] else ""
     scene = {"id": uuid.uuid4().hex[:8], "v": 2, "title": (title or plan["title"] or story or text)[:80],
              "world": world, "element": el, "archetype": first, "influence": text[:600], "kind": infl.get("kind", ""),
@@ -814,18 +815,32 @@ def act_part(a: dict) -> tuple:
     return a["name"], STEPS, STEP_S[a["frames"]]
 
 
+MOVE_NAMES = {"in": lambda: i18n.t("inwards"), "out": lambda: i18n.t("outwards"), "left": lambda: i18n.t("to the left"),
+              "right": lambda: i18n.t("to the right"), "up": lambda: i18n.t("upwards"), "down": lambda: i18n.t("downwards"),
+              "drift": lambda: i18n.t("drifting")}
+
+
 def ways_line(scene: dict) -> str:
     """#335: how each act is made, for the owner: "5 s motion · 2.5 s journey" (a camera act with its move)."""
     names = {"motion": i18n.t("video motion"), "camera": i18n.t("camera move"), "journey": i18n.t("dream journey")}
     out = []
     for a in acts_of(scene):
-        what = names.get(a["way"], a["way"]) + (f" {a['move']}" if a["way"] == "camera" and a["move"] else "")
+        what = names.get(a["way"], a["way"])
+        if a["way"] == "camera" and a["move"]:
+            what += f" {MOVE_NAMES[a['move']]()}" if a["move"] in MOVE_NAMES else ""
         out.append(f"{round(a['frames'] / FPS, 1):g} s {what}")
     return " · ".join(out)
 
 
+def _fixed(scene: dict) -> set:
+    """#335: the acts whose time is an estimate of their own (camera, journey): the speed learned from the video model
+    and the pictures is not theirs."""
+    return {a["name"] for a in acts_of(scene) if a["way"] != "motion"}
+
+
 def estimate_s(scene: dict, speed: float = 1.0) -> float:
-    return sum(n * s for _, n, s in parts_of(scene)) * speed
+    fixed = _fixed(scene)
+    return sum(n * s * (1.0 if part in fixed else speed) for part, n, s in parts_of(scene))
 
 
 def speed() -> float:
@@ -843,16 +858,17 @@ def learn_speed(observed: float, expected: float) -> None:
 def remaining_s(scene: dict, prog: dict, factor: float) -> float:
     """What is left of a scene: the part under way from its own pace, the rest from the estimate."""
     left, seen = 0.0, False
-    done = set(prog.get("done", []))
+    done, fixed = set(prog.get("done", [])), _fixed(scene)
     for part, n, s in parts_of(scene):
         if part in done:
             continue
+        f = 1.0 if part in fixed else factor
         if part == prog.get("part") and not seen:
             seen = True
-            rate = prog.get("rate") or s * factor
+            rate = prog.get("rate") or s * f
             left += max(0, n - int(prog.get("step", 0))) * rate
         else:
-            left += n * s * factor
+            left += n * s * f
     return left
 
 
@@ -1332,6 +1348,11 @@ class Painter:
         import render
         return render.journey_key(img, prompt, prompt2, u, seed, seed2)
 
+    def rest(self):
+        """#335: after a journey – its picture model goes (a 32 GB Mac never holds it beside SDXL or Wan 2.2)."""
+        import render
+        render.release_all()
+
     def motion(self, start, prompt, seed, frames, step, checkpoint, guidance=None):
         import render
         render.release_all()                          # #335: a journey's picture model goes before the video model
@@ -1731,10 +1752,12 @@ def run_scene(scene: dict, painter=None, report=None) -> str:
             src = src.resize(size, Image.LANCZOS)
         if act["way"] == "camera":
             tell(name, 0, 1)
-            out = ways.camera(src, act["move"], act["frames"], size)
+            move = "in" if k == 0 and act["move"] == "out" and scene.get("continues") else act["move"]
+            out = ways.camera(src, move, act["frames"], size)    # a continued dream begins on its last picture
             tell(name, 1, 1)
         elif act["way"] == "journey":
             out = journey(scene, k, src, folder, painter, tell)
+            painter.rest()                             # #335: SDXL-Turbo goes before SDXL or the video model come
         else:
             tell(name, 0, STEPS)
             out = painter.motion(src, act_prompt(scene, act), scene["seed"] + k, act["frames"], stepper(name),
@@ -1781,7 +1804,7 @@ def work(sid: str) -> int:
     path = os.path.join(scene_dir(sid), "progress.json")
     prog = {"pid": os.getpid(), "part": "", "step": 0, "steps": 0, "done": [], "rate": None}
     pace = {"part": None, "t": None, "from": 0, "last": 0}
-    quick = {a["name"] for a in acts_of(scene) if a["way"] != "motion"}   # #335: estimated ways teach no pace
+    quick = _fixed(scene)                           # #335: estimated ways teach no pace
 
     def report(part, i, n, done):
         """The pace is measured from a part's first step on: loading and downloading before it do not count."""
