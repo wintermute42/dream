@@ -982,8 +982,10 @@ meist an Claude in einem eigenen (angepinnten) Projekt-Thread, der sie mit `drea
 diesen Mac legt. Jeder wird **sofort so gespeichert, wie du ihn gegeben hast**. Bevor der nächste Traum geplant wird,
 werden alle Eindrücke seit dem letzten **gemeinsam gedeutet**, mit den Mitteln der Traumarbeit – Verdichtung (zwei Dinge
 werden eins), Verschiebung (das Wichtige steckt im Nebendetail), Symbolisierung (ein Gedanke wird ein Bild),
-Inszenierung (ein Gefühl wird Handlung); kein Eindruck erscheint wörtlich. Die Deutung steht **neben** den Eindrücken
-und ersetzt sie nicht.
+Inszenierung (ein Gefühl wird Handlung); kein Eindruck erscheint wörtlich, aber **jeder Eindruck bleibt erkennbar**:
+jeder bringt mindestens ein konkretes, sichtbares Motiv in den Traum (die Sache selbst; bei einem Foto sein
+Hauptmotiv), und diese Motive werden die Symbole des Traums – in jedem Startbild geprüft. Die Deutung steht **neben**
+den Eindrücken und ersetzt sie nicht.
 
 ```bash
 ./dream-subconscious impression add "ein Reiher stand auf den Straßenbahnschienen" --kind scene

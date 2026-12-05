@@ -652,8 +652,9 @@ def dream_of_the_day(write: bool = True, world: str = "", look: str = "", secs: 
         story = r["story"]
         if r["meaning"]:
             extra.append(f"The reading of the day: {r['meaning']}")
-        if r["motifs"]:
-            extra.append("Motifs: " + ", ".join(r["motifs"]))
+        if r["motifs"]:                                # the impressions stay recognisable in the dream
+            extra.append("Motifs from the day's impressions - each must be clearly visible in the dream, they are its "
+                         "main symbols: " + ", ".join(r["motifs"]))
         if r["memory"]:
             imp = next((x for x in diary.impressions() if x["id"] == r["memory"]), None)
             if imp and imp["picture"]:
@@ -665,7 +666,9 @@ def dream_of_the_day(write: bool = True, world: str = "", look: str = "", secs: 
                            write=write, where=where, look=look, secs=secs, style=style, variants=variants,
                            extra=extra, way=way)
     if r is not None:
-        scene.update(reading=r["id"], impressions=list(r["impressions"]), story=r["story"])
+        scene.update(reading=r["id"], impressions=list(r["impressions"]), story=r["story"],
+                     symbols=list(dict.fromkeys([*(r.get("carried") and [c["motif"] for c in r["carried"]] or []),
+                                                 *(scene.get("symbols") or [])]))[:6])
         cont = r.get("continues") or ""
         if cont and os.path.isfile(diary.last_frame(cont)):
             scene.update(continues=cont, memory="")            # it goes on from there, not from a photo

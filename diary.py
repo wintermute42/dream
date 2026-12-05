@@ -109,7 +109,10 @@ literally:
 - displacement: what matters hides in a side detail;
 - symbolisation: a thought becomes a picture;
 - dramatisation: a feeling becomes an action.
-No impression appears as it was given. Out of them make the story of ONE dream (English, one or two sentences, one
+No impression appears exactly as it was given - and yet every impression stays recognisable in the dream: each
+gives at least one concrete, visible motif (the thing itself; for a photo its main subject) that whoever gave it finds
+again in the pictures. List them in "carried": one entry per impression, its id and its motif (a few words). Out of
+them make the story of ONE dream (English, one or two sentences, one
 clear picture-idea, surreal, psychedelic, absurd, never kitsch). Let the symbolism be clear and the imagery absurd;
 sometimes direct - the thing itself, plainly, in an impossible situation - instead of veiled.
 
@@ -126,9 +129,12 @@ the dream should grow out of it as a memory, name that impression's id in "memor
 A photo is a memory: never describe it as it is and never name a real person, place or text in it."""
 
 READ_SCHEMA = {"type": "object", "additionalProperties": False,
-               "required": ["story", "meaning", "motifs", "archetypes", "continues", "memory", "why"],
+               "required": ["story", "meaning", "motifs", "carried", "archetypes", "continues", "memory", "why"],
                "properties": {"story": {"type": "string"}, "meaning": {"type": "string"},
                               "motifs": {"type": "array", "items": {"type": "string"}},
+                              "carried": {"type": "array", "items": {
+                                  "type": "object", "additionalProperties": False, "required": ["impression", "motif"],
+                                  "properties": {"impression": {"type": "string"}, "motif": {"type": "string"}}}},
                               "archetypes": {"type": "array", "items": {"type": "string"}},
                               "continues": {"type": "string"}, "memory": {"type": "string"},
                               "why": {"type": "string"}}}
@@ -165,17 +171,24 @@ def by_rule(items: list, known: dict) -> dict:
     for x in items:
         who += [k for k in named(x["text"], known) if k not in who]
     photo = next((x["id"] for x in reversed(items) if x["picture"]), "")
-    return {"story": story[:400], "meaning": "", "motifs": [], "archetypes": who[:2], "continues": "", "memory": photo,
+    return {"story": story[:400], "meaning": "", "motifs": [], "carried": [], "archetypes": who[:2], "continues": "",
+            "memory": photo,
             "why": "by rule: the latest impressions condensed"}
 
 
 def clean(raw: dict, items: list, known: dict) -> dict:
-    """Only what can be made: known archetypes, an earlier dream that is still in the diary, a photo of these impressions."""
+    """Only what can be made: known archetypes, an earlier dream that is still in the diary, a photo of these impressions.
+    What each impression carries into the dream comes first among the motifs – they become the dream's symbols."""
     ids = {x["id"] for x in items if x["picture"]}
     have = {e["id"] for e in entries()}
+    mine = {x["id"] for x in items}
+    carried = [{"impression": c["impression"], "motif": str(c.get("motif") or "").strip()[:60]}
+               for c in raw.get("carried") or [] if isinstance(c, dict) and c.get("impression") in mine
+               and str(c.get("motif") or "").strip()]
+    motifs = [c["motif"] for c in carried] + [str(m).strip()[:60] for m in raw.get("motifs") or [] if str(m).strip()]
     return {"story": str(raw.get("story") or "").strip()[:400] or "a remembered moment, half forgotten",
             "meaning": str(raw.get("meaning") or "").strip()[:400],
-            "motifs": [str(m).strip()[:60] for m in raw.get("motifs") or [] if str(m).strip()][:8],
+            "motifs": list(dict.fromkeys(motifs))[:8], "carried": carried,
             "archetypes": list(dict.fromkeys(k for k in raw.get("archetypes") or [] if k in known))[:2],
             "continues": raw.get("continues") if raw.get("continues") in have else "",
             "memory": raw.get("memory") if raw.get("memory") in ids else "",
