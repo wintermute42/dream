@@ -59,7 +59,8 @@ class Unavailable(Exception):
 
 @dataclass(frozen=True)
 class Picture:
-    """One of Dream's own output pictures (JPEG) – the only kind of picture that is ever sent to Claude."""
+    """A JPEG for Claude: one of Dream's own output pictures, or (#327) a photo the owner gave the subconscious as a
+    memory (copied without EXIF, made small, `subconscious.memory_picture`) – never a camera frame."""
     jpeg: bytes
 
     def block(self) -> dict:

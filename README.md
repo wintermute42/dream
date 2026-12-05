@@ -33,6 +33,8 @@ The whole interface is available in English and German (switch **DE | EN** at th
   - [The new panel (prototype)](#the-new-panel-prototype)
   - [Autopilot](#autopilot)
   - [Pictures and clips on request](#pictures-and-clips-on-request)
+  - [Clip library](#clip-library)
+  - [Subconscious (scenes in the background)](#subconscious-scenes-in-the-background)
 - [Playlists and autostart](#playlists-and-autostart)
 - [Output on a projector or second monitor (16:9)](#output-on-a-projector-or-second-monitor-169)
 - [As a source in Resolume (Syphon)](#as-a-source-in-resolume-syphon)
@@ -301,9 +303,10 @@ together with the GPU, which makes the run itself a little slower than usual. On
   switching one of them on for the first time while a model loads waits for that load.
 - **Input & prompt** (one card, two levels): at the top **“Input – what does the AI paint from?”** as tabs: **Dream
   only** (no input picture, the AI dreams on from its last picture), **Camera**, **Picture**, **Video**, **Light trails**
-  (from the movement detection). Each tab shows what belongs to it: in Picture or Video you choose your own file or
-  let the AI make a picture or a clip; the gallery is there too. “✕” takes the picture or video out again, then it
-  dreams on from the current picture. **Camera:** which of the Mac's cameras Dream takes (e.g. a 60 fps webcam or a
+  (from the movement detection). Each tab shows what belongs to it: in Picture you choose your own file or let the AI
+  make a picture (the gallery is there too; “✕” takes the picture out again, then it dreams on from the current
+  picture); in Video the **clip deck** plays clips of the [clip library](#clip-library) (“☾” goes back into the
+  dream). **Camera:** which of the Mac's cameras Dream takes (e.g. a 60 fps webcam or a
   phone via Continuity, Iriun or DroidCam), also selectable on the phone. Below it **“Prompt – what does the AI paint
   from it?”**: the one text field for the dream (at transformation 0: “AI off”, the prompt rests).
 - **Soft switches (#211):** a new input and a new prompt blend in over about 3 s instead of jumping, with nothing to
@@ -650,14 +653,17 @@ Instead of preparing your own pictures, let Dream make a picture or a short clip
 - **✨ Picture:** the same model as the dream computes a single picture from the text: 4 steps, then a finishing pass
   at 1.5× size (square 768×768, 16:9 1344×768 at 512 px). That takes about 3–15 s locally (longer the very first time
   while the model loads). The picture becomes the input “Picture” at once, the dream paints on it.
-- **✨ Clip:** first the picture, from it Dream computes 48 pictures in which the camera slowly zooms in and turns a
-  little while the dream paints on (each picture stays close to the starting picture so nothing blurs). Played forward
-  and backward that gives a seamless loop of about 8 s that runs as input “Video”. About 20–30 s locally. The button
-  🎞 below a picture in the gallery makes a clip from exactly that picture.
-- **Gallery:** the last 5 pictures and clips. Tapping feeds them in again; what is running is marked (“running”).
+- **✨ Clip from the dream** (in the clip deck, tab **Video**): first the picture, from it Dream computes 48 pictures in
+  which the camera slowly zooms in and turns a little while the dream paints on (each picture stays close to the
+  starting picture so nothing blurs). Played forward and backward that gives a seamless loop of about 8 s that runs as
+  input “Video”. About 20–30 s locally. The button 🎞 below a picture in the gallery makes a clip from exactly that
+  picture. Such a clip is **temporary**: it stands on top of the clip library with ⌛ and is gone after Dream restarts,
+  unless you keep it with **💾 Keep** (then it moves into the library folder for good).
+- **Gallery:** the last 5 pictures (clips are in the library). Tapping feeds them in again; what is running is marked
+  (“running”).
   **💾** saves for good to `~/Pictures/Dream/` (file name with date and prompt), ✓ means: already saved. The gallery
   itself is temporary: it is empty after Dream restarts.
-- **🗑 Delete** (on the stage, phone and tablet) takes a picture or clip out of the gallery at once – also those the
+- **🗑 Delete** (on the stage, phone and tablet) takes a picture out of the gallery at once – also those the
   autopilot made; **“↶ Undo”** brings it back within a few seconds, then the file is gone. **🗑 Delete all** below the
   gallery asks once. If the deleted one is the input right now, Dream dreams on from the current picture. Copies saved
   with 💾 in `~/Pictures/Dream/` stay.
@@ -668,6 +674,228 @@ Good to know:
 - The stage or panel must be open, also when you tap “Make” on the phone.
 - Clips need **ffmpeg** on the Mac (`brew install ffmpeg`); if it is missing, Dream says so in the card.
 - It is not a real video model: the movement is a camera ride through the dream.
+
+### Clip library
+
+The **clip library** is the one list of the input **Video**: the scenes of the
+[subconscious](#subconscious-scenes-in-the-background) (made in the background while you do not need the Mac,
+`dream-subconscious`), **every video you put into the library folder** and the clips made from the dream (✨, temporary until
+kept). Clips are never computed from the panel.
+
+**The clip deck** – in the card **“Input & prompt”**, tab **Video** (Dream Control has the same, without 📂): a small
+player with the picture, title, list and progress of the clip that runs, **⏮ ⏯ ⏭**, the order (**🔂** one clip in a
+loop – the default –, **🔁** all of the list in turn, **🔀** by chance – tap to change), the **speed** (🐢, see below),
+**🎞 Library …**, **✨ Clip from the dream** and **☾** back into the dream.
+
+**🎞 Library …** opens the library as a window over the panel (a tap outside it or **Esc** closes it):
+
+- **Search** (title and the scene's text) and a **list** with a small picture per clip; the picture moves only while
+  the pointer is on its row. The running clip is marked ▶. **Tap a row** and the clip plays into the dream.
+- **Collections** on the left: **All clips**, **⭐ Favourites** and your own (name + **＋** makes one, **×** deletes it –
+  the clips stay). **＋** on a row puts the clip into collections (a clip can be in several), shows it in the Finder
+  (this Mac only) or deletes it (asks once). **⭐** marks a favourite. A clip plays **in the list it was started from**.
+- **Many clips at once into a collection:** every row has a **box** to tick, the box **All** over the list ticks every
+  clip shown (with a search: its result; also **⌘A**); **⌘-click** and **⇧-click** (a range) work too, and on a tablet a
+  **long press** starts the selection. With clips ticked the bar over the list offers **＋ Into a collection …**; or
+  **drag** one clip or the ticked ones onto a collection on the left (it lights up). An **empty collection** offers
+  **＋ Choose clips**: all clips with their boxes, a tap ticks, **＋ Add** puts them in. **Esc** clears the selection;
+  a plain click still plays. The ＋ menu of a row closes with a click beside it, with Esc and after a choice.
+- In a collection of your own the bar also offers **− Out of the collection**: the ticked clips leave only that
+  collection (they stay in the library), with **↶ Undo** for a few seconds.
+- **▶ Play** in the window's head (and ▶ beside a collection on the left, on hover) plays the whole list in turn: the
+  first clip – by chance with 🔀 – and 🔂 becomes 🔁; a single clip tapped still plays in a loop (🔂 is the default).
+  A long collection name shows in full on hover.
+- Clips made from the dream stand on top with **⌛**; **💾 Keep** moves them into the library for good.
+- **The transport** at the bottom: **⏮ / ⏭** previous / next clip of the list, **±2 s**, **⏯**, the **position**
+  (fine with the mouse; while you hold it the video stands still), the order, the **speed** and **Crossfade** (0–6 s,
+  default 3 s).
+- **The speed** (🐢, also in the small player, for every video of the input) is one slider without steps, made for
+  slow motion: far left the picture stands still, towards it the slider gets finer and finer (0.05–0.2× are easy to
+  hit), **1×** sits at the mark at four fifths (it snaps there; a double click goes back to it), the last fifth runs up
+  to 2×. Below about 0.06× – slower than a browser plays a video – Dream moves the video on picture by picture
+  itself.
+- **No hard cut:** a clip, the change from clip to clip (also at its end) and **☾** back into the dream are
+  crossfaded live over the crossfade time – the last picture lies over the new source and fades out, the AI dreams on
+  over it. Scenes of the subconscious therefore begin and end calmly; they no longer form out of the element nor dissolve into it.
+- **📂 Folder** (this Mac) opens the library folder in the Finder: **every video put there** (`.mp4`, `.m4v`, `.mov`,
+  `.webm`) is in the list – the title is the file name (rename it in the Finder), the picture and the length Dream
+  makes itself (ffmpeg; kept in `~/.local/state/dream/library-thumbs/`). A video plays in the browser only in a format
+  Chrome plays (H.264 or VP9; HEVC `.mov` may not).
+- **Autopilot:** now and then it plays a clip of the style world shown (the subconscious's clips know theirs), favourites
+  three times as often, and goes on with that world's clips.
+- **Files:** `~/Pictures/Dream/Library/` (the save folder, `DREAM_SAVE_DIR`). A clip may have two files of the same
+  name beside it: `.jpg` (its picture) and `.json` (title, prompt, world, the acts of a scene, model, licence, date).
+  Favourites and collections are kept by file name in `~/.config/dream/library.json`. No DXV: Resolume's Alley
+  converts when needed.
+- **Clips of earlier tests, once:** `uv run python library.py gather FOLDER …` lists every video under the folders
+  that the library does not hold yet (by content, so nothing comes twice); with `--move` it moves them in (with a
+  `.jpg`/`.json` of the same name). Run it again: nothing more to move.
+- **Guests** (Dream Remote) see nothing of the library and never hear what the deck plays.
+- **Settings** (they survive a restart): `clip_fade` (crossfade, s), `clip_speed` (0 = still … 2),
+  `clip_order` (`one` – the default –, `all`, `shuffle`).
+
+`uv run python scripts/measure_motion.py` measures the video model of the subconscious (Wan 2.2 TI2V-5B) on your Mac
+(Dream not running; `--quick` first; `--download` only downloads it, 34 GB); its numbers and clip go to
+`~/.local/state/dream/measure/`. Needs **ffmpeg** (`brew install ffmpeg`).
+
+### Subconscious (scenes in the background)
+
+While you do not need the Mac, it dreams **scenes of 5–7.5 s** for the clip library – not loops but little stories:
+a start picture in a style world (its element – smoke, northern lights, ink, plankton … – in the air) and **one dream
+action** that **begins and ends calmly** (#329: Dream crossfades into a clip and out of it live, so a scene no longer
+forms out of the element nor dissolves into it). It is made by a background service with a queue of its own, outside
+Dream, steered with the command `dream-subconscious` (also by Claude in a project thread, e.g. over Remote Control) and from a
+a star ✺ in the **menu bar**. Quality before speed: one scene takes about **1–1.5 hours** on a 32 GB Mac.
+
+The name is the idea: these are the dreams of Dream's **subconscious** – what it dreams by itself, from your archetypes,
+influences and memories, meant to be read the way a dream interpreter reads dreams. It was called “dream workshop”
+before; `dream-dreams` still works and passes everything on to `dream-subconscious`. The first start after the update
+moves the queue and your archetypes and influences from the folders `dreams/` to `subconscious/` (state and config
+folder), and `dream-subconscious install` replaces the old background service and menu bar (`local.dream.dreams…`) by
+the new ones (`local.dream.subconscious…`) – while a scene is being made, nothing is moved: stop it first
+(`dream-dreams uninstall` with the old version).
+
+**A scene, step by step** (each kept the moment it is done):
+
+1. **Memory** (only with a photo, see below): the video model takes the photo as its first frame and lets it become a
+   dream (25 frames, about 10 minutes); a late frame, already changed, is what the start picture grows from.
+2. **Start picture:** SDXL 1.0 + refiner, film look, 35 steps (about 75 s). With an archetype: its reference pictures
+   through the IP-Adapter, mixed with new weights in every scene and weaker than a copy – the figure is recognisable,
+   but never the same picture twice. From a memory: painted over the memory's frame (img2img at 0.75), so the photo
+   never appears in the clip as it was.
+3. **Action:** 5 s in one go (Wan 2.2 TI2V-5B, 121 frames, about 65 minutes – the most a 32 GB Mac makes at once).
+4. **Climax** (optional): 2.5 s more from the action's last frame.
+5. **Calm at both ends:** the action is told to open quietly, almost still, and the last act to slow down and come
+   to rest at the end; every act names the style world's colours, so a climax keeps the palette.
+
+   A figure with a face moves calmly in action and climax (slow gestures, no fast turns: the video model warps a face
+   in fast motion into a mask), and the place and main motif of a scene stand in the start picture already – the video
+   model hardly adds them later.
+6. **Joined forward only** (action + climax) into a clip of the library: `.mp4` (24 fps, plays once, no loop), `.jpg`
+   (the start picture), `.json` (the acts' prompts, world, element, archetype, licences). It is played, put into
+   collections, shown in the Finder and deleted like every clip (rolled anew only in the subconscious). Scenes queued
+   before #329 keep their prompts for dissolving and forming, but these acts are no longer made.
+
+**Never lost:** the video model keeps its state **after every step** (about 2 minutes). A stop, a crash or a restart of
+the Mac costs at most the step under way; a finished act is never made again.
+
+**When it works:** only on **mains power** (on battery nothing runs), only while **Dream does not run**, and only while
+you are **idle** (5 minutes without keyboard or mouse) **or the night window** is open. You come back to the Mac → the
+job is **frozen at once** (it keeps its memory and goes on the moment you leave again). Frozen longer than 10 minutes,
+too little free memory, **Dream starts** (`dream.sh` asks the subconscious to give way first – before Dream loads a model),
+or the battery → it **stops** (the memory is free at once, every finished step is kept). It starts only with 18 GB of
+free memory. While a scene is made the Mac does not fall asleep (the display may).
+
+**Set up once** (in Dream's folder):
+
+```bash
+./dream-subconscious install                 # the service and the menu bar, started with every login
+./dream-subconscious plan --night 01:00-07:00 --idle 5
+```
+
+The first scene downloads SDXL 1.0 and its refiner (about 13 GB), the IP-Adapter (3 GB, with an archetype) and – if
+not there yet – Wan 2.2 (34 GB). `./dream-subconscious uninstall` removes the service and the menu bar;
+the queue and the scenes under way stay. Log: `~/Library/Logs/dream-subconscious.log`.
+
+**Filling the queue:**
+
+```bash
+./dream-subconscious add "a diver without a face walks through a flooded office" --world deepsea
+./dream-subconscious add "a lighthouse breathes slowly" --world aurora --climax "its light turns into moths"
+./dream-subconscious add --world ink --archetype fern-witch --influence 2 --write     # Claude writes the acts
+./dream-subconscious worlds                  # the style worlds and their elements
+./dream-subconscious list | status | plan    # --json for scripts and Claude
+./dream-subconscious move <id> 1 | remove <id> | retry <id>
+./dream-subconscious start | pause | stop | resume
+```
+
+Without `--write` the acts are written by a simple rule from the story, the world's element and the archetype; with
+`--write` Claude (section [Claude](#claude): your sign-in, budget and ledger) writes the start picture, the action, an
+optional climax and the dissolving – surreal, never kitsch. `--start`, `--action`, `--climax`, `--dissolve` and
+`--emerge` set a prompt as given. `plan` lists the waiting scenes with their estimated time and how many fit into one
+night window (the estimate learns your Mac's pace).
+
+**Archetypes and influences** (your own, kept in `~/.config/dream/subconscious/`, never in the repository):
+
+```bash
+./dream-subconscious archetype add "Fern witch" --about "a young witch whose hair is made of fern" --picture a.jpg --picture b.jpg
+./dream-subconscious archetype picture "Fern witch" --picture c.jpg     # one more reference picture (at most 12)
+./dream-subconscious archetype list | clear "Fern witch" | remove "Fern witch"
+./dream-subconscious influence add "the night train I took as a child" --kind scene     # read as a dream would
+./dream-subconscious influence add "that summer" --picture beach.jpg --kind feeling     # a photo as a memory
+./dream-subconscious influence list | remove 2
+./dream-subconscious add --world deepsea --influence 3 --write          # Claude dreams from the memory
+```
+
+An archetype without a picture gets one: its first scene paints a portrait first and keeps it as the reference for
+every later scene. Give several pictures of the same figure: every scene mixes them anew (each with a weight of its
+own, the IP-Adapter at 0.2 – stronger, the figure paints over the scene), so the figure is recognisable but looks a
+little different every time. **Crop the pictures to the figure** (little background): what is around it would come into
+every scene too. A long start prompt is read whole (SDXL gets it in pieces of 77 tokens, nothing is cut off).
+
+An **influence** is a text – a **feeling** (it sets mood and light), a **scene** (place and symbols) or a **dynamic**
+(how things move) – and may bring a **photo**. A photo works like a memory, not like a picture to copy: with `--write`
+Claude looks at it (sent small, 768 px, through your sign-in) and writes the acts from its mood, symbols, colours and
+motion together with your text – never describing it as it is, never naming a person or a place; without Claude the
+rule writes from your text. The scene then begins with the **memory** step above. Photos are copied into
+`~/.config/dream/subconscious/influences/` (at most 1536 px, re-encoded without EXIF – no place, time or camera; only you can
+read them); `influence remove` deletes the copy. They never go into the repository, a log or the clip's description.
+**From a project thread:** upload the photos in your pinned thread and ask Claude to give them to the subconscious – Claude
+puts them on the Mac through the thread's access to it and calls `dream-subconscious influence add … --picture` there, then
+deletes the file it put there (the subconscious keeps its own copy). The upload itself stays in the thread.
+
+**Menu bar:** a star ✺ with the progress (✺ 42 %, ❄ when frozen; not a moon: macOS shows one for Focus). The menu shows the status, the scene under way, its
+part and step, the progress and the time left, and **▶ Start now** (works even while you are at the Mac, until the
+queue is empty), **⏸ Pause** (frozen, the memory stays taken), **■ Stop** (the memory is free, every step is kept),
+**↺ Automatic** and *Open the library*.
+
+**Limits:** about 3 scenes per night on a 32 GB Mac. The Mac must not go to sleep before you have been idle for the
+set minutes (System Settings → Displays/Energy: let the display sleep, not the Mac, on the power adapter) – once a scene
+runs it keeps the Mac awake itself. Scenes are made on this Mac unless you send them to RunPod (below). The memory step needs Wan 2.2 like the acts and adds about 10 minutes to a scene.
+
+#### On RunPod (scenes in the cloud)
+
+Scenes can be made on a rented GPU instead – steered only from the command line (and by Claude in a project thread),
+never from Dream's pages. A scene added with `--where runpod` (or moved with `place <id> runpod`) is left alone by the
+Mac's service and waits for a RunPod run:
+
+```bash
+./dream-subconscious add "a lighthouse breathes slowly" --world aurora --where runpod
+./dream-subconscious place <id> runpod | mac
+./dream-subconscious cloud plan [--model ti2v-5b|a14b] [--cap 5]     # count, hours, dollars, cap – nothing starts
+./dream-subconscious cloud run --model ti2v-5b --cap 5 --ok          # starts the pod, works in the background
+./dream-subconscious cloud status | stop
+```
+
+- **Your OK first:** `cloud run` starts nothing without `--cap` and `--ok`. Claude shows the plan (scenes, hours,
+  dollars, cap) and passes `--ok` only after you said yes in words.
+- **A pod of its own:** “dream-clips”, in a European data centre (RunPod Secure Cloud, the key from the keychain as for
+  `dream-cloud`; `--community` takes RunPod's Community Cloud instead: machines of private providers, more often free
+  when the Secure Cloud has no GPU), never the live dream's pod. No volume: Dream's code, Python and the models are loaded on every start
+  (about 40 minutes with TI2V-5B, 60 with A14B, counted in the plan – the model download is most of it; the pod downloads
+  with your Hugging Face sign-in on the Mac, `hf auth login` or `HF_TOKEN`, if there is one: anonymous downloads are
+  throttled, and the first real run spent its whole cap on them) – nothing costs once the pod is gone.
+- **The same scene generator** (`subconscious.py batch` on the pod: memory, start picture, action, climax, dissolving,
+  forming). Every finished clip is fetched into the Mac's library at once and its scene is marked done.
+- **Your pictures:** only the reference pictures and memories the sent scenes need go to the pod (never your texts of
+  influences, nothing else of the config folder) and they vanish with it.
+- **Gone at the end:** the pod is deleted when the batch is done, three minutes before the cap, on `cloud stop` and on
+  any error; the run checks that it is gone (if not, `cloud status` says so: delete it in the RunPod console). When
+  the next scene would no longer fit under the cap, none starts after the current one. Should the Mac be gone (asleep,
+  offline), the pod removes itself at the cap's time (`runpodctl` with the pod's own key); the Mac keeps itself awake
+  while a run is under way.
+- **Models:** `ti2v-5b` (Wan 2.2 TI2V-5B, as on the Mac) on an RTX 4090, `a14b` (Wan 2.2 A14B picture → video, the
+  larger model) on an H100 80 GB. Which one is the default is decided by one comparison run, made only with your OK.
+  When no RTX 4090 is free in Europe, `ti2v-5b` takes the next free card of RTX 5090, L40S, RTX A6000, A40 (only the
+  clip pod, never the live dream); the cap holds whatever the card costs, `cloud status` names the card.
+
+**What a scene costs** (estimates until the first real run – every finished scene teaches the real pace; prices of
+RunPod's Secure Cloud as of December 2026: RTX 4090 0.89 $/h, H100 2.89 $/h):
+
+| Model | GPU | per scene (5–7.5 s; measured with the earlier forming and dissolving – an upper bound) | start of a run | 10 scenes |
+|---|---|---|---|---|
+| Wan 2.2 TI2V-5B | RTX 4090 | about 9–12 min, 0.13–0.17 $ | about 0.60 $ | about 1.90–2.30 $ |
+| Wan 2.2 A14B | H100 80 GB | about 15–19 min, 0.70–0.92 $ | about 2.90 $ | about 10–12 $ |
 
 ## Playlists and autostart
 
@@ -3310,7 +3538,8 @@ asks for.
 
 Locally: the Python environment `.venv` in the Dream folder (about 1.2 GB) and the models in the Hugging Face cache
 (SD-Turbo about 2.6 GB, SDXL-Turbo about 7 GB if used locally, style models 10–320 MB each, the reference adapter about
-3 GB). Saved pictures and clips lie in `~/Pictures/Dream/`. To remove:
+3 GB). Saved pictures and clips lie in `~/Pictures/Dream/`,
+the clip library in `~/Pictures/Dream/Library/`. To remove:
 
 ```bash
 rm -rf <Dream folder> ~/.cache/huggingface/hub/models--stabilityai--sd-turbo ~/.cache/huggingface/hub/models--stabilityai--sdxl-turbo ~/.cache/huggingface/hub/models--madebyollin--taesd*
@@ -3400,7 +3629,17 @@ not have becomes the nearest one for the stage, Dream Control and whoever sent i
 that nothing on the stage ever moves back. `node --test tests/js/beat.test.mjs` tests the beat detection (#195) on synthesised music (house with
 room noise, a dotted kick at 100 BPM, a half-time section, a 4-bar break with a drop, drum & bass with taps, music
 without drums, a 120 Hz display) and the beat grid. `node --test tests/js/soft.test.mjs` (#211) tests the shares of the soft switches
-(old input picture, old and new prompt, a change during a running fade). `tests/test_wled.py` and `node --test tests/js/roomlight.test.mjs` (#212) test the room light against a fake WLED receiver (a UDP socket on 127.0.0.1): the DDP packets (header, push flag, LED count, several packets for a long chain), the smoothed colour, strength, master and blackout, the beat pulse and the flash, #270 the dance's dimming, flash and running pulse (one per gesture, its direction, under master and blackout, packets at the fake receiver), that a device that does not answer slows nothing, that light goes only to the home network, that guests change none of it, and the mDNS answers (`tests/test_mdns.py`); `tests/test_roomlight_mood.py` (#274) the light with the autopilot's mood (calm: no flash on a drop, a soft pulse, slow colour changes; wild: a strong pulse and a brighter flash; in the middle and without the autopilot as before; a trance's flash stays; the room light's settings untouched). `tests/test_hue.py` and `node --test tests/js/huecard.test.mjs` (#272) test the Hue lamps against a fake Hue Bridge (an https server on 127.0.0.1 with a certificate of its own): pairing with and without the link button, the key (only in the config folder, mode 0600, never in a log or a message to a page, never to a device whose certificate is not the bridge's), the rooms, zones and lamps, the colour in each lamp's gamut, at most one change a second per lamp and ten a second in all, master and blackout, the previous state back after every kind of end, that a slow or gone bridge slows nothing, and that guests change none of it. `tests/test_stars.py` and `node --test tests/js/starcard.test.mjs` (#271) test the star projectors against fake Tuya devices (Tuya's local protocol 3.3 on a TCP port of 127.0.0.1, encrypted with each device's Local Key – the real tinytuya talks to them – and their broadcasts sent to 127.0.0.1 only): the device file (only in the config folder, mode 0600, made private again when someone loosened it), the DP families and an owner's own mapping, the colour with strength, master and a turn of the mood, the perceptual strength curve, the laser's cap, its switching off when too low and its breathing with the picture, at most one change a second per projector, blackout and laser at once, a scene's `laser=…`, the previous state back after every kind of end, that a slow projector or one with another key slows nothing, that the Local Keys are never in a log (not even with every logger at DEBUG), a test's output or a message to a page, that nothing goes to an address outside the home network, finding the devices by their broadcasts, and that guests change none of it. `tests/test_recording.py` and `node --test tests/js/recorder.test.mjs` (#276) test recording the output: the pieces appended in order (a piece sent twice is not written twice, a missing one is refused), the end after 15 minutes – by the stage, else by Dream –, a stage that went away (the file stays and plays), the disk limit (the stop before it is full, no start with too little room), size and bit rate, path-safe names Dream gives itself, that only the stage on this Mac hands video in and only this Mac and Dream Control start or stop (guests neither start nor hear it), and – with ffmpeg at hand – a real WebM and MP4 cut into pieces, joined and checked with ffprobe, whole and broken off; the engine of the stage with a fake MediaRecorder and a fake Dream (format choice, the stop's last piece, the 15 minutes, Dream's stop, a failing or lagging upload) and the button's words (one button: the running time, the last minute, what was saved; no settings, no hotkey). `node --test tests/js/gl-stage.test.mjs` (#204) opens
+(old input picture, old and new prompt, a change during a running fade). `tests/test_wled.py` and `node --test tests/js/roomlight.test.mjs` (#212) test the room light against a fake WLED receiver (a UDP socket on 127.0.0.1): the DDP packets (header, push flag, LED count, several packets for a long chain), the smoothed colour, strength, master and blackout, the beat pulse and the flash, #270 the dance's dimming, flash and running pulse (one per gesture, its direction, under master and blackout, packets at the fake receiver), that a device that does not answer slows nothing, that light goes only to the home network, that guests change none of it, and the mDNS answers (`tests/test_mdns.py`); `tests/test_roomlight_mood.py` (#274) the light with the autopilot's mood (calm: no flash on a drop, a soft pulse, slow colour changes; wild: a strong pulse and a brighter flash; in the middle and without the autopilot as before; a trance's flash stays; the room light's settings untouched). `tests/test_hue.py` and `node --test tests/js/huecard.test.mjs` (#272) test the Hue lamps against a fake Hue Bridge (an https server on 127.0.0.1 with a certificate of its own): pairing with and without the link button, the key (only in the config folder, mode 0600, never in a log or a message to a page, never to a device whose certificate is not the bridge's), the rooms, zones and lamps, the colour in each lamp's gamut, at most one change a second per lamp and ten a second in all, master and blackout, the previous state back after every kind of end, that a slow or gone bridge slows nothing, and that guests change none of it. `tests/test_stars.py` and `node --test tests/js/starcard.test.mjs` (#271) test the star projectors against fake Tuya devices (Tuya's local protocol 3.3 on a TCP port of 127.0.0.1, encrypted with each device's Local Key – the real tinytuya talks to them – and their broadcasts sent to 127.0.0.1 only): the device file (only in the config folder, mode 0600, made private again when someone loosened it), the DP families and an owner's own mapping, the colour with strength, master and a turn of the mood, the perceptual strength curve, the laser's cap, its switching off when too low and its breathing with the picture, at most one change a second per projector, blackout and laser at once, a scene's `laser=…`, the previous state back after every kind of end, that a slow projector or one with another key slows nothing, that the Local Keys are never in a log (not even with every logger at DEBUG), a test's output or a message to a page, that nothing goes to an address outside the home network, finding the devices by their broadcasts, and that guests change none of it. `tests/test_recording.py` and `node --test tests/js/recorder.test.mjs` (#276) test recording the output: the pieces appended in order (a piece sent twice is not written twice, a missing one is refused), the end after 15 minutes – by the stage, else by Dream –, a stage that went away (the file stays and plays), the disk limit (the stop before it is full, no start with too little room), size and bit rate, path-safe names Dream gives itself, that only the stage on this Mac hands video in and only this Mac and Dream Control start or stop (guests neither start nor hear it), and – with ffmpeg at hand – a real WebM and MP4 cut into pieces, joined and checked with ffprobe, whole and broken off; the engine of the stage with a fake MediaRecorder and a fake Dream (format choice, the stop's last piece, the 15 minutes, Dream's stop, a failing or lagging upload) and the button's words (one button: the running time, the last minute, what was saved; no settings, no hotkey). `tests/test_library.py` and `node --test tests/js/clipplay.test.mjs` (#316, #329) test the clip library and its deck with stand-ins (no model, no GPU): every video in the folder listed (title from the file name, picture and length made once by Dream, nothing written beside the owner's video, hidden, half-written and sharpened copies left out), a scene of the subconscious with its title, world and scene text, only the library's own files served, favourites and collections (kept in the config folder by file name, a selection at once, what is refused), deleting (everywhere, the stage dreams on), a clip from the dream temporary on top until kept (its picture and prompt with it, old ones gone), the Finder only on this Mac, moving earlier test folders in once without duplicates, that no page makes a clip, that guests never hear what the deck plays, and – with ffmpeg at hand – a real scene checked with ffprobe; the player on a fake video element (the lists, the search, what follows in each order, the autopilot's world clips with favourites three times as often, every change crossfaded, one clip in a loop by default, the held position slider, the stepless speed (down to a still picture, below the browser's slowest picture by picture), ±2 s, back into the dream, a kept clip playing on, Dream Control's commands) and the deck in a real browser (mini player, window, search, collections, the held slider, selecting with ⌘/⇧ and ⌘A into a collection at once, Esc and a tap outside). `tests/test_journey.py` (#317) tests the dream journey: the way through the stations and back, the colour drift that ends where it began, the pull back to the first picture, that prompt and noise blend from motif to motif with more steps than live (with a stand-in for one picture's painting), the finer size, rolling a journey anew, and – with ffmpeg – a journey through the whole queue: 120 frames at 24 fps whose last frame is next to the first. `tests/test_motion.py` (#318) tests real motion with a stand-in for the video model: its size, that the text encoder is let go before the model is loaded, that a step that stops ends it and frees the GPU, every picture model gone before the video model comes, and (#327) that the queue no longer takes real motion – it is made only in the subconscious: an old job is dropped, an earlier clip is not rolled anew there. `tests/test_subconscious.py` (#326) tests the subconscious with a stand-in painter, stand-in probes of the Mac and stand-in workers: when the service starts, freezes, thaws and stops (battery, Dream, your activity, the night window, memory, a long freeze, pause, stop, “Start now”), `yield` from dream.sh, a real process frozen and stopped by signals, a scene's parts in order and joined forward only, a stop in the middle that loses no finished act, the video model going on from its last step with the solver's state (the same result as without the stop), an archetype's portrait painted once, Claude writing the acts (or the rule), the queue, the plan, the menu bar's lines and the launchd agents; #327 with
+invented pictures only: several reference pictures per archetype (no EXIF, private files, mixed with new weights per
+scene, the adapter weaker than 0.6), influences with a kind and a photo (kept without EXIF, deleted with the influence,
+the #326 format taken over), Claude reading the photo small and writing from it, the memory step (the photo as the
+video's first frame, a late frame the start picture's ground, the photo never in the clip, not made twice after a stop)
+and the command. `tests/test_subconscious_cloud.py` (#319) tests the RunPod run with a fake pod (no GPU, no SSH, no money):
+only scenes for RunPod go there and the Mac's service never takes them, the plan (count, hours, dollars, cap), nothing
+without `--cap` and `--ok`, one run at a time, the pod's own name and deadline, only the pictures the scenes need,
+clips into the library and scenes marked done, the pod deleted after the batch, at the cap, on stop and on errors (and
+said loudly when it will not go), no new scene past the cap, the batch on the pod, the pace learned, and the video
+model chosen by `DREAM_MOTION_MODEL`. `node --test tests/js/gl-stage.test.mjs` (#204) opens
 `tests/js/gl-stage.html` in a headless Chrome or Chromium (found by itself, or named with `CHROME_BIN`; a software
 WebGL is enough) and compares picture by picture what the WebGL 2 chain and the Canvas 2D drawing make of every effect
 and every step of the chain (cross-fade, motion, smoothing, touch layers, colours, master; #215: that the smoothed
@@ -3657,10 +3896,14 @@ use, and each comes with its own licence:
 | [TAESD](https://huggingface.co/madebyollin/taesd), [TAESDXL](https://huggingface.co/madebyollin/taesdxl) | fast decoder | MIT | yes |
 | [ControlNet SD 2.1 openpose/canny](https://huggingface.co/thibaud/controlnet-sd21-openpose-diffusers) (local) | pose, outlines | “other” – the card refers to the preprocessors' licences (OpenPose: non-commercial) | check yourself; for commercial work use the SDXL ones |
 | [ControlNet SDXL openpose/canny](https://huggingface.co/xinsir/controlnet-openpose-sdxl-1.0) (cloud) | pose, outlines | Apache 2.0 | yes |
-| [IP-Adapter](https://huggingface.co/h94/IP-Adapter) | style reference picture | Apache 2.0 | yes |
+| [IP-Adapter](https://huggingface.co/h94/IP-Adapter) | style reference picture; an archetype in the subconscious (IP-Adapter plus) | Apache 2.0 | yes |
 | Style LoRAs: watercolour, crayon ([ostris](https://huggingface.co/ostris)), illustration | styles | Apache 2.0 | yes |
 | Style LoRAs: pixel art, paper cut | styles | CreativeML OpenRAIL-M | yes, with its use restrictions |
 | Style LoRA: sticker | style | MIT | yes |
+| [Wan 2.2 TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B-Diffusers) (Alibaba) | the subconscious's acts and memories (picture → video, on first use: 34 GB) | Apache 2.0 | yes |
+| [Wan 2.2 I2V-A14B](https://huggingface.co/Wan-AI/Wan2.2-I2V-A14B-Diffusers) (Alibaba) | the subconscious on RunPod, if chosen (`--model a14b`, H100) | Apache 2.0 | yes |
+| [SDXL 1.0](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) + [refiner](https://huggingface.co/stabilityai/stable-diffusion-xl-refiner-1.0) | the start picture of a subconscious scene (on first use: about 13 GB) | CreativeML Open RAIL++-M | yes, with its use restrictions |
+| [ffmpeg](https://ffmpeg.org/legal.html) `minterpolate` (installed by you, not downloaded by Dream) | in-between frames of a dream journey | LGPL 2.1+ (Homebrew's build: GPL) | yes, as a separate program |
 | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MLX) | speech | MIT | yes |
 | [Llama 3.2 3B](https://www.llama.com/llama3_2/license/) via Ollama (optional) | prompt ideas, playlists | Llama 3.2 Community License | yes (below 700 million monthly users; “Built with Llama”) |
 | [Claude](https://www.anthropic.com/legal/commercial-terms) via Anthropic's API (optional, nothing downloaded) | the Claude field: wishes, new motifs, why it stutters, questions | Anthropic's Commercial Terms (a paid service, per request) | yes (the output is yours; Anthropic's usage policies apply) |

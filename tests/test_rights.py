@@ -95,6 +95,16 @@ HTTP = {
     ("POST", "/flow/profiles/{pid}"): ("/flow/profiles/p0a1b2c3d", LC),
     ("POST", "/flow/profiles/{pid}/export"): ("/flow/profiles/p0a1b2c3d/export", LC),
     ("DELETE", "/flow/profiles/{pid}"): ("/flow/profiles/p0a1b2c3d", LC),
+    # #316: the clip library – the owner's files: this Mac and Dream Control
+    ("GET", "/library"): ("/library", LC),
+    ("GET", "/library/file/{name}"): ("/library/file/20261203-120000-sea-ab12.mp4", LC),
+    ("GET", "/library/thumb/{name}"): ("/library/thumb/A%20fish%20city.mp4", LC),       # #329: any video's picture
+    ("POST", "/library/fav"): ("/library/fav", LC),
+    ("POST", "/library/colls"): ("/library/colls", LC),
+    ("POST", "/library/keep"): ("/library/keep", LC),
+    ("POST", "/library/delete"): ("/library/delete", LC),
+    ("POST", "/library/reveal"): ("/library/reveal", {"local"}),
+    ("POST", "/library/folder"): ("/library/folder", {"local"}),
 }
 # more requests that are not a route of their own: public files, unknown paths (closed to guests and the eyes)
 EXTRA = [

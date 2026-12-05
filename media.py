@@ -18,6 +18,7 @@ from PIL import Image
 
 import hub
 import i18n
+import library
 import paths
 from web import app
 
@@ -63,7 +64,7 @@ async def upload(file: UploadFile = File(...)):
     return {"kind": kind, "url": f"/media/{name}"}
 
 
-# ---------- gallery: the last pictures and clips made on request (only until Dream restarts) ----------
+# ---------- gallery: the last pictures made on request (only until Dream restarts; #329: clips go to the library) ----------
 GALLERY_MAX = 5
 gallery: list = []
 SAVE_DIR = paths.save_dir()                                # #186: DREAM_SAVE_DIR, default ~/Pictures/Dream
@@ -90,8 +91,15 @@ async def gallery_add(entry: dict):
     await hub.broadcast({"gallery": gallery_list()})
 
 
-def encode_clip(frames: list, fps: int, out: str):
-    """Frames forth and back (a seamless loop) → H.264 MP4 that every browser plays."""
+# #317: in-between frames by motion-compensated interpolation (ffmpeg's minterpolate, LGPL – no model to download)
+INTERPOLATE = "minterpolate=fps={fps}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1:scd=none"
+
+
+def encode_clip(frames: list, fps: int, out: str, loop: str = "pingpong", smooth: int = 1):
+    """Frames forth and back (a seamless loop) → H.264 MP4 that every browser plays. #316: loop "plain" – the frames
+    are a loop already (they end where they began) and play once, forward. #317: smooth > 1 – that many frames per
+    picture, the ones between computed by interpolation; the last picture flows into the first (a seamless loop of
+    len(frames) × smooth frames at fps × smooth)."""
     with tempfile.TemporaryDirectory() as tmp:
         size = Image.open(io.BytesIO(frames[-1])).size
         for i, data in enumerate(frames):            # all frames in one size (the first picture may be larger)
@@ -100,14 +108,22 @@ def encode_clip(frames: list, fps: int, out: str):
                 buf = io.BytesIO()
                 im.convert("RGB").resize(size, Image.LANCZOS).save(buf, "JPEG", quality=92)
                 frames[i] = buf.getvalue()
-        seq = frames + frames[-2:0:-1]
+        smooth = max(1, int(smooth))
+        seq = frames + frames[-2:0:-1] if loop == "pingpong" else frames
+        if smooth > 1:                               # the first two again: the end interpolates into the start
+            seq = seq + seq[:2]
         for i, data in enumerate(seq):
             with open(os.path.join(tmp, f"f{i:04d}.jpg"), "wb") as f:
                 f.write(data)
+        vf = "scale=trunc(iw/2)*2:trunc(ih/2)*2"
+        count = []
+        if smooth > 1:
+            vf = INTERPOLATE.format(fps=fps * smooth) + "," + vf
+            count = ["-frames:v", str((len(seq) - 2) * smooth)]
         subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-framerate", str(fps), "-i",
-                        os.path.join(tmp, "f%04d.jpg"), "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2",
-                        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-movflags", "+faststart", out],
-                       check=True, timeout=120)
+                        os.path.join(tmp, "f%04d.jpg"), "-vf", vf, *count,
+                        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-movflags", "+faststart", "-f", "mp4", out],
+                       check=True, timeout=max(120, len(seq) * smooth))
 
 
 @app.post("/gallery")
@@ -142,6 +158,18 @@ async def gallery_post(kind: str = Form("img"), prompt: str = Form(""), fps: int
             os.remove(thumb)
             return JSONResponse({"error": i18n.t("The clip could not be saved ({e}).", e=type(e).__name__)}, status_code=500)
     name = os.path.basename(path)
+    if kind == "clip":
+        # #329: a clip made from the dream is a temporary clip of the library (the one list of the input "Video"),
+        # kept only with 💾 – the gallery keeps pictures only
+        n = len(datas)
+        clip = library.temp_add(f"/media/{name}", f"/media/{os.path.basename(thumb)}", prompt.strip(), [path, thumb],
+                                secs=round((2 * n - 2 if n > 1 else 1) / min(30, max(4, fps)), 1),
+                                world=str(hub.state.get("world", "")))
+        await library.changed()
+        if use == "1":
+            await hub.broadcast({"cmd": "media", "arg": {"kind": "vid", "url": clip["url"], "clip": clip}})
+        return {"id": clip["id"], "kind": "clip", "url": clip["url"], "thumb": clip["thumb"], "prompt": clip["text"],
+                "saved": ""}
     entry = {"id": gid, "kind": kind, "url": f"/media/{name}", "thumb": f"/media/{os.path.basename(thumb)}",
              "prompt": prompt.strip()[:500], "saved": "", "files": [path, thumb]}
     await gallery_add(entry)

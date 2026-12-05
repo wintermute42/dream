@@ -25,6 +25,9 @@ NAME = "dream-gpu"
 # the panel's choice → RunPod's GPU type ids
 # (no L40S: for Dream no faster than the RTX 4090, but dearer – owner's decision 2026-11-16)
 GPUS = {"RTX-4090": "NVIDIA GeForce RTX 4090", "RTX-5090": "NVIDIA GeForce RTX 5090", "H100": "NVIDIA H100 80GB HBM3"}
+# #319: further cards only the subconscious's clip pod may take when the ones above are not free (owner 2026-12-04;
+# never offered for the live dream)
+CLIP_GPUS = {"L40S": "NVIDIA L40S", "RTX-A6000": "NVIDIA RTX A6000", "A40": "NVIDIA A40"}
 # European data centers: short way to the Mac (Romania, Sweden, Netherlands, Czechia, France, Iceland, Norway)
 EUROPE = ["EU-RO-1", "EU-SE-1", "EU-NL-1", "EU-CZ-1", "EU-FR-1", "EUR-IS-1", "EUR-IS-2", "EUR-IS-3", "EUR-NO-1"]
 IMAGE = "runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404"
@@ -80,10 +83,11 @@ def call(method, path, body=None):
         fail("RunPod not reachable ({e}).", e=e)
 
 
-def pods():
+def pods(name=NAME):
+    """Dream's pods of that name (#319: the subconscious's clip pod has a name of its own, "dream-clips")."""
     d = call("GET", "/pods")
     items = d.get("pods", []) if isinstance(d, dict) else d
-    return [p for p in items or [] if p.get("name") == NAME and p.get("status") != "TERMINATED"]
+    return [p for p in items or [] if p.get("name") == name and p.get("status") != "TERMINATED"]
 
 
 def ssh_of(p):
@@ -96,36 +100,46 @@ def cmd_find():
         if p.get("status") == "RUNNING":              # the list leaves out the SSH port: the pod's own view has it
             p = call("GET", f"/pods/{p['id']}")
         host, port = ssh_of(p)
-        gpu = next((k for k, v in GPUS.items() if v == (p.get("gpu") or {}).get("id")), "GPU")
+        gpu = next((k for k, v in {**GPUS, **CLIP_GPUS}.items() if v == (p.get("gpu") or {}).get("id")), "GPU")
         if p.get("cloud") == "COMMUNITY":
             gpu += "-community"
         print(p["id"], p.get("status", "?"), gpu, host, port, p.get("cost") or 0)
         return
 
 
-def public_key():
-    for name in ("id_ed25519.pub", "id_ecdsa.pub", "id_rsa.pub"):
+def key_file():
+    """The private key whose public half goes to the pod (ssh must offer this one, whatever ~/.ssh/config says)."""
+    for name in ("id_ed25519", "id_ecdsa", "id_rsa"):
         path = os.path.expanduser("~/.ssh/" + name)
-        if os.path.isfile(path):
-            with open(path) as f:
-                return f.read().strip()
+        if os.path.isfile(path + ".pub"):
+            return path
     fail("No SSH key on this Mac (~/.ssh/id_rsa.pub): run ssh-keygen.")
 
 
+def public_key():
+    with open(key_file() + ".pub") as f:
+        return f.read().strip()
+
+
 def cmd_create(choice):
+    print(create(choice))
+
+
+def create(choice, name=NAME, disk=60, env=None):
+    """Creates the pod (env: more variables for it); returns its id. #319 uses it for the clip pod."""
     # "…-community": RunPod's Community Cloud – machines of private providers, often cheaper and more often free;
     # the pictures are then processed on such a machine instead of in a RunPod data center (the owner chooses it)
     community = choice.endswith("-community")
     choice = choice.removesuffix("-community")
-    if choice not in GPUS:
+    if choice not in GPUS and not (name != NAME and choice in CLIP_GPUS):
         fail("unknown RunPod GPU {g}", g=choice)
-    if pods():
+    if pods(name):
         fail("A Dream pod is already running.")
-    body = {"name": NAME, "image": IMAGE, "cloud": "COMMUNITY" if community else "SECURE", "dataCenterIds": EUROPE,
-            "gpu": {"id": GPUS[choice], "count": 1},
-            "disk": 60, "ports": ["22/tcp"],
+    body = {"name": name, "image": IMAGE, "cloud": "COMMUNITY" if community else "SECURE", "dataCenterIds": EUROPE,
+            "gpu": {"id": {**GPUS, **CLIP_GPUS}[choice], "count": 1},
+            "disk": disk, "ports": ["22/tcp"],
             # the Mac's public key: the image starts sshd with it (no key needs to be registered at RunPod)
-            "env": {"PUBLIC_KEY": public_key()}}
+            "env": {"PUBLIC_KEY": public_key(), **(env or {})}}
     d = call("POST", "/pods", body)
     if d.get("queued") or d.get("status") == "QUEUED" or (not d.get("id") and d.get("queuedPod")):
         q = d.get("id") or (d.get("queuedPod") or {}).get("id")
@@ -134,7 +148,7 @@ def cmd_create(choice):
         fail("No fitting GPU free in Europe right now – choose another GPU or try again in a few minutes.", NO_GPU)
     if not d.get("id"):
         fail("RunPod did not create a pod.")
-    print(d["id"])
+    return d["id"]
 
 
 def cmd_delete(pid):

@@ -88,12 +88,15 @@ CMD_IN_PANEL = {
     "make": "makeimg", "tap": "tapbtn", "tapoff": "tapoff", "relieve": "relieve", "relieve_undo": "relieveundo",
     "dance_rec": "labrec", "dance_lab": "movepage", "blackout": "blackout",
 }
+# commands a shared part sends from either page: the part's controls are the same on both (#329: the clip deck)
+CMD_OF_PART = {"clip": "DreamClipDeck.mount"}
 PHONE_ONLY_CMDS = {"relieve_ask": "the phone asks the stage how it is doing, to show it"}
 PHONE_ONLY_MSGS = {"feed": "lends this phone's camera or motion", "motion_in": "this phone's motion",
                    "glow": "this phone's screen glows", "take_control": "this device takes over the role"}
 # the parts both pages mount: what such a part sends, it sends from either page
 SHARED_PARTS = ("WorldBand.mount", "MoveCard.mount", "DreamSliders.resetButton", "DreamCommon.gallery", "DreamCompute.draw",
-                "RecCard.mount")   # #276: recording the output – the same button on both pages
+                "RecCard.mount",   # #276: recording the output – the same button on both pages
+                "DreamClipDeck.mount")   # #329: the clip deck – mini player and library window on both pages
 
 
 def remote_ids() -> set:
@@ -142,6 +145,9 @@ def test_every_command_and_message_dream_control_sends_the_panel_has():
     assert {"next", "make", "blackout", "dance_rec"} <= cmds and "dance_fb" not in cmds   # #265: no 👍/👎 on the phone
     assert set(PHONE_ONLY_CMDS) <= cmds
     for c in sorted(cmds - set(PHONE_ONLY_CMDS)):
+        if c in CMD_OF_PART:
+            assert CMD_OF_PART[c] in PANEL and CMD_OF_PART[c] in REMOTE and f"c === '{c}'" in PANEL, c
+            continue
         assert c in CMD_IN_PANEL, f"the command {c!r} of Dream Control has no control in the panel"
         el = CMD_IN_PANEL[c]
         assert el in ids(PANEL) and wired(el), (c, el)

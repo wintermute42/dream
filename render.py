@@ -5,6 +5,7 @@ named in models.py."""
 import contextlib
 import gc
 import io
+import math
 import os
 import re
 import sys
@@ -13,7 +14,7 @@ import time
 
 import numpy as np
 import torch
-from PIL import Image
+from PIL import Image, ImageOps
 
 import config
 import models
@@ -738,6 +739,386 @@ def make_clip(key, start, prompt, frames, zoom, rot, strength, seed, emit):
         moved = Image.blend(_step_view(img, zoom, rot), _view_at(start, zoom, rot, i), 0.5)
         img = _render(key, moved, prompt, strength, 4, seed)
         emit(i - 1, img)
+
+
+# #318 "Real motion": a video model moves a picture of Dream's – Wan 2.2 TI2V-5B (Apache 2.0), its image-to-video
+# mode. 61 frames at 24 fps (2.5 s; the library plays them forth and back: 5 s), at about 960 × 544 pixels (its native
+# size is 1280 × 704 – a third of the pixels is much faster). The text encoder (11 GB) runs first and goes before the
+# model itself (10 GB in bfloat16) is loaded, so the two never sit in memory together. The first use downloads 34 GB.
+MOTION = {"repo": "Wan-AI/Wan2.2-TI2V-5B-Diffusers", "frames": 61, "fps": 24, "steps": 30, "guidance": 5.0,
+          "area": 960 * 544, "multiple": 32, "download_gb": 34.2,
+          "words": "slow dreamlike motion, gentle flowing movement",
+          "negative": "static, still picture, frozen, blurry, low quality, jpeg artifacts, deformed, distorted limbs, "
+                      "extra fingers, watermark, text, subtitles, logo"}
+# #319: on a rented GPU the subconscious may take the larger Wan 2.2 A14B (picture → video, two experts of 14B –
+# transformer and transformer_2 –, an 80 GB GPU); DREAM_MOTION_MODEL chooses, the Mac keeps TI2V-5B
+MOTION_MODELS = {"ti2v-5b": "Wan-AI/Wan2.2-TI2V-5B-Diffusers", "a14b": "Wan-AI/Wan2.2-I2V-A14B-Diffusers"}
+MOTION_DEFAULT = MOTION["repo"]
+
+
+def motion_repo(name: str) -> str:
+    return MOTION_MODELS.get(name or "", MOTION_DEFAULT)
+
+
+MOTION["repo"] = motion_repo(os.environ.get("DREAM_MOTION_MODEL", ""))
+MOTION_FILES = ["model_index.json", "scheduler/*", "text_encoder/*", "tokenizer/*", "transformer/*", "transformer_2/*",
+                "vae/*"]
+_motion: dict = {}
+
+
+def motion_size(w, h, area=None) -> tuple:
+    """The video's size: the picture's shape at about MOTION["area"] pixels, both sides a multiple of 32."""
+    m = MOTION["multiple"]
+    s = math.sqrt((area or MOTION["area"]) / (w * h))
+    return max(m, round(w * s / m) * m), max(m, round(h * s / m) * m)
+
+
+def motion_ready() -> bool:
+    """Whether the video model is downloaded completely (its parts are many files; the transformer's index is last)."""
+    try:
+        from huggingface_hub import try_to_load_from_cache
+        return all(isinstance(try_to_load_from_cache(MOTION["repo"], f), str) for f in
+                   ("model_index.json", "transformer/diffusion_pytorch_model.safetensors.index.json",
+                    "text_encoder/model.safetensors.index.json", "vae/diffusion_pytorch_model.safetensors"))
+    except Exception:
+        return False
+
+
+def motion_download(stop=None, report=None, wait=0.5) -> bool:
+    """Downloads the video model once (34 GB, resumes where it stopped). report(gb) while it arrives. False: stop was
+    set – the download goes on in the background and the next job takes it up."""
+    if motion_ready():
+        return True
+    box = {}
+
+    def run():
+        try:
+            from huggingface_hub import snapshot_download
+            snapshot_download(MOTION["repo"], allow_patterns=MOTION_FILES)
+        except Exception as e:
+            box["error"] = e
+        finally:
+            box["done"] = True
+    threading.Thread(target=run, daemon=True, name="motion-download").start()
+    while not box.get("done"):
+        if stop is not None and stop.is_set():
+            return False
+        if report:
+            report(downloaded_gb(MOTION["repo"]) or 0.0)
+        time.sleep(wait)
+    if "error" in box:
+        raise box["error"]
+    return True
+
+
+def _motion_dtype():
+    return torch.bfloat16 if device in ("mps", "cuda") else torch.float32
+
+
+def _motion_embeds(prompt):
+    """The prompt (and what is not wanted) through the text encoder – loaded for this, then let go again."""
+    from diffusers import WanImageToVideoPipeline
+    with _load_lock:
+        enc = WanImageToVideoPipeline.from_pretrained(MOTION["repo"], transformer=None, vae=None,
+                                                      torch_dtype=_motion_dtype(), local_files_only=True)
+    try:
+        with gpu_lock, torch.no_grad():
+            enc.text_encoder.to(device)
+            pe, ne = enc.encode_prompt(prompt=prompt, negative_prompt=MOTION["negative"], do_classifier_free_guidance=True,
+                                       max_sequence_length=512, device=device)
+        return pe, ne
+    finally:
+        del enc
+        _free_memory()
+
+
+def _motion_pipe():
+    """The video model without its text encoder (the prompt comes as embeddings), kept until release_unused()."""
+    if "pipe" not in _motion:
+        from diffusers import AutoencoderKLWan, WanImageToVideoPipeline
+        with _load_lock:
+            vae = AutoencoderKLWan.from_pretrained(MOTION["repo"], subfolder="vae", torch_dtype=torch.float32,
+                                                   local_files_only=True)
+            pipe = WanImageToVideoPipeline.from_pretrained(MOTION["repo"], vae=vae, text_encoder=None, tokenizer=None,
+                                                           torch_dtype=_motion_dtype(),
+                                                           local_files_only=True)
+        with gpu_lock:
+            pipe.to(device)
+        with contextlib.suppress(Exception):
+            pipe.vae.enable_tiling()                   # the decoder in tiles: the 61 frames need far less memory at once
+        pipe.set_progress_bar_config(disable=True)
+        _motion["pipe"] = pipe
+    return _motion["pipe"]
+
+
+def make_motion(start, prompt, seed, step=None, frames=None, steps=None, area=None, times=None, checkpoint=None,
+                guidance=None) -> list:
+    """#318: the picture moves – frames (PIL) of a video whose first frame is the picture. step(i, steps) after every
+    step of the model, and it may raise to stop it (the clip queue gives way to the live dream; the step under way
+    is finished first – the GPU cannot be taken from it). times, a dict: seconds per part, for scripts/measure_motion.py.
+    #326 checkpoint: a file path – after every step the video's state is kept there (`<path>` and the prompt's
+    embeddings beside it); a later call with the same path goes on from the last step kept, so a process that is
+    killed loses at most the step under way."""
+    frames, steps = frames or MOTION["frames"], steps or MOTION["steps"]
+    times = {} if times is None else times
+    w, h = motion_size(*start.size, area=area)
+    img = start.convert("RGB").resize((w, h), Image.LANCZOS)
+    t0 = time.time()
+    pe, ne = _motion_prompt(f"{prompt}, {MOTION['words']}", checkpoint)
+    t1 = time.time()
+    pipe = _motion_pipe()
+    t2 = time.time()
+    saved = _ckpt_load(checkpoint) if checkpoint and os.path.isfile(checkpoint) else None
+    if saved and (saved.get("steps") != steps or saved.get("frames") != frames or saved.get("size") != [w, h]):
+        saved = None                                   # kept for another video: start afresh
+    first = saved["step"] if saved else 0
+    marks = []
+
+    def each(p, i, t, kw):
+        marks.append(time.time())
+        if checkpoint:
+            _ckpt_save(checkpoint, {"step": first + i + 1, "steps": steps, "frames": frames, "size": [w, h],
+                                    "latents": _to(kw["latents"], "cpu"),
+                                    "scheduler": _sched_state(getattr(p.scheduler, "inner", p.scheduler))})
+        if step:
+            step(first + i, steps)
+        return kw
+    more = {"latents": _to(saved["latents"], device)} if saved else {}
+    with gpu_lock, torch.no_grad(), _resumed(pipe, saved, steps):
+        out = pipe(image=img, prompt_embeds=pe, negative_prompt_embeds=ne, height=h, width=w, num_frames=frames,
+                   num_inference_steps=steps, guidance_scale=guidance or MOTION["guidance"],
+                   generator=torch.Generator(device="cpu").manual_seed(seed), output_type="pil",
+                   callback_on_step_end=each, **more).frames[0]
+    t3 = time.time()
+    times.update(size=[w, h], frames=frames, steps=steps, encode_s=round(t1 - t0, 1), load_s=round(t2 - t1, 1),
+                 step_s=round((marks[-1] - t2) / len(marks), 1) if marks else None,
+                 decode_s=round(t3 - marks[-1], 1) if marks else None, total_s=round(t3 - t0, 1), resumed_at=first)
+    return list(out)
+
+
+# ---------- #326: a video that goes on where it stopped ----------
+def _ckpt_save(path, data):
+    """Written beside and then renamed: a kill in the middle leaves the last complete state."""
+    tmp = path + ".part"
+    torch.save(data, tmp)
+    os.replace(tmp, path)
+
+
+def _ckpt_load(path):
+    try:
+        return torch.load(path, map_location="cpu", weights_only=False)     # our own file in the state folder
+    except Exception as e:                            # a broken file: the act starts afresh
+        print(f"checkpoint {os.path.basename(path)} unreadable: {e!r}", flush=True)
+        return None
+
+
+def _to(v, dev):
+    """Tensors (also in lists and tuples) on another device; everything else as it is."""
+    if isinstance(v, (list, tuple)):
+        return type(v)(_to(x, dev) for x in v)
+    if hasattr(v, "detach") and hasattr(v, "to"):
+        return v.detach().to(dev)
+    return v
+
+
+def _sched_state(s) -> dict:
+    """The scheduler's whole state (a multistep solver remembers the last outputs) – its config is made anew."""
+    return {k: _to(v, "cpu") for k, v in vars(s).items() if k != "_internal_dict"}
+
+
+def _motion_prompt(prompt, checkpoint):
+    """The prompt's embeddings – kept beside the checkpoint, so going on needs no text encoder (11 GB) again."""
+    path = checkpoint + ".prompt" if checkpoint else None
+    if path and os.path.isfile(path):
+        kept = _ckpt_load(path)
+        if kept and kept.get("prompt") == prompt:
+            return _to(kept["pe"], device), _to(kept["ne"], device)
+    pe, ne = _motion_embeds(prompt)
+    if path:
+        _ckpt_save(path, {"prompt": prompt, "pe": _to(pe, "cpu"), "ne": _to(ne, "cpu")})
+    return pe, ne
+
+
+class _Resumed:
+    """The scheduler of a video going on at step k: its state as kept, the steps from k on. diffusers' pipeline calls
+    set_timesteps and walks `timesteps`; the solver itself keeps counting with all of them."""
+    def __init__(self, inner, k):
+        self.inner, self.k = inner, k
+
+    def set_timesteps(self, *a, **kw):
+        pass                                          # the state was restored already
+
+    @property
+    def timesteps(self):
+        return self.inner.timesteps[self.k:]
+
+    def __getattr__(self, name):
+        return getattr(self.inner, name)
+
+
+@contextlib.contextmanager
+def _resumed(pipe, saved, steps):
+    if not saved:
+        yield
+        return
+    inner = pipe.scheduler
+    inner.set_timesteps(steps, device=device)
+    for k, v in saved["scheduler"].items():
+        fresh = getattr(inner, k, None)
+        setattr(inner, k, _to(v, fresh.device if hasattr(fresh, "device") else device))
+    object.__setattr__(pipe, "scheduler", _Resumed(inner, saved["step"]))   # not as a new part of the pipeline
+    try:
+        yield
+    finally:
+        object.__setattr__(pipe, "scheduler", inner)
+
+
+# ---------- #326: a scene's start picture ----------
+# Painted slowly and finely: SDXL 1.0 and its refiner (CreativeML Open RAIL++-M), film look, 35 steps (~75 s on a
+# 32 GB Mac). #327: an archetype's reference pictures (several) go in through the IP-Adapter plus (Apache 2.0) as one
+# mix of their features – weighted anew for every scene and weaker than a copy (0.4), so the figure is recognisable but
+# looks different each time; a memory (a frame the video model dreamed out of a photo) is the start of the picture,
+# painted over strongly (img2img), never kept as it is. Loaded for the picture and let go again – never beside the
+# video model.
+STILL = {"base": "stabilityai/stable-diffusion-xl-base-1.0", "refiner": "stabilityai/stable-diffusion-xl-refiner-1.0",
+         "size": (1344, 768), "steps": 35, "high_noise": 0.8, "guidance": 6.0, "ref_scale": 0.2, "memory": 0.75,
+         "adapter": ("h94/IP-Adapter", "sdxl_models", "ip-adapter-plus_sdxl_vit-h.safetensors", "models/image_encoder"),
+         "words": "35mm film still, cinematic lighting, subtle film grain, shallow depth of field, rich colour",
+         "negative": "cartoon, comic, kitsch, plastic skin, oversaturated, lowres, blurry, watermark, text, logo, "
+                     "deformed, extra limbs"}
+
+
+def _still_pipe(cls, repo):
+    dt = torch.float16 if device != "cpu" else torch.float32
+    with _load_lock:
+        p = cls.from_pretrained(repo, torch_dtype=dt, use_safetensors=True,
+                                **({"variant": "fp16"} if dt == torch.float16 else {}))
+    p.set_progress_bar_config(disable=True)
+    return p
+
+
+CHUNK = 75              # CLIP reads 77 tokens: start, 75 words' tokens, end
+
+
+def chunks(tokenizer, text: str, size: int = CHUNK) -> list:
+    """#327: a prompt longer than CLIP reads, cut into pieces it reads whole (by its tokens, so nothing is lost)."""
+    ids = tokenizer(text, add_special_tokens=False).input_ids
+    if len(ids) <= size:
+        return [text]
+    return [tokenizer.decode(ids[i:i + size]) for i in range(0, len(ids), size)]
+
+
+def long_prompt(p, prompt: str, negative: str) -> dict:
+    """The prompt's embeddings for an SDXL pipeline (base or refiner) without cutting it at 77 tokens: each piece
+    through both text encoders, the pieces side by side (the pooled one from the first), the negative padded with
+    empty pieces to the same length."""
+    tok = p.tokenizer or p.tokenizer_2
+    parts = chunks(tok, prompt)
+    negs = (chunks(tok, negative) + [""] * len(parts))[:max(len(parts), 1)]
+    parts += [""] * (len(negs) - len(parts))
+    pe, ne, pp, npool = [], [], None, None
+    for a, b in zip(parts, negs):
+        e, n, pool, npl = p.encode_prompt(prompt=a, device=device, num_images_per_prompt=1,
+                                          do_classifier_free_guidance=True, negative_prompt=b)
+        pe.append(e)
+        ne.append(n)
+        if pp is None:
+            pp, npool = pool, npl
+    return {"prompt_embeds": torch.cat(pe, dim=1), "negative_prompt_embeds": torch.cat(ne, dim=1),
+            "pooled_prompt_embeds": pp, "negative_pooled_prompt_embeds": npool}
+
+
+def ref_mix(p, refs, weights):
+    """#327: the reference pictures' IP-Adapter features as one weighted mean (with the empty picture's for the
+    guidance, as diffusers puts them: [negative, positive])."""
+    total = float(sum(weights)) or 1.0
+    mixed = None
+    for img, w in zip(refs, weights):
+        e = p.prepare_ip_adapter_image_embeds([img.convert("RGB")], None, device, 1, True)[0]
+        mixed = e * (w / total) if mixed is None else mixed + e * (w / total)
+    return mixed
+
+
+def make_still(prompt, seed, refs=None, weights=None, init=None, step=None, size=None):
+    """#326: a scene's start picture (PIL). #327 refs: an archetype's reference pictures (PIL) mixed with weights;
+    init: a memory to paint from (PIL, painted over with STILL["memory"]). step(i, n) after every step; it may raise
+    to stop (the picture is then lost – one step of a scene)."""
+    from diffusers import StableDiffusionXLImg2ImgPipeline, StableDiffusionXLPipeline
+    S = STILL
+    w, h = size or S["size"]
+    n, full = S["steps"], f"{prompt}, {S['words']}"
+    refs = list(refs or [])
+    weights = list(weights or [1.0] * len(refs))
+
+    def each(offset):
+        def cb(p, i, t, kw):
+            if step:
+                step(min(n - 1, offset + i), n)
+            return kw
+        return cb
+    base = _still_pipe(StableDiffusionXLImg2ImgPipeline if init is not None else StableDiffusionXLPipeline, S["base"])
+    done = [0]
+
+    def counted(p, i, t, kw):
+        done[0] = i + 1
+        return each(0)(p, i, t, kw)
+    try:
+        more = {}
+        if refs:
+            repo, sub, file, enc = S["adapter"]
+            with _load_lock:
+                base.load_ip_adapter(repo, subfolder=sub, weight_name=file, image_encoder_folder=enc)
+            base.set_ip_adapter_scale(S["ref_scale"])
+        with gpu_lock:
+            base.to(device)
+        with gpu_lock, torch.no_grad():
+            if refs:
+                more["ip_adapter_image_embeds"] = [ref_mix(base, refs, weights)]
+            if init is not None:
+                more.update(image=ImageOps.fit(init.convert("RGB"), (w, h), Image.LANCZOS), strength=S["memory"])
+            else:
+                more.update(width=w, height=h)
+            latents = base(**long_prompt(base, full, S["negative"]), num_inference_steps=n,
+                           denoising_end=S["high_noise"], guidance_scale=S["guidance"],
+                           generator=torch.Generator(device="cpu").manual_seed(seed), output_type="latent",
+                           callback_on_step_end=counted, **more).images
+    finally:
+        del base
+        _free_memory()
+    refiner = _still_pipe(StableDiffusionXLImg2ImgPipeline, S["refiner"])
+    try:
+        with gpu_lock:
+            refiner.to(device)
+        with gpu_lock, torch.no_grad():
+            img = refiner(**long_prompt(refiner, full, S["negative"]), image=latents, num_inference_steps=n,
+                          denoising_start=S["high_noise"], guidance_scale=S["guidance"],
+                          generator=torch.Generator(device="cpu").manual_seed(seed), callback_on_step_end=each(done[0]),
+                          ).images[0]
+    finally:
+        del refiner, latents
+        _free_memory()
+    return img.convert("RGB")
+
+
+def release_all():
+    """#318: before the video model – every picture model goes, the dream's own too (the dream rests while a job runs;
+    its next picture loads its model again, a few seconds). On a 32 GB Mac the video model needs nearly all memory."""
+    for key in list(_pipes):
+        if model_state["active"] == key:
+            model_state["active"] = None
+        release(key)
+
+
+def release_unused():
+    """#316: after background work (or when the live dream comes back): every model the live dream does not paint with
+    goes, and the video model too – the memory is the dream's again."""
+    for key in [k for k in list(_pipes) if k != model_state["active"] and k != model_state["loading"]]:
+        release(key)
+    if _motion:
+        with gpu_lock:
+            _motion.clear()
+        _free_memory()
+
 
 
 def _jpeg(img, q=92) -> bytes:
