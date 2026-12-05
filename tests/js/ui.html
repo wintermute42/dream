@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>ui test</title></head>
+<body>
+<!-- #256: the building blocks of static/ui/ in a real browser – tests/js/ui.test.mjs reads the report -->
+<main><div id="guest"></div><div id="control"></div><div id="cards"></div><div id="chips"></div><div id="live"></div></main>
+<script type="module">
+  const errors = [];
+  addEventListener('error', e => errors.push(String(e.message)));
+  const { html, render, computed } = await import('/static/ui/ui.js');
+  const { createStore } = await import('/static/ui/store.js');
+  const { Setting, Card, Chips } = await import('/static/ui/setting.js');
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  // a few settings as settings.page_schema() describes them
+  const SCHEMA = {
+    strength: { kind: 'float', d: 0.45, label: 'Transformation', lo: 0, hi: 0.95, step: 0.01, fmt: 'n2', off: 'off (picture direct)', guest: true },
+    mix: { kind: 'float', d: 0.35, label: 'Dream share', lo: 0, hi: 0.9, step: 0.01, fmt: 'pct', guest: true },
+    master: { kind: 'float', d: 1, label: 'Master brightness', lo: 0, hi: 1, step: 0.01, fmt: 'pct' },
+    auto: { kind: 'bool', d: false, label: 'Autopilot' },
+    syphon: { kind: 'bool', d: false, label: 'Syphon output for Resolume' },
+    mode: { kind: 'text', d: 'dream', label: 'Input', choices: ['dream', 'cam', 'img'], names: [['dream', 'Dream only'], ['cam', 'Camera'], ['img', 'Picture']], guest: ['dream', 'img'] },
+    quality: { kind: 'int', d: 2, label: 'Quality', lo: 1, hi: 4, step: 1, names: [[1, 'Fluid'], [2, 'Fine'], [3, 'Detailed']] },
+    prompt: { kind: 'text', d: 'a garden', label: 'Prompt', guest: true },
+    interval: { kind: 'int', d: 45, label: 'Next scene every', lo: 5, hi: 3600, step: 1, fmt: 's' },
+  };
+  const checks = {};
+  const check = (name, ok, said) => { checks[name] = ok ? true : said ?? false; };
+  const sent = [];
+  const make = can => { const s = createStore({ send: m => sent.push(m) }); s.greet({ schema: SCHEMA, state: { strength: 0.45, mix: 0.35, master: 1, auto: false, syphon: false, mode: 'dream', quality: 2, prompt: 'a garden', interval: 45 } }); s.role({ can }); return s; };
+  const guest = make(['set:guest']), store = make(['set:all']);
+  const all = (s, pre) => html`${Object.keys(SCHEMA).map(k => html`<div class="one" data-k=${k}><${Setting} store=${s} name=${k} id=${pre + k} as=${k === 'mode' ? 'seg' : k === 'auto' ? 'toggle' : k === 'interval' ? 'number' : k === 'prompt' ? 'area' : undefined} /></div>`)}`;
+  render(all(guest, 'g-'), document.getElementById('guest'));
+  render(all(store, ''), document.getElementById('control'));
+  await wait(30);
+  const G = document.getElementById('guest'), C = document.getElementById('control');
+  const q = (root, sel) => root.querySelector(sel);
+
+  // a guest: only a guest's settings, of a choice only a guest's values
+  check('a guest sees only a guest\'s settings', [...G.querySelectorAll('[data-setting]')].every(el => SCHEMA[el.dataset.setting].guest)
+    && !q(G, '#g-master') && !q(G, '#g-syphon') && !q(G, '#g-quality') && q(G, '#g-strength'), G.innerHTML.slice(0, 200));
+  check('a guest sees only a guest\'s values of a choice', [...G.querySelectorAll('#g-mode button')].map(b => b.dataset.value).join() === 'dream,img');
+  check('Dream Control sees all of them', [...C.querySelectorAll('#mode button')].length === 3 && !!q(C, '#master') && !!q(C, '#quality'));
+
+  // every control has its label
+  const named = el => (el.labels && el.labels.length && el.labels[0].textContent.trim()) || el.getAttribute('aria-label') || (el.closest('[aria-label]') || {}).getAttribute?.('aria-label') || el.textContent.trim();
+  const unnamed = [...C.querySelectorAll('input, select, textarea, button')].filter(el => !el.classList.contains('sl-zero') && !named(el)).map(el => el.outerHTML.slice(0, 80));
+  check('every control has a label', !unnamed.length, unnamed);
+
+  // a slider: the range of the schema, its value shown, sent once it rests
+  const sl = q(C, '#strength');
+  check('a slider has the schema\'s range', sl.type === 'range' && sl.min === '0' && sl.max === '0.95' && sl.step === '0.01' && +sl.value === 0.45,
+    [sl.type, sl.min, sl.max, sl.step, sl.value]);
+  check('a slider sits in the sliders\' drawing', sl.parentElement.classList.contains('sl-run') && sl.closest('.sl').querySelector('.sl-zero') !== null);
+  check('a slider shows its value', q(C, 'label[for=strength] .val').textContent === '0.45', q(C, 'label[for=strength]').textContent);
+  sent.length = 0;
+  sl.value = '0.6'; sl.dispatchEvent(new Event('input', { bubbles: true }));
+  await wait(10);
+  check('… at once', q(C, 'label[for=strength] .val').textContent === '0.60' && sent.length === 0);
+  await wait(120);
+  check('… and sends it once it rests', JSON.stringify(sent) === '[{"set":{"strength":0.6}}]', sent);
+  check('the guest\'s slider of the same setting is a store of its own', +q(G, '#g-strength').value === 0.45);
+
+  // a switch, a toggle, a row of buttons, a list, a number, a text
+  sent.length = 0;
+  q(C, '#syphon').click(); await wait(100);
+  check('a switch sends', JSON.stringify(sent) === '[{"set":{"syphon":true}}]' && q(C, '#syphon').closest('label').textContent.includes('Syphon'), sent);
+  sent.length = 0;
+  const tg = q(C, '#auto');
+  check('a toggle is pressed or not', tg.getAttribute('aria-pressed') === 'false' && tg.textContent === 'Autopilot: OFF', tg.outerHTML);
+  tg.click(); await wait(10);
+  check('… one tap sends at once and shows it', JSON.stringify(sent) === '[{"set":{"auto":true}}]' && tg.getAttribute('aria-pressed') === 'true' && tg.textContent === 'Autopilot: ON' && tg.classList.contains('on'), [sent, tg.outerHTML]);
+  sent.length = 0;
+  q(C, '#mode [data-value=img]').click(); await wait(100);
+  check('a row of buttons sends its value and shows it', JSON.stringify(sent) === '[{"set":{"mode":"img"}}]' && q(C, '#mode [data-value=img]').getAttribute('aria-pressed') === 'true'
+    && q(C, '#mode [data-value=dream]').getAttribute('aria-pressed') === 'false', [sent, q(C, '#mode').innerHTML]);
+  sent.length = 0;
+  const ql = q(C, '#quality');
+  check('a list offers the schema\'s names', [...ql.options].map(o => o.value + ':' + o.text).join() === '1:Fluid,2:Fine,3:Detailed' && ql.value === '2', ql.outerHTML);
+  ql.value = '3'; ql.dispatchEvent(new Event('change', { bubbles: true })); await wait(100);
+  check('… and sends a number', JSON.stringify(sent) === '[{"set":{"quality":3}}]', sent);
+  sent.length = 0;
+  const nb = q(C, '#interval');
+  nb.value = '90'; nb.dispatchEvent(new Event('input', { bubbles: true })); await wait(100);
+  check('a number field sends a number', nb.type === 'number' && JSON.stringify(sent) === '[{"set":{"interval":90}}]', sent);
+  sent.length = 0;
+  const tx = q(C, '#prompt');
+  check('a text shows Dream\'s value', tx.value === 'a garden');
+  tx.focus(); tx.value = '  a lighthouse  ';
+  store.apply({ prompt: 'from elsewhere' }); await wait(20);
+  check('… never overwritten while it is typed in', tx.value === '  a lighthouse  ', tx.value);
+  tx.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await wait(10);
+  check('… Enter sends it trimmed, at once', JSON.stringify(sent) === '[{"set":{"prompt":"a lighthouse"}}]' && document.activeElement !== tx, sent);
+
+  // Dream says values: the controls show them
+  store.apply({ strength: 0, quality: 1, mode: 'cam', auto: false, syphon: false }); await wait(30);
+  check('the controls show what Dream says', +sl.value === 0 && q(C, 'label[for=strength] .val').textContent === 'off (picture direct)' && ql.value === '1'
+    && q(C, '#mode [data-value=cam]').getAttribute('aria-pressed') === 'true' && tg.getAttribute('aria-pressed') === 'false' && !q(C, '#syphon').checked,
+  [sl.value, ql.value, q(C, 'label[for=strength]').textContent]);
+
+  // a change redraws its own control and nothing else – a fast live value only its own element
+  const live = store.live('fps', 0);
+  render(html`<span id="fps">${live}</span>`, document.getElementById('live'));
+  const touched = new Set();
+  const watch = new MutationObserver(list => list.forEach(m => touched.add(m.target.nodeType === 3 ? m.target.parentElement : m.target)));
+  watch.observe(document.querySelector('main'), { subtree: true, childList: true, characterData: true, attributes: true });
+  for (let i = 1; i <= 30; i++) live.value = i;
+  store.apply({ mix: 0.5 });
+  await wait(60);
+  watch.disconnect();
+  const where = [...touched].map(el => el.closest('#fps') ? 'fps' : el.closest('.one') ? el.closest('#guest') ? 'guest:' + el.closest('.one').dataset.k : el.closest('.one').dataset.k : el.tagName + '#' + el.id);
+  check('a change redraws only its own control, a live value only its element', where.every(w => w === 'fps' || w === 'mix') && where.includes('fps') && where.includes('mix'), where);
+
+  // a card folds, remembered; chips follow the state
+  const memory = {};
+  const remember = (k, v) => (v === undefined ? memory[k] : (memory[k] = v));
+  const idle = computed(() => !store.value('auto').value);
+  render(html`<${Card} title="Autopilot" sec="auto" idle=${idle} remember=${remember}><${Setting} store=${store} name="auto" as="toggle" id="cardauto" /></${Card}>`, document.getElementById('cards'));
+  await wait(10);
+  const sec = q(document, '#cards section'), h2 = sec.querySelector('h2');
+  check('a card is grey while what it holds is off', sec.classList.contains('idle') && sec.dataset.sec === 'auto');
+  h2.click(); await wait(10);
+  check('a card folds by a tap on its title, remembered', sec.classList.contains('closed') && h2.getAttribute('aria-expanded') === 'false' && memory['sec-auto'] === '0', [sec.className, memory]);
+  h2.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await wait(10);
+  check('… and opens by a key', !sec.classList.contains('closed') && memory['sec-auto'] === '1' && h2.getAttribute('role') === 'button' && h2.tabIndex === 0);
+  q(document, '#cardauto').click(); await wait(10);
+  check('… and is lit when it acts', !sec.classList.contains('idle'));
+  const items = computed(() => [...(store.value('auto').value ? [['ok', '🤖 Autopilot']] : []), ...(store.value('mode').value === 'cam' ? [['', 'Camera']] : [])]);
+  render(html`<${Chips} items=${items} />`, document.getElementById('chips'));
+  await wait(10);
+  const chips = () => [...document.querySelectorAll('#chips span')].map(s => s.className + ':' + s.textContent).join();
+  const first = chips();
+  store.apply({ auto: false, mode: 'img' }); await wait(20);
+  check('status chips follow the state', first === 'ok:🤖 Autopilot,:Camera' && chips() === '', [first, chips()]);
+
+  await fetch('/result', { method: 'POST', body: JSON.stringify({ errors, checks }) });
+</script>
+</body></html>

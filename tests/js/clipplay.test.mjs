@@ -74,6 +74,41 @@ function player(lib = LIB) {
   return { p, v, log };
 }
 
+test('one clip in a loop by default', () => {
+  const { p, v } = player();
+  p.play(LIB.clips[4], 'k1');
+  assert.equal(p.state().order, 'one'); assert.equal(v.loop, true);
+});
+
+test('the speed slider: mostly slow motion, finer towards a still picture, 1× at four fifths (snapping), up to 2×', () => {
+  assert.equal(P.speedAt(0), 0);
+  assert.equal(P.speedAt(0.8), 1); assert.equal(P.speedAt(0.79), 1); assert.equal(P.speedAt(0.815), 1);
+  assert.equal(P.speedAt(1), 2); assert.equal(P.speedAt(0.9), 1.5);
+  assert.equal(P.speedAt(0.4), 0.25);
+  // slow motion gets the most of the way: 0.05–0.2× lie between 18 % and 36 %
+  assert.ok(P.posOf(0.2) - P.posOf(0.05) > 0.17);
+  for (const v of [0, 0.03, 0.1, 0.5, 1, 1.5, 2]) assert.ok(Math.abs(P.speedAt(P.posOf(v)) - v) < 0.005, String(v));
+  assert.equal(P.speedText(0.25), '0.25×'); assert.equal(P.speedText(0.04, true), '0,04×'); assert.equal(P.speedText(1), '1×');
+});
+
+test('slower than the browser can: the video stands and is moved on picture by picture; 0 is a still picture', () => {
+  let t = 0, tick = null;
+  const v = fakeVideo();
+  const p = P.create({ video: v, lib: () => LIB, now: () => t, every: fn => { tick = fn; return () => { tick = null; }; } });
+  p.settings({ clip_speed: 0.025 });
+  p.play(LIB.clips[1], 'all'); v.duration = 4;
+  assert.equal(v.paused, true); assert.ok(tick); assert.equal(p.state().paused, false);
+  t = 1000; tick(); assert.equal(v.currentTime, 0);                  // 0.025 s of video: not yet a new picture
+  t = 2000; tick(); assert.equal(v.currentTime, 1 / 24);              // 0.05 s: the next picture
+  p.toggle(); assert.equal(tick, null); assert.equal(p.state().paused, true);
+  p.toggle(); assert.ok(tick);
+  p.settings({ clip_speed: 0.5 }); assert.equal(tick, null); assert.equal(v.paused, false); assert.equal(v.playbackRate, 0.5);
+  p.settings({ clip_speed: 0 }); assert.equal(v.paused, true); assert.equal(tick, null); assert.equal(p.state().paused, false);
+  p.settings({ clip_speed: 0.03 }); v.currentTime = 3.99;
+  p.seek(3.99); t += 1000; tick(); assert.equal(v.currentTime, 0);   // one clip in a loop: from the start again
+  p.stop(); assert.equal(tick, null);
+});
+
 test('a clip plays in its list; every change crossfades; at its end the next follows', () => {
   const { p, v, log } = player();
   p.settings({ clip_fade: 2.5, clip_order: 'all' });
@@ -118,6 +153,7 @@ test('speed for every video; a video from the phone loops without a list', () =>
   p.playUrl('/media/abc.mp4', 'Video from the phone');
   assert.equal(v.playbackRate, 0.25); assert.equal(v.loop, true);
   p.settings({ clip_speed: 9 }); assert.equal(v.playbackRate, 2);
+  p.settings({ clip_speed: 1 });
   p.next(); assert.equal(v.src, '/media/abc.mp4');              // no list
   p.ended(); assert.equal(v.src, '/media/abc.mp4'); assert.equal(v.currentTime, 0);
 });
@@ -134,6 +170,15 @@ test('back into the dream with the crossfade; a kept clip keeps playing under it
   p.stop();
   assert.deepEqual(log.at(-2), ['dream', 4]);
   assert.equal(p.current, null); assert.equal(p.state().paused, true);
+});
+
+test('only Dream\'s own files play: a path, never another site or scheme', () => {
+  assert.equal(P.sameOrigin('/library/file/a.mp4'), '/library/file/a.mp4');
+  for (const u of ['//evil.example/x.mp4', 'https://evil.example/x.mp4', 'javascript:alert(1)', '/\\evil', '', null, 7])
+    assert.equal(P.sameOrigin(u), null, String(u));
+  const { p, v } = player();
+  p.playUrl('https://elsewhere.example/v.mp4', 'x');
+  assert.equal(v.src, ''); assert.equal(p.current, null);
 });
 
 test('Dream Control\'s commands', () => {
@@ -164,9 +209,27 @@ test('the deck in a real browser: mini player, the window, search, collections, 
   assert.deepEqual(r.held, [['hold', { on: true }], ['seek', { t: 4 }], ['hold', { on: false }]]);
   assert.equal(r.playing, 'raven.mp4');
   assert.equal(r.miniNow, 'Ink raven');
+  assert.deepEqual(r.selected, ['raven.mp4', 'smoke.mp4', 'fern.mp4']);
+  assert.equal(r.selBar, '3 selected'); assert.equal(r.sentWhileSelecting, 0);   // selecting plays nothing
+  assert.deepEqual(r.bulk, [['/library/colls', { op: 'put', coll: 'k1', ids: ['raven.mp4', 'smoke.mp4', 'fern.mp4'], on: true }]]);
+  assert.equal(r.barAfter, true);
+  assert.deepEqual(r.boxed, ['smoke.mp4']); assert.equal(r.tempBox, true);
+  assert.equal(r.boxAll, 3); assert.equal(r.allHalf, true); assert.equal(r.boxNone, 0);
+  assert.equal(r.menuOpen, true); assert.equal(r.menuGone, true);
+  assert.equal(r.chooseRows, 3); assert.equal(r.sentWhileChoosing, 0);
+  assert.deepEqual(r.chosen, [['/library/colls', { op: 'put', coll: 'k9', ids: ['raven.mp4', 'smoke.mp4'], on: true }]]);
+  assert.deepEqual(r.outAndBack, [['/library/colls', { op: 'put', coll: 'k1', ids: ['raven.mp4'], on: false }],
+    ['/library/colls', { op: 'put', coll: 'k1', ids: ['raven.mp4'], on: true }]]);
+  assert.deepEqual(r.playList, [[], [['play', { id: 'raven.mp4', from: 'k1' }]]]);   // 🔀 stays (one clip in the list)
+  assert.equal(r.collTitle, 'Forest spirits');
+  assert.equal(r.all, 3);                                          // ⌘A: all shown, never the temporary one
+  assert.deepEqual(r.escClears, [0, false]);                       // Esc clears the selection first
   assert.equal(r.closedByEsc, true);
   assert.equal(r.closedOutside, true);
-  assert.deepEqual(r.sets, [['clip_order', 'shuffle'], ['clip_speed', 0.5], ['clip_fade', 5]]);
+  assert.deepEqual(r.sets, [['clip_order', 'shuffle'], ['clip_speed', 0.25], ['clip_fade', 5]]);
+  assert.equal(r.speedText, '0.25×');                              // the mini player's slider follows the window's
+  assert.equal(r.miniSpeedPos, '400');
+  assert.equal(r.speedMark, '800');                                // 1× marked at four fifths
   assert.deepEqual(r.posts, [['/library/colls', { op: 'add', name: 'Night club' }]]);
   assert.equal(r.hoverVideo, true);
   assert.equal(r.unhoverVideo, false);

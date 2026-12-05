@@ -161,6 +161,21 @@ def test_favourites_and_collections(lib, server):
     assert listed(server)["colls"] == [] and len(listed(server)["clips"]) == 2      # the clips stay
 
 
+def test_a_selection_goes_into_a_collection_at_once(lib, server):
+    a, b, c = made(lib, "a lighthouse breathes"), dropped(lib, "Ink raven.mp4"), dropped(lib, "Smoke dancer.mp4")
+    k = post(server, "/library/colls", {"op": "add", "name": "Night club"}, "control").json()["id"]
+    post(server, "/library/colls", {"op": "put", "coll": k, "id": b, "on": True}, "control")
+    r = post(server, "/library/colls", {"op": "put", "coll": k, "ids": [a, b, c, a, "nothing.mp4", "../x"], "on": True},
+             "control")
+    assert r.json() == {"ok": True, "n": 4}                         # a twice, b already in: each once, in place
+    assert listed(server)["colls"][0]["clips"] == [b, a, c]
+    post(server, "/library/colls", {"op": "put", "coll": k, "ids": [a, c], "on": False}, "control")
+    assert listed(server)["colls"][0]["clips"] == [b]
+    assert post(server, "/library/colls", {"op": "put", "coll": k, "ids": ["nothing.mp4"], "on": True},
+                "control").status_code == 404
+    assert post(server, "/library/colls", {"op": "put", "coll": k, "ids": [a], "on": True}, "guest").status_code == 403
+
+
 def test_deleting_a_clip_takes_it_out_everywhere(lib, server):
     a = made(lib)
     k = post(server, "/library/colls", {"op": "add", "name": "Night club"}, "control").json()["id"]
@@ -173,14 +188,28 @@ def test_deleting_a_clip_takes_it_out_everywhere(lib, server):
     assert post(server, "/library/delete", {"id": a}, "control").status_code == 404
 
 
+def no_ffmpeg_needed(server, monkeypatch):
+    """Without ffmpeg (the CI): the clip from the dream is encoded by a stand-in that writes a small file."""
+    if FFMPEG:
+        return
+    real = server.media.shutil.which
+    monkeypatch.setattr(server.media.shutil, "which", lambda n: "/usr/bin/" + n if n == "ffmpeg" else real(n))
+
+    def encode(datas, fps, path, **kw):
+        with open(path, "wb") as f:
+            f.write(b"stand-in video")
+    monkeypatch.setattr(server.media, "encode_clip", encode)
+
+
 def clip_from_the_dream(server, frames=6):
     files = [("files", (f"f{i}.jpg", _jpeg((i * 30, 80, 120), (128, 96)), "image/jpeg")) for i in range(frames)]
     return client(server, "local").post("/gallery", data={"kind": "clip", "prompt": "glass jellyfish in a sea of stars",
                                                          "fps": "12", "use": "1"}, files=files)
 
 
-def test_a_clip_from_the_dream_is_temporary_until_kept(lib, server):
+def test_a_clip_from_the_dream_is_temporary_until_kept(lib, server, monkeypatch):
     """#329: ✨ – not in the gallery (pictures only) but on top of the library, with ⌛ until 💾 keeps it."""
+    no_ffmpeg_needed(server, monkeypatch)
     old = made(lib)
     r = clip_from_the_dream(server)
     assert r.status_code == 200, r.text
@@ -208,6 +237,7 @@ def test_a_clip_from_the_dream_is_temporary_until_kept(lib, server):
 
 def test_a_temporary_clip_can_be_deleted_and_old_ones_go(lib, server, monkeypatch):
     monkeypatch.setattr(server.library, "TEMPS_MAX", 2)
+    no_ffmpeg_needed(server, monkeypatch)
     ids = [None] * 3
     for i in range(3):
         assert clip_from_the_dream(server).status_code == 200

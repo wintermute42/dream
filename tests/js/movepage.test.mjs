@@ -78,7 +78,10 @@ test('the clutch and the sets say the same in the panel, on the page and in Drea
   assert.match(note.textContent, /^Engaged: /);
   assert.equal(C.setLabel('waves'), 'Flowing'); assert.equal(C.setLabel('fire'), 'Wild'); assert.equal(C.setLabel('My set 1'), 'My set 1'); assert.equal(C.setLabel('constructor'), 'constructor');
   for (const page of ['static/index.html', 'static/remote.html', 'static/dance.html']) {
-    const html = read(page), sets = page.endsWith('dance.html') ? html.includes('DanceSlots.mount(') : html.includes('id="dance_set"') && html.includes('MoveCard.fillSets');
+    // #256: Dream Control draws its list of sets from the schema (static/ui/remote.js), named by MoveCard.setLabel
+    const html = read(page), sets = page.endsWith('dance.html') ? html.includes('DanceSlots.mount(')
+      : page.endsWith('remote.html') ? html.includes('data-ui="dance_set"') && read('static/ui/remote.js').includes('MoveCard.setLabel(')
+        : html.includes('id="dance_set"') && html.includes('MoveCard.fillSets');
     assert.ok(/id="clutchbtn"[^>]*aria-pressed=/.test(html) && html.includes('MoveCard.clutchShow(') && sets, page);   // #265: the page's sets are its bar of sets
   }
 });

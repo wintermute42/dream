@@ -30,6 +30,7 @@ import math
 import time
 
 import hub
+import logtap
 
 COLOUR_TAU = 0.45                # seconds: how softly the colour follows the picture
 MASTER_GLIDE = 0.12              # seconds from full to black – as the stage's master fader
@@ -206,7 +207,10 @@ light = Light()
 def take(msg) -> None:
     """The stage's word over /ctl (ctl.py) – with the autopilot's mood of this moment (#274)."""
     light.mood(*mood_of(hub.state))
+    before = light.turn_at
     light.take(msg, time.monotonic())
+    if light.turn_at != before:                 # a drop the light took: a moment for a logbook (logtap.py)
+        logtap.hint("drop")
 
 
 def flash(v: float = 1.0) -> None:

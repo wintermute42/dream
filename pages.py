@@ -29,6 +29,12 @@ def flowtrack_page():
     return FileResponse(os.path.join(config.HERE, "static", "flowtrack.html"))
 
 
+@app.get("/console")
+def console_page():
+    """#291: the new panel, a prototype beside the old one – on this Mac only (rights.LOCAL_ONLY), opened from the panel."""
+    return FileResponse(os.path.join(config.HERE, "static", "console.html"))
+
+
 @app.get("/remote")
 def remote_page():
     return FileResponse(os.path.join(config.HERE, "static", "remote.html"))

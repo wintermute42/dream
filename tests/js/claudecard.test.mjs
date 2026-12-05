@@ -44,7 +44,7 @@ test('both pages have the card; only the panel sets the budgets', () => {
   for (const page of [html, remote]) {
     assert.ok(page.includes('<script src="/static/claudecard.js">'));
     for (const id of ['claudecard', 'claude', 'claudelamp', 'claudestat', 'claudemonthbar', 'claudedaybar', 'claudemoney', 'claudecheck'])
-      assert.ok(page.includes(`id="${id}"`), id);
+      assert.ok(page.includes(`id="${id}"`) || page.includes(`data-ui="${id}"`), id);   // #256: Dream Control draws the switch from the schema
   }
   for (const id of ['claude_month', 'claude_day']) {
     assert.ok(html.includes(`id="${id}"`), id);

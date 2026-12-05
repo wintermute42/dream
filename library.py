@@ -67,10 +67,19 @@ def _store_file() -> str:
 def _inside(name: str) -> str:
     """A file of the library by its name – never anything outside the folder (the names come from requests)."""
     base = os.path.realpath(folder())
-    path = os.path.realpath(os.path.join(base, name))
-    if os.path.dirname(path) != base or name != os.path.basename(path):
+    if not isinstance(name, str) or not name or name != os.path.basename(name) or name in (".", ".."):
         raise ValueError("not a file of the library")
-    return path
+    path = os.path.realpath(os.path.join(base, name))
+    if not path.startswith(base + os.sep) or os.path.dirname(path) != base:
+        raise ValueError("not a file of the library")
+    # the path handed on is the folder's own entry of that name, never the request's string
+    try:
+        entry = next((n for n in os.listdir(base) if n == name), None)
+    except OSError:
+        entry = None
+    if entry is None:
+        return path                                    # a file still to be written (the workshop, keep)
+    return os.path.join(base, entry)
 
 
 def _path(cid: str, ext: str) -> str:
@@ -301,13 +310,18 @@ def coll_remove(kid: str) -> bool:
     return True
 
 
-def coll_put(kid: str, cid: str, on: bool) -> bool:
+def coll_put(kid: str, cids, on: bool) -> bool:
+    """One clip or several (a selection, #329) into a collection or out of it; clips already in it keep their place."""
+    cids = [cids] if isinstance(cids, str) else list(dict.fromkeys(cids))
     with _lock:
         st = store()
         k = next((x for x in st["colls"] if x["id"] == kid), None)
         if k is None:
             return False
-        k["clips"] = [c for c in k["clips"] if c != cid] + ([cid] if on else [])
+        if on:
+            k["clips"] = k["clips"] + [c for c in cids if c not in k["clips"]]
+        else:
+            k["clips"] = [c for c in k["clips"] if c not in cids]
         _save_store(st)
     return True
 
@@ -480,7 +494,8 @@ async def library_fav(body: dict = Body(...)):
 
 @app.post("/library/colls")
 async def library_colls(body: dict = Body(...)):
-    """op "add" (name) → the new collection's id; "remove" (coll); "put" (coll, id, on): a clip in or out of it."""
+    """op "add" (name) → the new collection's id; "remove" (coll); "put" (coll, id or ids, on): a clip – or a selection
+    of clips, `ids` – in or out of it."""
     op = body.get("op")
     if op == "add":
         kid = coll_add(body.get("name"))
@@ -492,10 +507,15 @@ async def library_colls(body: dict = Body(...)):
         await changed()
         return {"ok": True}
     if op == "put":
-        cid = _clip_name(body.get("id"))
-        if cid and coll_put(str(body.get("coll", "")), cid, bool(body.get("on"))):
+        many = body.get("ids")
+        if isinstance(many, list) and 0 < len(many) <= 5000:
+            cids = [c for c in (_clip_name(x) for x in many) if c]        # what is not a clip (any more) is left out
+        else:
+            cid = _clip_name(body.get("id"))
+            cids = [cid] if cid else []
+        if cids and coll_put(str(body.get("coll", "")), cids, bool(body.get("on"))):
             await changed()
-            return {"ok": True}
+            return {"ok": True, "n": len(cids)}
     return _gone()
 
 
