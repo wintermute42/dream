@@ -752,9 +752,25 @@ def retry(sid: str) -> bool:
 WHERE = ("mac", "runpod")      # #319: where a scene is made – this Mac (the service) or the clip pod (subconscious_cloud.py)
 
 
+# #333 (owner 2026-12-05): a scene for RunPod gets its start picture on this Mac first – the memory, the variants,
+# Claude's pick and the faces need Claude and are cheap here; only the video (the acts, the finish) is paid for on the pod
+STILL_PARTS = ("portrait", "memory", "start", "pick", "faces")
+
+
+def needs_pod(s: dict) -> bool:
+    """#335: only the video model is worth a pod – a dream of camera moves and journeys is made on this Mac whole."""
+    return any(a["way"] == "motion" for a in acts_of(s))
+
+
+def still_first(s: dict) -> bool:
+    """A scene for RunPod whose start picture this Mac has not painted yet."""
+    return s.get("where") == "runpod" and not s.get("still") and needs_pod(s)
+
+
 def here(s: dict) -> bool:
-    """Whether this Mac's service makes the scene (a scene for RunPod waits for `dream-subconscious cloud run`)."""
-    return s.get("where", "mac") == "mac"
+    """Whether this Mac's service works on the scene: all of it, or the start picture of a scene for RunPod (#333);
+    after that it waits for `dream-subconscious cloud run`. #335: a scene for RunPod without motion stays here."""
+    return s.get("where", "mac") == "mac" or still_first(s) or not needs_pod(s)
 
 
 def waiting_here(q: list) -> list:
@@ -803,6 +819,8 @@ def parts_of(scene: dict) -> list:
     if v2:
         out.append(("finish", 1, FINISH_S))
     out.append(("join", 1, JOIN_S))
+    if still_first(scene):                          # #333: here only the start picture, the rest on the pod
+        out = [p for p in out if p[0] in STILL_PARTS]
     return out
 
 
@@ -1162,6 +1180,9 @@ class Service:
             self.stop()
         if c["mode"] == "now" and not c["work"] and why != "planning":
             set_mode("auto")                           # "Start" lasts until the queue is empty
+        with contextlib.suppress(Exception):           # #333: the batch order starts a RunPod batch by itself
+            import subconscious_cloud
+            subconscious_cloud.tick()
         self.why = why
         self.tell(c)
         return action, why
@@ -1214,6 +1235,10 @@ class Service:
                 shutil.rmtree(scene_dir(sid))
             self.scene = None
             print(f"subconscious: scene {sid} done → {prog['clip']}", flush=True)
+        elif rc == 0 and prog.get("still"):          # #333: the start picture for RunPod (its folder is kept)
+            change(sid, lambda s: s.update(still=True))
+            self.scene = None
+            print(f"subconscious: start picture of {sid} ready for RunPod", flush=True)
         elif rc == 2:
             change(sid, lambda s: s.update(state="failed", error=str(prog.get("error", ""))[:300]))
             self.scene = None
@@ -1679,9 +1704,10 @@ def journey(scene: dict, k: int, src, folder: str, painter, tell) -> list:
     return ways.journey_frames(keys, act["frames"])
 
 
-def run_scene(scene: dict, painter=None, report=None) -> str:
+def run_scene(scene: dict, painter=None, report=None, until: str = "") -> str:
     """Makes the scene (or goes on with it) and adds it to the library; returns the clip's id. report(part, step,
-    steps, done) after every step. Each part checks what is kept already and starts where it ended."""
+    steps, done) after every step. Each part checks what is kept already and starts where it ended. until="start"
+    (#333): only up to the start picture (kept in the scene's folder for the pod), returns ""."""
     from PIL import Image
     painter = painter or Painter()
     folder = scene_dir(scene["id"])
@@ -1711,11 +1737,11 @@ def run_scene(scene: dict, painter=None, report=None) -> str:
         weights = ref_weights(len(refs), scene["seed"])
         done.append("portrait")
     init = None
-    if scene.get("memory"):
+    start_png = os.path.join(folder, "start.png")
+    if scene.get("memory") and not os.path.isfile(start_png):   # #333: the pod gets the start picture made already
         init = remembered(scene, folder, painter, tell, stepper("memory"))
         if "memory" not in done:
             done.append("memory")
-    start_png = os.path.join(folder, "start.png")
     if not os.path.isfile(start_png):
         if v2 and scene.get("continues") and os.path.isfile(diary.last_frame(scene["continues"])):
             img = _continued(scene, painter, stepper("start"))
@@ -1728,6 +1754,8 @@ def run_scene(scene: dict, painter=None, report=None) -> str:
     start = Image.open(start_png).convert("RGB")
     if "start" not in done:
         done.append("start")
+    if until == "start":
+        return ""
     made: dict = {}
     changes = turns(scene)
     figs = None
@@ -1823,13 +1851,19 @@ def work(sid: str) -> int:
         if prog["rate"] and i == n and part not in ("join",) and part not in quick:
             expected = dict((p, s) for p, _, s in parts_of(scene)).get(part)
             learn_speed(prog["rate"], expected or 0)
+    only_still = still_first(scene)
     try:
-        cid = run_scene(scene, report=report)
+        cid = run_scene(scene, report=report, until="start" if only_still else "")
     except Exception as e:
         prog["error"] = f"{type(e).__name__}: {e}"[:300]
         _write(path, prog)
         print(f"subconscious: scene {sid}: {prog['error']}", flush=True)
         return 2 if isinstance(e, SceneError) else 3
+    if only_still:                                  # #333: the start picture is here; the scene waits for RunPod
+        prog["still"] = True
+        _write(path, prog)
+        change(sid, lambda s: s.update(still=True))
+        return 0
     prog["clip"] = cid
     _write(path, prog)
     # done in the queue at once: a scene made by hand (`subconscious.py work ID`, no service around) would stay "waiting"
@@ -2175,7 +2209,7 @@ def main(argv=None) -> int:
     p.add_argument("id")
     p.add_argument("where", choices=WHERE)
     sub.add_parser("batch", help="(on the clip pod) make the pod's queue")
-    sub.add_parser("cloud", help="scenes on RunPod: plan | run | status | stop (see subconscious_cloud.py)",
+    sub.add_parser("cloud", help="scenes on RunPod: plan | run | status | stop | auto | volume (see subconscious_cloud.py)",
                    add_help=False).add_argument("rest", nargs=argparse.REMAINDER)
     p = sub.add_parser("move")
     p.add_argument("id")

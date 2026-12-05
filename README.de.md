@@ -952,7 +952,9 @@ geschätzte Rechenzeit.
   beginnt auf dem letzten Bild des vorigen – sie gehen ohne Sprung ineinander über; eine Traumreise behält jedes
   Schlüsselbild (ein Stopp kostet höchstens eins). Die `.json` des Clips nennt seine `ways`; die Lizenz nennt Wan 2.2
   nur, wenn er sich bewegt hat, SDXL-Turbo bei einer Traumreise. Eine Traumreise lädt SDXL-Turbo einmal herunter
-  (etwa 7 GB); ein Traum ohne Bewegung braucht kein Wan 2.2.
+  (etwa 7 GB); ein Traum ohne Bewegung braucht kein Wan 2.2. Eine Szene `--where runpod` ohne Bewegungs-Akt
+  entsteht ganz auf diesem Mac – nur das Videomodell lohnt einen Pod; auf einem Pod lädt eine Traumreise SDXL-Turbo dort
+  ebenfalls herunter.
 
 Ruhig an beiden Enden bleibt: der erste Akt beginnt fast still, der letzte kommt zur Ruhe (Dream blendet in den Clip
 über). Szenen, die vor #331 eingereiht wurden, entstehen wie bisher. Eine LoRA pro Archetyp (`lora.safetensors` in
@@ -1024,19 +1026,26 @@ einem Projekt-Thread), nie aus Dreams Seiten. Eine Szene mit `--where runpod` (o
 ./dream-subconscious cloud plan [--model ti2v-5b|a14b] [--cap 5]     # Anzahl, Stunden, Dollar, Obergrenze – startet nichts
 ./dream-subconscious cloud run --model ti2v-5b --cap 5 --ok          # startet den Pod, arbeitet im Hintergrund
 ./dream-subconscious cloud status | stop
+./dream-subconscious cloud check --ok [--pods 3] [--cap 0.5]                              # nur der Geschwindigkeitstest (#333)
+./dream-subconscious cloud volume [create --dc EU-RO-1 --ok | delete --ok]                # das Modell-Volume (#333)
+./dream-subconscious cloud auto --min 5 --cap 3 --month 15 --ok | auto off | auto           # der Stapel-Auftrag (#333)
 ```
 
 - **Erst dein OK:** `cloud run` startet nichts ohne `--cap` und `--ok`. Claude zeigt den Plan (Szenen, Stunden,
   Dollar, Obergrenze) und gibt `--ok` erst weiter, wenn du in Worten zugestimmt hast.
 - **Ein eigener Pod:** „dream-clips“, in einem europäischen Rechenzentrum (RunPod Secure Cloud, der Schlüssel aus dem
   Schlüsselbund wie bei `dream-cloud`; `--community` nimmt stattdessen RunPods Community Cloud: Rechner privater
-  Anbieter, öfter frei, wenn die Secure Cloud keine GPU hat), nie der Pod des Live-Traums. Kein Volume: Dreams Code, Python und die Modelle
-  werden bei jedem Start geladen (etwa 40 Minuten mit TI2V-5B, 60 mit A14B, im Plan eingerechnet – das meiste ist der Download des Modells; der Pod lädt
-  mit deiner Hugging-Face-Anmeldung vom Mac, `hf auth login` oder `HF_TOKEN`, falls vorhanden: anonyme Downloads sind
-  gedrosselt, und der erste echte Lauf hat seine ganze Obergrenze damit verbracht) – ist der Pod weg,
-  kostet nichts mehr.
-- **Derselbe Szenen-Generator** (`subconscious.py batch` auf dem Pod: Erinnerung, Startbild, Handlung, Höhepunkt, Auflösen,
-  Entstehen). Jeder fertige Clip wird sofort in die Library auf dem Mac geholt und seine Szene als fertig markiert.
+  Anbieter, öfter frei, wenn die Secure Cloud keine GPU hat), nie der Pod des Live-Traums. Ohne Modell-Volume (unten) werden Dreams Code, Python und
+  die Modelle bei jedem Start geladen (etwa 40 Minuten mit TI2V-5B, 60 mit A14B, im Plan eingerechnet – das meiste ist
+  der Download des Modells; der Pod lädt mit deiner Hugging-Face-Anmeldung vom Mac, `hf auth login` oder `HF_TOKEN`,
+  falls vorhanden: anonyme Downloads sind gedrosselt) – ist der Pod weg, kostet nichts mehr.
+- **Startbild auf dem Mac, Video auf dem Pod** (#333): Eine Szene für RunPod bekommt zuerst auf diesem Mac ihr Startbild,
+  gemacht vom Dienst des Unterbewusstseins wie jede Szene (nur, wenn du den Mac nicht brauchst): Erinnerung, Varianten,
+  Claudes Auswahl und die Gesichter – sie brauchen deine Claude-Anmeldung, die den Mac nie verlässt, und sind hier
+  billig. Erst dann wartet sie auf RunPod (`cloud plan` zählt die Szenen, die noch auf ihr Startbild warten). Der Pod
+  bekommt das Startbild und macht den Rest mit demselben Szenen-Generator (`subconscious.py batch`: die Akte, ein
+  Wechsel des Looks, die Nachbearbeitung – Zwischenbilder per ffmpeg, RIFE gibt es nur auf dem Mac). Jeder fertige Clip
+  wird sofort in die Library auf dem Mac geholt und seine Szene als fertig markiert.
 - **Deine Bilder:** Nur die Referenzbilder und Erinnerungen, die die geschickten Szenen brauchen, gehen auf den Pod
   (nie die Texte deiner Einflüsse, sonst nichts aus dem Konfigurationsordner), und sie verschwinden mit ihm.
 - **Am Ende weg:** Der Pod wird gelöscht, wenn der Stapel fertig ist, drei Minuten vor der Obergrenze, bei
@@ -1044,18 +1053,61 @@ einem Projekt-Thread), nie aus Dreams Seiten. Eine Szene mit `--where runpod` (o
   RunPod-Konsole löschen). Passt die nächste Szene nicht mehr unter die Obergrenze, startet nach der laufenden keine
   mehr. Ist der Mac weg (Ruhezustand, offline), löscht sich der Pod zur Zeit der Obergrenze selbst (`runpodctl` mit dem
   eigenen Schlüssel des Pods); während eines Laufs hält sich der Mac wach.
-- **Modelle:** `ti2v-5b` (Wan 2.2 TI2V-5B, wie auf dem Mac) auf einer RTX 4090, `a14b` (Wan 2.2 A14B Bild → Video, das
-  größere Modell) auf einer H100 80 GB. Welches der Standard wird, entscheidet ein Vergleichslauf, nur mit deinem OK.
-  Ist in Europa keine RTX 4090 frei, nimmt `ti2v-5b` die nächste freie Karte aus RTX 5090, L40S, RTX A6000, A40 (nur
-  der Clip-Pod, nie der Live-Traum); die Obergrenze gilt, was die Karte auch kostet, `cloud status` nennt die Karte.
+- **Modelle:** `ti2v-5b` (Wan 2.2 TI2V-5B, wie auf dem Mac) auf einer Karte mit 24–48 GB, `a14b` (Wan 2.2 A14B
+  Bild → Video, das größere Modell) auf einer H100 80 GB. Welches der Standard wird, entscheidet ein Vergleichslauf, nur
+  mit deinem OK.
+- **Die günstigste Karte pro Szene zuerst** (#333): `ti2v-5b` versucht RTX 5090, RTX 4090, A40, RTX A6000, L40S in der
+  Reihenfolge Preis pro Stunde geteilt durch Tempo der Karte (grobe Schätzungen bis zu echten Läufen; nur der Clip-Pod,
+  nie der Live-Traum). Ist keine frei, endet der Lauf ohne Kosten; ein Stapel-Auftrag (unten) versucht es 20 Minuten
+  später wieder. Die Obergrenze gilt, was die Karte auch kostet, `cloud status` nennt die Karte.
+- **Der Geschwindigkeitstest** (#333): Bevor ein Pod etwas herunterlädt, holt er 15 Sekunden lang eine große
+  Modelldatei. Unter 25 MB/s wird der Pod sofort gelöscht (ein paar Cent) und ein anderer versucht; ist auch der zu
+  langsam, endet der Lauf („slow“). Die ersten echten Läufe (Dezember 2026) bekamen etwa 1 MB/s und verbrauchten ihre
+  Obergrenze mit dem Download. Hat ein Volume das Modell schon, gibt es nichts zu laden und keinen Test.
+  `cloud check --ok` macht nur den Test: ein Pod auf der günstigsten freien Karte, Leitung gemessen, sofort gelöscht –
+  nichts von dir geht dorthin, ein paar Cent pro Pod (`--pods 3`: drei Rechner nacheinander; `--cap`, Standard 0,5 $,
+  begrenzt alles).
+
+**Das Modell-Volume** (#333, optional, kostet jeden Monat): ein RunPod-Netzwerk-Volume „dream-models“ in einem
+europäischen Rechenzentrum behält Python und die Modelle zwischen den Läufen – der erste Lauf füllt es (Startzeit wie
+ohne Volume), jeder spätere Pod startet in etwa 8 statt 40 Minuten. Es kostet etwa 0,07 $ pro GB und Monat, auch wenn
+nichts läuft (80 GB für `ti2v-5b`: etwa 5,60 $ im Monat; 200 GB für `a14b`). Die Pods laufen dann im Rechenzentrum des
+Volumes (eines mit vielen Karten wählen, z. B. `EU-RO-1`; nur RunPods Secure Cloud – `--community` läuft ohne Volume).
+Deine Hugging-Face-Anmeldung, deine Bilder und die Szenen kommen nie auf das Volume; sie verschwinden mit dem Pod.
+
+```bash
+./dream-subconscious cloud volume                                  # was es gibt, was es kostet, welches Modell es hat
+./dream-subconscious cloud volume create --dc EU-RO-1 --ok         # [--size 80] [--model a14b]
+./dream-subconscious cloud volume delete --ok                      # nichts kostet mehr
+```
+
+**Der Stapel-Auftrag** (#333, „RunPod-Stapel“): Statt eines OKs für jeden Lauf gibst du ein stehendes. Szenen mit
+`--where runpod` sammeln sich; sobald mindestens `--min` warten, startet der Dienst des Unterbewusstseins auf dem Mac
+selbst einen Stapel (der Mac muss an sein: er holt die Clips; schläft er ein, löscht sich der Pod zur Zeit der
+Obergrenze selbst):
+
+```bash
+./dream-subconscious cloud auto --min 5 --cap 3 --month 15 --ok    # ab 5 Szenen, höchstens 3 $ pro Stapel, 15 $ im Monat
+./dream-subconscious cloud auto                                    # der Auftrag, die Ausgaben des Monats, warum er wartet
+./dream-subconscious cloud auto off                                # RunPod startet wieder nur mit cloud run
+```
+
+- Ohne Auftrag startet nichts (`--ok` ist dein Ja in Worten, Claude gibt es erst nach deinem Ja weiter).
+- **Pro Stapel:** die Obergrenze wie bei `cloud run`. **Pro Monat:** Ein Stapel startet nur, solange die Pods dieses
+  Monats plus die Obergrenze des Stapels unter `--month` bleiben (der Monatspreis des Volumes kommt dazu und steht in
+  `cloud plan`).
+- Nach einem Lauf, der nicht arbeiten konnte, wartet er: keine Karte frei 20 Minuten, langsame Leitung oder ein Fehler
+  3 Stunden; nie, solange ein Pod nicht gelöscht werden konnte (`cloud status` sagt es).
+- `cloud plan` zeigt die Kosten pro Szene und gesamt, die Obergrenze, das Volume und wie lange dieselben Szenen auf dem
+  Mac bräuchten – der Vergleich für die Entscheidung, wo sie entstehen.
 
 **Was eine Szene kostet** (Schätzungen bis zum ersten echten Lauf – jede fertige Szene lehrt das echte Tempo; Preise
 der RunPod Secure Cloud, Stand Dezember 2026: RTX 4090 0,89 $/h, H100 2,89 $/h):
 
-| Modell | GPU | pro Szene (5–7,5 s; geschätzt mit dem früheren Entstehen und Auflösen – eine Obergrenze) | Start eines Laufs | 10 Szenen |
-|---|---|---|---|---|
-| Wan 2.2 TI2V-5B | RTX 4090 | etwa 9–12 min, 0,13–0,17 $ | etwa 0,60 $ | etwa 1,90–2,30 $ |
-| Wan 2.2 A14B | H100 80 GB | etwa 15–19 min, 0,70–0,92 $ | etwa 2,90 $ | etwa 10–12 $ |
+| Modell | GPU | pro Szene (5–7,5 s; geschätzt mit dem früheren Entstehen und Auflösen – eine Obergrenze) | Start eines Laufs | Start mit gefülltem Volume | 10 Szenen |
+|---|---|---|---|---|---|
+| Wan 2.2 TI2V-5B | RTX 4090 | etwa 9–12 min, 0,13–0,17 $ | etwa 0,60 $ | etwa 0,12 $ | etwa 1,90–2,30 $ |
+| Wan 2.2 A14B | H100 80 GB | etwa 15–19 min, 0,70–0,92 $ | etwa 2,90 $ | etwa 0,40 $ | etwa 10–12 $ |
 
 ## Playlists und Autostart
 
@@ -4015,7 +4067,11 @@ Geld): nur Szenen für RunPod gehen dorthin und der Dienst auf dem Mac nimmt sie
 Obergrenze), nichts ohne `--cap` und `--ok`, ein Lauf zur Zeit, Name und Frist des eigenen Pods, nur die Bilder, die die
 Szenen brauchen, Clips in die Library und Szenen als fertig markiert, der Pod gelöscht nach dem Stapel, an der
 Obergrenze, bei Stopp und bei Fehlern (und laut gesagt, wenn er nicht geht), keine neue Szene über die Obergrenze, der
-Stapel auf dem Pod, das gelernte Tempo und das Videomodell über `DREAM_MOTION_MODEL`. `node --test tests/js/gl-stage.test.mjs` (#204) öffnet `tests/js/gl-stage.html` in einem Chrome oder Chromium ohne
+Stapel auf dem Pod, das gelernte Tempo und das Videomodell über `DREAM_MOTION_MODEL`; #333: das Volume (Pods in seinem
+Rechenzentrum, einmal gefüllt, danach kein Download und kein Test; vergessen, wenn in der Konsole gelöscht; anlegen und
+löschen nur mit `--ok`), der Geschwindigkeitstest (ein langsamer Pod sofort gelöscht, ein anderer versucht, seine
+Kosten mitgezählt), die günstigste Karte pro Szene zuerst, das Startbild auf dem Mac und nur das Video auf dem Pod, der Stapel-Auftrag (nur mit `--ok`, ab `--min` Szenen, die
+Monatsgrenze, die Pausen nach einem Lauf, der nicht arbeiten konnte) und der Dienst auf dem Mac, der ihn ansieht. `node --test tests/js/gl-stage.test.mjs` (#204) öffnet `tests/js/gl-stage.html` in einem Chrome oder Chromium ohne
 Fenster (findet ihn selbst, oder `CHROME_BIN` nennt ihn; ein WebGL in Software genügt) und vergleicht Bild für Bild,
 was die WebGL-2-Kette und das Canvas-2D-Zeichnen aus jedem Effekt und jedem Schritt der Kette machen (Überblendung,
 Bewegung, Glättung, Berührungs-Ebenen, Farben, Master; #215: dass das geglättete Bild an seinem Platz bleibt, wenn

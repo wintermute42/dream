@@ -257,3 +257,19 @@ def test_a_key_picture_is_the_live_morph_with_more_steps(server, monkeypatch):
     assert not r._compile_wanted()                                  # compiled for the stage's sizes: waste here
     assert (got["prompt"], got["prompt2"], got["st"], got["pt"], got["seed"], got["seed2"]) == ("from", "to", 0.25, 0.25, 7, 8)
     assert got["denoise"] > 3                                       # live: about 1 step
+
+
+# ---------- RunPod (#333) ----------
+def test_only_the_video_model_is_worth_a_pod(made, monkeypatch):
+    import subconscious_cloud as wc
+    s = mixed(where="runpod")
+    quiet = {**s, "id": "abcd1234", "acts": [s["acts"][0], s["acts"][2]]}
+    assert ws.needs_pod(s) and ws.still_first(s) and ws.here(s)                   # here only its start picture …
+    assert "act2" not in [p for p, _, _ in ws.parts_of(s)]
+    assert not ws.needs_pod(quiet) and not ws.still_first(quiet) and ws.here(quiet)   # … the quiet one whole
+    assert [p for p, _, _ in ws.parts_of(quiet)][-4:] == ["act1", "act2", "finish", "join"]
+    ws.enqueue(quiet)
+    assert ws.change("abcd1234", lambda x: x.update(still=True))
+    assert wc.scenes() == [] and wc.pending() == []                            # never sent to a pod
+    monkeypatch.setattr(ws, "Painter", Painter)
+    assert ws.work("abcd1234") == 0 and next(x for x in ws.queue() if x["id"] == "abcd1234")["state"] == "done"

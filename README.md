@@ -907,7 +907,9 @@ into symbols); without, a simple rule does. `list` and `add` show the length, th
   outwards · 2.5 s video motion · 2.5 s dream journey*. Every act has the video model's size (960 × 544) and begins on the
   last frame of the one before, so they join without a jump; a journey keeps every key picture (a stop loses at most
   one). The clip's `.json` names its `ways`; its licence names Wan 2.2 only when it moved, SDXL-Turbo when it
-  journeyed. A journey downloads SDXL-Turbo (about 7 GB) once; a dream without motion needs no Wan 2.2.
+  journeyed. A journey downloads SDXL-Turbo (about 7 GB) once; a dream without motion needs no Wan 2.2. A scene
+  `--where runpod` without a motion act is made on this Mac whole – only the video model is worth a pod; on a pod a
+  journey downloads SDXL-Turbo there too.
 
 Calm at both ends stays: the first act opens almost still, the last one comes to rest (Dream crossfades into the
 clip). Scenes queued before #331 are made as before. A LoRA per archetype (`lora.safetensors` in its folder) is
@@ -974,18 +976,26 @@ Mac's service and waits for a RunPod run:
 ./dream-subconscious cloud plan [--model ti2v-5b|a14b] [--cap 5]     # count, hours, dollars, cap – nothing starts
 ./dream-subconscious cloud run --model ti2v-5b --cap 5 --ok          # starts the pod, works in the background
 ./dream-subconscious cloud status | stop
+./dream-subconscious cloud check --ok [--pods 3] [--cap 0.5]                              # only the speed check (#333)
+./dream-subconscious cloud volume [create --dc EU-RO-1 --ok | delete --ok]                # the models' volume (#333)
+./dream-subconscious cloud auto --min 5 --cap 3 --month 15 --ok | auto off | auto           # the batch order (#333)
 ```
 
 - **Your OK first:** `cloud run` starts nothing without `--cap` and `--ok`. Claude shows the plan (scenes, hours,
   dollars, cap) and passes `--ok` only after you said yes in words.
 - **A pod of its own:** “dream-clips”, in a European data centre (RunPod Secure Cloud, the key from the keychain as for
   `dream-cloud`; `--community` takes RunPod's Community Cloud instead: machines of private providers, more often free
-  when the Secure Cloud has no GPU), never the live dream's pod. No volume: Dream's code, Python and the models are loaded on every start
-  (about 40 minutes with TI2V-5B, 60 with A14B, counted in the plan – the model download is most of it; the pod downloads
-  with your Hugging Face sign-in on the Mac, `hf auth login` or `HF_TOKEN`, if there is one: anonymous downloads are
-  throttled, and the first real run spent its whole cap on them) – nothing costs once the pod is gone.
-- **The same scene generator** (`subconscious.py batch` on the pod: memory, start picture, action, climax, dissolving,
-  forming). Every finished clip is fetched into the Mac's library at once and its scene is marked done.
+  when the Secure Cloud has no GPU), never the live dream's pod. Without the models' volume (below), Dream's code, Python
+  and the models are loaded on every start (about 40 minutes with TI2V-5B, 60 with A14B, counted in the plan – the model
+  download is most of it; the pod downloads with your Hugging Face sign-in on the Mac, `hf auth login` or `HF_TOKEN`, if
+  there is one: anonymous downloads are throttled) – nothing costs once the pod is gone.
+- **Start picture on the Mac, video on the pod** (#333): a scene for RunPod first gets its start picture on this Mac,
+  made by the subconscious's service like any scene (only while you do not need the Mac): the memory, the variants,
+  Claude's pick and the faces – they need your Claude sign-in, which never leaves the Mac, and they are cheap here. Only
+  then does it wait for RunPod (`cloud plan` counts the scenes still waiting for their start picture). The pod gets the
+  start picture and makes the rest with the same scene generator (`subconscious.py batch`: the acts, a change of look,
+  the finish – in-between frames by ffmpeg, RIFE is the Mac's). Every finished clip is fetched into the Mac's library at
+  once and its scene is marked done.
 - **Your pictures:** only the reference pictures and memories the sent scenes need go to the pod (never your texts of
   influences, nothing else of the config folder) and they vanish with it.
 - **Gone at the end:** the pod is deleted when the batch is done, three minutes before the cap, on `cloud stop` and on
@@ -993,18 +1003,57 @@ Mac's service and waits for a RunPod run:
   the next scene would no longer fit under the cap, none starts after the current one. Should the Mac be gone (asleep,
   offline), the pod removes itself at the cap's time (`runpodctl` with the pod's own key); the Mac keeps itself awake
   while a run is under way.
-- **Models:** `ti2v-5b` (Wan 2.2 TI2V-5B, as on the Mac) on an RTX 4090, `a14b` (Wan 2.2 A14B picture → video, the
+- **Models:** `ti2v-5b` (Wan 2.2 TI2V-5B, as on the Mac) on a 24–48 GB card, `a14b` (Wan 2.2 A14B picture → video, the
   larger model) on an H100 80 GB. Which one is the default is decided by one comparison run, made only with your OK.
-  When no RTX 4090 is free in Europe, `ti2v-5b` takes the next free card of RTX 5090, L40S, RTX A6000, A40 (only the
-  clip pod, never the live dream); the cap holds whatever the card costs, `cloud status` names the card.
+- **The cheapest card per scene first** (#333): `ti2v-5b` tries RTX 5090, RTX 4090, A40, RTX A6000, L40S in the order of
+  price an hour divided by how fast the card is (rough estimates until real runs; only the clip pod, never the live
+  dream). When none is free the run ends without costs; a batch order (below) tries again 20 minutes later. The cap
+  holds whatever the card costs, `cloud status` names the card.
+- **The speed check** (#333): before a pod downloads anything it fetches a large model file for 15 seconds. Below
+  25 MB/s the pod is deleted at once (a few cents) and one other pod is tried; is that one slow too, the run ends
+  (“slow”). The first real runs (December 2026) got about 1 MB/s and spent their caps on the download. With a volume
+  that holds the model already there is nothing to download and no check. `cloud check --ok` makes only the check:
+  a pod on the cheapest free card, its line measured, deleted at once – nothing of yours goes there, a few cents a pod
+  (`--pods 3`: three machines one after the other; `--cap`, default 0.5 $, holds all of it).
+
+**The models' volume** (#333, optional, costs every month): a RunPod network volume “dream-models” in one European data
+centre keeps Python and the models between runs – filled by the first run (its setup time as without a volume), every
+later pod starts in about 8 minutes instead of 40. It costs about 0.07 $ per GB and month even when nothing runs (80 GB
+for `ti2v-5b`: about 5.60 $ a month; 200 GB for `a14b`). The pods must then run in the volume's data centre (choose one
+with many cards, e.g. `EU-RO-1`; RunPod's Secure Cloud only – `--community` runs without the volume). Your Hugging Face
+sign-in, your pictures and the scenes never go onto the volume; they vanish with the pod.
+
+```bash
+./dream-subconscious cloud volume                                  # what there is, what it costs, which model it holds
+./dream-subconscious cloud volume create --dc EU-RO-1 --ok         # [--size 80] [--model a14b]
+./dream-subconscious cloud volume delete --ok                      # nothing costs any more
+```
+
+**The batch order** (#333, “RunPod batch”): instead of an OK for every run you give a standing one. Scenes added with
+`--where runpod` collect; once at least `--min` of them wait, the subconscious's service on the Mac starts a batch by
+itself (the Mac must be on: it fetches the clips; should it go to sleep, the pod deletes itself at the cap's time):
+
+```bash
+./dream-subconscious cloud auto --min 5 --cap 3 --month 15 --ok    # from 5 scenes, at most 3 $ a batch, 15 $ a month
+./dream-subconscious cloud auto                                    # the order, this month's spending, why it waits
+./dream-subconscious cloud auto off                                # RunPod starts only with cloud run again
+```
+
+- Nothing starts without the order (`--ok` is your yes in words, Claude passes it only after you said yes).
+- **Per batch:** the cap as with `cloud run`. **Per month:** a batch starts only while this month's pods plus the batch's
+  cap stay within `--month` (the volume's monthly price comes on top and is shown by `cloud plan`).
+- After a run that could not work it waits: no card free 20 minutes, a slow line or an error 3 hours; never while a
+  pod could not be deleted (`cloud status` says so).
+- `cloud plan` shows the cost per scene and in all, the cap, the volume, and how long the same scenes would take on
+  the Mac – the comparison for deciding where they go.
 
 **What a scene costs** (estimates until the first real run – every finished scene teaches the real pace; prices of
 RunPod's Secure Cloud as of December 2026: RTX 4090 0.89 $/h, H100 2.89 $/h):
 
-| Model | GPU | per scene (5–7.5 s; measured with the earlier forming and dissolving – an upper bound) | start of a run | 10 scenes |
-|---|---|---|---|---|
-| Wan 2.2 TI2V-5B | RTX 4090 | about 9–12 min, 0.13–0.17 $ | about 0.60 $ | about 1.90–2.30 $ |
-| Wan 2.2 A14B | H100 80 GB | about 15–19 min, 0.70–0.92 $ | about 2.90 $ | about 10–12 $ |
+| Model | GPU | per scene (5–7.5 s; measured with the earlier forming and dissolving – an upper bound) | start of a run | start with a filled volume | 10 scenes |
+|---|---|---|---|---|---|
+| Wan 2.2 TI2V-5B | RTX 4090 | about 9–12 min, 0.13–0.17 $ | about 0.60 $ | about 0.12 $ | about 1.90–2.30 $ |
+| Wan 2.2 A14B | H100 80 GB | about 15–19 min, 0.70–0.92 $ | about 2.90 $ | about 0.40 $ | about 10–12 $ |
 
 ## Playlists and autostart
 
@@ -3748,7 +3797,10 @@ only scenes for RunPod go there and the Mac's service never takes them, the plan
 without `--cap` and `--ok`, one run at a time, the pod's own name and deadline, only the pictures the scenes need,
 clips into the library and scenes marked done, the pod deleted after the batch, at the cap, on stop and on errors (and
 said loudly when it will not go), no new scene past the cap, the batch on the pod, the pace learned, and the video
-model chosen by `DREAM_MOTION_MODEL`. `node --test tests/js/gl-stage.test.mjs` (#204) opens
+model chosen by `DREAM_MOTION_MODEL`; #333: the volume (pods in its data centre, filled once, then no download and no
+check; forgotten when deleted in the console; made and deleted only with `--ok`), the speed check (a slow pod deleted
+at once, one other tried, its cost counted), the cheapest card per scene first, the start picture made on the Mac and only the video on the pod, the batch order (only with `--ok`, from
+`--min` scenes, the month's cap, the pauses after a run that could not work) and the service on the Mac looking at it. `node --test tests/js/gl-stage.test.mjs` (#204) opens
 `tests/js/gl-stage.html` in a headless Chrome or Chromium (found by itself, or named with `CHROME_BIN`; a software
 WebGL is enough) and compares picture by picture what the WebGL 2 chain and the Canvas 2D drawing make of every effect
 and every step of the chain (cross-fade, motion, smoothing, touch layers, colours, master; #215: that the smoothed
