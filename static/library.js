@@ -5,7 +5,7 @@
      lib.changed();          // {"library": …}: the clips changed – fetched anew
 
    Only the library: tiles with their picture, a filter by method; a tap plays the clip into the dream as input "Video";
-   Finder, delete. Clips are never made here: the dream workshop makes them in the background (#326, `dream-dreams`),
+   Finder, delete. Clips are never made here: the subconscious makes them in the background (#326, `dream-subconscious`),
    Dream (library.py) keeps the files. `filter`, `styleName`, `journeyWay` are pure (tests/js/library.test.mjs).
    A global `DreamLibrary`. */
 (function (root) {
@@ -14,7 +14,7 @@
   // tables of words are Maps, read through `pick`: a word that came over the connection never reaches an object's own properties
   const pick = (table, key, otherwise = '') => { const f = table.get(key); return typeof f === 'function' ? f() : otherwise; };
 
-  // clips of earlier versions (#316–#318) keep their sign; new ones are the dream workshop's scenes
+  // clips of earlier versions (#316–#318) keep their sign; new ones are the subconscious's scenes
   const METHODS = [
     { key: 'scene', icon: '🌙', name: () => T('Dream scene') },
     { key: 'motion', icon: '🎬', name: () => T('Real motion') },
@@ -88,7 +88,7 @@
       lTitle.textContent = T('Library ({n})', { n: clipsNow.length });
       grid.textContent = '';
       const shown = filter(clipsNow, view.style, view.method);
-      if (!clipsNow.length) grid.append(el('div', 'libempty', T('No clips yet – the dream workshop fills the library (dream-dreams).')));
+      if (!clipsNow.length) grid.append(el('div', 'libempty', T('No clips yet – the subconscious fills the library (dream-subconscious).')));
       for (const c of shown) {
         const it = el('div', 'libtile');
         const play = button('', T('Play into the dream as video: {p}', { p: c.prompt }), () => post(`/library/${encodeURIComponent(c.id)}/use`), 'libplay');

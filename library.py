@@ -3,7 +3,7 @@ default ~/Pictures/Dream/Library), unlike the gallery (the last few, until Dream
 name: the video (`<id>.mp4`), a picture for the tiles (`<id>.jpg`) and what it was made from (`<id>.json`: title,
 method, model, licence, seed, date, size); clips of an earlier version may have a sharpened `<id>-1080p.mp4` beside them.
 
-The clips are made by the dream workshop only (workshop.py, #326 – owner's concept of 2026-12-04: never from a page);
+The clips are made by the subconscious only (subconscious.py, #326 – owner's concept of 2026-12-04: never from a page);
 here they are listed, played into the dream (input "Video"), deleted and shown in the Finder. Every route is Dream
 Control's or this Mac's (rights.CONTROL_ONLY, LOCAL_ONLY): a guest never reaches anything here. Nothing here loads
 PyTorch."""
@@ -25,7 +25,7 @@ import paths
 from web import app
 
 METHODS = ("camera", "journey", "motion", "scene")  # camera ride (today's clip), dream journey (#317), real motion (#318: Wan 2.2),
-                                                   # #326: a dream scene of the dream workshop (workshop.py, made outside Dream)
+                                                   # #326: a dream scene of the subconscious (subconscious.py, made outside Dream)
 ID = re.compile(r"[0-9]{8}-[0-9]{6}-[a-z0-9-]{0,48}[0-9a-f]{4}")
 FILE = re.compile(r"(" + ID.pattern + r")(\.mp4|\.jpg|-1080p\.mp4)")
 SECS = 5                                           # every clip of the library lasts 5 s (owner 2026-12-03)
@@ -92,7 +92,7 @@ def public(m: dict) -> dict:
 
 def add(cid: str, frames: list, info: dict, fps: int, thumb: bytes | None = None) -> dict:
     """A finished clip: its frames (JPEG, forth and back as a loop) → the video, its tile picture, its description.
-    Blocking (ffmpeg): called from the workshop's worker. #326: a dream scene plays once ("plain", info["secs"] its
+    Blocking (ffmpeg): called from the subconscious's worker. #326: a dream scene plays once ("plain", info["secs"] its
     length) and brings its own tile picture (thumb, JPEG: its start picture – the first frame is only the element)."""
     import media
     os.makedirs(folder(), exist_ok=True)

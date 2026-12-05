@@ -1,6 +1,6 @@
 #!/bin/bash
 # On a rented GPU machine (run there, in /opt/dream): uv, Dream's Python packages, and the PyTorch build the machine's
-# driver can run. Shared by dream-cloud (the live renderer) and the dream workshop's clip pod (#319, workshop_cloud.py).
+# driver can run. Shared by dream-cloud (the live renderer) and the subconscious's clip pod (#319, subconscious_cloud.py).
 set -euo pipefail
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 command -v uv >/dev/null || [ -x /root/.local/bin/uv ] || curl -LsSf https://astral.sh/uv/install.sh | sh >/dev/null

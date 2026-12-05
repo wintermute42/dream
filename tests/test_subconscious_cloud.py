@@ -1,6 +1,6 @@
-"""#319 the dream workshop on RunPod (workshop_cloud.py) with a fake pod: no GPU, no money, no SSH. What is checked:
+"""#319 the subconscious on RunPod (subconscious_cloud.py) with a fake pod: no GPU, no money, no SSH. What is checked:
 only scenes marked for RunPod go there and the Mac's service never takes them; the offer Claude names (count, hours,
-dollars, cap); nothing starts without --cap and --ok; the pod is the workshop's own (never the live dream's) and is
+dollars, cap); nothing starts without --cap and --ok; the pod is the subconscious's own (never the live dream's) and is
 deleted after the batch, at the cap, on stop and on an error; only the reference pictures and memories the scenes need
 go along; finished clips land in the Mac's library and the scenes are marked done; the batch on the pod (one scene
 after the other, `batch.stop` lets no new one start); the price per scene; the model chosen by DREAM_MOTION_MODEL."""
@@ -10,8 +10,8 @@ import os
 import pytest
 from PIL import Image
 
-import workshop as ws
-import workshop_cloud as wc
+import subconscious as ws
+import subconscious_cloud as wc
 
 
 def scene(where="runpod", **kw):
@@ -171,11 +171,11 @@ def test_only_what_the_scenes_need_goes_to_the_pod(tmp_path):
     scene("mac", archetype="moth-clerk", influence=ws.influences()[1])  # stays on the Mac: nothing of it goes
     _, _, remote, _ = run([{"done": {}, "finished": True}])
     up = remote.uploaded
-    assert json.loads(up["state/dreams/queue.json"])[0]["id"] == a["id"] and len(json.loads(up["state/dreams/queue.json"])) == 1
-    assert list(json.loads(up["config/dreams/archetypes.json"])) == ["fern-witch"]
-    assert "config/dreams/archetypes/fern-witch/01.jpg" in up and not any("moth" in k for k in up)
-    assert [k for k in up if k.startswith("config/dreams/influences/")] == [f"config/dreams/influences/{mem['picture']}.jpg"]
-    infl = json.loads(up["config/dreams/influences.json"])
+    assert json.loads(up["state/subconscious/queue.json"])[0]["id"] == a["id"] and len(json.loads(up["state/subconscious/queue.json"])) == 1
+    assert list(json.loads(up["config/subconscious/archetypes.json"])) == ["fern-witch"]
+    assert "config/subconscious/archetypes/fern-witch/01.jpg" in up and not any("moth" in k for k in up)
+    assert [k for k in up if k.startswith("config/subconscious/influences/")] == [f"config/subconscious/influences/{mem['picture']}.jpg"]
+    infl = json.loads(up["config/subconscious/influences.json"])
     assert infl == [{"text": "", "kind": "", "picture": mem["picture"]}]       # no text of the owner's goes along
 
 

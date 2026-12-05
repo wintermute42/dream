@@ -1,4 +1,4 @@
-"""#316: the clip library (library.py) – the clips the dream workshop made (#326): listed, played into the dream (input
+"""#316: the clip library (library.py) – the clips the subconscious made (#326): listed, played into the dream (input
 "Video"), shown in the Finder, deleted. Clips are never made from a page: there is no queue and no route that makes one.
 Guests reach none of it (tests/test_rights.py has the routes). No model, no GPU."""
 import io
@@ -46,7 +46,7 @@ def _jpeg(colour) -> bytes:
 
 
 def made(lib, prompt="a mushroom cathedral", frames=24):
-    """A dream scene as the workshop hands it over (#326: plays once, forward, its start picture as the tile)."""
+    """A dream scene as the subconscious hands it over (#326: plays once, forward, its start picture as the tile)."""
     cid = lib.lib.new_id(prompt, "")
     lib.lib.add(cid, [_jpeg((i * 9 % 256, 40, 90)) for i in range(frames)],
                 {"prompt": prompt, "method": "scene", "loop": "plain", "secs": frames / 24}, 24, thumb=_jpeg((200, 0, 0)))
@@ -80,7 +80,7 @@ def test_only_the_librarys_own_files(lib, server, name):
 @pytest.mark.parametrize("path", ["/library/jobs", "/library/hold", "/library/20261204-010203-sea-ab12/replace",
                                   "/library/20261204-010203-sea-ab12/sharpen"])
 def test_no_page_makes_a_clip(lib, server, path):
-    """The concept of 2026-12-04: clips are made in the background by the dream workshop only (dream-dreams)."""
+    """The concept of 2026-12-04: clips are made in the background by the subconscious only (dream-subconscious)."""
     assert post(server, path, {"method": "camera", "prompt": "a fish city"}).status_code in (404, 405)
     assert not hasattr(server, "clipqueue")
 

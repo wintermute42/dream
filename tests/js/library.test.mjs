@@ -1,5 +1,5 @@
 // #316: the clip library of the panel and of Dream Control (static/library.js) – the filters of the tiles and the kinds
-// of clips. Clips are never made from a page (only the dream workshop makes them, #326): the page offers no job.
+// of clips. Clips are never made from a page (only the subconscious makes them, #326): the page offers no job.
 // Run: node --test tests/js/library.test.mjs   (the CI runs it too)
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -18,7 +18,7 @@ test('the filters: every style, as the dream, one style; one kind', () => {
   assert.deepEqual(L.filter(null, '', ''), []);
 });
 
-test('the kinds: the dream workshop first, clips of earlier versions keep their sign', () => {
+test('the kinds: the subconscious first, clips of earlier versions keep their sign', () => {
   assert.deepEqual(L.METHODS.map(m => m.key), ['scene', 'motion', 'camera', 'journey']);
   assert.equal(L.styleName('papercut'), 'Paper cut');
   assert.equal(L.styleName(''), 'As the dream');

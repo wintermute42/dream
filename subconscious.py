@@ -1,7 +1,7 @@
-"""#326 The dream workshop: while the owner does not need this Mac, it dreams scenes of 7–10 s for the clip library
+"""#326 The subconscious: while the owner does not need this Mac, it dreams scenes of 7–10 s for the clip library
 (library.py) – not loops but scenes with a small dramaturgy: they form out of the element of a style world (smoke,
 aurora, ink …), play a dream action and dissolve into the element again. A background service with a queue of its own,
-outside Dream: `dream-dreams` (this file behind a small shell script) fills, plans and steers it.
+outside Dream: `dream-subconscious` (this file behind a small shell script) fills, plans and steers it.
 
 A scene, step by step (each kept the moment it is done – see `run_scene`):
   portrait  an archetype without a reference picture gets one first (SDXL), kept with the archetype for every scene
@@ -25,8 +25,8 @@ on in a moment). Frozen longer than FREEZE_MAX, too little free memory, Dream st
 the battery → it stops (the process ends, every finished step is kept). Every probe of the Mac (power, idle time,
 Dream, memory) is one method of `Probes`, so the tests hand in their own.
 
-Files: the queue, the status and the scenes under way in the state folder (`dreams/`); the settings, the archetypes
-(name, description, reference pictures) and the influences (text, kind, a photo) in the config folder (`dreams/`) – the owner's own, never
+Files: the queue, the status and the scenes under way in the state folder (`subconscious/`); the settings, the archetypes
+(name, description, reference pictures) and the influences (text, kind, a photo) in the config folder (`subconscious/`) – the owner's own, never
 in this repository. Nothing here loads PyTorch: the worker (`work`) imports render.py, the service does not."""
 from __future__ import annotations
 
@@ -62,8 +62,12 @@ YIELD_S = 60                                   # after dream.sh said "yield": th
 TICK_S = 2.0
 KEEP_DONE = 50                                 # finished scenes listed (the clips stay in the library anyway)
 CRASHES = 3                                    # a scene whose worker died that often in a row is set aside
-SERVICE = "local.dream.dreams"                 # the launchd agents (as install-autostart.sh: local.dream.*)
-MENU = "local.dream.dreams-menu"
+SERVICE = "local.dream.subconscious"            # the launchd agents (as install-autostart.sh: local.dream.*)
+MENU = "local.dream.subconscious-menu"
+# the names it had as the "dream workshop" (owner renamed it 2026-12-05): install and uninstall take those agents away,
+# the first start moves the folders
+OLD_AGENTS = ("local.dream.dreams", "local.dream.dreams-menu")
+OLD_DIR = "dreams"
 STATES = ("waiting", "done", "failed")
 MODES = ("auto", "now", "pause", "stop")
 
@@ -99,11 +103,41 @@ COLOURS = {
 
 # ---------- folders and small files ----------
 def state_dir() -> str:
-    return os.path.join(paths.state_dir(), "dreams")
+    return os.path.join(paths.state_dir(), "subconscious")
 
 
 def config_dir() -> str:
-    return os.path.join(paths.config_dir(), "dreams")
+    return os.path.join(paths.config_dir(), "subconscious")
+
+
+def migrate() -> list:
+    """Moves the folders of the "dream workshop" (`dreams/` in the state and the config folder) to their new names, once.
+    Nothing moves while the old service still runs or its worker still makes a scene there, or when the new folder exists
+    already.
+    Returns the folders moved."""
+    moved = []
+    old_state = os.path.join(paths.state_dir(), OLD_DIR)
+    st = _read(os.path.join(old_state, "status.json"), {}) if os.path.isdir(old_state) else {}
+    st = st if isinstance(st, dict) else {}
+    if time.time() - float(st.get("updated") or 0) < 30:     # the old service still runs: `dream-dreams uninstall` first
+        return moved
+    pid = int(st.get("pid") or 0)
+    if pid and _old_worker(pid):
+        return moved
+    for old, new in ((old_state, state_dir()), (os.path.join(paths.config_dir(), OLD_DIR), config_dir())):
+        if os.path.isdir(old) and not os.path.exists(new):
+            os.rename(old, new)
+            moved.append(new)
+    return moved
+
+
+def _old_worker(pid: int) -> bool:
+    try:
+        import psutil
+        cmd = psutil.Process(pid).cmdline()
+    except Exception:
+        return False
+    return any(c.endswith("workshop.py") for c in cmd) and "work" in cmd
 
 
 def _file(name: str) -> str:
@@ -419,7 +453,7 @@ def acts_by_claude(story: str, world: str, element: str, arch: dict | None, infl
     pic = memory_picture(infl["picture"]) if infl.get("picture") else None
     if pic is not None:
         content = ["A memory to dream from (the photo below):", pic, content[0]]
-    out = claude.ask("dream workshop", "write", SYSTEM, content if pic is not None else content[0], schema=SCHEMA,
+    out = claude.ask("subconscious", "write", SYSTEM, content if pic is not None else content[0], schema=SCHEMA,
                      max_tokens=1500, timeout=90.0)
     if not out:
         return None
@@ -553,11 +587,11 @@ def retry(sid: str) -> bool:
     return s is not None and s["state"] == "waiting"
 
 
-WHERE = ("mac", "runpod")      # #319: where a scene is made – this Mac (the service) or the clip pod (workshop_cloud.py)
+WHERE = ("mac", "runpod")      # #319: where a scene is made – this Mac (the service) or the clip pod (subconscious_cloud.py)
 
 
 def here(s: dict) -> bool:
-    """Whether this Mac's service makes the scene (a scene for RunPod waits for `dream-dreams cloud run`)."""
+    """Whether this Mac's service makes the scene (a scene for RunPod waits for `dream-subconscious cloud run`)."""
     return s.get("where", "mac") == "mac"
 
 
@@ -749,7 +783,7 @@ class Service:
         self.caffeinate = None
 
     def _spawn(self, sid: str):
-        proc = subprocess.Popen([sys.executable, os.path.join(HERE, "workshop.py"), "work", sid], cwd=HERE,
+        proc = subprocess.Popen([sys.executable, os.path.join(HERE, "subconscious.py"), "work", sid], cwd=HERE,
                                 stdin=subprocess.DEVNULL, start_new_session=True)
         if sys.platform == "darwin":                  # the Mac stays awake while a scene is made (not the display)
             with contextlib.suppress(OSError):
@@ -807,7 +841,7 @@ class Service:
         self.scene, self.stopping, self.frozen_at = s["id"], False, None
         os.makedirs(scene_dir(s["id"]), mode=0o700, exist_ok=True)
         self.proc = self.spawn(s["id"])
-        print(f"dreams: scene {s['id']} started", flush=True)
+        print(f"subconscious: scene {s['id']} started", flush=True)
 
     def freeze(self):
         if self.proc is not None and self.frozen_at is None:
@@ -846,11 +880,11 @@ class Service:
             with contextlib.suppress(OSError):
                 shutil.rmtree(scene_dir(sid))
             self.scene = None
-            print(f"dreams: scene {sid} done → {prog['clip']}", flush=True)
+            print(f"subconscious: scene {sid} done → {prog['clip']}", flush=True)
         elif rc == 2:
             change(sid, lambda s: s.update(state="failed", error=str(prog.get("error", ""))[:300]))
             self.scene = None
-            print(f"dreams: scene {sid} failed: {prog.get('error', '')}", flush=True)
+            print(f"subconscious: scene {sid} failed: {prog.get('error', '')}", flush=True)
         elif not stopped:                              # died by itself (the system, the GPU, the network): again later
             def count(s):
                 s["crashes"] = int(s.get("crashes", 0)) + 1
@@ -861,7 +895,7 @@ class Service:
             if s is None or s["state"] == "failed":
                 self.scene = None
             self.rest_until = time.time() + 60
-            print(f"dreams: worker of {sid} ended with {rc}", flush=True)
+            print(f"subconscious: worker of {sid} ended with {rc}", flush=True)
 
     def tell(self, c: dict):
         st = {"service": os.getpid(), "updated": round(time.time(), 1), "mode": c["mode"], "why": self.why,
@@ -882,16 +916,16 @@ class Service:
         _write(_file("status.json"), st)
 
     def serve(self):
-        print("dreams: the workshop is on", flush=True)
+        print("subconscious: on", flush=True)
         old = _read(_file("status.json"), {}).get("pid")
         if old and kill_worker(int(old)):             # a worker left by a service that ended: it starts again cleanly
-            print(f"dreams: ended the worker {old} left behind", flush=True)
+            print(f"subconscious: ended the worker {old} left behind", flush=True)
         signal.signal(signal.SIGTERM, lambda *a: (self.stop(), sys.exit(0)))
         while True:
             try:
                 self.tick()
             except Exception as e:                    # never ends the service
-                print(f"dreams: {e!r}", flush=True)
+                print(f"subconscious: {e!r}", flush=True)
             time.sleep(TICK_S)
 
 
@@ -904,13 +938,13 @@ def status() -> dict:
 
 
 def is_worker(pid: int) -> bool:
-    """Whether pid is a worker of this workshop (a pid in an old status file may belong to anything by now)."""
+    """Whether pid is a worker of the subconscious (a pid in an old status file may belong to anything by now)."""
     try:
         import psutil
         cmd = psutil.Process(pid).cmdline()
     except Exception:
         return False
-    return any(c.endswith("workshop.py") for c in cmd) and "work" in cmd
+    return any(c.endswith("subconscious.py") for c in cmd) and "work" in cmd
 
 
 def kill_worker(pid: int) -> bool:
@@ -926,6 +960,10 @@ def give_way(wait: float = 10.0) -> bool:
     os.makedirs(state_dir(), mode=0o700, exist_ok=True)
     with open(_file("yield"), "w") as f:
         f.write(str(time.time()))
+    old = os.path.join(paths.state_dir(), OLD_DIR)
+    if os.path.isdir(old):                        # a service of the old version still runs there: it gives way itself
+        with contextlib.suppress(OSError), open(os.path.join(old, "yield"), "w") as f:
+            f.write(str(time.time()))
     pid = _read(_file("status.json"), {}).get("pid")
     if not pid or not kill_worker(int(pid)):
         return True
@@ -1173,11 +1211,11 @@ def work(sid: str) -> int:
     except Exception as e:
         prog["error"] = f"{type(e).__name__}: {e}"[:300]
         _write(path, prog)
-        print(f"dreams: scene {sid}: {prog['error']}", flush=True)
+        print(f"subconscious: scene {sid}: {prog['error']}", flush=True)
         return 2 if isinstance(e, SceneError) else 3
     prog["clip"] = cid
     _write(path, prog)
-    # done in the queue at once: a scene made by hand (`workshop.py work ID`, no service around) would stay "waiting"
+    # done in the queue at once: a scene made by hand (`subconscious.py work ID`, no service around) would stay "waiting"
     # and be made again (owner's acceptance 2026-12-04); the service's reap does the same again, harmlessly
     change(sid, lambda s: s.update(state="done", clip=cid, made=time.strftime("%Y-%m-%dT%H:%M:%S")))
     return 0
@@ -1185,7 +1223,7 @@ def work(sid: str) -> int:
 
 # ---------- #319: the batch on the clip pod ----------
 def batch(run=None) -> dict:
-    """`batch` – on the clip pod (workshop_cloud.py starts it there): every waiting scene of the pod's queue, one after
+    """`batch` – on the clip pod (subconscious_cloud.py starts it there): every waiting scene of the pod's queue, one after
     the other, each in a process of its own (the memory is free between scenes). `batch.json` tells the Mac what is done;
     the file `batch.stop` (the Mac's cost cap) lets no further scene start."""
     run = run or (lambda sid: subprocess.run([sys.executable, os.path.abspath(__file__), "work", sid]).returncode)
@@ -1214,7 +1252,7 @@ def batch(run=None) -> dict:
     return out
 
 
-# ---------- the menu bar (its look; dreams_menubar.py draws it) ----------
+# ---------- the menu bar (its look; subconscious_menubar.py draws it) ----------
 def _dur(s: float) -> str:
     m = max(1, round(s / 60))
     return i18n.t("{h} h {m} min", h=m // 60, m=m % 60) if m >= 60 else i18n.t("{m} min", m=m)
@@ -1236,7 +1274,7 @@ def menu(st: dict) -> dict:
     """What the menu bar shows: the title beside the star, lines to read, and the actions (key, label, enabled)."""
     m, scene, worker = st.get("mode", "auto"), st.get("scene"), st.get("worker", "none")
     if not st.get("service"):
-        title, lines = "✺ –", [i18n.t("The dream workshop is off (dream-dreams install)")]
+        title, lines = "✺ –", [i18n.t("The subconscious is off (dream-subconscious install)")]
     else:
         why = st.get("why", "")
         lines = [WHY[why]() if why in WHY else i18n.t("Waits")]
@@ -1266,8 +1304,8 @@ def plists(uv_dir: str = "") -> dict:
               "UV_PROJECT_ENVIRONMENT"):          # a second copy with a venv of its own keeps it
         if os.environ.get(v):
             env[v] = os.environ[v]
-    log = os.path.join(home, "Library", "Logs", "dream-dreams.log")
-    cmd = os.path.join(HERE, "dream-dreams")
+    log = os.path.join(home, "Library", "Logs", "dream-subconscious.log")
+    cmd = os.path.join(HERE, "dream-subconscious")
     base = {"EnvironmentVariables": env, "StandardOutPath": log, "StandardErrorPath": log, "RunAtLoad": True}
     return {SERVICE: {"Label": SERVICE, "ProgramArguments": [cmd, "serve"], "KeepAlive": True,
                       "ProcessType": "Background", **base},
@@ -1284,6 +1322,10 @@ def install(run=subprocess.run) -> list:
     os.makedirs(agents_dir(), exist_ok=True)
     os.makedirs(os.path.join(os.path.expanduser("~"), "Library", "Logs"), exist_ok=True)
     uid, done = os.getuid(), []
+    for label in OLD_AGENTS:                      # the "dream workshop"'s agents go, the new ones replace them
+        run(["launchctl", "bootout", f"gui/{uid}/{label}"], capture_output=True)
+        with contextlib.suppress(OSError):
+            os.remove(os.path.join(agents_dir(), label + ".plist"))
     for label, data in plists().items():
         path = os.path.join(agents_dir(), label + ".plist")
         run(["launchctl", "bootout", f"gui/{uid}/{label}"], capture_output=True)
@@ -1296,7 +1338,7 @@ def install(run=subprocess.run) -> list:
 
 def uninstall(run=subprocess.run) -> None:
     uid = os.getuid()
-    for label in (SERVICE, MENU):
+    for label in (SERVICE, MENU, *OLD_AGENTS):
         run(["launchctl", "bootout", f"gui/{uid}/{label}"], capture_output=True)
         with contextlib.suppress(OSError):
             os.remove(os.path.join(agents_dir(), label + ".plist"))
@@ -1344,7 +1386,7 @@ def plan(as_json: bool = False) -> dict:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(prog="dream-dreams", description="The dream workshop (#326): Dream's scenes in the background.")
+    ap = argparse.ArgumentParser(prog="dream-subconscious", description="The subconscious (#326): Dream's scenes in the background.")
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("add", help="a scene for the queue")
     a.add_argument("story", nargs="?", default="", help="what happens in the dream (English)")
@@ -1373,7 +1415,7 @@ def main(argv=None) -> int:
     p.add_argument("id")
     p.add_argument("where", choices=WHERE)
     sub.add_parser("batch", help="(on the clip pod) make the pod's queue")
-    sub.add_parser("cloud", help="scenes on RunPod: plan | run | status | stop (see workshop_cloud.py)",
+    sub.add_parser("cloud", help="scenes on RunPod: plan | run | status | stop (see subconscious_cloud.py)",
                    add_help=False).add_argument("rest", nargs=argparse.REMAINDER)
     p = sub.add_parser("move")
     p.add_argument("id")
@@ -1393,6 +1435,12 @@ def main(argv=None) -> int:
     p.add_argument("--kind", default="", choices=[k for k in KINDS if k], help="feeling, scene or dynamic")
     o = ap.parse_args(argv)
     cmd = o.cmd
+    if cmd != "work":
+        try:
+            if migrate():
+                _say("Moved the dream workshop's queue, archetypes and influences to the subconscious.")
+        except OSError as e:
+            _say("Could not move the dream workshop's folders: {e}", e=e)
 
     if cmd == "add":
         infl = o.influence
@@ -1406,9 +1454,9 @@ def main(argv=None) -> int:
                                    where=o.where, start=o.start, action=o.action, dissolve=o.dissolve, emerge=o.emerge)
         except ValueError as e:
             if str(e) == "world":
-                _say("Unknown style world (see: dream-dreams worlds).")
+                _say("Unknown style world (see: dream-subconscious worlds).")
             elif str(e) == "archetype":
-                _say("Unknown archetype (see: dream-dreams archetype list).")
+                _say("Unknown archetype (see: dream-subconscious archetype list).")
             else:
                 _say("What happens? Give the dream as text, or --write.")
             return 2
@@ -1452,7 +1500,7 @@ def main(argv=None) -> int:
         if p["per_night"] is not None:
             _say("About {n} scenes fit into one night window.", n=p["per_night"])
         if p["runpod"]:
-            _say("{n} scenes wait for RunPod (dream-dreams cloud plan).", n=len(p["runpod"]))
+            _say("{n} scenes wait for RunPod (dream-subconscious cloud plan).", n=len(p["runpod"]))
         return 0
     if cmd == "place":
         ok = place(o.id, o.where)
@@ -1462,8 +1510,8 @@ def main(argv=None) -> int:
         out = batch()
         return 0 if not out["failed"] else 1
     if cmd == "cloud":
-        import workshop_cloud
-        return workshop_cloud.main(o.rest)
+        import subconscious_cloud
+        return subconscious_cloud.main(o.rest)
     if cmd in ("remove", "retry", "move"):
         if cmd == "remove":
             ok = remove(o.id)
@@ -1560,8 +1608,8 @@ def main(argv=None) -> int:
     if cmd == "work":
         return work(o.id)
     if cmd == "menubar":
-        import dreams_menubar
-        dreams_menubar.main()
+        import subconscious_menubar
+        subconscious_menubar.main()
         return 0
     if cmd == "yield":
         return 0 if give_way() else 1
@@ -1570,12 +1618,12 @@ def main(argv=None) -> int:
             _say("Only on a Mac (launchd).")
             return 2
         install()
-        _say("The dream workshop runs in the background and starts with every login (log: ~/Library/Logs/dream-dreams.log).")
+        _say("The subconscious runs in the background and starts with every login (log: ~/Library/Logs/dream-subconscious.log).")
         return 0
     if cmd == "uninstall":
         if sys.platform == "darwin":
             uninstall()
-        _say("The dream workshop is off; the queue and the scenes under way stay.")
+        _say("The subconscious is off; the queue and the scenes under way stay.")
         return 0
     return 2
 

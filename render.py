@@ -750,7 +750,7 @@ MOTION = {"repo": "Wan-AI/Wan2.2-TI2V-5B-Diffusers", "frames": 61, "fps": 24, "s
           "words": "slow dreamlike motion, gentle flowing movement",
           "negative": "static, still picture, frozen, blurry, low quality, jpeg artifacts, deformed, distorted limbs, "
                       "extra fingers, watermark, text, subtitles, logo"}
-# #319: on a rented GPU the dream workshop may take the larger Wan 2.2 A14B (picture → video, two experts of 14B –
+# #319: on a rented GPU the subconscious may take the larger Wan 2.2 A14B (picture → video, two experts of 14B –
 # transformer and transformer_2 –, an 80 GB GPU); DREAM_MOTION_MODEL chooses, the Mac keeps TI2V-5B
 MOTION_MODELS = {"ti2v-5b": "Wan-AI/Wan2.2-TI2V-5B-Diffusers", "a14b": "Wan-AI/Wan2.2-I2V-A14B-Diffusers"}
 MOTION_DEFAULT = MOTION["repo"]

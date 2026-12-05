@@ -2,7 +2,7 @@
 render.make_motion runs with a stand-in for the video model (it calls the step callback like diffusers does and returns
 frames). What is checked: the video's size, the text encoder gone before the model comes, a step that stops ends it and
 frees the GPU, every picture model goes first (#327: real motion is made only by the dream
-workshop, tests/test_workshop.py)."""
+the subconscious, tests/test_subconscious.py)."""
 import contextlib
 import json
 import os
