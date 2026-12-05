@@ -399,7 +399,12 @@ def add(cid: str, frames: list, info: dict, fps: int, thumb: bytes | None = None
         tile.save(_path(cid, ".jpg"), quality=85)
         m = {k: v for k, v in info.items() if k not in ("loop", "smooth", "secs", "vf", "fps_out")}
         m["fps"] = int(info.get("fps_out") or fps * int(info.get("smooth") or 1))   # #331: interpolated by ffmpeg
-        licence = [x for x in (LICENCES.get(str(info.get("model")), ""), VIDEO_LICENCES.get(str(info.get("method")), "")) if x]
+        video = VIDEO_LICENCES.get(str(info.get("method")), "")
+        made_by = info.get("ways")                      # #335: a scene names how its acts were made
+        if isinstance(made_by, list):
+            video = " + ".join(x for x in (video if "motion" in made_by else "",
+                                           LICENCES["sdxl-turbo"] if "journey" in made_by else "") if x)
+        licence = [x for x in (LICENCES.get(str(info.get("model")), ""), video) if x]
         m.update(date=time.strftime("%Y-%m-%dT%H:%M:%S"), secs=info.get("secs") or SECS, licence=" + ".join(licence))
         with open(_path(cid, ".json"), "w", encoding="utf-8") as f:
             json.dump(m, f, ensure_ascii=False, indent=1)

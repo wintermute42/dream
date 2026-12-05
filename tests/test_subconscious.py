@@ -80,6 +80,7 @@ def scene(**kw):
     """A scene as the dream interpreter's rule plans it (#331), with one start picture unless a test wants more."""
     kw.setdefault("variants", 1)
     kw.setdefault("look", "ink")
+    kw.setdefault("way", "motion")                  # #335: the rule mixes the ways; these tests are about motion
     s, _ = ws.new_scene(story=kw.pop("story", "a whale of glass swims through a library"), world=kw.pop("world", "smoke"), **kw)
     return s
 
@@ -190,8 +191,9 @@ class Painter:
             step(i, 35)
         return Image.new("RGB", (1344, 768), (200, 10, 10))
 
-    def restyle(self, img, prompt, seed, look, figures, style, step):
+    def restyle(self, img, prompt, seed, look, figures, style, step, over=None):
         self.calls.append(("restyle", prompt, look[0], [f["part"] for f in figures], img.getpixel((0, 0))))
+        self.over = getattr(self, "over", []) + [over]
         for i in range(35):
             step(i, 35)
         return Image.new("RGB", img.size, (10, 200, 10 + seed % 7))
@@ -203,6 +205,16 @@ class Painter:
         out = img.copy()
         out.paste((255, 255, 255), (0, 0, 4, 4))
         return out
+
+    def rest(self):
+        self.calls.append(("rest",))
+
+    def journey(self, img, prompt, prompt2, u, seed, seed2):
+        """#335: a key picture whose red tells how far the journey is (u), its green what it was painted from."""
+        self.calls.append(("journey", prompt, prompt2, round(u, 3), seed, seed2, img.size))
+        if self.fail and self.fail[0] == "journey" and len([c for c in self.calls if c[0] == "journey"]) > self.fail[1]:
+            raise KeyboardInterrupt
+        return Image.new("RGB", img.size, (round(255 * u), img.getpixel((0, 0))[1], 200))
 
     def motion(self, start, prompt, seed, frames, step, checkpoint, guidance=None):
         self.calls.append(("motion", prompt, frames, start.getpixel((0, 0)), os.path.basename(checkpoint)))
@@ -808,7 +820,8 @@ def test_claude_reads_the_memory_and_writes_from_it(claude, tmp_path):  # noqa: 
     assert how == "rule" and "summer" in s["start"] and s["memory"]
 
 
-def test_the_memory_becomes_a_dream_and_never_shows_as_it_is(made, tmp_path):
+def test_the_memory_becomes_a_dream_and_never_shows_as_it_is(made, tmp_path, monkeypatch):
+    monkeypatch.setitem(ws.DEFAULTS, "memory_way", "dream")      # #327's way, chosen with `plan --memory dream`
     n = ws.add_influence("", invented(tmp_path / "p.jpg", (250, 250, 250), (1200, 1600)))
     s = scene(**acts(), influence=ws.influences()[n - 1])
     ws.enqueue(s)
@@ -835,6 +848,28 @@ def test_the_memory_becomes_a_dream_and_never_shows_as_it_is(made, tmp_path):
     os.remove(os.path.join(folder, "start.png"))
     with pytest.raises(ws.SceneError):
         ws.run_scene(s, Painter())
+
+
+def test_a_photo_is_painted_over_closely(made, tmp_path, capsys):
+    """Owner 2026-12-05: a start picture from an inspiration photo stays near the photo – painted over, no memory
+    video first; the photo itself still never shows as it is."""
+    assert ws.settings()["memory_way"] == "close"
+    n = ws.add_influence("", invented(tmp_path / "p.jpg", (250, 250, 250), (1200, 1600)))
+    s = scene(**acts(), influence=ws.influences()[n - 1], variants=2)
+    ws.enqueue(s)
+    parts = [p for p, _, _ in ws.parts_of(s)]
+    assert "memory" not in parts and parts[0] == "start"
+    p = Painter()
+    ws.run_scene(s, p)
+    assert not [c for c in p.calls if c[0] == "still"]                       # never painted from words alone
+    over = [c for c in p.calls if c[0] == "restyle"]
+    assert len(over) == 2 and all(near(c[4], (250, 250, 250)) for c in over)  # every variant over the photo itself
+    assert p.over == [ws.MEMORY_OVER] * 2 and 0 < ws.MEMORY_OVER < 0.75       # nearer than #327's 0.75
+    assert [c[1][0] for c in p.calls if c[0] == "motion"] == ["A", "C"]
+    assert not any(near(f.getpixel((0, 0)), (250, 250, 250), 30) for f in made["frames"])
+    assert ws.main(["plan", "--memory", "dream"]) == 0 and ws.settings()["memory_way"] == "dream"
+    assert "memory" in [p for p, _, _ in ws.parts_of(s)]
+    assert ws.main(["plan", "--memory", "close"]) == 0
 
 
 def test_the_command_for_memories_and_references(tmp_path, capsys):

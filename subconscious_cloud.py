@@ -102,7 +102,8 @@ def _file(name: str) -> str:
 
 def scenes() -> list:
     """The scenes ready for the pod: for RunPod, and their start picture made on this Mac (#333)."""
-    return [s for s in subconscious.queue() if s["state"] == "waiting" and s.get("where") == "runpod" and s.get("still")]
+    return [s for s in subconscious.queue() if s["state"] == "waiting" and s.get("where") == "runpod" and s.get("still")
+            and subconscious.needs_pod(s)]                       # #335: camera moves and journeys stay on the Mac
 
 
 def pending() -> list:

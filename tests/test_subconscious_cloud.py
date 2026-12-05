@@ -16,6 +16,7 @@ import subconscious_cloud as wc
 
 def scene(where="runpod", still=True, **kw):
     """A scene; one for RunPod has its start picture from this Mac already (#333) unless still=False."""
+    kw.setdefault("way", "motion")                  # #335: the rule mixes the ways; the pod's numbers are for motion
     s, _ = ws.new_scene(kw.pop("story", "a whale of glass swims through a library"), "smoke", where=where, **kw)
     ws.enqueue(s)
     if where == "runpod" and still:
@@ -133,7 +134,7 @@ def test_only_runpod_scenes_go_there_and_the_mac_never_takes_them():
     assert ws.place(cloud["id"], "mac") and ws.next_scene()["id"] == cloud["id"] and wc.scenes() == []
     with pytest.raises(ValueError):
         ws.new_scene("x", "smoke", where="moon")
-    assert ws.main(["add", "a moth reads a map", "--world", "ink", "--where", "runpod"]) == 0
+    assert ws.main(["add", "a moth reads a map", "--world", "ink", "--where", "runpod", "--way", "motion"]) == 0
     new = ws.queue()[-1]
     assert new["where"] == "runpod" and not new.get("still")
     # #333: its start picture is made on this Mac first – only then does it wait for the pod
