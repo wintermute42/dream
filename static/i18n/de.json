@@ -2545,5 +2545,11 @@
   "Select “{t}”": "„{t}“ auswählen",
   "Keep it first (💾) – then it can go into a collection": "Erst behalten (💾) – dann kann er in eine Collection",
   "All of them": "Alle",
-  "This collection is still empty.": "Diese Collection ist noch leer."
+  "This collection is still empty.": "Diese Collection ist noch leer.",
+  "{n} clips taken out of “{c}”": "{n} Clips aus „{c}“ entfernt",
+  "Put them back into “{c}”": "Wieder in „{c}“ legen",
+  "Out of the collection": "Aus Collection entfernen",
+  "Take the ticked clips out of “{c}” – they stay in the library": "Die angehakten Clips aus „{c}“ nehmen – sie bleiben in der Library",
+  "Play “{n}” in turn": "„{n}“ der Reihe nach abspielen",
+  "1 clip taken out of “{c}”": "1 Clip aus „{c}“ entfernt"
 }

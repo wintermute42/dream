@@ -49,17 +49,19 @@
 .cdq { width: min(260px, 40%); height: 36px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; font: inherit;
   border: 1px solid var(--line, rgba(255,255,255,.16)); background: rgba(0,0,0,.25); color: inherit; }
 .cdbody { flex: 1; min-height: 0; display: flex; }
-.cdside { width: 200px; flex: 0 0 auto; padding: 8px; display: flex; flex-direction: column; gap: 3px; overflow-y: auto;
+.cdside { width: 230px; flex: 0 0 auto; padding: 8px; display: flex; flex-direction: column; gap: 3px; overflow-y: auto;
   border-right: 1px solid var(--line, rgba(255,255,255,.16)); }
 .cdside .cdsmall { padding: 4px 8px; }
 .cdcoll { display: flex; align-items: center; gap: 2px; }
 .cdcollbtn { flex: 1; min-width: 0; display: flex; gap: 6px; align-items: center; padding: 7px 8px; font-size: 13px; text-align: left;
   border-color: transparent !important; background: transparent !important; }
 .cdcollbtn[aria-pressed="true"] { background: rgba(199,139,255,.18) !important; color: var(--accent, #c78bff) !important; }
-.cdcname { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cdcname { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow-wrap: anywhere; line-height: 1.25; }
 .cdcnum { font-size: 11px; opacity: .7; }
 .cdx { width: 26px; height: 26px; padding: 0; opacity: 0; border-color: transparent !important; background: transparent !important; }
 .cdcoll:hover .cdx, .cdx:focus-visible { opacity: .8; }
+.cdcplay { font-size: 11px; color: var(--accent, #c78bff); }
 .cdadd { display: flex; gap: 4px; margin-top: 6px; }
 .cdadd input { flex: 1; min-width: 0; height: 32px; box-sizing: border-box; padding: 0 8px; border-radius: 8px; font: inherit; font-size: 13px;
   border: 1px solid var(--line, rgba(255,255,255,.16)); background: rgba(0,0,0,.25); color: inherit; }

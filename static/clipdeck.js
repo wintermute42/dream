@@ -130,7 +130,9 @@
     const hTitle = el('h2', 'cdh'); const hCount = el('span', 'cdcount');
     const qBox = el('input', 'cdq'); qBox.type = 'search'; qBox.placeholder = T('Search …'); qBox.setAttribute('aria-label', T('Search the clips'));
     qBox.oninput = () => { query = qBox.value; paintList(); };
-    head.append(hTitle, qBox);
+    // ▶ the whole list in turn (owner 2026-12-05): the first clip – by chance with 🔀 – and 🔂 becomes 🔁
+    const hPlay = button('▶ ' + T('Play'), '', () => playList(view), 'cdtext cdmain');
+    head.append(hTitle, hPlay, qBox);
     if (opts.finder) head.append(button('📂 ' + T('Folder'), T('The library folder in the Finder: every video you put there is in this list'), () => post('/library/folder'), 'cdtext'));
     head.append(button('✕', T('Close'), () => close(), 'cdsq'));
     const body = el('div', 'cdbody');
@@ -147,6 +149,29 @@
     let addTo = null;
     const listKey = () => (addTo ? 'all' : view);
     const shownNow = () => P.search(P.members(lib, listKey()), query).filter(c => !c.temp);
+    function playList(key) {
+      const clips = P.members(lib, key);
+      if (!clips.length) return;
+      if (cfg.clip_order === 'one') { set('clip_order', 'all'); settings({ clip_order: 'all' }); }
+      const first = cfg.clip_order === 'shuffle' ? clips[Math.floor(Math.random() * clips.length)] : clips[0];
+      send('play', { id: first.id, from: key });
+    }
+    // what was taken out of a collection, for a short "Undo"
+    let undo = null, undoTimer = 0;
+    async function removeSel(coll, name) {
+      const ids = [...sel];
+      if (!ids.length) return;
+      const j = await post('/library/colls', { op: 'put', coll, ids, on: false });
+      if (!j) return;
+      sel.clear(); anchor = null; selMenu = false;
+      undo = { coll, ids, name }; clearTimeout(undoTimer); undoTimer = setTimeout(() => { undo = null; paintList(); }, 10000);
+      fetchLib(); paintList();
+    }
+    async function undoRemove() {
+      const u = undo; undo = null; clearTimeout(undoTimer);
+      if (u && await post('/library/colls', { op: 'put', coll: u.coll, ids: u.ids, on: true })) fetchLib();
+      paintList();
+    }
     function chooseFor(key, name) { addTo = { id: key, name }; sel.clear(); anchor = null; menuFor = null; selMenu = false; paintAll(); }
     function endChoose() { addTo = null; sel.clear(); anchor = null; paintAll(); }
     function selectAll() { for (const c of shownNow()) sel.add(c.id); anchor = null; paintList(); }
@@ -188,7 +213,15 @@
         selBar.lastChild.previousSibling.disabled = !sel.size;
         return;
       }
-      if (!sel.size) return;
+      const coll = (lib.colls || []).find(x => x.id === view);
+      if (!sel.size) {
+        if (undo && coll && undo.coll === coll.id) {
+          selBar.classList.add('cdselon');
+          selBar.append(el('span', 'cdsmall', (undo.ids.length === 1 ? T('1 clip taken out of “{c}”', { c: undo.name }) : T('{n} clips taken out of “{c}”', { n: undo.ids.length, c: undo.name }))),
+            button('↶ ' + T('Undo'), T('Put them back into “{c}”', { c: undo.name }), () => undoRemove(), 'cdtext'));
+        }
+        return;
+      }
       const more = el('div', 'cdmore');
       more.append(button('＋ ' + T('Into a collection …'), T('Put the selected clips into a collection'), () => { selMenu = !selMenu; paintList(); }, 'cdtext cdmain'));
       if (selMenu) {
@@ -197,7 +230,9 @@
         if (!(lib.colls || []).length) m.append(el('div', 'cdsmall', T('No collection yet – make one on the left.')));
         more.append(m);
       }
-      selBar.append(more, button(T('Clear the selection'), T('Clear the selection (Esc)'), () => clearSel(), 'cdtext cdghost'));
+      selBar.append(more);
+      if (coll) selBar.append(button('− ' + T('Out of the collection'), T('Take the ticked clips out of “{c}” – they stay in the library', { c: coll.name }), () => removeSel(coll.id, coll.name), 'cdtext'));
+      selBar.append(button(T('Clear the selection'), T('Clear the selection (Esc)'), () => clearSel(), 'cdtext cdghost'));
       selBar.append(el('span', 'cdsmall cdselhint', T('or drag them onto a collection on the left')));
     }
 
@@ -263,7 +298,9 @@
         const b = button('', '', () => { view = key; menuFor = null; selMenu = false; addTo = null; sel.clear(); paintAll(); }, 'cdcollbtn');
         b.setAttribute('aria-pressed', String(view === key));
         b.append(el('span', 'cdcname', name), el('span', 'cdcnum', String(P.members(lib, key).length)));
+        b.title = name;                                       // a long name in full
         r.append(b);
+        r.append(button('▶', T('Play “{n}” in turn', { n: name }), () => { view = key; addTo = null; sel.clear(); paintAll(); playList(key); }, 'cdx cdcplay'));
         if (key !== 'all' && key !== 'fav') {                // the selection dragged onto a collection
           b.addEventListener('dragover', e => { if (dragIds) { e.preventDefault(); b.classList.add('cddrop'); } });
           b.addEventListener('dragleave', () => b.classList.remove('cddrop'));
@@ -299,6 +336,9 @@
       paintSel();
       const shown = P.search(P.members(lib, listKey()), query).filter(c => !addTo || !c.temp);
       hTitle.textContent = T('Library'); hCount.textContent = T('{n} clips', { n: shown.length }); hTitle.append(' ', hCount);
+      const ln = listName(lib, view);
+      hPlay.disabled = !P.members(lib, view).length || !!addTo;
+      hPlay.title = T('Play “{n}” in turn', { n: ln }); hPlay.setAttribute('aria-label', hPlay.title);
       list.textContent = '';
       const favs = new Set(lib.favs || []);
       const isColl = !addTo && view !== 'all' && view !== 'fav' && !view.startsWith('world:');

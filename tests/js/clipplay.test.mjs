@@ -209,6 +209,10 @@ test('the deck in a real browser: mini player, the window, search, collections, 
   assert.equal(r.menuOpen, true); assert.equal(r.menuGone, true);
   assert.equal(r.chooseRows, 3); assert.equal(r.sentWhileChoosing, 0);
   assert.deepEqual(r.chosen, [['/library/colls', { op: 'put', coll: 'k9', ids: ['raven.mp4', 'smoke.mp4'], on: true }]]);
+  assert.deepEqual(r.outAndBack, [['/library/colls', { op: 'put', coll: 'k1', ids: ['raven.mp4'], on: false }],
+    ['/library/colls', { op: 'put', coll: 'k1', ids: ['raven.mp4'], on: true }]]);
+  assert.deepEqual(r.playList, [[], [['play', { id: 'raven.mp4', from: 'k1' }]]]);   // 🔀 stays (one clip in the list)
+  assert.equal(r.collTitle, 'Forest spirits');
   assert.equal(r.all, 3);                                          // ⌘A: all shown, never the temporary one
   assert.deepEqual(r.escClears, [0, false]);                       // Esc clears the selection first
   assert.equal(r.closedByEsc, true);

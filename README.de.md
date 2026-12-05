@@ -668,6 +668,11 @@ siehe unten), **🎞 Library …**, **✨ Clip aus dem Traum** und **☾** zurü
   (sie leuchtet auf). Eine **leere Collection** bietet **＋ Clips auswählen**: alle Clips mit Kästchen, Antippen hakt an,
   **＋ Hinzufügen** legt sie hinein. **Esc** hebt die Auswahl auf; ein einfacher Klick spielt weiter ab. Das ＋-Menü
   einer Zeile schließt bei einem Klick daneben, mit Esc und nach einer Wahl.
+- In einer eigenen Collection bietet die Leiste auch **− Aus Collection entfernen**: Die angehakten Clips verlassen nur
+  diese Collection (sie bleiben in der Library), ein paar Sekunden lang mit **↶ Rückgängig**.
+- **▶ Abspielen** in der Kopfzeile des Fensters (und ▶ neben einer Collection links, beim Überfahren) spielt die ganze
+  Liste der Reihe nach: den ersten Clip – bei 🔀 einen zufälligen –, und 🔂 wird zu 🔁; ein einzeln angetippter Clip läuft
+  weiter im Loop (🔂 ist der Standard). Ein langer Collection-Name steht beim Überfahren ganz da.
 - Clips aus dem Traum stehen oben mit **⌛**; **💾 Behalten** bringt sie dauerhaft in die Library.
 - **Die Wiedergabeleiste** unten: **⏮ / ⏭** voriger / nächster Clip der Liste, **±2 s**, **⏯**, die **Position** (fein
   mit der Maus; solange du sie festhältst, steht das Video still), die Reihenfolge, das **Tempo** und

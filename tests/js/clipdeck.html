@@ -68,7 +68,7 @@
     report.miniSpeedPos = q('.cdminispeed input').value;
     report.speedMark = q('.cdminispeed datalist option').value;
     const fade = q('.cdfade input'); fade.value = '5'; fade.dispatchEvent(new Event('change'));
-    report.sets = sets;
+    report.sets = sets.slice();
     const name = q('.cdadd input'); name.value = 'Night club'; q('.cdadd').requestSubmit(); await wait(30);
     report.posts = posts.slice();
     const play = qa('.cdplay')[0];
@@ -108,6 +108,18 @@
     const before2 = posts.length;
     [...q('.cdselbar').querySelectorAll('button')].find(b => b.textContent.includes('Add')).click(); await wait(30);
     report.chosen = posts.slice(before2);
+    // in a collection of one's own: the ticked ones out of it (only there), with a short undo
+    qa('.cdcollbtn')[2].click(); await wait(10);
+    qa('.cdclip .cdcheck')[0].click();
+    const outBtn = [...q('.cdselbar').querySelectorAll('button')].find(x => x.textContent.includes('Out of the collection'));
+    const before3 = posts.length; outBtn.click(); await wait(30);
+    [...q('.cdselbar').querySelectorAll('button')].find(x => x.textContent.includes('Undo')).click(); await wait(30);
+    report.outAndBack = posts.slice(before3);
+    // ▶ plays the whole list: the first clip, 🔂 becomes 🔁
+    sets.length = 0; sent.length = 0;
+    q('.cdhead .cdmain').click();
+    report.playList = [sets.slice(), sent.slice()];
+    report.collTitle = qa('.cdcollbtn')[2].title;
     qa('.cdcollbtn')[0].click(); await wait(10);
     document.activeElement && document.activeElement.blur();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', metaKey: true, bubbles: true }));

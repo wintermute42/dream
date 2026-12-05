@@ -640,6 +640,11 @@ loop – the default –, **🔁** all of the list in turn, **🔀** by chance �
   **drag** one clip or the ticked ones onto a collection on the left (it lights up). An **empty collection** offers
   **＋ Choose clips**: all clips with their boxes, a tap ticks, **＋ Add** puts them in. **Esc** clears the selection;
   a plain click still plays. The ＋ menu of a row closes with a click beside it, with Esc and after a choice.
+- In a collection of your own the bar also offers **− Out of the collection**: the ticked clips leave only that
+  collection (they stay in the library), with **↶ Undo** for a few seconds.
+- **▶ Play** in the window's head (and ▶ beside a collection on the left, on hover) plays the whole list in turn: the
+  first clip – by chance with 🔀 – and 🔂 becomes 🔁; a single clip tapped still plays in a loop (🔂 is the default).
+  A long collection name shows in full on hover.
 - Clips made from the dream stand on top with **⌛**; **💾 Keep** moves them into the library for good.
 - **The transport** at the bottom: **⏮ / ⏭** previous / next clip of the list, **±2 s**, **⏯**, the **position**
   (fine with the mouse; while you hold it the video stands still), the order, the **speed** and **Crossfade** (0–6 s,
