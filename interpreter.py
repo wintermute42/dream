@@ -131,7 +131,10 @@ def normalise(plan: dict, world: str, known: dict, look: str = "", secs: float |
     return {"title": str(plan.get("title") or "").strip()[:80], "meaning": str(plan.get("meaning") or "").strip()[:400],
             "look": acts[0]["look"], "start": str(plan.get("start") or acts[0]["prompt"]).strip()[:600], "acts": acts,
             "figures": figures, "sign": plan.get("sign") if plan.get("sign") in SIGNS else "hint",
-            "style": str(plan.get("style") or "")[:40]}
+            "style": str(plan.get("style") or "")[:40],
+            "symbols": [str(x).strip()[:60] for x in (plan.get("symbols") or []) if str(x).strip()][:6]
+            if isinstance(plan.get("symbols"), list) else [],
+            "feeling": str(plan.get("feeling") or "").strip()[:120]}
 
 
 def plan_by_rule(story: str, element: str, figures: list, known: dict, look: str = "", secs: float | None = None,
@@ -173,17 +176,20 @@ You read a dream (a story, an influence, maybe a remembered photo and archetypes
    so it stays recognisable. Its signs show "open", only "hint"ed (shapes in leaves, smoke, light) or "none"; their
    colours always follow the world's colours, never their own.
 7. A style picture may be named (one of the list) when its look fits; otherwise "".
+8. Name the dream's few symbols (short words, e.g. "door", "fern") and its feeling in a few words - they are kept in the
+   dream memory.
 
 Style: dreamlike, surreal, psychedelic and absurd, artistically interesting; never kitsch, never comic or cartoon.
 Adult audience. A photo is a memory: never describe it as it is and never name a real person, place or text in it.
 Keep the world's colours (given) unless the look is black and white."""
 
 SCHEMA = {"type": "object", "additionalProperties": False,
-          "required": ["title", "meaning", "look", "start", "acts", "figures", "sign", "style"],
+          "required": ["title", "meaning", "look", "start", "acts", "figures", "sign", "style", "symbols", "feeling"],
           "properties": {
               "title": {"type": "string"}, "meaning": {"type": "string"}, "look": {"type": "string"},
               "start": {"type": "string"}, "sign": {"type": "string", "enum": list(SIGNS)},
-              "style": {"type": "string"},
+              "style": {"type": "string"}, "feeling": {"type": "string"},
+              "symbols": {"type": "array", "items": {"type": "string"}},
               "acts": {"type": "array", "items": {
                   "type": "object", "additionalProperties": False, "required": ["prompt", "secs", "look"],
                   "properties": {"prompt": {"type": "string"}, "secs": {"type": "number"}, "look": {"type": "string"}}}},
