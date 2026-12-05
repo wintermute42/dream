@@ -67,10 +67,19 @@ def _store_file() -> str:
 def _inside(name: str) -> str:
     """A file of the library by its name – never anything outside the folder (the names come from requests)."""
     base = os.path.realpath(folder())
-    path = os.path.realpath(os.path.join(base, name))
-    if os.path.dirname(path) != base or name != os.path.basename(path):
+    if not isinstance(name, str) or not name or name != os.path.basename(name) or name in (".", ".."):
         raise ValueError("not a file of the library")
-    return path
+    path = os.path.realpath(os.path.join(base, name))
+    if not path.startswith(base + os.sep) or os.path.dirname(path) != base:
+        raise ValueError("not a file of the library")
+    # the path handed on is the folder's own entry of that name, never the request's string
+    try:
+        entry = next((n for n in os.listdir(base) if n == name), None)
+    except OSError:
+        entry = None
+    if entry is None:
+        return path                                    # a file still to be written (the workshop, keep)
+    return os.path.join(base, entry)
 
 
 def _path(cid: str, ext: str) -> str:
