@@ -930,6 +930,16 @@ geschätzte Rechenzeit.
 - **Startbilder zur Auswahl:** `--variants` (Standard 4, `plan --variants 1–8`) Startbilder werden gemalt; Claude wählt
   das, das die Idee am besten erzählt, und verwirft gemischte Gesichter (Züge der einen Figur im Gesicht der anderen …) – passt
   keins, folgt eine weitere Runde. Ohne Claude wird das erste genommen.
+- **Die Symbole bleiben erkennbar:** Element und Farben der Welt sind nur die Luft eines Bildes – die Hauptsymbole des
+  Traums (ein Schlüssel, eine Uhr, ein Fluss …) sind immer klar als das zu erkennen, was sie sind, auch in einer abstrakten Welt
+  (Fraktal, Geometrie, Yantra: ihr Muster nur schwach im Hintergrund) oder einem stark stilisierten Look. Claude
+  verwirft ein Startbild, in dem ein Hauptsymbol fehlt oder in einem Muster oder Farbstrudel untergeht – mit Symbolen
+  prüft es auch eine einzelne Variante und malt nötigenfalls eine weitere Runde.
+- **Klar, absurd, nicht immer dieselben Figuren:** der Traumdeuter hält die Symbolik klar und die Bildsprache absurd –
+  manchmal direkt (die Sache selbst in einer unmöglichen Lage) statt verschlüsselt. Archetypen spielen nur, wenn ein
+  Eindruck sie nennt oder deine Notiz sagt, dass sie wichtig waren, nie als Standard; andere Personen, Tiere und
+  Ereignisse kommen ohne einen vor. Der Prompt jedes Akts nennt sein Hauptsymbol und was mit ihm geschieht, und die
+  Symbole des Traums kommen in jeden Akt des Videomodells – so bleibt die Bedeutung in den Bildern lesbar.
 - **Feinschliff:** jeder Clip bekommt die Farbstimmung seiner Welt (eine 3D-LUT), Körnung und eine Vignette, dazu
   Zwischenbilder für eine Zeitlupe (`plan --tween 1–4`, Standard 2: 48 fps). Die Zwischenbilder macht **RIFE** – einmal
   installieren mit `./dream-subconscious rife` (rife-ncnn-vulkan, etwa 440 MB, in den Zustandsordner); ohne RIFE macht
@@ -944,9 +954,11 @@ geschätzte Rechenzeit.
     1,35×, ins letzte Bild eines Akts nur 1,18× (das ist kleiner).
   - **Traumreise** (SDXL-Turbo, Dreams eigener Morph, ohne Eile): das Bild träumt sich weiter ins Motiv des Akts –
     alle 3 Bilder ein Schlüsselbild, jedes aus dem vorigen, etwas näher gesehen, gemalt, während Prompt und
-    Startrauschen dorthin wandern; dazwischen wird überblendet. Für Übergänge, Verwandlungen und Auflösen; etwa 2–3 s
-    pro Schlüsselbild (geschätzt, 40 für einen 5-s-Akt). Einen neuen Look erreicht sie von selbst.
-    Eine Traumreise verändert Gesichter: mit Archetypen im Traum ist sie nur als **letzter Akt** erlaubt (Auflösen),
+    Startrauschen dorthin wandern; dazwischen wird überblendet. Für Übergänge und Verwandlungen; etwa 2–3 s pro
+    Schlüsselbild (geschätzt, 40 für einen 5-s-Akt). Einen neuen Look erreicht sie von selbst. Sie **endet immer in
+    einem klaren Bild**: ihr Ziel – das Motiv des Akts mit den Symbolen des Traums – wird einmal aus dem Bild gemalt, auf
+    dem sie beginnt, und jedes Schlüsselbild neigt sich mehr dazu (ohne diesen Anker trieb sie in die eigene
+    Abstraktion des Modells). Eine Traumreise verändert Gesichter: mit Archetypen im Traum ist sie nur als **letzter Akt** erlaubt,
     nie als erster – ihre Gesichter bleiben erkennbar.
 
   Ohne Claude mischt die Regel (mit Figuren: Bewegung, der letzte von mehreren Akten vielleicht eine Traumreise).

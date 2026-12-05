@@ -65,7 +65,8 @@ def test_the_impressions_are_read_together_with_the_dream_work(claude):  # noqa:
     system = sent["system"][0]["text"]
     for word in ("condensation", "displacement", "symbolisation", "dramatisation", "No impression appears as it was given"):
         assert word in system
-    assert "no figure at all" in system and "never out of duty" in system
+    assert "Most dreams have no archetype" in system and "never out of duty" in system and "animals" in system
+    assert "never because it appeared" in system and "direct" in system
     text = json.dumps(sent["messages"])
     assert "fern market" in text and "Lantern keeper" in text and "Dream memory" in text
     assert diary.pending() == []                                               # read – but kept as given

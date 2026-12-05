@@ -97,6 +97,8 @@ ELEMENTS = {
     "mushroom": "mycelium threads and drifting spores",
     "organic": "unfurling fern fronds and moss",
 }
+# worlds whose element is a pattern – it stays a faint background, the dream's symbols stay clear
+ABSTRACT_WORLDS = ("fractal", "geometry", "yantra")
 # #327 (first real scene): a world's colours, said in every act – without them a climax drifted into gold fireworks
 COLOURS = {
     "classic": "neon magenta, cyan and violet on black",
@@ -808,7 +810,7 @@ def parts_of(scene: dict) -> list:
         per = 70 if rf else 35
         each = RESTYLE_S if close else STILL_S + (RESTYLE_S if rf else 0)
         out.append(("start", n * per, each / per))   # every variant
-        if n > 1:
+        if n > 1 or any(scene.get("symbols") or []):   # with symbols even one variant is looked at
             out.append(("pick", 1, PICK_S))
         k = sum(1 for f in scene.get("figures") or [] if f.get("archetype") in archetypes()
                 and face_pictures(f["archetype"]))
@@ -834,7 +836,7 @@ def act_part(a: dict) -> tuple:
     if a.get("way") == "camera":
         return a["name"], 1, ways.CAMERA_S
     if a.get("way") == "journey":
-        return a["name"], ways.journey_keys(a["frames"]), ways.JOURNEY_KEY_S
+        return a["name"], ways.journey_keys(a["frames"]) + 1, ways.JOURNEY_KEY_S   # + its goal
     return a["name"], STEPS, STEP_S[a["frames"]]
 
 
@@ -1376,10 +1378,10 @@ class Painter:
         render.release_motion()
         return render.make_face(img, box, faces, prompt, look, seed, step=step)
 
-    def journey(self, img, prompt, prompt2, u, seed, seed2):
+    def journey(self, img, prompt, prompt2, u, seed, seed2, strength=None):
         """#335: one key picture of a journey (SDXL-Turbo, the video model let go before)."""
         import render
-        return render.journey_key(img, prompt, prompt2, u, seed, seed2)
+        return render.journey_key(img, prompt, prompt2, u, seed, seed2, strength)
 
     def rest(self):
         """#335: after a journey – its picture model goes (a 32 GB Mac never holds it beside SDXL or Wan 2.2)."""
@@ -1471,6 +1473,9 @@ def act_prompt(scene: dict, act) -> str:
     k = next(i for i, a in enumerate(acts) if a["name"] == name)
     a = acts[k]
     out = a["prompt"]
+    symbols = [x for x in scene.get("symbols") or [] if x and x.lower() not in out.lower()]
+    if symbols and out:                             # the dream's symbols stay in every act, readable
+        out += f", {', '.join(symbols[:3])} clearly visible"
     if (scene.get("archetype") or scene.get("figures")) and out:     # a fast turn warps a face (Mac run 2026-12-04)
         out += ", the figure moves slowly and calmly, its face stays undistorted"
     if k == 0:
@@ -1496,6 +1501,11 @@ def journey_prompt(scene: dict, k: int) -> str:
         text, look = acts[k]["prompt"], acts[k]["look"]
     lk = interpreter.look_of(look)
     out = f"{text}, {lk['words']}, dreamlike, surreal"
+    symbols = [x for x in scene.get("symbols") or [] if x]
+    if symbols:                                    # a journey ends in a clear picture, never in abstraction
+        out += f", one clear picture, {', '.join(symbols)} clearly recognisable"
+    if scene.get("world") in ABSTRACT_WORLDS:
+        out += f", {scene.get('element') or ELEMENTS[scene['world']]} only faintly in the background"
     if lk.get("grade", {}).get("mono"):
         return f"{out}, black and white"
     colours = COLOURS.get(scene.get("world", ""))
@@ -1515,6 +1525,11 @@ def start_prompt(scene: dict) -> str:
         signs = interpreter.sign_words(arch, scene.get("sign", "hint"))
         if signs:
             out.append(signs)
+    symbols = [x for x in scene.get("symbols") or [] if x]
+    if symbols:                                    # never lost in the world's pattern
+        out.append(f"{', '.join(symbols)} clearly visible and recognisable")
+    if scene.get("world") in ABSTRACT_WORLDS:
+        out.append(f"{scene.get('element') or ELEMENTS[scene['world']]} only faintly in the background")
     if interpreter.look_of(scene.get("look", "")).get("grade", {}).get("mono"):
         out.append("black and white")
     elif COLOURS.get(scene.get("world", "")):
@@ -1634,12 +1649,13 @@ def _start_v2(scene: dict, folder: str, painter, tell, init) -> object:
                     img = painter.still(prompt, seed, [], [], init, step, look=look, figures=painted, style=style)
                 _save_png(img, path)
             variants.append(Image.open(path).convert("RGB"))
-        if n == 1:
+        symbols = [x for x in scene.get("symbols") or [] if x]
+        if n == 1 and not symbols:                     # with symbols one variant is looked at too: recognisable?
             choice = {"round": rnd, "pick": 0, "again": False, "faces": {}}
         else:
             tell("pick", 0, 1)
             got = interpreter.pick(scene.get("meaning", ""), [{"who": f["who"], "part": f["part"]} for f in figs],
-                                   variants)
+                                   variants, symbols)
             choice = {"round": rnd, "pick": 0, "again": False, "faces": {}, "why": "no Claude: the first variant"} \
                 if got is None else {"round": rnd, **got, "faces": {str(k): v for k, v in got["faces"].items()}}
             if choice["again"] and rnd == ROUNDS - 1:
@@ -1708,28 +1724,36 @@ def finished(scene: dict, seq: list, folder: str, tween=None) -> tuple:
 def journey(scene: dict, k: int, src, folder: str, painter, tell) -> list:
     """#335 a journey act (#317's "Traumreise", without hurry): key pictures, each painted from the one before seen a
     little closer and turned, while the prompt and the start noise wander from where the picture comes from to the
-    act's motif; the frames between them blended. Each key picture is kept: a stop loses at most the one under way."""
+    act's motif; the frames between them blended. Each key picture is kept: a stop loses at most the one under way.
+    Its goal – the act's motif painted once over the picture it starts on – is where it ends: every key leans towards
+    it more and more (`ways.anchor_w`), so the journey ends in a clear picture, not in the model's own abstraction."""
     from PIL import Image
     act = acts_of(scene)[k]
     n, J = ways.journey_keys(act["frames"]), ways.JOURNEY
     keep = os.path.join(folder, act["name"] + ".keys")
     os.makedirs(keep, exist_ok=True)
     came, goes = journey_prompt(scene, k - 1), journey_prompt(scene, k)
-    keys = [src]
-    tell(act["name"], 0, n)
-    for i in range(1, n + 1):
-        path = os.path.join(keep, f"{i:04d}.jpg")
+    seed, seed2 = scene["seed"] + 300 + k, scene["seed"] + 301 + k
+
+    def kept(path, paint):
         if os.path.isfile(path):
-            keys.append(Image.open(path).convert("RGB").resize(src.size))
-        else:
+            return Image.open(path).convert("RGB").resize(src.size)
+        img = paint().convert("RGB").resize(src.size)
+        with open(path + ".part", "wb") as f:
+            f.write(_jpeg(img, 95))
+        os.replace(path + ".part", path)
+        return img
+    tell(act["name"], 0, n + 1)
+    goal = kept(os.path.join(keep, "goal.jpg"), lambda: painter.journey(src, goes, goes, 1.0, seed2, seed2, J["goal"]))
+    tell(act["name"], 1, n + 1)
+    keys = [src]
+    for i in range(1, n + 1):
+        def paint(i=i):
             moved = ways.step_view(keys[-1], J["zoom"], J["rot"])
-            img = painter.journey(moved, came, goes, ways.journey_u(i, n), scene["seed"] + 300 + k,
-                                  scene["seed"] + 301 + k).convert("RGB").resize(src.size)
-            with open(path + ".part", "wb") as f:
-                f.write(_jpeg(img, 95))
-            os.replace(path + ".part", path)
-            keys.append(img)
-        tell(act["name"], i, n)
+            moved = Image.blend(moved, ways.goal_view(goal, src.size, i), ways.anchor_w(i, n))
+            return painter.journey(moved, came, goes, ways.journey_u(i, n), seed, seed2)
+        keys.append(kept(os.path.join(keep, f"{i:04d}.jpg"), paint))
+        tell(act["name"], i + 1, n + 1)
     return ways.journey_frames(keys, act["frames"])
 
 
