@@ -842,7 +842,7 @@ angefangene Szenen bleiben. Log: `~/Library/Logs/dream-subconscious.log`.
 ```bash
 ./dream-subconscious add "a diver without a face walks through a flooded office" --world deepsea
 ./dream-subconscious add "a lighthouse breathes slowly" --world aurora --climax "its light turns into moths"
-./dream-subconscious add --world ink --archetype fern-witch --influence 2 --write     # Claude deutet (unten)
+./dream-subconscious add --world ink --archetype lantern-keeper --influence 2 --write     # Claude deutet (unten)
 ./dream-subconscious worlds                  # die Stilwelten und ihre Elemente
 ./dream-subconscious list | status | plan    # --json für Skripte und Claude
 ./dream-subconscious move <id> 1 | remove <id> | retry <id>
@@ -858,9 +858,9 @@ ein Nachtfenster passen (die Schätzung lernt das Tempo deines Macs).
 **Archetypen und Einflüsse** (deine eigenen, in `~/.config/dream/subconscious/`, nie im Repository):
 
 ```bash
-./dream-subconscious archetype add "Fern witch" --about "a young witch whose hair is made of fern" --picture a.jpg --picture b.jpg
-./dream-subconscious archetype picture "Fern witch" --picture c.jpg     # ein weiteres Referenzbild (höchstens 12)
-./dream-subconscious archetype list | clear "Fern witch" | remove "Fern witch"
+./dream-subconscious archetype add "Lantern keeper" --about "an old keeper whose coat is sewn from maps" --picture a.jpg --picture b.jpg
+./dream-subconscious archetype picture "Lantern keeper" --picture c.jpg     # ein weiteres Referenzbild (höchstens 12)
+./dream-subconscious archetype list | clear "Lantern keeper" | remove "Lantern keeper"
 ./dream-subconscious influence add "the night train I took as a child" --kind scene     # gedeutet wie im Traum
 ./dream-subconscious influence add "that summer" --picture strand.jpg --kind feeling    # ein Foto als Erinnerung
 ./dream-subconscious influence list | remove 2
@@ -906,8 +906,8 @@ verdichten, verschieben, in Symbole übersetzen), sonst eine einfache Regel. `li
 geschätzte Rechenzeit.
 
 ```bash
-./dream-subconscious add "die Hexe schreibt die Nacht mit Tinte" --world ink --archetype fern-witch --write
-./dream-subconscious add "zwei Reisende treffen sich an einem brennenden Tor" --archetype fern-witch --archetype fire-witcher \
+./dream-subconscious add "der Hüter faltet die Nacht zu einem Papierboot" --world ink --archetype lantern-keeper --write
+./dream-subconscious add "zwei Reisende treffen sich an einem brennenden Tor" --archetype lantern-keeper --archetype paper-diver \
     --look woodcut --secs 10 --variants 4 --write
 ./dream-subconscious style add golden --picture goldene-geometrie.png   # ein Stilbild: der Look, nie der Inhalt
 ./dream-subconscious add "ein Tempel atmet" --style golden --write
@@ -928,7 +928,7 @@ geschätzte Rechenzeit.
   Gesichtern wird **erst realistisch gemalt, dann in ihren Look übermalt**, und jedes Gesicht bekommt einen eigenen
   Durchgang **nur mit den Ausschnitten dieser Person** (IP-Adapter Plus Face).
 - **Startbilder zur Auswahl:** `--variants` (Standard 4, `plan --variants 1–8`) Startbilder werden gemalt; Claude wählt
-  das, das die Idee am besten erzählt, und verwirft gemischte Gesichter (ein Bart an einer weiblichen Figur …) – passt
+  das, das die Idee am besten erzählt, und verwirft gemischte Gesichter (Züge der einen Figur im Gesicht der anderen …) – passt
   keins, folgt eine weitere Runde. Ohne Claude wird das erste genommen.
 - **Die Symbole bleiben erkennbar:** Element und Farben der Welt sind nur die Luft eines Bildes – die Hauptsymbole des
   Traums (ein Schlüssel, eine Uhr, ein Fluss …) sind immer klar als das zu erkennen, was sie sind, auch in einer abstrakten Welt

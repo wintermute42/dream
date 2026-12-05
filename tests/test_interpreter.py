@@ -20,9 +20,9 @@ from test_subconscious import Painter, invented, made, near  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("server")      # the app's parts imported once, in the session's sandbox
 
-KNOWN = {"fern-witch": {"name": "Fern witch", "about": "a young witch whose hair is made of fern",
-                        "signs": "seven lotus flowers"},
-         "fire-walker": {"name": "Fire walker", "about": "a bearded juggler with a staff of fire"}}
+KNOWN = {"lantern-keeper": {"name": "Lantern keeper", "about": "an old keeper whose coat is sewn from maps",
+                        "signs": "a ring of brass keys"},
+         "glass-gardener": {"name": "Glass gardener", "about": "a tall gardener with hands of green glass"}}
 
 
 # ---------- the plan ----------
@@ -30,13 +30,13 @@ def test_a_plan_is_made_makeable():
     p = it.normalise({"look": "neon-kitsch", "acts": [{"prompt": "a", "secs": 4.2}, {"prompt": "b", "secs": 2},
                                                       {"prompt": "c", "secs": 0.3}, {"prompt": "d", "secs": 9},
                                                       {"prompt": "e"}],
-                      "figures": [{"archetype": "fern-witch", "part": "left"}, {"archetype": "nobody"},
-                                  {"archetype": "fire-walker", "part": "left"}], "sign": "loud"}, "ink", KNOWN)
+                      "figures": [{"archetype": "lantern-keeper", "part": "left"}, {"archetype": "nobody"},
+                                  {"archetype": "glass-gardener", "part": "left"}], "sign": "loud"}, "ink", KNOWN)
     assert p["look"] in it.LOW_RES and p["sign"] == "hint"                   # unknown look and sign: the rule's
     assert [a["frames"] for a in p["acts"]] == [121, 61, 25, 121]            # 5, 2.5, 1, 5 s – at most four acts
     assert it.secs_of(p["acts"]) <= it.MAX_SECS
-    assert p["figures"] == [{"archetype": "fern-witch", "part": "left"}, {"archetype": "fire-walker", "part": "right"}]
-    one = it.normalise({"acts": [{"prompt": "x", "secs": 5}] * 4, "figures": ["fern-witch"]}, "ink", KNOWN, "woodcut", 6)
+    assert p["figures"] == [{"archetype": "lantern-keeper", "part": "left"}, {"archetype": "glass-gardener", "part": "right"}]
+    one = it.normalise({"acts": [{"prompt": "x", "secs": 5}] * 4, "figures": ["lantern-keeper"]}, "ink", KNOWN, "woodcut", 6)
     assert [a["look"] for a in one["acts"]] == ["woodcut"] and one["figures"][0]["part"] == "full"   # the owner's 6 s
     turn = it.normalise({"look": "charcoal", "acts": [{"prompt": "x", "secs": 5, "look": "charcoal"},
                                                       {"prompt": "y", "secs": 5, "look": "gouache"}]}, "ink", KNOWN)
@@ -46,24 +46,24 @@ def test_a_plan_is_made_makeable():
 
 
 def test_the_rule_dreams_in_a_medium_for_low_resolution():
-    p = it.plan_by_rule("a moth reads a map", "ink spreading", ["fern-witch"], KNOWN, seed=3)
-    assert p["look"] in it.LOW_RES and len(p["acts"]) == 1 and "Fern witch" in p["start"]
+    p = it.plan_by_rule("a moth reads a map", "ink spreading", ["lantern-keeper"], KNOWN, seed=3)
+    assert p["look"] in it.LOW_RES and len(p["acts"]) == 1 and "Lantern keeper" in p["start"]
     assert len(it.plan_by_rule("x", "smoke", [], KNOWN, secs=9, seed=3)["acts"]) == 2
-    assert it.sign_words(KNOWN["fern-witch"], "open") == "with its signs: seven lotus flowers"
-    assert "hinted" in it.sign_words(KNOWN["fern-witch"], "hint") and it.sign_words(KNOWN["fern-witch"], "none") == ""
+    assert it.sign_words(KNOWN["lantern-keeper"], "open") == "with its signs: a ring of brass keys"
+    assert "hinted" in it.sign_words(KNOWN["lantern-keeper"], "hint") and it.sign_words(KNOWN["lantern-keeper"], "none") == ""
     for k, v in it.LOOKS.items():                                             # every look can be painted and graded
         assert v["words"] and v["motion"] and "palette" in v["grade"] or v["grade"].get("mono"), k
 
 
 def test_a_scene_carries_the_plan_and_says_where_each_figure_stands():
-    ws.add_archetype("Fern witch", "a young witch whose hair is made of fern", signs="seven lotus flowers")
-    ws.add_archetype("Fire walker", "a bearded juggler with a staff of fire")
-    s, how = ws.new_scene("they meet in the ferns", "organic", archetype="fern-witch", figures=["fire-walker"],
+    ws.add_archetype("Lantern keeper", "an old keeper whose coat is sewn from maps", signs="a ring of brass keys")
+    ws.add_archetype("Glass gardener", "a tall gardener with hands of green glass")
+    s, how = ws.new_scene("they meet on the stairs", "organic", archetype="lantern-keeper", figures=["glass-gardener"],
                           look="gouache", secs=20, variants=3)
     assert how == "rule" and s["v"] == 2 and s["look"] == "gouache" and s["variants"] == 3
     assert [f["part"] for f in s["figures"]] == ["left", "right"]
     p = ws.start_prompt({**s, "sign": "open"})
-    assert "Fern witch on the left side" in p and "Fire walker on the right side" in p and "seven lotus" in p
+    assert "Lantern keeper on the left side" in p and "Glass gardener on the right side" in p and "a ring of brass keys" in p
     assert "moss green" in p                                                  # the world's colours, also for the signs
     assert "black and white" in ws.start_prompt({**s, "look": "charcoal"})
     for kw, code in (({"look": "vapor"}, "look"), ({"style": "nope"}, "style"), ({"figures": ["x"]}, "archetype")):
@@ -80,19 +80,19 @@ def test_the_queue_names_the_computing_time_before(capsys):
 
 # ---------- faces ----------
 def test_face_crops_stay_private_and_tight(tmp_path):
-    ws.add_archetype("Fern witch", "hair of fern", [invented(tmp_path / "a.jpg", (0, 90, 0), (800, 600))])
-    assert ws.add_face("fern-witch", invented(tmp_path / "b.jpg", (9, 9, 9), (400, 400))) == 1
-    assert ws.add_face("fern-witch", invented(tmp_path / "c.jpg", (9, 9, 9), (1000, 800)), [0.4, 0.1, 0.6, 0.4]) == 2
-    for p in ws.face_pictures("fern-witch"):
+    ws.add_archetype("Lantern keeper", "a coat of maps", [invented(tmp_path / "a.jpg", (0, 90, 0), (800, 600))])
+    assert ws.add_face("lantern-keeper", invented(tmp_path / "b.jpg", (9, 9, 9), (400, 400))) == 1
+    assert ws.add_face("lantern-keeper", invented(tmp_path / "c.jpg", (9, 9, 9), (1000, 800)), [0.4, 0.1, 0.6, 0.4]) == 2
+    for p in ws.face_pictures("lantern-keeper"):
         img = Image.open(p)
         assert max(img.size) <= 512 and not img.getexif() and oct(os.stat(p).st_mode & 0o777) == "0o600"
     with pytest.raises(ValueError):
-        ws.add_face("fern-witch", invented(tmp_path / "d.jpg", (9, 9, 9)), [0.5, 0.5, 0.5, 0.5])
-    n = ws.find_faces("fern-witch", finder=lambda img: [0.3, 0.2, 0.6, 0.7])  # found in each reference picture
-    assert n == 1 and len(ws.face_pictures("fern-witch")) == 1
-    assert ws.main(["archetype", "faces", "fern-witch"]) in (0, 2)
-    ws.remove_archetype("fern-witch")
-    assert not os.path.exists(ws.archetype_folder("fern-witch"))
+        ws.add_face("lantern-keeper", invented(tmp_path / "d.jpg", (9, 9, 9)), [0.5, 0.5, 0.5, 0.5])
+    n = ws.find_faces("lantern-keeper", finder=lambda img: [0.3, 0.2, 0.6, 0.7])  # found in each reference picture
+    assert n == 1 and len(ws.face_pictures("lantern-keeper")) == 1
+    assert ws.main(["archetype", "faces", "lantern-keeper"]) in (0, 2)
+    ws.remove_archetype("lantern-keeper")
+    assert not os.path.exists(ws.archetype_folder("lantern-keeper"))
     box = it.crop_face(Image.new("RGB", (1000, 500)), [0.0, 0.0, 0.2, 0.9])  # at the picture's edge: still square
     assert box.size == (512, 512)
     assert it.box_ok([0.1, 0.1, 0.1, 0.5]) is None and it.box_ok(["a"]) is None
@@ -101,32 +101,32 @@ def test_face_crops_stay_private_and_tight(tmp_path):
 
 def two_people(tmp_path):
     """Two invented archetypes, each with face crops of its own colour (red for her, blue for him)."""
-    ws.add_archetype("Fern witch", "a young witch whose hair is made of fern")
-    ws.add_archetype("Fire walker", "a bearded juggler with a staff of fire")
+    ws.add_archetype("Lantern keeper", "an old keeper whose coat is sewn from maps")
+    ws.add_archetype("Glass gardener", "a tall gardener with hands of green glass")
     for i in range(2):
-        ws.add_face("fern-witch", invented(tmp_path / f"w{i}.jpg", (220, 0, 0), (300, 300)))
+        ws.add_face("lantern-keeper", invented(tmp_path / f"w{i}.jpg", (220, 0, 0), (300, 300)))
     for i in range(3):
-        ws.add_face("fire-walker", invented(tmp_path / f"f{i}.jpg", (0, 0, 220), (300, 300)))
-    s, _ = ws.new_scene("they meet in the ferns", "organic", archetype="fern-witch", figures=["fire-walker"],
+        ws.add_face("glass-gardener", invented(tmp_path / f"f{i}.jpg", (0, 0, 220), (300, 300)))
+    s, _ = ws.new_scene("they meet on the stairs", "organic", archetype="lantern-keeper", figures=["glass-gardener"],
                         look="gouache", variants=3, action="A they turn slowly")
     ws.enqueue(s)
     return s
 
 
 def test_a_phone_picture_is_turned_upright_before_the_box_and_old_png_crops_count(tmp_path):
-    ws.add_archetype("Fire witcher", "sparks", [invented(tmp_path / "a.jpg", (90, 0, 0), (800, 600))])
-    faces = os.path.join(ws.archetype_folder("fire-witcher"), "faces")
+    ws.add_archetype("Paper diver", "sparks", [invented(tmp_path / "a.jpg", (90, 0, 0), (800, 600))])
+    faces = os.path.join(ws.archetype_folder("paper-diver"), "faces")
     os.makedirs(faces)
     for i in (1, 2):                                   # crops of an earlier version were kept as PNG
         Image.new("RGB", (512, 512), (i, i, i)).save(os.path.join(faces, f"{i:02d}.png"))
-    assert len(ws.face_pictures("fire-witcher")) == 2
+    assert len(ws.face_pictures("paper-diver")) == 2
     raw = Image.new("RGB", (400, 200), (0, 0, 255))    # stored landscape, its left half red ...
     raw.paste((255, 0, 0), (0, 0, 200, 200))
     exif = raw.getexif()
     exif[0x0112] = 8                                   # ... shown portrait: turned 90° counter-clockwise
     raw.save(tmp_path / "selfie.jpg", exif=exif)
-    assert ws.add_face("fire-witcher", str(tmp_path / "selfie.jpg"), [0.25, 0.6, 0.75, 0.9]) == 3  # in the lower half
-    new = [p for p in ws.face_pictures("fire-witcher") if p.endswith("03.jpg")]
+    assert ws.add_face("paper-diver", str(tmp_path / "selfie.jpg"), [0.25, 0.6, 0.75, 0.9]) == 3  # in the lower half
+    new = [p for p in ws.face_pictures("paper-diver") if p.endswith("03.jpg")]
     px = Image.open(new[0]).convert("RGB").getpixel((256, 256))
     assert px[0] > 200 and px[2] < 60                  # upright, the lower half is the red one
 
@@ -151,9 +151,9 @@ def test_variants_are_chosen_and_each_face_is_painted_with_its_own_person_only(m
     assert all(r[2] == it.LOOKS["gouache"]["words"] and r[3] == ["left", "right"] for r in restyles)
     faces = [c for c in p.calls if c[0] == "face"]
     assert [f[1] for f in faces] == [[0.1, 0.1, 0.3, 0.4], [0.6, 0.1, 0.8, 0.4]]
-    assert all(near(x, (220, 0, 0)) for x in faces[0][2]) and len(faces[0][2]) == 2   # her face: only her crops
-    assert all(near(x, (0, 0, 220)) for x in faces[1][2]) and len(faces[1][2]) == 3   # his face: only his
-    assert "Fern witch" in asked[0][0][0]["who"] and asked[0][0][1]["part"] == "right" and asked[0][1] == 3
+    assert all(near(x, (220, 0, 0)) for x in faces[0][2]) and len(faces[0][2]) == 2   # the first face: only its crops
+    assert all(near(x, (0, 0, 220)) for x in faces[1][2]) and len(faces[1][2]) == 3   # the second: only its own
+    assert "Lantern keeper" in asked[0][0][0]["who"] and asked[0][0][1]["part"] == "right" and asked[0][1] == 3
     folder = ws.scene_dir(s["id"])
     assert json.load(open(os.path.join(folder, "pick.json")))["pick"] == 1
     start = Image.open(os.path.join(folder, "start.png"))
@@ -162,7 +162,7 @@ def test_variants_are_chosen_and_each_face_is_painted_with_its_own_person_only(m
 
 def test_the_interpreter_may_ask_once_for_new_variants(made, tmp_path, monkeypatch):
     s = two_people(tmp_path)
-    answers = iter([{"pick": 0, "again": True, "why": "her face has his beard", "faces": {}},
+    answers = iter([{"pick": 0, "again": True, "why": "one face has the other's features", "faces": {}},
                     {"pick": 2, "again": True, "why": "still not good", "faces": {}}])
     monkeypatch.setattr(it, "pick", lambda *a: next(answers))
     p = Painter()
@@ -180,7 +180,7 @@ def test_claude_sees_the_variants_small_and_gives_the_boxes(claude, made, tmp_pa
     claude.fake.reply = answer(json.dumps({"pick": 3, "again": False, "why": "clear",
                                            "faces": [{"figure": 2, "box": [0.6, 0.1, 0.8, 0.4]},
                                                      {"figure": 9, "box": [0, 0, 1, 1]}]}))
-    got = it.pick("they meet", [{"who": "Fern witch", "part": "left"}, {"who": "Fire walker", "part": "right"}],
+    got = it.pick("they meet", [{"who": "Lantern keeper", "part": "left"}, {"who": "Glass gardener", "part": "right"}],
                   [Image.new("RGB", (1344, 768), (i * 40, 0, 0)) for i in range(3)])
     assert got == {"pick": 2, "again": False, "why": "clear", "faces": {1: [0.6, 0.1, 0.8, 0.4]}}
     sent = claude.fake.calls[0]
@@ -234,14 +234,14 @@ def test_without_claude_the_first_variant_and_no_face_pass(claude, made, tmp_pat
 
 
 def test_a_style_picture_gives_the_look(made, tmp_path):
-    assert ws.main(["style", "add", "Golden geometry", "--picture", invented(tmp_path / "g.jpg", (200, 160, 0))]) == 0
-    assert ws.styles() == ["golden-geometry"]
-    s, _ = ws.new_scene("a temple breathes", "yantra", look="goldline", style="golden-geometry", variants=1)
+    assert ws.main(["style", "add", "Copper tide", "--picture", invented(tmp_path / "g.jpg", (200, 160, 0))]) == 0
+    assert ws.styles() == ["copper-tide"]
+    s, _ = ws.new_scene("a temple breathes", "yantra", look="goldline", style="copper-tide", variants=1)
     ws.enqueue(s)
     p = Painter()
     ws.run_scene(s, p)
     assert p.looks[0][2] is not None and near(p.looks[0][2].getpixel((0, 0)), (200, 160, 0), 8)
-    assert ws.remove_style("golden-geometry") and ws.styles() == []
+    assert ws.remove_style("copper-tide") and ws.styles() == []
 
 
 # ---------- the look changes inside a dream ----------
@@ -339,6 +339,6 @@ def test_the_pod_gets_every_figures_faces_and_the_style(tmp_path):
     root = tmp_path / "pack"
     wc.Run("ti2v-5b", 1, pod=object(), remote=object()).private_files([s], str(root))
     cfg = root / "config" / "subconscious"
-    assert set(json.load(open(cfg / "archetypes.json"))) == {"fern-witch", "fire-walker"}
-    assert len(os.listdir(cfg / "archetypes" / "fire-walker" / "faces")) == 3
+    assert set(json.load(open(cfg / "archetypes.json"))) == {"lantern-keeper", "glass-gardener"}
+    assert len(os.listdir(cfg / "archetypes" / "glass-gardener" / "faces")) == 3
     assert os.path.isfile(cfg / "styles" / "gold.jpg")

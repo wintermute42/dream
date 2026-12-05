@@ -278,7 +278,7 @@ def archetype_pictures(key: str) -> list:
 
 
 def add_archetype(name: str, about: str, pictures=(), signs: str = "") -> str:
-    """#331 signs: the archetype's signs (e.g. a staff with a fire ball at each end) – shown openly, hinted or not at
+    """#331 signs: the archetype's signs (e.g. a lantern that burns blue) – shown openly, hinted or not at
     all, always in the scene's world's colours."""
     key = slug(name)
     if not key or not about.strip():
@@ -2277,7 +2277,7 @@ def main(argv=None) -> int:
     p.add_argument("action", choices=("add", "list", "remove", "picture", "clear", "face", "faces"))
     p.add_argument("name", nargs="?", default="")
     p.add_argument("--about", default="")
-    p.add_argument("--signs", default="", help="its signs, e.g. a staff with a fire ball at each end")
+    p.add_argument("--signs", default="", help="its signs, e.g. a lantern that burns blue")
     p.add_argument("--picture", action="append", default=[], help="a reference picture (again for more)")
     p.add_argument("--box", default="", help="face: where the face is, x0,y0,x1,y1 as fractions (else: the picture is the face)")
     p = sub.add_parser("style", help="style pictures: the look, never the content")

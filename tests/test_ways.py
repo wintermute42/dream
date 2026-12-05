@@ -21,7 +21,7 @@ from test_subconscious import Painter, made, near  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("server")
 
-KNOWN = {"fern-witch": {"name": "Fern witch", "about": "a young witch whose hair is made of fern"}}
+KNOWN = {"lantern-keeper": {"name": "Lantern keeper", "about": "an old keeper whose coat is sewn from maps"}}
 
 
 def ramp(size=(1344, 768)):
@@ -147,7 +147,7 @@ def test_the_plan_keeps_each_acts_way():
     assert [(a["way"], a["move"]) for a in p["acts"]] == [("camera", "out"), ("journey", ""), ("camera", "in"),
                                                           ("motion", "")]
     assert it.normalise(p, "ink", KNOWN)["acts"] == p["acts"]                    # normalised twice: nothing changes
-    fig = it.normalise({**p, "figures": ["fern-witch"]}, "ink", KNOWN)
+    fig = it.normalise({**p, "figures": ["lantern-keeper"]}, "ink", KNOWN)
     assert [a["way"] for a in fig["acts"]] == ["camera", "motion", "camera", "motion"]
     enum = it.SCHEMA["properties"]["acts"]["items"]["properties"]
     assert enum["way"]["enum"] == list(ways.WAYS) and "drift" in enum["move"]["enum"]
@@ -179,14 +179,14 @@ def test_the_owner_can_name_the_way(capsys):
     assert "Acts: 5 s camera move " in out and "computing time about" in out
     s = ws.queue()[-1]
     assert [a["way"] for a in ws.acts_of(s)] == ["camera"]
-    ws.add_archetype("Fern witch", "a young witch whose hair is made of fern")
-    t, _ = ws.new_scene("she listens", "organic", archetype="fern-witch", way="journey", secs=8)
-    assert [a["way"] for a in ws.acts_of(t)] == ["motion", "journey"]           # her face is never morphed
+    ws.add_archetype("Lantern keeper", "an old keeper whose coat is sewn from maps")
+    t, _ = ws.new_scene("she listens", "organic", archetype="lantern-keeper", way="journey", secs=8)
+    assert [a["way"] for a in ws.acts_of(t)] == ["motion", "journey"]           # an archetype's face is never morphed
     with pytest.raises(ValueError, match="way"):
         ws.new_scene("x", "ink", way="teleport")
     for seed in range(12):                                                      # whatever the rule chose:
         random.seed(seed)
-        u, _ = ws.new_scene("she listens", "organic", archetype="fern-witch", secs=8, climax="she turns to moss")
+        u, _ = ws.new_scene("she listens", "organic", archetype="lantern-keeper", secs=8, climax="she turns to moss")
         assert [a["way"] for a in ws.acts_of(u)][:-1] == ["motion"] * (len(u["acts"]) - 1)   # a climax after a journey
         v, _ = ws.new_scene("x", "ink", action="a hand opens slowly")
         assert ws.acts_of(v)[0]["way"] == "motion"                              # the owner's action is acted
