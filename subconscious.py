@@ -1936,7 +1936,7 @@ def _say(text: str, **values) -> None:
 def _row(s: dict) -> str:
     extra = f"  → {s['clip']}" if s.get("clip") else (f"  ✖ {s.get('error', '')}" if s["state"] == "failed" else "")
     who = f" [{s['archetype']}]" if s.get("archetype") else ""
-    where = "☁ " if not here(s) else "💻 "
+    where = "☁ " if not here(s) else ("💻☁" if still_first(s) else "💻 ")   # #333: start picture here, video on RunPod
     return f"{s['id']}  {where}{s['state']:<8} {s['world']:<9} {s['title']}{who}{extra}"
 
 
