@@ -757,8 +757,11 @@ the new ones (`local.dream.subconscious…`) – while a scene is being made, no
 
 **A scene, step by step** (each kept the moment it is done):
 
-1. **Memory** (only with a photo, see below): the video model takes the photo as its first frame and lets it become a
-   dream (25 frames, about 10 minutes); a late frame, already changed, is what the start picture grows from.
+1. **Photo** (only with a photo, see below): since 2026-12-05 the start picture is **painted over the photo itself**
+   (`plan --memory close`, the default): SDXL keeps the photo's outlines (canny ControlNet) and paints 55 % of it anew
+   in the dream's look – composition, light and colours stay near the original, the photo itself never shows as it
+   was. `plan --memory dream` brings back the earlier way: the video model takes the photo as its first frame and lets
+   it become a dream (25 frames, about 10 minutes); a late, already changed frame is what the start picture grows from.
 2. **Start picture:** SDXL 1.0 + refiner, film look, 35 steps (about 75 s). With an archetype: its reference pictures
    through the IP-Adapter, mixed with new weights in every scene and weaker than a copy – the figure is recognisable,
    but never the same picture twice. From a memory: painted over the memory's frame (img2img at 0.75), so the photo
@@ -851,7 +854,7 @@ queue is empty), **⏸ Pause** (frozen, the memory stays taken), **■ Stop** (t
 
 **Limits:** about 3 scenes per night on a 32 GB Mac. The Mac must not go to sleep before you have been idle for the
 set minutes (System Settings → Displays/Energy: let the display sleep, not the Mac, on the power adapter) – once a scene
-runs it keeps the Mac awake itself. Scenes are made on this Mac unless you send them to RunPod (below). The memory step needs Wan 2.2 like the acts and adds about 10 minutes to a scene.
+runs it keeps the Mac awake itself. Scenes are made on this Mac unless you send them to RunPod (below). With `plan --memory dream` the memory step needs Wan 2.2 like the acts and adds about 10 minutes to a scene.
 
 #### The dream interpreter (looks, figures, finish)
 

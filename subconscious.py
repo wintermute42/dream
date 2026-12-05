@@ -66,7 +66,9 @@ FINISH_S = 90.0                                # #331: colouring and RIFE's in-b
 JOIN_S = 20.0
 DEFAULTS = {"night": "", "idle_min": 5, "need_gb": 18.0, "low_gb": 2.0, "freeze_max_min": 10,
             "variants": 4, "tween": 2,       # #331: start pictures to choose from; in-between frames per frame (1–4)
-            "auto_dream": True, "gather_h": 6.0}   # #334: it plans dreams itself, once impressions waited this long
+            "auto_dream": True, "gather_h": 6.0,   # #334: it plans dreams itself, once impressions waited this long
+            "memory_way": "close"}     # a photo: painted over closely ("close") or first dreamed by the video model
+MEMORY_WAYS = ("close", "dream")
 PLAN_REST_S = 3600                             # #334: after a failed planning, the next try only an hour later
 YIELD_S = 60                                   # after dream.sh said "yield": that long nothing starts (Dream loads)
 TICK_S = 2.0
@@ -795,14 +797,16 @@ def parts_of(scene: dict) -> list:
     out, v2 = [], scene.get("v") == 2
     if not v2 and scene.get("archetype") and not archetype_pictures(scene["archetype"]):
         out.append(("portrait", 35, STILL_S / 35))
-    if scene.get("memory"):
+    close = close_to_photo(scene)
+    if scene.get("memory") and not close:
         out.append(("memory", STEPS, STEP_S[MEMORY_FRAMES]))
     if v2 and scene.get("continues"):
         out.append(("start", 35, RESTYLE_S / 35))          # #332: on from an earlier dream's last picture
     elif v2:
-        n, rf = max(1, int(scene.get("variants") or 1)), real_first(scene)
+        n, rf = max(1, int(scene.get("variants") or 1)), real_first(scene) and not close
         per = 70 if rf else 35
-        out.append(("start", n * per, (STILL_S + (RESTYLE_S if rf else 0)) / per))   # every variant
+        each = RESTYLE_S if close else STILL_S + (RESTYLE_S if rf else 0)
+        out.append(("start", n * per, each / per))   # every variant
         if n > 1:
             out.append(("pick", 1, PICK_S))
         k = sum(1 for f in scene.get("figures") or [] if f.get("archetype") in archetypes()
@@ -1361,10 +1365,10 @@ class Painter:
         return render.make_still(prompt, seed, refs=refs, weights=weights, init=init, step=step, look=look,
                                  figures=figures, style=style)
 
-    def restyle(self, img, prompt, seed, look, figures, style, step):
+    def restyle(self, img, prompt, seed, look, figures, style, step, over=None):
         import render
         render.release_motion()
-        return render.make_restyle(img, prompt, seed, look, figures=figures, style=style, step=step)
+        return render.make_restyle(img, prompt, seed, look, figures=figures, style=style, step=step, over=over)
 
     def face(self, img, box, faces, prompt, look, seed, step):
         import render
@@ -1526,6 +1530,23 @@ def memory_prompt(scene: dict) -> str:
             f"{scene['element']} rising")
 
 
+def close_to_photo(scene: dict) -> bool:
+    """A scene of the new format with a photo, painted over closely (owner 2026-12-05: "close to the original picture,
+    paint it over"): the start picture keeps the photo's outlines and colours and is painted in the look – no memory
+    video first. `plan --memory dream` brings back #327's way (the video model dreams the photo away first)."""
+    return bool(scene.get("memory")) and scene.get("v") == 2 and settings().get("memory_way", "close") == "close"
+
+
+def photo_of(scene: dict):
+    """The memory's photo in the start picture's shape (a portrait photo is cut, never squeezed)."""
+    from PIL import Image, ImageOps
+    try:
+        photo = Image.open(memory_path(scene["memory"])).convert("RGB")
+    except (OSError, ValueError):
+        raise SceneError("the memory's photo is gone") from None
+    return ImageOps.fit(photo, STILL_SIZE, Image.LANCZOS)
+
+
 def remembered(scene: dict, folder: str, painter, tell, step):
     """#327: the photo as a memory – the video model takes it as its first frame and lets it become a dream; a late
     frame, already changed, is what the start picture is painted from (and painted over once more there). Only that
@@ -1548,6 +1569,7 @@ def remembered(scene: dict, folder: str, painter, tell, step):
     return Image.open(kept).convert("RGB")
 
 
+MEMORY_OVER = 0.55      # how much of a photo is painted anew when it is painted over closely (img2img, outlines kept)
 TURN = 12               # #331: frames the last picture of an act takes to cross into the same picture in the new look
 ROUNDS = 2              # #331: start pictures are painted at most twice (the interpreter may ask for new ones once)
 
@@ -1578,7 +1600,8 @@ def _start_v2(scene: dict, folder: str, painter, tell, init) -> object:
     figs = figures_of(scene)
     look = interpreter.still_words(scene.get("look", ""))
     real = (interpreter.REAL_WORDS, interpreter.REAL_NEGATIVE)
-    rf = real_first(scene)
+    close = init is not None and close_to_photo(scene)    # painted over the photo itself
+    rf = real_first(scene) and not close
     style = None
     if scene.get("style"):
         with contextlib.suppress(OSError, ValueError):
@@ -1600,7 +1623,9 @@ def _start_v2(scene: dict, folder: str, painter, tell, init) -> object:
 
                 def step(j, m, i=i):
                     tell("start", i * per + j + 1, n * per)
-                if rf:
+                if close:
+                    img = painter.restyle(init, prompt, seed, look, painted, style, step, over=MEMORY_OVER)
+                elif rf:
                     raw = painter.still(prompt, seed, [], [], init, step, look=real, figures=painted, style=None)
                     img = painter.restyle(raw, prompt, seed, look, painted, style,
                                           lambda j, m, i=i: tell("start", i * per + 35 + j + 1, n * per))
@@ -1741,9 +1766,10 @@ def run_scene(scene: dict, painter=None, report=None, until: str = "") -> str:
         done.append("portrait")
     init = None
     start_png = os.path.join(folder, "start.png")
+    close = close_to_photo(scene)
     if scene.get("memory") and not os.path.isfile(start_png):   # #333: the pod gets the start picture made already
-        init = remembered(scene, folder, painter, tell, stepper("memory"))
-        if "memory" not in done:
+        init = photo_of(scene) if close else remembered(scene, folder, painter, tell, stepper("memory"))
+        if "memory" not in done and not close:
             done.append("memory")
     if not os.path.isfile(start_png):
         if v2 and scene.get("continues") and os.path.isfile(diary.last_frame(scene["continues"])):
@@ -2204,6 +2230,8 @@ def main(argv=None) -> int:
             p.add_argument("--freeze-max", type=int, help="minutes frozen before it stops")
             p.add_argument("--variants", type=int, help="start pictures to choose from (1–8)")
             p.add_argument("--tween", type=int, choices=finish.TWEENS, help="frames per frame for slow motion (1–4)")
+            p.add_argument("--memory", choices=MEMORY_WAYS, help="a photo: painted over closely (close, default) or "
+                           "first dreamed away by the video model (dream)")
             p.add_argument("--auto-dream", choices=("on", "off"), help="#334: plan dreams from the impressions itself")
             p.add_argument("--gather", type=float, help="#334: hours impressions gather before a dream is planned")
     for name in ("remove", "retry"):
@@ -2337,10 +2365,11 @@ def main(argv=None) -> int:
         except ValueError:
             _say("Night window like 01:00-07:00, or off.")
             return 2
-        if any(v is not None for v in (o.night, o.idle, o.need_gb, o.freeze_max, o.variants, o.tween, o.auto_dream,
-                                       o.gather)):
+        if any(v is not None for v in (o.night, o.idle, o.need_gb, o.freeze_max, o.variants, o.tween, o.memory,
+                                       o.auto_dream, o.gather)):
             set_settings(night="" if (o.night or "").lower() == "off" else o.night, idle_min=o.idle,
                          need_gb=o.need_gb, freeze_max_min=o.freeze_max, variants=o.variants, tween=o.tween,
+                         memory_way=o.memory,
                          auto_dream=None if o.auto_dream is None else o.auto_dream == "on", gather_h=o.gather)
         p = plan()
         if o.json:

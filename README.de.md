@@ -791,8 +791,11 @@ wird nichts verschoben: vorher stoppen (`dream-dreams uninstall` mit der alten V
 
 **Eine Szene, Schritt für Schritt** (jeder wird gesichert, sobald er fertig ist):
 
-1. **Erinnerung** (nur mit Foto, siehe unten): Das Videomodell nimmt das Foto als erstes Bild und lässt es zum Traum
-   werden (25 Bilder, ca. 10 Minuten); aus einem späten, schon verwandelten Bild wächst das Startbild.
+1. **Foto** (nur mit Foto, siehe unten): seit 2026-12-05 wird das Startbild **direkt über das Foto gemalt**
+   (`plan --memory close`, Standard): SDXL hält die Umrisse des Fotos (Canny-ControlNet) und malt 55 % davon im Look des
+   Traums neu – Aufbau, Licht und Farben bleiben nah am Original, das Foto selbst erscheint nie so, wie es war.
+   `plan --memory dream` bringt den früheren Weg zurück: Das Videomodell nimmt das Foto als erstes Bild und lässt es
+   zum Traum werden (25 Bilder, ca. 10 Minuten); aus einem späten, schon verwandelten Bild wächst das Startbild.
 2. **Startbild:** SDXL 1.0 + Refiner, Film-Look, 35 Schritte (ca. 75 s). Mit Archetyp: seine Referenzbilder über den
    IP-Adapter, in jeder Szene neu gewichtet gemischt und schwächer als eine Kopie – die Figur ist wiederzuerkennen,
    aber nie zweimal dasselbe Bild. Aus einer Erinnerung: über deren Bild gemalt (img2img mit 0,75), das Foto erscheint
@@ -891,7 +894,7 @@ Schritt bleibt), **↺ Automatik** und *Library öffnen*. Was du gewählt hast, 
 **Grenzen:** etwa 3 Szenen pro Nacht auf einem 32-GB-Mac. Der Mac darf nicht einschlafen, bevor die eingestellten
 Minuten Untätigkeit um sind (Systemeinstellungen → Displays/Energie: am Netzteil nur den Bildschirm schlafen lassen,
 nicht den Mac) – läuft eine Szene, hält sie den Mac selbst wach. Szenen entstehen auf diesem Mac, außer du schickst sie
-zu RunPod (unten). Der Schritt Erinnerung braucht Wan 2.2 wie die Akte
+zu RunPod (unten). Mit `plan --memory dream` braucht der Schritt Erinnerung Wan 2.2 wie die Akte
 und verlängert eine Szene um etwa 10 Minuten.
 
 #### Der Traumdeuter (Looks, Figuren, Feinschliff)

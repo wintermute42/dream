@@ -1205,11 +1205,13 @@ def make_still(prompt, seed, refs=None, weights=None, init=None, step=None, size
     return img.convert("RGB")
 
 
-def make_restyle(img, prompt, seed, look, figures=None, style=None, step=None, control=None):
+def make_restyle(img, prompt, seed, look, figures=None, style=None, step=None, control=None, over=None):
     """#331: a picture painted anew in another look – its outlines (edge_map → the canny ControlNet) hold the shapes and
     the faces, each figure's own face crops in its part keep the likeness. A drawn face of an archetype: realistic
-    first (make_still with the film look), then this. Also the look's change at an act boundary."""
-    from diffusers import ControlNetModel, StableDiffusionXLControlNetPipeline
+    first (make_still with the film look), then this. Also the look's change at an act boundary.
+    over (0…1): the picture itself is painted over (img2img at that strength, its outlines held as well) – the
+    subconscious paints a photo closely so (#335 addendum: the start picture stays near the remembered photo)."""
+    from diffusers import ControlNetModel, StableDiffusionXLControlNetImg2ImgPipeline, StableDiffusionXLControlNetPipeline
     words, negative = look
     n = FACES["restyle_steps"]
     figures = list(figures or [])
@@ -1219,14 +1221,17 @@ def make_restyle(img, prompt, seed, look, figures=None, style=None, step=None, c
         cn = ControlNetModel.from_pretrained(FACES["canny"], torch_dtype=torch.float16 if device != "cpu" else torch.float32)
     dt = torch.float16 if device != "cpu" else torch.float32
     with _load_lock:
-        p = StableDiffusionXLControlNetPipeline.from_pretrained(STILL["base"], controlnet=cn, torch_dtype=dt,
+        cls = StableDiffusionXLControlNetImg2ImgPipeline if over else StableDiffusionXLControlNetPipeline
+        p = cls.from_pretrained(STILL["base"], controlnet=cn, torch_dtype=dt,
                                                                 use_safetensors=True,
                                                                 **({"variant": "fp16"} if dt == torch.float16 else {}))
     p.set_progress_bar_config(disable=True)
 
+    total = max(1, int(n * float(over))) if over else n     # img2img makes only its share of the steps
+
     def cb(pp, i, t, kw):
         if step:
-            step(i, n)
+            step(min(n - 1, (i + 1) * n // total - 1), n)
         return kw
     try:
         late = _adapters(p, w, h, (), (), figures, style)
@@ -1234,7 +1239,9 @@ def make_restyle(img, prompt, seed, look, figures=None, style=None, step=None, c
             p.to(device)
         with gpu_lock, torch.no_grad():
             more = late() if late else {}
-            out = p(**long_prompt(p, f"{prompt}, {words}", negative), image=edge_map(img), width=w, height=h,
+            edges = edge_map(img)
+            pics = {"image": img, "control_image": edges, "strength": float(over)} if over else {"image": edges}
+            out = p(**long_prompt(p, f"{prompt}, {words}", negative), **pics, width=w, height=h,
                     controlnet_conditioning_scale=float(control if control is not None else FACES["control"]),
                     num_inference_steps=n, guidance_scale=STILL["guidance"],
                     generator=torch.Generator(device="cpu").manual_seed(seed), callback_on_step_end=cb, **more).images[0]
