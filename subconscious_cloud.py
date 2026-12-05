@@ -270,13 +270,19 @@ class Run:
         os.makedirs(config, mode=0o700)
         subconscious._write(os.path.join(state, "queue.json"), todo)
         arch, infl = subconscious.archetypes(), []
-        need = {s["archetype"] for s in todo if s.get("archetype")}
+        need = {s["archetype"] for s in todo if s.get("archetype")} | {  # #331: every figure of a scene
+            f["archetype"] for s in todo for f in s.get("figures") or [] if f.get("archetype")}
         subconscious._write(os.path.join(config, "archetypes.json"), {k: v for k, v in arch.items() if k in need})
-        for k in need:
-            for p in subconscious.archetype_pictures(k):
-                dst = os.path.join(config, "archetypes", k, os.path.basename(p))
+        for k in need & set(arch):
+            folder = subconscious.archetype_folder(k)
+            lora = subconscious.lora_path(k)
+            for p in subconscious.archetype_pictures(k) + subconscious.face_pictures(k) + ([lora] if lora else []):
+                dst = os.path.join(config, "archetypes", k, os.path.relpath(p, folder))
                 os.makedirs(os.path.dirname(dst), mode=0o700, exist_ok=True)
                 shutil.copyfile(p, dst)
+        for name in {s["style"] for s in todo if s.get("style")} & set(subconscious.styles()):
+            os.makedirs(os.path.join(config, "styles"), mode=0o700, exist_ok=True)
+            shutil.copyfile(subconscious.style_path(name), os.path.join(config, "styles", name + ".jpg"))
         for pid in {s["memory"] for s in todo if s.get("memory")}:
             src = subconscious.memory_path(pid)
             if os.path.isfile(src):

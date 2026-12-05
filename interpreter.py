@@ -1,0 +1,317 @@
+"""#331 The dream interpreter: how the subconscious (subconscious.py) turns a dream into pictures. Claude reads the dream
+and decides its character – one idea, one picture metaphor –, its look (a medium of `LOOKS`: ink, woodcut, gouache …;
+no standard look), its length (a short flash up to 20 s in several acts), whether the look changes at an act boundary,
+which archetypes play where in the picture and how openly their signs show. The start picture already carries the
+story (the video model only moves what is in it). Several start pictures are painted; Claude looks at them, takes the
+strongest – never one where the faces of two figures ran into each other – and tells where each face is, so every face
+is painted once more with only its own person's pictures (`render.make_face`).
+
+Without Claude everything has a rule (`plan_by_rule`, the first variant, no face pass): a scene never waits for it.
+Nothing here loads PyTorch or keeps a picture: the pictures Claude sees are made small for it and kept nowhere."""
+from __future__ import annotations
+
+import io
+import random
+
+# ---------- the looks ----------
+# words: what SDXL reads after the start picture's prompt; negative: what it avoids; motion: how the video model is told
+# to keep the look; real: a photographic look (faces are painted in it directly); grade: the finish (finish.py) –
+# strength of the world's palette, grain, vignette, black and white. Media in which 960×544 and artefacts belong to the
+# style come first: the interpreter prefers them (owner 2026-12-05: fully realistic is no look for dreams).
+DRAWN_NEGATIVE = ("photo, photorealistic, 3d render, plastic, kitsch, comic, cartoon, lowres, watermark, text, logo, "
+                  "signature, deformed, extra limbs, extra fingers")
+LOOKS = {
+    "ink": {"words": "black ink brush painting on rice paper, sumi-e, bold wet strokes, ink bleeding into the paper",
+            "motion": "ink painting, wet brush strokes", "grade": {"palette": 0.35, "grain": 8, "vignette": 0.5}},
+    "charcoal": {"words": "charcoal drawing on rough paper, smudged blacks, raw expressive strokes, paper texture",
+                 "motion": "charcoal drawing", "grade": {"palette": 0.0, "grain": 14, "vignette": 0.6, "mono": True}},
+    "woodcut": {"words": "woodcut print, bold carved black lines, rough wood grain, two or three flat colours",
+                "motion": "woodcut print", "grade": {"palette": 0.5, "grain": 10, "vignette": 0.4}},
+    "etching": {"words": "copperplate etching, fine cross-hatching, engraved lines, aged warm paper",
+                "motion": "copperplate etching", "grade": {"palette": 0.4, "grain": 9, "vignette": 0.6}},
+    "goldline": {"words": "fine luminous gold line art on deep black, thin glowing contours, sacred geometry linework",
+                 "motion": "glowing gold line art on black", "grade": {"palette": 0.25, "grain": 5, "vignette": 0.7}},
+    "gouache": {"words": "gouache painting, flat opaque colour fields, visible brush texture, matte, bold simple shapes",
+                "motion": "gouache painting", "grade": {"palette": 0.45, "grain": 7, "vignette": 0.35}},
+    "screenprint": {"words": "screen print, bold flat colour layers, slight misregistration, halftone grain",
+                    "motion": "screen print", "grade": {"palette": 0.55, "grain": 12, "vignette": 0.3}},
+    "smoke": {"words": "black and white photograph, heavy grain, soft drifting smoke, deep blacks, surreal",
+              "motion": "grainy black and white film", "real": True,
+              "grade": {"palette": 0.0, "grain": 16, "vignette": 0.7, "mono": True}},
+    "painted": {"words": "painterly realism, oil on canvas, soft visible brushwork, dreamlike light",
+                "motion": "oil painting", "grade": {"palette": 0.3, "grain": 6, "vignette": 0.4}},
+    "film": {"words": "35mm film still, cinematic lighting, subtle film grain, shallow depth of field, rich colour",
+             "motion": "cinematic film", "real": True, "grade": {"palette": 0.2, "grain": 6, "vignette": 0.35}},
+}
+LOW_RES = ("ink", "charcoal", "woodcut", "etching", "goldline", "gouache", "screenprint")   # what the rule chooses from
+REAL_WORDS = LOOKS["film"]["words"]          # the realistic first picture a drawn face is painted over from
+REAL_NEGATIVE = "cartoon, comic, kitsch, plastic skin, oversaturated, lowres, blurry, watermark, text, logo, deformed, extra limbs"
+SIGNS = ("open", "hint", "none")
+PARTS = ("full", "left", "right")
+# a dream's acts: what the video model makes in one go (frames at 24/s) – a long act, a short one, a flash
+ACT_FRAMES = {5.0: 121, 2.5: 61, 1.0: 25}
+MAX_SECS = 20.0
+MAX_ACTS = 4
+SECS_PER_VIDEO_S = 13 * 60       # rough computing time per second of video on a 32 GB Mac (#318, 2026-12-04)
+
+
+def look_of(key: str) -> dict:
+    return LOOKS.get(key) or LOOKS["ink"]
+
+
+def still_words(key: str) -> tuple:
+    """(words, negative) for SDXL in this look."""
+    lk = look_of(key)
+    return lk["words"], (REAL_NEGATIVE if lk.get("real") else DRAWN_NEGATIVE)
+
+
+def frames_for(secs) -> int:
+    """The act length nearest to `secs` (5, 2.5 or 1 s)."""
+    try:
+        s = float(secs)
+    except (TypeError, ValueError):
+        s = 5.0
+    return ACT_FRAMES[min(ACT_FRAMES, key=lambda k: abs(k - s))]
+
+
+def secs_of(acts: list) -> float:
+    """A dream's length: its acts joined (each later act begins on the last frame of the one before)."""
+    n = sum(a["frames"] for a in acts) - max(0, len(acts) - 1)
+    return round(n / 24, 1)
+
+
+def sign_words(arch: dict, mode: str) -> str:
+    """How an archetype's signs show in a picture: openly, only hinted in other shapes, or not at all. Their colours
+    are the world's (the prompt gives the world's colours) – never a sign's own."""
+    signs = (arch or {}).get("signs", "").strip()
+    if not signs or mode == "none":
+        return ""
+    if mode == "hint":
+        return f"its signs ({signs}) only hinted, hidden in the shapes of leaves, smoke or light"
+    return f"with its signs: {signs}"
+
+
+# ---------- a dream's plan ----------
+def normalise(plan: dict, world: str, known: dict, look: str = "", secs: float | None = None) -> dict:
+    """Whatever wrote the plan (Claude, the rule, the owner): a plan the worker can make – known looks, acts of the
+    lengths the video model makes, at most MAX_SECS, figures only of known archetypes, each in its part of the picture."""
+    lk = look if look in LOOKS else (plan.get("look") if plan.get("look") in LOOKS else random.choice(LOW_RES))
+    acts = []
+    for a in (plan.get("acts") or [])[:MAX_ACTS]:
+        if not isinstance(a, dict) or not str(a.get("prompt", "")).strip():
+            continue
+        al = a.get("look") if a.get("look") in LOOKS else (acts[-1]["look"] if acts else lk)
+        frames = a["frames"] if a.get("frames") in ACT_FRAMES.values() else frames_for(a.get("secs", 5))
+        acts.append({"prompt": str(a["prompt"]).strip()[:600], "frames": frames, "look": al})
+    if not acts:
+        acts = [{"prompt": str(plan.get("action") or plan.get("start") or "a slow dream").strip()[:600],
+                 "frames": ACT_FRAMES[5.0], "look": lk}]
+    if look in LOOKS:                                   # a look the owner gave: the whole dream keeps it
+        for a in acts:
+            a["look"] = look
+    want = min(MAX_SECS, float(secs)) if secs else MAX_SECS
+    while len(acts) > 1 and secs_of(acts) > want:
+        acts.pop()
+    if secs_of(acts) > MAX_SECS:
+        acts = acts[:1]
+    figures, seen = [], set()
+    for f in plan.get("figures") or []:
+        key = f.get("archetype") if isinstance(f, dict) else f
+        if key in known and key not in seen:
+            seen.add(key)
+            figures.append({"archetype": key, "part": f.get("part") if isinstance(f, dict) and f.get("part") in PARTS
+                            else "full"})
+    if len(figures) == 1:
+        figures[0]["part"] = "full"
+    elif len(figures) >= 2:                              # two figures never share a part of the picture
+        parts = [f["part"] for f in figures[:2]]
+        if parts[0] == parts[1] or "full" in parts:
+            figures[0]["part"], figures[1]["part"] = "left", "right"
+        figures = figures[:2]
+    return {"title": str(plan.get("title") or "").strip()[:80], "meaning": str(plan.get("meaning") or "").strip()[:400],
+            "look": acts[0]["look"], "start": str(plan.get("start") or acts[0]["prompt"]).strip()[:600], "acts": acts,
+            "figures": figures, "sign": plan.get("sign") if plan.get("sign") in SIGNS else "hint",
+            "style": str(plan.get("style") or "")[:40]}
+
+
+def plan_by_rule(story: str, element: str, figures: list, known: dict, look: str = "", secs: float | None = None,
+                 influence: str = "", seed: int | None = None) -> dict:
+    """Without Claude: one act, a medium for low resolution by chance, the figures as the owner named them."""
+    rnd = random.Random(seed)
+    who = ", ".join(f"{known[k]['name']} ({known[k]['about']})" for k in figures if k in known)
+    dream = f", echoing {influence}" if influence else ""
+    figure = f"{who}, " if who else ""
+    acts = [{"prompt": f"{figure}{story}, surreal and dreamlike, one slow transformation, {element} drifting", "secs": 5}]
+    if secs and float(secs) > 6:
+        acts.append({"prompt": f"{story}, the transformation slowly completes, {element} settling", "secs": 2.5})
+    return normalise({"title": story[:60], "meaning": "", "look": look or rnd.choice(LOW_RES),
+                      "start": f"{figure}{story}{dream}, a surreal dream scene, one clear image, {element} in the air",
+                      "acts": acts, "figures": [{"archetype": k} for k in figures], "sign": rnd.choice(SIGNS)},
+                     "", known, look, secs)
+
+
+SYSTEM = """You are the dream interpreter of a subconscious that dreams short surreal video scenes for a VJ show.
+You read a dream (a story, an influence, maybe a remembered photo and archetypes) and decide how it is dreamed:
+
+1. Its character and ONE idea: one clear picture metaphor, few large shapes, one event. Never illustrate literally - a
+   dream condenses, displaces and symbolises. Say the idea in "meaning" (one sentence).
+2. Its look: choose the medium that carries this dream's character, from the list given. Looks may differ strongly from
+   dream to dream; there is no standard look. Prefer media in which a low resolution and artefacts belong to the style
+   (ink, charcoal, woodcut, etching, gold line, gouache, screen print); a photographic look ("smoke", "film") only when
+   the meaning needs it, and never fully photographic for a whole dream with figures.
+3. The start picture ("start", an English SDXL prompt, at most 50 words): the video model only moves what is in it, so
+   the story's action and its look are already in this picture (e.g. the owl whose wings draw ink lines into the sky, not
+   an owl on a branch). Calm composition, the figures large and calm in the frame. Do not repeat the look's words.
+4. Its acts (1-4, each "secs" 5, 2.5 or 1; the whole dream from a 1 s flash up to 20 s): per act ONE slow, simple
+   movement - one transformation or one camera move, never hectic action. A face moves calmly: slow gestures, at most a
+   slow turn of the head. The first act begins calmly on the start picture, the last act comes almost to rest (the
+   show crossfades in and out). Short prompts, at most 40 words each.
+5. A change of look inside the dream is allowed at an act boundary (give that act another "look"), e.g. dark drawn
+   black and white turning into colourful painting - only when the dream's meaning turns there.
+6. Figures: archetypes play only when the dream names them or the meaning needs them, never by duty. With two figures
+   give each its own part of the picture ("left", "right"); one figure is "full". Keep an archetype exactly as described
+   so it stays recognisable. Its signs show "open", only "hint"ed (shapes in leaves, smoke, light) or "none"; their
+   colours always follow the world's colours, never their own.
+7. A style picture may be named (one of the list) when its look fits; otherwise "".
+
+Style: dreamlike, surreal, psychedelic and absurd, artistically interesting; never kitsch, never comic or cartoon.
+Adult audience. A photo is a memory: never describe it as it is and never name a real person, place or text in it.
+Keep the world's colours (given) unless the look is black and white."""
+
+SCHEMA = {"type": "object", "additionalProperties": False,
+          "required": ["title", "meaning", "look", "start", "acts", "figures", "sign", "style"],
+          "properties": {
+              "title": {"type": "string"}, "meaning": {"type": "string"}, "look": {"type": "string"},
+              "start": {"type": "string"}, "sign": {"type": "string", "enum": list(SIGNS)},
+              "style": {"type": "string"},
+              "acts": {"type": "array", "items": {
+                  "type": "object", "additionalProperties": False, "required": ["prompt", "secs", "look"],
+                  "properties": {"prompt": {"type": "string"}, "secs": {"type": "number"}, "look": {"type": "string"}}}},
+              "figures": {"type": "array", "items": {
+                  "type": "object", "additionalProperties": False, "required": ["archetype", "part"],
+                  "properties": {"archetype": {"type": "string"}, "part": {"type": "string", "enum": list(PARTS)}}}}}}
+
+
+def ask_text(story: str, world: str, element: str, colours: str, known: dict, named: list, influence: dict,
+             styles: list, look: str = "", secs: float | None = None, extra: list | None = None) -> str:
+    """What the interpreter is told (without the photo): the dream, the world, the looks, the archetypes."""
+    out = [f"Style world: {world} - its element: {element}; its colours: {colours or 'free'}."]
+    if story:
+        out.append(f"The dream: {story}")
+    if influence.get("text"):
+        out.append(f"Influence ({influence.get('kind') or 'free'}): {influence['text']}")
+    out.append("Looks: " + "; ".join(f"{k} = {v['words']}" for k, v in LOOKS.items()))
+    if look:
+        out.append(f"The owner wants the look: {look}.")
+    if secs:
+        out.append(f"The owner wants about {secs} s.")
+    if named:
+        out.append("Archetypes named by the owner (they play): " + ", ".join(named))
+    if known:
+        out.append("Known archetypes (key: name - description - signs):\n" + "\n".join(
+            f"- {k}: {v['name']} - {v['about']} - signs: {v.get('signs') or 'none'}" for k, v in known.items()))
+    if styles:
+        out.append("Style pictures: " + ", ".join(styles))
+    out += list(extra or [])
+    return "\n".join(out)
+
+
+def interpret(text: str, picture=None) -> dict | None:
+    """Claude's plan (raw, before `normalise`), or None without Claude. `picture`: a memory (claude.Picture)."""
+    import claude
+    content = ["A memory to dream from (the photo below):", picture, text] if picture is not None else text
+    out = claude.ask("subconscious", "write", SYSTEM, content, schema=SCHEMA, max_tokens=2500, timeout=120.0)
+    return out["data"] if out else None
+
+
+# ---------- choosing the start picture ----------
+PICK_SYSTEM = """You choose the start picture of a short surreal dream video among several variants. Each variant is
+shown with its number. Judge against the dream's meaning: which one carries its one idea most clearly and strongly as a
+picture (clear large shapes, the action already visible, the look fully there, artistically interesting, no kitsch)?
+Reject a variant in which figures are malformed, or in which the features of two different figures ran into each other
+(e.g. a female figure with a beard or male features, two faces merged) - such a variant is never chosen. If no
+variant is good enough, ask for new ones ("again": true) and still name the least bad. For the chosen variant give, for
+every figure listed, the box of its face as fractions of the picture's width and height [x0, y0, x1, y1] (generous: the
+whole head with a little margin), or no entry when that face is not visible."""
+
+PICK_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["pick", "again", "why", "faces"],
+               "properties": {
+                   "pick": {"type": "integer"}, "again": {"type": "boolean"}, "why": {"type": "string"},
+                   "faces": {"type": "array", "items": {
+                       "type": "object", "additionalProperties": False, "required": ["figure", "box"],
+                       "properties": {"figure": {"type": "integer"},
+                                      "box": {"type": "array", "items": {"type": "number"}}}}}}}
+
+PICK_PX = 640           # what Claude sees of a variant
+
+
+def small_jpeg(img, px: int = PICK_PX, q: int = 82) -> bytes:
+    im = img.convert("RGB").copy()
+    im.thumbnail((px, px))
+    buf = io.BytesIO()
+    im.save(buf, "JPEG", quality=q)
+    return buf.getvalue()
+
+
+def box_ok(box) -> list | None:
+    """A face box of fractions [x0, y0, x1, y1] that makes sense, or None."""
+    try:
+        x0, y0, x1, y1 = (float(v) for v in box)
+    except (TypeError, ValueError):
+        return None
+    x0, y0, x1, y1 = max(0.0, x0), max(0.0, y0), min(1.0, x1), min(1.0, y1)
+    if x1 - x0 < 0.02 or y1 - y0 < 0.02 or x1 - x0 > 0.9 or y1 - y0 > 0.95:
+        return None
+    return [round(x0, 4), round(y0, 4), round(x1, 4), round(y1, 4)]
+
+
+def pick(meaning: str, figures: list, variants: list) -> dict | None:
+    """Claude looks at the variants (PIL pictures) and chooses: {"pick": 0-based, "again", "why", "faces": {figure
+    index: box}} – or None without Claude (the caller takes the first)."""
+    import claude
+    content: list = [f"The dream's meaning: {meaning or 'see the picture'}"]
+    if figures:
+        content.append("Figures (number: who, where): " + "; ".join(
+            f"{i + 1}: {f['who']} ({f['part']})" for i, f in enumerate(figures)))
+    for i, v in enumerate(variants):
+        content += [f"Variant {i + 1}:", claude.Picture(small_jpeg(v))]
+    out = claude.ask("subconscious", "write", PICK_SYSTEM, content, schema=PICK_SCHEMA, max_tokens=800, timeout=120.0)
+    if not out:
+        return None
+    d = out["data"]
+    k = int(d.get("pick") or 1) - 1
+    faces = {}
+    for f in d.get("faces") or []:
+        b = box_ok(f.get("box"))
+        if b and 1 <= int(f.get("figure") or 0) <= len(figures):
+            faces[int(f["figure"]) - 1] = b
+    return {"pick": k if 0 <= k < len(variants) else 0, "again": bool(d.get("again")), "why": str(d.get("why", ""))[:300],
+            "faces": faces}
+
+
+# ---------- an archetype's face crops ----------
+FACE_SYSTEM = """You find the face of the one main person in a photo. Give the box of the whole head (forehead to chin,
+ear to ear, a little margin) as fractions of the picture's width and height [x0, y0, x1, y1]; "found": false when no
+face is clearly visible. Never describe or name the person."""
+FACE_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["found", "box"],
+               "properties": {"found": {"type": "boolean"}, "box": {"type": "array", "items": {"type": "number"}}}}
+
+
+def find_face(img) -> list | None:
+    """The face box of a reference picture (fractions), by Claude; None when there is none or no Claude."""
+    import claude
+    out = claude.ask("subconscious", "write", FACE_SYSTEM, ["The photo:", claude.Picture(small_jpeg(img, 768))],
+                     schema=FACE_SCHEMA, max_tokens=200, timeout=60.0)
+    if not out or not out["data"].get("found"):
+        return None
+    return box_ok(out["data"].get("box"))
+
+
+def crop_face(img, box: list, margin: float = 0.2, size: int = 512):
+    """A tight, square crop of the face (a little margin), `size` px – what the face adapter learns a person from."""
+    w, h = img.size
+    x0, y0, x1, y1 = box[0] * w, box[1] * h, box[2] * w, box[3] * h
+    cx, cy, side = (x0 + x1) / 2, (y0 + y1) / 2, max(x1 - x0, y1 - y0) * (1 + 2 * margin)
+    side = min(side, w, h)
+    left, top = min(max(0, cx - side / 2), w - side), min(max(0, cy - side / 2), h - side)
+    return img.crop((round(left), round(top), round(left + side), round(top + side))).resize((size, size))

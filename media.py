@@ -95,11 +95,12 @@ async def gallery_add(entry: dict):
 INTERPOLATE = "minterpolate=fps={fps}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1:scd=none"
 
 
-def encode_clip(frames: list, fps: int, out: str, loop: str = "pingpong", smooth: int = 1):
+def encode_clip(frames: list, fps: int, out: str, loop: str = "pingpong", smooth: int = 1, vf: str = ""):
     """Frames forth and back (a seamless loop) → H.264 MP4 that every browser plays. #316: loop "plain" – the frames
     are a loop already (they end where they began) and play once, forward. #317: smooth > 1 – that many frames per
     picture, the ones between computed by interpolation; the last picture flows into the first (a seamless loop of
-    len(frames) × smooth frames at fps × smooth)."""
+    len(frames) × smooth frames at fps × smooth). #331 vf: ffmpeg filters of the subconscious's finish (finish.chain:
+    colouring, grain, vignette, interpolation) before the size is made even."""
     with tempfile.TemporaryDirectory() as tmp:
         size = Image.open(io.BytesIO(frames[-1])).size
         for i, data in enumerate(frames):            # all frames in one size (the first picture may be larger)
@@ -115,7 +116,7 @@ def encode_clip(frames: list, fps: int, out: str, loop: str = "pingpong", smooth
         for i, data in enumerate(seq):
             with open(os.path.join(tmp, f"f{i:04d}.jpg"), "wb") as f:
                 f.write(data)
-        vf = "scale=trunc(iw/2)*2:trunc(ih/2)*2"
+        vf = (vf + "," if vf else "") + "scale=trunc(iw/2)*2:trunc(ih/2)*2"
         count = []
         if smooth > 1:
             vf = INTERPOLATE.format(fps=fps * smooth) + "," + vf
