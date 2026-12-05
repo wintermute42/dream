@@ -825,6 +825,7 @@ einem Projekt-Thread), nie aus Dreams Seiten. Eine Szene mit `--where runpod` (o
 ./dream-subconscious cloud plan [--model ti2v-5b|a14b] [--cap 5]     # Anzahl, Stunden, Dollar, Obergrenze – startet nichts
 ./dream-subconscious cloud run --model ti2v-5b --cap 5 --ok          # startet den Pod, arbeitet im Hintergrund
 ./dream-subconscious cloud status | stop
+./dream-subconscious cloud check --ok [--pods 3] [--cap 0.5]                              # nur der Geschwindigkeitstest (#333)
 ./dream-subconscious cloud volume [create --dc EU-RO-1 --ok | delete --ok]                # das Modell-Volume (#333)
 ./dream-subconscious cloud auto --min 5 --cap 3 --month 15 --ok | auto off | auto           # der Stapel-Auftrag (#333)
 ```
@@ -857,6 +858,9 @@ einem Projekt-Thread), nie aus Dreams Seiten. Eine Szene mit `--where runpod` (o
   Modelldatei. Unter 25 MB/s wird der Pod sofort gelöscht (ein paar Cent) und ein anderer versucht; ist auch der zu
   langsam, endet der Lauf („slow“). Die ersten echten Läufe (Dezember 2026) bekamen etwa 1 MB/s und verbrauchten ihre
   Obergrenze mit dem Download. Hat ein Volume das Modell schon, gibt es nichts zu laden und keinen Test.
+  `cloud check --ok` macht nur den Test: ein Pod auf der günstigsten freien Karte, Leitung gemessen, sofort gelöscht –
+  nichts von dir geht dorthin, ein paar Cent pro Pod (`--pods 3`: drei Rechner nacheinander; `--cap`, Standard 0,5 $,
+  begrenzt alles).
 
 **Das Modell-Volume** (#333, optional, kostet jeden Monat): ein RunPod-Netzwerk-Volume „dream-models“ in einem
 europäischen Rechenzentrum behält Python und die Modelle zwischen den Läufen – der erste Lauf füllt es (Startzeit wie

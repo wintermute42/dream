@@ -789,6 +789,7 @@ Mac's service and waits for a RunPod run:
 ./dream-subconscious cloud plan [--model ti2v-5b|a14b] [--cap 5]     # count, hours, dollars, cap – nothing starts
 ./dream-subconscious cloud run --model ti2v-5b --cap 5 --ok          # starts the pod, works in the background
 ./dream-subconscious cloud status | stop
+./dream-subconscious cloud check --ok [--pods 3] [--cap 0.5]                              # only the speed check (#333)
 ./dream-subconscious cloud volume [create --dc EU-RO-1 --ok | delete --ok]                # the models' volume (#333)
 ./dream-subconscious cloud auto --min 5 --cap 3 --month 15 --ok | auto off | auto           # the batch order (#333)
 ```
@@ -819,7 +820,9 @@ Mac's service and waits for a RunPod run:
 - **The speed check** (#333): before a pod downloads anything it fetches a large model file for 15 seconds. Below
   25 MB/s the pod is deleted at once (a few cents) and one other pod is tried; is that one slow too, the run ends
   (“slow”). The first real runs (December 2026) got about 1 MB/s and spent their caps on the download. With a volume
-  that holds the model already there is nothing to download and no check.
+  that holds the model already there is nothing to download and no check. `cloud check --ok` makes only the check:
+  a pod on the cheapest free card, its line measured, deleted at once – nothing of yours goes there, a few cents a pod
+  (`--pods 3`: three machines one after the other; `--cap`, default 0.5 $, holds all of it).
 
 **The models' volume** (#333, optional, costs every month): a RunPod network volume “dream-models” in one European data
 centre keeps Python and the models between runs – filled by the first run (its setup time as without a volume), every

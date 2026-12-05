@@ -2551,5 +2551,8 @@
  "There is a models' volume already (dream-subconscious cloud volume).": "Es gibt schon ein Modell-Volume (dream-subconscious cloud volume).",
  "Models' volume {id} in {dc}: {size} GB, about {m} $ a month until it is deleted.": "Modell-Volume {id} in {dc}: {size} GB, etwa {m} $ im Monat, bis es gelöscht wird.",
  "Models' volume deleted ({n}); nothing costs any more.": "Modell-Volume gelöscht ({n}); nichts kostet mehr.",
- "Line of the last pod: {mb} MB/s.": "Leitung des letzten Pods: {mb} MB/s."
+ "Line of the last pod: {mb} MB/s.": "Leitung des letzten Pods: {mb} MB/s.",
+ "The speed check starts a pod (a few cents): only with --ok, after the owner said yes.": "Der Geschwindigkeitstest startet einen Pod (ein paar Cent): nur mit --ok, nach dem Ja des Owners.",
+ "{gpu}: {mb} MB/s (at least {min} needed).": "{gpu}: {mb} MB/s (mindestens {min} nötig).",
+ "Speed check: {reason}, {spent} $.": "Geschwindigkeitstest: {reason}, {spent} $."
 }

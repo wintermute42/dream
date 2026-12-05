@@ -518,3 +518,18 @@ def test_the_speed_check_and_the_volume_on_the_pod(monkeypatch):
     assert "UV_PROJECT_ENVIRONMENT=/workspace/venv" in sent[-1] and "ln -sfn /workspace/venv" in sent[-1]
     r.start("ti2v-5b", True)
     assert "HF_HUB_CACHE=/workspace/hf-hub" in sent[-1] and "DREAM_STATE_DIR=/opt/dream-work" in sent[-1]
+
+
+def test_the_speed_check_alone_measures_and_deletes_and_takes_nothing_of_the_owners(monkeypatch, capsys):
+    scene()
+    assert wc.main(["check"]) == 2                                      # not without the owner's word
+    clock, pod, remote = Clock(), FakePod(), FakeRemote([{}], lines=(3.0, 40.0))
+    st = wc.Run("ti2v-5b", 0.5, pod=pod, remote=remote, clock=clock, sleep=clock.sleep).check(2)
+    assert [c[0] for c in pod.calls] == ["create", "delete", "create", "delete"] and not pod.pods
+    assert [x["mb_s"] for x in st["lines"]] == [3.0, 40.0] and not st["fast"] and st["reason"] == "done"
+    assert not any(c[0] in ("setup", "upload", "start") for c in remote.calls) and not remote.uploaded
+    assert 0 < st["spent"] <= 0.5 and wc.month_spent() == st["spent"]
+    assert all(x["state"] == "waiting" for x in ws.queue())
+    monkeypatch.setattr(wc, "Pod", lambda: FakePod(starts_after=0))
+    monkeypatch.setattr(wc, "Remote", FakeRemote([{}], lines=(60.0,)))
+    assert wc.main(["check", "--ok"]) == 0 and "60.0 MB/s" in capsys.readouterr().out and wc.status()["fast"]

@@ -602,6 +602,40 @@ class Run:
         return _status(state="done", reason=reason, made=len(made), failed=len(failed), spent=spent,
                        pod=None if gone else self.pid, pod_left=not gone, ended=round(self.clock(), 1))
 
+    def check(self, pods: int = 1) -> dict:
+        """`cloud check` (#333): only the speed check – a pod on the cheapest free card, its line measured, deleted at
+        once; with `pods` > 1 one after the other (each a new machine). Nothing of the owner's goes to the pod."""
+        self.t0, self.since, self.pid, self.gpu = self.clock(), None, None, ranked(self.model)[0]
+        self.price, lines, reason = PRICE[self.gpu], [], "done"
+        _status(state="checking", model=self.model, cap=self.cap, scenes=0, made=0, failed=0, spent=0.0,
+                started=round(self.t0, 1), reason=None, pod=None, auto=False, line=None, lines=[], volume=None)
+        try:
+            if self.pod.find():
+                raise RuntimeError("a clip pod is there already")
+            for _ in range(max(1, pods)):
+                if self.spent() >= self.cap:
+                    reason = "cap"
+                    break
+                pid, remote = self.a_pod(None)
+                remote.prepare(int(max(60, (self.cap - self.spent()) / self.price * 3600)))
+                line = remote.line_mb_s()
+                lines.append({"gpu": self.gpu, "mb_s": line})
+                _status(line=line, lines=lines)
+                if not self.end(pid):
+                    raise RuntimeError("the pod could not be deleted")
+                self.paid, self.since, self.pid = self.spent(), None, None
+        except NoGPU as e:
+            reason = f"nogpu: {e}"[:300]
+        except Exception as e:               # noqa: BLE001 - whatever it was, the pod goes and the status says why
+            reason = f"error: {type(e).__name__}: {e}"[:300]
+        finally:
+            gone = self.end(self.pid)
+            spent = round(self.spent(), 2)
+            book(spent)
+        return _status(state="done", reason=reason, spent=spent, lines=lines, pod=None if gone else self.pid,
+                       pod_left=not gone, ended=round(self.clock(), 1), fast=bool(lines) and
+                       all(x["mb_s"] >= MIN_MB_S for x in lines))
+
     def end(self, pid) -> bool:
         """Deletes the pod and checks it is gone (three tries); False: it is still there – the status says so loudly."""
         if pid is None:
@@ -735,6 +769,12 @@ def main(argv=None) -> int:
             p.add_argument("--auto", action="store_true", help=argparse.SUPPRESS)
     sub.add_parser("status").add_argument("--json", action="store_true")
     sub.add_parser("stop")
+    p = sub.add_parser("check", help="only the speed check: a pod, its line measured, deleted at once (#333)")
+    p.add_argument("--model", default="ti2v-5b", choices=list(MODELS))
+    p.add_argument("--cap", type=float, default=0.5, help="dollars at most (default 0.5)")
+    p.add_argument("--pods", type=int, default=1, help="how many pods one after the other (each a new machine)")
+    p.add_argument("--community", action="store_true", help="RunPod's Community Cloud (private providers)")
+    p.add_argument("--ok", action="store_true", help="the owner said yes, in words (it costs a few cents)")
     p = sub.add_parser("auto", help="the batch order: a batch starts by itself once enough scenes wait (#333)")
     p.add_argument("off", nargs="?", choices=("off",))
     p.add_argument("--min", type=int, default=None, help="scenes that must wait before a batch starts")
@@ -751,6 +791,20 @@ def main(argv=None) -> int:
     o = ap.parse_args(argv)
     if o.cmd == "auto":
         return _auto(o)
+    if o.cmd == "check":
+        if not o.ok:
+            _say("The speed check starts a pod (a few cents): only with --ok, after the owner said yes.")
+            return 2
+        if under_way():
+            _say("A RunPod run is under way already (dream-subconscious cloud status).")
+            return 2
+        st = Run(o.model, o.cap, community=o.community).check(o.pods)
+        for x in st.get("lines", []):
+            _say("{gpu}: {mb} MB/s (at least {min} needed).", gpu=x["gpu"], mb=x["mb_s"], min=MIN_MB_S)
+        _say("Speed check: {reason}, {spent} $.", reason=st["reason"], spent=st["spent"])
+        if st.get("pod_left"):
+            _say("The pod {pod} could not be deleted – delete it in the RunPod console now.", pod=st.get("pod"))
+        return 0 if st["reason"] == "done" and not st.get("pod_left") else 1
     if o.cmd == "volume":
         return _volume(o)
     if o.cmd == "plan":
