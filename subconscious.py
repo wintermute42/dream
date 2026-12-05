@@ -1308,15 +1308,18 @@ class Painter:
 
     def still(self, prompt, seed, refs, weights, init, step, look=None, figures=None, style=None):
         import render
+        render.release_motion()                        # a memory's video model, never beside SDXL (#333)
         return render.make_still(prompt, seed, refs=refs, weights=weights, init=init, step=step, look=look,
                                  figures=figures, style=style)
 
     def restyle(self, img, prompt, seed, look, figures, style, step):
         import render
+        render.release_motion()
         return render.make_restyle(img, prompt, seed, look, figures=figures, style=style, step=step)
 
     def face(self, img, box, faces, prompt, look, seed, step):
         import render
+        render.release_motion()
         return render.make_face(img, box, faces, prompt, look, seed, step=step)
 
     def motion(self, start, prompt, seed, frames, step, checkpoint, guidance=None):
