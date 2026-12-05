@@ -188,14 +188,28 @@ def test_deleting_a_clip_takes_it_out_everywhere(lib, server):
     assert post(server, "/library/delete", {"id": a}, "control").status_code == 404
 
 
+def no_ffmpeg_needed(server, monkeypatch):
+    """Without ffmpeg (the CI): the clip from the dream is encoded by a stand-in that writes a small file."""
+    if FFMPEG:
+        return
+    real = server.media.shutil.which
+    monkeypatch.setattr(server.media.shutil, "which", lambda n: "/usr/bin/" + n if n == "ffmpeg" else real(n))
+
+    def encode(datas, fps, path, **kw):
+        with open(path, "wb") as f:
+            f.write(b"stand-in video")
+    monkeypatch.setattr(server.media, "encode_clip", encode)
+
+
 def clip_from_the_dream(server, frames=6):
     files = [("files", (f"f{i}.jpg", _jpeg((i * 30, 80, 120), (128, 96)), "image/jpeg")) for i in range(frames)]
     return client(server, "local").post("/gallery", data={"kind": "clip", "prompt": "glass jellyfish in a sea of stars",
                                                          "fps": "12", "use": "1"}, files=files)
 
 
-def test_a_clip_from_the_dream_is_temporary_until_kept(lib, server):
+def test_a_clip_from_the_dream_is_temporary_until_kept(lib, server, monkeypatch):
     """#329: ✨ – not in the gallery (pictures only) but on top of the library, with ⌛ until 💾 keeps it."""
+    no_ffmpeg_needed(server, monkeypatch)
     old = made(lib)
     r = clip_from_the_dream(server)
     assert r.status_code == 200, r.text
@@ -223,6 +237,7 @@ def test_a_clip_from_the_dream_is_temporary_until_kept(lib, server):
 
 def test_a_temporary_clip_can_be_deleted_and_old_ones_go(lib, server, monkeypatch):
     monkeypatch.setattr(server.library, "TEMPS_MAX", 2)
+    no_ffmpeg_needed(server, monkeypatch)
     ids = [None] * 3
     for i in range(3):
         assert clip_from_the_dream(server).status_code == 200
