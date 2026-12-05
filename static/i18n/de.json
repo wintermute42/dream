@@ -2560,5 +2560,13 @@
  "power?": "Strom?",
  "user active": "Nutzer aktiv",
  "retry": "neuer Versuch",
- "starting": "startet"
+ "starting": "startet",
+ "Since {t}: nothing computed": "Seit {t}: nichts gerechnet",
+ "Since {t}: {run} computed, +{n} steps": "Seit {t}: {run} gerechnet, +{n} Schritte",
+ "{n} clips done": "{n} Clips fertig",
+ "1 clip done": "1 Clip fertig",
+ "last {t}": "zuletzt {t}",
+ "New clip in the library: “{title}”": "Neuer Clip in der Library: „{title}“",
+ "{n} new clips in the library, the last: “{title}”": "{n} neue Clips in der Library, zuletzt: „{title}“",
+ "Subconscious": "Unterbewusstsein"
 }

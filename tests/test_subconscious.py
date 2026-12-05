@@ -499,6 +499,64 @@ def test_the_service_freezes_thaws_and_stops(service):
     assert sv.tick() == ("start", "working") and len(service.procs) == 2
 
 
+def test_the_ledger_counts_what_was_computed_while_nobody_looked(service, monkeypatch):
+    sv = service.svc
+    a = scene()
+    ws.enqueue(a)
+    clock = [1_000_000.0]
+    monkeypatch.setattr(ws.time, "time", lambda: clock[0])
+    sv.tick()                                                   # started
+    for step in (3, 7):                                         # two looks later: 7 steps, 4 s computed
+        clock[0] += 2
+        ws._write(os.path.join(ws.scene_dir(a["id"]), "progress.json"), {"part": "start", "step": step, "steps": 30})
+        sv.tick()
+    led = ws.ledger()
+    assert led["steps"] == 7 and led["run_s"] == 4.0 and led["step_at"] == clock[0]
+    service.mac.idle = 3.0                                      # frozen: no time counted
+    clock[0] += 2
+    sv.tick()
+    clock[0] += 2
+    sv.tick()
+    assert ws.ledger()["run_s"] == 4.0
+    ws._write(os.path.join(ws.scene_dir(a["id"]), "progress.json"), {"clip": "20261204-010203-x-abcd"})
+    service.procs[-1].returncode = 0
+    sv.tick()
+    assert ws.ledger()["clips"] == 1 and ws.ledger()["clip"]["title"] == a["title"]
+    assert ws.clip_news(0, ws.ledger()) == f"New clip in the library: “{a['title']}”"
+    assert ws.clip_news(1, ws.ledger()) is None
+
+
+def test_the_menu_says_what_was_computed_since_the_last_look(monkeypatch):
+    now = time.mktime((2026, 12, 5, 13, 0, 0, 0, 0, -1))
+    led = {"since": now - 7200, "run_s": 3000.0, "steps": 40, "clips": 2, "step_at": now - 60,
+           "clip": {"title": "Glass whale", "at": now - 600}}
+    seen = {"t": now - 3600, "run_s": 1920.0, "steps": 38, "clips": 1}
+    assert ws.summary(led, seen, now) == "Since 12:00: 18 min computed, +2 steps · 1 clip done · last 12:59"
+    assert ws.summary(led, {}, now) == "Since 11:00: 50 min computed, +40 steps · 2 clips done · last 12:59"
+    assert ws.summary(led, {**led, "t": now - 30}, now) == "Since 12:59: nothing computed"
+    assert ws.summary({}, seen, now) is None
+    assert ws.i18n.t("Since {t}: {run} computed, +{n} steps", "de", t="12:00", run="18 min", n=2) == \
+        "Seit 12:00: 18 min gerechnet, +2 Schritte"
+    monkeypatch.setattr(ws.time, "time", lambda: now)
+    st = {"service": 1, "mode": "auto", "why": "busy", "worker": "frozen", "waiting": 1, "scene": None,
+          "ledger": led, "seen": seen}
+    assert ws.menu(st)["lines"][:2] == ["Since 12:00: 18 min computed, +2 steps · 1 clip done · last 12:59",
+                                        "Frozen – you are at the Mac"]
+    os.makedirs(ws.state_dir(), exist_ok=True)
+    ws._write(ws._file("ledger.json"), led)
+    ws.saw(now)                                                 # the menu closed
+    assert ws.status()["seen"] == {"t": now, "run_s": 3000.0, "steps": 40, "clips": 2}
+    assert ws.status()["ledger"] == led
+
+
+def test_steps_between_two_looks():
+    assert ws.steps_between(None, ("a", "start", 4)) == 4
+    assert ws.steps_between(("a", "start", 4), ("a", "start", 9)) == 5
+    assert ws.steps_between(("a", "start", 28), ("a", "action", 2)) == 2
+    assert ws.steps_between(("a", "start", 9), ("a", "start", 9)) == 0
+    assert ws.steps_between(("a", "start", 9), None) == 0
+
+
 def test_dream_starting_stops_the_worker_at_once(service):
     sv = service.svc
     ws.enqueue(scene())

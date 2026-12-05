@@ -768,7 +768,7 @@ read them); `influence remove` deletes the copy. They never go into the reposito
 puts them on the Mac through the thread's access to it and calls `dream-subconscious influence add … --picture` there, then
 deletes the file it put there (the subconscious keeps its own copy). The upload itself stays in the thread.
 
-**Menu bar:** a star ✺ whose title tells the state at a glance: **✺ 42 %** in colour while it computes, **✺ ❄** frozen, **✺ ⏳** with a short reason while it waits (memory, Dream, battery, user active), **✺ ⏸** paused, **✺ ■** stopped, a grey **✺** alone when there is nothing to do (not a moon: macOS shows one for Focus). The menu shows the status, the scene under way, its
+**Menu bar:** a star ✺ whose title tells the state at a glance: **✺ 42 %** in colour while it computes, **✺ ❄** frozen, **✺ ⏳** with a short reason while it waits (memory, Dream, battery, user active), **✺ ⏸** paused, **✺ ■** stopped, a grey **✺** alone when there is nothing to do (not a moon: macOS shows one for Focus). At the Mac you mostly see it frozen, so the menu's first line tells what was done **since you last looked** (e.g. *Since 11:40: 18 min computed, +2 steps · last 12:21*; it counts from when you close the menu), and every finished clip is a **macOS notification** with its title. The menu shows the status, the scene under way, its
 part and step, the progress and the time left, and **▶ Start now** (works even while you are at the Mac, until the
 queue is empty), **⏸ Pause** (frozen, the memory stays taken), **■ Stop** (the memory is free, every step is kept),
 **↺ Automatic** and *Open the library*. What you chose shows at once (✺ ■ stopped, ✺ ⏸ paused, ▶ started), also while the service still finishes a step.

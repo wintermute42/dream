@@ -858,6 +858,75 @@ def decide(c: dict) -> tuple:
     return "start", "working"
 
 
+# ---------- what was done while nobody looked (#326) ----------
+def ledger() -> dict:
+    """What the service has done so far, kept across its restarts: seconds computed, steps, clips and the last ones."""
+    return _read(_file("ledger.json"), {})
+
+
+def record(led: dict, now: float, run_s: float = 0.0, steps: int = 0, clip: str | None = None) -> dict:
+    """The ledger with what just happened added – pure."""
+    led = {"since": now, "run_s": 0.0, "steps": 0, "clips": 0, **led}
+    led["run_s"] = round(float(led["run_s"]) + max(0.0, run_s), 1)
+    if steps > 0:
+        led["steps"] = int(led["steps"]) + steps
+        led["step_at"] = now
+    if clip is not None:
+        led["clips"] = int(led["clips"]) + 1
+        led["clip"] = {"title": clip, "at": now}
+    return led
+
+
+def steps_between(before: tuple | None, after: tuple | None) -> int:
+    """Steps done between two looks at (scene, part, step): the step count within a part, a new part from its start."""
+    if not after or not after[2]:
+        return 0
+    if before and before[:2] == after[:2]:
+        return max(0, after[2] - before[2])
+    return after[2]
+
+
+def saw(now: float | None = None) -> None:
+    """The owner looked (the menu bar's menu closed): the next summary counts from here."""
+    led = ledger()
+    _write(_file("seen.json"), {"t": round(now or time.time(), 1), "run_s": led.get("run_s", 0.0),
+                                "steps": led.get("steps", 0), "clips": led.get("clips", 0)})
+
+
+def _clock(t: float, now: float) -> str:
+    lt, ln = time.localtime(t), time.localtime(now)
+    return time.strftime("%H:%M" if lt[:3] == ln[:3] else "%d.%m. %H:%M", lt)
+
+
+def summary(led: dict, seen: dict, now: float) -> str | None:
+    """The menu's first line: what was computed since the owner last looked (or since the ledger began)."""
+    if not led:
+        return None
+    base = seen if seen.get("t") else {"t": led.get("since", now), "run_s": 0.0, "steps": 0, "clips": 0}
+    run = float(led.get("run_s", 0)) - float(base.get("run_s", 0))
+    steps = int(led.get("steps", 0)) - int(base.get("steps", 0))
+    clips = int(led.get("clips", 0)) - int(base.get("clips", 0))
+    t = _clock(float(base["t"]), now)
+    if run < 60 and steps <= 0 and clips <= 0:
+        return i18n.t("Since {t}: nothing computed", t=t)
+    line = i18n.t("Since {t}: {run} computed, +{n} steps", t=t, run=_dur(run), n=max(0, steps))
+    if clips > 0:
+        line += " · " + (i18n.t("1 clip done") if clips == 1 else i18n.t("{n} clips done", n=clips))
+    if led.get("step_at"):
+        line += " · " + i18n.t("last {t}", t=_clock(float(led["step_at"]), now))
+    return line
+
+
+def clip_news(before: int, led: dict) -> str | None:
+    """The notification when clips were finished since the bar last looked (before: the clips it knew of)."""
+    n = int(led.get("clips", 0)) - before
+    if n <= 0:
+        return None
+    title = (led.get("clip") or {}).get("title", "")
+    return i18n.t("New clip in the library: “{title}”", title=title) if n == 1 else \
+        i18n.t("{n} new clips in the library, the last: “{title}”", n=n, title=title)
+
+
 # ---------- the service ----------
 class Service:
     """`serve`: one look every TICK_S – starts, freezes, thaws and stops the worker (a process of its own)."""
@@ -873,6 +942,7 @@ class Service:
         self.rest_until = 0.0
         self.why = ""
         self.caffeinate = None
+        self.looked, self.pos = None, None          # #326: the last look's time and (scene, part, step), for the ledger
 
     def _spawn(self, sid: str):
         proc = subprocess.Popen([sys.executable, os.path.join(HERE, "subconscious.py"), "work", sid], cwd=HERE,
@@ -968,7 +1038,8 @@ class Service:
             self.caffeinate = None
         prog = _read(os.path.join(scene_dir(sid), "progress.json"), {}) if sid else {}
         if rc == 0 and prog.get("clip"):
-            change(sid, lambda s: s.update(state="done", clip=prog["clip"], made=time.strftime("%Y-%m-%dT%H:%M:%S")))
+            done = change(sid, lambda s: s.update(state="done", clip=prog["clip"], made=time.strftime("%Y-%m-%dT%H:%M:%S")))
+            _write(_file("ledger.json"), record(ledger(), time.time(), clip=(done or {}).get("title", "")))
             with contextlib.suppress(OSError):
                 shutil.rmtree(scene_dir(sid))
             self.scene = None
@@ -1005,7 +1076,18 @@ class Service:
                                "nr": names.index(prog["part"]) + 1 if prog.get("part") in names else 1,
                                "parts": len(names), "progress": round(progress_of(s, prog, f), 3),
                                "left_s": round(remaining_s(s, prog, f))}
+        self.count(st)
         _write(_file("status.json"), st)
+
+    def count(self, st: dict):
+        """#326: the time the worker computed (not frozen) and the steps it made since the last look into the ledger."""
+        now, sc = time.time(), st.get("scene")
+        pos = (sc["id"], sc["part"], int(sc.get("step") or 0)) if sc else None
+        run = min(now - self.looked, 10 * TICK_S) if self.looked and st["worker"] == "running" else 0.0
+        steps = steps_between(self.pos, pos) if self.pos is not None else 0
+        self.looked, self.pos = now, pos
+        if run or steps:
+            _write(_file("ledger.json"), record(ledger(), now, run_s=run, steps=steps))
 
     def serve(self):
         print("subconscious: on", flush=True)
@@ -1024,9 +1106,10 @@ class Service:
 def status() -> dict:
     """The service's last status, or {"service": None} when it does not run."""
     st = _read(_file("status.json"), {})
+    seen = {"ledger": ledger(), "seen": _read(_file("seen.json"), {})}
     if not st or time.time() - float(st.get("updated", 0)) > 15:
-        return {"service": None, "mode": mode(), "waiting": len(waiting_here(queue()))}
-    return {**st, "mode": mode()}          # #331: what the owner chose shows at once, not after the service's next look
+        return {"service": None, "mode": mode(), "waiting": len(waiting_here(queue())), **seen}
+    return {**st, "mode": mode(), **seen}          # #331: what the owner chose shows at once, not after the service's next look
 
 
 def is_worker(pid: int) -> bool:
@@ -1573,7 +1656,8 @@ def menu(st: dict) -> dict:
     whether the worker has followed yet (`status` reads the mode fresh, the service's look may be 2 s old).
     #326: the title alone tells the state – ✺ 37% computing, ✺ ❄ frozen, ✺ ⏳ and a short reason waiting, ✺ ⏸ paused,
     ✺ ■ stopped, ✺ alone with nothing to do; `tone` is how the bar colours it: "work" (the accent colour), "wait"
-    (plain), "idle" (grey: nothing is computed and nothing waits to be)."""
+    (plain), "idle" (grey: nothing is computed and nothing waits to be). The first line is what was computed since the
+    owner last looked (`summary`): at the Mac the owner mostly sees it frozen."""
     m, scene, worker = st.get("mode", "auto"), st.get("scene"), st.get("worker", "none")
     pct = round(100 * float(scene.get("progress", 0))) if scene else None
     at = f" {pct}%" if pct is not None else ""
@@ -1606,6 +1690,9 @@ def menu(st: dict) -> dict:
                              nr=scene.get("nr", 1), parts=scene.get("parts", 1), step=scene.get("step", 0), steps=scene.get("steps", 0)),
                       i18n.t("{pct} % · about {left} left", pct=pct, left=_dur(float(scene.get("left_s", 0))))]
         lines.append(i18n.t("Queue: {n} scenes", n=st.get("waiting", 0)))
+    first = summary(st.get("ledger") or {}, st.get("seen") or {}, time.time())
+    if first:
+        lines.insert(0, first)
     acts = [("now", i18n.t("▶ Start now"), m != "now"),
             ("pause", i18n.t("⏸ Pause (freeze)"), m != "pause"),
             ("stop", i18n.t("■ Stop (every step is kept)"), m != "stop"),
