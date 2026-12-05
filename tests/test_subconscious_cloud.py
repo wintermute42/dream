@@ -14,9 +14,14 @@ import subconscious as ws
 import subconscious_cloud as wc
 
 
-def scene(where="runpod", **kw):
+def scene(where="runpod", still=True, **kw):
+    """A scene; one for RunPod has its start picture from this Mac already (#333) unless still=False."""
     s, _ = ws.new_scene(kw.pop("story", "a whale of glass swims through a library"), "smoke", where=where, **kw)
     ws.enqueue(s)
+    if where == "runpod" and still:
+        os.makedirs(ws.scene_dir(s["id"]), exist_ok=True)
+        Image.new("RGB", (64, 36), (9, 9, 9)).save(os.path.join(ws.scene_dir(s["id"]), "start.png"))
+        s = ws.change(s["id"], lambda x: x.update(still=True))
     return s
 
 
@@ -129,7 +134,11 @@ def test_only_runpod_scenes_go_there_and_the_mac_never_takes_them():
     with pytest.raises(ValueError):
         ws.new_scene("x", "smoke", where="moon")
     assert ws.main(["add", "a moth reads a map", "--world", "ink", "--where", "runpod"]) == 0
-    assert ws.queue()[-1]["where"] == "runpod" and ws.plan()["runpod"][0]["title"]
+    new = ws.queue()[-1]
+    assert new["where"] == "runpod" and not new.get("still")
+    # #333: its start picture is made on this Mac first – only then does it wait for the pod
+    assert ws.next_scene()["id"] == cloud["id"] and [s["id"] for s in wc.pending()] == [new["id"]]
+    assert new["id"] not in [s["id"] for s in wc.scenes()]
 
 
 def test_the_offer_names_count_hours_cost_and_cap(capsys):
@@ -138,10 +147,10 @@ def test_the_offer_names_count_hours_cost_and_cap(capsys):
     o = wc.offer()
     g = wc.ranked("ti2v-5b")[0]
     assert o["scenes"] == 2 and o["gpu"] == g and o["price_h"] == wc.PRICE[g]
-    secs = wc.MODELS["ti2v-5b"]["setup_min"] * 60 + (ws.estimate_s(a) + ws.estimate_s(b)) / wc.MODELS["ti2v-5b"]["speed"] \
+    secs = wc.MODELS["ti2v-5b"]["setup_min"] * 60 + (wc.pod_estimate_s(a) + wc.pod_estimate_s(b)) / wc.MODELS["ti2v-5b"]["speed"] \
         / wc.GPU_SPEED[g]
     assert o["hours"] == pytest.approx(secs / 3600, abs=0.01) and o["cost"] == pytest.approx(secs / 3600 * wc.PRICE[g], abs=0.01)
-    assert o["mac_hours"] == pytest.approx((ws.estimate_s(a) + ws.estimate_s(b)) / 3600, abs=0.1) and not o["volume"]
+    assert o["mac_hours"] == pytest.approx((wc.pod_estimate_s(a) + wc.pod_estimate_s(b)) / 3600, abs=0.1) and not o["volume"]
     assert o["cap"] >= o["cost"] * 1.3 - 1e-9 and wc.offer(cap=4)["cap"] == 4.0
     h = wc.offer("a14b")
     assert h["gpu"] == "H100" and h["cost"] > o["cost"]
@@ -240,7 +249,7 @@ def test_a_pod_that_will_not_go_is_said_loudly(capsys):
 
 def test_a_failed_scene_is_marked_and_the_pace_is_learned():
     a, b, c = scene(), scene(), scene()
-    d = {a["id"]: {"clip": "c1", "secs": 4000.0}, b["id"]: {"clip": "c2", "secs": ws.estimate_s(b) / 20}}
+    d = {a["id"]: {"clip": "c1", "secs": 4000.0}, b["id"]: {"clip": "c2", "secs": wc.pod_estimate_s(b) / 20}}
     st, _, _, _ = run([{"done": d, "failed": {c["id"]: "SceneError: gone"}, "finished": True}])
     q = {x["id"]: x for x in ws.queue()}
     assert q[c["id"]]["state"] == "failed" and "RunPod" in q[c["id"]]["error"] and st["failed"] == 1
@@ -533,3 +542,35 @@ def test_the_speed_check_alone_measures_and_deletes_and_takes_nothing_of_the_own
     monkeypatch.setattr(wc, "Pod", lambda: FakePod(starts_after=0))
     monkeypatch.setattr(wc, "Remote", FakeRemote([{}], lines=(60.0,)))
     assert wc.main(["check", "--ok"]) == 0 and "60.0 MB/s" in capsys.readouterr().out and wc.status()["fast"]
+
+
+def test_the_start_picture_is_made_on_this_mac_and_only_the_video_on_the_pod():
+    """#333 (owner 2026-12-05): the memory, the variants, Claude's pick and the faces stay on the Mac."""
+    s = scene(still=False)
+    assert ws.here(s) and ws.still_first(s) and wc.scenes() == [] and wc.pending()[0]["id"] == s["id"]
+    assert {p for p, _, _ in ws.parts_of(s)} <= set(ws.STILL_PARTS)
+    assert not {p for p, _, _ in ws.parts_of({**s, "still": True})} <= set(ws.STILL_PARTS)
+    assert 0 < wc.pod_estimate_s(s) < ws.estimate_s({**s, "where": "mac"})
+
+    class Painter:
+        def still(self, prompt, seed, refs, weights, init, step):
+            return Image.new("RGB", (64, 36), (1, 2, 3))
+
+        def motion(self, *a, **kw):
+            raise AssertionError("no video on the Mac for a RunPod scene")
+    assert ws.run_scene({**s, "v": 1}, painter=Painter(), until="start") == ""
+    assert os.path.isfile(os.path.join(ws.scene_dir(s["id"]), "start.png"))
+    ws.change(s["id"], lambda x: x.update(still=True))
+    assert not ws.here(next(x for x in ws.queue() if x["id"] == s["id"])) and wc.scenes()[0]["id"] == s["id"]
+    _, _, remote, _ = run([{"done": {s["id"]: {"clip": "c9", "secs": 60.0}}, "finished": True}])
+    assert f"state/subconscious/scenes/{s['id']}/start.png" in remote.uploaded
+    assert not os.path.isdir(ws.scene_dir(s["id"]))              # fetched: the start picture is in the clip now
+
+
+def test_the_worker_makes_only_the_start_picture_of_a_runpod_scene(monkeypatch):
+    s = scene(still=False)
+    seen = []
+    monkeypatch.setattr(ws, "run_scene", lambda scene, report=None, until="": seen.append(until) or "")
+    assert ws.work(s["id"]) == 0 and seen == ["start"]
+    q = next(x for x in ws.queue() if x["id"] == s["id"])
+    assert q["still"] and q["state"] == "waiting" and not ws.here(q)

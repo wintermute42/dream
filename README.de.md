@@ -924,8 +924,13 @@ einem Projekt-Thread), nie aus Dreams Seiten. Eine Szene mit `--where runpod` (o
   die Modelle bei jedem Start geladen (etwa 40 Minuten mit TI2V-5B, 60 mit A14B, im Plan eingerechnet – das meiste ist
   der Download des Modells; der Pod lädt mit deiner Hugging-Face-Anmeldung vom Mac, `hf auth login` oder `HF_TOKEN`,
   falls vorhanden: anonyme Downloads sind gedrosselt) – ist der Pod weg, kostet nichts mehr.
-- **Derselbe Szenen-Generator** (`subconscious.py batch` auf dem Pod: Erinnerung, Startbild, Handlung, Höhepunkt, Auflösen,
-  Entstehen). Jeder fertige Clip wird sofort in die Library auf dem Mac geholt und seine Szene als fertig markiert.
+- **Startbild auf dem Mac, Video auf dem Pod** (#333): Eine Szene für RunPod bekommt zuerst auf diesem Mac ihr Startbild,
+  gemacht vom Dienst des Unterbewusstseins wie jede Szene (nur, wenn du den Mac nicht brauchst): Erinnerung, Varianten,
+  Claudes Auswahl und die Gesichter – sie brauchen deine Claude-Anmeldung, die den Mac nie verlässt, und sind hier
+  billig. Erst dann wartet sie auf RunPod (`cloud plan` zählt die Szenen, die noch auf ihr Startbild warten). Der Pod
+  bekommt das Startbild und macht den Rest mit demselben Szenen-Generator (`subconscious.py batch`: die Akte, ein
+  Wechsel des Looks, die Nachbearbeitung – Zwischenbilder per ffmpeg, RIFE gibt es nur auf dem Mac). Jeder fertige Clip
+  wird sofort in die Library auf dem Mac geholt und seine Szene als fertig markiert.
 - **Deine Bilder:** Nur die Referenzbilder und Erinnerungen, die die geschickten Szenen brauchen, gehen auf den Pod
   (nie die Texte deiner Einflüsse, sonst nichts aus dem Konfigurationsordner), und sie verschwinden mit ihm.
 - **Am Ende weg:** Der Pod wird gelöscht, wenn der Stapel fertig ist, drei Minuten vor der Obergrenze, bei
@@ -3928,7 +3933,7 @@ Obergrenze, bei Stopp und bei Fehlern (und laut gesagt, wenn er nicht geht), kei
 Stapel auf dem Pod, das gelernte Tempo und das Videomodell über `DREAM_MOTION_MODEL`; #333: das Volume (Pods in seinem
 Rechenzentrum, einmal gefüllt, danach kein Download und kein Test; vergessen, wenn in der Konsole gelöscht; anlegen und
 löschen nur mit `--ok`), der Geschwindigkeitstest (ein langsamer Pod sofort gelöscht, ein anderer versucht, seine
-Kosten mitgezählt), die günstigste Karte pro Szene zuerst, der Stapel-Auftrag (nur mit `--ok`, ab `--min` Szenen, die
+Kosten mitgezählt), die günstigste Karte pro Szene zuerst, das Startbild auf dem Mac und nur das Video auf dem Pod, der Stapel-Auftrag (nur mit `--ok`, ab `--min` Szenen, die
 Monatsgrenze, die Pausen nach einem Lauf, der nicht arbeiten konnte) und der Dienst auf dem Mac, der ihn ansieht. `node --test tests/js/gl-stage.test.mjs` (#204) öffnet `tests/js/gl-stage.html` in einem Chrome oder Chromium ohne
 Fenster (findet ihn selbst, oder `CHROME_BIN` nennt ihn; ein WebGL in Software genügt) und vergleicht Bild für Bild,
 was die WebGL-2-Kette und das Canvas-2D-Zeichnen aus jedem Effekt und jedem Schritt der Kette machen (Überblendung,

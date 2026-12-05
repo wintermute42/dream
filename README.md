@@ -882,8 +882,13 @@ Mac's service and waits for a RunPod run:
   and the models are loaded on every start (about 40 minutes with TI2V-5B, 60 with A14B, counted in the plan – the model
   download is most of it; the pod downloads with your Hugging Face sign-in on the Mac, `hf auth login` or `HF_TOKEN`, if
   there is one: anonymous downloads are throttled) – nothing costs once the pod is gone.
-- **The same scene generator** (`subconscious.py batch` on the pod: memory, start picture, action, climax, dissolving,
-  forming). Every finished clip is fetched into the Mac's library at once and its scene is marked done.
+- **Start picture on the Mac, video on the pod** (#333): a scene for RunPod first gets its start picture on this Mac,
+  made by the subconscious's service like any scene (only while you do not need the Mac): the memory, the variants,
+  Claude's pick and the faces – they need your Claude sign-in, which never leaves the Mac, and they are cheap here. Only
+  then does it wait for RunPod (`cloud plan` counts the scenes still waiting for their start picture). The pod gets the
+  start picture and makes the rest with the same scene generator (`subconscious.py batch`: the acts, a change of look,
+  the finish – in-between frames by ffmpeg, RIFE is the Mac's). Every finished clip is fetched into the Mac's library at
+  once and its scene is marked done.
 - **Your pictures:** only the reference pictures and memories the sent scenes need go to the pod (never your texts of
   influences, nothing else of the config folder) and they vanish with it.
 - **Gone at the end:** the pod is deleted when the batch is done, three minutes before the cap, on `cloud stop` and on
@@ -3667,7 +3672,7 @@ clips into the library and scenes marked done, the pod deleted after the batch, 
 said loudly when it will not go), no new scene past the cap, the batch on the pod, the pace learned, and the video
 model chosen by `DREAM_MOTION_MODEL`; #333: the volume (pods in its data centre, filled once, then no download and no
 check; forgotten when deleted in the console; made and deleted only with `--ok`), the speed check (a slow pod deleted
-at once, one other tried, its cost counted), the cheapest card per scene first, the batch order (only with `--ok`, from
+at once, one other tried, its cost counted), the cheapest card per scene first, the start picture made on the Mac and only the video on the pod, the batch order (only with `--ok`, from
 `--min` scenes, the month's cap, the pauses after a run that could not work) and the service on the Mac looking at it. `node --test tests/js/gl-stage.test.mjs` (#204) opens
 `tests/js/gl-stage.html` in a headless Chrome or Chromium (found by itself, or named with `CHROME_BIN`; a software
 WebGL is enough) and compares picture by picture what the WebGL 2 chain and the Canvas 2D drawing make of every effect

@@ -101,7 +101,13 @@ def _file(name: str) -> str:
 
 
 def scenes() -> list:
-    return [s for s in subconscious.queue() if s["state"] == "waiting" and s.get("where") == "runpod"]
+    """The scenes ready for the pod: for RunPod, and their start picture made on this Mac (#333)."""
+    return [s for s in subconscious.queue() if s["state"] == "waiting" and s.get("where") == "runpod" and s.get("still")]
+
+
+def pending() -> list:
+    """Scenes for RunPod whose start picture this Mac still paints (the service does it while nobody needs the Mac)."""
+    return [s for s in subconscious.queue() if s["state"] == "waiting" and subconscious.still_first(s)]
 
 
 # ---------- what it costs ----------
@@ -113,15 +119,21 @@ def speed(model: str) -> float:
 def learn(model: str, seconds: float, scene: dict, gpu: str = "") -> None:
     """A finished scene: how much faster than the Mac's estimate it really was (smoothed; as on an RTX 4090)."""
     if seconds > 0:
-        seen = subconscious.estimate_s(scene) / seconds / GPU_SPEED.get(gpu, 1.0)
+        seen = pod_estimate_s(scene) / seconds / GPU_SPEED.get(gpu, 1.0)
         all_ = subconscious._read(_file("speed.json"), {})
         all_[model] = round(speed(model) * 0.6 + seen * 0.4, 2)
         os.makedirs(folder(), mode=0o700, exist_ok=True)
         subconscious._write(_file("speed.json"), all_)
 
 
+def pod_estimate_s(scene: dict) -> float:
+    """The Mac's estimate of what the pod makes: everything after the start picture (#333)."""
+    s = {**scene, "still": True}
+    return sum(n * t for p, n, t in subconscious.parts_of(s) if p not in subconscious.STILL_PARTS)
+
+
 def scene_s(scene: dict, model: str, gpu: str = "") -> float:
-    return subconscious.estimate_s(scene) / speed(model) / GPU_SPEED.get(gpu or MODELS[model]["gpu"], 1.0)
+    return pod_estimate_s(scene) / speed(model) / GPU_SPEED.get(gpu or MODELS[model]["gpu"], 1.0)
 
 
 # ---------- the volume (#333) ----------
@@ -155,13 +167,13 @@ def offer(model: str = "ti2v-5b", cap: float | None = None, community: bool = Fa
     secs = setup_min(model, bool(vol)) * 60 + work
     cost = secs / 3600 * price
     per = (work / len(todo) / 3600 * price) if todo else \
-        subconscious.estimate_s({"action": "x"}) / speed(model) / GPU_SPEED[gpu] / 3600 * price
-    mac = sum(subconscious.estimate_s(s, subconscious.speed()) for s in todo)
+        pod_estimate_s({"action": "x"}) / speed(model) / GPU_SPEED[gpu] / 3600 * price
+    mac = sum(pod_estimate_s(s) * subconscious.speed() for s in todo)
     return {"model": model, "gpu": gpu_of_name(gpu, community), "price_h": price, "scenes": len(todo),
             "ids": [s["id"] for s in todo], "hours": round(secs / 3600, 2), "cost": round(cost, 2),
             "per_scene": round(per, 2), "cap": float(cap) if cap else (math.ceil(cost * 1.3) if todo else 0.0),
             "mac_hours": round(mac / 3600, 1), "volume": bool(vol), "volume_ready": bool(vol) and volume_ready(model),
-            "volume_month": round((vol.get("size") or 0) * VOLUME_PRICE, 2)}
+            "volume_month": round((vol.get("size") or 0) * VOLUME_PRICE, 2), "pending": len(pending())}
 
 
 # ---------- the provider and the way to the pod (the tests hand in their own) ----------
@@ -419,6 +431,17 @@ def tick(now: float | None = None) -> bool:
     return True
 
 
+def start_pictures(todo: list, root: str) -> None:
+    """#333: the start pictures this Mac made go to the pod in the scenes' folders (the pod goes on from there)."""
+    for s in todo:
+        src = os.path.join(subconscious.scene_dir(s["id"]), "start.png")
+        if not os.path.isfile(src):
+            raise RuntimeError(f"the start picture of {s['id']} is gone")
+        dst = os.path.join(root, "state", "subconscious", "scenes", s["id"])
+        os.makedirs(dst, mode=0o700, exist_ok=True)
+        shutil.copyfile(src, os.path.join(dst, "start.png"))
+
+
 class Slow(RuntimeError):
     """The pod's line is too slow to download the models (#333)."""
 
@@ -555,6 +578,7 @@ class Run:
             remote.setup(self.model, bool(vol))
             with tempfile.TemporaryDirectory() as root:
                 self.private_files(todo, root)
+                start_pictures(todo, root)
                 remote.upload(root)
             remote.start(self.model, bool(vol))
             _status(state="working")
@@ -572,6 +596,8 @@ class Run:
                     subconscious.change(sid, lambda s, d=d: s.update(state="done", clip=d["clip"], where="runpod",
                                                                  made=time.strftime("%Y-%m-%dT%H:%M:%S")))
                     diary.remember(by_id[sid], d["clip"])     # #332: the memory (no last picture from the pod)
+                    with contextlib.suppress(OSError, ValueError):   # #333: the start picture is in the clip now
+                        shutil.rmtree(subconscious.scene_dir(sid))
                     if len(made) == 1 and vol and not ready:    # the models are on the volume now
                         with contextlib.suppress(Exception):
                             remote.mark_ready(self.model)
@@ -674,6 +700,8 @@ def _offer_lines(o: dict) -> None:
          per=o["per_scene"], cap=o["cap"])
     if o["scenes"]:
         _say("On this Mac the same scenes take about {h} h (free, but the Mac is busy).", h=o["mac_hours"])
+    if o.get("pending"):
+        _say("{n} more scenes for RunPod wait for their start picture on this Mac.", n=o["pending"])
     if o["volume"]:
         _say("The models' volume ({state}) costs about {m} $ a month on top.",
              state=i18n.t("ready") if o["volume_ready"] else i18n.t("filled on the next run"), m=o["volume_month"])

@@ -2596,5 +2596,6 @@
  "No impressions waiting.": "Keine Eindrücke warten.",
  "An impression needs a text or --picture.": "Ein Eindruck braucht einen Text oder --picture.",
  "Impression {id} is kept.": "Eindruck {id} ist gespeichert.",
- "No such impression.": "Diesen Eindruck gibt es nicht."
+ "No such impression.": "Diesen Eindruck gibt es nicht.",
+ "{n} more scenes for RunPod wait for their start picture on this Mac.": "{n} weitere Szenen für RunPod warten auf ihr Startbild auf diesem Mac."
 }
