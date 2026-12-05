@@ -930,6 +930,11 @@ geschätzte Rechenzeit.
 - **Startbilder zur Auswahl:** `--variants` (Standard 4, `plan --variants 1–8`) Startbilder werden gemalt; Claude wählt
   das, das die Idee am besten erzählt, und verwirft gemischte Gesichter (ein Bart an einer weiblichen Figur …) – passt
   keins, folgt eine weitere Runde. Ohne Claude wird das erste genommen.
+- **Die Symbole bleiben erkennbar:** Element und Farben der Welt sind nur die Luft eines Bildes – die Hauptsymbole des
+  Traums (ein Schlüssel, eine Uhr, ein Fluss …) sind immer klar als das zu erkennen, was sie sind, auch in einer abstrakten Welt
+  (Fraktal, Geometrie, Yantra: ihr Muster nur schwach im Hintergrund) oder einem stark stilisierten Look. Claude
+  verwirft ein Startbild, in dem ein Hauptsymbol fehlt oder in einem Muster oder Farbstrudel untergeht – mit Symbolen
+  prüft es auch eine einzelne Variante und malt nötigenfalls eine weitere Runde.
 - **Feinschliff:** jeder Clip bekommt die Farbstimmung seiner Welt (eine 3D-LUT), Körnung und eine Vignette, dazu
   Zwischenbilder für eine Zeitlupe (`plan --tween 1–4`, Standard 2: 48 fps). Die Zwischenbilder macht **RIFE** – einmal
   installieren mit `./dream-subconscious rife` (rife-ncnn-vulkan, etwa 440 MB, in den Zustandsordner); ohne RIFE macht

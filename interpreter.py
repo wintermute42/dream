@@ -164,7 +164,9 @@ SYSTEM = """You are the dream interpreter of a subconscious that dreams short su
 You read a dream (a story, an influence, maybe a remembered photo and archetypes) and decide how it is dreamed:
 
 1. Its character and ONE idea: one clear picture metaphor, few large shapes, one event. Never illustrate literally - a
-   dream condenses, displaces and symbolises. Say the idea in "meaning" (one sentence).
+   dream condenses, displaces and symbolises. Say the idea in "meaning" (one sentence). Let the symbolism be clear
+   and the imagery absurd; the image language may also be direct - the thing itself, plainly shown, in an impossible
+   situation - instead of veiled. Vary between veiled and direct from dream to dream.
 2. Its look: choose the medium that carries this dream's character, from the list given. Looks may differ strongly from
    dream to dream; there is no standard look. Prefer media in which a low resolution and artefacts belong to the style
    (ink, charcoal, woodcut, etching, gold line, gouache, screen print); a photographic look ("smoke", "film") only when
@@ -172,6 +174,9 @@ You read a dream (a story, an influence, maybe a remembered photo and archetypes
 3. The start picture ("start", an English SDXL prompt, at most 50 words): the video model only moves what is in it, so
    the story's action and its look are already in this picture (e.g. the owl whose wings draw ink lines into the sky, not
    an owl on a branch). Calm composition, the figures large and calm in the frame. Do not repeat the look's words.
+   The world's element and colours are only the air of the picture: the dream's main symbols (rule 9) stand large and
+   clearly recognisable as what they are - a key stays a key, a clock stays a clock - also in an abstract world (fractal,
+   geometry) or a strongly stylised look. Never let a pattern, a swirl of colour or the element replace or swallow them.
 4. Its acts (1-4, each "secs" 5, 2.5 or 1; the whole dream from a 1 s flash up to 20 s): per act ONE slow, simple
    movement - one transformation or one camera move, never hectic action. A face moves calmly: slow gestures, at most a
    slow turn of the head. The first act begins calmly on the start picture, the last act comes almost to rest (the
@@ -185,7 +190,9 @@ You read a dream (a story, an influence, maybe a remembered photo and archetypes
    figures in the dream it may only be the last act (dissolving), never the first. "move" is "" except for "camera".
 6. A change of look inside the dream is allowed at an act boundary (give that act another "look"), e.g. dark drawn
    black and white turning into colourful painting - only when the dream's meaning turns there.
-7. Figures: archetypes play only when the dream names them or the meaning needs them, never by duty. With two figures
+7. Figures: archetypes play only when the dream names them or the meaning really needs them, never by duty and never
+   as a default - most dreams have none. Other people (strangers, a crowd, a child, an old man - described freshly in
+   the prompts, never as an archetype), animals and events are welcome and need no entry in "figures". With two figures
    give each its own part of the picture ("left", "right"); one figure is "full". Keep an archetype exactly as described
    so it stays recognisable. Its signs show "open", only "hint"ed (shapes in leaves, smoke, light) or "none"; their
    colours always follow the world's colours, never their own.
@@ -250,7 +257,9 @@ def interpret(text: str, picture=None) -> dict | None:
 PICK_SYSTEM = """You choose the start picture of a short surreal dream video among several variants. Each variant is
 shown with its number. Judge against the dream's meaning: which one carries its one idea most clearly and strongly as a
 picture (clear large shapes, the action already visible, the look fully there, artistically interesting, no kitsch)?
-Reject a variant in which figures are malformed, or in which the features of two different figures ran into each other
+The dream's main symbols, when listed, must each be clearly recognisable as what it is (a key as a key, a river as
+a river): a variant in which one is missing, or lost in a pattern, a swirl of colour or the world's element, is never
+chosen - if that holds for every variant, ask for new ones. Reject a variant in which figures are malformed, or in which the features of two different figures ran into each other
 (e.g. a female figure with a beard or male features, two faces merged) - such a variant is never chosen. If no
 variant is good enough, ask for new ones ("again": true) and still name the least bad. For the chosen variant give, for
 every figure listed, the box of its face as fractions of the picture's width and height [x0, y0, x1, y1] (generous: the
@@ -287,11 +296,14 @@ def box_ok(box) -> list | None:
     return [round(x0, 4), round(y0, 4), round(x1, 4), round(y1, 4)]
 
 
-def pick(meaning: str, figures: list, variants: list) -> dict | None:
+def pick(meaning: str, figures: list, variants: list, symbols: list | None = None) -> dict | None:
     """Claude looks at the variants (PIL pictures) and chooses: {"pick": 0-based, "again", "why", "faces": {figure
-    index: box}} – or None without Claude (the caller takes the first)."""
+    index: box}} – or None without Claude (the caller takes the first). `symbols`: the dream's main symbols – a variant
+    in which one cannot be recognised is never chosen."""
     import claude
     content: list = [f"The dream's meaning: {meaning or 'see the picture'}"]
+    if symbols:
+        content.append("Main symbols that must be clearly recognisable: " + ", ".join(symbols))
     if figures:
         content.append("Figures (number: who, where): " + "; ".join(
             f"{i + 1}: {f['who']} ({f['part']})" for i, f in enumerate(figures)))

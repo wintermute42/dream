@@ -135,7 +135,7 @@ def test_variants_are_chosen_and_each_face_is_painted_with_its_own_person_only(m
     s = two_people(tmp_path)
     asked = []
 
-    def pick(meaning, figures, variants):
+    def pick(meaning, figures, variants, symbols=None):
         asked.append((figures, len(variants)))
         return {"pick": 1, "again": False, "why": "the strongest", "faces": {0: [0.1, 0.1, 0.3, 0.4], 1: [0.6, 0.1, 0.8, 0.4]}}
     monkeypatch.setattr(it, "pick", pick)
@@ -191,6 +191,37 @@ def test_claude_sees_the_variants_small_and_gives_the_boxes(claude, made, tmp_pa
     assert "beard" in sent["system"][0]["text"]                               # mixed faces are rejected
     claude.fake.error = RuntimeError("offline")
     assert it.pick("x", [], [Image.new("RGB", (8, 8))] * 2) is None
+
+
+def test_the_dreams_symbols_stay_recognisable_in_an_abstract_world(claude, made, tmp_path, monkeypatch):  # noqa: F811
+    s, _ = ws.new_scene("a key that would not turn in a clock tower by a river", "fractal", look="woodcut", variants=1)
+    s.update(symbols=["key", "clock", "river"])
+    ws.enqueue(s)
+    p = ws.start_prompt(s)
+    assert "key, clock, river clearly visible and recognisable" in p
+    assert "fractal patterns only faintly in the background" in p
+    assert "faintly" not in ws.start_prompt({**s, "world": "organic", "element": "fern"})   # only abstract worlds
+    assert "recognisable as what they are" in it.SYSTEM and "swallow" in it.SYSTEM
+    assert "by duty and never" in it.SYSTEM and "animals" in it.SYSTEM            # not always the same archetypes
+    assert "imagery absurd" in it.SYSTEM and "direct" in it.SYSTEM
+    assert "pick" in [x for x, _, _ in ws.parts_of(s)]                       # one variant is looked at too
+    seen, answers = [], iter([{"pick": 0, "again": True, "why": "a colour swirl, no key", "faces": {}},
+                              {"pick": 0, "again": False, "why": "the key is clear", "faces": {}}])
+
+    def pick(meaning, figures, variants, symbols=None):
+        seen.append(symbols)
+        return next(answers)
+    real = it.pick
+    monkeypatch.setattr(it, "pick", pick)
+    p = Painter()
+    ws.run_scene(s, p)
+    assert seen == [["key", "clock", "river"]] * 2                            # rejected once, painted anew
+    assert len([c for c in p.calls if c[0] == "still"]) == 2
+    claude.fake.reply = answer(json.dumps({"pick": 1, "again": False, "why": "ok", "faces": []}))
+    real("x", [], [Image.new("RGB", (8, 8))], ["key"])
+    sent = claude.fake.calls[-1]
+    texts = [b["text"] for b in sent["messages"][0]["content"] if b["type"] == "text"]
+    assert any("must be clearly recognisable: key" in t for t in texts) and "swirl of colour" in sent["system"][0]["text"]
 
 
 def test_without_claude_the_first_variant_and_no_face_pass(claude, made, tmp_path):  # noqa: F811

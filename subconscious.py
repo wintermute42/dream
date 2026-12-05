@@ -97,6 +97,8 @@ ELEMENTS = {
     "mushroom": "mycelium threads and drifting spores",
     "organic": "unfurling fern fronds and moss",
 }
+# owner 2026-12-05: worlds whose element is a pattern – it stays a faint background, the dream's symbols stay clear
+ABSTRACT_WORLDS = ("fractal", "geometry", "yantra")
 # #327 (first real scene): a world's colours, said in every act – without them a climax drifted into gold fireworks
 COLOURS = {
     "classic": "neon magenta, cyan and violet on black",
@@ -808,7 +810,7 @@ def parts_of(scene: dict) -> list:
         per = 70 if rf else 35
         each = RESTYLE_S if close else STILL_S + (RESTYLE_S if rf else 0)
         out.append(("start", n * per, each / per))   # every variant
-        if n > 1:
+        if n > 1 or any(scene.get("symbols") or []):   # with symbols even one variant is looked at
             out.append(("pick", 1, PICK_S))
         k = sum(1 for f in scene.get("figures") or [] if f.get("archetype") in archetypes()
                 and face_pictures(f["archetype"]))
@@ -1515,6 +1517,11 @@ def start_prompt(scene: dict) -> str:
         signs = interpreter.sign_words(arch, scene.get("sign", "hint"))
         if signs:
             out.append(signs)
+    symbols = [x for x in scene.get("symbols") or [] if x]
+    if symbols:                                    # owner 2026-12-05: never lost in the world's pattern
+        out.append(f"{', '.join(symbols)} clearly visible and recognisable")
+    if scene.get("world") in ABSTRACT_WORLDS:
+        out.append(f"{scene.get('element') or ELEMENTS[scene['world']]} only faintly in the background")
     if interpreter.look_of(scene.get("look", "")).get("grade", {}).get("mono"):
         out.append("black and white")
     elif COLOURS.get(scene.get("world", "")):
@@ -1634,12 +1641,13 @@ def _start_v2(scene: dict, folder: str, painter, tell, init) -> object:
                     img = painter.still(prompt, seed, [], [], init, step, look=look, figures=painted, style=style)
                 _save_png(img, path)
             variants.append(Image.open(path).convert("RGB"))
-        if n == 1:
+        symbols = [x for x in scene.get("symbols") or [] if x]
+        if n == 1 and not symbols:                     # with symbols one variant is looked at too: recognisable?
             choice = {"round": rnd, "pick": 0, "again": False, "faces": {}}
         else:
             tell("pick", 0, 1)
             got = interpreter.pick(scene.get("meaning", ""), [{"who": f["who"], "part": f["part"]} for f in figs],
-                                   variants)
+                                   variants, symbols)
             choice = {"round": rnd, "pick": 0, "again": False, "faces": {}, "why": "no Claude: the first variant"} \
                 if got is None else {"round": rnd, **got, "faces": {str(k): v for k, v in got["faces"].items()}}
             if choice["again"] and rnd == ROUNDS - 1:

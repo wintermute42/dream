@@ -110,11 +110,13 @@ literally:
 - symbolisation: a thought becomes a picture;
 - dramatisation: a feeling becomes an action.
 No impression appears as it was given. Out of them make the story of ONE dream (English, one or two sentences, one
-clear picture-idea, surreal, psychedelic, absurd, never kitsch).
+clear picture-idea, surreal, psychedelic, absurd, never kitsch). Let the symbolism be clear and the imagery absurd;
+sometimes direct - the thing itself, plainly, in an impossible situation - instead of veiled.
 
-Archetypes: a known archetype plays when an impression names it or describes it (by name, by its look or its signs),
-or when the dream memory says it mattered lately - never out of duty. Many dreams have no figure at all: only places,
-things, moods, transformations. List the keys of the archetypes that play (at most two).
+Archetypes: a known archetype plays only when an impression names it or describes it (by name, by its look or its
+signs), or when the owner's note in the dream memory says it mattered - never out of duty, never because it appeared
+in earlier dreams. Most dreams have no archetype: other people (strangers, a crowd, a child), animals, events, places,
+things, moods, transformations - they need no archetype. List the keys of the archetypes that play (at most two).
 
 The dream memory lists earlier dreams, most present first, with the owner's notes on what mattered and why. What
 mattered may return - transformed, never copied. Sometimes (not often) the new dream continues an earlier one: name its
