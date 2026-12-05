@@ -325,7 +325,7 @@
 
     function thumbOf(c, w) {
       const t = el('span', 'cdthumbi'); if (w) t.style.width = w;
-      const im = el('img'); im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.src = c.thumb;
+      const im = el('img'); im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.src = P.sameOrigin(c.thumb) || '';
       im.onerror = () => { im.remove(); };
       t.append(im);
       return t;
@@ -392,7 +392,7 @@
         // the picture moves only while the pointer is on its row (#329: moving previews only for what is looked at)
         play.addEventListener('pointerenter', () => {
           if (pic.querySelector('video')) return;
-          const v = el('video'); v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'none'; v.src = c.url;
+          const v = el('video'); v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'none'; v.src = P.sameOrigin(c.url) || '';
           v.setAttribute('aria-hidden', 'true'); pic.append(v); v.play().catch(() => {});
         });
         play.addEventListener('pointerleave', () => { const v = pic.querySelector('video'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); } });
@@ -447,7 +447,8 @@
       mSub.textContent = has ? (now.id ? listName(lib, now.from) + ' · ' : '') + ORDER[cfg.clip_order].name() : T('Open the library and tap a clip');
       mThumb.textContent = '';
       const th = now.thumb || (c && c.thumb);
-      if (th) { const im = el('img'); im.alt = ''; im.src = th; mThumb.append(im); }
+      const thUrl = P.sameOrigin(th);                    // only Dream's own pictures
+      if (thUrl) { const im = el('img'); im.alt = ''; im.src = thUrl; mThumb.append(im); }
       const f = now.dur ? Math.min(1, now.t / now.dur) : 0;
       mFill.style.width = (100 * f).toFixed(1) + '%';
       const playing = has && !now.paused;

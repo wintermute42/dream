@@ -89,6 +89,11 @@
      picture by picture over currentTime */
   const MIN_RATE = 0.0625, FPS = 24;
 
+  /** a URL the player may load: a path of this Dream only ("/…", never "//…" or another scheme) – else null */
+  function sameOrigin(u) {
+    return typeof u === 'string' && u.startsWith('/') && !u.startsWith('//') && !u.includes('\\') ? u : null;
+  }
+
   /** seconds as a page shows them: 7.5 → "7.5 s", 75 → "1:15" (the decimal sign is the page's) */
   function fmt(s, comma) {
     if (!(s >= 0)) return '–';
@@ -142,10 +147,12 @@
     }
 
     function start(clip, src) {
+      const url = sameOrigin(clip.url);
+      if (!url) return;                                // only Dream's own files play
       if (o.switchTo) o.switchTo(cfg.clip_fade);
       stopCrawl();
       cur = clip; held = false; want = true;
-      v.src = clip.url;
+      v.src = url;
       v.loop = loopNow();
       v.playbackRate = Math.max(MIN_RATE, cfg.clip_speed);
       apply();
@@ -227,7 +234,7 @@
       next: () => go(1), prev: () => go(-1), get current() { return cur; } };
   }
 
-  const api = { ORDERS, members, search, neighbour, after, pickWorld, fmt, speedAt, posOf, speedText, MIN_RATE, create };
+  const api = { ORDERS, members, search, neighbour, after, pickWorld, fmt, speedAt, posOf, speedText, MIN_RATE, sameOrigin, create };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DreamClipPlay = api;
 })(typeof window !== 'undefined' ? window : globalThis);

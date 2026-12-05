@@ -172,6 +172,15 @@ test('back into the dream with the crossfade; a kept clip keeps playing under it
   assert.equal(p.current, null); assert.equal(p.state().paused, true);
 });
 
+test('only Dream\'s own files play: a path, never another site or scheme', () => {
+  assert.equal(P.sameOrigin('/library/file/a.mp4'), '/library/file/a.mp4');
+  for (const u of ['//evil.example/x.mp4', 'https://evil.example/x.mp4', 'javascript:alert(1)', '/\\evil', '', null, 7])
+    assert.equal(P.sameOrigin(u), null, String(u));
+  const { p, v } = player();
+  p.playUrl('https://elsewhere.example/v.mp4', 'x');
+  assert.equal(v.src, ''); assert.equal(p.current, null);
+});
+
 test('Dream Control\'s commands', () => {
   const { p, v } = player();
   p.command({ op: 'play', id: 'c.mp4', from: 'fav' });
