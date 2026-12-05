@@ -1028,27 +1028,119 @@ def long_prompt(p, prompt: str, negative: str) -> dict:
             "pooled_prompt_embeds": pp, "negative_pooled_prompt_embeds": npool}
 
 
-def ref_mix(p, refs, weights):
+def ref_mix(p, refs, weights, slot=0, slots=1):
     """#327: the reference pictures' IP-Adapter features as one weighted mean (with the empty picture's for the
-    guidance, as diffusers puts them: [negative, positive])."""
+    guidance, as diffusers puts them: [negative, positive]). #331: for adapter `slot` of `slots` loaded together."""
     total = float(sum(weights)) or 1.0
     mixed = None
     for img, w in zip(refs, weights):
-        e = p.prepare_ip_adapter_image_embeds([img.convert("RGB")], None, device, 1, True)[0]
+        e = p.prepare_ip_adapter_image_embeds([img.convert("RGB")] * slots, None, device, 1, True)[slot]
         mixed = e * (w / total) if mixed is None else mixed + e * (w / total)
     return mixed
 
 
-def make_still(prompt, seed, refs=None, weights=None, init=None, step=None, size=None):
+# #331: a figure's face crops through the IP-Adapter plus-face (Apache 2.0), each limited to its part of the picture by a
+# mask, so two people's features never run into each other; a style picture through the IP-Adapter plus in the style
+# block only (InstantStyle: the look, not the content); a drawn look over a realistic first picture: its outlines
+# (edge_map, the canny ControlNet xinsir/controlnet-canny-sdxl-1.0, Apache 2.0) hold the shapes and the faces while
+# SDXL paints anew in the look; at the end every face once more on its own, with only its own person's crops.
+FACES = {"adapter": "ip-adapter-plus-face_sdxl_vit-h.safetensors",
+         "scale": float(os.environ.get("DREAM_FACE_SCALE") or 0.5),     # measured on the Mac 2026-12-05: 0.5
+         "style_scale": float(os.environ.get("DREAM_STYLE_SCALE") or 0.5),
+         "canny": "xinsir/controlnet-canny-sdxl-1.0", "control": 0.6, "restyle_steps": 35,
+         "face_px": 1024, "face_steps": 40, "face_strength": 0.45}
+MASK_BOXES = {"left": (0.0, 0.58), "right": (0.42, 1.0), "full": (0.0, 1.0)}
+
+
+def part_mask(part: str, w: int, h: int):
+    """A figure's part of the picture: a soft-edged band (the two halves overlap a little in the middle)."""
+    from PIL import ImageDraw, ImageFilter
+    a, b = MASK_BOXES.get(part, MASK_BOXES["full"])
+    m = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(m).rectangle((a * w, 0, b * w, h), fill=255)
+    return m.filter(ImageFilter.GaussianBlur(max(4, w // 34)))
+
+
+def _adapters(p, w, h, refs=(), weights=(), figures=(), style=None):
+    """Loads the IP-Adapters a picture needs on p (one call: the reference mix, a face adapter per figure, the style)
+    and returns what makes the pipeline's extra arguments once p is on the GPU (their features and, with figures, their
+    masks) – or None when the picture needs none."""
+    repo, sub, plus, enc = STILL["adapter"]
+    files, scales, kinds = [], [], []
+    if refs:
+        files.append(plus)
+        scales.append(STILL["ref_scale"])
+        kinds.append("refs")
+    for f in figures:
+        files.append(FACES["adapter"])
+        scales.append(float(f.get("scale") or FACES["scale"]))
+        kinds.append("face")
+    if style is not None:
+        files.append(plus)
+        kinds.append("style")
+        strength = float(style[1]) if isinstance(style, tuple) else FACES["style_scale"]
+        scales.append({"up": {"block_0": [0.0, strength, 0.0]}})
+    if not files:
+        return None
+    with _load_lock:
+        p.load_ip_adapter(repo, subfolder=[sub] * len(files), weight_name=files, image_encoder_folder=enc)
+    p.set_ip_adapter_scale(scales if len(scales) > 1 else scales[0])
+
+    def mixed(pics, ws, slot):
+        return ref_mix(p, pics, ws, slot, len(files))
+    return lambda: _adapter_args(w, h, kinds, refs, weights, figures, style, mixed)
+
+
+def _adapter_args(w, h, kinds, refs, weights, figures, style, mixed):
+    embeds, fi = [], 0
+    for slot, kind in enumerate(kinds):
+        if kind == "refs":
+            embeds.append(mixed(refs, list(weights or [1.0] * len(refs)), slot))
+        elif kind == "face":
+            faces = figures[fi]["faces"]
+            embeds.append(mixed(faces, [1.0] * len(faces), slot))
+            fi += 1
+        else:
+            img = style[0] if isinstance(style, tuple) else style
+            embeds.append(mixed([img], [1.0], slot))
+    more = {"ip_adapter_image_embeds": embeds}
+    if figures:
+        from diffusers.image_processor import IPAdapterMaskProcessor
+        parts, fi = [], 0
+        for kind in kinds:
+            parts.append(part_mask(figures[fi]["part"] if kind == "face" else "full", w, h))
+            fi += kind == "face"
+        masks = IPAdapterMaskProcessor().preprocess(parts, height=h, width=w)
+        more["cross_attention_kwargs"] = {"ip_adapter_masks": [m.unsqueeze(0) for m in masks]}
+    return more
+
+
+def _lora(p, figures) -> bool:
+    """#331 stage 2: an archetype's own small model (a LoRA it was trained into once, in its private folder) – only
+    with one figure in the picture, so it never bends another person's face."""
+    paths_ = [f.get("lora") for f in figures or () if f.get("lora")]
+    if len(figures or ()) != 1 or not paths_:
+        return False
+    with _load_lock:
+        p.load_lora_weights(paths_[0])
+    return True
+
+
+def make_still(prompt, seed, refs=None, weights=None, init=None, step=None, size=None, look=None, figures=None,
+               style=None):
     """#326: a scene's start picture (PIL). #327 refs: an archetype's reference pictures (PIL) mixed with weights;
-    init: a memory to paint from (PIL, painted over with STILL["memory"]). step(i, n) after every step; it may raise
-    to stop (the picture is then lost – one step of a scene)."""
+    init: a memory to paint from (PIL, painted over with STILL["memory"]). #331 look: (words, negative) of the
+    interpreter's look instead of the film look; figures: [{"faces": [PIL], "part": "left|right|full", "lora": path}] –
+    each figure's face crops limited to its part; style: a style picture (PIL, or (PIL, scale)). step(i, n) after every
+    step; it may raise to stop (the picture is then lost – one step of a scene)."""
     from diffusers import StableDiffusionXLImg2ImgPipeline, StableDiffusionXLPipeline
     S = STILL
     w, h = size or S["size"]
-    n, full = S["steps"], f"{prompt}, {S['words']}"
+    words, negative = look or (S["words"], S["negative"])
+    n, full = S["steps"], f"{prompt}, {words}"
     refs = list(refs or [])
     weights = list(weights or [1.0] * len(refs))
+    figures = list(figures or [])
 
     def each(offset):
         def cb(p, i, t, kw):
@@ -1063,22 +1155,17 @@ def make_still(prompt, seed, refs=None, weights=None, init=None, step=None, size
         done[0] = i + 1
         return each(0)(p, i, t, kw)
     try:
-        more = {}
-        if refs:
-            repo, sub, file, enc = S["adapter"]
-            with _load_lock:
-                base.load_ip_adapter(repo, subfolder=sub, weight_name=file, image_encoder_folder=enc)
-            base.set_ip_adapter_scale(S["ref_scale"])
+        late = _adapters(base, w, h, refs, weights, figures, style)
+        _lora(base, figures)
         with gpu_lock:
             base.to(device)
         with gpu_lock, torch.no_grad():
-            if refs:
-                more["ip_adapter_image_embeds"] = [ref_mix(base, refs, weights)]
+            more = late() if late else {}
             if init is not None:
                 more.update(image=ImageOps.fit(init.convert("RGB"), (w, h), Image.LANCZOS), strength=S["memory"])
             else:
                 more.update(width=w, height=h)
-            latents = base(**long_prompt(base, full, S["negative"]), num_inference_steps=n,
+            latents = base(**long_prompt(base, full, negative), num_inference_steps=n,
                            denoising_end=S["high_noise"], guidance_scale=S["guidance"],
                            generator=torch.Generator(device="cpu").manual_seed(seed), output_type="latent",
                            callback_on_step_end=counted, **more).images
@@ -1090,7 +1177,7 @@ def make_still(prompt, seed, refs=None, weights=None, init=None, step=None, size
         with gpu_lock:
             refiner.to(device)
         with gpu_lock, torch.no_grad():
-            img = refiner(**long_prompt(refiner, full, S["negative"]), image=latents, num_inference_steps=n,
+            img = refiner(**long_prompt(refiner, full, negative), image=latents, num_inference_steps=n,
                           denoising_start=S["high_noise"], guidance_scale=S["guidance"],
                           generator=torch.Generator(device="cpu").manual_seed(seed), callback_on_step_end=each(done[0]),
                           ).images[0]
@@ -1098,6 +1185,88 @@ def make_still(prompt, seed, refs=None, weights=None, init=None, step=None, size
         del refiner, latents
         _free_memory()
     return img.convert("RGB")
+
+
+def make_restyle(img, prompt, seed, look, figures=None, style=None, step=None, control=None):
+    """#331: a picture painted anew in another look – its outlines (edge_map → the canny ControlNet) hold the shapes and
+    the faces, each figure's own face crops in its part keep the likeness. A drawn face of an archetype: realistic
+    first (make_still with the film look), then this. Also the look's change at an act boundary."""
+    from diffusers import ControlNetModel, StableDiffusionXLControlNetPipeline
+    words, negative = look
+    n = FACES["restyle_steps"]
+    figures = list(figures or [])
+    img = img.convert("RGB")
+    w, h = img.size
+    with _load_lock:
+        cn = ControlNetModel.from_pretrained(FACES["canny"], torch_dtype=torch.float16 if device != "cpu" else torch.float32)
+    dt = torch.float16 if device != "cpu" else torch.float32
+    with _load_lock:
+        p = StableDiffusionXLControlNetPipeline.from_pretrained(STILL["base"], controlnet=cn, torch_dtype=dt,
+                                                                use_safetensors=True,
+                                                                **({"variant": "fp16"} if dt == torch.float16 else {}))
+    p.set_progress_bar_config(disable=True)
+
+    def cb(pp, i, t, kw):
+        if step:
+            step(i, n)
+        return kw
+    try:
+        late = _adapters(p, w, h, (), (), figures, style)
+        with gpu_lock:
+            p.to(device)
+        with gpu_lock, torch.no_grad():
+            more = late() if late else {}
+            out = p(**long_prompt(p, f"{prompt}, {words}", negative), image=edge_map(img), width=w, height=h,
+                    controlnet_conditioning_scale=float(control if control is not None else FACES["control"]),
+                    num_inference_steps=n, guidance_scale=STILL["guidance"],
+                    generator=torch.Generator(device="cpu").manual_seed(seed), callback_on_step_end=cb, **more).images[0]
+    finally:
+        del p, cn
+        _free_memory()
+    return out.convert("RGB")
+
+
+def make_face(img, box, faces, prompt, look, seed, step=None, strength=None):
+    """#331: one face of a picture painted once more with only this person's face crops: the box (fractions) cut out,
+    enlarged, painted over in the picture's own look (img2img), shrunk and laid back with a soft oval. One person per
+    call – never two people's crops in one pass."""
+    from diffusers import StableDiffusionXLImg2ImgPipeline
+    from PIL import ImageDraw, ImageFilter
+    words, negative = look
+    img = img.convert("RGB")
+    W, H = img.size
+    x0, y0, x1, y1 = round(box[0] * W), round(box[1] * H), round(box[2] * W), round(box[3] * H)
+    crop = img.crop((x0, y0, x1, y1))
+    side = FACES["face_px"]
+    big = crop.resize((side, round(side * crop.height / max(1, crop.width)) // 8 * 8), Image.LANCZOS)
+    n = FACES["face_steps"]
+    p = _still_pipe(StableDiffusionXLImg2ImgPipeline, STILL["base"])
+
+    def cb(pp, i, t, kw):
+        if step:
+            step(i, n)
+        return kw
+    try:
+        late = _adapters(p, *big.size, (), (), [{"faces": faces, "part": "full"}])
+        with gpu_lock:
+            p.to(device)
+        with gpu_lock, torch.no_grad():
+            more = late() if late else {}
+            more.pop("cross_attention_kwargs", None)       # one face: no mask
+            new = p(**long_prompt(p, f"{prompt}, {words}", negative), image=big,
+                    strength=float(strength or FACES["face_strength"]), num_inference_steps=n,
+                    guidance_scale=STILL["guidance"], generator=torch.Generator(device="cpu").manual_seed(seed),
+                    callback_on_step_end=cb, **more).images[0]
+    finally:
+        del p
+        _free_memory()
+    small = new.resize(crop.size, Image.LANCZOS)
+    w, h = crop.size
+    m = Image.new("L", crop.size, 0)
+    ImageDraw.Draw(m).ellipse((w * 0.12, h * 0.08, w * 0.88, h * 0.95), fill=255)
+    out = img.copy()
+    out.paste(small, (x0, y0), m.filter(ImageFilter.GaussianBlur(max(2, w * 0.06))))
+    return out
 
 
 def release_all():

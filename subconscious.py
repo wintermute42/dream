@@ -46,7 +46,9 @@ import sys
 import time
 import uuid
 
+import finish
 import i18n
+import interpreter
 import paths
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -55,8 +57,13 @@ ACTS = (("action", 121), ("climax", 61))       # in the order they are made (#32
 STEPS = 30                                     # steps of the video model per act (as #318)
 STEP_S = {25: 20.0, 61: 55.0, 121: 130.0}      # seconds per step on a 32 GB Mac (#318, measured 2026-12-04)
 STILL_S = 75.0                                 # SDXL + refiner, 35 steps
+RESTYLE_S = 70.0                               # #331: SDXL + the canny ControlNet, 35 steps (estimated)
+FACE_S = 45.0                                  # #331: one face painted once more, 40 steps at 1024 px (estimated)
+PICK_S = 30.0                                  # #331: Claude looks at the variants
+FINISH_S = 90.0                                # #331: colouring and RIFE's in-between frames (estimated)
 JOIN_S = 20.0
-DEFAULTS = {"night": "", "idle_min": 5, "need_gb": 18.0, "low_gb": 2.0, "freeze_max_min": 10}
+DEFAULTS = {"night": "", "idle_min": 5, "need_gb": 18.0, "low_gb": 2.0, "freeze_max_min": 10,
+            "variants": 4, "tween": 2}       # #331: start pictures to choose from; in-between frames per frame (1–4)
 YIELD_S = 60                                   # after dream.sh said "yield": that long nothing starts (Dream loads)
 TICK_S = 2.0
 KEEP_DONE = 50                                 # finished scenes listed (the clips stay in the library anyway)
@@ -181,7 +188,10 @@ def _locked():
 
 def settings() -> dict:
     s = {**DEFAULTS, **_read(os.path.join(config_dir(), "settings.json"), {})}
-    return {k: s[k] for k in DEFAULTS}
+    out = {k: s[k] for k in DEFAULTS}
+    out["variants"] = min(8, max(1, int(out["variants"])))
+    out["tween"] = min(4, max(1, int(out["tween"])))
+    return out
 
 
 def set_settings(**changes) -> dict:
@@ -257,12 +267,15 @@ def archetype_pictures(key: str) -> list:
     return [os.path.join(archetype_folder(key), n) for n in names]
 
 
-def add_archetype(name: str, about: str, pictures=()) -> str:
+def add_archetype(name: str, about: str, pictures=(), signs: str = "") -> str:
+    """#331 signs: the archetype's signs (e.g. a staff with a fire ball at each end) – shown openly, hinted or not at
+    all, always in the scene's world's colours."""
     key = slug(name)
     if not key or not about.strip():
         raise ValueError("archetype")
     all_ = archetypes()
-    all_[key] = {"name": name.strip()[:80], "about": about.strip()[:600]}
+    signs = (signs or all_.get(key, {}).get("signs", "")).strip()[:300]
+    all_[key] = {"name": name.strip()[:80], "about": about.strip()[:600], **({"signs": signs} if signs else {})}
     try:
         for pic in pictures:
             add_archetype_picture(key, pic)
@@ -301,9 +314,100 @@ def add_archetype_picture(key: str, source) -> int:
 
 
 def clear_archetype_pictures(key: str) -> None:
-    for p in archetype_pictures(key):
+    for p in archetype_pictures(key) + face_pictures(key):
         with contextlib.suppress(OSError):
             os.remove(p)
+    with contextlib.suppress(OSError):
+        os.rmdir(os.path.join(archetype_folder(key), "faces"))
+
+
+# #331: an archetype's face crops – tight, square, the whole head – are what the face adapter learns the person from
+MAX_FACES = 12
+
+
+def face_pictures(key: str) -> list:
+    folder = os.path.join(archetype_folder(key), "faces")
+    try:
+        names = sorted(n for n in os.listdir(folder) if re.fullmatch(r"\d{2}\.jpg", n))
+    except OSError:
+        return []
+    return [os.path.join(folder, n) for n in names]
+
+
+def add_face(key: str, source, box: list | None = None) -> int:
+    """A face crop of the archetype: a picture that is the face already, or a picture and the face's box (fractions);
+    kept as a 512 px JPEG without EXIF. Returns how many it has."""
+    from PIL import Image
+    have = face_pictures(key)
+    if len(have) >= MAX_FACES:
+        raise ValueError("full")
+    img = Image.open(source).convert("RGB") if isinstance(source, str) else source.convert("RGB")
+    if box:
+        b = interpreter.box_ok(box)
+        if not b:
+            raise ValueError("box")
+        img = interpreter.crop_face(img, b)
+    nr = max([int(os.path.basename(p)[:2]) for p in have] or [0]) + 1
+    _private_jpeg(img, os.path.join(archetype_folder(key), "faces", f"{nr:02d}.jpg"), 512)
+    return len(have) + 1
+
+
+def find_faces(key: str, finder=None) -> int:
+    """The face crops of every reference picture, found by Claude (`interpreter.find_face`); the crops it had before
+    go. Returns how many it found."""
+    from PIL import Image
+    finder = finder or interpreter.find_face
+    found = []
+    for p in archetype_pictures(key):
+        img = Image.open(p).convert("RGB")
+        box = finder(img)
+        if box:
+            found.append(interpreter.crop_face(img, box))
+    if found:
+        for p in face_pictures(key):
+            with contextlib.suppress(OSError):
+                os.remove(p)
+        for f in found[:MAX_FACES]:
+            add_face(key, f)
+    return len(found)
+
+
+def lora_path(key: str) -> str:
+    """#331 stage 2: an archetype's own small model, if it has one (trained elsewhere, kept here privately)."""
+    p = os.path.join(archetype_folder(key), "lora.safetensors")
+    return p if os.path.isfile(p) else ""
+
+
+# ---------- #331 style pictures (the owner's, in the config folder): the look, never the content ----------
+def styles_dir() -> str:
+    return os.path.join(config_dir(), "styles")
+
+
+def styles() -> list:
+    try:
+        return sorted(n[:-4] for n in os.listdir(styles_dir()) if re.fullmatch(r"[a-z0-9-]{1,40}\.jpg", n))
+    except OSError:
+        return []
+
+
+def style_path(name: str) -> str:
+    if not re.fullmatch(r"[a-z0-9-]{1,40}", name or ""):
+        raise ValueError("not a style")
+    return os.path.join(styles_dir(), name + ".jpg")
+
+
+def add_style(name: str, source) -> str:
+    key = slug(name)
+    _private_jpeg(source, style_path(key), 1024)
+    return key
+
+
+def remove_style(name: str) -> bool:
+    try:
+        os.remove(style_path(slug(name)))
+        return True
+    except (OSError, ValueError):
+        return False
 
 
 def remove_archetype(key: str) -> bool:
@@ -382,7 +486,7 @@ def element_of(world: str, element: str = "") -> str:
 
 
 def acts_by_rule(story: str, element: str, who: str = "", climax: str = "", influence: str = "") -> dict:
-    """The acts' prompts without a language model: the story, the figure, the element."""
+    """The acts' prompts of a scene of #326's shape (start, action, climax) without a language model."""
     figure = f"{who}, " if who else ""
     dream = f", echoing {influence}" if influence else ""
     return {"title": story[:60],
@@ -391,29 +495,6 @@ def acts_by_rule(story: str, element: str, who: str = "", climax: str = "", infl
                       + (", slow calm gestures, the face calm and clear" if who else ""),
             "climax": climax}
 
-
-SYSTEM = """You write the acts of a short surreal dream scene (5-7.5 seconds) for a video model.
-The scene plays one dream action that begins calmly and ends calmly (the show crossfades into it and out of it). Write
-English prompts:
-- start: the opening still (subject, place, light, camera, mood) - painted by SDXL with a film look. The place and the
-  scene's main motif (with how they look, e.g. glowing) are in this picture already - the video model hardly adds them
-  later.
-- action: what moves during 5 seconds, from that picture on (one clear, slow, strange movement; camera movement allowed).
-  A figure with a face moves calmly - slow gestures, at most a slow turn of the head, never a fast spin or turn of the
-  body (the video model warps a face in fast motion into a mask); the surreal happens around the figure.
-- climax: an optional surreal turn for 2.5 more seconds ("" when the scene needs none); a face stays calm here too.
-- title: 2-6 words.
-Style: dreamlike, surreal, psychedelic and absurd; realistic or pseudo-realistic is welcome; never kitsch, never a
-comic or cartoon look (at most artistic anime); always artistically interesting. Adult audience. If an archetype is
-given, keep the figure exactly as described so it is recognisable; read an influence as a dream would - symbolic,
-displaced, never literal. Keep the style world's colours in every act (they are given) - a climax never changes the
-palette. An influence may be a feeling (it sets the mood and the light), a scene (it gives place and
-symbols) or a dynamic (it sets how things move). If a photo comes with it, it is a memory: never describe the photo as
-it is and never name a real person, a place or a text in it - take its mood, its symbols, its colours and its motion
-and let the dream make something else of them. Each prompt at most 60 words."""
-
-SCHEMA = {"type": "object", "additionalProperties": False, "required": ["title", "start", "action", "climax"],
-          "properties": {k: {"type": "string"} for k in ("title", "start", "action", "climax")}}
 
 PHOTO_PX = 768          # a memory is sent to Claude at most this large (and never kept there)
 
@@ -431,35 +512,14 @@ def memory_picture(pid: str):
     return claude.Picture(_jpeg(img, 85))
 
 
-def acts_by_claude(story: str, world: str, element: str, arch: dict | None, influence, climax: str) -> dict | None:
-    """Claude writes the acts (claude.py: the owner's sign-in, budget and ledger); None without Claude. `influence`: a
-    text, or an influence of `influences()` – its photo goes along as a memory to read."""
-    import claude
-    infl = influence if isinstance(influence, dict) else {"text": influence or "", "kind": "", "picture": ""}
-    ask = [f"Style world: {world} - its element: {element}; its colours: {COLOURS.get(world, 'free')}."]
-    if story:
-        ask.append(f"The dream: {story}")
-    if arch:
-        ask.append(f"Archetype: {arch['name']} - {arch['about']}")
-    if infl["text"]:
-        ask.append(f"Influence ({infl['kind'] or 'free'}): {infl['text']}")
-    if climax:
-        ask.append(f"Climax wanted: {climax}")
-    content: list = ["\n".join(ask)]
-    pic = memory_picture(infl["picture"]) if infl.get("picture") else None
-    if pic is not None:
-        content = ["A memory to dream from (the photo below):", pic, content[0]]
-    out = claude.ask("subconscious", "write", SYSTEM, content if pic is not None else content[0], schema=SCHEMA,
-                     max_tokens=1500, timeout=90.0)
-    if not out:
-        return None
-    return {k: str(out["data"].get(k, "")).strip()[:600] for k in SCHEMA["required"]}
-
-
 def new_scene(story: str = "", world: str = "", element: str = "", archetype: str = "", influence="",
-              climax: str = "", write: bool = False, title: str = "", where: str = "mac", **given) -> tuple:
-    """A scene for the queue (and how its acts were written: "given", "claude" or "rule"). `influence`: a text or an
-    influence of `influences()` (#327: with a photo the scene first dreams from that memory)."""
+              climax: str = "", write: bool = False, title: str = "", where: str = "mac", look: str = "",
+              secs: float | None = None, figures=(), style: str = "", variants: int | None = None, extra=None,
+              **given) -> tuple:
+    """A scene for the queue (and how it was planned: "given", "claude" or "rule"). #331: the dream interpreter plans
+    it (interpreter.py: its meaning, look, length, acts, figures and signs) – Claude with `write`, else the rule.
+    `influence`: a text or an influence of `influences()` (#327: with a photo the scene first dreams from that memory).
+    `archetype`, `figures`: archetypes the owner names – they play. `look`, `secs`, `style`: the owner's wishes."""
     import settings as dream_settings
     if where not in WHERE:
         raise ValueError("where")
@@ -467,36 +527,59 @@ def new_scene(story: str = "", world: str = "", element: str = "", archetype: st
     world = world or random.choice(worlds)
     if world not in worlds and world not in ELEMENTS:
         raise ValueError("world")
-    arch = None
-    if archetype:
-        arch = archetypes().get(archetype)
-        if arch is None:
-            raise ValueError("archetype")
+    known = archetypes()
+    named = list(dict.fromkeys(k for k in [archetype, *figures] if k))
+    if any(k not in known for k in named):
+        raise ValueError("archetype")
+    if look and look not in interpreter.LOOKS:
+        raise ValueError("look")
+    if style and style not in styles():
+        raise ValueError("style")
     infl = influence if isinstance(influence, dict) else {"text": influence or "", "kind": "", "picture": ""}
     text = infl["text"]
+    if not write and not story and not given.get("action") and not text and not infl.get("picture"):
+        raise ValueError("story")
     el = element_of(world, element)
-    who = f"{arch['name']} ({arch['about']})" if arch else ""
-    how, acts = "rule", None
+    seed = random.randrange(1, 2**31)
+    how, raw = "rule", None
     if write:
-        acts = acts_by_claude(story, world, el, arch, infl, climax)
-        how = "claude" if acts else "rule"
-    if acts is None:
+        ask = interpreter.ask_text(story, world, el, COLOURS.get(world, ""), known, named, infl, styles(), look, secs,
+                                   extra)
+        pic = memory_picture(infl["picture"]) if infl.get("picture") else None
+        raw = interpreter.interpret(ask, pic)
+        how = "claude" if raw else "rule"
+    if raw is None:
         if not story and not given.get("action") and not text and not infl.get("picture"):
             raise ValueError("story")
-        acts = acts_by_rule(story or given.get("action") or "a remembered moment, half forgotten", el, who, climax,
-                            text)
-    for k in ("start", "action", "climax"):
-        if given.get(k) is not None:
-            acts[k] = given[k].strip()[:600]
-            how = "given" if how == "rule" else how
-    rule = acts_by_rule(story or acts.get("action") or "a dream", el, who, climax, text)
-    for k in ("start", "action"):                       # never a scene without one of its acts (it would fail at the end)
-        acts[k] = (acts.get(k) or "").strip() or rule[k]
-    scene = {"id": uuid.uuid4().hex[:8], "title": (title or acts.get("title") or story or text)[:80], "world": world,
-             "element": el, "archetype": archetype or "", "influence": text[:600], "kind": infl.get("kind", ""),
-             "memory": infl.get("picture", ""), "start": acts["start"],
-             "action": acts["action"], "climax": acts.get("climax", ""), "seed": random.randrange(1, 2**31), "state": "waiting",
-             "where": where,
+        raw = interpreter.plan_by_rule(story or given.get("action") or "a remembered moment, half forgotten", el,
+                                       named, known, look, secs, text, seed)
+    plan = interpreter.normalise(raw, world, known, look, secs)
+    have = {f["archetype"] for f in plan["figures"]}
+    for k in named:                                    # who the owner named plays, whatever the plan said
+        if k not in have and len(plan["figures"]) < 2:
+            plan["figures"].append({"archetype": k, "part": "full"})
+    plan = interpreter.normalise(plan, world, known, look, secs)
+    if given.get("start") is not None and given["start"].strip():
+        plan["start"], how = given["start"].strip()[:600], ("given" if how == "rule" else how)
+    if given.get("action") is not None and given["action"].strip():
+        plan["acts"][0]["prompt"], how = given["action"].strip()[:600], ("given" if how == "rule" else how)
+    if climax and len(plan["acts"]) < interpreter.MAX_ACTS:
+        plan["acts"].append({"prompt": climax.strip()[:600], "frames": interpreter.ACT_FRAMES[2.5],
+                             "look": plan["acts"][-1]["look"]})
+        how = "given" if how == "rule" else how
+    if style:
+        plan["style"] = style
+    elif plan["style"] not in styles():
+        plan["style"] = ""
+    acts = plan["acts"]
+    first = plan["figures"][0]["archetype"] if plan["figures"] else ""
+    scene = {"id": uuid.uuid4().hex[:8], "v": 2, "title": (title or plan["title"] or story or text)[:80],
+             "world": world, "element": el, "archetype": first, "influence": text[:600], "kind": infl.get("kind", ""),
+             "memory": infl.get("picture", ""), "meaning": plan["meaning"], "look": plan["look"],
+             "start": plan["start"], "acts": acts, "figures": plan["figures"], "sign": plan["sign"],
+             "style": plan["style"], "variants": int(variants or settings()["variants"]),
+             "action": acts[0]["prompt"], "climax": acts[1]["prompt"] if len(acts) > 1 else "",
+             "secs": interpreter.secs_of(acts), "seed": seed, "state": "waiting", "where": where,
              "added": time.strftime("%Y-%m-%dT%H:%M:%S")}
     return scene, how
 
@@ -609,15 +692,30 @@ def place(sid: str, where: str) -> bool:
 # ---------- how long ----------
 def parts_of(scene: dict) -> list:
     """(part, steps, seconds per step) in the order the worker makes them."""
-    out = []
-    if scene.get("archetype") and not archetype_pictures(scene["archetype"]):
+    out, v2 = [], scene.get("v") == 2
+    if not v2 and scene.get("archetype") and not archetype_pictures(scene["archetype"]):
         out.append(("portrait", 35, STILL_S / 35))
     if scene.get("memory"):
         out.append(("memory", STEPS, STEP_S[MEMORY_FRAMES]))
-    out.append(("start", 35, STILL_S / 35))
-    for act, frames in ACTS:
-        if scene.get(act):
-            out.append((act, STEPS, STEP_S[frames]))
+    if v2:
+        n, rf = max(1, int(scene.get("variants") or 1)), real_first(scene)
+        per = 70 if rf else 35
+        out.append(("start", n * per, (STILL_S + (RESTYLE_S if rf else 0)) / per))   # every variant
+        if n > 1:
+            out.append(("pick", 1, PICK_S))
+        k = sum(1 for f in scene.get("figures") or [] if f.get("archetype") in archetypes()
+                and face_pictures(f["archetype"]))
+        if k:
+            out.append(("faces", 40 * k, FACE_S / 40))
+    else:
+        out.append(("start", 35, STILL_S / 35))
+    changes = turns(scene)
+    for a in acts_of(scene):
+        if a["name"] in changes:
+            out.append(("turn-" + a["name"], 35, RESTYLE_S / 35))
+        out.append((a["name"], STEPS, STEP_S[a["frames"]]))
+    if v2:
+        out.append(("finish", 1, FINISH_S))
     out.append(("join", 1, JOIN_S))
     return out
 
@@ -928,7 +1026,7 @@ def status() -> dict:
     st = _read(_file("status.json"), {})
     if not st or time.time() - float(st.get("updated", 0)) > 15:
         return {"service": None, "mode": mode(), "waiting": len(waiting_here(queue()))}
-    return st
+    return {**st, "mode": mode()}          # #331: what the owner chose shows at once, not after the service's next look
 
 
 def is_worker(pid: int) -> bool:
@@ -979,9 +1077,18 @@ class SceneError(Exception):
 class Painter:
     """The real models (render.py). The tests hand in their own."""
 
-    def still(self, prompt, seed, refs, weights, init, step):
+    def still(self, prompt, seed, refs, weights, init, step, look=None, figures=None, style=None):
         import render
-        return render.make_still(prompt, seed, refs=refs, weights=weights, init=init, step=step)
+        return render.make_still(prompt, seed, refs=refs, weights=weights, init=init, step=step, look=look,
+                                 figures=figures, style=style)
+
+    def restyle(self, img, prompt, seed, look, figures, style, step):
+        import render
+        return render.make_restyle(img, prompt, seed, look, figures=figures, style=style, step=step)
+
+    def face(self, img, box, faces, prompt, look, seed, step):
+        import render
+        return render.make_face(img, box, faces, prompt, look, seed, step=step)
 
     def motion(self, start, prompt, seed, frames, step, checkpoint, guidance=None):
         import render
@@ -1031,18 +1138,72 @@ CALM_START = "it opens quietly, almost still"          # #329: Dream crossfades 
 CALM_END = "at the end everything slows down and comes to rest"   # a clip itself begins and ends calmly
 
 
-def act_prompt(scene: dict, act: str) -> str:
-    """What the video model reads for an act: its prompt, a calm beginning (the action) and a calm end (the last act),
-    the world's colours."""
-    out = scene[act]
-    if act in ("action", "climax") and scene.get("archetype") and out:     # a fast turn warps a face (Mac run 2026-12-04)
+def acts_of(scene: dict) -> list:
+    """The acts of a scene in order: {"name", "prompt", "frames", "look"}. #331 (a scene of version 2): the
+    interpreter's acts act1 … act4; a scene of #326/#329: action and climax."""
+    if scene.get("v") == 2:
+        return [{"name": f"act{i + 1}", "prompt": a["prompt"], "frames": int(a["frames"]),
+                 "look": a.get("look") or scene.get("look", "")} for i, a in enumerate(scene.get("acts") or [])]
+    return [{"name": act, "prompt": scene[act], "frames": frames, "look": ""} for act, frames in ACTS if scene.get(act)]
+
+
+def turns(scene: dict) -> list:
+    """#331: the acts at whose beginning the look changes (the last frame before is painted anew in the new look)."""
+    acts = acts_of(scene)
+    return [a["name"] for i, a in enumerate(acts) if i and scene.get("v") == 2 and a["look"] != acts[i - 1]["look"]]
+
+
+def real_first(scene: dict) -> bool:
+    """#331: a drawn look with a figure that has face crops: realistic first (the faces come out recognisable), then
+    painted over in the look along its outlines."""
+    if scene.get("v") != 2 or interpreter.look_of(scene.get("look", "")).get("real"):
+        return False
+    return any(face_pictures(f["archetype"]) for f in scene.get("figures") or [] if f.get("archetype") in archetypes())
+
+
+def act_prompt(scene: dict, act) -> str:
+    """What the video model reads for an act: its prompt, a calm beginning (the first act) and a calm end (the last),
+    #331 the look's own words and one slow movement, the world's colours (black and white looks: none)."""
+    acts = acts_of(scene)
+    name = act["name"] if isinstance(act, dict) else act
+    k = next(i for i, a in enumerate(acts) if a["name"] == name)
+    a = acts[k]
+    out = a["prompt"]
+    if (scene.get("archetype") or scene.get("figures")) and out:     # a fast turn warps a face (Mac run 2026-12-04)
         out += ", the figure moves slowly and calmly, its face stays undistorted"
-    if act == "action":
+    if k == 0:
         out += ", " + CALM_START
-    if act == ("climax" if scene.get("climax") else "action"):
+    if k == len(acts) - 1:
         out += ", " + CALM_END
+    lk = interpreter.look_of(a["look"]) if scene.get("v") == 2 else {}
+    if lk:
+        out += f", {lk['motion']}, one slow simple movement"
+    if lk.get("grade", {}).get("mono"):
+        return f"{out}, black and white"
     colours = COLOURS.get(scene.get("world", ""))
     return f"{out}, colours: {colours}" if colours else out
+
+
+def start_prompt(scene: dict) -> str:
+    """#331: the start picture's prompt – the interpreter's, where each figure stands (the masks only hold when the
+    figures stand in their halves – Mac test 2026-12-05), its signs as the plan wants them, the world's colours."""
+    out, known = [scene["start"]], archetypes()
+    for f in scene.get("figures") or []:
+        arch = known.get(f["archetype"])
+        if not arch:
+            continue
+        if f["part"] in ("left", "right"):
+            out.append(f"{arch['name']} on the {f['part']} side of the picture")
+        signs = interpreter.sign_words(arch, scene.get("sign", "hint"))
+        if signs:
+            out.append(signs)
+    if interpreter.look_of(scene.get("look", "")).get("grade", {}).get("mono"):
+        out.append("black and white")
+    elif COLOURS.get(scene.get("world", "")):
+        out.append(f"colours: {COLOURS[scene['world']]}")
+    return ", ".join(out)
+
+
 MEMORY_AT = 0.85        # the frame the start picture grows from: late, already a dream
 STILL_SIZE = (1344, 768)  # render.STILL["size"] (not imported here: render.py loads PyTorch)
 
@@ -1074,6 +1235,127 @@ def remembered(scene: dict, folder: str, painter, tell, step):
     return Image.open(kept).convert("RGB")
 
 
+TURN = 12               # #331: frames the last picture of an act takes to cross into the same picture in the new look
+ROUNDS = 2              # #331: start pictures are painted at most twice (the interpreter may ask for new ones once)
+
+
+def figures_of(scene: dict) -> list:
+    """#331: what the painter gets of each figure: its face crops (else its reference pictures), its part of the
+    picture, its own small model if it has one."""
+    from PIL import Image
+    out, known = [], archetypes()
+    for f in scene.get("figures") or []:
+        key = f.get("archetype")
+        if key not in known:
+            raise SceneError(f"the archetype {key} is gone")
+        crops = face_pictures(key)
+        pics = crops or archetype_pictures(key)
+        if not pics:
+            continue                                   # only by its description
+        out.append({"key": key, "faces": [Image.open(p).convert("RGB") for p in pics], "part": f.get("part", "full"),
+                    "crops": bool(crops), "lora": lora_path(key), "who": f"{known[key]['name']} – {known[key]['about']}"})
+    return out
+
+
+def _start_v2(scene: dict, folder: str, painter, tell, init) -> object:
+    """#331: the start picture – several variants (realistic first and painted over in the look when a figure has face
+    crops), the interpreter chooses one (or asks once for new ones), then every face once more with only its own
+    person's crops. Each variant, the choice and the result are kept: a stop loses at most the picture under way."""
+    from PIL import Image
+    figs = figures_of(scene)
+    look = interpreter.still_words(scene.get("look", ""))
+    real = (interpreter.REAL_WORDS, interpreter.REAL_NEGATIVE)
+    rf = real_first(scene)
+    style = None
+    if scene.get("style"):
+        with contextlib.suppress(OSError, ValueError):
+            style = Image.open(style_path(scene["style"])).convert("RGB")
+    prompt = start_prompt(scene)
+    n, per = max(1, int(scene.get("variants") or 1)), (70 if rf else 35)
+    painted = [{"faces": f["faces"], "part": f["part"], "lora": f["lora"]} for f in figs]
+    choice = _read(os.path.join(folder, "pick.json"), {})
+    for rnd in range(ROUNDS):
+        if choice and choice.get("round") == rnd:      # chosen before a stop: on from there
+            if choice.get("again"):
+                continue
+            break
+        variants = []
+        for i in range(n):
+            path = os.path.join(folder, f"variant-{rnd}-{i}.png")
+            if not os.path.isfile(path):
+                seed = scene["seed"] + 1000 * rnd + 101 * i
+
+                def step(j, m, i=i):
+                    tell("start", i * per + j + 1, n * per)
+                if rf:
+                    raw = painter.still(prompt, seed, [], [], init, step, look=real, figures=painted, style=None)
+                    img = painter.restyle(raw, prompt, seed, look, painted, style,
+                                          lambda j, m, i=i: tell("start", i * per + 35 + j + 1, n * per))
+                else:
+                    img = painter.still(prompt, seed, [], [], init, step, look=look, figures=painted, style=style)
+                _save_png(img, path)
+            variants.append(Image.open(path).convert("RGB"))
+        if n == 1:
+            choice = {"round": rnd, "pick": 0, "again": False, "faces": {}}
+        else:
+            tell("pick", 0, 1)
+            got = interpreter.pick(scene.get("meaning", ""), [{"who": f["who"], "part": f["part"]} for f in figs],
+                                   variants)
+            choice = {"round": rnd, "pick": 0, "again": False, "faces": {}, "why": "no Claude: the first variant"} \
+                if got is None else {"round": rnd, **got, "faces": {str(k): v for k, v in got["faces"].items()}}
+            if choice["again"] and rnd == ROUNDS - 1:
+                choice["again"] = False                # the least bad of the second round
+            _write(os.path.join(folder, "pick.json"), choice)
+            tell("pick", 1, 1)
+        if not choice.get("again"):
+            break
+    img = Image.open(os.path.join(folder, f"variant-{choice['round']}-{choice['pick']}.png")).convert("RGB")
+    k = 0
+    todo = [(i, f) for i, f in enumerate(figs) if f["crops"] and str(i) in (choice.get("faces") or {})]
+    for i, f in todo:                                   # one face at a time, only its own crops
+        img = painter.face(img, choice["faces"][str(i)], f["faces"], prompt, look, scene["seed"] + 7 * (i + 1),
+                           lambda j, m, k=k: tell("faces", k * 40 + j + 1, 40 * len(todo)))
+        k += 1
+    return img
+
+
+def _join(scene: dict, made: dict, folder: str) -> list:
+    """The acts forward only; #331 a change of look: the last frame of the act before crosses into the same picture
+    painted anew (TURN frames), the next act goes on from there."""
+    from PIL import Image
+    acts, changes = acts_of(scene), turns(scene)
+    seq = list(made[acts[0]["name"]])
+    for a in acts[1:]:
+        if a["name"] in changes:
+            turned = Image.open(os.path.join(folder, f"turn-{a['name']}.png")).convert("RGB").resize(seq[-1].size)
+            seq += [Image.blend(seq[-1], turned, j / TURN) for j in range(1, TURN)]
+            seq += made[a["name"]]
+        else:
+            seq += made[a["name"]][1:]
+    return seq
+
+
+def finished(scene: dict, seq: list, folder: str, tween=None) -> tuple:
+    """#331: the finish – the look's colouring with the world's palette (a LUT), grain and vignette, made while the clip
+    is encoded, and the in-between frames for the slow motion (RIFE, else ffmpeg). Returns (frames as JPEG, fps, the
+    clip's info for the library)."""
+    jpegs = [_jpeg(f) for f in seq]
+    if scene.get("v") != 2:
+        return jpegs, FPS, {}
+    grade = interpreter.look_of(scene.get("look", ""))["grade"]
+    lut = os.path.join(folder, "grade.cube")
+    with open(lut, "w") as f:
+        f.write(finish.lut(scene.get("world", ""), grade))
+    factor = settings()["tween"]
+    more = (tween or finish.tween)(jpegs, factor) if factor > 1 else None
+    info = {"vf": finish.chain(lut, grade, factor, FPS, rife=more is not None), "tween": factor}
+    if more:
+        return more, FPS * factor, info
+    if factor > 1:
+        info["fps_out"] = FPS * factor
+    return jpegs, FPS, info
+
+
 def run_scene(scene: dict, painter=None, report=None) -> str:
     """Makes the scene (or goes on with it) and adds it to the library; returns the clip's id. report(part, step,
     steps, done) after every step. Each part checks what is kept already and starts where it ended."""
@@ -1081,7 +1363,8 @@ def run_scene(scene: dict, painter=None, report=None) -> str:
     painter = painter or Painter()
     folder = scene_dir(scene["id"])
     os.makedirs(folder, mode=0o700, exist_ok=True)
-    done: list = [p for p in ("memory", "start", *(a for a, _ in ACTS)) if os.path.exists(
+    acts = acts_of(scene)
+    done: list = [p for p in ("memory", "start", *(a["name"] for a in acts)) if os.path.exists(
         os.path.join(folder, p + ".png" if p in ("memory", "start") else p))]
 
     def tell(part, i, n):
@@ -1091,8 +1374,9 @@ def run_scene(scene: dict, painter=None, report=None) -> str:
     def stepper(part):
         return lambda i, n: tell(part, i + 1, n)
 
+    v2 = scene.get("v") == 2
     refs, weights = [], []
-    if scene.get("archetype"):
+    if scene.get("archetype") and not v2:
         arch = archetypes().get(scene["archetype"])
         if arch is None:
             raise SceneError(f"the archetype {scene['archetype']} is gone")
@@ -1110,28 +1394,47 @@ def run_scene(scene: dict, painter=None, report=None) -> str:
             done.append("memory")
     start_png = os.path.join(folder, "start.png")
     if not os.path.isfile(start_png):
-        tell("start", 0, 35)
-        _save_png(painter.still(scene["start"], scene["seed"], refs, weights, init, stepper("start")), start_png)
+        if v2:
+            img = _start_v2(scene, folder, painter, tell, init)
+        else:
+            tell("start", 0, 35)
+            img = painter.still(scene["start"], scene["seed"], refs, weights, init, stepper("start"))
+        _save_png(img, start_png)
     start = Image.open(start_png).convert("RGB")
     if "start" not in done:
         done.append("start")
     made: dict = {}
-    for k, (act, frames) in enumerate(ACTS):
-        if not scene.get(act):
-            continue
-        kept = os.path.join(folder, act)
+    changes = turns(scene)
+    figs = None
+    for k, act in enumerate(acts):
+        name = act["name"]
+        kept = os.path.join(folder, name)
         if os.path.isdir(kept):
-            made[act] = _frames_of(kept)
+            made[name] = _frames_of(kept)
             continue
-        src = start if act == "action" else made["action"][-1]
-        tell(act, 0, STEPS)
-        out = painter.motion(src, act_prompt(scene, act), scene["seed"] + k, frames, stepper(act),
-                             os.path.join(folder, act + ".ckpt"))
-        _keep_act(folder, act, out)
-        made[act] = _frames_of(kept)
-        done.append(act)
+        src = start if k == 0 else made[acts[k - 1]["name"]][-1]
+        if name in changes:                            # #331: the look changes – the last picture painted anew
+            turned = os.path.join(folder, f"turn-{name}.png")
+            if not os.path.isfile(turned):
+                figs = figs if figs is not None else [{"faces": f["faces"], "part": f["part"]} for f in figures_of(scene)]
+                tell("turn-" + name, 0, 35)
+                _save_png(painter.restyle(src, act["prompt"], scene["seed"] + 500 + k,
+                                          interpreter.still_words(act["look"]), figs, None, stepper("turn-" + name)),
+                          turned)
+            src = Image.open(turned).convert("RGB")
+        tell(name, 0, STEPS)
+        out = painter.motion(src, act_prompt(scene, act), scene["seed"] + k, act["frames"], stepper(name),
+                             os.path.join(folder, name + ".ckpt"))
+        _keep_act(folder, name, out)
+        made[name] = _frames_of(kept)
+        done.append(name)
+    seq = _join(scene, made, folder)
+    if v2:
+        tell("finish", 0, 1)
+    frames, fps, extra = finished(scene, seq, folder)
+    if v2:
+        tell("finish", 1, 1)
     tell("join", 0, 1)
-    seq = made["action"] + made.get("climax", [])[1:]
     if not any(s["id"] == scene["id"] for s in queue()):
         raise SceneError("removed from the queue")
     import library
@@ -1139,10 +1442,15 @@ def run_scene(scene: dict, painter=None, report=None) -> str:
     w, h = seq[0].size
     info = {"prompt": scene["title"], "style": "", "method": "scene", "model": "sdxl", "seed": scene["seed"], "w": w,
             "h": h, "world": scene["world"], "element": scene["element"], "loop": "plain",
-            "secs": round(len(seq) / FPS, 1), "acts": {a: scene.get(a, "") for a in ("start", "action", "climax")}}
+            "secs": round(len(seq) / FPS, 1), "acts": {a: scene.get(a, "") for a in ("start", "action", "climax")},
+            **extra}
+    if v2:
+        info.update(look=scene.get("look", ""), meaning=scene.get("meaning", ""),
+                    acts={"start": scene["start"], **{a["name"]: a["prompt"] for a in acts}},
+                    figures=[f["archetype"] for f in scene.get("figures") or []])
     if scene.get("archetype"):
         info["archetype"] = scene["archetype"]
-    library.add(cid, [_jpeg(f) for f in seq], info, FPS, thumb=_jpeg(start))
+    library.add(cid, frames, info, fps, thumb=_jpeg(start))
     tell("join", 1, 1)
     return cid
 
@@ -1229,7 +1537,22 @@ def _dur(s: float) -> str:
 
 PART_NAMES = {"portrait": lambda: i18n.t("Portrait"), "element": lambda: i18n.t("Element"), "memory": lambda: i18n.t("Memory"), "start": lambda: i18n.t("Start picture"),
               "action": lambda: i18n.t("Action"), "climax": lambda: i18n.t("Climax"),
-              "join": lambda: i18n.t("Joining")}
+              "pick": lambda: i18n.t("Choosing the start picture"), "faces": lambda: i18n.t("Faces"),
+              "finish": lambda: i18n.t("Colours and in-between frames"), "join": lambda: i18n.t("Joining")}
+
+
+def part_name(part: str) -> str:
+    """#331: act1 … act4 and a look's change before an act have names of their own."""
+    part = part or "start"
+    if part in PART_NAMES:
+        return PART_NAMES[part]()
+    if re.fullmatch(r"act\d", part):
+        return i18n.t("Act {n}", n=part[3:])
+    if re.fullmatch(r"turn-act\d", part):
+        return i18n.t("New look for act {n}", n=part[8:])
+    return PART_NAMES["start"]()
+
+
 WHY = {"working": lambda: i18n.t("Dreaming"), "busy": lambda: i18n.t("Frozen – you are at the Mac"),
        "paused": lambda: i18n.t("Paused (frozen)"), "stopped": lambda: i18n.t("Stopped"),
        "dream": lambda: i18n.t("Waits – Dream runs"), "battery": lambda: i18n.t("Waits – on battery"),
@@ -1239,19 +1562,30 @@ WHY = {"working": lambda: i18n.t("Dreaming"), "busy": lambda: i18n.t("Frozen –
 
 
 def menu(st: dict) -> dict:
-    """What the menu bar shows: the title beside the star, lines to read, and the actions (key, label, enabled)."""
+    """What the menu bar shows: the title beside the star, lines to read, and the actions (key, label, enabled).
+    #331: the first line and the title say at once what the owner chose last – ■ stopped, ⏸ paused, ▶ started – and
+    whether the worker has followed yet (`status` reads the mode fresh, the service's look may be 2 s old)."""
     m, scene, worker = st.get("mode", "auto"), st.get("scene"), st.get("worker", "none")
+    pct = round(100 * float(scene.get("progress", 0))) if scene else None
     if not st.get("service"):
         title, lines = "✺ –", [i18n.t("The subconscious is off (dream-subconscious install)")]
     else:
         why = st.get("why", "")
-        lines = [WHY[why]() if why in WHY else i18n.t("Waits")]
-        title = "✺"
+        if m == "stop":
+            title = "✺ ■"
+            lines = [i18n.t("■ Stopping …") if worker != "none" else i18n.t("■ Stopped – nothing is computed")]
+        elif m == "pause":
+            title = "✺ ⏸" + (f" {pct}%" if pct is not None else "")
+            lines = [i18n.t("⏸ Pausing …") if worker == "running" else
+                     (i18n.t("⏸ Paused – frozen, every step is kept") if worker == "frozen"
+                      else i18n.t("⏸ Paused – nothing starts"))]
+        else:
+            title = "✺" + (f" {pct}%" if pct is not None else "") + (" ❄" if worker == "frozen" else "")
+            lines = ([i18n.t("▶ Started – dreams until the queue is empty")] if m == "now" else []) + [
+                WHY[why]() if why in WHY else i18n.t("Waits")]
         if scene:
-            pct = round(100 * float(scene.get("progress", 0)))
-            title = f"✺ {pct}%" + (" ❄" if worker == "frozen" else "")
             lines += [f"“{scene.get('title', '')}”",
-                      i18n.t("{part} ({nr}/{parts}) · step {step}/{steps}", part=PART_NAMES.get(scene.get("part"), PART_NAMES["start"])(),
+                      i18n.t("{part} ({nr}/{parts}) · step {step}/{steps}", part=part_name(scene.get("part")),
                              nr=scene.get("nr", 1), parts=scene.get("parts", 1), step=scene.get("step", 0), steps=scene.get("steps", 0)),
                       i18n.t("{pct} % · about {left} left", pct=pct, left=_dur(float(scene.get("left_s", 0))))]
         lines.append(i18n.t("Queue: {n} scenes", n=st.get("waiting", 0)))
@@ -1360,10 +1694,15 @@ def main(argv=None) -> int:
     a.add_argument("story", nargs="?", default="", help="what happens in the dream (English)")
     a.add_argument("--world", default="", help="style world (its element: see `worlds`); default: chance")
     a.add_argument("--element", default="", help="what hangs in the air of the start picture (instead of the world's)")
-    a.add_argument("--archetype", default="", help="an archetype's key (see `archetype list`)")
+    a.add_argument("--archetype", action="append", default=[], help="an archetype's key (see `archetype list`); "
+                   "again for a second figure")
+    a.add_argument("--look", default="", choices=["", *interpreter.LOOKS], help="the look (default: the interpreter's)")
+    a.add_argument("--secs", type=float, default=None, help="about how long (1–20 s; default: the interpreter's)")
+    a.add_argument("--style", default="", help="a style picture (see `style list`)")
+    a.add_argument("--variants", type=int, default=None, help="start pictures to choose from (default: the setting)")
     a.add_argument("--influence", default="", help="an experience or a scene to be dreamed (text or its number)")
     a.add_argument("--climax", default="", help="an extra 2.5 s turn after the action")
-    a.add_argument("--write", action="store_true", help="Claude writes the acts' prompts")
+    a.add_argument("--write", action="store_true", help="the dream interpreter (Claude) plans the dream")
     a.add_argument("--title", default="")
     for k in ("start", "action"):
         a.add_argument(f"--{k}", default=None, help=f"the prompt of '{k}' as given")
@@ -1377,6 +1716,8 @@ def main(argv=None) -> int:
             p.add_argument("--idle", type=int, help="minutes without keyboard or mouse before it works")
             p.add_argument("--need-gb", type=float, help="free memory a scene needs to start")
             p.add_argument("--freeze-max", type=int, help="minutes frozen before it stops")
+            p.add_argument("--variants", type=int, help="start pictures to choose from (1–8)")
+            p.add_argument("--tween", type=int, choices=finish.TWEENS, help="frames per frame for slow motion (1–4)")
     for name in ("remove", "retry"):
         sub.add_parser(name).add_argument("id")
     p = sub.add_parser("place", help="a scene to this Mac or to RunPod")
@@ -1392,10 +1733,17 @@ def main(argv=None) -> int:
         sub.add_parser(name)
     sub.add_parser("work").add_argument("id")
     p = sub.add_parser("archetype")
-    p.add_argument("action", choices=("add", "list", "remove", "picture", "clear"))
+    p.add_argument("action", choices=("add", "list", "remove", "picture", "clear", "face", "faces"))
     p.add_argument("name", nargs="?", default="")
     p.add_argument("--about", default="")
+    p.add_argument("--signs", default="", help="its signs, e.g. a staff with a fire ball at each end")
     p.add_argument("--picture", action="append", default=[], help="a reference picture (again for more)")
+    p.add_argument("--box", default="", help="face: where the face is, x0,y0,x1,y1 as fractions (else: the picture is the face)")
+    p = sub.add_parser("style", help="style pictures: the look, never the content")
+    p.add_argument("action", choices=("add", "list", "remove"))
+    p.add_argument("name", nargs="?", default="")
+    p.add_argument("--picture", default="")
+    sub.add_parser("rife", help="install RIFE (in-between frames for the slow motion, ~440 MB)")
     p = sub.add_parser("influence")
     p.add_argument("action", choices=("add", "list", "remove"))
     p.add_argument("text", nargs="?", default="")
@@ -1418,20 +1766,25 @@ def main(argv=None) -> int:
                 return 2
             infl = influences()[int(infl) - 1]
         try:
-            scene, how = new_scene(o.story, o.world, o.element, o.archetype, infl, o.climax, o.write, o.title,
-                                   where=o.where, start=o.start, action=o.action)
+            scene, how = new_scene(o.story, o.world, o.element, (o.archetype or [""])[0], infl, o.climax, o.write,
+                                   o.title, where=o.where, look=o.look, secs=o.secs, figures=o.archetype[1:],
+                                   style=o.style, variants=o.variants, start=o.start, action=o.action)
         except ValueError as e:
             if str(e) == "world":
                 _say("Unknown style world (see: dream-subconscious worlds).")
             elif str(e) == "archetype":
                 _say("Unknown archetype (see: dream-subconscious archetype list).")
+            elif str(e) == "style":
+                _say("Unknown style picture (see: dream-subconscious style list).")
             else:
                 _say("What happens? Give the dream as text, or --write.")
             return 2
         if o.write and how != "claude":
-            _say("Claude could not write the acts – written by rule instead.")
+            _say("Claude could not interpret the dream – planned by rule instead.")
         enqueue(scene, o.first)
         _say("Scene {id} is in the queue: {title}", id=scene["id"], title=scene["title"])
+        _say("{secs} s of video, look {look}; computing time about {t}.", secs=scene.get("secs", 0),
+             look=scene.get("look") or "–", t=_dur(estimate_s(scene, speed())))
         return 0
     if cmd == "list":
         q = queue()
@@ -1439,6 +1792,9 @@ def main(argv=None) -> int:
             print(json.dumps(q, ensure_ascii=False, indent=1))
         else:
             print("\n".join(_row(s) for s in q) or i18n.t("The queue is empty."))
+            left = sum(estimate_s(s, speed()) for s in waiting_here(q))
+            if left:
+                _say("Computing time of the waiting scenes: about {t}.", t=_dur(left))
         return 0
     if cmd == "status":
         st = status()
@@ -1454,9 +1810,9 @@ def main(argv=None) -> int:
         except ValueError:
             _say("Night window like 01:00-07:00, or off.")
             return 2
-        if any(v is not None for v in (o.night, o.idle, o.need_gb, o.freeze_max)):
+        if any(v is not None for v in (o.night, o.idle, o.need_gb, o.freeze_max, o.variants, o.tween)):
             set_settings(night="" if (o.night or "").lower() == "off" else o.night, idle_min=o.idle,
-                         need_gb=o.need_gb, freeze_max_min=o.freeze_max)
+                         need_gb=o.need_gb, freeze_max_min=o.freeze_max, variants=o.variants, tween=o.tween)
         p = plan()
         if o.json:
             print(json.dumps(p, ensure_ascii=False, indent=1))
@@ -1510,14 +1866,41 @@ def main(argv=None) -> int:
     if cmd == "archetype":
         if o.action == "list":
             for k, v in archetypes().items():
-                n = len(archetype_pictures(k))
-                pic = f"🖼×{n}" if n else "…"
-                print(f"{k:<20} {pic:<4} {v['name']}: {v['about']}")
+                n, f = len(archetype_pictures(k)), len(face_pictures(k))
+                pic = (f"🖼×{n}" if n else "…") + (f" ☺×{f}" if f else "")
+                signs = f" ✦ {v['signs']}" if v.get("signs") else ""
+                print(f"{k:<20} {pic:<9} {v['name']}: {v['about']}{signs}")
             return 0
         key = slug(o.name)
+        if o.action in ("face", "faces"):
+            if key not in archetypes():
+                _say("No such archetype.")
+                return 2
+            if o.action == "faces":
+                n = find_faces(key)
+                if not n:
+                    _say("No face found (or Claude is not reachable) – add them with: archetype face NAME --picture …")
+                    return 2
+                _say("Archetype {key} has {n} face crops.", key=key, n=n)
+                return 0
+            try:
+                box = [float(v) for v in o.box.split(",")] if o.box else None
+                for pic in o.picture:
+                    n = add_face(key, pic, box)
+            except ValueError:
+                _say("At most {n} face crops, and a box like 0.3,0.1,0.6,0.5.", n=MAX_FACES)
+                return 2
+            except OSError:
+                _say("The picture does not open.")
+                return 2
+            if not o.picture:
+                _say("No such archetype, or no --picture.")
+                return 2
+            _say("Archetype {key} has {n} face crops.", key=key, n=n)
+            return 0
         if o.action == "add":
             try:
-                add_archetype(o.name, o.about, o.picture)
+                add_archetype(o.name, o.about, o.picture, o.signs)
             except (ValueError, OSError):
                 _say("An archetype needs a name and --about (and a picture that opens).")
                 return 2
@@ -1570,6 +1953,35 @@ def main(argv=None) -> int:
         ok = o.text.isdigit() and remove_influence(int(o.text))
         _say("Done.") if ok else _say("No such influence.")
         return 0 if ok else 2
+    if cmd == "style":
+        if o.action == "list":
+            print("\n".join(styles()) or i18n.t("No style pictures yet."))
+            return 0
+        if o.action == "add":
+            if not slug(o.name) or not o.picture:
+                _say("A style picture needs a name and --picture.")
+                return 2
+            try:
+                key = add_style(o.name, o.picture)
+            except OSError:
+                _say("The picture does not open.")
+                return 2
+            _say("Style picture {key} is kept.", key=key)
+            return 0
+        ok = remove_style(o.name)
+        _say("Done.") if ok else _say("No such style picture.")
+        return 0 if ok else 2
+    if cmd == "rife":
+        found = finish.rife_binary()
+        if not found:
+            _say("Downloading RIFE (about 440 MB) …")
+            try:
+                found = finish.install_rife()
+            except Exception as e:  # noqa: BLE001 - the download, the archive: tell and go on with ffmpeg
+                _say("RIFE could not be installed ({e}) – ffmpeg makes the in-between frames instead.", e=type(e).__name__)
+                return 1
+        _say("RIFE is ready: in-between frames ×{n}.", n=settings()["tween"])
+        return 0
     if cmd == "serve":
         Service().serve()
         return 0
