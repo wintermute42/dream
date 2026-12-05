@@ -28,7 +28,7 @@ CAMERA_S = 4.0                   # seconds for a camera act (estimated: only res
 # a journey act: a key picture every EVERY frames, STEPS × STRENGTH denoising steps each (live: about 1), the camera
 # moves in a little and turns while the dream wanders (the old #317 journey's numbers)
 JOURNEY = {"every": 3, "steps": 8, "strength": 0.4, "zoom": 0.006, "rot": 0.08, "model": "sdxl-turbo",
-           # a journey ends in a clear picture (owner 2026-12-05: two endings drifted into the same abstraction): its
+           # a journey ends in a clear picture (painted on itself alone it drifts into abstraction): its
            # goal is painted once from the picture it starts on, and every key leans towards it ever more
            "goal": 0.7, "anchor": 0.45, "last": 0.8}
 JOURNEY_KEY_S = 2.5              # seconds per key picture on a 32 GB Mac (estimated, 960 × 544, 3 steps of SDXL-Turbo)

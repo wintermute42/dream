@@ -97,7 +97,7 @@ ELEMENTS = {
     "mushroom": "mycelium threads and drifting spores",
     "organic": "unfurling fern fronds and moss",
 }
-# owner 2026-12-05: worlds whose element is a pattern – it stays a faint background, the dream's symbols stay clear
+# worlds whose element is a pattern – it stays a faint background, the dream's symbols stay clear
 ABSTRACT_WORLDS = ("fractal", "geometry", "yantra")
 # #327 (first real scene): a world's colours, said in every act – without them a climax drifted into gold fireworks
 COLOURS = {
@@ -1526,7 +1526,7 @@ def start_prompt(scene: dict) -> str:
         if signs:
             out.append(signs)
     symbols = [x for x in scene.get("symbols") or [] if x]
-    if symbols:                                    # owner 2026-12-05: never lost in the world's pattern
+    if symbols:                                    # never lost in the world's pattern
         out.append(f"{', '.join(symbols)} clearly visible and recognisable")
     if scene.get("world") in ABSTRACT_WORLDS:
         out.append(f"{scene.get('element') or ELEMENTS[scene['world']]} only faintly in the background")
