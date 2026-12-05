@@ -2829,5 +2829,9 @@
  "The same again": "Derselbe noch einmal",
  "The next of the list": "Der nächste der Liste",
  "One by chance": "Ein zufälliger",
- "Remove picture or video – dreams on from the current picture": "Bild bzw. Video entfernen – träumt aus dem aktuellen Bild weiter"
+ "Remove picture or video – dreams on from the current picture": "Bild bzw. Video entfernen – träumt aus dem aktuellen Bild weiter",
+ "Planning a dream from your impressions": "Plant einen Traum aus deinen Eindrücken",
+ "planning": "plant",
+ "Plans a dream itself once impressions waited {h} h.": "Plant selbst einen Traum, sobald Eindrücke {h} h gewartet haben.",
+ "Plans no dream itself (plan --auto-dream on).": "Plant keinen Traum selbst (plan --auto-dream on)."
 }
