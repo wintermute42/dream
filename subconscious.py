@@ -1357,15 +1357,18 @@ class Painter:
 
     def still(self, prompt, seed, refs, weights, init, step, look=None, figures=None, style=None):
         import render
+        render.release_motion()                        # a memory's video model, never beside SDXL (#333)
         return render.make_still(prompt, seed, refs=refs, weights=weights, init=init, step=step, look=look,
                                  figures=figures, style=style)
 
     def restyle(self, img, prompt, seed, look, figures, style, step):
         import render
+        render.release_motion()
         return render.make_restyle(img, prompt, seed, look, figures=figures, style=style, step=step)
 
     def face(self, img, box, faces, prompt, look, seed, step):
         import render
+        render.release_motion()
         return render.make_face(img, box, faces, prompt, look, seed, step=step)
 
     def journey(self, img, prompt, prompt2, u, seed, seed2):
@@ -2059,7 +2062,7 @@ def _say(text: str, **values) -> None:
 def _row(s: dict) -> str:
     extra = f"  → {s['clip']}" if s.get("clip") else (f"  ✖ {s.get('error', '')}" if s["state"] == "failed" else "")
     who = f" [{s['archetype']}]" if s.get("archetype") else ""
-    where = "☁ " if not here(s) else "💻 "
+    where = "☁ " if not here(s) else ("💻☁" if still_first(s) else "💻 ")   # #333: start picture here, video on RunPod
     return f"{s['id']}  {where}{s['state']:<8} {s['world']:<9} {s['title']}{who}{extra}"
 
 

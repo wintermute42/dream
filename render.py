@@ -1296,6 +1296,15 @@ def release_all():
         release(key)
 
 
+def release_motion():
+    """#333: the video model goes – a scene's memory (a video) is followed by its start picture (SDXL) in the same process;
+    kept, the two together pushed a 32 GB Mac into swap (2026-12-05: 48 s a step instead of 2)."""
+    if _motion:
+        with gpu_lock:
+            _motion.clear()
+        _free_memory()
+
+
 def release_unused():
     """#316: after background work (or when the live dream comes back): every model the live dream does not paint with
     goes, and the video model too – the memory is the dream's again."""
