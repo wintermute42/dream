@@ -38,6 +38,7 @@ import subprocess
 import sys
 import time
 
+import diary
 import i18n
 import subconscious
 
@@ -446,13 +447,19 @@ class Run:
         os.makedirs(config, mode=0o700)
         subconscious._write(os.path.join(state, "queue.json"), todo)
         arch, infl = subconscious.archetypes(), []
-        need = {s["archetype"] for s in todo if s.get("archetype")}
+        need = {s["archetype"] for s in todo if s.get("archetype")} | {  # #331: every figure of a scene
+            f["archetype"] for s in todo for f in s.get("figures") or [] if f.get("archetype")}
         subconscious._write(os.path.join(config, "archetypes.json"), {k: v for k, v in arch.items() if k in need})
-        for k in need:
-            for p in subconscious.archetype_pictures(k):
-                dst = os.path.join(config, "archetypes", k, os.path.basename(p))
+        for k in need & set(arch):
+            folder = subconscious.archetype_folder(k)
+            lora = subconscious.lora_path(k)
+            for p in subconscious.archetype_pictures(k) + subconscious.face_pictures(k) + ([lora] if lora else []):
+                dst = os.path.join(config, "archetypes", k, os.path.relpath(p, folder))
                 os.makedirs(os.path.dirname(dst), mode=0o700, exist_ok=True)
                 shutil.copyfile(p, dst)
+        for name in {s["style"] for s in todo if s.get("style")} & set(subconscious.styles()):
+            os.makedirs(os.path.join(config, "styles"), mode=0o700, exist_ok=True)
+            shutil.copyfile(subconscious.style_path(name), os.path.join(config, "styles", name + ".jpg"))
         for pid in {s["memory"] for s in todo if s.get("memory")}:
             src = subconscious.memory_path(pid)
             if os.path.isfile(src):
@@ -460,6 +467,11 @@ class Run:
                 shutil.copyfile(src, os.path.join(config, "influences", pid + ".jpg"))
                 infl.append({"text": "", "kind": "", "picture": pid})
         subconscious._write(os.path.join(config, "influences.json"), infl)
+        for did in {s["continues"] for s in todo if s.get("continues")}:   # #332: the picture a dream goes on from
+            src = diary.last_frame(did)
+            if os.path.isfile(src):
+                os.makedirs(os.path.join(config, "diary", "last"), mode=0o700, exist_ok=True)
+                shutil.copyfile(src, os.path.join(config, "diary", "last", did + ".jpg"))
 
     def volume(self) -> dict | None:
         """The models' volume, when there is one and RunPod still has it (#333; never with the Community Cloud)."""
@@ -559,6 +571,7 @@ class Run:
                     made.append(sid)
                     subconscious.change(sid, lambda s, d=d: s.update(state="done", clip=d["clip"], where="runpod",
                                                                  made=time.strftime("%Y-%m-%dT%H:%M:%S")))
+                    diary.remember(by_id[sid], d["clip"])     # #332: the memory (no last picture from the pod)
                     if len(made) == 1 and vol and not ready:    # the models are on the volume now
                         with contextlib.suppress(Exception):
                             remote.mark_ready(self.model)

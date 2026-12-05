@@ -378,12 +378,13 @@ def add(cid: str, frames: list, info: dict, fps: int, thumb: bytes | None = None
     os.makedirs(folder(), exist_ok=True)
     tmp = _path(cid, ".part.mp4")
     try:
-        media.encode_clip(frames, fps, tmp, loop=info.get("loop", "pingpong"), smooth=int(info.get("smooth") or 1))
+        media.encode_clip(frames, fps, tmp, loop=info.get("loop", "pingpong"), smooth=int(info.get("smooth") or 1),
+                          **({"vf": info["vf"]} if info.get("vf") else {}))
         tile = Image.open(io.BytesIO(thumb or frames[0])).convert("RGB")
         tile.thumbnail((320, 320))
         tile.save(_path(cid, ".jpg"), quality=85)
-        m = {k: v for k, v in info.items() if k not in ("loop", "smooth", "secs")}
-        m["fps"] = fps * int(info.get("smooth") or 1)
+        m = {k: v for k, v in info.items() if k not in ("loop", "smooth", "secs", "vf", "fps_out")}
+        m["fps"] = int(info.get("fps_out") or fps * int(info.get("smooth") or 1))   # #331: interpolated by ffmpeg
         licence = [x for x in (LICENCES.get(str(info.get("model")), ""), VIDEO_LICENCES.get(str(info.get("method")), "")) if x]
         m.update(date=time.strftime("%Y-%m-%dT%H:%M:%S"), secs=info.get("secs") or SECS, licence=" + ".join(licence))
         with open(_path(cid, ".json"), "w", encoding="utf-8") as f:
