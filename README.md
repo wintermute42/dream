@@ -85,6 +85,7 @@ The whole interface is available in English and German (switch **DE | EN** at th
   - [Sign in once](#sign-in-once)
   - [Budget and what it cost](#budget-and-what-it-cost)
   - [The Claude field](#the-claude-field)
+  - [Words: Claude first, the local model after](#words-claude-first-the-local-model-after)
   - [Without Claude](#without-claude)
 
 **Help and more**
@@ -140,7 +141,7 @@ once). Optional extras (Ollama, ffmpeg, a cloud GPU) are listed under [Starting]
 | [uv](https://docs.astral.sh/uv/) (`brew install uv`) | yes | `dream.sh` installs the Python packages by itself |
 | about 3 GB free disk (SDXL-Turbo: about 7 GB more) | yes | the models, downloaded on first use |
 | Chrome (or another current browser) | yes | panel and stage; Chrome for `--beamer` and the installable apps |
-| [Ollama](https://ollama.com) with `llama3.2:3b` | optional | prompt ideas and generated playlists |
+| [Ollama](https://ollama.com) with `llama3.2:3b` | optional | spoken prompts, AI playlists, calm/wild words when Claude is not used (Dream starts it itself) |
 | `ffmpeg` (`brew install ffmpeg`) | optional | saving clips as video |
 | A [RunPod](https://www.runpod.io/) account | optional | a cloud GPU instead of the Mac's |
 
@@ -331,8 +332,9 @@ together with the GPU, which makes the run itself a little slower than usual. On
   gallery “lighthouse …” · AI paints: “raining cats and dogs” · transformation 0.40”, with “(Autopilot)” when the
   autopilot chose the input – next to a small picture of what goes into the AI. The same line is on the phone below
   the connection status.
-- **Speak:** hold the button or key V. Whisper transcribes locally, a small local model (Ollama, `llama3.2:3b`)
-  turns it into an English image prompt. That always stays on the Mac.
+- **Speak:** hold the button or key V. Whisper transcribes locally; Claude – or, without it or with “Words only on
+  this Mac”, a small local model (Ollama, `llama3.2:3b`) – turns the text into an English image prompt. The audio stays
+  on the Mac; the text goes to Anthropic unless “Words only on this Mac” is on ([Words](#words-claude-first-the-local-model-after)).
 - **Music:** microphone or music file. The bass pulls the zoom, the mids shift the colours, the highs scatter sparks
   and turn the picture. Beats give short impulses – which ones depends on the **pattern**: Pulse (flash and stronger
   transformation), Jolt (spin jolt), Jump (new seed every second beat), Flow (soft, lots of colour). The **Pattern**
@@ -1055,11 +1057,10 @@ RunPod's Secure Cloud as of December 2026: RTX 4090 0.89 $/h, H100 2.89 $/h):
   (never in the repository); a built-in playlist gets your own version this way, “Delete” removes only that again.
   The German keywords of earlier versions (`aus`, `Fluss`, `# Reise`, German playlist names) keep working.
 - **✨ AI playlist:** type a keyword (or speak it with 🎙 on the Mac, with the keyboard's microphone on the phone),
-  “Make” – the local language model (Ollama, `llama3.2:3b`) writes 8 scenes, the playlist “AI: …” starts at once. AI
+  “Make” – the language model (Claude, else the local one: [Words](#words-claude-first-the-local-model-after)) writes 8 scenes, the playlist “AI: …” starts at once. AI
   playlists are **temporary**: they live only in memory, vanish when Dream restarts, and there are at most 5 at a time
-  (the oldest goes). **“📌 Keep”** (or “Save” in the editor) makes the chosen one your own, lasting playlist. If Ollama
-  is not running, Dream says so (start it with `ollama serve`, get the model once with `ollama pull llama3.2:3b`).
-  Everything stays on the Mac.
+  (the oldest goes). **“📌 Keep”** (or “Save” in the editor) makes the chosen one your own, lasting playlist. If neither
+  Claude nor the local model answers, Dream says so (Ollama: get the model once with `ollama pull llama3.2:3b`).
 - **Autostart:** `./install-autostart.sh --lan --x 1920` starts Dream after every login, keeps the display awake and
   opens the stage fullscreen in a Chrome window of its own on the projector (`--x` = the projector display's left edge
   in macOS). Remove: `install-autostart.sh --remove`.
@@ -2291,9 +2292,9 @@ the content. Each of the following is a **target of the table** (“What a movem
   tongues of flame, with an ocean into waves, with cosmos into star trails. They fade after about a second.
 - **Touch:** the hands push and swirl the picture like a liquid, at the full frame rate; the AI paints the swirl on.
   When you let go, it glides back.
-- **Content reacts to energy:** for each prompt the local language model writes a calm and a wild addition fitting
+- **Content reacts to energy:** for each prompt the language model (Claude, else the local one) writes a calm and a wild addition fitting
   the scene (ocean: “moonlit waves, soft mist” ↔ “raging tempest, crashing waves, foam”; visible in the panel). The
-  faster the hands, the more the content turns wild – not just “more effect”. Without Ollama general additions apply.
+  faster the hands, the more the content turns wild – not just “more effect”. Without a language model general additions apply.
 - **Impulses:** a fast hit or an abrupt stop sets off a wave with a bright core exactly at the hand, in the picture's
   colours; the AI dreams it along.
 - **Light in the dark** (off by default): the dream is bright and alive only around the hands, the rest lies in the
@@ -3595,8 +3596,35 @@ One sentence comes back (in the language you spoke) and a chip per changed setti
   stage open, no stage, paused, the model loading, memory running out, a long way to the cloud, or a size, quality or
   model too big for the pictures per second. A question (a question mark, or words like how, where, can) gets the
   titles of the sections whose words match best (“perhaps in the manual: …”). Any other words become the prompt, as before (rewritten into English by
-  the small local model via Ollama); the line says why.
+  the small local model via Ollama); the line says why. With “Words only on this Mac” the field never asks Claude.
 - Only this Mac and Dream Control can use the field; a guest (Dream Remote) never.
+
+### Words: Claude first, the local model after
+
+Three things need a language model: the **spoken prompt** (🎙 or key V), the **✨ AI playlist** from a keyword and the
+words for **calm and wild** (“Content reacts to energy”). They ask **Claude** first (Haiku at low effort, about 0.1 ct a
+request; the same budgets and ledger as above – in the ledger as `voice`, `playlist`, `energy`). When Claude cannot
+answer (switched off, not signed in, no network, the budget spent) or **“Words only on this Mac”** is on, Dream asks the
+small **local model** through Ollama (`llama3.2:3b`).
+
+- **Ollama starts by itself:** if it does not answer, Dream starts `ollama serve` in the background, waits up to 15 s and
+  asks then – the pictures go on meanwhile, the card says “Language model starting …”. An Ollama that already runs (the
+  Ollama app, another program) is left alone; Dream ends only an Ollama it started itself, when Dream ends.
+- **The model is let go after 2 minutes** without a request (Ollama's `keep_alive`): warm for a few requests in a row,
+  then the memory belongs to the image models again. Another time by `DREAM_OLLAMA_KEEP_ALIVE` in `dream.env` (e.g.
+  `10m`; `0` lets it go at once).
+- **Neither answers:** as before without a language model – the spoken words become the prompt as said, calm and wild
+  get general words, the AI playlist says that nobody answered.
+- The line under the switch shows **which way wrote the last words** – “Words by: Claude”, “… the local model (Ollama)”
+  or “… none” (red lamp) – and what is missing: “Ollama is not installed (brew install ollama)”, “The local model is
+  missing: ollama pull llama3.2:3b”.
+
+**Privacy:** the audio never leaves the Mac (Whisper runs here). But with Claude, the **text** of what you said, the
+keyword of a playlist and the current prompt go to **Anthropic** (the Claude API; Anthropic's
+[privacy policy](https://www.anthropic.com/legal/privacy) applies). **“Words only on this Mac”** (card “Claude”, in the
+panel and in Dream Control; off by default; a guest cannot change it) keeps them here: they go only to the local model,
+never to Claude. The Claude field then uses its ways without Claude too (“Words only on this Mac – your words became
+the prompt”).
 
 ### Without Claude
 

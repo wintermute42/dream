@@ -51,3 +51,24 @@ test('both pages have the card; only the panel sets the budgets', () => {
     assert.ok(!remote.includes(`id="${id}"`), id);
   }
 });
+
+test('#207: which way wrote the words – Claude, the local model or none, and what Ollama lacks', () => {
+  assert.deepEqual(C.way({ way: 'claude', what: 'voice' }), { lamp: 'on', text: 'Words by: Claude · spoken prompt' });
+  assert.deepEqual(C.way({ way: 'local', what: 'playlist' }), { lamp: 'on', text: 'Words by: the local model (Ollama) · AI playlist' });
+  assert.equal(C.way({ way: 'none', what: 'energy' }).lamp, 'bad');
+  assert.match(C.way({ way: 'none', ollama: 'nomodel', model: 'llama3.2:3b' }).text, /ollama pull llama3\.2:3b/);
+  assert.match(C.way({ way: 'none', ollama: 'noinstall' }).text, /brew install ollama/);
+  assert.deepEqual(C.way({ way: 'local', ollama: 'starting' }), { lamp: 'wait', text: 'Language model starting …' });
+  assert.match(C.way({}).text, /Claude, else the local model/);                   // nothing asked yet
+  assert.match(C.way({ local: true }).text, /^Words by: the local model/);        // the switch: only the local way
+  assert.equal(C.way({ way: 'claude', what: '__proto__' }).text, 'Words by: Claude');   // an odd word: no label
+});
+
+test('#207: both pages have the switch "Words only on this Mac" and the line of the way', () => {
+  const html = readFileSync(new URL('../../static/index.html', import.meta.url), 'utf8');
+  const remote = readFileSync(new URL('../../static/remote.html', import.meta.url), 'utf8');
+  for (const page of [html, remote]) {
+    assert.ok(page.includes('id="words_local"') || page.includes('data-ui="words_local"'));
+    for (const id of ['wordslamp', 'wordsway']) assert.ok(page.includes(`id="${id}"`), id);
+  }
+});

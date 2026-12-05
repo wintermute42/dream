@@ -16,7 +16,7 @@
 Only this Mac and Dream Control may use it (the `/ctl` filter, ctl.py); a guest never. Never a camera's picture: Claude
 gets the words, the current settings and the numbers.
 
-Without Claude (off, not signed in, offline, budget spent): words of a problem get the plain rules (diagnose.rules);
+Without Claude (off, not signed in, offline, budget spent, #207: "Words only on this Mac"): words of a problem get the plain rules (diagnose.rules);
 a question gets the README's sections whose words match best (`hint`); any other words become the prompt, rewritten into English by the small local model (voice.to_english_prompt)."""
 import asyncio
 import functools
@@ -425,8 +425,10 @@ async def wish(text: str) -> None:
     current = {k: hub.state.get(k) for k in WHAT}
     ask = ("The VJ's words: " + heard + "\nThe current settings: " + json.dumps(current, ensure_ascii=False)
            + "\nDream's numbers now: " + json.dumps(n, ensure_ascii=False, default=str))
-    out = await claude.ask_async("wish", "words", SYSTEM, ask, tools=[TOOL, DIAGNOSE, QUESTION],
-                                 tool_choice={"type": "any"}, max_tokens=800, timeout=20.0)
+    # #207: "Words only on this Mac" – what the VJ said or typed never goes to Claude; the ways without it answer
+    out = None if hub.state.get("words_local", False) else await claude.ask_async(
+        "wish", "words", SYSTEM, ask, tools=[TOOL, DIAGNOSE, QUESTION], tool_choice={"type": "any"}, max_tokens=800,
+        timeout=20.0)
     if out is not None:
         call = next((b for b in out["blocks"] if b["type"] == "tool_use"
                      and b["name"] in ("set_settings", "diagnose", "question")), None)
@@ -450,15 +452,15 @@ async def wish(text: str) -> None:
                 last.update(refused=refused_of(call["input"]), held=held)
                 tell()
             return
-    error = claude.status["st"] if out is None else "error"
+    error = "local" if hub.state.get("words_local", False) else claude.status["st"] if out is None else "error"
     if TROUBLE.search(heard):   # without Claude: the rules on the same numbers
         _answer(heard, diagnose.rules(n), "rules", error)
         return
     if QUESTION_WORDS.search(heard):   # without Claude: where the manual may say it
         _hint(heard, error)
         return
-    # without Claude: today's way – the words become the prompt (rewritten into English by the local model)
-    prompt = await asyncio.get_running_loop().run_in_executor(None, voice.to_english_prompt, heard)
+    # without Claude: today's way – the words become the prompt (rewritten into English by the local model, #207)
+    prompt = await asyncio.get_running_loop().run_in_executor(None, functools.partial(voice.to_english_prompt, heard, local=True))
     changes = changes_of({"changes": {"prompt": prompt}})
     await _take(changes, heard, "", "fallback", error)
 

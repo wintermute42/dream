@@ -419,6 +419,10 @@
       <span id="claudelamp" class="claudelamp" data-st="wait" aria-hidden="true"></span>
     </div>
     <div id="claudestat" class="muted" role="status" aria-live="polite" style="margin-top:4px"></div>
+    <!-- #207: the language model – Claude first, the local model (Ollama) after; the switch keeps every word here -->
+    <label style="display:flex;align-items:center;gap:6px;margin:6px 0 0" title="On: spoken and typed words, keywords and prompts never go to Claude – only to the local model (Ollama)"><input type="checkbox" id="words_local"> Words only on this Mac</label>
+    <div class="wordsline"><span id="wordslamp" class="claudelamp" data-st="off" aria-hidden="true"></span>
+      <span id="wordsway" class="muted" role="status" aria-live="polite"></span></div>
   </div>
   <div class="row wishcard" id="wishcard">
     <div class="wishline">
@@ -1834,7 +1838,7 @@
     try {
       const { ok, r } = await DreamCommon.playlists.generate(topic);
       if (ok) { plState(T('New playlist “{name}” with {n} scenes – running (temporary, “📌 Keep” saves it).', { name: r.name, n: r.prompts.length })); sendCtl({ set: { playlist: r.name } }); $('playlist').value = r.name; sendCtl({ cmd: 'next' }); }
-      else plState(r.error === 'ollama' ? T('The local language model is not running (start Ollama: ollama serve, model: ollama pull llama3.2:3b).') : T('The language model gave too few usable scenes – try again.'));
+      else plState(r.error === 'ollama' ? T('Neither Claude nor the local language model answered (Ollama: install it, get the model once with ollama pull llama3.2:3b).') : T('The language model gave too few usable scenes – try again.'));
     } catch (e) { plState(T('Error: {e}', { e: e.message })); }
     $('plgen').disabled = false;
   };
@@ -2421,6 +2425,7 @@
     wled: 'wled', wled_amt: 'wled_amt', wled_beat: 'wled_beat',   // #212 (the device's address: on "change", below)
     hue_lamps: 'hue_lamps', hue_lamps_amt: 'hue_lamps_amt',      // #272 (the bridge and the lamps: huecard.js)
     claude: 'claude', claude_month: 'claude_month', claude_day: 'claude_day',   // #294 (the rest: claudecard.js)
+    words_local: 'words_local',                                                // #207
     stars: 'stars', stars_amt: 'stars_amt', star_laser: 'star_laser' };   // #271 (the projectors: starcard.js)
   // #224: the style worlds of Dreamy Eyes and the dream windows – the band of worlds asks, Dream says what is
   const worldBand = WorldBand.mount($('worldband'), { send: set => sendCtl({ set }) });
@@ -2559,6 +2564,7 @@
         if (k === 'clutch') clutchSync();
         if (k === 'flow_auto') flowAutoSync();
         if (k === 'claude' || k === 'claude_month' || k === 'claude_day') claudeCard.update();   // #294
+        if (k === 'words_local') claudeCard.words();   // #207
         if (k === 'dance_set') setsSync();
         if (k === 'dance_profile') profileSync();
         if (k === 'flow_profile') { $('flow_profile').dataset.want = String(v || ''); profilesSync(); }
@@ -4613,6 +4619,7 @@
       if (m.stars) starCard.show(m.stars);                                                 // #271
       if (m.rec) recCard.show(m.rec);                  // #276
       if (m.claude) claudeCard.show(m.claude);         // #294
+      if (m.words) claudeCard.words(m.words);          // #207: which way wrote the words
       if (m.library) clipDeck.changed(m.library);     // #329
       if (m.wish) wishCard.show(m.wish);               // #296
       if (m.wear) wearShow(m.wear);                    // #277: the worn devices

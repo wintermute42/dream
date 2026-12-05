@@ -1,8 +1,6 @@
 """#309: when the small local model that rewrites a spoken prompt declines or asks back, the speaker's own words stay
-the prompt – a refusal never becomes what the AI paints. No Ollama, no network: the model's answer is a stand-in."""
-import io
-import json
-
+the prompt – a refusal never becomes what the AI paints. No Claude, no Ollama, no network: the language model's answer
+is a stand-in (#207: words.ask, Claude first, the local model after)."""
 import pytest
 
 
@@ -30,6 +28,5 @@ def test_a_prompt_is_not_a_refusal(server, prompt):
 ])
 def test_the_words_stay_when_the_model_declines(server, monkeypatch, answer, want):
     v = server.voice
-    monkeypatch.setattr(v.urllib.request, "urlopen",
-                        lambda req, timeout=0: io.BytesIO(json.dumps({"response": answer}).encode()))
+    monkeypatch.setattr(v.words, "ask", lambda *a, **kw: answer or None)
     assert v.to_english_prompt("the words as spoken") == want

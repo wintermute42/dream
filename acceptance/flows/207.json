@@ -1,0 +1,51 @@
+{
+  "$schema": "../flow.schema.json",
+  "story": 207,
+  "title": "Sprachmodell: Claude zuerst, Ollama als Rückfall",
+  "effect": "Sprechen, KI-Playlist und ruhig/wild funktionieren ohne vorher Ollama zu starten – und der Mac hält kein Sprachmodell im Speicher, das den Bildern fehlt.",
+  "needs": "Bandersnatch mit Claude-Anmeldung (ant auth login), Ollama mit llama3.2:3b installiert, ein Terminal daneben.",
+  "steps": [
+    {
+      "title": "Sprechen: Claude antwortet, Speicher bleibt frei",
+      "showcase": true,
+      "do": "Im Terminal: brew services stop ollama. Dann 🎙 halten und sagen: „ein Leuchtturm im Sturm, mit Tinte gemalt“.",
+      "see": "Nach 2–3 s ein englischer Prompt, das Bild wechselt; unter dem Schalter „Sprache über: Claude · gesprochener Prompt“, grüne Lampe.",
+      "more": "Gestellt: Nur Traum, Claude an, „Sprache nur lokal“ aus. Ollama stoppen, damit man in Schritt 2 sieht, dass Dream es selbst startet. Pinky & The Brain braucht Ollama: am Ende wieder brew services start ollama. Kosten: etwa 0,1 ct pro Satz, im Kassenbuch als „voice“.",
+      "set": {
+        "mode": "dream",
+        "claude": true,
+        "words_local": false
+      },
+      "new": {
+        "selector": "#words_local, #wordsway",
+        "label": "Neu: Schalter „Sprache nur lokal“ und welcher Weg antwortet"
+      }
+    },
+    {
+      "title": "Sprache nur lokal: Ollama startet selbst",
+      "do": "Noch einmal sprechen: „ein Wald aus Glas im Mondlicht“.",
+      "see": "Kurz gelbe Lampe „Sprachmodell startet …“, dann der Prompt und „Sprache über: lokales Modell (Ollama)“; die Bilder liefen weiter.",
+      "more": "Der Text ging nicht an Claude: das Kassenbuch (Karte Claude, Feinheiten) zählt nichts dazu. Im Terminal zeigt ollama ps jetzt llama3.2:3b.",
+      "set": {
+        "words_local": true
+      }
+    },
+    {
+      "title": "Nach 2 Minuten wieder frei",
+      "do": "2 Minuten nichts sprechen, dann im Terminal: ollama ps",
+      "see": "Keine Zeile mit llama3.2:3b mehr – der Speicher gehört wieder den Bildmodellen.",
+      "more": "Eine andere Zeit: DREAM_OLLAMA_KEEP_ALIVE in dream.env (z. B. 10m)."
+    },
+    {
+      "title": "Playlist und Claude-Feld bleiben lokal",
+      "do": "KI-Playlist zum Stichwort „Quallen“ erzeugen; ins Claude-Feld „ein Leuchtturm“ tippen und „Los“.",
+      "see": "Die Playlist „KI: Quallen“ startet; das Claude-Feld sagt „Sprache nur lokal – deine Worte sind jetzt der Prompt.“"
+    },
+    {
+      "title": "Dream beenden: sein Ollama geht mit",
+      "do": "Presenter beenden, Dream beenden (Ctrl-C), dann im Terminal: pgrep -l ollama",
+      "see": "Kein Ollama mehr – Dream hat nur das beendet, das es selbst gestartet hat.",
+      "more": "Gegenprobe: brew services start ollama, Dream starten, sprechen, Dream beenden – Ollama läuft weiter. Danach bleibt es für Pinky an."
+    }
+  ]
+}
