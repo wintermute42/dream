@@ -92,3 +92,5 @@ new panel (owner's decision), still in the old panel.
 | | Resolution, seed (number), output over Wi-Fi, QR codes, new guest code, Dreamy Eyes, trance, style worlds | ⚙ (the seed: 🎲 Variant and ↩ in 2 Dream) |
 | | Room light (WLED), Hue lamps | ⚙ |
 | Computing | local/cloud, cloud bridge, GPU, model, quality | ⚙ |
+| Claude | Switch, the Claude field, budgets, sign-in check | ⚙ |
+| | “Words only on this Mac” (`words_local`) and which way wrote the words (#207) | ⚙ |

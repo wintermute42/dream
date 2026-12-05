@@ -18,6 +18,7 @@
 loop. The tests replace `spawn` and `find` (no real process, no network)."""
 import atexit
 import contextlib
+import http.client
 import json
 import os
 import shutil
@@ -36,6 +37,7 @@ import rights
 
 KEEP_ALIVE = os.environ.get("DREAM_OLLAMA_KEEP_ALIVE") or "2m"   # Ollama's own format ("2m", "0", "-1")
 START_WAIT = 15.0              # s: how long Dream waits for an `ollama serve` it started
+RETRY = 30.0                   # s: after Ollama could not be had, it is not tried again before this (no start per request)
 # where Ollama lives on a Mac besides the PATH (Homebrew on Apple Silicon and Intel, the app)
 PLACES = ("/opt/homebrew/bin/ollama", "/usr/local/bin/ollama", "/Applications/Ollama.app/Contents/Resources/ollama")
 
@@ -45,7 +47,7 @@ WAYS = ("", "claude", "local", "none")
 OLLAMA = ("unknown", "ready", "starting", "noinstall", "nomodel", "down")
 
 route: dict = {"way": "", "what": "", "why": "", "ollama": "unknown", "own": False, "t": 0.0}
-_own: dict = {"proc": None}
+_own: dict = {"proc": None, "retry": 0.0}
 _start = threading.Lock()
 
 
@@ -83,7 +85,7 @@ def alive(timeout: float = 1.0) -> bool:
     try:
         with urllib.request.urlopen(config.OLLAMA + "/api/version", timeout=timeout) as r:
             return r.status == 200
-    except (OSError, ValueError):
+    except (OSError, ValueError, http.client.HTTPException):   # also something else on the port that is not HTTP
         return False
 
 
@@ -95,7 +97,7 @@ def find() -> str | None:
 def spawn(exe: str, host: str, port: int):
     """Starts `ollama serve` in the background, in a session of its own (a Ctrl-C in Dream's terminal reaches Dream,
     which ends it in `stop`); its output is not Dream's."""
-    env = {**os.environ, "OLLAMA_HOST": f"{host}:{port}"}
+    env = {**os.environ, "OLLAMA_HOST": f"[{host}]:{port}" if ":" in host else f"{host}:{port}"}
     return subprocess.Popen([exe, "serve"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                             stderr=subprocess.DEVNULL, env=env, start_new_session=True)
 
@@ -104,25 +106,26 @@ def ensure() -> bool:
     """Whether Ollama answers – started by Dream if it does not and it is installed on this Mac."""
     if alive():
         return True
+    if time.monotonic() < _own["retry"]:       # just failed: the words go on without, nothing is started again
+        return False
     with _start:                               # two requests at once start one Ollama
         if alive():
             return True
+        if time.monotonic() < _own["retry"]:
+            return False
         where = _local_host()
         exe = find() if where else None
         if where and not exe:
-            _say(ollama="noinstall")
-            return False
+            return _failed("noinstall")
         if not where:
-            _say(ollama="down")
-            return False
+            return _failed("down")
         proc = _own["proc"]
         if proc is None or proc.poll() is not None:
             try:
                 proc = _own["proc"] = spawn(exe, *where)
             except OSError as e:
                 print("Ollama could not be started:", repr(e)[:200], flush=True)
-                _say(ollama="down")
-                return False
+                return _failed("down")
             print("Ollama was not running – Dream started it (it ends with Dream).", flush=True)
         _say(ollama="starting", own=True)
         end = time.monotonic() + START_WAIT
@@ -133,8 +136,13 @@ def ensure() -> bool:
             if proc.poll() is not None:        # it ended at once (a port taken, a broken install)
                 break
             time.sleep(0.25)
-        _say(ollama="down")
-        return False
+        return _failed("down")
+
+
+def _failed(state: str) -> bool:
+    _own["retry"] = time.monotonic() + RETRY
+    _say(ollama=state)
+    return False
 
 
 def local(prompt: str, temperature: float, timeout: float) -> str | None:
@@ -150,7 +158,7 @@ def local(prompt: str, temperature: float, timeout: float) -> str | None:
     except urllib.error.HTTPError as e:
         _say(ollama="nomodel" if e.code == 404 else "down")   # 404: the model is not pulled
         return None
-    except (OSError, ValueError, AttributeError):
+    except Exception:  # noqa: BLE001 - a broken answer, a dropped connection: the words go on without
         _say(ollama="down")
         return None
     _say(ollama="ready")
@@ -175,18 +183,22 @@ atexit.register(stop)                          # also when Dream ends without th
 
 # ---------- one request: Claude first, then the local model ----------
 def ask(what: str, system: str, text: str, *, temperature: float = 0.5, max_tokens: int = 600,
-        timeout: float = 40.0) -> str | None:
+        timeout: float = 40.0, declined=None, without: str = "") -> str | None:
     """The answer to `text` under the instruction `system`, from Claude or the local model – or None. `what` names
-    the request in the ledger and on the panel (voice, playlist, energy)."""
+    the request in the ledger and on the panel (voice, playlist, energy). `declined(answer)`: Claude's answer is a
+    refusal in words – the local model is asked instead. `without`: Claude has just failed for this (the Claude field's
+    state) – only the local model is asked."""
     if hub.state.get("words_local", False):
         why = "local"                          # the owner's switch: what was said never leaves this Mac
+    elif without:
+        why = without
     else:
         out = claude.ask(what, "words", system, text, max_tokens=max_tokens, timeout=min(timeout, 20.0), cache=True)
         answer = (out or {}).get("text", "").strip()
-        if answer:
+        if answer and not (declined and declined(answer)):
             _say(way="claude", what=what, why="", t=round(time.time(), 1))
             return answer
-        why = claude.status["st"] if out is None else "error"
+        why = claude.status["st"] if out is None else "refused" if answer else "error"
     answer = local(system + "\n\n" + text, temperature, timeout)
     _say(way="local" if answer else "none", what=what, why=why, t=round(time.time(), 1))
     return answer

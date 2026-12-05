@@ -460,7 +460,7 @@ async def wish(text: str) -> None:
         _hint(heard, error)
         return
     # without Claude: today's way – the words become the prompt (rewritten into English by the local model, #207)
-    prompt = await asyncio.get_running_loop().run_in_executor(None, functools.partial(voice.to_english_prompt, heard, local=True))
+    prompt = await asyncio.get_running_loop().run_in_executor(None, functools.partial(voice.to_english_prompt, heard, without=error))
     changes = changes_of({"changes": {"prompt": prompt}})
     await _take(changes, heard, "", "fallback", error)
 

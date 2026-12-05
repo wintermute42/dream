@@ -39,7 +39,7 @@ def wish(server, monkeypatch, saved_state):
     c.book.update(path=None, pending=0.0)
     fake = Fake(called({"zoom": 0.002, "hue": 6.0, "world": "ink"}))
     c.use_client(fake)
-    monkeypatch.setattr(server.voice, "to_english_prompt", lambda text, local=False: "a calm blue lake, ink")
+    monkeypatch.setattr(server.voice, "to_english_prompt", lambda text, without="": "a calm blue lake, ink")
     stage = object()
     monkeypatch.setitem(server.hub.clients, stage, "stage")
     monkeypatch.setitem(server.hub.live, "fps", 0.4)

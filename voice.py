@@ -31,11 +31,16 @@ REWRITE = ("Rewrite the VJ's words as one short, vivid English prompt for an ima
            "details only, no quotes, no explanation). Answer with the prompt only.")
 
 
-def to_english_prompt(text: str, local: bool = False) -> str:
-    """A short English image prompt for the words – from Claude or the local model (words.py; `local`: the local model
-    only, when Claude has just failed); the words as spoken when neither answers or the model declines (#309)."""
-    out = (words.local(REWRITE + "\n\n" + text, 0.4, 60.0) if local
-           else words.ask("voice", REWRITE, text, temperature=0.4, max_tokens=600, timeout=60.0))
+def to_english_prompt(text: str, without: str = "") -> str:
+    """A short English image prompt for the words – from Claude or the local model (words.py; `without`: Claude has
+    just failed for this, only the local model is asked); the words as spoken when neither answers or the model
+    declines (#309)."""
+    try:
+        out = words.ask("voice", REWRITE, text, temperature=0.4, max_tokens=600, timeout=60.0, declined=declined,
+                        without=without)
+    except Exception as e:  # noqa: BLE001 - whatever went wrong, the words as spoken
+        print("Rewriting the words failed:", type(e).__name__, flush=True)
+        out = None
     out = (out or "").strip().strip('"')
     return text if not out or declined(out) else out
 

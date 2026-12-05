@@ -2,7 +2,6 @@
  "  start   creates a GPU at RunPod or Scaleway (costs from then on, deletes itself after {0} min at the latest)": "  start   legt eine GPU bei RunPod bzw. Scaleway an (kostet ab dann, löscht sich nach spätestens {0} min selbst)",
  "  status  shows whether a Dream GPU runs and what it has cost so far": "  status  zeigt, ob eine Dream-GPU läuft und was sie bisher gekostet hat",
  "  stop    deletes machine and disk – nothing costs afterwards": "  stop    löscht Maschine und Festplatte – danach kostet nichts mehr",
- " (general – Ollama off)": " (allgemein – Ollama aus)",
  " (not connected)": " (nicht angeschlossen)",
  " (own file)": " (eigene Datei)",
  " from the gallery": " aus der Galerie",
@@ -2872,5 +2871,6 @@
  "Words by: Claude, else the local model": "Sprache über: Claude, sonst lokales Modell",
  "nothing asked yet": "noch nichts gefragt",
  "Words only on this Mac": "Sprache nur lokal",
- "On: spoken and typed words, keywords and prompts never go to Claude – only to the local model (Ollama)": "An: gesprochene und getippte Worte, Stichwörter und Prompts gehen nie an Claude – nur an das lokale Modell (Ollama)"
+ "On: spoken and typed words, keywords and prompts never go to Claude – only to the local model (Ollama)": "An: gesprochene und getippte Worte, Stichwörter und Prompts gehen nie an Claude – nur an das lokale Modell (Ollama)",
+ " (general – no language model answered)": " (allgemein – kein Sprachmodell hat geantwortet)"
 }

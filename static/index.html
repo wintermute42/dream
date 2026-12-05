@@ -2839,7 +2839,7 @@
     try {
       const r = await (await fetch('/energy_words?p=' + encodeURIComponent(p))).json();
       Object.assign(energyWords, { for: p, calm: r.calm || '', wild: r.wild || '' });
-      $('energystate').textContent = r.calm ? T('calm: {c} · wild: {w}', { c: r.calm, w: r.wild }) + (r.source === 'fallback' ? T(' (general – Ollama off)') : '') : '';
+      $('energystate').textContent = r.calm ? T('calm: {c} · wild: {w}', { c: r.calm, w: r.wild }) + (r.source === 'fallback' ? T(' (general – no language model answered)') : '') : '';
     } catch (e) { /* try again next round */ }
     energyWords.busy = false;
   }, 1500);

@@ -103,7 +103,7 @@ def words(server, monkeypatch, saved_state):
     monkeypatch.setattr(w, "spawn", spawn)
     monkeypatch.setattr(w, "START_WAIT", 3.0)
     w.route.update(way="", what="", why="", ollama="unknown", own=False, t=0.0)
-    w._own["proc"] = None
+    w._own.update(proc=None, retry=0.0)
     ns = types.SimpleNamespace(mod=w, fake=fake, port=port, started=started, servers=servers, server=server)
 
     def running(**kw):                             # an Ollama that already runs (the app, another program)
@@ -168,7 +168,46 @@ def test_the_claude_field_keeps_the_words_too(words, monkeypatch):
     asyncio.run(words.server.wish.wish("un faro di notte"))
     assert words.fake.calls == []
     assert taken.calls == [({"prompt": "a lighthouse at night, stormy sea"}, "fallback", "local")]
-    assert len(o.asked) == 1
+    assert len(o.asked) == 1 and words.mod.route["way"] == "local"   # the panel's line names the way
+
+
+def test_a_refusal_in_words_by_claude_asks_the_local_model(words):
+    words.fake.reply = answer("I can't help with that.")
+    o = words.running()
+    assert words.server.voice.to_english_prompt("ein Leuchtturm") == "a lighthouse at night, stormy sea"
+    assert len(o.asked) == 1 and words.mod.route["way"] == "local" and words.mod.route["why"] == "refused"
+
+
+def test_an_ollama_that_cannot_start_is_not_started_for_every_request(words, monkeypatch):
+    words.fake.error = named("APIConnectionError")
+    dead = []
+
+    def spawn(exe, host, port):
+        p = types.SimpleNamespace(poll=lambda: 1, terminate=lambda: None, wait=lambda timeout=None: 1, kill=lambda: None)
+        dead.append(p)
+        return p
+    monkeypatch.setattr(words.mod, "spawn", spawn)
+    v = words.server.voice
+    assert v.to_english_prompt("the words as spoken") == "the words as spoken"
+    assert v.energy_words("an ocean")["source"] == "fallback"
+    assert len(dead) == 1 and words.mod.route["ollama"] == "down"   # the second request did not start another
+
+
+def test_something_else_on_the_port_is_no_answer(words, monkeypatch):
+    """Not HTTP on Ollama's port (or a dropped connection): the words as spoken, never an error page."""
+    import http.server
+
+    class Garbage(http.server.BaseHTTPRequestHandler):
+        def handle(self):
+            self.request.sendall(b"not http at all\r\n\r\n")
+    junk = http.server.ThreadingHTTPServer(("127.0.0.1", words.port), Garbage)
+    threading.Thread(target=junk.serve_forever, daemon=True).start()
+    try:
+        words.fake.error = named("APIConnectionError")
+        assert words.server.voice.to_english_prompt("the words as spoken") == "the words as spoken"
+    finally:
+        junk.shutdown()
+        junk.server_close()
 
 
 class _Taken:
