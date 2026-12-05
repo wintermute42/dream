@@ -101,6 +101,12 @@
 .cdfade { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border-radius: 10px; font-size: 12px; margin: 0;
   color: var(--muted, #b9b1cf); border: 1px solid var(--line, rgba(255,255,255,.16)); }
 .cdfade input { width: 80px; accent-color: var(--accent, #c78bff); }
+.cdspeed { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border-radius: 10px; font-size: 12px; margin: 0;
+  border: 1px solid var(--line, rgba(255,255,255,.16)); background: rgba(0,0,0,.2); color: var(--muted, #b9b1cf); }
+.cdspeed input { width: 150px; accent-color: var(--accent, #c78bff); }
+.cdspeedval { min-width: 48px; text-align: right; color: var(--text, #f2eefb); }
+.cdminispeed { height: 32px; }
+.cdminispeed input { flex: 1; min-width: 0; width: auto; }
 @media (max-width: 640px) {
   .cdbody { flex-direction: column; }
   .cdside { width: auto; flex-direction: row; align-items: center; overflow-x: auto; border-right: 0;

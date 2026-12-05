@@ -20,7 +20,6 @@
   const P = root.DreamClipPlay || (typeof require === 'function' ? require('./clipplay.js') : null);
   const ORDER = { one: { icon: '🔂', name: () => T('One clip in a loop') }, all: { icon: '🔁', name: () => T('All of the list in turn') },
     shuffle: { icon: '🔀', name: () => T('By chance from the list') } };
-  const SPEEDS = [0.25, 0.5, 1, 1.5, 2];
   const comma = () => (root.I18N && root.I18N.lang && root.I18N.lang !== 'en');
   const num = v => (comma() ? String(v).replace('.', ',') : String(v));
 
@@ -66,9 +65,41 @@
         return j;
       } catch (e) { note(T('Dream cannot be reached.')); return null; }
     };
-    let lib = { clips: [], favs: [], colls: [] }, cfg = { clip_fade: 3, clip_speed: 1, clip_order: 'all' };
+    let lib = { clips: [], favs: [], colls: [] }, cfg = { clip_fade: 3, clip_speed: 1, clip_order: 'one' };
     let view = 'all', query = '', menuFor = null, dragging = false;
     let now = { id: '', title: '', paused: true, t: 0, dur: 0, from: 'all' };
+
+    /* the speed (owner 2026-12-05): one slider without steps, mostly slow motion – far left a still picture, finer and
+       finer towards it, 1× at four fifths (it snaps there), the last fifth up to 2×; the same in the mini player and
+       the window */
+    const speeds = [];
+    function speedSlider(cls) {
+      const wrap = el('label', 'cdspeed ' + (cls || '')); wrap.title = T('Speed: far left a still picture, slow motion finer and finer, 1× at the mark, up to 2×');
+      const inp = el('input'); inp.type = 'range'; inp.min = '0'; inp.max = '1000'; inp.step = '1';
+      inp.setAttribute('aria-label', T('Speed'));
+      const marks = el('datalist'); marks.id = 'cdspeedmarks' + Math.random().toString(36).slice(2, 8);
+      const one = el('option'); one.value = String(Math.round(P.posOf(1) * 1000)); marks.append(one);
+      inp.setAttribute('list', marks.id);
+      const val = el('span', 'cdtime cdspeedval');
+      let at = 0, timer = 0;
+      const out = () => { const v = P.speedAt(+inp.value / 1000); cfg.clip_speed = v; at = Date.now(); set('clip_speed', v); paintSpeed(inp); };
+      inp.addEventListener('input', () => {
+        val.textContent = speedLabel(P.speedAt(+inp.value / 1000));
+        clearTimeout(timer);
+        if (Date.now() - at > 80) out(); else timer = setTimeout(out, 80);
+      });
+      inp.addEventListener('dblclick', () => { inp.value = String(Math.round(P.posOf(1) * 1000)); out(); });
+      wrap.append(el('span', 'cdspeedicon', '🐢'), inp, val, marks);
+      speeds.push([inp, val]);
+      return wrap;
+    }
+    const speedLabel = v => (v <= 0 ? T('Still') : P.speedText(v, comma()));
+    function paintSpeed(except) {
+      for (const [inp, val] of speeds) {
+        if (inp !== except && document.activeElement !== inp) inp.value = String(Math.round(P.posOf(cfg.clip_speed) * 1000));
+        val.textContent = speedLabel(cfg.clip_speed);
+      }
+    }
 
     // ---- the mini player ----
     box.classList.add('cd'); box.textContent = '';
@@ -88,7 +119,7 @@
     const bDream = button('☾', T('Back into the dream: the video ends, softly'), () => send('stop'), 'cdsq');
     row.append(bLib, bMake, bDream);
     const noteLine = el('div', 'cdnote'); noteLine.setAttribute('role', 'status'); noteLine.setAttribute('aria-live', 'polite');
-    box.append(mini, row, noteLine);
+    box.append(mini, speedSlider('cdminispeed'), row, noteLine);
     let noteTimer = 0;
     function note(text) { noteLine.textContent = text; clearTimeout(noteTimer); noteTimer = setTimeout(() => { noteLine.textContent = ''; }, 6000); }
 
@@ -126,8 +157,7 @@
     const fPos = el('span', 'cdtime'), fDur = el('span', 'cdtime');
     const segOrder = el('div', 'cdseg'); segOrder.setAttribute('role', 'group'); segOrder.setAttribute('aria-label', T('Playback'));
     const orderBtns = P.ORDERS.map(k => { const b = button(ORDER[k].icon, ORDER[k].name(), () => { set('clip_order', k); settings({ clip_order: k }); }); segOrder.append(b); return [k, b]; });
-    const segSpeed = el('div', 'cdseg'); segSpeed.setAttribute('role', 'group'); segSpeed.setAttribute('aria-label', T('Speed'));
-    const speedBtns = SPEEDS.map(v => { const b = button(num(v) + '×', T('Speed {v}×', { v: num(v) }), () => { set('clip_speed', v); settings({ clip_speed: v }); }); segSpeed.append(b); return [v, b]; });
+    const segSpeed = speedSlider();
     const fade = el('label', 'cdfade'); fade.title = T('Crossfade softly: from the dream into the clip, from clip to clip and back – the AI dreams on meanwhile');
     const fadeIn = el('input'); fadeIn.type = 'range'; fadeIn.min = '0'; fadeIn.max = '6'; fadeIn.step = '0.5'; fadeIn.value = '3';
     const fadeVal = el('span', 'cdtime');
@@ -273,7 +303,7 @@
       pos.disabled = !has;
       fDur.textContent = P.fmt(now.dur || 0, comma());
       for (const [k, b] of orderBtns) b.setAttribute('aria-pressed', String(cfg.clip_order === k));
-      for (const [v, b] of speedBtns) b.setAttribute('aria-pressed', String(Math.abs(cfg.clip_speed - v) < 0.01));
+      paintSpeed();
       if (document.activeElement !== fadeIn) { fadeIn.value = String(cfg.clip_fade); fadeVal.textContent = num(cfg.clip_fade) + ' s'; }
       box.classList.toggle('cdon', has);
     }

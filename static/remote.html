@@ -279,7 +279,7 @@
   <section data-sec="make">
     <h2>Make picture &amp; clip</h2>
     <div class="hint">From the dream's prompt – the result becomes the input “Picture” or “Video”.</div>
-    <div class="row" style="margin-top:8px"><button id="makeimg">🖼 Make a picture</button><button id="makeclip">🎞 Make a clip</button></div>
+    <div class="row" style="margin-top:8px"><button id="makeimg">🖼 Make a picture</button></div>
     <label for="makeprompt">… or another text (leave empty = the dream's prompt)</label>
     <textarea id="makeprompt" style="height:60px" placeholder="e.g. an old lighthouse on a cliff at night, storm, oil painting"></textarea>
     <div id="makestate" class="hint" role="status" aria-live="polite">Picture: about 5–15 s · clip: about 20 s, then runs as a looped video.</div>
@@ -299,7 +299,7 @@
     <select id="cam_device" data-only="control"><option value="">Default camera</option></select>
     <label data-only="control">Picture or video from the phone</label>
     <input type="file" id="file" data-only="control" accept="image/*,video/*">
-    <div class="row" data-only="control" style="margin-top:8px"><button id="imgclear">✕ Picture away</button><button id="vidclear">☾ Video away – back into the dream</button></div>
+    <div class="row" data-only="control" style="margin-top:8px"><button id="imgclear">✕ Picture away</button></div>
   </section>
 
   <section data-sec="device" id="devsec">
@@ -643,7 +643,6 @@
   $('reseed').onclick = () => setKey('seed', Math.floor(Math.random() * 99999));
   $('qr').onclick = () => send({ cmd: 'qr' });
   $('imgclear').onclick = () => send({ cmd: 'imgclear' });
-  $('vidclear').onclick = () => send({ cmd: 'vidclear' });
   $('file').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     $('live').textContent = T('uploading …');
@@ -751,7 +750,6 @@
   $('tapoff').onclick = () => send({ cmd: 'tapoff' });
   $('autobtn').onclick = () => { $('auto').checked = !$('auto').checked; setKey('auto', $('auto').checked); show(); };
   $('makeimg').onclick = () => askMake('img', $('makeprompt').value);
-  $('makeclip').onclick = () => askMake('clip', $('makeprompt').value);
   // feed in, save, delete – and #142: a deletion can be taken back for a few seconds
   const { act: galleryAct } = DreamCommon.gallery({ say: makeHint, undoBox: $('gundo'), fedIn: T('Fed in.') });
   $('gclear').onclick = () => { if (confirm(T('Delete all pictures and clips of the gallery? (Saved copies in ~/Pictures/Dream stay.)'))) galleryAct('', 'clear'); };

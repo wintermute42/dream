@@ -875,7 +875,6 @@
  "＋ New": "＋ Neu",
  "🎙 Speak": "🎙 Sprechen",
  "🎛 Learn": "🎛 Lernen",
- "🎞 Make a clip": "🎞 Clip erzeugen",
  "🎨 Watercolour": "🎨 Aquarell",
  "🎲 New seed": "🎲 Neuer Seed",
  "🎲 Roll": "🎲 Würfeln",
@@ -2495,7 +2494,6 @@
  "Keep: into the library for good": "Behalten: dauerhaft in die Library",
  "Library": "Library",
  "Library …": "Library …",
- "Make a picture from the prompt and a clip from it (about 8 s) – it plays as input “Video”, temporary until you keep it in the library": "Aus dem Prompt ein Bild und daraus einen Clip machen (ca. 8 s) – er läuft als Eingang „Video“, temporär, bis du ihn in der Library behältst",
  "Make the collection": "Collection anlegen",
  "Name of the new collection": "Name der neuen Collection",
  "New collection": "Neue Collection",
@@ -2520,7 +2518,6 @@
  "Search the clips": "Clips durchsuchen",
  "Search …": "Suchen …",
  "Show in the Finder": "Im Finder zeigen",
- "Speed {v}×": "Geschwindigkeit {v}×",
  "Temporary": "Temporär",
  "Temporary: gone when Dream restarts, unless you keep it": "Temporär: weg beim Neustart von Dream, außer du behältst ihn",
  "The clip runs – temporary until you keep it (💾 in the library).": "Der Clip läuft – temporär, bis du ihn behältst (💾 in der Library).",
@@ -2528,7 +2525,8 @@
  "The library folder in the Finder: every video you put there is in this list": "Der Library-Ordner im Finder: jedes Video, das du dort ablegst, steht in dieser Liste",
  "plays a clip of the style world": "spielt einen Clip der Stilwelt",
  "{n} clips": "{n} Clips",
- "☾ Video away – back into the dream": "☾ Video weg – zurück in den Traum",
  "Moved the dream workshop's queue, archetypes and influences to the subconscious.": "Warteschlange, Archetypen und Einflüsse der Traumwerkstatt sind ins Unterbewusstsein umgezogen.",
- "Could not move the dream workshop's folders: {e}": "Die Ordner der Traumwerkstatt ließen sich nicht verschieben: {e}"
+ "Could not move the dream workshop's folders: {e}": "Die Ordner der Traumwerkstatt ließen sich nicht verschieben: {e}",
+  "Speed: far left a still picture, slow motion finer and finer, 1× at the mark, up to 2×": "Tempo: ganz links Standbild, Zeitlupe immer feiner, 1× an der Marke, bis 2×",
+  "Still": "Standbild"
 }

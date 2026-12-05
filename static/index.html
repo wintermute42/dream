@@ -497,7 +497,6 @@
       <button class="btn modepart" data-for="img" id="imgpick" title="Choose your own picture – it becomes the input “Picture”">🖼 File</button>
       <button class="btn modepart" data-for="img" id="srcclear" title="Remove the picture – dreams on from the current picture" aria-label="Remove the picture">✕</button>
       <button class="btn" id="makeimg" title="Make a picture from the prompt (about 5–15 s) – it becomes the input “Picture”">✨ Picture</button>
-      <button class="btn" id="makeclip" title="Make a picture from the prompt and a clip from it (about 8 s) – it plays as input “Video”, temporary until you keep it in the library">✨ Clip</button>
     </div>
     <button class="btn" id="imgclear" hidden>✕</button><button class="btn" id="vidclear" hidden>✕</button>
     <details id="makeother"><summary>a text other than the prompt …</summary>
@@ -3602,7 +3601,7 @@
     prompt = String(prompt || '').trim();
     if (!prompt) { makeState(T('First type what the picture should show.')); return; }
     if (making) { makeState(T('Already computing – wait a moment.'), true); return; }
-    making = true; $('makeimg').disabled = $('makeclip').disabled = true;
+    making = true; $('makeimg').disabled = true;
     const { w, h } = dims(), frames = 48, got = [];
     let start = null;
     try {
@@ -3635,12 +3634,11 @@
       if (!r.ok) throw new Error(j.error || T('Gallery not reachable.'));
       makeState(kind === 'clip' ? T('The clip runs – temporary until you keep it (💾 in the library).') : T('The picture is the input now.'));
     } catch (e) { makeState(T('Did not work: {e}', { e: e.message })); }
-    finally { making = false; $('makeimg').disabled = $('makeclip').disabled = false; }
+    finally { making = false; $('makeimg').disabled = false; }
   }
   // one prompt: the dream's prompt makes the picture, unless "anderer Text" holds something
   const makeText = () => $('makeprompt').value.trim() || $('prompt').value.trim();
   $('makeimg').onclick = () => { srcBy = 'hand'; make('img', makeText()); };
-  $('makeclip').onclick = () => { srcBy = 'hand'; make('clip', makeText()); };
   // feed in, save, delete – and #142: a deletion can be taken back for a few seconds, then the files are gone
   const { act: galleryAct } = DreamCommon.gallery({ say: t => makeState(t), undoBox: $('gundo'), buttonClass: 'btn' });
   $('gclear').onclick = () => { if (confirm(T('Delete all pictures and clips of the gallery? (Saved copies in ~/Pictures/Dream stay.)'))) galleryAct('', 'clear'); };

@@ -63,7 +63,10 @@
     pos.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
     report.held = sent.splice(0);
     qa('.cdfoot .cdseg')[0].querySelectorAll('button')[2].click();
-    qa('.cdfoot .cdseg')[1].querySelectorAll('button')[1].click();
+    const sp = q('.cdfoot .cdspeed input'); sp.value = '400'; sp.dispatchEvent(new Event('input')); await wait(100);
+    report.speedText = q('.cdminispeed .cdspeedval').textContent;
+    report.miniSpeedPos = q('.cdminispeed input').value;
+    report.speedMark = q('.cdminispeed datalist option').value;
     const fade = q('.cdfade input'); fade.value = '5'; fade.dispatchEvent(new Event('change'));
     report.sets = sets;
     const name = q('.cdadd input'); name.value = 'Night club'; q('.cdadd').requestSubmit(); await wait(30);
