@@ -54,16 +54,21 @@ def test_the_impressions_are_read_together_with_the_dream_work(claude):  # noqa:
     archetypes()
     diary.add_impression("my sister laughed at the fern market")
     diary.add_impression("the glass gardener watered the rain", "dynamic")
+    first = diary.pending()[0]["id"]
     claude.fake.reply = answer(json.dumps({
         "story": "rain falls upward into a laughing fern", "meaning": "joy hidden in a small thing",
+        "carried": [{"impression": first, "motif": "a laughing market stall"}, {"impression": "zzz", "motif": "x"}],
         "motifs": ["rain", "fern"], "archetypes": ["glass-gardener", "nobody"], "continues": "deadbeef", "memory": "x",
         "why": "the market and the staff condensed into one fern"}))
     r = ws.read_impressions()
     assert r["how"] == "claude" and r["archetypes"] == ["glass-gardener"]          # unknown ones dropped
     assert r["continues"] == "" and r["memory"] == ""                          # no such dream, no such photo
+    assert r["carried"] == [{"impression": first, "motif": "a laughing market stall"}]   # only its own impressions
+    assert r["motifs"] == ["a laughing market stall", "rain", "fern"]          # what they carry comes first
     sent = claude.fake.calls[0]
     system = sent["system"][0]["text"]
-    for word in ("condensation", "displacement", "symbolisation", "dramatisation", "No impression appears as it was given"):
+    for word in ("condensation", "displacement", "symbolisation", "dramatisation", "No impression appears exactly as it was given",
+                 "stays recognisable", "carried"):
         assert word in system
     assert "Most dreams have no archetype" in system and "never out of duty" in system and "animals" in system
     assert "never because it appeared" in system and "direct" in system
@@ -96,15 +101,18 @@ def test_add_write_without_a_story_dreams_the_day_and_the_memory(claude, capsys)
     assert ws.main(["add", "--write"]) == 2                                    # nothing yet
     assert "Nothing to dream from" in capsys.readouterr().out
     diary.add_impression("a lift that only goes sideways")
+    lift = diary.pending()[0]["id"]
     claude.fake.reply = answer(json.dumps({"story": "a lift drifts sideways through a forest", "meaning": "stuck",
+                                           "carried": [{"impression": lift, "motif": "sideways lift"}],
                                            "motifs": ["lift"], "archetypes": [], "continues": "", "memory": "",
                                            "why": "the lift"}))
     reading = ws.read_impressions()
     claude.fake.reply = answer(json.dumps(plan()))
     s, how = ws.dream_of_the_day(world="ink", variants=1)
     assert how == "claude" and s["reading"] == reading["id"] and s["impressions"] == reading["impressions"]
-    assert s["figures"] == [] and s["symbols"] == ["door", "fog"] and s["feeling"] == "hesitant"
+    assert s["figures"] == [] and s["symbols"] == ["sideways lift", "door", "fog"] and s["feeling"] == "hesitant"
     asked = json.dumps(claude.fake.calls[-1]["messages"])
+    assert "each must be clearly visible" in asked and "sideways lift" in asked
     assert "a lift drifts sideways" in asked and "no archetype" in asked and "Dream memory" in asked
     assert diary.unused() is None                                              # the reading was used
     with pytest.raises(ValueError, match="nothing"):

@@ -937,7 +937,9 @@ usually to Claude in a project thread you keep for it (pinned), which puts them 
 impression add`. Each one is **kept at once, as given**. Before the next dream is planned, all impressions since the
 last one are **read together** with the means of the dream-work – condensation (two things become one), displacement
 (what matters hides in a side detail), symbolisation (a thought becomes a picture), dramatisation (a feeling becomes
-an action); no impression appears literally. The reading is kept **beside** the impressions, never instead.
+an action); no impression appears literally, but **every impression stays recognisable**: each carries at least one
+concrete, visible motif into the dream (the thing itself; for a photo its main subject), and these motifs become the
+dream's symbols – checked in every start picture. The reading is kept **beside** the impressions, never instead.
 
 ```bash
 ./dream-subconscious impression add "a heron stood on the tram rails" --kind scene
