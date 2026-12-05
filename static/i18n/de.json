@@ -2554,5 +2554,11 @@
  "No such style picture.": "Dieses Stilbild gibt es nicht.",
  "Downloading RIFE (about 440 MB) …": "Lade RIFE herunter (etwa 440 MB) …",
  "RIFE could not be installed ({e}) – ffmpeg makes the in-between frames instead.": "RIFE ließ sich nicht installieren ({e}) – ffmpeg rechnet die Zwischenbilder stattdessen.",
- "RIFE is ready: in-between frames ×{n}.": "RIFE ist bereit: Zwischenbilder ×{n}."
+ "RIFE is ready: in-between frames ×{n}.": "RIFE ist bereit: Zwischenbilder ×{n}.",
+ "memory": "Speicher",
+ "battery": "Akku",
+ "power?": "Strom?",
+ "user active": "Nutzer aktiv",
+ "retry": "neuer Versuch",
+ "starting": "startet"
 }

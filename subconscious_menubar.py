@@ -3,8 +3,8 @@
 `subconscious.menu` (tested); this file only draws it with AppKit (pyobjc, already there for Syphon) and is started by its
 launchd agent (`dream-subconscious install`). It reads the service's status file every 2 s and writes only the mode."""
 import objc
-from AppKit import (NSApplication, NSApplicationActivationPolicyAccessory, NSMenu, NSMenuItem, NSStatusBar,
-                    NSVariableStatusItemLength)
+from AppKit import (NSApplication, NSApplicationActivationPolicyAccessory, NSAttributedString, NSColor,
+                    NSForegroundColorAttributeName, NSMenu, NSMenuItem, NSStatusBar, NSVariableStatusItemLength)
 from Foundation import NSObject, NSTimer
 
 import subconscious
@@ -30,7 +30,7 @@ class Bar(NSObject):
         if m == self.shown:
             return
         self.shown = m
-        self.item.button().setTitle_(m["title"])
+        self.draw(m["title"], m.get("tone", "wait"))
         menu = NSMenu.alloc().init()
         menu.setAutoenablesItems_(False)
         for line in m["lines"]:
@@ -47,6 +47,18 @@ class Bar(NSObject):
         menu.addItem_(NSMenuItem.separatorItem())
         menu.addItem_(NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(subconscious.i18n.t("Quit"), "terminate:", ""))
         self.item.setMenu_(menu)
+
+    def draw(self, title, tone):
+        """The title in its tone: "work" in the accent colour, "idle" grey (nothing computed, nothing waiting)."""
+        button = self.item.button()
+        button.setAppearsDisabled_(tone == "idle")
+        try:
+            if tone != "work":
+                raise ValueError
+            button.setAttributedTitle_(NSAttributedString.alloc().initWithString_attributes_(
+                title, {NSForegroundColorAttributeName: NSColor.controlAccentColor()}))
+        except Exception:                            # plain text whenever colour is not wanted or not possible
+            button.setTitle_(title)
 
     def act_(self, sender):
         key = str(sender.representedObject())

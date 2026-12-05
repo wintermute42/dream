@@ -1561,26 +1561,43 @@ WHY = {"working": lambda: i18n.t("Dreaming"), "busy": lambda: i18n.t("Frozen –
        "rest": lambda: i18n.t("Waits a minute after a failed attempt")}
 
 
+# the title's short word while the subconscious waits (the menu's first line says it in full)
+SHORT = {"memory": lambda: i18n.t("memory"), "dream": lambda: "Dream", "battery": lambda: i18n.t("battery"),
+         "power": lambda: i18n.t("power?"), "busy": lambda: i18n.t("user active"), "long": lambda: i18n.t("user active"),
+         "rest": lambda: i18n.t("retry"), "working": lambda: i18n.t("starting")}
+
+
 def menu(st: dict) -> dict:
-    """What the menu bar shows: the title beside the star, lines to read, and the actions (key, label, enabled).
+    """What the menu bar shows: the title beside the star, its tone, lines to read, and the actions (key, label, enabled).
     #331: the first line and the title say at once what the owner chose last – ■ stopped, ⏸ paused, ▶ started – and
-    whether the worker has followed yet (`status` reads the mode fresh, the service's look may be 2 s old)."""
+    whether the worker has followed yet (`status` reads the mode fresh, the service's look may be 2 s old).
+    #326: the title alone tells the state – ✺ 37% computing, ✺ ❄ frozen, ✺ ⏳ and a short reason waiting, ✺ ⏸ paused,
+    ✺ ■ stopped, ✺ alone with nothing to do; `tone` is how the bar colours it: "work" (the accent colour), "wait"
+    (plain), "idle" (grey: nothing is computed and nothing waits to be)."""
     m, scene, worker = st.get("mode", "auto"), st.get("scene"), st.get("worker", "none")
     pct = round(100 * float(scene.get("progress", 0))) if scene else None
+    at = f" {pct}%" if pct is not None else ""
     if not st.get("service"):
-        title, lines = "✺ –", [i18n.t("The subconscious is off (dream-subconscious install)")]
+        title, tone, lines = "✺ –", "idle", [i18n.t("The subconscious is off (dream-subconscious install)")]
     else:
         why = st.get("why", "")
         if m == "stop":
-            title = "✺ ■"
+            title, tone = "✺ ■", "idle"
             lines = [i18n.t("■ Stopping …") if worker != "none" else i18n.t("■ Stopped – nothing is computed")]
         elif m == "pause":
-            title = "✺ ⏸" + (f" {pct}%" if pct is not None else "")
+            title, tone = "✺ ⏸" + at, "idle"
             lines = [i18n.t("⏸ Pausing …") if worker == "running" else
                      (i18n.t("⏸ Paused – frozen, every step is kept") if worker == "frozen"
                       else i18n.t("⏸ Paused – nothing starts"))]
         else:
-            title = "✺" + (f" {pct}%" if pct is not None else "") + (" ❄" if worker == "frozen" else "")
+            if worker == "frozen":
+                title, tone = "✺ ❄" + at, "wait"
+            elif worker == "running" and why == "working":
+                title, tone = "✺" + (at or " 0%"), "work"
+            elif why in ("empty", "stopped") or (not scene and not st.get("waiting")):
+                title, tone = "✺", "idle"
+            else:
+                title, tone = ("✺ ⏳ " + SHORT[why]() if why in SHORT else "✺ ⏳") + at, "wait"
             lines = ([i18n.t("▶ Started – dreams until the queue is empty")] if m == "now" else []) + [
                 WHY[why]() if why in WHY else i18n.t("Waits")]
         if scene:
@@ -1594,7 +1611,7 @@ def menu(st: dict) -> dict:
             ("stop", i18n.t("■ Stop (every step is kept)"), m != "stop"),
             ("auto", i18n.t("↺ Automatic"), m != "auto"),
             ("library", i18n.t("Open the library"), True)]
-    return {"title": title, "lines": lines, "actions": acts}
+    return {"title": title, "tone": tone, "lines": lines, "actions": acts}
 
 
 # ---------- launchd ----------

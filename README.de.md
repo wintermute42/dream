@@ -802,7 +802,7 @@ Szene beginnt dann mit dem Schritt **Erinnerung** oben. Fotos werden nach `~/.co
 geben – Claude legt sie über den Zugriff des Threads auf den Mac, ruft dort `dream-subconscious influence add … --picture` auf
 und löscht danach die abgelegte Datei (das Unterbewusstsein behält seine eigene Kopie). Der Upload selbst bleibt im Thread.
 
-**Menüleiste:** ein Stern ✺ mit dem Fortschritt (✺ 42 %, ❄ wenn eingefroren; kein Mond, den zeigt macOS für den Fokus). Das Menü zeigt Status, laufende Szene,
+**Menüleiste:** ein Stern ✺, dessen Titel den Zustand auf einen Blick zeigt: **✺ 42 %** farbig, während er rechnet, **✺ ❄** eingefroren, **✺ ⏳** mit kurzem Grund, während er wartet (Speicher, Dream, Akku, Nutzer aktiv), **✺ ⏸** pausiert, **✺ ■** gestoppt, ein grauer **✺** allein, wenn nichts zu tun ist (kein Mond, den zeigt macOS für den Fokus). Das Menü zeigt Status, laufende Szene,
 Teil und Schritt, Fortschritt und Restzeit, dazu **▶ Jetzt starten** (arbeitet auch, während du am Mac bist, bis die
 Warteschlange leer ist), **⏸ Pausieren** (eingefroren, Speicher bleibt belegt), **■ Stoppen** (Speicher frei, jeder
 Schritt bleibt), **↺ Automatik** und *Library öffnen*. Was du gewählt hast, zeigt sie sofort (✺ ■ gestoppt, ✺ ⏸ pausiert, ▶ gestartet), auch während der Dienst noch einen Schritt beendet.

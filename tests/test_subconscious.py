@@ -483,7 +483,7 @@ def test_the_service_freezes_thaws_and_stops(service):
     assert ws.status()["worker"] == "running" and ws.status()["scene"]["title"] == s["title"]
     mac.idle = 3.0                                              # the owner comes back
     assert sv.tick() == ("freeze", "busy") and service.sent == [signal.SIGSTOP]
-    assert ws.menu(ws.status())["title"].endswith("❄")
+    assert ws.menu(ws.status())["title"].startswith("✺ ❄")
     mac.idle = 900.0
     assert sv.tick() == ("thaw", "working") and service.sent[-1] == signal.SIGCONT
     mac.idle = 3.0
@@ -586,12 +586,32 @@ def test_the_menu_bar():
           "scene": {"title": "Glass whale", "part": "climax", "nr": 4, "parts": 7, "step": 12, "steps": 30,
                     "progress": 0.62, "left_s": 3900}}
     m = ws.menu(st)
-    assert m["title"] == "✺ 62%"
+    assert m["title"] == "✺ 62%" and m["tone"] == "work"
     assert m["lines"] == ["Dreaming", "“Glass whale”", "Climax (4/7) · step 12/30", "62 % · about 1 h 5 min left",
                           "Queue: 2 scenes"]
     assert [(k, on) for k, _, on in m["actions"]] == [("now", True), ("pause", True), ("stop", True), ("auto", False),
                                                       ("library", True)]
     assert ws.i18n.t("{pct} % · about {left} left", "de", pct=5, left="3 min") == "5 % · noch etwa 3 min"
+
+
+def test_the_menu_bar_title_tells_the_state_at_a_glance():
+    base = {"service": 1, "mode": "auto", "worker": "none", "waiting": 3, "scene": None}
+    title = lambda **kw: (lambda m: (m["title"], m["tone"]))(ws.menu({**base, **kw}))
+    assert title(why="memory") == ("✺ ⏳ memory", "wait")
+    assert title(why="dream") == ("✺ ⏳ Dream", "wait")
+    assert title(why="battery") == ("✺ ⏳ battery", "wait")
+    assert title(why="busy") == ("✺ ⏳ user active", "wait")
+    assert title(why="rest") == ("✺ ⏳ retry", "wait")
+    assert title(why="memory", scene={"progress": 0.4}) == ("✺ ⏳ memory 40%", "wait")
+    assert title(why="busy", worker="frozen", scene={"progress": 0.4}) == ("✺ ❄ 40%", "wait")
+    assert title(why="working", worker="running", scene={"progress": 0.37}) == ("✺ 37%", "work")
+    assert title(why="working", worker="running") == ("✺ 0%", "work")
+    assert title(why="empty", waiting=0) == ("✺", "idle")
+    assert title(why="busy", waiting=0) == ("✺", "idle")             # nothing to do: grey, no number
+    assert title(mode="pause", why="paused") == ("✺ ⏸", "idle")
+    assert title(mode="stop", why="stopped") == ("✺ ■", "idle")
+    assert ws.menu({})["tone"] == "idle"
+    assert ws.i18n.t("memory", "de") == "Speicher" and ws.i18n.t("user active", "de") == "Nutzer aktiv"
 
 
 def test_the_command(capsys):
