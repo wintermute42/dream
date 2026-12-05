@@ -831,6 +831,8 @@ def test_the_memory_becomes_a_dream_and_never_shows_as_it_is(made, tmp_path):
     assert not any(near(f.getpixel((0, 0)), (250, 250, 250), 30) for f in made["frames"])
     os.remove(os.path.join(folder, "memory.png"))
     os.remove(ws.memory_path(s["memory"]))
+    ws.run_scene(s, Painter())                 # #333: a start picture made already needs no memory any more
+    os.remove(os.path.join(folder, "start.png"))
     with pytest.raises(ws.SceneError):
         ws.run_scene(s, Painter())
 
