@@ -29,6 +29,7 @@ import subprocess
 import sys
 import time
 
+import diary
 import i18n
 import subconscious
 
@@ -290,6 +291,11 @@ class Run:
                 shutil.copyfile(src, os.path.join(config, "influences", pid + ".jpg"))
                 infl.append({"text": "", "kind": "", "picture": pid})
         subconscious._write(os.path.join(config, "influences.json"), infl)
+        for did in {s["continues"] for s in todo if s.get("continues")}:   # #332: the picture a dream goes on from
+            src = diary.last_frame(did)
+            if os.path.isfile(src):
+                os.makedirs(os.path.join(config, "diary", "last"), mode=0o700, exist_ok=True)
+                shutil.copyfile(src, os.path.join(config, "diary", "last", did + ".jpg"))
 
     def go(self, stop=lambda: os.path.exists(_file("stop"))) -> dict:
         """The whole run. Whatever happens, the pod is deleted at the end (and looked for once more)."""
@@ -352,6 +358,7 @@ class Run:
                     made.append(sid)
                     subconscious.change(sid, lambda s, d=d: s.update(state="done", clip=d["clip"], where="runpod",
                                                                  made=time.strftime("%Y-%m-%dT%H:%M:%S")))
+                    diary.remember(by_id[sid], d["clip"])     # #332: the memory (no last picture from the pod)
                     if len(made) > 1:          # the first scene's time holds the models' download
                         learn(self.model, float(d.get("secs") or 0), by_id[sid])
                 for sid, err in (prog.get("failed") or {}).items():

@@ -46,6 +46,7 @@ import sys
 import time
 import uuid
 
+import diary
 import finish
 import i18n
 import interpreter
@@ -580,7 +581,76 @@ def new_scene(story: str = "", world: str = "", element: str = "", archetype: st
              "style": plan["style"], "variants": int(variants or settings()["variants"]),
              "action": acts[0]["prompt"], "climax": acts[1]["prompt"] if len(acts) > 1 else "",
              "secs": interpreter.secs_of(acts), "seed": seed, "state": "waiting", "where": where,
+             "symbols": plan.get("symbols") or [], "feeling": plan.get("feeling") or "", "story": story[:400],
              "added": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    return scene, how
+
+
+# ---------- #332: the impressions of the day, their reading and the dream memory ----------
+def add_impression(text: str, picture: str | None = None, kind: str = "") -> dict:
+    """An impression of the owner's day, kept at once as given; a photo is copied like a memory's (no EXIF)."""
+    if kind not in KINDS:
+        raise ValueError("kind")
+    if not (text or "").strip() and not picture:
+        raise ValueError("impression")
+    pid = ""
+    if picture:
+        pid = uuid.uuid4().hex[:12]
+        _private_jpeg(picture, memory_path(pid), 1536)
+    return diary.add_impression(text, kind, pid)
+
+
+def remove_impression(iid: str) -> bool:
+    gone = diary.remove_impression(iid)
+    if gone and gone["picture"]:
+        with contextlib.suppress(OSError, ValueError):
+            os.remove(memory_path(gone["picture"]))
+    return gone is not None
+
+
+def read_impressions(write: bool = True) -> dict | None:
+    """The pending impressions read together (Claude with `write`, else the rule) – None when nothing is pending."""
+    return diary.read(archetypes(), memory_picture if write else None, None if write else (lambda *a: None))
+
+
+def dream_of_the_day(write: bool = True, world: str = "", look: str = "", secs: float | None = None,
+                     where: str = "mac", variants: int | None = None, style: str = "", figures=()) -> tuple:
+    """`add --write` without a story: the impressions since the last dream are read together first (the reading stays
+    beside them), the dream is planned from that reading and the dream memory; without new impressions from the latest
+    unused reading, else from the memory alone. Raises ValueError("nothing") when there is nothing to dream from."""
+    r = read_impressions(write) or diary.unused()
+    lines = diary.digest()
+    if r is None and not lines:
+        raise ValueError("nothing")
+    known = archetypes()
+    extra = ["Dream memory (earlier dreams, most present first; what mattered may return transformed, never copied):",
+             *(lines or ["(empty)"])]
+    infl: dict = {"text": "", "kind": "", "picture": ""}
+    if r is None:
+        story = ""
+        extra.append("No new impressions: dream from the memory - let something that mattered return, transformed.")
+    else:
+        story = r["story"]
+        if r["meaning"]:
+            extra.append(f"The reading of the day: {r['meaning']}")
+        if r["motifs"]:
+            extra.append("Motifs: " + ", ".join(r["motifs"]))
+        if r["memory"]:
+            imp = next((x for x in diary.impressions() if x["id"] == r["memory"]), None)
+            if imp and imp["picture"]:
+                infl = {"text": imp["text"], "kind": imp["kind"], "picture": imp["picture"]}
+        if not r["archetypes"]:
+            extra.append("This dream has no archetype: only places, things, moods, transformations.")
+    who = [k for k in (list(figures) or (r["archetypes"] if r else [])) if k in known][:2]
+    scene, how = new_scene(story, world, archetype=who[0] if who else "", figures=who[1:], influence=infl,
+                           write=write, where=where, look=look, secs=secs, style=style, variants=variants,
+                           extra=extra)
+    if r is not None:
+        scene.update(reading=r["id"], impressions=list(r["impressions"]), story=r["story"])
+        cont = r.get("continues") or ""
+        if cont and os.path.isfile(diary.last_frame(cont)):
+            scene.update(continues=cont, memory="")            # it goes on from there, not from a photo
+        diary.used(r["id"], scene["id"])
     return scene, how
 
 
@@ -697,7 +767,9 @@ def parts_of(scene: dict) -> list:
         out.append(("portrait", 35, STILL_S / 35))
     if scene.get("memory"):
         out.append(("memory", STEPS, STEP_S[MEMORY_FRAMES]))
-    if v2:
+    if v2 and scene.get("continues"):
+        out.append(("start", 35, RESTYLE_S / 35))          # #332: on from an earlier dream's last picture
+    elif v2:
         n, rf = max(1, int(scene.get("variants") or 1)), real_first(scene)
         per = 70 if rf else 35
         out.append(("start", n * per, (STILL_S + (RESTYLE_S if rf else 0)) / per))   # every variant
@@ -1402,6 +1474,16 @@ def _start_v2(scene: dict, folder: str, painter, tell, init) -> object:
     return img
 
 
+def _continued(scene: dict, painter, step) -> object:
+    """#332: a dream that goes on from an earlier one starts at that dream's last picture, painted anew in this dream's
+    look with its outlines kept (the canny ControlNet) – the story goes on where it stopped."""
+    from PIL import Image
+    last = Image.open(diary.last_frame(scene["continues"])).convert("RGB").resize(STILL_SIZE)
+    figs = [{"faces": f["faces"], "part": f["part"]} for f in figures_of(scene)]
+    return painter.restyle(last, start_prompt(scene), scene["seed"], interpreter.still_words(scene.get("look", "")),
+                           figs, None, step)
+
+
 def _join(scene: dict, made: dict, folder: str) -> list:
     """The acts forward only; #331 a change of look: the last frame of the act before crosses into the same picture
     painted anew (TURN frames), the next act goes on from there."""
@@ -1477,7 +1559,9 @@ def run_scene(scene: dict, painter=None, report=None) -> str:
             done.append("memory")
     start_png = os.path.join(folder, "start.png")
     if not os.path.isfile(start_png):
-        if v2:
+        if v2 and scene.get("continues") and os.path.isfile(diary.last_frame(scene["continues"])):
+            img = _continued(scene, painter, stepper("start"))
+        elif v2:
             img = _start_v2(scene, folder, painter, tell, init)
         else:
             tell("start", 0, 35)
@@ -1534,6 +1618,7 @@ def run_scene(scene: dict, painter=None, report=None) -> str:
     if scene.get("archetype"):
         info["archetype"] = scene["archetype"]
     library.add(cid, frames, info, fps, thumb=_jpeg(start))
+    diary.remember(scene, cid, _jpeg(seq[-1], 90))          # #332: the dream memory and the last picture
     tell("join", 1, 1)
     return cid
 
@@ -1791,6 +1876,67 @@ def plan(as_json: bool = False) -> dict:
             "settings": s, "runpod": cloud}
 
 
+def _diary(o) -> int:
+    """`diary …` – read the dream memory, note what mattered, forget."""
+    a = o.action
+    if a in ("list", "news", "significant"):
+        items = {"list": diary.entries, "news": diary.news, "significant": diary.significant}[a]()
+        if o.json:
+            print(json.dumps(items, ensure_ascii=False, indent=1))
+        elif a == "significant":
+            print("\n".join(f"{x['dream']}  {x['motif'] + ': ' if x['motif'] else ''}{x['meaning']}" for x in items)
+                  or i18n.t("Nothing counts as meaningful yet."))
+        else:
+            print("\n".join(f"{e['id']}  {e['at'][:16]}  {e.get('look') or '-':<11} {e['title']}"
+                            + (f"  ← {e['continues']}" if e.get("continues") else "") for e in items)
+                  or i18n.t("The diary is empty."))
+        return 0
+    if a == "told":
+        n = diary.told([o.id] if o.id else None)
+        _say("{n} marked as told.", n=n)
+        return 0
+    if a == "clear":
+        if not o.yes:
+            _say("This forgets every dream – again with --yes.")
+            return 2
+        _say("{n} dreams forgotten.", n=diary.clear())
+        return 0
+    if a == "note":
+        try:
+            e = diary.note(o.id, o.text, o.motif, not o.fades)
+        except ValueError:
+            _say("A note needs a text: what it means and why.")
+            return 2
+        if e is None:
+            _say("No such dream.")
+            return 2
+        _say("Noted.")
+        return 0
+    if a == "forget":
+        ok = diary.forget(o.id)
+        _say("Done.") if ok else _say("No such dream.")
+        return 0 if ok else 2
+    got = diary.entry(o.id) if a == "show" else diary.why(o.id)
+    if got is None:
+        _say("No such dream.")
+        return 2
+    if o.json or a == "show":
+        print(json.dumps(got, ensure_ascii=False, indent=1))
+        return 0
+    print(got["title"])
+    for x in got["impressions"]:
+        print(f"- {x['text'] or ('📷' if x['photo'] else i18n.t('(forgotten)'))}")
+    if got["figures"]:
+        print(i18n.t("Archetypes: {k}", k=", ".join(got["figures"])))
+    if got["continues"]:
+        print(i18n.t("Goes on from: {id}", id=got["continues"]))
+    if got["influence"] and not got["impressions"]:
+        print(f"- {got['influence']}")
+    if got["why"]:
+        print(got["why"])
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="dream-subconscious", description="The subconscious (#326): Dream's scenes in the background.")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -1848,6 +1994,24 @@ def main(argv=None) -> int:
     p.add_argument("name", nargs="?", default="")
     p.add_argument("--picture", default="")
     sub.add_parser("rife", help="install RIFE (in-between frames for the slow motion, ~440 MB)")
+    p = sub.add_parser("impression", help="#332: an impression of the day (kept as given, read before the next dream)")
+    p.add_argument("action", choices=("add", "list", "remove"))
+    p.add_argument("text", nargs="?", default="")
+    p.add_argument("--picture", default="", help="a photo (copied without EXIF)")
+    p.add_argument("--kind", default="", choices=[k for k in KINDS if k], help="feeling, scene or dynamic")
+    p.add_argument("--all", action="store_true", help="list: also those read already")
+    p.add_argument("--json", action="store_true")
+    p = sub.add_parser("interpret", help="#332: read the pending impressions together now")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--rule", action="store_true", help="without Claude")
+    p = sub.add_parser("diary", help="#332: the dream memory")
+    p.add_argument("action", choices=("list", "show", "why", "note", "significant", "forget", "clear", "news", "told"))
+    p.add_argument("id", nargs="?", default="")
+    p.add_argument("text", nargs="?", default="", help="note: what it means and why")
+    p.add_argument("--motif", default="", help="note: the motif the note is about")
+    p.add_argument("--fades", action="store_true", help="note: it did not matter – may fade")
+    p.add_argument("--yes", action="store_true", help="clear: really forget every dream")
+    p.add_argument("--json", action="store_true")
     p = sub.add_parser("influence")
     p.add_argument("action", choices=("add", "list", "remove"))
     p.add_argument("text", nargs="?", default="")
@@ -1862,6 +2026,22 @@ def main(argv=None) -> int:
         except OSError as e:
             _say("Could not move the dream workshop's folders: {e}", e=e)
 
+    if cmd == "add" and o.write and not (o.story or o.influence or o.start or o.action):
+        try:                                           # #332: the day's impressions and the dream memory
+            scene, how = dream_of_the_day(True, o.world, o.look, o.secs, o.where, o.variants, o.style, o.archetype)
+        except ValueError as e:
+            _say("Nothing to dream from yet: give impressions (impression add) or a story."
+                 if str(e) == "nothing" else "Unknown style world, archetype, look or style picture.")
+            return 2
+        if how != "claude":
+            _say("Claude could not interpret the dream – planned by rule instead.")
+        enqueue(scene, o.first)
+        _say("Scene {id} is in the queue: {title}", id=scene["id"], title=scene["title"])
+        _say("{secs} s of video, look {look}; computing time about {t}.", secs=scene.get("secs", 0),
+             look=scene.get("look") or "–", t=_dur(estimate_s(scene, speed())))
+        if scene.get("continues"):
+            _say("It goes on from the dream {id}.", id=scene["continues"])
+        return 0
     if cmd == "add":
         infl = o.influence
         if infl.isdigit():
@@ -2038,6 +2218,42 @@ def main(argv=None) -> int:
         ok = remove_archetype(key)
         _say("Done.") if ok else _say("No such archetype.")
         return 0 if ok else 2
+    if cmd == "impression":
+        if o.action == "list":
+            items = diary.impressions() if o.all else diary.pending()
+            if o.json:
+                print(json.dumps(items, ensure_ascii=False, indent=1))
+            else:
+                print("\n".join(f"{x['id']}  {x['at'][5:16]}  {'📷' if x['picture'] else '  '} {x['kind'] or '-':<8} "
+                                f"{'✓ ' if x['reading'] else ''}{x['text']}" for x in items)
+                      or i18n.t("No impressions waiting."))
+            return 0
+        if o.action == "add":
+            try:
+                one = add_impression(o.text, o.picture or None, o.kind)
+            except ValueError:
+                _say("An impression needs a text or --picture.")
+                return 2
+            except OSError:
+                _say("The picture does not open.")
+                return 2
+            _say("Impression {id} is kept.", id=one["id"])
+            return 0
+        ok = remove_impression(o.text)
+        _say("Done.") if ok else _say("No such impression.")
+        return 0 if ok else 2
+    if cmd == "interpret":
+        r = read_impressions(not o.rule)
+        if r is None:
+            _say("No impressions waiting.")
+            return 0
+        if o.json:
+            print(json.dumps(r, ensure_ascii=False, indent=1))
+        else:
+            print(f"{r['story']}\n{r['meaning']}\n{r['why']}".strip())
+        return 0
+    if cmd == "diary":
+        return _diary(o)
     if cmd == "influence":
         if o.action == "list":
             for i, t in enumerate(influences(), 1):
