@@ -1,0 +1,325 @@
+/* Dream – the clip deck (#329): the small player of the input "Video" in the card "Input" (the panel and Dream Control
+   alike) and the library as a window over the page. Drawn whole by this file into the element the page gives it:
+
+     const deck = DreamClipDeck.mount(box, { send: (op, arg) => …, set: (key, value) => …, make: () => …, finder: true });
+     deck.state(st)        // what plays now (DreamClipPlay's state – on the Mac from the player, on the phone from the stage)
+     deck.settings(s)      // clip_fade, clip_speed, clip_order
+     deck.changed(extra)   // {"library": …}: the clips changed – fetched anew
+     deck.lib()            // the library as last fetched ({ clips, favs, colls })
+     deck.open()           // the library window
+
+   The mini player: picture, title, the list and its order, progress, ⏮ ⏯ ⏭, the order (🔂 🔁 🔀), "🎞 Library …",
+   ✨ a clip from the dream, ☾ back into the dream. The window (a tap outside it or Esc closes it): search, the
+   collections ("All clips", "⭐ Favourites", the owner's own), the list – a small picture per clip that moves only while
+   the pointer is on it –, ⭐, ＋ (collections, Finder, delete), 💾 keep for the clips made from the dream (⌛ until then),
+   and the whole transport: position (held, the video stands still), ±2 s, speed, crossfade.
+   The player itself is DreamClipPlay (clipplay.js); the server's part is library.py. A global `DreamClipDeck`. */
+(function (root) {
+  'use strict';
+  const T = (text, vars) => (root.I18N ? root.I18N.t(text, vars) : vars ? text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m)) : text);
+  const P = root.DreamClipPlay || (typeof require === 'function' ? require('./clipplay.js') : null);
+  const ORDER = { one: { icon: '🔂', name: () => T('One clip in a loop') }, all: { icon: '🔁', name: () => T('All of the list in turn') },
+    shuffle: { icon: '🔀', name: () => T('By chance from the list') } };
+  const SPEEDS = [0.25, 0.5, 1, 1.5, 2];
+  const comma = () => (root.I18N && root.I18N.lang && root.I18N.lang !== 'en');
+  const num = v => (comma() ? String(v).replace('.', ',') : String(v));
+
+  /** the name of a list: "All clips", "⭐ Favourites", a collection's, a style world's (the autopilot's) */
+  function listName(lib, key) {
+    if (!key || key === 'all') return T('All clips');
+    if (key === 'fav') return '⭐ ' + T('Favourites');
+    if (key.startsWith('world:')) return T('Clips of the world');
+    const k = ((lib && lib.colls) || []).find(x => x.id === key);
+    return k ? k.name : T('All clips');
+  }
+
+  const SVG = {
+    prev: 'M6 5h2v14H6zM20 5v14L9 12z', next: 'M16 5h2v14h-2zM4 5v14l11-7z', play: 'M7 5v14l12-7z',
+    pause: 'M6 5h4v14H6zM14 5h4v14h-4z', back: 'M11 6v12l-8-6zM20 6v12l-8-6z', fwd: 'M4 6v12l8-6zM13 6v12l8-6z',
+    star: 'M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z',
+    glass: 'M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9'
+  };
+  const NS = 'http://www.w3.org/2000/svg';
+  function icon(name, filled = true) {
+    const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
+    const p = document.createElementNS(NS, 'path'); p.setAttribute('d', SVG[name]);
+    if (!filled) { p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'currentColor'); p.setAttribute('stroke-width', '1.7');
+      p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round'); }
+    s.append(p); return s;
+  }
+
+  function mount(box, opts = {}) {
+    const send = opts.send || (() => {}), set = opts.set || (() => {});
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const button = (content, tip, onclick, cls = '') => {
+      const b = el('button', cls); b.type = 'button';
+      if (typeof content === 'string') b.textContent = content; else if (content) b.append(content);
+      if (tip) { b.title = tip; b.setAttribute('aria-label', tip); }
+      if (onclick) b.onclick = onclick;
+      return b;
+    };
+    const post = async (path, body) => {
+      try {
+        const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) { note(j.error === 'gone' ? T('No longer there.') : T('Did not work.')); return null; }
+        return j;
+      } catch (e) { note(T('Dream cannot be reached.')); return null; }
+    };
+    let lib = { clips: [], favs: [], colls: [] }, cfg = { clip_fade: 3, clip_speed: 1, clip_order: 'all' };
+    let view = 'all', query = '', menuFor = null, dragging = false;
+    let now = { id: '', title: '', paused: true, t: 0, dur: 0, from: 'all' };
+
+    // ---- the mini player ----
+    box.classList.add('cd'); box.textContent = '';
+    const mini = el('div', 'cdmini');
+    const mThumb = el('div', 'cdthumb');
+    const mText = el('div', 'cdtext');
+    const mTitle = el('div', 'cdtitle'), mSub = el('div', 'cdsub'), mBar = el('div', 'cdbar'), mFill = el('i');
+    mBar.append(mFill); mText.append(mTitle, mSub, mBar);
+    const mPrev = button(icon('prev'), T('Previous clip'), () => send('prev'), 'cdsq');
+    const mPlay = button(icon('play'), T('Play'), () => send('toggle'), 'cdsq cdmain');
+    const mNext = button(icon('next'), T('Next clip'), () => send('next'), 'cdsq');
+    const mOrder = button('', '', () => { const o = P.ORDERS[(P.ORDERS.indexOf(cfg.clip_order) + 1) % 3]; set('clip_order', o); settings({ clip_order: o }); }, 'cdsq cdorder');
+    mini.append(mThumb, mText, mPrev, mPlay, mNext, mOrder);
+    const row = el('div', 'cdrow');
+    const bLib = button('🎞 ' + T('Library …'), T('All clips: search, collections, favourites'), () => open(), 'cdwide');
+    const bMake = button('✨ ' + T('Clip from the dream'), T('A short clip from the running dream – temporary until you keep it'), () => opts.make && opts.make(), 'cdwide');
+    const bDream = button('☾', T('Back into the dream: the video ends, softly'), () => send('stop'), 'cdsq');
+    row.append(bLib, bMake, bDream);
+    const noteLine = el('div', 'cdnote'); noteLine.setAttribute('role', 'status'); noteLine.setAttribute('aria-live', 'polite');
+    box.append(mini, row, noteLine);
+    let noteTimer = 0;
+    function note(text) { noteLine.textContent = text; clearTimeout(noteTimer); noteTimer = setTimeout(() => { noteLine.textContent = ''; }, 6000); }
+
+    // ---- the library window ----
+    const veil = el('div', 'cdveil'); veil.hidden = true;
+    const dlg = el('div', 'cddlg'); dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-modal', 'true'); dlg.setAttribute('aria-label', T('Library'));
+    const head = el('div', 'cdhead');
+    const hTitle = el('h2', 'cdh'); const hCount = el('span', 'cdcount');
+    const qBox = el('input', 'cdq'); qBox.type = 'search'; qBox.placeholder = T('Search …'); qBox.setAttribute('aria-label', T('Search the clips'));
+    qBox.oninput = () => { query = qBox.value; paintList(); };
+    head.append(hTitle, qBox);
+    if (opts.finder) head.append(button('📂 ' + T('Folder'), T('The library folder in the Finder: every video you put there is in this list'), () => post('/library/folder'), 'cdtext'));
+    head.append(button('✕', T('Close'), () => close(), 'cdsq'));
+    const body = el('div', 'cdbody');
+    const side = el('div', 'cdside'), list = el('div', 'cdlist');
+    body.append(side, list);
+    // the transport
+    const foot = el('div', 'cdfoot');
+    const fNow = el('div', 'cdnow'), fLabel = el('div', 'cdlabel'), fTitle = el('div', 'cdtitle');
+    fNow.append(fLabel, fTitle);
+    const fPlay = button(icon('play'), T('Play'), () => send('toggle'), 'cdsq cdmain');
+    const pos = el('input', 'cdpos'); pos.type = 'range'; pos.min = '0'; pos.max = '1'; pos.step = '0.01'; pos.value = '0';
+    pos.setAttribute('aria-label', T('Position in the clip'));
+    const holdOn = () => { if (!dragging) { dragging = true; send('hold', { on: true }); } };
+    const holdOff = () => { if (dragging) { dragging = false; send('hold', { on: false }); } };
+    pos.addEventListener('pointerdown', holdOn);
+    pos.addEventListener('pointerup', holdOff); pos.addEventListener('pointercancel', holdOff); pos.addEventListener('blur', holdOff);
+    pos.addEventListener('change', holdOff);
+    let seekAt = 0, seekTimer = 0;
+    pos.addEventListener('input', () => {                // the video follows the mouse, at most 20 times a second
+      clearTimeout(seekTimer);
+      const go = () => { seekAt = Date.now(); send('seek', { t: +pos.value }); fPos.textContent = P.fmt(+pos.value, comma()); };
+      if (Date.now() - seekAt > 50) go(); else seekTimer = setTimeout(go, 50);
+    });
+    const fPos = el('span', 'cdtime'), fDur = el('span', 'cdtime');
+    const segOrder = el('div', 'cdseg'); segOrder.setAttribute('role', 'group'); segOrder.setAttribute('aria-label', T('Playback'));
+    const orderBtns = P.ORDERS.map(k => { const b = button(ORDER[k].icon, ORDER[k].name(), () => { set('clip_order', k); settings({ clip_order: k }); }); segOrder.append(b); return [k, b]; });
+    const segSpeed = el('div', 'cdseg'); segSpeed.setAttribute('role', 'group'); segSpeed.setAttribute('aria-label', T('Speed'));
+    const speedBtns = SPEEDS.map(v => { const b = button(num(v) + '×', T('Speed {v}×', { v: num(v) }), () => { set('clip_speed', v); settings({ clip_speed: v }); }); segSpeed.append(b); return [v, b]; });
+    const fade = el('label', 'cdfade'); fade.title = T('Crossfade softly: from the dream into the clip, from clip to clip and back – the AI dreams on meanwhile');
+    const fadeIn = el('input'); fadeIn.type = 'range'; fadeIn.min = '0'; fadeIn.max = '6'; fadeIn.step = '0.5'; fadeIn.value = '3';
+    const fadeVal = el('span', 'cdtime');
+    fadeIn.oninput = () => { fadeVal.textContent = num(fadeIn.value) + ' s'; };
+    fadeIn.onchange = () => { set('clip_fade', +fadeIn.value); cfg.clip_fade = +fadeIn.value; };
+    fade.append(el('span', '', T('Crossfade')), fadeIn, fadeVal);
+    foot.append(fNow, button(icon('prev'), T('Previous clip'), () => send('prev'), 'cdsq'),
+      button(icon('back'), T('2 s back'), () => send('step', { d: -2 }), 'cdsq'), fPlay,
+      button(icon('fwd'), T('2 s on'), () => send('step', { d: 2 }), 'cdsq'),
+      button(icon('next'), T('Next clip'), () => send('next'), 'cdsq'),
+      fPos, pos, fDur, segOrder, segSpeed, fade,
+      button('☾ ' + T('Back into the dream'), T('Back into the dream: the video ends, softly'), () => send('stop'), 'cdtext'));
+    dlg.append(head, body, foot);
+    veil.append(dlg);
+    veil.addEventListener('pointerdown', e => { if (e.target === veil) close(); });
+    (document.body || box).append(veil);
+    const onKey = e => { if (e.key === 'Escape' && !veil.hidden) { e.preventDefault(); e.stopPropagation(); if (menuFor) { menuFor = null; paintList(); } else close(); } };
+    document.addEventListener('keydown', onKey, true);
+
+    function open() { veil.hidden = false; fetchLib(); paintAll(); setTimeout(() => qBox.focus(), 0); }
+    function close() { veil.hidden = true; menuFor = null; holdOff(); }
+
+    // ---- painting ----
+    function paintSide() {
+      side.textContent = '';
+      side.append(el('div', 'cdsmall', T('Collections')));
+      const entries = [['all', T('All clips')], ['fav', '⭐ ' + T('Favourites')], ...(lib.colls || []).map(k => [k.id, k.name])];
+      for (const [key, name] of entries) {
+        const r = el('div', 'cdcoll');
+        const b = button('', '', () => { view = key; menuFor = null; paintAll(); }, 'cdcollbtn');
+        b.setAttribute('aria-pressed', String(view === key));
+        b.append(el('span', 'cdcname', name), el('span', 'cdcnum', String(P.members(lib, key).length)));
+        r.append(b);
+        if (key !== 'all' && key !== 'fav') {
+          r.append(button('×', T('Delete the collection “{n}” (the clips stay)', { n: name }), async () => {
+            if (!confirm(T('Delete the collection “{n}”? The clips stay in the library.', { n: name }))) return;
+            if (await post('/library/colls', { op: 'remove', coll: key })) { if (view === key) view = 'all'; fetchLib(); }
+          }, 'cdx'));
+        }
+        side.append(r);
+      }
+      const add = el('form', 'cdadd');
+      const name = el('input'); name.placeholder = T('New collection'); name.setAttribute('aria-label', T('Name of the new collection')); name.maxLength = 40;
+      const plus = button('+', T('Make the collection'), null, 'cdsq cdmain'); plus.type = 'submit';
+      add.onsubmit = async e => { e.preventDefault(); const n = name.value.trim(); if (!n) return;
+        const j = await post('/library/colls', { op: 'add', name: n }); if (j && j.id) { view = j.id; name.value = ''; fetchLib(); } };
+      add.append(name, plus);
+      side.append(add);
+    }
+
+    function thumbOf(c, w) {
+      const t = el('span', 'cdthumbi'); if (w) t.style.width = w;
+      const im = el('img'); im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.src = c.thumb;
+      im.onerror = () => { im.remove(); };
+      t.append(im);
+      return t;
+    }
+
+    function paintList() {
+      const shown = P.search(P.members(lib, view), query);
+      hTitle.textContent = T('Library'); hCount.textContent = T('{n} clips', { n: shown.length }); hTitle.append(' ', hCount);
+      list.textContent = '';
+      const favs = new Set(lib.favs || []);
+      if (!shown.length) list.append(el('div', 'cdempty', (lib.clips || []).length ? T('No clips here.')
+        : T('No clips yet – the dream workshop fills the library, or put your own videos into its folder.')));
+      for (const c of shown) {
+        const r = el('div', 'cdclip'); r.dataset.id = c.id;
+        const play = button('', T('Play: {t}', { t: c.title }), () => send('play', { id: c.id, from: view }), 'cdplay');
+        const pic = thumbOf(c);
+        const mark = el('span', 'cdmark'); mark.append(icon('play'));
+        pic.append(mark);
+        play.append(pic, el('span', 'cdctitle', c.title), el('span', 'cdsecs', c.secs ? P.fmt(c.secs, comma()) : ''));
+        play.title = c.title;
+        // the picture moves only while the pointer is on its row (#329: moving previews only for what is looked at)
+        play.addEventListener('pointerenter', () => {
+          if (pic.querySelector('video')) return;
+          const v = el('video'); v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'none'; v.src = c.url;
+          v.setAttribute('aria-hidden', 'true'); pic.append(v); v.play().catch(() => {});
+        });
+        play.addEventListener('pointerleave', () => { const v = pic.querySelector('video'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); } });
+        r.append(play);
+        if (c.temp) {
+          r.append(button('💾 ' + T('Keep'), T('Keep: into the library for good'), async () => { await post('/library/keep', { id: c.id }); fetchLib(); }, 'cdkeep'));
+          const g = el('span', 'cdglass'); g.setAttribute('role', 'img'); g.setAttribute('aria-label', T('Temporary'));
+          g.title = T('Temporary: gone when Dream restarts, unless you keep it'); g.append(icon('glass', false));
+          r.append(g);
+        } else {
+          const more = el('div', 'cdmore');
+          more.append(button('＋', T('Into a collection …'), () => { menuFor = menuFor === c.id ? null : c.id; paintList(); }, 'cdsq cdghost'));
+          if (menuFor === c.id) more.append(menu(c));
+          const fav = button(icon('star', false), T('Favourite'), async () => { await post('/library/fav', { id: c.id, on: !favs.has(c.id) }); fetchLib(); }, 'cdsq cdghost cdfav');
+          fav.setAttribute('aria-pressed', String(favs.has(c.id)));
+          r.append(more, fav);
+        }
+        list.append(r);
+      }
+      markPlaying();
+    }
+
+    function menu(c) {
+      const m = el('div', 'cdmenu'); m.setAttribute('role', 'menu');
+      for (const k of lib.colls || []) {
+        const inIt = k.clips.includes(c.id);
+        const b = button((inIt ? '✓ ' : '   ') + k.name, '', async () => { await post('/library/colls', { op: 'put', coll: k.id, id: c.id, on: !inIt }); fetchLib(); }, 'cditem');
+        b.setAttribute('role', 'menuitemcheckbox'); b.setAttribute('aria-checked', String(inIt)); m.append(b);
+      }
+      if (!(lib.colls || []).length) m.append(el('div', 'cdsmall', T('No collection yet – make one on the left.')));
+      m.append(el('hr'));
+      if (opts.finder) m.append(button('📂 ' + T('Show in the Finder'), '', () => { menuFor = null; post('/library/reveal', { id: c.id }); paintList(); }, 'cditem'));
+      m.append(button('🗑 ' + T('Delete'), '', async () => {
+        if (!confirm(T('Delete “{t}” for good?', { t: c.title }))) return;
+        menuFor = null; await post('/library/delete', { id: c.id }); fetchLib();
+      }, 'cditem'));
+      return m;
+    }
+
+    function markPlaying() {
+      for (const r of list.children) if (r.dataset && 'id' in r.dataset) r.classList.toggle('on', !!now.id && r.dataset.id === now.id);
+    }
+
+    function paintAll() { paintSide(); paintList(); paintState(); }
+
+    function paintState() {
+      const c = now.id ? (lib.clips || []).find(x => x.id === now.id) : null;
+      const title = now.title || (c && c.title) || '';
+      const has = !!(title || now.dur);
+      mTitle.textContent = has ? title || T('Video') : T('No clip');
+      mTitle.title = mTitle.textContent;
+      mSub.textContent = has ? (now.id ? listName(lib, now.from) + ' · ' : '') + ORDER[cfg.clip_order].name() : T('Open the library and tap a clip');
+      mThumb.textContent = '';
+      const th = now.thumb || (c && c.thumb);
+      if (th) { const im = el('img'); im.alt = ''; im.src = th; mThumb.append(im); }
+      const f = now.dur ? Math.min(1, now.t / now.dur) : 0;
+      mFill.style.width = (100 * f).toFixed(1) + '%';
+      const playing = has && !now.paused;
+      for (const b of [mPlay, fPlay]) { b.textContent = ''; b.append(icon(playing ? 'pause' : 'play')); b.title = playing ? T('Pause') : T('Play'); b.setAttribute('aria-label', b.title); b.disabled = !has; }
+      for (const b of [mPrev, mNext]) b.disabled = !now.id;
+      bDream.disabled = !has;
+      mOrder.textContent = ORDER[cfg.clip_order].icon; mOrder.title = T('Playback: {o}', { o: ORDER[cfg.clip_order].name() }); mOrder.setAttribute('aria-label', mOrder.title);
+      fLabel.textContent = has ? (now.held ? T('Held') : now.paused ? T('Paused') : T('Runs in the dream')) : T('Input: the dream');
+      fTitle.textContent = has ? title || T('Video') : T('No clip');
+      if (!dragging) { pos.max = String(Math.max(0.1, now.dur || 0)); pos.value = String(now.t || 0); fPos.textContent = P.fmt(now.t || 0, comma()); }
+      pos.disabled = !has;
+      fDur.textContent = P.fmt(now.dur || 0, comma());
+      for (const [k, b] of orderBtns) b.setAttribute('aria-pressed', String(cfg.clip_order === k));
+      for (const [v, b] of speedBtns) b.setAttribute('aria-pressed', String(Math.abs(cfg.clip_speed - v) < 0.01));
+      if (document.activeElement !== fadeIn) { fadeIn.value = String(cfg.clip_fade); fadeVal.textContent = num(cfg.clip_fade) + ' s'; }
+      box.classList.toggle('cdon', has);
+    }
+
+    let lastId = null;
+    function state(s) {
+      now = { ...now, ...(s || {}) };
+      if (s && 'order' in s) cfg.clip_order = s.order;
+      if (s && 'speed' in s) cfg.clip_speed = s.speed;
+      paintState();
+      if (now.id !== lastId) { lastId = now.id; markPlaying(); }
+    }
+    function settings(s) {
+      for (const k of Object.keys(cfg)) if (s && s[k] != null) cfg[k] = s[k];
+      paintState();
+    }
+
+    let fetching = null, again = false;
+    async function fetchLib() {
+      if (fetching) { again = true; return fetching; }
+      fetching = (async () => {
+        try {
+          const r = await fetch('/library');
+          if (r.ok) {
+            const j = await r.json();
+            lib = { clips: Array.isArray(j.clips) ? j.clips : [], favs: j.favs || [], colls: j.colls || [] };
+            if (view !== 'all' && view !== 'fav' && !lib.colls.some(k => k.id === view)) view = 'all';
+            if (!veil.hidden) paintAll(); else paintState();
+            if (opts.onLib) opts.onLib(lib);
+          }
+        } catch (e) { /* offline: the next change brings them */ }
+      })();
+      await fetching; fetching = null;
+      if (again) { again = false; return fetchLib(); }
+    }
+    let kept = null;
+    function changed(extra) {
+      if (extra && extra.kept) kept = extra.kept;
+      return fetchLib().then(() => { if (kept && opts.onKept) opts.onKept(kept); kept = null; });
+    }
+
+    paintAll(); fetchLib();
+    return { state, settings, changed, open, close, lib: () => lib, note };
+  }
+
+  const api = { mount, listName };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.DreamClipDeck = api;
+})(typeof window !== 'undefined' ? window : globalThis);

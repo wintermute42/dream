@@ -1,0 +1,84 @@
+<!doctype html>
+<!-- #329: the clip deck (static/clipdeck.js, clipdeck.css) in a real browser – the mini player, the library window,
+     search, collections, the held position slider; Dream answers by a stand-in for fetch. tests/js/clipplay.test.mjs
+     reads the report -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clip deck</title>
+<link rel="stylesheet" href="/static/clipdeck.css">
+<style>
+  :root { --accent: #c78bff; --text: #f2eefb; --muted: #b9b1cf; --line: rgba(255,255,255,.16); --panelsolid: #1c1924; }
+  body { background: #141220; color: var(--text); font: 15px system-ui, sans-serif; }
+  #box { width: 380px; }
+</style>
+</head>
+<body>
+<div id="box"></div>
+<script>window.T = (text, vars) => (vars ? text.replace(/\{(\w+)\}/g, (m, k) => vars[k]) : text);</script>
+<script src="/static/clipplay.js"></script>
+<script src="/static/clipdeck.js"></script>
+<script>
+(async () => {
+  const report = { error: '' };
+  const posts = [], realFetch = window.fetch.bind(window);
+  const LIB = { clips: [
+    { id: 't-1', title: 'Clip from the dream 10:02', url: '/none.mp4', thumb: '', secs: 8, temp: true, text: '' },
+    { id: 'raven.mp4', title: 'Ink raven', url: '/none.mp4', thumb: '', secs: 5, world: 'ink', text: 'a raven of ink' },
+    { id: 'smoke.mp4', title: 'Smoke dancer', url: '/none.mp4', thumb: '', secs: 7 },
+    { id: 'fern.mp4', title: 'Fern witch', url: '/none.mp4', thumb: '', secs: 9.5 }],
+    favs: ['fern.mp4'], colls: [{ id: 'k1', name: 'Forest spirits', clips: ['raven.mp4'] }], rev: 1, folder: '~/Pictures/Dream/Library' };
+  window.fetch = async (url, o) => {
+    if (o && o.method === 'POST') { posts.push([url, JSON.parse(o.body)]); return { ok: true, json: async () => ({ id: 'k2' }) }; }
+    return { ok: true, json: async () => JSON.parse(JSON.stringify(LIB)) };
+  };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  try {
+    const sent = [], sets = [];
+    const box = document.getElementById('box');
+    const deck = DreamClipDeck.mount(box, { send: (op, arg) => sent.push([op, arg || {}]), set: (k, v) => sets.push([k, v]) });
+    await wait(50);
+    const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)];
+    const rows = () => qa('.cdlist .cdctitle').map(e => e.textContent);
+    report.miniTitle = q('.cdmini .cdtitle').textContent;
+    q('.cdrow .cdwide').click(); await wait(50);
+    const veil = q('.cdveil');
+    report.open = !veil.hidden && veil.offsetHeight > 0;
+    report.rows = rows();
+    const tempRow = qa('.cdclip')[0];
+    report.temp = { keep: !!tempRow.querySelector('.cdkeep'), glass: !!tempRow.querySelector('.cdglass'), star: !!tempRow.querySelector('.cdfav') };
+    const search = q('.cdq'); search.value = 'raven'; search.dispatchEvent(new Event('input')); report.searched = rows();
+    search.value = ''; search.dispatchEvent(new Event('input'));
+    qa('.cdcollbtn')[1].click(); report.fav = rows();
+    qa('.cdcollbtn')[2].click(); report.coll = rows();
+    q('.cdplay').click();
+    deck.state({ id: 'raven.mp4', title: 'Ink raven', t: 1, dur: 8, paused: false, from: 'k1', order: 'all', speed: 1 });
+    report.playing = (q('.cdclip.on') || {}).dataset?.id;
+    report.miniNow = q('.cdmini .cdtitle').textContent;
+    report.sent = sent.splice(0);
+    const pos = q('.cdpos');
+    pos.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    pos.value = '4'; pos.dispatchEvent(new Event('input'));
+    await wait(80);
+    pos.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+    report.held = sent.splice(0);
+    qa('.cdfoot .cdseg')[0].querySelectorAll('button')[2].click();
+    qa('.cdfoot .cdseg')[1].querySelectorAll('button')[1].click();
+    const fade = q('.cdfade input'); fade.value = '5'; fade.dispatchEvent(new Event('change'));
+    report.sets = sets;
+    const name = q('.cdadd input'); name.value = 'Night club'; q('.cdadd').requestSubmit(); await wait(30);
+    report.posts = posts.slice();
+    const play = qa('.cdplay')[0];
+    play.dispatchEvent(new PointerEvent('pointerenter')); report.hoverVideo = !!play.querySelector('video');
+    play.dispatchEvent(new PointerEvent('pointerleave')); report.unhoverVideo = !!play.querySelector('video');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    report.closedByEsc = veil.hidden;
+    deck.open(); await wait(30);
+    veil.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    report.closedOutside = veil.hidden;
+  } catch (e) { report.error = String(e && e.stack || e); }
+  await realFetch('/result', { method: 'POST', body: JSON.stringify(report) });
+})();
+</script>
+</body>
+</html>

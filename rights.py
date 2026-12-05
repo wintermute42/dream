@@ -100,7 +100,8 @@ def can(role: str | None, capability: str) -> bool:
 # output (the output window, Dreamy Eyes, dream windows – those never hear the shared state at all) never learn them.
 # Where they travel: the settings that hold one (in a change, "set", and in the snapshot, "state") and the dance's
 # message (its sets with their sentences, the dancers' measures, #267: the base movements they taught and named, #253:
-# Flowtrack's performers by the name of their profile). Every message to a control line goes through `scrub`.
+# Flowtrack's performers by the name of their profile; #329: the clip deck's titles – the message "clipdeck" and a
+# clip's description beside "media"). Every message to a control line goes through `scrub`.
 NAMED_SETTINGS = ("dance_set", "dance_profile")
 NAMED_DANCE = ("slots", "profiles", "faders",         # #267: the base movements the dancer taught, by name
                "performers")                          # #253: Flowtrack's performers' profiles, by the person's name
@@ -112,6 +113,11 @@ def scrub(role: str | None, msg):
     if can(role, "names") or not isinstance(msg, dict):
         return msg
     out = dict(msg)
+    if out.get("cmd") == "clipdeck":                  # #329: what the clip deck plays – the titles of the owner's clips
+        out.pop("cmd", None)
+        out.pop("arg", None)
+    if out.get("cmd") == "media" and isinstance(out.get("arg"), dict) and "clip" in out["arg"]:
+        out["arg"] = {k: v for k, v in out["arg"].items() if k != "clip"}
     for key, private in (("set", NAMED_SETTINGS), ("state", NAMED_SETTINGS), ("dance", NAMED_DANCE)):
         part = out.get(key)
         if isinstance(part, dict) and any(k in part for k in private):
@@ -190,7 +196,7 @@ CONTROL_ONLY = [("POST", r"/cloud/(start|stop)"), ("GET", r"/cloud"), ("POST", r
 # #276: recording the output – the stage on this Mac hands its video in and shows the file in the Finder
 LOCAL_ONLY = [("POST", r"/gallery"), ("GET", r"/dance"), ("GET", r"/flowtrack"), ("GET", r"/stages"),
               ("POST", r"/rec/(start|reveal)"), ("POST", r"/rec/(chunk|end)/[^/]+"),
-              ("POST", r"/library/[^/]+/reveal")]             # #316: a library clip in the Finder
+              ("POST", r"/library/(reveal|folder)")]          # #316, #329: a library clip, the library's folder in the Finder
 
 
 def needs(method: str, path: str) -> set | None:

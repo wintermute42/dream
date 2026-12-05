@@ -1,0 +1,112 @@
+/* Dream – the clip deck (#329, clipdeck.js): the mini player in the card "Input" and the library window over the page.
+   The pages' own button sizes (the panel's .btn is 40 px high) do not reach in here: every button is styled below. */
+.cd { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; container-type: inline-size; }
+.cd button, .cdveil button { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--line, rgba(255,255,255,.16));
+  background: var(--btn, rgba(255,255,255,.06)); border-radius: 9px; transition: background .15s, border-color .15s, filter .15s, transform .05s; }
+.cd button:hover:not(:disabled), .cdveil button:hover:not(:disabled) { border-color: var(--accent, #c78bff); filter: brightness(1.2); }
+.cd button:active:not(:disabled), .cdveil button:active:not(:disabled) { transform: scale(.95); }
+.cd button:disabled, .cdveil button:disabled { opacity: .35; cursor: default; }
+.cd button[aria-pressed="true"], .cdveil button[aria-pressed="true"] { background: var(--accent, #c78bff); color: #140b1f; border-color: transparent; font-weight: 600; }
+.cd svg, .cdveil svg { width: 16px; height: 16px; fill: currentColor; display: block; }
+.cdsq { width: 34px; height: 34px; padding: 0; display: grid; place-items: center; flex: 0 0 auto; }
+.cd .cdmain, .cdveil .cdmain { background: var(--accent, #c78bff); color: #140b1f; border-color: transparent; }
+.cdghost { background: transparent !important; border-color: transparent !important; color: var(--muted, #b9b1cf); }
+.cdghost:hover { color: var(--text, #fff); }
+
+.cdmini { display: flex; align-items: center; gap: 8px; padding: 7px; border-radius: 10px; border: 1px solid var(--line, rgba(255,255,255,.16));
+  background: rgba(0,0,0,.18); }
+.cd.cdon .cdmini { border-color: var(--accent, #c78bff); }
+.cdthumb { width: 64px; height: 36px; border-radius: 6px; overflow: hidden; flex: 0 0 auto; background: rgba(255,255,255,.06); }
+.cdthumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cdtext { flex: 1; min-width: 0; }
+.cdtitle { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cdsub, .cdlabel, .cdsmall, .cdnote { font-size: 11px; color: var(--muted, #b9b1cf); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cdnote:empty { display: none; }
+.cdbar { height: 3px; border-radius: 2px; background: rgba(255,255,255,.1); margin-top: 5px; overflow: hidden; }
+.cdbar i { display: block; height: 100%; width: 0; background: var(--accent, #c78bff); transition: width .25s linear; }
+.cdorder { font-size: 15px; }
+.cdrow { display: flex; gap: 6px; }
+/* a narrow card (the panel's column): the text gets a line of its own, the buttons go below it */
+@container (max-width: 330px) {
+  .cdmini { flex-wrap: wrap; }
+  .cdmini .cdtext { flex: 1 1 calc(100% - 80px); }
+  .cdmini .cdsq:first-of-type { margin-left: auto; }
+  .cdrow { flex-wrap: wrap; }
+  .cdrow .cdwide:first-child { flex: 1 1 100%; }
+}
+.cdwide { flex: 1 1 0; min-width: 0; height: 36px; padding: 0 8px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cdtext[type="button"], button.cdtext { height: 36px; padding: 0 12px; font-size: 13px; white-space: nowrap; flex: 0 0 auto; }
+
+/* the window */
+.cdveil { position: fixed; inset: 0; z-index: 1000; background: rgba(8,6,12,.72); display: grid; place-items: center; padding: 18px; }
+.cdveil[hidden] { display: none; }
+.cddlg { width: min(1040px, 100%); height: min(820px, 100%); display: flex; flex-direction: column; overflow: hidden; color: var(--text, #ece8f4);
+  background: var(--panelsolid, #1c1924); border: 1px solid var(--line, rgba(255,255,255,.16)); border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.6); font-size: 14px; }
+.cdhead { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line, rgba(255,255,255,.16)); }
+.cdh { margin: 0; font-size: 19px; flex: 1; min-width: 0; white-space: nowrap; }
+.cdcount { font-size: 13px; font-weight: 500; color: var(--muted, #b9b1cf); }
+.cdq { width: min(260px, 40%); height: 36px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; font: inherit;
+  border: 1px solid var(--line, rgba(255,255,255,.16)); background: rgba(0,0,0,.25); color: inherit; }
+.cdbody { flex: 1; min-height: 0; display: flex; }
+.cdside { width: 200px; flex: 0 0 auto; padding: 8px; display: flex; flex-direction: column; gap: 3px; overflow-y: auto;
+  border-right: 1px solid var(--line, rgba(255,255,255,.16)); }
+.cdside .cdsmall { padding: 4px 8px; }
+.cdcoll { display: flex; align-items: center; gap: 2px; }
+.cdcollbtn { flex: 1; min-width: 0; display: flex; gap: 6px; align-items: center; padding: 7px 8px; font-size: 13px; text-align: left;
+  border-color: transparent !important; background: transparent !important; }
+.cdcollbtn[aria-pressed="true"] { background: rgba(199,139,255,.18) !important; color: var(--accent, #c78bff) !important; }
+.cdcname { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cdcnum { font-size: 11px; opacity: .7; }
+.cdx { width: 26px; height: 26px; padding: 0; opacity: 0; border-color: transparent !important; background: transparent !important; }
+.cdcoll:hover .cdx, .cdx:focus-visible { opacity: .8; }
+.cdadd { display: flex; gap: 4px; margin-top: 6px; }
+.cdadd input { flex: 1; min-width: 0; height: 32px; box-sizing: border-box; padding: 0 8px; border-radius: 8px; font: inherit; font-size: 13px;
+  border: 1px solid var(--line, rgba(255,255,255,.16)); background: rgba(0,0,0,.25); color: inherit; }
+.cdadd .cdsq { width: 32px; height: 32px; font-weight: 700; }
+.cdlist { flex: 1; min-width: 0; overflow-y: auto; }
+.cdclip { display: flex; align-items: center; gap: 4px; padding: 5px 10px 5px 12px; border-bottom: 1px solid rgba(255,255,255,.05);
+  border-left: 3px solid transparent; }
+.cdclip.on { background: rgba(199,139,255,.14); border-left-color: var(--accent, #c78bff); }
+.cdplay { all: unset; cursor: pointer; flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 2px; border-radius: 8px; }
+.cdplay:hover .cdctitle { color: var(--accent, #c78bff); }
+.cdplay:focus-visible { outline: 2px solid var(--accent, #c78bff); }
+.cdthumbi { position: relative; width: 80px; height: 45px; flex: 0 0 auto; border-radius: 6px; overflow: hidden; background: rgba(255,255,255,.06); }
+.cdthumbi img, .cdthumbi video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.cdmark { position: absolute; inset: 0; display: none; place-items: center; background: rgba(0,0,0,.35); z-index: 1; }
+.cdmark svg { width: 22px; height: 22px; padding: 4px; border-radius: 50%; background: var(--accent, #c78bff); fill: #140b1f; box-sizing: border-box; }
+.cdclip.on .cdmark { display: grid; }
+.cdctitle { flex: 1; min-width: 0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cdsecs { font-size: 12px; color: var(--muted, #b9b1cf); min-width: 44px; text-align: right; }
+.cdkeep { height: 30px; padding: 0 10px; font-size: 12px; border-color: var(--accent, #c78bff) !important; color: var(--accent, #c78bff); background: transparent !important; }
+.cdglass { width: 34px; height: 34px; display: grid; place-items: center; color: var(--muted, #b9b1cf); }
+.cdglass svg { width: 18px; height: 18px; fill: none; }
+.cdfav svg { width: 18px; height: 18px; fill: none; stroke: var(--accent, #c78bff); stroke-width: 1.6; }
+.cdfav[aria-pressed="true"] { background: transparent !important; color: inherit !important; }
+.cdfav[aria-pressed="true"] svg path { fill: var(--accent, #c78bff); }
+.cdmore { position: relative; }
+.cdmenu { position: absolute; right: 0; top: 36px; z-index: 5; min-width: 200px; padding: 6px; border-radius: 10px;
+  background: var(--panelsolid, #26212f); border: 1px solid var(--line, rgba(255,255,255,.16)); box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+.cdmenu hr { border: 0; border-top: 1px solid var(--line, rgba(255,255,255,.16)); margin: 4px 0; }
+.cditem { display: block; width: 100%; text-align: left; padding: 6px 8px; font-size: 13px; white-space: pre; border-color: transparent !important;
+  background: transparent !important; }
+.cditem:hover { background: rgba(255,255,255,.08) !important; }
+.cdempty { padding: 40px; text-align: center; color: var(--muted, #b9b1cf); }
+.cdfoot { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; padding: 10px 14px; border-top: 1px solid var(--line, rgba(255,255,255,.16)); }
+.cdnow { flex: 0 1 190px; min-width: 110px; }
+.cdtime { font-size: 12px; color: var(--muted, #b9b1cf); min-width: 38px; text-align: center; font-variant-numeric: tabular-nums; }
+.cdpos { flex: 1 1 200px; min-width: 140px; accent-color: var(--accent, #c78bff); }
+.cdseg { display: flex; gap: 2px; padding: 2px; border-radius: 10px; border: 1px solid var(--line, rgba(255,255,255,.16)); background: rgba(0,0,0,.2); }
+.cdseg button { height: 30px; padding: 0 8px; font-size: 13px; border-color: transparent; background: transparent; }
+.cdfade { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border-radius: 10px; font-size: 12px; margin: 0;
+  color: var(--muted, #b9b1cf); border: 1px solid var(--line, rgba(255,255,255,.16)); }
+.cdfade input { width: 80px; accent-color: var(--accent, #c78bff); }
+@media (max-width: 640px) {
+  .cdbody { flex-direction: column; }
+  .cdside { width: auto; flex-direction: row; align-items: center; overflow-x: auto; border-right: 0;
+    border-bottom: 1px solid var(--line, rgba(255,255,255,.16)); }
+  .cdside > .cdsmall { display: none; }
+  .cdcoll { flex: 0 0 auto; } .cdcollbtn { max-width: 160px; } .cdadd { margin-top: 0; flex: 0 0 180px; }
+  .cdq { width: 45%; }
+  .cdnow { flex-basis: 100%; }
+}

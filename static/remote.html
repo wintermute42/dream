@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="/static/movecard.css">
 <link rel="stylesheet" href="/static/reccard.css">
 <link rel="stylesheet" href="/static/claudecard.css">
-<link rel="stylesheet" href="/static/library.css">
+<link rel="stylesheet" href="/static/clipdeck.css">
 <link rel="stylesheet" href="/static/wishcard.css">
 <style>
   :root { --idle: #35353e; --idle2: #24242a; --bg: #0b0a10; --card: #17141f; --text: #f2eefb; --muted: #b9b1cf; --accent: #c78bff; --line: rgba(255,255,255,.16);
@@ -287,23 +287,19 @@
     <div class="gfoot"><div id="gundo" role="status" aria-live="polite"></div><button id="gclear" data-only="control" hidden>🗑 Delete all</button></div>
   </section>
 
-  <!-- #316: the clip library, as in the panel (library.js) -->
-  <section data-sec="library" data-only="control">
-    <h2>🎞 Clip library</h2>
-    <div id="library"></div>
-  </section>
-
   <section>
     <h2>Input</h2>
     <div class="seg" id="modes">
       <button data-m="dream">Dream only</button><button data-m="cam" data-only="control">Camera</button><button data-m="img">Picture</button><button data-m="vid">Video</button>
     </div>
     <button data-m="flow" id="flowmode" data-only="control" style="width:100%;margin-top:6px">Light trails (movement)</button>
+    <!-- #329: the clip deck of the input "Video", as in the panel (clipdeck.js) -->
+    <div id="clipdeck" data-only="control"></div>
     <label for="cam_device" data-only="control">Camera at the Mac</label>
     <select id="cam_device" data-only="control"><option value="">Default camera</option></select>
     <label data-only="control">Picture or video from the phone</label>
     <input type="file" id="file" data-only="control" accept="image/*,video/*">
-    <div class="row" data-only="control" style="margin-top:8px"><button id="imgclear">✕ Picture away</button><button id="vidclear">✕ Video away</button></div>
+    <div class="row" data-only="control" style="margin-top:8px"><button id="imgclear">✕ Picture away</button><button id="vidclear">☾ Video away – back into the dream</button></div>
   </section>
 
   <section data-sec="device" id="devsec">
@@ -476,7 +472,8 @@
 <script src="/static/movecard.js"></script>
 <script src="/static/reccard.js"></script>
 <script src="/static/claudecard.js"></script>
-<script src="/static/library.js"></script>
+<script src="/static/clipplay.js"></script>
+<script src="/static/clipdeck.js"></script>
 <script src="/static/wishcard.js"></script>
 <script>
   // #132: the page in the chosen language (markup in English, I18N.apply translates it)
@@ -784,7 +781,7 @@
 
   // #148: guest (Dream Remote) or Dream Control – one Control at a time, the second one may take over.
   // #189: what this device may do comes with its role, from the server's table of rights (rights.py)
-  let library = null;                      // #316: the clip library, once this device is Dream Control
+  let clipDeck = null;                     // #329: the clip deck, once this device is Dream Control
   function setRole(m) {
     rights = m.can || [];
     document.body.classList.toggle('guest', can('set:guest'));
@@ -797,7 +794,14 @@
     $('takectl').hidden = !m.can_take;
     role = m.role; showInstall();
     $('reset').hidden = !can('set:all');               // #216: never a guest (the server refuses it anyway)
-    if (can('control') && !library) { library = DreamLibrary.mount($('library')); }   // #316
+    if (can('control') && !clipDeck) {                // #329: the stage plays; this deck sends it what to do
+      clipDeck = DreamClipDeck.mount($('clipdeck'), {
+        send: (op, arg) => send({ cmd: 'clip', arg: { op, ...(arg || {}) } }),
+        set: (k, v) => setKey(k, v),
+        make: () => askMake('clip', $('makeprompt').value)
+      });
+      clipDeck.settings({ clip_fade: state.clip_fade, clip_speed: state.clip_speed, clip_order: state.clip_order });
+    }
     dev.second = !!m.can_take;                        // #237: with Dream Control's key, standing by
     $('devsec').hidden = !canLend();
     if (!can('feed')) devStop('cam', false);          // #146: feeds end with the rights
@@ -1037,8 +1041,10 @@
       if (m.reset) resetMsg(m.reset);
       if (m.state) apply(m.state);
       if (m.set) apply(m.set);
+      for (const st of [m.state, m.set]) if (st && clipDeck) clipDeck.settings(st);   // #329: clip_fade, clip_speed, clip_order
       if (m.gallery) renderGallery(m.gallery);
-      if (m.library && library) library.changed();
+      if (m.library && clipDeck) clipDeck.changed(m.library);
+      if (m.cmd === 'clipdeck' && m.arg && clipDeck) clipDeck.state(m.arg);   // #329: what the stage plays
       if (m.cmd === 'makestate' && m.arg) makeHint(m.arg.text);
       if (m.cmd === 'relievestate' && m.arg) relShow(m.arg);
       if (m.cmd === 'autostate' && m.arg) $('autostate').textContent = m.arg.text;

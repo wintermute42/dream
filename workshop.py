@@ -1,6 +1,7 @@
-"""#326 The dream workshop: while the owner does not need this Mac, it dreams scenes of 7–10 s for the clip library
-(library.py) – not loops but scenes with a small dramaturgy: they form out of the element of a style world (smoke,
-aurora, ink …), play a dream action and dissolve into the element again. A background service with a queue of its own,
+"""#326 The dream workshop: while the owner does not need this Mac, it dreams scenes of 5–7.5 s for the clip library
+(library.py) – not loops but scenes: a start picture in a style world (its element – smoke, aurora, ink … – in the air)
+and a dream action that begins and ends calmly. #329: a scene no longer forms out of the element nor dissolves into it –
+Dream crossfades live into a clip and out of it again. A background service with a queue of its own,
 outside Dream: `dream-dreams` (this file behind a small shell script) fills, plans and steers it.
 
 A scene, step by step (each kept the moment it is done – see `run_scene`):
@@ -12,9 +13,7 @@ A scene, step by step (each kept the moment it is done – see `run_scene`):
             from the memory's frame when there is one)
   action    5 s of the dream action in one go (Wan 2.2 TI2V-5B, 121 frames – the most a 32 GB Mac makes at once)
   climax    optional, 2.5 s more from the action's last frame (61 frames)
-  dissolve  ~1 s: the last frame dissolves into the element (25 frames)
-  emerge    ~1 s: the start picture dissolves into the element – played backwards, the scene forms out of it
-  join      forward only: emerge reversed + action + climax + dissolve → a clip of the library (mp4, jpg, json)
+  join      forward only: action + climax → a clip of the library (mp4, jpg, json); it begins and ends calmly
 The video model keeps its state after every one of its steps (render.make_motion's checkpoint): a stop costs at most
 the step under way, a finished act is never lost, and the next run – after a restart of the Mac too – goes on there.
 
@@ -52,7 +51,7 @@ import paths
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FPS = 24
-ACTS = (("action", 121), ("climax", 61), ("dissolve", 25), ("emerge", 25))     # in the order they are made
+ACTS = (("action", 121), ("climax", 61))       # in the order they are made (#329: no dissolving, no forming)
 STEPS = 30                                     # steps of the video model per act (as #318)
 STEP_S = {25: 20.0, 61: 55.0, 121: 130.0}      # seconds per step on a 32 GB Mac (#318, measured 2026-12-04)
 STILL_S = 75.0                                 # SDXL + refiner, 35 steps
@@ -67,7 +66,7 @@ MENU = "local.dream.dreams-menu"
 STATES = ("waiting", "done", "failed")
 MODES = ("auto", "now", "pause", "stop")
 
-# what each style world (settings.WORLDS) is made of: a scene forms out of it and dissolves into it
+# what each style world (settings.WORLDS) is made of: it hangs in the air of a scene's start picture
 ELEMENTS = {
     "classic": "glowing neon light",
     "deepsea": "dark water full of bioluminescent plankton",
@@ -356,13 +355,12 @@ def acts_by_rule(story: str, element: str, who: str = "", climax: str = "", infl
             "start": f"{figure}{story}{dream}, a surreal dream scene, {element} in the air",
             "action": f"{figure}{story}, surreal and dreamlike, {element} moving around"
                       + (", slow calm gestures, the face calm and clear" if who else ""),
-            "climax": climax,
-            "dissolve": f"the figure and the whole room dissolve completely into {element}, every shape is gone, "
-                        f"at the end nothing but {element} fills the whole frame"}
+            "climax": climax}
 
 
-SYSTEM = """You write the acts of a short surreal dream scene (7-10 seconds) for a video model.
-The scene forms out of an element, plays one dream action and dissolves into the element again. Write English prompts:
+SYSTEM = """You write the acts of a short surreal dream scene (5-7.5 seconds) for a video model.
+The scene plays one dream action that begins calmly and ends calmly (the show crossfades into it and out of it). Write
+English prompts:
 - start: the opening still (subject, place, light, camera, mood) - painted by SDXL with a film look. The place and the
   scene's main motif (with how they look, e.g. glowing) are in this picture already - the video model hardly adds them
   later.
@@ -370,8 +368,6 @@ The scene forms out of an element, plays one dream action and dissolves into the
   A figure with a face moves calmly - slow gestures, at most a slow turn of the head, never a fast spin or turn of the
   body (the video model warps a face in fast motion into a mask); the surreal happens around the figure.
 - climax: an optional surreal turn for 2.5 more seconds ("" when the scene needs none); a face stays calm here too.
-- dissolve: how the last picture dissolves completely into the element - the figure and every object vanish, at the end
-  nothing but the element fills the whole frame (used backwards for the beginning too, so the scene forms out of it).
 - title: 2-6 words.
 Style: dreamlike, surreal, psychedelic and absurd; realistic or pseudo-realistic is welcome; never kitsch, never a
 comic or cartoon look (at most artistic anime); always artistically interesting. Adult audience. If an archetype is
@@ -382,8 +378,8 @@ symbols) or a dynamic (it sets how things move). If a photo comes with it, it is
 it is and never name a real person, a place or a text in it - take its mood, its symbols, its colours and its motion
 and let the dream make something else of them. Each prompt at most 60 words."""
 
-SCHEMA = {"type": "object", "additionalProperties": False, "required": ["title", "start", "action", "climax", "dissolve"],
-          "properties": {k: {"type": "string"} for k in ("title", "start", "action", "climax", "dissolve")}}
+SCHEMA = {"type": "object", "additionalProperties": False, "required": ["title", "start", "action", "climax"],
+          "properties": {k: {"type": "string"} for k in ("title", "start", "action", "climax")}}
 
 PHOTO_PX = 768          # a memory is sent to Claude at most this large (and never kept there)
 
@@ -455,18 +451,17 @@ def new_scene(story: str = "", world: str = "", element: str = "", archetype: st
             raise ValueError("story")
         acts = acts_by_rule(story or given.get("action") or "a remembered moment, half forgotten", el, who, climax,
                             text)
-    for k in ("start", "action", "climax", "dissolve", "emerge"):
+    for k in ("start", "action", "climax"):
         if given.get(k) is not None:
             acts[k] = given[k].strip()[:600]
             how = "given" if how == "rule" else how
     rule = acts_by_rule(story or acts.get("action") or "a dream", el, who, climax, text)
-    for k in ("start", "action", "dissolve"):           # never a scene without one of its acts (it would fail at the end)
+    for k in ("start", "action"):                       # never a scene without one of its acts (it would fail at the end)
         acts[k] = (acts.get(k) or "").strip() or rule[k]
     scene = {"id": uuid.uuid4().hex[:8], "title": (title or acts.get("title") or story or text)[:80], "world": world,
              "element": el, "archetype": archetype or "", "influence": text[:600], "kind": infl.get("kind", ""),
              "memory": infl.get("picture", ""), "start": acts["start"],
-             "action": acts["action"], "climax": acts.get("climax", ""), "dissolve": acts["dissolve"],
-             "emerge": acts.get("emerge") or acts["dissolve"], "seed": random.randrange(1, 2**31), "state": "waiting",
+             "action": acts["action"], "climax": acts.get("climax", ""), "seed": random.randrange(1, 2**31), "state": "waiting",
              "where": where,
              "added": time.strftime("%Y-%m-%dT%H:%M:%S")}
     return scene, how
@@ -589,7 +584,6 @@ def parts_of(scene: dict) -> list:
     for act, frames in ACTS:
         if scene.get(act):
             out.append((act, STEPS, STEP_S[frames]))
-    out.append(("element", 35, STILL_S / 35))     # #327: the pure element the scene fades out into and forms from
     out.append(("join", 1, JOIN_S))
     return out
 
@@ -995,39 +989,22 @@ def portrait_prompt(arch: dict) -> str:
 
 
 MEMORY_FRAMES = 25      # #327: the memory's own short video (never part of the clip)
-FADE = 12               # the last ~0.5 s of dissolving (and forming) cross into the pure element: the figure is gone
-GONE_GUIDANCE = 7.0     # dissolving and forming follow their prompt more strictly than the action (5.0)
+CALM_START = "it opens quietly, almost still"          # #329: Dream crossfades into a clip and out of it again live –
+CALM_END = "at the end everything slows down and comes to rest"   # a clip itself begins and ends calmly
 
 
 def act_prompt(scene: dict, act: str) -> str:
-    """What the video model reads for an act: its prompt, the world's colours, and for dissolving and forming the end
-    that nothing but the element is left."""
+    """What the video model reads for an act: its prompt, a calm beginning (the action) and a calm end (the last act),
+    the world's colours."""
     out = scene[act]
     if act in ("action", "climax") and scene.get("archetype") and out:     # a fast turn warps a face (Mac run 2026-12-04)
         out += ", the figure moves slowly and calmly, its face stays undistorted"
-    if act in ("dissolve", "emerge"):
-        out += f", in the end only {scene['element']} fills the frame, no figure left"
+    if act == "action":
+        out += ", " + CALM_START
+    if act == ("climax" if scene.get("climax") else "action"):
+        out += ", " + CALM_END
     colours = COLOURS.get(scene.get("world", ""))
     return f"{out}, colours: {colours}" if colours else out
-
-
-def element_prompt(scene: dict) -> str:
-    colours = COLOURS.get(scene.get("world", ""))
-    return f"{scene['element']} filling the whole frame, abstract, no figure, no objects" + (
-        f", {colours}" if colours else "")
-
-
-def into_element(frames: list, element) -> list:
-    """The last FADE frames cross softly into the element picture (the last one is the element)."""
-    if not frames:
-        return frames
-    from PIL import Image
-    el = element.convert("RGB").resize(frames[0].size)
-    n = min(FADE, len(frames))
-    out = list(frames[:-n])
-    for i, f in enumerate(frames[-n:], 1):
-        out.append(Image.blend(f.convert("RGB"), el, i / n))
-    return out
 MEMORY_AT = 0.85        # the frame the start picture grows from: late, already a dream
 STILL_SIZE = (1344, 768)  # render.STILL["size"] (not imported here: render.py loads PyTorch)
 
@@ -1066,8 +1043,8 @@ def run_scene(scene: dict, painter=None, report=None) -> str:
     painter = painter or Painter()
     folder = scene_dir(scene["id"])
     os.makedirs(folder, mode=0o700, exist_ok=True)
-    done: list = [p for p in ("element", "memory", "start", *(a for a, _ in ACTS)) if os.path.exists(
-        os.path.join(folder, p + ".png" if p in ("element", "memory", "start") else p))]
+    done: list = [p for p in ("memory", "start", *(a for a, _ in ACTS)) if os.path.exists(
+        os.path.join(folder, p + ".png" if p in ("memory", "start") else p))]
 
     def tell(part, i, n):
         if report:
@@ -1108,23 +1085,15 @@ def run_scene(scene: dict, painter=None, report=None) -> str:
         if os.path.isdir(kept):
             made[act] = _frames_of(kept)
             continue
-        src = start if act in ("action", "emerge") else (made.get("climax") or made["action"])[-1]
+        src = start if act == "action" else made["action"][-1]
         tell(act, 0, STEPS)
         out = painter.motion(src, act_prompt(scene, act), scene["seed"] + k, frames, stepper(act),
-                             os.path.join(folder, act + ".ckpt"),
-                             guidance=GONE_GUIDANCE if act in ("dissolve", "emerge") else None)
+                             os.path.join(folder, act + ".ckpt"))
         _keep_act(folder, act, out)
         made[act] = _frames_of(kept)
         done.append(act)
-    element_png = os.path.join(folder, "element.png")
-    if not os.path.isfile(element_png):
-        tell("element", 0, 35)
-        _save_png(painter.still(element_prompt(scene), scene["seed"] + 55, [], [], None, stepper("element")), element_png)
-        done.append("element")
-    element = Image.open(element_png).convert("RGB")
     tell("join", 0, 1)
-    seq = (into_element(made["emerge"], element)[::-1] + made["action"][1:] + made.get("climax", [])[1:]
-           + into_element(made["dissolve"], element)[1:])
+    seq = made["action"] + made.get("climax", [])[1:]
     if not any(s["id"] == scene["id"] for s in queue()):
         raise SceneError("removed from the queue")
     import library
@@ -1132,7 +1101,7 @@ def run_scene(scene: dict, painter=None, report=None) -> str:
     w, h = seq[0].size
     info = {"prompt": scene["title"], "style": "", "method": "scene", "model": "sdxl", "seed": scene["seed"], "w": w,
             "h": h, "world": scene["world"], "element": scene["element"], "loop": "plain",
-            "secs": round(len(seq) / FPS, 1), "acts": {a: scene[a] for a in ("start", "action", "climax", "dissolve")}}
+            "secs": round(len(seq) / FPS, 1), "acts": {a: scene.get(a, "") for a in ("start", "action", "climax")}}
     if scene.get("archetype"):
         info["archetype"] = scene["archetype"]
     library.add(cid, [_jpeg(f) for f in seq], info, FPS, thumb=_jpeg(start))
@@ -1222,7 +1191,6 @@ def _dur(s: float) -> str:
 
 PART_NAMES = {"portrait": lambda: i18n.t("Portrait"), "element": lambda: i18n.t("Element"), "memory": lambda: i18n.t("Memory"), "start": lambda: i18n.t("Start picture"),
               "action": lambda: i18n.t("Action"), "climax": lambda: i18n.t("Climax"),
-              "dissolve": lambda: i18n.t("Dissolving"), "emerge": lambda: i18n.t("Forming"),
               "join": lambda: i18n.t("Joining")}
 WHY = {"working": lambda: i18n.t("Dreaming"), "busy": lambda: i18n.t("Frozen – you are at the Mac"),
        "paused": lambda: i18n.t("Paused (frozen)"), "stopped": lambda: i18n.t("Stopped"),
@@ -1336,7 +1304,7 @@ def plan(as_json: bool = False) -> dict:
     if window:
         a, b = window
         length = (b - a if a < b else b + 1440 - a) * 60
-        avg = (t / len(rows)) if rows else estimate_s({"action": "x", "dissolve": "x", "emerge": "x"}, f)
+        avg = (t / len(rows)) if rows else estimate_s({"action": "x"}, f)
         fits = int(length // avg)
     cloud = [{"id": x["id"], "title": x["title"]} for x in q if x["state"] == "waiting" and not here(x)]
     return {"scenes": rows, "night": s["night"], "idle_min": s["idle_min"], "per_night": fits, "speed": f,
@@ -1349,13 +1317,13 @@ def main(argv=None) -> int:
     a = sub.add_parser("add", help="a scene for the queue")
     a.add_argument("story", nargs="?", default="", help="what happens in the dream (English)")
     a.add_argument("--world", default="", help="style world (its element: see `worlds`); default: chance")
-    a.add_argument("--element", default="", help="what the scene forms out of and dissolves into (instead of the world's)")
+    a.add_argument("--element", default="", help="what hangs in the air of the start picture (instead of the world's)")
     a.add_argument("--archetype", default="", help="an archetype's key (see `archetype list`)")
     a.add_argument("--influence", default="", help="an experience or a scene to be dreamed (text or its number)")
     a.add_argument("--climax", default="", help="an extra 2.5 s turn after the action")
     a.add_argument("--write", action="store_true", help="Claude writes the acts' prompts")
     a.add_argument("--title", default="")
-    for k in ("start", "action", "dissolve", "emerge"):
+    for k in ("start", "action"):
         a.add_argument(f"--{k}", default=None, help=f"the prompt of '{k}' as given")
     a.add_argument("--first", action="store_true", help="next in line")
     a.add_argument("--where", default="mac", choices=WHERE, help="made on this Mac (default) or on RunPod (#319)")
@@ -1403,7 +1371,7 @@ def main(argv=None) -> int:
             infl = influences()[int(infl) - 1]
         try:
             scene, how = new_scene(o.story, o.world, o.element, o.archetype, infl, o.climax, o.write, o.title,
-                                   where=o.where, start=o.start, action=o.action, dissolve=o.dissolve, emerge=o.emerge)
+                                   where=o.where, start=o.start, action=o.action)
         except ValueError as e:
             if str(e) == "world":
                 _say("Unknown style world (see: dream-dreams worlds).")

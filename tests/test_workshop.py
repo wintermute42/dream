@@ -2,8 +2,8 @@
 painter is a stand-in (pictures and frames of plain colours), the Mac's probes (power, idle time, Dream, memory) are
 handed in, the worker is a stand-in process or a real one that only sleeps. What is checked: when the service starts,
 freezes, thaws and stops the worker (battery, Dream, activity, the night window, memory, a long freeze, pause and stop);
-a scene's parts in order and joined forward only (formed backwards out of the element, action, climax, dissolving) into
-a clip of the library; a stop in the middle loses no finished part and the video model goes on from its last step with
+a scene's parts in order and joined forward only (action and climax – #329: no forming and no dissolving, the clip begins
+and ends calmly, Dream crossfades into it live) into a clip of the library; a stop in the middle loses no finished part and the video model goes on from its last step with
 the solver's state; an archetype's reference picture (painted once when there is none); Claude writes the acts, or the
 rule does; the queue, the plan, the menu bar's lines and the launchd agents."""
 import datetime
@@ -79,26 +79,25 @@ def scene(**kw):
     return s
 
 
-def test_a_scene_by_rule_forms_out_of_its_worlds_element():
+def test_a_scene_by_rule_has_its_worlds_element_in_the_air():
     s, how = ws.new_scene("a diver without a face walks through a flooded office", "deepsea")
     assert how == "rule" and s["state"] == "waiting" and len(s["id"]) == 8
-    assert "plankton" in s["element"] and "plankton" in s["dissolve"] and s["emerge"] == s["dissolve"]
+    assert "plankton" in s["element"] and "plankton" in s["start"] and "dissolve" not in s and "emerge" not in s
     assert "diver" in s["start"] and "diver" in s["action"] and s["climax"] == ""
     s, how = ws.new_scene("x", "ink", action="a hand writes itself", climax="the ink becomes birds")
     assert how == "given" and s["action"] == "a hand writes itself" and s["climax"] == "the ink becomes birds"
-    s, _ = ws.new_scene("a moth reads a map", "ink", action="", dissolve=" ")   # never an empty act
-    assert "moth" in s["action"] and "ink" in s["dissolve"] and s["emerge"] == s["dissolve"]
+    s, _ = ws.new_scene("a moth reads a map", "ink", action=" ", start="")   # never an empty act
+    assert "moth" in s["action"] and "moth" in s["start"]
     for kw, code in (({"world": "nowhere"}, "world"), ({"archetype": "nobody"}, "archetype"), ({"story": ""}, "story")):
         with pytest.raises(ValueError, match=code):
             ws.new_scene(**{"story": "x", "world": "smoke", **kw})
 
 
 def test_claude_writes_the_acts(claude):  # noqa: F811
-    claude.fake.reply = answer(json.dumps({"title": "Glass whale", "start": "S", "action": "A", "climax": "C",
-                                           "dissolve": "D"}))
+    claude.fake.reply = answer(json.dumps({"title": "Glass whale", "start": "S", "action": "A", "climax": "C"}))
     ws.add_archetype("Faceless diver", "a diver in an old brass suit, no face behind the glass")
     s, how = ws.new_scene("", "deepsea", archetype="faceless-diver", influence="a long night train", write=True)
-    assert how == "claude" and (s["title"], s["start"], s["action"], s["climax"], s["dissolve"]) == ("Glass whale", "S", "A", "C", "D")
+    assert how == "claude" and (s["title"], s["start"], s["action"], s["climax"]) == ("Glass whale", "S", "A", "C")
     sent = claude.fake.calls[0]
     text = sent["messages"][0]["content"][0]["text"]
     assert "brass suit" in text and "night train" in text and "plankton" in text
@@ -139,11 +138,11 @@ def test_the_plan_and_its_settings(capsys):
     assert ws.main(["plan", "--json"]) == 0
     p = json.loads(capsys.readouterr().out)
     a, b = p["scenes"]
-    assert 80 <= a["estimate_min"] <= 95 and b["estimate_min"] - a["estimate_min"] >= 25   # the climax: 30 × 55 s
-    assert b["total_min"] == a["estimate_min"] + b["estimate_min"] and p["per_night"] == 3
+    assert 60 <= a["estimate_min"] <= 70 and b["estimate_min"] - a["estimate_min"] >= 25   # the climax: 30 × 55 s
+    assert b["total_min"] == a["estimate_min"] + b["estimate_min"] and p["per_night"] == 4
     assert ws.main(["plan", "--night", "soon"]) == 2
     ws.set_settings(night="00:00-24:00")
-    assert ws.plan()["per_night"] == 14
+    assert ws.plan()["per_night"] == 17
 
 
 # ---------- one scene ----------
@@ -161,8 +160,6 @@ class Painter:
         self.calls.append(("still", prompt, [r.size for r in refs] or None, weights, init.getpixel((0, 0)) if init else None))
         for i in range(35):
             step(i, 35)
-        if "filling the whole frame" in prompt:              # the pure element (#327)
-            return Image.new("RGB", (1344, 768), (5, 200, 5))
         return Image.new("RGB", (1344, 768), (200, 10, 10))
 
     def motion(self, start, prompt, seed, frames, step, checkpoint, guidance=None):
@@ -196,30 +193,30 @@ def made(monkeypatch):
 
 
 def acts():
-    return {"start": "S the opening", "action": "A whale swims", "climax": "C it opens like a book",
-            "dissolve": "D into smoke", "emerge": "E into smoke"}
+    return {"start": "S the opening", "action": "A whale swims", "climax": "C it opens like a book"}
 
 
-def test_a_scene_forms_plays_and_dissolves_forward_only(made):
+def test_a_scene_plays_forward_only_and_begins_and_ends_calmly(made):
     import library
     s = scene(**acts())
     ws.enqueue(s)
     p, told = Painter(), []
     cid = ws.run_scene(s, p, lambda part, i, n, done: told.append((part, i, n)))
     motions = [c for c in p.calls if c[0] == "motion"]
-    assert [c[1][0] for c in motions] == ["A", "C", "D", "E"]                       # action, climax, dissolving, forming
-    assert [c[2] for c in motions] == [121, 61, 25, 25]
-    assert motions[0][3] == (200, 10, 10) and motions[3][3] == (200, 10, 10)        # action and forming from the start picture
-    assert near(motions[1][3], (30, 120, 0)) and near(motions[2][3], (60, 60, 0))   # climax from the action's last frame, …
+    assert [c[1][0] for c in motions] == ["A", "C"]                                  # action, climax – nothing else
+    assert [c[2] for c in motions] == [121, 61]
+    assert motions[0][3] == (200, 10, 10)                                            # the action from the start picture,
+    assert near(motions[1][3], (30, 120, 0))                                         # the climax from its last frame
     f = made["frames"]
-    assert made["loop"] == "plain" and made["fps"] == 24 and len(f) == 25 + 120 + 60 + 24
-    assert near(f[0].getpixel((0, 0)), (5, 200, 5)) and near(f[24].getpixel((0, 0)), (120, 0, 0))   # formed backwards
-    assert near(f[25].getpixel((0, 0)), (30, 1, 0)) and near(f[-1].getpixel((0, 0)), (5, 200, 5))   # … out of the element
-    assert near(f[-13].getpixel((0, 0)), (90, 12, 0))                       # the fade into it: only the last 12 frames
+    assert made["loop"] == "plain" and made["fps"] == 24 and len(f) == 121 + 60
+    assert near(f[0].getpixel((0, 0)), (30, 0, 0)) and near(f[-1].getpixel((0, 0)), (60, 60, 0))   # no element around it
     assert all("colours: soft greys" in c[1] for c in motions)               # the world's colours in every act
-    assert "only slowly drifting smoke fills the frame" in motions[2][1] and p.guidance == [None, None, 7.0, 7.0]
+    assert ws.CALM_START in motions[0][1] and ws.CALM_END not in motions[0][1]   # calm at its beginning …
+    assert ws.CALM_END in motions[1][1] and ws.CALM_START not in motions[1][1]   # … and at its end
+    assert [x[1] for x in p.calls if x[0] == "still"] == ["S the opening"]       # no picture of the pure element
+    assert p.guidance == [None, None]
     m = library.meta(cid)
-    assert m["method"] == "scene" and m["secs"] == 9.5 and m["world"] == "smoke" and m["model"] == "sdxl"
+    assert m["method"] == "scene" and m["secs"] == 7.5 and m["world"] == "smoke" and m["model"] == "sdxl"
     assert "Wan 2.2" in m["licence"] and "SDXL 1.0" in m["licence"] and m["acts"]["climax"].startswith("C")
     tile = Image.open(os.path.join(library.folder(), cid + ".jpg"))
     assert tile.getpixel((5, 5))[0] > 150                                            # the tile is the start picture
@@ -238,9 +235,9 @@ def test_a_stop_loses_no_finished_part_and_the_video_goes_on(made):
     again = Painter()
     ws.run_scene(s, again)
     stills = [c[1] for c in again.calls if c[0] == "still"]
-    assert len(stills) == 1 and "filling the whole frame" in stills[0]              # the start picture is kept
-    assert [c[1][0] for c in again.calls if c[0] == "motion"] == ["C", "D", "E"]     # the action is not made again
-    assert not os.path.exists(os.path.join(folder, "climax.ckpt")) and len(made["frames"]) == 229
+    assert stills == []                                                             # the start picture is kept
+    assert [c[1][0] for c in again.calls if c[0] == "motion"] == ["C"]               # the action is not made again
+    assert not os.path.exists(os.path.join(folder, "climax.ckpt")) and len(made["frames"]) == 181
 
 
 def test_an_archetype_gets_its_reference_picture_once(made):
@@ -248,17 +245,16 @@ def test_an_archetype_gets_its_reference_picture_once(made):
     s = scene(archetype="fern-witch", **acts())
     ws.enqueue(s)
     assert [p for p, _, _ in ws.parts_of(s)][:2] == ["portrait", "start"]
-    assert [p for p, _, _ in ws.parts_of(s)][-2:] == ["element", "join"]
+    assert [p for p, _, _ in ws.parts_of(s)][-3:] == ["action", "climax", "join"]
     p = Painter()
     ws.run_scene(s, p)
     assert p.calls[0][0] == "still" and "fern" in p.calls[0][1] and p.calls[0][2] is None   # the portrait first, …
     assert p.calls[1][1].startswith("S") and p.calls[1][2] == [(1024, 585)]                # … then the start with it
-    assert "filling the whole frame" in p.calls[-1][1] and p.calls[-1][2] is None          # the element: no figure
     assert len(ws.archetype_pictures("fern-witch")) == 1
     p2 = Painter()
     ws.enqueue(s2 := scene(archetype="fern-witch", **acts()))
     ws.run_scene(s2, p2)
-    assert [c[0] for c in p2.calls].count("still") == 2 and p2.calls[0][2] == [(1024, 585)]
+    assert [c[0] for c in p2.calls].count("still") == 1 and p2.calls[0][2] == [(1024, 585)]
 
 
 def test_the_worker_reports_its_pace_and_the_clip(made, monkeypatch):
@@ -267,7 +263,7 @@ def test_the_worker_reports_its_pace_and_the_clip(made, monkeypatch):
     monkeypatch.setattr(ws, "Painter", Painter)
     assert ws.work(s["id"]) == 0
     prog = json.load(open(os.path.join(ws.scene_dir(s["id"]), "progress.json")))
-    assert prog["clip"] and prog["part"] == "join" and "emerge" in prog["done"]
+    assert prog["clip"] and prog["part"] == "join" and "climax" in prog["done"]
     q = next(x for x in ws.queue() if x["id"] == s["id"])
     assert q["state"] == "done" and q["clip"] == prog["clip"]   # also when made by hand, without the service
     ws.enqueue(bad := scene(**acts()))
@@ -287,7 +283,7 @@ def test_a_scene_removed_while_its_worker_joins_adds_no_clip(made):
 
     class Removing(Painter):
         def motion(self, start, prompt, seed, frames, step, checkpoint, guidance=None):
-            if prompt.startswith("E"):
+            if prompt.startswith("C"):
                 ws.remove(s["id"])
             return super().motion(start, prompt, seed, frames, step, checkpoint, guidance)
     with pytest.raises(ws.SceneError):
@@ -303,7 +299,7 @@ def test_the_speed_is_learned():
     assert ws.estimate_s(s, 2.0) == pytest.approx(2 * ws.estimate_s(s))
     prog = {"part": "action", "step": 15, "steps": 30, "done": ["start"], "rate": 100.0}
     left = ws.remaining_s(s, prog, 1.0)
-    assert left == pytest.approx(15 * 100 + 30 * 20 * 2 + ws.JOIN_S + ws.STILL_S)     # the element still to paint
+    assert left == pytest.approx(15 * 100 + ws.JOIN_S)                               # #329: no dissolving, no element
     assert 0.3 < ws.progress_of(s, prog, 1.0) < 0.7
 
 
@@ -556,7 +552,7 @@ def test_the_command(capsys):
     capsys.readouterr()
     assert ws.main(["list", "--json"]) == 0
     q = json.loads(capsys.readouterr().out)
-    assert q[0]["world"] == "aurora" and "northern lights" in q[0]["dissolve"]
+    assert q[0]["world"] == "aurora" and "northern lights" in q[0]["start"]
     assert ws.main(["pause"]) == 0 and ws.mode() == "pause"
     assert ws.main(["start"]) == 0 and ws.mode() == "now"
     assert ws.main(["resume"]) == 0 and ws.mode() == "auto"
@@ -664,8 +660,7 @@ def test_an_influence_with_a_photo_is_kept_privately(tmp_path):
 
 
 def test_claude_reads_the_memory_and_writes_from_it(claude, tmp_path):  # noqa: F811
-    claude.fake.reply = answer(json.dumps({"title": "Salt hours", "start": "S", "action": "A", "climax": "",
-                                           "dissolve": "D"}))
+    claude.fake.reply = answer(json.dumps({"title": "Salt hours", "start": "S", "action": "A", "climax": ""}))
     n = ws.add_influence("a summer that never ended", invented(tmp_path / "p.jpg", (200, 180, 40)), "feeling")
     s, how = ws.new_scene("", "deepsea", influence=ws.influences()[n - 1], write=True)
     assert how == "claude" and s["memory"] == ws.influences()[n - 1]["picture"] and s["kind"] == "feeling"
@@ -700,7 +695,7 @@ def test_the_memory_becomes_a_dream_and_never_shows_as_it_is(made, tmp_path):
     again = Painter()
     ws.run_scene(s, again)
     assert again.calls[0][0] == "still" and again.calls[0][4] == (150, int(ws.MEMORY_FRAMES * ws.MEMORY_AT), 0)
-    assert [c[1][0] for c in again.calls if c[0] == "motion"] == ["A", "C", "D", "E"]   # the memory is not made again
+    assert [c[1][0] for c in again.calls if c[0] == "motion"] == ["A", "C"]   # the memory is not made again
     assert not any(near(f.getpixel((0, 0)), (250, 250, 250), 30) for f in made["frames"])
     os.remove(os.path.join(folder, "memory.png"))
     os.remove(ws.memory_path(s["memory"]))
@@ -755,7 +750,7 @@ def test_a_long_prompt_is_read_whole(monkeypatch):
 
 
 def test_a_figure_with_a_face_moves_calmly_and_the_place_is_in_the_start_picture():
-    sc = {"action": "she raises her hands", "climax": "spores rise", "dissolve": "all goes", "element": "ferns",
+    sc = {"action": "she raises her hands", "climax": "spores rise", "element": "ferns",
           "world": "", "archetype": "fern-witch"}
     assert "calmly" in ws.act_prompt(sc, "action") and "calmly" in ws.act_prompt(sc, "climax")
     assert "calmly" not in ws.act_prompt({**sc, "archetype": ""}, "action")

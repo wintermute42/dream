@@ -101,7 +101,7 @@ def offer(model: str = "ti2v-5b", cap: float | None = None, community: bool = Fa
     secs = m["setup_min"] * 60 + sum(scene_s(s, model) for s in todo)
     cost = secs / 3600 * price
     per = (sum(scene_s(s, model) for s in todo) / len(todo) / 3600 * price) if todo else \
-        workshop.estimate_s({"action": "x", "dissolve": "x", "emerge": "x"}) / speed(model) / 3600 * price
+        workshop.estimate_s({"action": "x"}) / speed(model) / 3600 * price
     return {"model": model, "gpu": gpu_of(model, community), "price_h": price, "scenes": len(todo),
             "ids": [s["id"] for s in todo], "hours": round(secs / 3600, 2), "cost": round(cost, 2),
             "per_scene": round(per, 2), "cap": float(cap) if cap else (math.ceil(cost * 1.3) if todo else 0.0)}

@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="/static/compute.css">
 <link rel="stylesheet" href="/static/reccard.css">
 <link rel="stylesheet" href="/static/claudecard.css">
-<link rel="stylesheet" href="/static/library.css">
+<link rel="stylesheet" href="/static/clipdeck.css">
 <link rel="stylesheet" href="/static/wishcard.css">
 <style>
   :root { --ap: rgba(80,190,255,.16); --apline: rgba(80,190,255,.55); --idle: #35353e; --idle2: #24242a; --bg: #0b0a10; --panel: rgba(20,18,30,.9); --panelsolid: #141220; --text: #f2eefb; --muted: #b9b1cf; --accent: #c78bff; --line: rgba(255,255,255,.16);
@@ -475,6 +475,8 @@
       <button data-m="flow" title="The light trails of the movement detection as input picture">Light trails</button>
     </div>
     <div class="srchint" id="srchint" role="status"></div>
+    <!-- #329: the clip deck – the small player of the input "Video"; the library opens as a window (clipdeck.js) -->
+    <div class="modepart" data-for="vid" id="clipdeck"></div>
     <div class="modepart" data-for="cam img vid flow" style="margin-top:6px">
       <label style="display:flex;align-items:center;gap:6px;margin:0" title="The outlines of the input picture lead the AI: body and room stay recognisable, only the content is dreamed (loads an extra model the first time, about 0.7 GB; needs computing time, best with a cloud GPU)"><input type="checkbox" id="edges"> Keep outlines (the body stays recognisable)</label>
       <label for="edges_scale">Outline strength <span class="val" id="v-edges_scale"></span></label>
@@ -490,20 +492,19 @@
   </div>
   <div class="row">
     <label>Own file · or made by the AI</label>
-    <input type="file" id="imgfile" accept="image/*" hidden><input type="file" id="vidfile" accept="video/*" hidden>
+    <input type="file" id="imgfile" accept="image/*" hidden>
     <div class="btns compact">
       <button class="btn modepart" data-for="img" id="imgpick" title="Choose your own picture – it becomes the input “Picture”">🖼 File</button>
-      <button class="btn modepart" data-for="vid" id="vidpick" title="Choose your own video – it becomes the input “Video”">🎞 File</button>
-      <button class="btn" id="srcclear" title="Remove picture or video – dreams on from the current picture" aria-label="Remove picture or video">✕</button>
+      <button class="btn modepart" data-for="img" id="srcclear" title="Remove the picture – dreams on from the current picture" aria-label="Remove the picture">✕</button>
       <button class="btn" id="makeimg" title="Make a picture from the prompt (about 5–15 s) – it becomes the input “Picture”">✨ Picture</button>
-      <button class="btn" id="makeclip" title="Make a picture from the prompt and a clip from it (about 8 s, looped) – it becomes the input “Video”">✨ Clip</button>
+      <button class="btn" id="makeclip" title="Make a picture from the prompt and a clip from it (about 8 s) – it plays as input “Video”, temporary until you keep it in the library">✨ Clip</button>
     </div>
     <button class="btn" id="imgclear" hidden>✕</button><button class="btn" id="vidclear" hidden>✕</button>
     <details id="makeother"><summary>a text other than the prompt …</summary>
       <textarea id="makeprompt" rows="2" aria-label="Other text for the made picture" placeholder="leave empty = prompt below; e.g. an old lighthouse on a cliff at night"></textarea>
     </details>
     <div id="makestate" role="status" aria-live="polite"></div>
-    <label title="The last 5 pictures and clips made, until Dream restarts – tap one to feed it in">Gallery (last 5)</label>
+    <label title="The last 5 pictures made, until Dream restarts – tap one to feed it in (clips are in the library)">Gallery (last 5)</label>
     <div id="gallery"></div>
     <div class="gfoot"><div id="gundo" role="status" aria-live="polite"></div><button class="btn" id="gclear" hidden>🗑 Delete all</button></div>
   </div>
@@ -518,12 +519,6 @@
     <!-- #127: what the AI really gets – the prompt plus every addition, coloured by where it comes from -->
     <div id="promptmix" role="status" aria-live="off" aria-label="What the AI really gets"></div>
   </div>
-  </details>
-  <!-- #316: the clip library – the clips the dream workshop made (#326), played into the dream from here
-       (library.js draws it all; the same area is in Dream Control) -->
-  <details class="sec" data-sec="library">
-    <summary>🎞 Clip library</summary>
-    <div class="row"><div id="library"></div></div>
   </details>
   <details class="sec" data-sec="dream" open>
     <summary>Dream</summary>
@@ -1013,7 +1008,8 @@
 <script src="/static/recorder.js"></script>
 <script src="/static/wearcard.js"></script>
 <script src="/static/claudecard.js"></script>
-<script src="/static/library.js"></script>
+<script src="/static/clipplay.js"></script>
+<script src="/static/clipdeck.js"></script>
 <script src="/static/wishcard.js"></script>
 <script src="/static/dreamface.js" data-detect defer></script><!-- #214: where the painted faces have their eyes and mouth, for the dream windows: found here once per face, in a worker, when Dream asks -->
 <script>
@@ -1442,9 +1438,11 @@
   }
   // #211: a new input blends in – the last picture built from the old input lies over the new source and leaves in
   // about 3 s. It is the picture the AI saw last, so a switch during a blend goes on from that mix without a jump.
-  const soft = { cv: document.createElement('canvas'), on: false, start: 0, built: false };
-  function softSwitch(hard) {                          // before the input changes; hard: a cut (the drop)
-    soft.on = !hard && soft.built; soft.start = 0;
+  // #329: secs – how long (the clip deck's crossfade, clip_fade); 0 is a cut
+  const soft = { cv: document.createElement('canvas'), on: false, start: 0, built: false, secs: DreamSoft.SECS };
+  function softSwitch(hard, secs) {                    // before the input changes; hard: a cut (the drop)
+    soft.secs = secs == null ? DreamSoft.SECS : +secs;
+    soft.on = !hard && soft.built && soft.secs > 0; soft.start = 0;
     if (!soft.on) return;
     soft.cv.width = work.width; soft.cv.height = work.height;
     soft.cv.getContext('2d').drawImage(work, 0, 0);
@@ -1453,7 +1451,7 @@
     if (!buildSource()) return false;                  // the new source is not there yet: the blend waits for it
     soft.built = true;
     if (!soft.on) return true;
-    const now = performance.now(), share = DreamSoft.oldShare(now - (soft.start || (soft.start = now)));
+    const now = performance.now(), share = DreamSoft.oldShare(now - (soft.start || (soft.start = now)), soft.secs);
     if (share <= 0) { soft.on = false; return true; }
     wctx.save(); wctx.globalAlpha = share; wctx.drawImage(soft.cv, 0, 0, work.width, work.height); wctx.restore();
     return true;
@@ -1545,7 +1543,7 @@
   // every part stays on screen; the ones without effect for this input are pale, with a tooltip saying when they work
   const SRC_HINTS = { dream: T('No input picture – the AI dreams on from its last picture, led only by the prompt.'),
     cam: T('The live picture of this Mac\'s camera.'), img: T('A picture: your own file, from the gallery or made by the AI.'),
-    vid: T('A looped video: your own file, a clip from the gallery or made by the AI.'),
+    vid: T('A video from the library: workshop clips, your own videos in the library folder, or a clip from the dream.'),
     flow: T('The light trails of the movement detection – “Movement” must be on.') };
   const PART_NAMES = { dream: T('Dream only'), cam: T('Camera'), img: T('Picture'), vid: 'Video', flow: T('Light trails') };
   function markModeParts() {
@@ -1604,8 +1602,8 @@
   }
   const flowCam = () => $('flow_device').value || $('cam_device').value;
   // keep: back to the dream from the current picture (autopilot); hard: a cut instead of the soft switch (the drop)
-  async function setMode(m, keep, hard) {
-    softSwitch(hard);
+  async function setMode(m, keep, hard, secs) {
+    softSwitch(hard, secs);
     mode = m;
     document.body.className = document.body.className.replace(/m-\w+/, 'm-' + m);
     markModeParts();
@@ -1632,22 +1630,52 @@
     const img = new Image(); img.onload = () => { softSwitch(); srcImage = img; last = null; tick(); }; img.src = URL.createObjectURL(f);
   };
   $('imgpick').onclick = () => $('imgfile').click();
-  $('vidpick').onclick = () => $('vidfile').click();
   $('srcclear').onclick = () => (mode === 'vid' ? $('vidclear') : $('imgclear')).click();
   $('imgclear').onclick = () => {
     if (srcImage) URL.revokeObjectURL(srcImage.src);
     softSwitch(); srcImage = null; $('imgfile').value = ''; status(T('Picture removed – dreams on from the current picture.')); tick();
   };
-  $('vidclear').onclick = () => {
+  // the video goes, softly over `secs`: the stage dreams on from its current picture (the input stays "Video")
+  function videoOff(secs) {
     const v = $('vid'); v.pause();
-    if (v.src) URL.revokeObjectURL(v.src);
-    softSwitch(); v.removeAttribute('src'); v.load(); $('vidfile').value = ''; status(T('Video removed – dreams on from the current picture.')); tick();
-  };
-  $('vidfile').onchange = e => {
-    srcFrom = 'file'; srcUrl = ''; srcBy = 'hand'; if (mode !== 'vid') setMode('vid');
-    const f = e.target.files[0]; if (!f) return;
-    const v = $('vid'); softSwitch(); v.src = URL.createObjectURL(f); v.play(); last = null; tick();
-  };
+    if (v.src.startsWith('blob:')) URL.revokeObjectURL(v.src);
+    softSwitch(false, secs); v.removeAttribute('src'); v.load(); srcUrl = ''; clipPlay.cleared();
+    status(T('Back in the dream – it dreams on from the current picture.')); tick();
+  }
+  // ☾ (and ✕ of earlier pages, the phone's "vidclear", a deleted clip): back into the dream with the deck's crossfade
+  $('vidclear').onclick = () => (clipPlay.current ? clipPlay.stop() : videoOff());
+
+  // ---------- #329: the clip deck – the player of the input "Video" (clipplay.js) and its mini player and library window
+  // (clipdeck.js, the same in Dream Control). The library is the one list of videos: the dream workshop's clips, any
+  // video in the library folder, the clips made from the dream (temporary until kept). Every change into a clip, from
+  // clip to clip and back into the dream is crossfaded live over clip_fade seconds – the AI dreams on over it.
+  const clipPlay = DreamClipPlay.create({
+    video: $('vid'),
+    lib: () => clipDeck.lib(),
+    switchTo: secs => softSwitch(false, secs),
+    show: () => {
+      const c = clipPlay.current;
+      srcUrl = c ? c.url : ''; if (c && c.id) srcFrom = 'library';
+      if (mode !== 'vid') setMode('vid', false, false, soft.secs); else tick();
+    },
+    dream: secs => videoOff(secs),
+    state: st => clipDeck.state(st)
+  });
+  $('vid').addEventListener('ended', () => clipPlay.ended());
+  const clipDeck = DreamClipDeck.mount($('clipdeck'), {
+    send: (op, arg) => { if (op === 'play') srcBy = 'hand'; clipPlay.command({ op, ...(arg || {}) }); },
+    set: (k, v) => { sendCtl({ set: { [k]: v } }); clipPlay.settings({ [k]: v }); },
+    make: () => { srcBy = 'hand'; make('clip', makeText()); },
+    finder: true,
+    onLib: () => clipPlay.libraryChanged(null),
+    onKept: kept => clipPlay.libraryChanged(kept)
+  });
+  let clipSent = '', shownWorld = 'classic';          // the style world shown now (the autopilot's clips of it)
+  setInterval(() => {                                  // what plays, for the mini player and Dream Control (4 times a second)
+    const st = clipPlay.state(), key = JSON.stringify(st);
+    if (key === clipSent) return;
+    clipSent = key; clipDeck.state(st); sendCtl({ cmd: 'clipdeck', arg: st });
+  }, 250);
 
   // ---------- the body as an OpenPose skeleton for the pose ControlNet (#85: from the stage's own detection) ----------
   let poseBlob = null, poseAt = 0, poseTimer = 0;
@@ -2440,8 +2468,6 @@
   const starCard = StarCard.mount({ el: $, send: sendCtl });
   // #294: Claude – the switch, what it does, what it cost
   const claudeCard = ClaudeCard.mount({ el: $, send: sendCtl });
-  // #316: the clip library – jobs, the queue, the clips kept for good; 📂 shows a clip in this Mac's Finder
-  const library = DreamLibrary.mount($('library'), { btn: 'btn', finder: true });
   // #296, #307: the Claude field – a wish, a new picture, a problem (typed, or held 🎙 and spoken)
   const wishCard = WishCard.mount({ el: $, send: sendCtl, open: page =>      // #308: a page the answer offers
     ({ output: () => $('openout').click(), dance: openDancePage, flowtrack: openFlowPage })[page]?.() });
@@ -2490,6 +2516,8 @@
         }
         if (BIND[k]) { const el = $(BIND[k]); if (el.type === 'checkbox') el.checked = !!v; else el.value = v; }
         if (k.startsWith('world')) worldBand.set({ [k]: v });
+        if (k === 'world') shownWorld = String(v);
+        if (k === 'clip_fade' || k === 'clip_speed' || k === 'clip_order') { clipPlay.settings({ [k]: v }); clipDeck.settings({ [k]: v }); }   // #329
         if (k === 'mode' && v !== mode) origSetMode(v);
         if (k === 'backend') switchBackend(v);
         if (k === 'cloud_bridge') showComputing();
@@ -3605,7 +3633,7 @@
       const r = await fetch('/gallery', { method: 'POST', body: fd });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || T('Gallery not reachable.'));
-      makeState(kind === 'clip' ? T('The clip runs as video (loop).') : T('The picture is the input now.'));
+      makeState(kind === 'clip' ? T('The clip runs – temporary until you keep it (💾 in the library).') : T('The picture is the input now.'));
     } catch (e) { makeState(T('Did not work: {e}', { e: e.message })); }
     finally { making = false; $('makeimg').disabled = $('makeclip').disabled = false; }
   }
@@ -4363,7 +4391,11 @@
     ap.mediaAt = performance.now() + (240000 + r() * 240000) * (1.4 - L);   // the next in ~3–9 minutes
     ap.busy = true;
     try {
-      if (galleryNow.length && r() < 0.3) {
+      const worldClip = DreamClipPlay.pickWorld(clipDeck.lib(), shownWorld, r);   // #329: now and then a clip of the shown world
+      if (worldClip && r() < 0.4) {
+        apSay(T('plays a clip of the style world'));
+        srcBy = 'auto'; clipPlay.play(worldClip, 'world:' + shownWorld);
+      } else if (galleryNow.length && r() < 0.3) {
         const g = galleryNow[Math.floor(r() * galleryNow.length)];
         apSay(g.kind === 'clip' ? T('plays a clip from the gallery') : T('takes a picture from the gallery'));
         srcBy = 'auto'; await galleryAct(g.id, 'use');
@@ -4454,7 +4486,8 @@
   function nowLine() {
     let src = MODE_NAMES[mode] || mode;
     if (mode === 'img') src += srcImage ? (srcFrom === 'gallery' ? T(' from the gallery') : srcFrom === 'phone' ? T(' from the phone') : srcFrom === 'file' ? T(' (own file)') : '') : T(' – none chosen, dreams on');
-    if (mode === 'vid') src = ($('vid').src ? (srcFrom === 'gallery' ? T('Clip from the gallery') : srcFrom === 'phone' ? T('Video from the phone') : T('Video (own file)')) + T(' (loop)') : T('Video – none chosen, dreams on'));
+    if (mode === 'vid') src = $('vid').src ? (clipPlay.current && clipPlay.current.title ? T('Clip: {t}', { t: clipPlay.current.title }) : srcFrom === 'phone' ? T('Video from the phone') : T('Video'))
+      : T('Video – none chosen, dreams on');
     if (mode === 'flow' && !flowOn()) src += T(' – movement is off');
     const g = (mode === 'img' || mode === 'vid') && srcFrom === 'gallery' ? galleryNow.find(x => x.url === srcUrl) : null;
     if (g && g.prompt) src += ' ' + T('“{t}”', { t: g.prompt.slice(0, 40) + (g.prompt.length > 40 ? '…' : '') });
@@ -4493,6 +4526,7 @@
       srcUrl = '';
     }
     if (c === 'vidclear') $('vidclear').click();
+    if (c === 'clip' && arg) { if (arg.op === 'play') srcBy = 'hand'; clipPlay.command(arg); }   // #329: Dream Control's clip deck
     if (c === 'qr') guestCode();
     if (c === 'calm') calm = true;                     // nobody in front of Dreamy Eyes – the dream calms down
     if (c === 'wake') { calm = false; wake = 1; }      // someone came
@@ -4501,7 +4535,8 @@
       // setMode (not origSetMode): the phone shows the new source too
       srcUrl = arg.url; srcFrom = arg.url.startsWith('/media/g-') ? 'gallery' : 'phone';
       if (arg.kind === 'img') { const img = new Image(); img.onload = () => { srcImage = img; last = null; setMode('img'); renderGallery(galleryNow); }; img.src = arg.url; }
-      else { const v = $('vid'); v.src = arg.url; v.play(); last = null; setMode('vid'); renderGallery(galleryNow); }
+      else if (arg.clip && arg.clip.url === arg.url) clipPlay.play(arg.clip, 'all');      // #329: a clip made from the dream
+      else clipPlay.playUrl(arg.url, srcFrom === 'phone' ? T('Video from the phone') : T('Video'));
     }
   }
   // #216: "↺ Reset" – the server glides the picture's settings to their defaults and takes it back for a few seconds
@@ -4527,7 +4562,7 @@
       if (m.stars) starCard.show(m.stars);                                                 // #271
       if (m.rec) recCard.show(m.rec);                  // #276
       if (m.claude) claudeCard.show(m.claude);         // #294
-      if (m.library) library.changed();
+      if (m.library) clipDeck.changed(m.library);     // #329
       if (m.wish) wishCard.show(m.wish);               // #296
       if (m.wear) wearShow(m.wear);                    // #277: the worn devices
       if (m.set && 'clutch' in m.set && (m.by === 'wear' || m.by === 'receiver')) wearPressed(m.set.clutch, m.by);   // … the clutch moved on the wrist or the receiver

@@ -281,6 +281,12 @@ SETTINGS: dict[str, Setting] = {
     "world_auto": num(120, 0, 900),
     # #294: Claude – whether Dream may ask it at all, and how many US dollars it may spend this month and today (the
     # ledger counts every call, claude.py); never a guest's
+    # #329: the clip deck (input "Video"): how long a change into a clip, from clip to clip and back into the dream is
+    # crossfaded live (s; 0 = a cut), how fast every video plays, and what comes after a clip – the same again, the
+    # next of its collection, or one by chance
+    "clip_fade": num(3.0, 0.0, 6.0),
+    "clip_speed": num(1.0, 0.25, 2.0),
+    "clip_order": text("all", choices=("one", "all", "shuffle")),
     "claude": flag(True),
     "claude_month": num(20.0, 0.0, 100.0),
     "claude_day": num(5.0, 0.0, 50.0),

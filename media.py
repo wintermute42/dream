@@ -18,6 +18,7 @@ from PIL import Image
 
 import hub
 import i18n
+import library
 import paths
 from web import app
 
@@ -52,7 +53,7 @@ async def upload(file: UploadFile = File(...)):
     return {"kind": kind, "url": f"/media/{name}"}
 
 
-# ---------- gallery: the last pictures and clips made on request (only until Dream restarts) ----------
+# ---------- gallery: the last pictures made on request (only until Dream restarts; #329: clips go to the library) ----------
 GALLERY_MAX = 5
 gallery: list = []
 SAVE_DIR = paths.save_dir()                                # #186: DREAM_SAVE_DIR, default ~/Pictures/Dream
@@ -146,6 +147,18 @@ async def gallery_post(kind: str = Form("img"), prompt: str = Form(""), fps: int
             os.remove(thumb)
             return JSONResponse({"error": i18n.t("The clip could not be saved ({e}).", e=type(e).__name__)}, status_code=500)
     name = os.path.basename(path)
+    if kind == "clip":
+        # #329: a clip made from the dream is a temporary clip of the library (the one list of the input "Video"),
+        # kept only with 💾 – the gallery keeps pictures only
+        n = len(datas)
+        clip = library.temp_add(f"/media/{name}", f"/media/{os.path.basename(thumb)}", prompt.strip(), [path, thumb],
+                                secs=round((2 * n - 2 if n > 1 else 1) / min(30, max(4, fps)), 1),
+                                world=str(hub.state.get("world", "")))
+        await library.changed()
+        if use == "1":
+            await hub.broadcast({"cmd": "media", "arg": {"kind": "vid", "url": clip["url"], "clip": clip}})
+        return {"id": clip["id"], "kind": "clip", "url": clip["url"], "thumb": clip["thumb"], "prompt": clip["text"],
+                "saved": ""}
     entry = {"id": gid, "kind": kind, "url": f"/media/{name}", "thumb": f"/media/{os.path.basename(thumb)}",
              "prompt": prompt.strip()[:500], "saved": "", "files": [path, thumb]}
     await gallery_add(entry)
