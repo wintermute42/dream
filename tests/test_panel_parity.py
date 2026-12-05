@@ -12,6 +12,7 @@ import re
 
 import pytest
 
+import remote_page
 import settings
 from test_rights import client, no_ghost_sockets, saved_state, wait_until, ws_url  # noqa: F401  (the roles' devices; nothing left behind)
 
@@ -23,7 +24,9 @@ def read(name: str) -> str:
         return f.read()
 
 
-REMOTE, PANEL = read("remote.html"), read("index.html")
+# #256: Dream Control draws the settings' controls from the schema (static/ui/remote.js): its code is part of the page
+REMOTE, PANEL = read("remote.html") + read("ui/remote.js"), read("index.html")
+DRAWN = remote_page.drawn()
 
 
 def ids(html: str) -> set:
@@ -75,8 +78,8 @@ PHONE_ONLY = {
 # Dream Control's control → the panel's control that does the same, where the two are named differently
 SAME_AS = {
     "next": "nextscene", "bar-next": "nextscene", "bar-run": "run", "bar-auto": "autobtn", "bar-strength": "strength",
-    "bar-master": "master", "bar-black": "blackout", "black": "blackout", "qr": "qrbtn", "send": "prompt",
-    "file": "imgpick", "flowmode": "modes", "trance": "trancego", "eyesqr": "eyesshow", "winqr": "winshow",
+    "bar-master": "master", "bar-black": "blackout", "black": "blackout", "qr": "qrbtn",
+    "file": "imgpick", "trance": "trancego", "eyesqr": "eyesshow", "winqr": "winshow",
     "devend": "feedend", "dl-rec": "labrec", "dl-open": "movepage",
 }
 # the commands Dream Control sends → the panel's control that does it (on the Mac it runs at once, no message)
@@ -85,18 +88,26 @@ CMD_IN_PANEL = {
     "make": "makeimg", "tap": "tapbtn", "tapoff": "tapoff", "relieve": "relieve", "relieve_undo": "relieveundo",
     "dance_rec": "labrec", "dance_lab": "movepage", "blackout": "blackout",
 }
+# commands a shared part sends from either page: the part's controls are the same on both (#329: the clip deck)
+CMD_OF_PART = {"clip": "DreamClipDeck.mount"}
 PHONE_ONLY_CMDS = {"relieve_ask": "the phone asks the stage how it is doing, to show it"}
 PHONE_ONLY_MSGS = {"feed": "lends this phone's camera or motion", "motion_in": "this phone's motion",
                    "glow": "this phone's screen glows", "take_control": "this device takes over the role"}
 # the parts both pages mount: what such a part sends, it sends from either page
 SHARED_PARTS = ("WorldBand.mount", "MoveCard.mount", "DreamSliders.resetButton", "DreamCommon.gallery", "DreamCompute.draw",
-                "RecCard.mount")   # #276: recording the output – the same button on both pages
+                "RecCard.mount",   # #276: recording the output – the same button on both pages
+                "DreamClipDeck.mount")   # #329: the clip deck – mini player and library window on both pages
+
+
+def remote_ids() -> set:
+    """The page's own controls and the ones drawn from the schema (#256)."""
+    return ids(REMOTE) | remote_page.ids()
 
 
 def test_every_control_of_dream_control_is_in_the_panel():
     panel = ids(PANEL) | {"modes"}
     missing = []
-    for el in sorted(ids(REMOTE)):
+    for el in sorted(remote_ids()):
         if el in PHONE_ONLY:
             continue
         theirs = SAME_AS.get(el, el)
@@ -104,13 +115,14 @@ def test_every_control_of_dream_control_is_in_the_panel():
             missing.append((el, theirs))
     assert not missing, f"Dream Control offers what the panel lacks: {missing}"
     # the lists are honest: nothing in them that is not there any more
-    assert set(PHONE_ONLY) <= ids(REMOTE) and set(SAME_AS) <= ids(REMOTE)
+    assert set(PHONE_ONLY) <= remote_ids() and set(SAME_AS) <= remote_ids()
     assert not set(PHONE_ONLY) & set(SAME_AS)
 
 
 def remote_settings() -> set:
-    fields = re.search(r"const FIELDS = \[([^\]]*)\]", REMOTE).group(1)
-    keys = set(re.findall(r"'(\w+)'", fields))
+    keys = {d["key"] for d in DRAWN}                    # #256: the controls drawn from the schema
+    if "MoveCard.mount(" in REMOTE:                     # #250: the movement card's buttons send the mode
+        keys.add("move_mode")
     keys |= set(re.findall(r"setKey\('(\w+)'", REMOTE)) | set(re.findall(r"data-setting=\"(\w+)\"", REMOTE))
     keys |= set(re.findall(r"set: \{ (\w+)", REMOTE))
     return keys
@@ -133,6 +145,9 @@ def test_every_command_and_message_dream_control_sends_the_panel_has():
     assert {"next", "make", "blackout", "dance_rec"} <= cmds and "dance_fb" not in cmds   # #265: no 👍/👎 on the phone
     assert set(PHONE_ONLY_CMDS) <= cmds
     for c in sorted(cmds - set(PHONE_ONLY_CMDS)):
+        if c in CMD_OF_PART:
+            assert CMD_OF_PART[c] in PANEL and CMD_OF_PART[c] in REMOTE and f"c === '{c}'" in PANEL, c
+            continue
         assert c in CMD_IN_PANEL, f"the command {c!r} of Dream Control has no control in the panel"
         el = CMD_IN_PANEL[c]
         assert el in ids(PANEL) and wired(el), (c, el)
@@ -146,23 +161,30 @@ def test_every_command_and_message_dream_control_sends_the_panel_has():
 
 LISTS = [("miditarget", "miditarget"), ("devtarget", "senstarget"), ("devimpulse", "sensimpulse"), ("playlist", "playlist"),
          ("music_pattern", "music_pattern"), ("beat_snap", "beat_snap"), ("model", "model"), ("quality", "quality"),
-         ("size", "size"), ("aspect", "aspect"), ("cam_device", "cam_device"), ("move_mode", "move_mode"),
-         ("dance_set", "dance_set")]
+         ("size", "size"), ("aspect", "aspect"), ("cam_device", "cam_device"), ("dance_set", "dance_set")]
+
+
+def remote_options(el_id: str) -> list:
+    """The values a list of Dream Control offers: written in the page, or the schema's for a drawn one (#256)."""
+    d = next((d for d in DRAWN if d["id"] == el_id and d["kind"] == "select"), None)
+    return remote_page.options(d["key"]) if d else options(REMOTE, el_id)
 
 
 @pytest.mark.parametrize("remote_id,panel_id", LISTS)
 def test_every_choice_of_a_list_is_in_the_panel(remote_id, panel_id):
-    theirs, ours = options(REMOTE, remote_id), options(PANEL, panel_id)
+    theirs, ours = remote_options(remote_id), options(PANEL, panel_id)
     assert set(theirs) <= set(ours), set(theirs) - set(ours)
 
 
 def test_every_choice_of_a_row_of_buttons_is_in_the_panel():
-    assert set(seg(REMOTE, "modes", "m")) | {"flow"} <= set(seg(PANEL, "modes", "m"))
-    assert set(seg(REMOTE, "musics", "v")) <= set(options(PANEL, "music"))
-    assert set(seg(REMOTE, "backends", "b")) <= set(seg(PANEL, "backends", "b"))
+    assert set(remote_page.seg_values("mode")) <= set(seg(PANEL, "modes", "m"))
+    assert set(remote_page.seg_values("music")) <= set(options(PANEL, "music"))
+    assert set(remote_page.seg_values("backend")) <= set(seg(PANEL, "backends", "b"))
+    # #250: the movement mode's buttons (static/movecard.js) – the panel has them all
+    assert set(re.findall(r'data-mode="(\w+)"', REMOTE)) == set(settings.MOVE_MODES) <= set(options(PANEL, "move_mode"))
     assert set(seg(REMOTE, "trancefreq", "v")) <= set(options(PANEL, "trancefreqm"))
     # every select Dream Control has, under its own name, is one of the checked lists or a phone's own
-    selects = set(re.findall(r'<select[^>]*\bid="([\w-]+)"', REMOTE))
+    selects = set(re.findall(r'<select[^>]*\bid="([\w-]+)"', REMOTE)) | {d["id"] for d in DRAWN if d["kind"] == "select"}
     checked = {r for r, _ in LISTS}
     assert selects - checked <= {"devfacing", "gpu"}, selects - checked - {"devfacing", "gpu"}
     assert "fillGpus(" in REMOTE and "fillGpus(" in PANEL          # the cloud GPUs on offer: one list, both pages
@@ -185,7 +207,7 @@ def test_master_brightness_and_blackout_sit_in_the_output_card():
     assert de["Master brightness"] == "Master-Helligkeit"
     # Dream Control at the same place: its card "Output" holds both; MIDI keeps only the controller
     rout = section(REMOTE, 'data-sec="output"', "</section>")
-    assert 'id="master"' in rout and 'id="black"' in rout and 'id="syphon"' in rout
+    assert 'data-ui="master"' in rout and 'id="black"' in rout and 'data-ui="syphon"' in rout   # #256: drawn from the schema
     assert 'id="master"' not in section(REMOTE, 'data-sec="midi"', "</section>")
     # the MIDI mapping stays: the master fader and the blackout button are still targets
     for page in (PANEL, REMOTE):

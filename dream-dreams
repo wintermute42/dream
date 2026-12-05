@@ -1,0 +1,4 @@
+#!/bin/bash
+# dream-dreams – the old name of dream-subconscious (the "dream workshop" is Dream's subconscious since 2026-12-05).
+# Kept so that habits, scripts and notes keep working: everything is passed on.
+exec "$(dirname "$0")/dream-subconscious" "$@"

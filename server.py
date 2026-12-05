@@ -39,6 +39,7 @@ This file only puts the parts together (#189):
                troubles.py     what went wrong lately (stage gone, no pictures, Claude, cloud), kept in memory (#307)
                measure.py      measurement runs
                media.py        uploads, the gallery, style reference pictures
+               library.py      the clip library: the one list of the input Video (#316, #329)
                voice.py        voice to prompt, energy words
                mpfiles.py      the MediaPipe files of the movement detection
                net.py          this Mac's addresses and links, the https listener
@@ -85,6 +86,7 @@ if config.ROLE == "app":
     import hub
     import hue
     import inputs
+    import library
     import logtap
     import measure
     import media

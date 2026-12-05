@@ -206,27 +206,30 @@ test('the built-in presets through the real tables: the mood has no gestures and
 });
 
 // ---------- #251: the clutch of the dance, and the dance on top of the base ----------
-test('the clutch: released, the dance is gone in a third of a second – engaged, back as softly', () => {
+test('the clutch: engaged, the dance is there in a third of a second – released, it glides back to the hand in 1.5 s (#291)', () => {
   const eng = M.create({ maps: Map_ }), dt = 1 / 60;
   run(eng, { mode: 'dance', rec: rec(0.8), clutch: true }, 0.3);
   let was = eng.step({ mode: 'dance', tables: TABLES, rec: rec(0.8), clutch: true, dt })['fx.kaleido'], top = 0;
   near(was, 0.8, 1e-3);
   const at = {};
-  for (let t = dt; t <= 0.5; t += dt) {
+  for (let t = dt; t <= 2; t += dt) {
     const now = eng.step({ mode: 'dance', tables: TABLES, rec: rec(0.8), clutch: false, dt })['fx.kaleido'] || 0;
     top = Math.max(top, Math.abs(now - was)); was = now;
-    if (t >= 0.15 && at.half === undefined) at.half = now;
-    if (t >= M.CLUTCH + dt && at.end === undefined) at.end = now;
+    if (t >= 0.3 && at.early === undefined) at.early = now;
+    if (t >= M.CLUTCH_OUT / 2 && at.half === undefined) at.half = now;
+    if (t >= M.CLUTCH_OUT + dt && at.end === undefined) at.end = now;
   }
-  assert.ok(top < 0.08, `largest step in one frame: ${top.toFixed(3)}`);
+  assert.ok(top < 0.03, `largest step in one frame: ${top.toFixed(3)}`);
+  assert.ok(at.early > 0.6, `gently: after 0.3 s most of it is still there (${at.early})`);
   assert.ok(at.half > 0.2 && at.half < 0.6, `half way: ${at.half}`);
-  assert.equal(at.end, 0, 'after about 0.3 s only the base is left');
+  assert.equal(at.end, 0, 'after CLUTCH_OUT only the base is left');
   assert.equal(eng.hold, 0);
-  // engaged again: in again, as softly
+  // engaged again: in again quickly, still without a jump
   top = 0; was = 0;
   for (let t = 0; t < 0.5; t += dt) { const now = eng.step({ mode: 'dance', tables: TABLES, rec: rec(0.8), clutch: true, dt })['fx.kaleido'] || 0; top = Math.max(top, Math.abs(now - was)); was = now; }
   assert.ok(top < 0.08); near(was, 0.8, 1e-3);
   assert.ok(Math.abs(M.CLUTCH - 0.3) < 1e-9);
+  assert.ok(Math.abs(M.CLUTCH_OUT - 1.5) < 1e-9);
 });
 
 test('the clutch is the dance’s: the mood and flowtrack act whatever it says', () => {
@@ -278,6 +281,6 @@ test('#270: the room light’s targets stay outside the groups and the budget, a
   assert.ok(Math.abs(out['led.level'] || 0) < 1e-6, 'wild: not dimmed');
   for (let i = 0; i < 120; i++) out = m.step({ mode: 'dance', tables: { dance: rows }, rec: rec(0.05), clutch: true, dt: 1 / 60 });
   assert.ok(out['led.level'] < -0.6, 'calm: dimmed by the sentence’s strength');
-  for (let i = 0; i < 60; i++) out = m.step({ mode: 'dance', tables: { dance: rows }, rec: rec(1), clutch: false, dt: 1 / 60 });
+  for (let i = 0; i < 100; i++) out = m.step({ mode: 'dance', tables: { dance: rows }, rec: rec(1), clutch: false, dt: 1 / 60 });   // #291: it glides out in 1.5 s
   assert.ok(!out['led.flash'] && !out['led.level'], 'released: only the base colour');
 });

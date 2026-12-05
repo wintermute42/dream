@@ -28,6 +28,17 @@ class Setting:
                                       # brings every number with a weight home, the pages colour its slider by it
     needs: str | None = None          # #216: the setting it only acts with (a switch that is on, a choice not "off")
     steps: tuple | None = None        # #247: a number with fixed values: anything else becomes the nearest of them
+    # #256: what a page needs to draw its control (static/ui/setting.js) – the texts are English, the pages translate
+    # them (static/i18n/de.json; scripts/i18n_check.py reads them here)
+    label: str = ""                   # what the control is called (never a control without one)
+    help: str = ""                    # a sentence about it (the control's title)
+    step: float | None = None         # a slider's step; None: whole numbers for an int, a hundredth of the range else
+    names: tuple = ()                 # (value, label) for every value a page offers – a list (or a row of buttons)
+    fmt: str = ""                     # how a number's value is shown: "pct" 45 %, "deg" 1.5°, "times" 1.20×, "level"
+                                      # calm/medium/wild, "n<d>" with d decimals, "s" seconds, "usd" dollars; "" as is
+    off: str = ""                     # what a number shows at 0 instead of the number ("off")
+    listed: str = ""                  # its values come from a list Dream sends besides (playlists, cams, sets)
+    own: bool = False                 # kept by a part of its own (a calibration, a list of lamps): no control of its own
 
     @property
     def bipolar(self) -> bool:
@@ -43,22 +54,34 @@ class Setting:
         d = self.default
         return "bool" if isinstance(d, bool) else "int" if isinstance(d, int) else "float" if isinstance(d, float) else "text"
 
+    @property
+    def slider_step(self) -> float:
+        """#256: the step of its slider."""
+        if self.step:
+            return self.step
+        return 1 if self.kind == "int" else round((self.hi - self.lo) / 100, 6)
 
-def num(default, lo, hi, *, guest=False, target=False, weight=0.0, needs=None) -> Setting:
-    return Setting(default, lo=lo, hi=hi, guest=guest, target=target, weight=weight, needs=needs)
+
+def num(default, lo, hi, *, guest=False, target=False, weight=0.0, needs=None, step=None, label="", help="", names=(),
+        fmt="", off="") -> Setting:
+    return Setting(default, lo=lo, hi=hi, guest=guest, target=target, weight=weight, needs=needs, step=step, label=label,
+                   help=help, names=tuple(names), fmt=fmt, off=off)
 
 
-def stepped(default, steps) -> Setting:
+def stepped(default, steps, *, label="", help="", names=()) -> Setting:
     """#247: a number that only has these values (the pages offer them as a list)."""
-    return Setting(default, lo=min(steps), hi=max(steps), steps=tuple(sorted(steps)))
+    return Setting(default, lo=min(steps), hi=max(steps), steps=tuple(sorted(steps)), label=label, help=help,
+                   names=tuple(names) or tuple((v, f"{v} px") for v in sorted(steps)))
 
 
-def flag(default: bool, *, guest=False) -> Setting:
-    return Setting(default, guest=guest)
+def flag(default: bool, *, guest=False, label="", help="", own=False) -> Setting:
+    return Setting(default, guest=guest, label=label, help=help, own=own)
 
 
-def text(default: str = "", *, choices=None, guest=False, clean=None) -> Setting:
-    return Setting(default, choices=tuple(choices) if choices else None, guest=guest, clean=clean)
+def text(default: str = "", *, choices=None, guest=False, clean=None, label="", help="", names=(), listed="",
+         own=False) -> Setting:
+    return Setting(default, choices=tuple(choices) if choices else None, guest=guest, clean=clean, label=label, help=help,
+                   names=tuple(names), listed=listed, own=own)
 
 
 # #247: the picture sizes (the height in pixels; 16:9 widens it). The pages offer exactly these (the stage's and Dream
@@ -85,7 +108,7 @@ def _fx(v: str) -> str:
 
 # #221: the style worlds Dreamy Eyes and the dream windows can be drawn in. Each is one file `static/world-<name>.js`
 # that registers itself with the style layer (static/dreamstyle.js); the first is today's look. A test compares.
-WORLDS = ("classic", "deepsea", "ink", "etching", "aurora", "smoke", "fractal", "yantra", "geometry", "mushroom")
+WORLDS = ("classic", "deepsea", "ink", "etching", "aurora", "smoke", "fractal", "yantra", "geometry", "mushroom", "organic")
 
 
 # #249: movement is one engine with one mode at a time – a mode is a preset of the mapping table (dance.py: which
@@ -134,6 +157,21 @@ def _host(v: str) -> str:
 HUE_ITEM = re.compile(r"[lg]:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
 
+# #291: the inspirations – at most two short words (or a few words) the dream shows strongly, oldest first; a third
+# pushes the oldest out. Kept as "leaves|rainbow"; a comma would cut the prompt they are woven into.
+INSPIRE_MAX = 2
+_INSPIRE_DROP = re.compile(r"[\x00-\x1f\x7f<>|,;()\[\]{}]")
+
+
+def _inspire(v: str) -> str:
+    words = []
+    for w in v.split("|"):
+        w = " ".join(_INSPIRE_DROP.sub(" ", w).split())[:32].strip()
+        if w and w.lower() not in (x.lower() for x in words):
+            words.append(w)
+    return "|".join(words[-INSPIRE_MAX:])
+
+
 def _hue_items(v: str) -> str:
     return "+".join(list(dict.fromkeys(k for k in v.lower().split("+") if HUE_ITEM.fullmatch(k)))[:50])
 
@@ -150,6 +188,13 @@ def _star_ids(v: str) -> str:
 MARKERS = ("cyan", "magenta", "green", "blue")
 
 
+MARKER_NAMES = (("cyan", "Cyan"), ("magenta", "Magenta"), ("green", "Green"), ("blue", "Blue"))
+# #256: the worlds' names, as the band of worlds shows them (static/worldband.js)
+WORLD_NAMES = (("classic", "Classic"), ("deepsea", "Bioluminescence"), ("ink", "Ink & watercolour"), ("etching", "Engraving"),
+               ("aurora", "Aurora"), ("smoke", "Smoke & growth"), ("fractal", "Fractal"), ("yantra", "Yantra"),
+               ("geometry", "Impossible geometry"), ("mushroom", "Magic mushrooms"), ("organic", "Organic"))
+
+
 def world_next(name: str) -> str:
     """#224: the world after this one in the list, round and round (the MIDI button, the drift)."""
     return WORLDS[(WORLDS.index(name) + 1) % len(WORLDS)] if name in WORLDS else WORLDS[0]
@@ -162,128 +207,179 @@ def world_next(name: str) -> str:
 # server (the /ctl filter), the remote page only hides what a guest cannot use.
 # The ranges are the sliders' ranges (#175): NaN or Inf is refused, so nobody can poison the saved state.
 SETTINGS: dict[str, Setting] = {
-    "prompt": text("psychedelic kaleidoscope of glowing fractal flowers, vivid neon colors, intricate, dreamy", guest=True),
+    "prompt": text("psychedelic kaleidoscope of glowing fractal flowers, vivid neon colors, intricate, dreamy", guest=True,
+                   label="Prompt", help="What the dream shows – English works best"),
     # the Mac's camera (cam, flow) only on Control's or the stage's word
-    "mode": text("dream", choices=("dream", "cam", "img", "vid", "flow"), guest=frozenset({"dream", "img", "vid"})),
-    "backend": text("local", choices=("local", "cloud")),
-    "cloud_bridge": flag(True),                                 # #238: while the cloud GPU sends no pictures, the Mac paints
-    "model": text("sd-turbo", choices=models.MODELS),
-    "running": flag(True),
-    "strength": num(0.45, 0.0, 0.95, guest=True, target=True, weight=1.0),
-    "mix": num(0.35, 0.0, 0.9, guest=True, target=True, weight=0.6),
-    "zoom": num(0.008, -0.04, 0.06, guest=True, target=True, weight=1.0),
-    "rot": num(0.2, -3.0, 3.0, guest=True, target=True, weight=1.0),
-    "hue": num(2.0, 0.0, 20.0, guest=True, target=True, weight=0.8),
-    "sens": num(1.0, 0.0, 2.0, guest=True, target=True, weight=0.5, needs="music"),
-    "quality": num(2, 1, 4),
-    "size": stepped(512, SIZES),
-    "seed": num(1, 0, 2**31 - 1, guest=True),
-    "music": text("off", choices=("off", "mic", "file")),
-    "rewrite": flag(True),
-    "playlist": text("", clean=playlists.new_name),             # installation: prompt playlist (#133: old names too)
-    "interval": num(45, 5, 3600),
-    "shuffle": flag(False),
+    "inspire": text("", guest=True, clean=_inspire, own=True, label="Inspiration", help="A word the dream shows clearly: strongly for a few seconds, then woven in. At most two at once – a third replaces the oldest."),  # #291: the inspirations woven into the prompt (guests may: owner, 2026-12-01)
+    "mode": text("dream", choices=("dream", "cam", "img", "vid", "flow"), guest=frozenset({"dream", "img", "vid"}),
+                 label="Input", names=(("dream", "Dream only"), ("cam", "Camera"), ("img", "Picture"), ("vid", "Video"),
+                                       ("flow", "Light trails (movement)"))),
+    "backend": text("local", choices=("local", "cloud"), label="Computing",
+                    names=(("local", "Local (Mac)"), ("cloud", "Cloud GPU"))),
+    "cloud_bridge": flag(True, label="Bridge on the Mac automatically (while the cloud prepares or does not answer)"),   # #238
+    "model": text("sd-turbo", choices=models.MODELS, label="Model",
+                  names=(("sd-turbo", "SD-Turbo (fast)"), ("sdxl-turbo", "SDXL-Turbo (nicer)"))),
+    "running": flag(True, label="Running", help="Pause stops the dream; the picture stays"),
+    "strength": num(0.45, 0.0, 0.95, guest=True, target=True, weight=1.0, step=0.01, label="Transformation", fmt="n2",
+                    off="off (picture direct)", help="How far each new picture moves away from the one before"),
+    "mix": num(0.35, 0.0, 0.9, guest=True, target=True, weight=0.6, step=0.01, label="Dream share", fmt="pct"),
+    "zoom": num(0.008, -0.04, 0.06, guest=True, target=True, weight=1.0, step=0.002, label="Zoom pull", fmt="n3"),
+    "rot": num(0.2, -3.0, 3.0, guest=True, target=True, weight=1.0, step=0.1, label="Rotation", fmt="deg"),
+    "hue": num(2.0, 0.0, 20.0, guest=True, target=True, weight=0.8, step=0.5, label="Colour drift", fmt="deg"),
+    "sens": num(1.0, 0.0, 2.0, guest=True, target=True, weight=0.5, needs="music", step=0.05, label="Music reaction",
+                fmt="times"),
+    "quality": num(2, 1, 4, label="Quality", names=((1, "Fluid"), (2, "Fine"), (3, "Detailed"))),
+    "size": stepped(512, SIZES, label="Resolution"),
+    "seed": num(1, 0, 2**31 - 1, guest=True, label="Seed", help="The motif's number: another one, another motif"),
+    "music": text("off", choices=("off", "mic", "file"), label="Music",
+                  names=(("off", "Off"), ("mic", "Microphone"), ("file", "File"))),
+    "rewrite": flag(True, label="Rewrite the prompt with the language model"),
+    # installation: prompt playlist (#133: old names too)
+    "playlist": text("", clean=playlists.new_name, label="Playlist", listed="playlists",
+                     names=(("", "– off (free prompt) –"),)),
+    "interval": num(45, 5, 3600, label="Next scene every", fmt="s"),
+    "shuffle": flag(False, label="Random"),
     # #249: the movement mode (one at a time), the kinds of sources switched off ("eyes+band"), and whether the mood
     # also takes the Mac's camera (flowtrack and dance always need it; the mood runs without)
-    "move_mode": text("off", choices=MOVE_MODES),
-    "move_off": text("", clean=_sources),
-    "move_cam": flag(False),
-    "motion_sens": num(1.0, 0.0, 3.0, target=True, weight=0.4, needs="move_mode"),   # how strongly movement steers
-    "syphon": flag(False),                                      # publish the stage picture as Syphon source "Dream"
+    "move_mode": text("off", choices=MOVE_MODES, label="Movement mode",
+                      names=(("off", "Off"), ("mood", "Mood"), ("flowtrack", "Flowtrack"), ("dance", "Dream Dance"))),
+    "move_off": text("", clean=_sources, own=True, label="Movement sources switched off"),
+    "move_cam": flag(False, label="Mood: the Mac's camera too"),
+    "motion_sens": num(1.0, 0.0, 3.0, target=True, weight=0.4, needs="move_mode", step=0.05, label="Movement – strength",
+                       fmt="times", help="How strongly movement moves the dream: the energy in the room (Mood), all effects "
+                                         "of the dance together (Dream Dance: the fine tuning of the three strengths of its "
+                                         "sentences) – 0 = not at all"),   # how strongly movement steers
+    "syphon": flag(False, label="Syphon output for Resolume"),   # publish the stage picture as Syphon source "Dream"
     # #212: the room light – a WLED device lights its chain in the colour of the dream (wled.py): on/off, the device,
     # how bright (a MIDI fader can move it; the master and its blackout act on top) and whether it pulses on the beat
-    "wled": flag(False),
-    "wled_host": text("", clean=_host),
-    "wled_amt": num(1.0, 0.0, 1.0, target=True),
-    "wled_beat": flag(True),
+    "wled": flag(False, label="Room light (WLED)"),
+    "wled_host": text("", clean=_host, label="WLED device (address)"),
+    "wled_amt": num(1.0, 0.0, 1.0, target=True, step=0.05, label="Room light: brightness", fmt="pct"),
+    "wled_beat": flag(True, label="Room light pulses on the beat"),
     # #272: Hue lamps take the dream's colour as a mood (hue.py): on/off, the bridge's address, how bright (a MIDI fader
     # can move it; the master and its blackout act on top) and which lamps and rooms
-    "hue_lamps": flag(False),
-    "hue_bridge": text("", clean=_host),
-    "hue_lamps_amt": num(1.0, 0.0, 1.0, target=True),
-    "hue_lamps_sel": text("", clean=_hue_items),
+    "hue_lamps": flag(False, label="Hue lamps"),
+    "hue_bridge": text("", clean=_host, label="Hue Bridge (address)"),
+    "hue_lamps_amt": num(1.0, 0.0, 1.0, target=True, step=0.05, label="Hue lamps: brightness", fmt="pct"),
+    "hue_lamps_sel": text("", clean=_hue_items, own=True, label="Hue lamps and rooms"),
     # #271: star projectors (Smart Life / Tuya) take the dream's colour as their nebula's (stars.py): on/off, how bright
     # (a MIDI fader can move it; the master and its blackout act on top), which ones, and whether their laser (the
     # stars) shines – a playlist scene can switch it (laser=on|off)
-    "stars": flag(False),
-    "stars_amt": num(1.0, 0.0, 1.0, target=True),
-    "stars_sel": text("", clean=_star_ids),
-    "star_laser": flag(True),
-    "pose": flag(False),                                        # the dancer's skeleton (flowtrack) shapes the figure
-    "pose_scale": num(0.8, 0.2, 1.5, target=True, weight=0.5, needs="pose"),
+    "stars": flag(False, label="Star projectors dream along"),
+    "stars_amt": num(1.0, 0.0, 1.0, target=True, step=0.05, label="Projector strength", fmt="pct"),
+    "stars_sel": text("", clean=_star_ids, own=True, label="Star projectors that dream along"),
+    "star_laser": flag(True, label="Laser (stars) on"),
+    "pose": flag(False, label="Pose shapes the figure"),        # the dancer's skeleton (flowtrack) shapes the figure
+    "pose_scale": num(0.8, 0.2, 1.5, target=True, weight=0.5, needs="pose", step=0.05, label="Pose strength", fmt="n2"),
     # what the Mac's camera detects: on (light: fire, LED) | hand (pose) | marker (#235: two LED markers, one per hand)
-    "flow_kind": text("hand", choices=("on", "hand", "marker")),
+    "flow_kind": text("hand", choices=("on", "hand", "marker"), label="Flowtrack detects",
+                      names=(("on", "Light (fire, LED)"), ("hand", "Hands (pose)"), ("marker", "LED markers"))),
     # #251: Dream Dance – the clutch (the dance acts only while it is engaged; released: only what the hands and the
     # controllers set; released after every start – hub.py – and engaged only on purpose) and the movement set in use
     # (#265: its sentences are the dance's table, dance.py)
-    "clutch": flag(False),
-    "dance_set": text("standard", clean=_set_name),
+    "clutch": flag(False, label="Clutch", help="The clutch: engaged, your dance acts on top of what the sliders and the "
+                                               "controllers set; released, only they do."),
+    "dance_set": text("standard", clean=_set_name, label="Movement set", listed="dance_sets",
+                      help="A movement set: the sentences that say what your movements do – they are changed on the page "
+                           "of Dream Dance on the Mac."),
     # #266: whose measures the dance reads its base movements with – a profile's name (danceprofiles.py), "": the
     # standard measures
-    "dance_profile": text("", clean=_set_name),
-    "flow_auto": flag(True),                                    # #252: flowtrack's automatic chooses kind and exposure, holds the one person
-    "flow_profile": text("", clean=_profile),                   # #253: the performer Flowtrack is fitted to (a profile's id), or none
+    "dance_profile": text("", clean=_set_name, label="Dancer's measures", listed="dance_profiles"),
+    # #252: flowtrack's automatic chooses kind and exposure, holds the one person
+    "flow_auto": flag(True, label="Flowtrack automatic"),
+    # #253: the performer Flowtrack is fitted to (a profile's id), or none
+    "flow_profile": text("", clean=_profile, label="Performer", listed="flow_profiles"),
     # … and what it detects for Dream Dance: a mode is a preset, so the dance keeps its own choice – light chosen for
     # flowtrack never becomes the dance's detection (a bright window would stand in for the hands)
-    "dance_kind": text("hand", choices=("hand", "marker")),
-    "flow_markers": flag(False),                                # … LED markers beside the hand AI (they lead in the dark)
-    "marker_l": text("cyan", choices=MARKERS),                  # the marker colour of the left and the right hand
-    "marker_r": text("magenta", choices=MARKERS),
-    "dance_fb_secs": num(4.0, 1.0, 15.0),                       # #243: the seconds a "good"/"bad" of the dance lab keeps
-    "drift": num(0.5, 0.0, 1.0, guest=True, target=True, weight=0.6),       # keeps the dream alive without new input (0 = off)
-    "drift_prompt": flag(True, guest=True),
-    "music_patterns": flag(True),                               # music: changing patterns, drop → next scene
-    "music_drop": flag(True),
-    "beat_snap": text("bar", choices=("off", "beat", "bar", "phrase")),   # #195: changes snap to the beat
-    "smooth": num(0.3, 0.0, 1.0, guest=True, target=True, weight=0.5),      # smoothing: moving average of the shown pictures (0 = off)
-    "morph": num(1.0, 0.0, 1.0, weight=0.5),                                # #194: motion between two AI pictures (0 = off)
-    "flow": num(1.0, 0.0, 1.0, weight=0.4),                     # #205: shapes travel between two AI pictures (0 = off)
-    "sharpen": num(0.0, 0.0, 1.0, weight=0.3),                  # #282: the stage sharpens the AI picture as it enlarges it (0 = off, the default)
+    "dance_kind": text("hand", choices=("hand", "marker"), label="Dream Dance detects",
+                       names=(("hand", "Hands (AI)"), ("marker", "LED markers"))),
+    "flow_markers": flag(False, label="LED markers beside the hands"),   # … LED markers beside the hand AI (they lead in the dark)
+    # the marker colour of the left and the right hand
+    "marker_l": text("cyan", choices=MARKERS, label="Marker of the left hand", names=MARKER_NAMES),
+    "marker_r": text("magenta", choices=MARKERS, label="Marker of the right hand", names=MARKER_NAMES),
+    # #243: the seconds a "good"/"bad" of the dance lab keeps
+    "dance_fb_secs": num(4.0, 1.0, 15.0, step=0.5, label="Feedback keeps the last", fmt="s"),
+    # keeps the dream alive without new input (0 = off)
+    "drift": num(0.5, 0.0, 1.0, guest=True, target=True, weight=0.6, step=0.05, label="Drift – the dream stays alive",
+                 fmt="pct", off="off"),
+    "drift_prompt": flag(True, guest=True, label="Vary the prompt gently"),
+    "music_patterns": flag(True, label="with Automatic: change pattern (every 16–32 bars)"),   # music: changing patterns,
+    "music_drop": flag(True, label="Drop → next scene"),                                          # drop → next scene
+    "beat_snap": text("bar", choices=("off", "beat", "bar", "phrase"), label="Snap changes to the beat (scene, drop, new effects)",
+                      names=(("off", "Off – at once"), ("beat", "Beat"), ("bar", "Bar (on the one)"),
+                             ("phrase", "Phrase (4–16 bars)"))),   # #195: changes snap to the beat
+    # smoothing: moving average of the shown pictures (0 = off)
+    "smooth": num(0.3, 0.0, 1.0, guest=True, target=True, weight=0.5, step=0.05, label="Smoothing – against flicker",
+                  fmt="pct", off="off", help="Blends each new AI picture softly into what is shown: small jumps (flicker) "
+                                             "vanish, big changes come a little softer"),
+    "morph": num(1.0, 0.0, 1.0, weight=0.5, step=0.05, label="Morph between pictures", fmt="pct", off="off"),   # #194
+    "flow": num(1.0, 0.0, 1.0, weight=0.4, step=0.05, label="Shapes flow between pictures", fmt="pct", off="off"),   # #205
+    "sharpen": num(0.0, 0.0, 1.0, weight=0.3, step=0.05, label="Sharpness when enlarging", fmt="pct", off="off",
+                   help="The stage sharpens the AI picture as it enlarges it to the screen: a picture rendered small (384 px, “Fast”) comes out crisp – without halos. Only with the graphics card (WebGL 2)"),   # #282 (0 = off, the default)
     # auto, or a fixed pattern (Pulse, Jolt, Jump, Flow; #133: old German names too)
     "music_pattern": text("auto", choices=("auto", *playlists.PATTERNS), guest=True,
-                          clean=lambda v: playlists.OLD_PATTERNS.get(v, v)),
-    "aspect": text("square", choices=("square", "wide")),       # picture format: square | wide (16:9)
+                          clean=lambda v: playlists.OLD_PATTERNS.get(v, v), label="Pattern – how the picture reacts to the beats",
+                          names=(("auto", "Automatic"), ("Pulse", "Pulse – flash and push on the beat"),
+                                 ("Jolt", "Jolt – spin jolt on the beat"), ("Jump", "Jump – new motif every 2nd beat"),
+                                 ("Flow", "Flow – soft, lots of colour"))),
+    "aspect": text("square", choices=("square", "wide"), label="Format",
+                   names=(("square", "Square"), ("wide", "16:9 (projector)"))),   # picture format: square | wide (16:9)
     # direct touch – how direct; what the hands do (paint, stir, impulses, light) are targets of the mapping (#249)
-    "touch_amt": num(0.6, 0.0, 1.0, weight=0.5, needs="move_mode"),
+    "touch_amt": num(0.6, 0.0, 1.0, weight=0.5, needs="move_mode", step=0.05, label="Directness", fmt="pct"),
     # #282: movement bends the shown picture at once, between the AI pictures (how much; the mode's table says when:
-    # its target "stage.move")
-    "move_now": num(0.0, 0.0, 1.0, weight=0.5, needs="move_mode"),   # off by default: groundwork for #245
-    "touch_mirror": flag(False),
-    "master": num(1.0, 0.0, 1.0, target=True),                  # master brightness (MIDI fader, blackout): 0 = black
-    "auto": flag(False),                                        # autopilot steers Dream by itself, led by the music
-    "auto_level": num(0.5, 0.0, 1.0),
-    "auto_media": flag(True),                                   # … also makes pictures/clips; camera/flowtrack only if allowed
-    "auto_cam": flag(False),
-    "auto_flow": flag(False),
-    "ap_words": flag(True),
-    "cam_device": text(""),
-    "flow_device": text(""),
-    "calib": text(""),                                          # camera → picture calibration (#92): JSON {h, delay}
-    "flow_unproject": flag(False),
-    "fast": flag(False),
-    "fast_prev": text(""),
-    "edges": flag(False),
-    "edges_scale": num(0.8, 0.2, 1.5, weight=0.5, needs="edges"),
-    "flow_color": text(""),
-    "flow_short": flag(True),
-    "style": text("", guest=True, clean=_style),                # #123: a style model (SDXL-Turbo) and its strength (0–2)
-    "style_amt": num(1.0, 0.0, 2.0, guest=True),
-    "style_ref": text("", clean=_style_ref),                    # #123: a style reference picture (id) and its strength
-    "style_ref_amt": num(0.8, 0.0, 1.0),
-    "fx": text("", guest=True, clean=_fx),                      # effects by hand: "tunnel+waves", their strength, pulse on the beat
-    "fx_amt": num(0.7, 0.0, 1.0, guest=True, target=True, weight=0.8, needs="fx"),
-    "fx_beat": flag(True, guest=True),
-    "world": text("classic", choices=WORLDS),                   # #221: the style world of Dreamy Eyes and the dream windows
+    # its target "stage.move"); off by default: groundwork for #245
+    "move_now": num(0.0, 0.0, 1.0, weight=0.5, needs="move_mode", step=0.05, label="Movement at once in the picture (0 = off)",
+                    fmt="pct", off="off", help="Between two AI pictures the shown picture bends where you move, at once – the AI follows with the next picture. Flowtrack and Dream Dance, with the camera; only with the graphics card (WebGL 2)"),
+    "touch_mirror": flag(False, label="Mirror the camera"),
+    # master brightness (MIDI fader, blackout): 0 = black
+    "master": num(1.0, 0.0, 1.0, target=True, step=0.01, label="Master brightness", fmt="pct"),
+    "auto": flag(False, label="Autopilot", help="Runs Dream by itself, led by the music."),   # autopilot steers Dream by itself
+    "auto_level": num(0.5, 0.0, 1.0, step=0.05, label="Liveliness", fmt="level"),
+    "auto_media": flag(True, label="Make pictures & clips and work them in"),   # … camera/flowtrack only if allowed
+    "auto_cam": flag(False, label="Include the camera"),
+    "auto_flow": flag(False, label="Include light trails (when movement is on)"),
+    "ap_words": flag(True, label="Autopilot: new words for the prompt"),
+    "cam_device": text("", label="Camera at the Mac", listed="cams", names=(("", "Default camera"),)),
+    "flow_device": text("", label="Movement camera", listed="cams", names=(("", "like the picture"),)),
+    # camera → picture calibration (#92): JSON {h, delay}
+    "calib": text("", own=True, label="Calibration"),
+    "flow_unproject": flag(False, label="Use the calibration"),
+    "fast": flag(False, label="Fast mode"),
+    "fast_prev": text("", own=True, label="Before the fast mode"),
+    "edges": flag(False, label="Outlines keep the shapes"),
+    "edges_scale": num(0.8, 0.2, 1.5, weight=0.5, needs="edges", step=0.05, label="Outlines: strength", fmt="n2"),
+    "flow_color": text("", own=True, label="Colour of the light trails"),
+    "flow_short": flag(True, label="Short light trails"),
+    # #123: a style model (SDXL-Turbo) and its strength (0–2)
+    "style": text("", guest=True, clean=_style, own=True, label="Style"),
+    "style_amt": num(1.0, 0.0, 2.0, guest=True, step=0.05, label="Style: strength", fmt="n2"),
+    # #123: a style reference picture (id) and its strength
+    "style_ref": text("", clean=_style_ref, own=True, label="Style reference picture"),
+    "style_ref_amt": num(0.8, 0.0, 1.0, step=0.05, label="Reference picture: strength", fmt="pct"),
+    # effects by hand: "tunnel+waves", their strength, pulse on the beat
+    "fx": text("", guest=True, clean=_fx, own=True, label="Effects"),
+    "fx_amt": num(0.7, 0.0, 1.0, guest=True, target=True, weight=0.8, needs="fx", step=0.05, label="Effects: strength",
+                  fmt="pct"),
+    "fx_beat": flag(True, guest=True, label="Effects pulse on the beat"),
+    # #221: the style world of Dreamy Eyes and the dream windows
+    "world": text("classic", choices=WORLDS, label="Style world", names=WORLD_NAMES),
     # #224: the crossfade – the world it fades to, how far on the way (0 = all "world", 1 = all "world_to"; a MIDI knob
     # can turn it), and the drift: Dream wanders from world to world by itself, one every so many seconds (0 = off)
-    "world_to": text("classic", choices=WORLDS),
-    "world_mix": num(0.0, 0.0, 1.0, target=True),
-    "world_auto": num(120, 0, 900),
+    "world_to": text("classic", choices=WORLDS, label="Fades to the world", names=WORLD_NAMES),
+    "world_mix": num(0.0, 0.0, 1.0, target=True, step=0.01, label="Style worlds: crossfade", fmt="pct"),
+    "world_auto": num(120, 0, 900, step=15, label="Wander to the next world every", fmt="s", off="off"),
     # #294: Claude – whether Dream may ask it at all, and how many US dollars it may spend this month and today (the
     # ledger counts every call, claude.py); never a guest's
-    "claude": flag(True),
-    "claude_month": num(20.0, 0.0, 100.0),
-    "claude_day": num(5.0, 0.0, 50.0),
+    # #329: the clip deck (input "Video"): how long a change into a clip, from clip to clip and back into the dream is
+    # crossfaded live (s; 0 = a cut), how fast every video plays, and what comes after a clip – the same again, the
+    # next of its collection, or one by chance
+    "clip_fade": num(3.0, 0.0, 6.0, step=0.5, label="Crossfade", fmt="s"),
+    "clip_speed": num(1.0, 0.0, 2.0, step=0.01, label="Clip speed"),
+    "clip_order": text("one", choices=("one", "all", "shuffle"), label="After a clip",
+                       names=(("one", "The same again"), ("all", "The next of the list"), ("shuffle", "One by chance"))),
+    "claude": flag(True, label="Dream may ask Claude"),
+    "claude_month": num(20.0, 0.0, 100.0, step=1, label="Claude: at most per month", fmt="usd"),
+    "claude_day": num(5.0, 0.0, 50.0, step=0.5, label="Claude: at most per day", fmt="usd"),
 }
 
 # ---------- what the rest of Dream reads: views of the table ----------
@@ -307,12 +403,39 @@ assert all(s.needs in SETTINGS for s in SETTINGS.values() if s.needs)
 
 
 def page_schema() -> dict:
-    """#216: what a page needs to draw a number's slider (static/sliders.js): default, range, whether zero lies inside
-    the range, the weight and the setting it only acts with."""
-    return {k: {"d": s.default, "lo": s.lo, "hi": s.hi, **({"zero": True} if s.bipolar else {}),
-                **({"w": s.weight} if s.weight else {}), **({"needs": s.needs} if s.needs else {}),
-                **({"steps": list(s.steps)} if s.steps else {})}
-            for k, s in SETTINGS.items() if s.number}
+    """What a page needs to draw the control of every setting (#256; static/ui/setting.js), sent over /ctl as "schema".
+    For every setting: its kind ("bool", "int", "float", "text"), its default "d", its label and help (English – the
+    pages translate them), and as the setting has them: a number's range "lo"/"hi" and its slider's "step" (#216: "zero"
+    for a zero inside the range, the weight "w", the setting it "needs" to act; #247: "steps" for fixed values), the
+    values a page offers as "names" ([value, label] – a list or a row of buttons), "choices" (all values allowed),
+    "fmt"/"off" for how a number's value is shown, "listed" for values that come from a list Dream sends besides, "own"
+    for a setting a part of its own keeps (no control of its own), and "guest": true, or the values a guest may set.
+    Never a value of the state, never a secret: only what the table says about the setting."""
+    out = {}
+    for k, s in SETTINGS.items():
+        e = {"kind": s.kind, "d": s.default, "label": s.label}
+        if s.number:
+            e.update(lo=s.lo, hi=s.hi, step=s.slider_step)
+        for name, v in (("zero", s.bipolar), ("w", s.weight), ("needs", s.needs), ("help", s.help), ("fmt", s.fmt),
+                        ("off", s.off), ("listed", s.listed), ("own", s.own)):
+            if v:
+                e[name] = v
+        if s.steps:
+            e["steps"] = list(s.steps)
+        if s.choices:
+            e["choices"] = list(s.choices)
+        if s.names:
+            e["names"] = [list(n) for n in s.names]
+        if s.guest:
+            e["guest"] = True if s.guest is True else sorted(s.guest)
+        out[k] = e
+    return out
+
+
+def page_homes() -> dict:
+    """#291: the default of every setting that is no number (the numbers' are in page_schema) – the new panel shows a
+    fine setting away from it on its folded line."""
+    return {k: s.default for k, s in SETTINGS.items() if not s.number}
 
 
 def guest_changes(changes: dict) -> dict:

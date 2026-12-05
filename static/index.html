@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="/static/compute.css">
 <link rel="stylesheet" href="/static/reccard.css">
 <link rel="stylesheet" href="/static/claudecard.css">
+<link rel="stylesheet" href="/static/clipdeck.css">
 <link rel="stylesheet" href="/static/wishcard.css">
 <style>
   :root { --ap: rgba(80,190,255,.16); --apline: rgba(80,190,255,.55); --idle: #35353e; --idle2: #24242a; --bg: #0b0a10; --panel: rgba(20,18,30,.9); --panelsolid: #141220; --text: #f2eefb; --muted: #b9b1cf; --accent: #c78bff; --line: rgba(255,255,255,.16);
@@ -228,7 +229,9 @@
   #promptmix .mix button { all: unset; cursor: pointer; width: 1.6em; height: 1.6em; display: grid; place-items: center; border-radius: 50%; }
   #promptmix .mix button:hover, #promptmix .mix button:focus-visible { background: rgba(255,255,255,.14); outline: none; }
   #promptmix .drift { color: var(--accent); } #promptmix .energy { color: var(--ok); }
-  #promptmix .ap { color: #7cc8ff; } #promptmix .scene { color: var(--muted); }
+  #promptmix .ap { color: #7cc8ff; } #promptmix .scene { color: var(--muted); } #promptmix .insp { color: #f3b6ff; }
+  .insplist { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; } .inspchip { all: unset; cursor: pointer; padding: 2px 10px; border: 1px solid #f3b6ff; border-radius: 999px; color: #f3b6ff; font-size: .85em; }
+  .inspchip:hover, .inspchip:focus-visible { background: rgba(243,182,255,.15); } #inspword { flex: 1; min-width: 0; }
   /* small notes inside the panel stay readable */
   #panel [style*="font-size:12px"], #panel [style*="font-size:11px"] { font-size: .82em !important; }
   .only { display: none; }
@@ -401,6 +404,7 @@
       <button class="btn relieve" id="relieve" title="Relieve: takes back, step by step and softly, what costs the most – until Dream runs smoothly again">🔮 Relieve</button>
       <button class="btn" id="relieveundo" hidden title="Undo the relief: everything back as it was">↶</button>
       <button class="btn" id="reset">↺ Reset</button>
+      <button class="btn" id="consolebtn" title="The new panel (prototype): looks, the chain and the players – a window of its own beside this one">🎛 New panel</button>
       <button class="btn" id="uilock" aria-pressed="false" aria-label="Lock the layout">🔓</button>
     </div>
   </div>
@@ -474,6 +478,8 @@
       <button data-m="flow" title="The light trails of the movement detection as input picture">Light trails</button>
     </div>
     <div class="srchint" id="srchint" role="status"></div>
+    <!-- #329: the clip deck – the small player of the input "Video"; the library opens as a window (clipdeck.js) -->
+    <div class="modepart" data-for="vid" id="clipdeck"></div>
     <div class="modepart" data-for="cam img vid flow" style="margin-top:6px">
       <label style="display:flex;align-items:center;gap:6px;margin:0" title="The outlines of the input picture lead the AI: body and room stay recognisable, only the content is dreamed (loads an extra model the first time, about 0.7 GB; needs computing time, best with a cloud GPU)"><input type="checkbox" id="edges"> Keep outlines (the body stays recognisable)</label>
       <label for="edges_scale">Outline strength <span class="val" id="v-edges_scale"></span></label>
@@ -489,20 +495,18 @@
   </div>
   <div class="row">
     <label>Own file · or made by the AI</label>
-    <input type="file" id="imgfile" accept="image/*" hidden><input type="file" id="vidfile" accept="video/*" hidden>
+    <input type="file" id="imgfile" accept="image/*" hidden>
     <div class="btns compact">
       <button class="btn modepart" data-for="img" id="imgpick" title="Choose your own picture – it becomes the input “Picture”">🖼 File</button>
-      <button class="btn modepart" data-for="vid" id="vidpick" title="Choose your own video – it becomes the input “Video”">🎞 File</button>
-      <button class="btn" id="srcclear" title="Remove picture or video – dreams on from the current picture" aria-label="Remove picture or video">✕</button>
+      <button class="btn modepart" data-for="img" id="srcclear" title="Remove the picture – dreams on from the current picture" aria-label="Remove the picture">✕</button>
       <button class="btn" id="makeimg" title="Make a picture from the prompt (about 5–15 s) – it becomes the input “Picture”">✨ Picture</button>
-      <button class="btn" id="makeclip" title="Make a picture from the prompt and a clip from it (about 8 s, looped) – it becomes the input “Video”">✨ Clip</button>
     </div>
     <button class="btn" id="imgclear" hidden>✕</button><button class="btn" id="vidclear" hidden>✕</button>
     <details id="makeother"><summary>a text other than the prompt …</summary>
       <textarea id="makeprompt" rows="2" aria-label="Other text for the made picture" placeholder="leave empty = prompt below; e.g. an old lighthouse on a cliff at night"></textarea>
     </details>
     <div id="makestate" role="status" aria-live="polite"></div>
-    <label title="The last 5 pictures and clips made, until Dream restarts – tap one to feed it in">Gallery (last 5)</label>
+    <label title="The last 5 pictures made, until Dream restarts – tap one to feed it in (clips are in the library)">Gallery (last 5)</label>
     <div id="gallery"></div>
     <div class="gfoot"><div id="gundo" role="status" aria-live="polite"></div><button class="btn" id="gclear" hidden>🗑 Delete all</button></div>
   </div>
@@ -514,6 +518,9 @@
       <label style="display:flex;align-items:center;gap:6px;margin:0"><input type="checkbox" id="rewrite" checked> rephrase in English</label>
     </div>
     <div id="heard"></div>
+    <label for="inspword" title="A word the dream shows clearly: strongly for a few seconds, then woven in. At most two at once – a third replaces the oldest.">✦ Inspiration – a word the dream shows clearly (at most two)</label>
+    <div class="btns"><input id="inspword" maxlength="32" placeholder="e.g. leaves, rainbow – English works best" aria-label="Inspiration"><button class="btn" id="inspadd">✦ Inspire</button></div>
+    <div id="insplist" class="insplist"></div>
     <!-- #127: what the AI really gets – the prompt plus every addition, coloured by where it comes from -->
     <div id="promptmix" role="status" aria-live="off" aria-label="What the AI really gets"></div>
   </div>
@@ -999,6 +1006,7 @@
 <script src="/static/motion.js"></script>
 <script src="/static/beat.js"></script>
 <script src="/static/soft.js"></script>
+<script src="/static/inspire.js"></script>
 <script src="/static/roomlight.js"></script>
 <script src="/static/huecard.js"></script>
 <script src="/static/starcard.js"></script>
@@ -1006,6 +1014,8 @@
 <script src="/static/recorder.js"></script>
 <script src="/static/wearcard.js"></script>
 <script src="/static/claudecard.js"></script>
+<script src="/static/clipplay.js"></script>
+<script src="/static/clipdeck.js"></script>
 <script src="/static/wishcard.js"></script>
 <script src="/static/dreamface.js" data-detect defer></script><!-- #214: where the painted faces have their eyes and mouth, for the dream windows: found here once per face, in a worker, when Dream asks -->
 <script>
@@ -1083,7 +1093,7 @@
   const leanCv = document.createElement('canvas'), leanCtx = leanCv.getContext('2d');
   let upKB = 0;
   const leanSettings = () => lean() ? { fmt: webpOK ? 'webp' : 'jpeg', w: work.width, h: work.height } : {};
-  const settings = () => withStyle({ ...leanSettings(), prompt: ui.prompt.value.trim() || 'psychedelic dream', strength: mod.strength(),
+  const settings = () => withStyle({ ...leanSettings(), prompt: promptNow(), strength: mod.strength(),
     // SD-Turbo denoises int(steps * strength) times: ask for enough steps to get the chosen number
     steps: Math.max(1, Math.ceil(+ui.quality.value / Math.max(0.15, mod.strength()))), seed: (+ui.seed.value || 1) + mu.seedOff,
     model: $('model').value, pose_scale: +$('pose_scale').value,
@@ -1105,7 +1115,11 @@
   // A scene takes its playlist's time (journeys: slowly), a change by hand (typing, voice, Dream Control) about 3 s
   // (#211); a change during a running fade goes on from where it stands (static/soft.js).
   const fade = { from: '', start: 0, dur: 0, p0: 0 };
-  const promptNow = () => ui.prompt.value.trim() || 'psychedelic dream';
+  // #291: the inspirations (static/inspire.js) are woven into the motif here – strong for a few seconds after they come
+  // in, then settled; every change of the woven prompt blends over like a prompt changed by hand
+  let insp = DreamInspire.track(null, '', 0, false);
+  const motifNow = () => ui.prompt.value.trim() || 'psychedelic dream';
+  const promptNow = () => DreamInspire.prompt(motifNow(), insp, performance.now());
   let promptWas = promptNow();
   function sceneFade() {
     const pt = DreamSoft.promptShare(fade, performance.now());
@@ -1116,6 +1130,10 @@
     if (was && was !== promptWas) Object.assign(fade, DreamSoft.promptSwitch(fade, was, promptWas, performance.now(), secs));
   }
   ui.prompt.addEventListener('input', () => softPrompt());
+  setInterval(() => { if (promptNow() !== promptWas) softPrompt(); }, 250);   // an inspiration settles: blend over
+  const inspNow = () => Object.keys(insp.since).join('|');
+  const inspShow = DreamCommon.inspireBox({ word: $('inspword'), add: $('inspadd'), list: $('insplist'), get: inspNow,
+    set: v => { insp = DreamInspire.track(insp, v, performance.now(), true); sendCtl({ set: { inspire: DreamInspire.join(DreamInspire.parse(v)) } }); inspShow(); } });
 
   // ---------- drift: keeps the dream alive without new input ----------
   // With a fixed seed and prompt the image-to-image loop settles on one picture. Drift lets the start noise
@@ -1138,7 +1156,7 @@
     const sp = drift.clock / 8, k = Math.floor(sp);                  // one seed every ~8 s at full drift
     const out = { seed: base + k, seed2: base + k + 1, st: +smooth(sp - k).toFixed(2), prompt2: null, pt: 0 };
     if ($('drift_prompt').checked) {
-      const p = ui.prompt.value.trim() || 'psychedelic dream', pp = drift.clock / 20, i = Math.floor(pp);
+      const p = promptNow(), pp = drift.clock / 20, i = Math.floor(pp);
       const v = j => DRIFT_VARIANTS[((j % DRIFT_VARIANTS.length) + DRIFT_VARIANTS.length) % DRIFT_VARIANTS.length];
       Object.assign(out, { prompt: p + ', ' + v(i), prompt2: p + ', ' + v(i + 1), pt: +smooth(pp - i).toFixed(2) });
     }
@@ -1434,9 +1452,11 @@
   }
   // #211: a new input blends in – the last picture built from the old input lies over the new source and leaves in
   // about 3 s. It is the picture the AI saw last, so a switch during a blend goes on from that mix without a jump.
-  const soft = { cv: document.createElement('canvas'), on: false, start: 0, built: false };
-  function softSwitch(hard) {                          // before the input changes; hard: a cut (the drop)
-    soft.on = !hard && soft.built; soft.start = 0;
+  // #329: secs – how long (the clip deck's crossfade, clip_fade); 0 is a cut
+  const soft = { cv: document.createElement('canvas'), on: false, start: 0, built: false, secs: DreamSoft.SECS };
+  function softSwitch(hard, secs) {                    // before the input changes; hard: a cut (the drop)
+    soft.secs = secs == null ? DreamSoft.SECS : +secs;
+    soft.on = !hard && soft.built && soft.secs > 0; soft.start = 0;
     if (!soft.on) return;
     soft.cv.width = work.width; soft.cv.height = work.height;
     soft.cv.getContext('2d').drawImage(work, 0, 0);
@@ -1445,7 +1465,7 @@
     if (!buildSource()) return false;                  // the new source is not there yet: the blend waits for it
     soft.built = true;
     if (!soft.on) return true;
-    const now = performance.now(), share = DreamSoft.oldShare(now - (soft.start || (soft.start = now)));
+    const now = performance.now(), share = DreamSoft.oldShare(now - (soft.start || (soft.start = now)), soft.secs);
     if (share <= 0) { soft.on = false; return true; }
     wctx.save(); wctx.globalAlpha = share; wctx.drawImage(soft.cv, 0, 0, work.width, work.height); wctx.restore();
     return true;
@@ -1537,7 +1557,7 @@
   // every part stays on screen; the ones without effect for this input are pale, with a tooltip saying when they work
   const SRC_HINTS = { dream: T('No input picture – the AI dreams on from its last picture, led only by the prompt.'),
     cam: T('The live picture of this Mac\'s camera.'), img: T('A picture: your own file, from the gallery or made by the AI.'),
-    vid: T('A looped video: your own file, a clip from the gallery or made by the AI.'),
+    vid: T('A video from the library: scenes of the subconscious, your own videos in the library folder, or a clip from the dream.'),
     flow: T('The light trails of the movement detection – “Movement” must be on.') };
   const PART_NAMES = { dream: T('Dream only'), cam: T('Camera'), img: T('Picture'), vid: 'Video', flow: T('Light trails') };
   function markModeParts() {
@@ -1596,8 +1616,8 @@
   }
   const flowCam = () => $('flow_device').value || $('cam_device').value;
   // keep: back to the dream from the current picture (autopilot); hard: a cut instead of the soft switch (the drop)
-  async function setMode(m, keep, hard) {
-    softSwitch(hard);
+  async function setMode(m, keep, hard, secs) {
+    softSwitch(hard, secs);
     mode = m;
     document.body.className = document.body.className.replace(/m-\w+/, 'm-' + m);
     markModeParts();
@@ -1624,22 +1644,52 @@
     const img = new Image(); img.onload = () => { softSwitch(); srcImage = img; last = null; tick(); }; img.src = URL.createObjectURL(f);
   };
   $('imgpick').onclick = () => $('imgfile').click();
-  $('vidpick').onclick = () => $('vidfile').click();
   $('srcclear').onclick = () => (mode === 'vid' ? $('vidclear') : $('imgclear')).click();
   $('imgclear').onclick = () => {
     if (srcImage) URL.revokeObjectURL(srcImage.src);
     softSwitch(); srcImage = null; $('imgfile').value = ''; status(T('Picture removed – dreams on from the current picture.')); tick();
   };
-  $('vidclear').onclick = () => {
+  // the video goes, softly over `secs`: the stage dreams on from its current picture (the input stays "Video")
+  function videoOff(secs) {
     const v = $('vid'); v.pause();
-    if (v.src) URL.revokeObjectURL(v.src);
-    softSwitch(); v.removeAttribute('src'); v.load(); $('vidfile').value = ''; status(T('Video removed – dreams on from the current picture.')); tick();
-  };
-  $('vidfile').onchange = e => {
-    srcFrom = 'file'; srcUrl = ''; srcBy = 'hand'; if (mode !== 'vid') setMode('vid');
-    const f = e.target.files[0]; if (!f) return;
-    const v = $('vid'); softSwitch(); v.src = URL.createObjectURL(f); v.play(); last = null; tick();
-  };
+    if (v.src.startsWith('blob:')) URL.revokeObjectURL(v.src);
+    softSwitch(false, secs); v.removeAttribute('src'); v.load(); srcUrl = ''; clipPlay.cleared();
+    status(T('Back in the dream – it dreams on from the current picture.')); tick();
+  }
+  // ☾ (and ✕ of earlier pages, the phone's "vidclear", a deleted clip): back into the dream with the deck's crossfade
+  $('vidclear').onclick = () => (clipPlay.current ? clipPlay.stop() : videoOff());
+
+  // ---------- #329: the clip deck – the player of the input "Video" (clipplay.js) and its mini player and library window
+  // (clipdeck.js, the same in Dream Control). The library is the one list of videos: the subconscious's clips, any
+  // video in the library folder, the clips made from the dream (temporary until kept). Every change into a clip, from
+  // clip to clip and back into the dream is crossfaded live over clip_fade seconds – the AI dreams on over it.
+  const clipPlay = DreamClipPlay.create({
+    video: $('vid'),
+    lib: () => clipDeck.lib(),
+    switchTo: secs => softSwitch(false, secs),
+    show: () => {
+      const c = clipPlay.current;
+      srcUrl = c ? c.url : ''; if (c && c.id) srcFrom = 'library';
+      if (mode !== 'vid') setMode('vid', false, false, soft.secs); else tick();
+    },
+    dream: secs => videoOff(secs),
+    state: st => clipDeck.state(st)
+  });
+  $('vid').addEventListener('ended', () => clipPlay.ended());
+  const clipDeck = DreamClipDeck.mount($('clipdeck'), {
+    send: (op, arg) => { if (op === 'play') srcBy = 'hand'; clipPlay.command({ op, ...(arg || {}) }); },
+    set: (k, v) => { sendCtl({ set: { [k]: v } }); clipPlay.settings({ [k]: v }); },
+    make: () => { srcBy = 'hand'; make('clip', makeText()); },
+    finder: true,
+    onLib: () => clipPlay.libraryChanged(null),
+    onKept: kept => clipPlay.libraryChanged(kept)
+  });
+  let clipSent = '', shownWorld = 'classic';          // the style world shown now (the autopilot's clips of it)
+  setInterval(() => {                                  // what plays, for the mini player and Dream Control (4 times a second)
+    const st = clipPlay.state(), key = JSON.stringify(st);
+    if (key === clipSent) return;
+    clipSent = key; clipDeck.state(st); sendCtl({ cmd: 'clipdeck', arg: st });
+  }, 250);
 
   // ---------- the body as an OpenPose skeleton for the pose ControlNet (#85: from the stage's own detection) ----------
   let poseBlob = null, poseAt = 0, poseTimer = 0;
@@ -1803,7 +1853,7 @@
     if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('hide');
     if (e.key === 'f' || e.key === 'F') full();
     if (e.key === 's' || e.key === 'S') save();
-    if (e.key === ' ') { e.preventDefault(); toggleRun(); }
+    if (e.key === ' ') { e.preventDefault(); toggleRun(); sendCtl({ set: { running } }); }   // #316: Dream knows the dream rests
     if (e.key === 'v' || e.key === 'V') startVoice(null, danceLab.open ? 'feedback' : 'prompt');   // #243: in the dance lab a spoken "good"/"bad"
   });
   addEventListener('keyup', e => { if (e.key === 'v' || e.key === 'V') stopVoice(); });
@@ -2137,20 +2187,31 @@
   const mzoom = () => Math.min(0.08, msens() * (0.03 * mspread() + 0.045 * mspeed()));
   // the transformation and what makes it up (#115): the slider, then what music, movement, presence and drift add.
   // Pose no longer lifts it to 0.7 – the skeleton shapes the figure through the ControlNet's own strength.
+  // #291: a hand on a slider of the new panel wins – the music's and the body's part of that slider step back while the
+  // hand holds it and come back within a second after (the panel tells it through `DreamBridge.console.hand`)
+  const handAt = {};
+  const handGate = k => (handAt[k] ? clamp((performance.now() - handAt[k] - 1500) / 1000, 0, 1) : 1);
   function strengthParts() {
-    const slider = +ui.strength.value * damp(0.8);
-    const music = sens() * mu.intensity * (0.22 * musicPattern().push * mu.beatEnv + 0.06 * band.mid) + 0.3 * sens() * mu.drop;
-    const parts = { slider, music, motion: msens() * 0.25 * mspeed() + 0.3 * danceAi('strength'), wake: 0.25 * wake, drift: 0.25 * drift.kick };
+    const slider = +ui.strength.value * damp(0.8), hg = handGate('strength');
+    const music = hg * (sens() * mu.intensity * (0.22 * musicPattern().push * mu.beatEnv + 0.06 * band.mid) + 0.3 * sens() * mu.drop);
+    const parts = { slider, music, motion: hg * (msens() * 0.25 * mspeed() + 0.3 * danceAi('strength')), wake: 0.25 * wake, drift: 0.25 * drift.kick };
     const raw = slider + parts.music + parts.motion + parts.wake + parts.drift;
     return { ...parts, raw, total: clamp(raw, 0.15, 0.95) };   // the AI needs at least 0.15 for one whole step
   }
+  // #291: what the music and the body add to zoom and colour (the new panel shows them on its sliders)
+  const modPart = {
+    zoom: { music: () => handGate('zoom') * sens() * mu.intensity * 0.035 * musicPattern().bass * band.bass,
+      body: () => handGate('zoom') * (mzoom() + 0.04 * danceAi('zoom')) },
+    hue: { music: () => handGate('hue') * sens() * mu.intensity * 18 * musicPattern().mid * band.mid,
+      body: () => handGate('hue') * (Math.min(30, msens() * 18 * mspeed()) + 18 * danceAi('hue')) },
+  };
   const mod = {
     strength: () => strengthParts().total,
-    zoom: () => (noZoom ? 0 : +ui.zoom.value * damp(0.35) + sens() * mu.intensity * 0.035 * musicPattern().bass * band.bass) + mzoom()
-      + driftAmt() * (0.004 + 0.003 * Math.sin(drift.clock * 0.6)) + 0.04 * danceAi('zoom'),     // drift: a slow breathing zoom
+    zoom: () => (noZoom ? 0 : +ui.zoom.value * damp(0.35) + modPart.zoom.music()) + modPart.zoom.body()
+      + driftAmt() * (0.004 + 0.003 * Math.sin(drift.clock * 0.6)),     // drift: a slow breathing zoom
     rot: () => +ui.rot.value * damp(0.35) * (1 + sens() * 1.5 * band.high) + sens() * 6 * mu.jolt * mu.joltDir
       + (+ui.rot.value < 0 ? -1 : 1) * msens() * 2.5 * mspeed() + driftAmt() * 0.6 * Math.sin(drift.clock * 0.23) + 2.5 * danceAi('rot'),
-    hue: () => +ui.hue.value * damp(0.3) + sens() * mu.intensity * 18 * musicPattern().mid * band.mid + Math.min(30, msens() * 18 * mspeed()) + 18 * danceAi('hue'),
+    hue: () => +ui.hue.value * damp(0.3) + modPart.hue.music() + modPart.hue.body(),
     // more of the previous dream flows in while moving, so the swirl shows even with a low dream share
     mix: () => clamp(+ui.mix.value - sens() * 0.15 * musicPattern().push * mu.beatEnv - 0.4 * sens() * mu.drop
       + msens() * 0.3 * mspeed() + 0.3 * danceAi('mix'), 0, 0.9),
@@ -2483,6 +2544,8 @@
         }
         if (BIND[k]) { const el = $(BIND[k]); if (el.type === 'checkbox') el.checked = !!v; else el.value = v; }
         if (k.startsWith('world')) worldBand.set({ [k]: v });
+        if (k === 'world') shownWorld = String(v);
+        if (k === 'clip_fade' || k === 'clip_speed' || k === 'clip_order') { clipPlay.settings({ [k]: v }); clipDeck.settings({ [k]: v }); }   // #329
         if (k === 'mode' && v !== mode) origSetMode(v);
         if (k === 'backend') switchBackend(v);
         if (k === 'cloud_bridge') showComputing();
@@ -2728,17 +2791,19 @@
   // The same pieces as settings() uses, in its order: a prompt change (a scene, by hand) wins over the energy words,
   // which win over the drift variants; the autopilot's words for the music come on top. Each addition has its own switch right here.
   const MIX_OFF = { drift: 'drift_prompt', energy: 'row:ai.prompt', piece: 'row:ai.piece', ap: 'ap_words' };
-  const MIX_NAME = { drift: T('Vary the prompt gently'), energy: T('Content reacts to energy'), piece: T('Prompt piece of a move of yours'), ap: T('Autopilot: words for the music') };
+  const MIX_NAME = { insp: T('Inspiration (new panel)'), drift: T('Vary the prompt gently'), energy: T('Content reacts to energy'), piece: T('Prompt piece of a move of yours'), ap: T('Autopilot: words for the music') };
   let mixShown = '';
   function promptMix() {
     const base = ui.prompt.value.trim() || 'psychedelic dream', parts = [], pc = v => Math.round(v * 100) + ' %';
     const sf = sceneFade(), en = energySettings(), dr = driftSettings(), pi = pieceSettings();
-    const tail = t => t && t.startsWith(base + ', ') ? t.slice(base.length + 2) : t;
+    const woven = promptNow(), tail = t => t && t.startsWith(woven + ', ') ? t.slice(woven.length + 2) : t;   // #291: with the inspirations
     if (sf.prompt) parts.push({ src: 'scene', text: T('Blending over: still {p} of the old prompt', { p: pc(1 - sf.pt) }) });
     else if (pi.prompt) parts.push({ src: 'piece', text: T('“{t}” · {p}', { t: tail(pi.prompt2), p: pc(pi.pt) }) });
     else if (en.prompt) parts.push({ src: 'energy', text: T('calm “{a}” ⇄ wild “{b}” · {p} wild', { a: tail(en.prompt), b: tail(en.prompt2), p: pc(en.pt) }) });
     else if (dr.prompt) parts.push({ src: 'drift', text: T('“{a}” → “{b}” · {p}', { a: tail(dr.prompt), b: tail(dr.prompt2), p: pc(dr.pt) }) });
     if (apStyle) parts.push({ src: 'ap', text: T('“{t}”', { t: apStyle }) });
+    for (const i of DreamInspire.shown(insp, performance.now()))
+      parts.push({ src: 'insp', word: i.word, text: i.strong ? T('✦ “{w}” – strongly, for a few seconds', { w: i.word }) : T('✦ “{w}”', { w: i.word }) });
     return { base, parts };
   }
   const esc = DreamCommon.esc;
@@ -2746,11 +2811,14 @@
     const { base, parts } = promptMix();
     const html = esc(T('The AI gets:')) + ' <span class="base">' + esc(base) + '</span>' + (parts.length
       ? ' ' + parts.map(p => `<span class="mix ${p.src}" title="${esc(MIX_NAME[p.src] || T('Prompt change'))}">+ ${esc(p.text)}`
+        + (p.src === 'insp' ? `<button data-insp="${esc(p.word)}" aria-label="${esc(T('Switch off: {x}', { x: p.word }))}" title="${esc(T('Fade out'))}">✕</button>` : '')
         + (MIX_OFF[p.src] && (!MIX_OFF[p.src].startsWith('row:') || tableMode()) ? `<button data-off="${MIX_OFF[p.src]}" aria-label="${esc(T('Switch off: {x}', { x: MIX_NAME[p.src] }))}" title="${esc(T('Switch off'))}">✕</button>` : '') + '</span>').join('')
       : ' <span>' + esc(T('– exactly the prompt above, nothing added.')) + '</span>');
     if (html !== mixShown && !$('promptmix').contains(document.activeElement)) { $('promptmix').innerHTML = html; mixShown = html; }
   }
   $('promptmix').addEventListener('click', e => {
+    const bi = e.target.closest('button[data-insp]');
+    if (bi) { const v = DreamInspire.toggle(inspNow(), bi.dataset.insp); insp = DreamInspire.track(insp, v, performance.now(), true); sendCtl({ set: { inspire: v } }); inspShow(); showPromptMix(); return; }
     const b = e.target.closest('button[data-off]'); if (!b) return;
     if (b.dataset.off.startsWith('row:')) { const rows = tableRows().map(r => (r.dst === b.dataset.off.slice(4) ? { ...r, on: false } : r)); tableSend(rows); dancePanel.map(rows); }   // #249: the rows that do it – the mood's or flowtrack's
     else { const el = $(b.dataset.off); el.checked = false; el.dispatchEvent(new Event('change')); }
@@ -2775,14 +2843,14 @@
   function energySettings() {
     // #249: how wild is the table's word ("ai.prompt": the energy of whatever sources the mode listens to)
     if (!touchOn('touch_content') || !energyWords.calm || energyWords.for !== ui.prompt.value.trim()) return {};
-    const p = ui.prompt.value.trim();
+    const p = promptNow();
     return { prompt: p + ', ' + energyWords.calm, prompt2: p + ', ' + energyWords.wild, pt: +clamp(moveGain('ai.prompt'), 0, 1).toFixed(2) };
   }
 
   // #236: a taught move brings its piece of prompt along – blended in by as much as its row asks for (only with the
   // clutch engaged, like everything the dance does); it goes before the energy words while it acts
   function pieceSettings() {
-    const pc = movePiece(), p = ui.prompt.value.trim() || 'psychedelic dream';
+    const pc = movePiece(), p = promptNow();
     return pc && pc.pt > 0.02 ? { prompt: p, prompt2: p + ', ' + pc.text, pt: pc.pt } : {};
   }
 
@@ -3567,7 +3635,7 @@
     prompt = String(prompt || '').trim();
     if (!prompt) { makeState(T('First type what the picture should show.')); return; }
     if (making) { makeState(T('Already computing – wait a moment.'), true); return; }
-    making = true; $('makeimg').disabled = $('makeclip').disabled = true;
+    making = true; $('makeimg').disabled = true;
     const { w, h } = dims(), frames = 48, got = [];
     let start = null;
     try {
@@ -3598,14 +3666,13 @@
       const r = await fetch('/gallery', { method: 'POST', body: fd });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || T('Gallery not reachable.'));
-      makeState(kind === 'clip' ? T('The clip runs as video (loop).') : T('The picture is the input now.'));
+      makeState(kind === 'clip' ? T('The clip runs – temporary until you keep it (💾 in the library).') : T('The picture is the input now.'));
     } catch (e) { makeState(T('Did not work: {e}', { e: e.message })); }
-    finally { making = false; $('makeimg').disabled = $('makeclip').disabled = false; }
+    finally { making = false; $('makeimg').disabled = false; }
   }
   // one prompt: the dream's prompt makes the picture, unless "anderer Text" holds something
   const makeText = () => $('makeprompt').value.trim() || $('prompt').value.trim();
   $('makeimg').onclick = () => { srcBy = 'hand'; make('img', makeText()); };
-  $('makeclip').onclick = () => { srcBy = 'hand'; make('clip', makeText()); };
   // feed in, save, delete – and #142: a deletion can be taken back for a few seconds, then the files are gone
   const { act: galleryAct } = DreamCommon.gallery({ say: t => makeState(t), undoBox: $('gundo'), buttonClass: 'btn' });
   $('gclear').onclick = () => { if (confirm(T('Delete all pictures and clips of the gallery? (Saved copies in ~/Pictures/Dream stay.)'))) galleryAct('', 'clear'); };
@@ -3980,6 +4047,28 @@
   const flowChoice = (key, value, code, vars) => ({ value, why: DreamFlowAuto.why(code, vars), hand: flowHands[key] });
   // #253: … and when the automatic's choice is what the performer's profile was learned with, it says so
   const flowKnown = s => (s && s.known && flowFit.profile ? ' ' + T('As learned for “{n}”.', { n: flowFit.profile.name }) : '');
+  // #291: the new panel (static/console.html, a window of its own opened from here) reads what the music and the body
+  // add to its sliders right now – in the setting's own units – and tells when a hand holds one of them (`handGate`)
+  // #291: the new panel opens in a window of its own (a second screen); it reads this stage through `DreamBridge.console`
+  let consolePage = null;
+  $('consolebtn').onclick = () => {
+    if (consolePage && !consolePage.closed) { consolePage.focus(); return; }
+    consolePage = window.open('/console', 'dream-console', 'popup,width=1400,height=950');
+    if (!consolePage) status(T('The browser blocked the window – allow pop-ups for Dream, then “🎛 New panel” again.'));
+  };
+  window.DreamBridge.console = {
+    v: 1,
+    live: () => {
+      const p = strengthParts(), fxBody = Object.keys(danceOut).filter(k => k.startsWith('fx.')).reduce((m, k) => Math.max(m, Math.abs(danceOut[k] || 0)), 0);
+      return { strength: { music: p.music, body: p.motion }, zoom: { music: modPart.zoom.music(), body: modPart.zoom.body() },
+        hue: { music: modPart.hue.music(), body: modPart.hue.body() },
+        fx_amt: { music: $('fx_beat').checked ? 0.3 * mu.beatEnv : 0, body: 0.5 * fxBody },
+        beat: mu.beatEnv, clutch: clutchOn(),
+        // the picture or clip fed in: what an own look keeps of the input (null: none the server has – a file picked here)
+        src: (mode === 'img' || mode === 'vid') && srcUrl ? { kind: mode, url: srcUrl } : null };
+    },
+    hand: key => { if (['strength', 'zoom', 'hue'].includes(key)) handAt[key] = performance.now(); },
+  };
   window.DreamBridge.flowtrack = {
     lab: { ...labOpts, title: T('Movement patterns'),
       // drawn over the camera picture: where Dream's picture lies in it (the calibration), and the one person
@@ -4372,7 +4461,11 @@
     ap.mediaAt = performance.now() + (240000 + r() * 240000) * (1.4 - L);   // the next in ~3–9 minutes
     ap.busy = true;
     try {
-      if (galleryNow.length && r() < 0.3) {
+      const worldClip = DreamClipPlay.pickWorld(clipDeck.lib(), shownWorld, r);   // #329: now and then a clip of the shown world
+      if (worldClip && r() < 0.4) {
+        apSay(T('plays a clip of the style world'));
+        srcBy = 'auto'; clipPlay.play(worldClip, 'world:' + shownWorld);
+      } else if (galleryNow.length && r() < 0.3) {
         const g = galleryNow[Math.floor(r() * galleryNow.length)];
         apSay(g.kind === 'clip' ? T('plays a clip from the gallery') : T('takes a picture from the gallery'));
         srcBy = 'auto'; await galleryAct(g.id, 'use');
@@ -4463,7 +4556,8 @@
   function nowLine() {
     let src = MODE_NAMES[mode] || mode;
     if (mode === 'img') src += srcImage ? (srcFrom === 'gallery' ? T(' from the gallery') : srcFrom === 'phone' ? T(' from the phone') : srcFrom === 'file' ? T(' (own file)') : '') : T(' – none chosen, dreams on');
-    if (mode === 'vid') src = ($('vid').src ? (srcFrom === 'gallery' ? T('Clip from the gallery') : srcFrom === 'phone' ? T('Video from the phone') : T('Video (own file)')) + T(' (loop)') : T('Video – none chosen, dreams on'));
+    if (mode === 'vid') src = $('vid').src ? (clipPlay.current && clipPlay.current.title ? T('Clip: {t}', { t: clipPlay.current.title }) : srcFrom === 'phone' ? T('Video from the phone') : T('Video'))
+      : T('Video – none chosen, dreams on');
     if (mode === 'flow' && !flowOn()) src += T(' – movement is off');
     const g = (mode === 'img' || mode === 'vid') && srcFrom === 'gallery' ? galleryNow.find(x => x.url === srcUrl) : null;
     if (g && g.prompt) src += ' ' + T('“{t}”', { t: g.prompt.slice(0, 40) + (g.prompt.length > 40 ? '…' : '') });
@@ -4502,6 +4596,7 @@
       srcUrl = '';
     }
     if (c === 'vidclear') $('vidclear').click();
+    if (c === 'clip' && arg) { if (arg.op === 'play') srcBy = 'hand'; clipPlay.command(arg); }   // #329: Dream Control's clip deck
     if (c === 'qr') guestCode();
     if (c === 'calm') calm = true;                     // nobody in front of Dreamy Eyes – the dream calms down
     if (c === 'wake') { calm = false; wake = 1; }      // someone came
@@ -4510,7 +4605,8 @@
       // setMode (not origSetMode): the phone shows the new source too
       srcUrl = arg.url; srcFrom = arg.url.startsWith('/media/g-') ? 'gallery' : 'phone';
       if (arg.kind === 'img') { const img = new Image(); img.onload = () => { srcImage = img; last = null; setMode('img'); renderGallery(galleryNow); }; img.src = arg.url; }
-      else { const v = $('vid'); v.src = arg.url; v.play(); last = null; setMode('vid'); renderGallery(galleryNow); }
+      else if (arg.clip && arg.clip.url === arg.url) clipPlay.play(arg.clip, 'all');      // #329: a clip made from the dream
+      else clipPlay.playUrl(arg.url, srcFrom === 'phone' ? T('Video from the phone') : T('Video'));
     }
   }
   // #216: "↺ Reset" – the server glides the picture's settings to their defaults and takes it back for a few seconds
@@ -4536,6 +4632,7 @@
       if (m.stars) starCard.show(m.stars);                                                 // #271
       if (m.rec) recCard.show(m.rec);                  // #276
       if (m.claude) claudeCard.show(m.claude);         // #294
+      if (m.library) clipDeck.changed(m.library);     // #329
       if (m.wish) wishCard.show(m.wish);               // #296
       if (m.wear) wearShow(m.wear);                    // #277: the worn devices
       if (m.set && 'clutch' in m.set && (m.by === 'wear' || m.by === 'receiver')) wearPressed(m.set.clutch, m.by);   // … the clutch moved on the wrist or the receiver
@@ -4545,6 +4642,9 @@
       if (m.worlds) worldBand.worlds(m.worlds);             // #224
       if (m.world_drift) worldBand.drift(m.world_drift);
       if (m.reset) resetMsg(m.reset);
+      if (m.state && 'inspire' in m.state) insp = DreamInspire.track(insp, m.state.inspire, performance.now(), false);
+      if (m.set && 'inspire' in m.set) insp = DreamInspire.track(insp, m.set.inspire, performance.now(), true);   // #291
+      if ((m.set && 'inspire' in m.set) || (m.state && 'inspire' in m.state)) inspShow();
       if (m.state) applyState(m.state);
       if (m.set && m.by) Object.keys(m.set).forEach(apManual);     // changed by hand on the phone, MIDI, …
       if (m.set && m.by) { if ('flow_kind' in m.set) flowHand('kind'); if ('flow_short' in m.set) flowHand('short'); }   // #252: … is the hand's, not the automatic's

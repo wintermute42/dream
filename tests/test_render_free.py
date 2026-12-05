@@ -38,3 +38,15 @@ def test_every_emptying_waits_for_the_gpu(server, monkeypatch):
     with r.gpu_lock:                                  # inside a step that holds the GPU itself: no deadlock
         r.torch.mps.empty_cache()
     assert len(emptied) == 2
+
+
+def test_the_video_model_goes_before_a_picture(server, monkeypatch):
+    """#333: a memory (video model) and then the start picture (SDXL) in one process – the video model is let go first."""
+    import subconscious
+    r = server.render
+    r._motion["pipe"] = object()
+    painted = []
+    monkeypatch.setattr(r, "make_still", lambda *a, **k: painted.append(dict(r._motion)) or "picture")
+    assert subconscious.Painter().still("p", 1, [], [], None, None) == "picture"
+    assert painted == [{}]
+    r.release_motion()                                # nothing held: nothing to do

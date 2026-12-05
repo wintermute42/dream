@@ -26,8 +26,11 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
 **Spielen**
 
 - [Bedienung](#bedienung)
+  - [Das neue Bedienfeld (Prototyp)](#das-neue-bedienfeld-prototyp)
   - [Autopilot](#autopilot)
   - [Bilder und Clips per Prompt](#bilder-und-clips-per-prompt)
+  - [Clip-Library](#clip-library)
+  - [Unterbewusstsein (Szenen im Hintergrund)](#unterbewusstsein-szenen-im-hintergrund)
 - [Playlists und Autostart](#playlists-und-autostart)
 - [Ausgabe auf Beamer oder zweitem Monitor (16:9)](#ausgabe-auf-beamer-oder-zweitem-monitor-169)
 - [Als Quelle in Resolume (Syphon)](#als-quelle-in-resolume-syphon)
@@ -87,6 +90,7 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
 - [Platz und Entfernen](#platz-und-entfernen)
 - [Abnahme](#abnahme)
 - [Tests](#tests)
+- [Eine Einstellung hinzufügen](#eine-einstellung-hinzufügen)
 - [Lizenzen](#lizenzen)
 
 ---
@@ -308,9 +312,10 @@ mit der GPU gestoppt, deshalb ist der Lauf selbst etwas langsamer als sonst. Sta
   ein Modell lädt, wartet auf dieses Laden.
 - **Eingang & Prompt** (eine Karte, zwei Ebenen): Oben **„Eingang – woraus malt die KI?“** als Reiter: **Nur Traum**
   (kein Eingangsbild, die KI träumt aus ihrem letzten Bild weiter), **Kamera**, **Bild**, **Video**, **Leuchtspuren** (aus der Bewegungserkennung).
-  Jeder Reiter zeigt, was zu ihm gehört: Im Reiter Bild bzw. Video wählst du eine eigene Datei oder lässt die KI ein
-  Bild bzw. einen Clip erzeugen, dort liegt auch die Galerie. „✕ Entfernen“ nimmt Bild oder Video wieder heraus,
-  dann träumt es aus dem aktuellen Bild weiter. **Kamera:** welche Kamera des Macs Dream nimmt
+  Jeder Reiter zeigt, was zu ihm gehört: Im Reiter Bild wählst du eine eigene Datei oder lässt die KI ein Bild
+  erzeugen (dort liegt auch die Galerie; „✕“ nimmt das Bild wieder heraus, dann träumt es aus dem aktuellen Bild
+  weiter); im Reiter Video spielt der **Clip-Player** Clips der [Clip-Library](#clip-library) („☾“ geht zurück in den
+  Traum). **Kamera:** welche Kamera des Macs Dream nimmt
   (z. B. eine 60-fps-Webcam oder ein Handy per Continuity, Iriun oder DroidCam), auch am Handy wählbar. Darunter **„Prompt – was malt die KI daraus?“**: das eine Textfeld
   für den Traum (Verwandlung 0: „KI aus“, der Prompt ruht).
 - **Weiche Wechsel (#211):** Ein neuer Eingang und ein neuer Prompt blenden in etwa 3 s über, statt zu springen;
@@ -515,6 +520,68 @@ Tempo lokal (M2 Max, 512 px): etwa 4 bis 5 Bilder pro Sekunde mit 1 Schritt, etw
 
 <sub>[↑ Inhalt](#inhalt)</sub>
 
+### Das neue Bedienfeld (Prototyp)
+
+Ein zweites Bedienfeld neben dem alten, gebaut nach dem Bedienkonzept „Dream als Instrument“ (#291, Teil 1). Das alte
+Bedienfeld bleibt, wie es ist; beide steuern denselben Traum und zeigen denselben Stand – was du in einem änderst, zeigt
+das andere sofort. **Öffnen:** „🎛 Neues Bedienfeld“ oben im alten Bedienfeld öffnet es in einem eigenen Fenster (leg es
+auf einen zweiten Bildschirm). So geöffnet zeigt es auch, was Musik und Körper gerade auf jeden Regler legen; unter
+`http://127.0.0.1:7860/console` geht es auch, nur ohne diese Balken. Es ist eine Seite nur für diesen Mac (nicht übers WLAN).
+
+Was es hat, von oben nach unten – ein Fenster, nichts blendet von selbst ein oder aus:
+- **Das Bild**, wie das Publikum es sieht (das Bild des Ausgabefensters). 👁 schaltet es hier aus und schont die
+  Grafikkarte (Beamer und Syphon laufen weiter; der Rahmen sagt das, Antippen oder 👁 holt es zurück), ⧉ öffnet ein Ausgabefenster. Drei Lämpchen zeigen die Mitspieler (gelb
+  Musik, magenta Körper, cyan Autopilot); der Rahmen wird magenta, solange die Kupplung an ist. Darunter eine Zeile:
+  Eingabe, Motiv, gehalten, Aufnahme, Bilder pro Sekunde der KI, ob die Bühne verbunden ist.
+- **Looks:** Taste antippen = mit dem gewählten Übergang spielen (Schnitt, 2, 4, 8 oder 16 s; die Zahlen gleiten,
+  Eingabe und Motiv kommen sofort; fasst die Hand einen Regler an, nimmt sie ihn aus dem Gleiten). Freie (oder eigene)
+  Taste lange drücken = den aktuellen Stand dort merken: Eingabe, Motiv mit Inspirationen, die Regler des Traums und ihre
+  Feinheiten, Effekte, Stil und Seed – nie die Helligkeit. Mit der Eingabe Bild oder Clip merkt sich der Look auch das
+  eingespeiste Bild oder den Clip (als Kopie, sie bleibt, wenn die Galerie geleert wird) und speist es beim Spielen wieder
+  ein; eine direkt auf der Bühne gewählte Datei kann er sich nicht merken – so ein Look lässt die Eingabe, wie sie ist.
+  Zwei eigene Looks heißen nie gleich („ 2“, „ 3“). ✕ löscht einen eigenen Look (zweimal tippen). Ein Punkt auf
+  der Taste: seit dem Spielen geändert. Vier Looks sind fest und lassen sich weder ändern noch löschen – **Spiegel,
+  Aura, Ich im Traum, Kostüm**: Sie stellen nur die Regler „Raum verwandeln“, „Ich verwandeln“ und „Aura“ und schalten
+  die Kamera ein; Motiv, Inspirationen und Effekte bleiben. Deine Looks liegen in `~/.config/dream/looks.json`. In den
+  Feinheiten der Looks steht die Playlist (wählen, nächste, Abstand, zufällig).
+- **Mitspieler:** 🎵 Musik, 🕺 Körper und 🤖 Autopilot, je ein Schalter mit Stärke. Der Schalter des Körpers ist die
+  Kupplung, solange Dream Dance den Körper liest; „liest ihn“ wählt, wer den Körper liest (Stimmung, Flowtrack, Dream
+  Dance – der Bewegungsmodus). Gelöst gleiten die Werte des Tanzes in etwa 1,5 s zur Hand zurück.
+- **Die Kette** von links nach rechts: **1 Quelle** (Eingaben Nur Traum, Kamera, Bild, Video; das Motiv – der eine
+  Prompt, auch für „Bild machen“ und „Clip machen“; **Inspirationen**: ein Wort, das der Traum deutlich zeigt – sechs
+  Kacheln (anfangs Blätter, Blumen, Regenbogen, Schmetterlinge, Sterne, Kristalle; eine Kachel lange drücken = anderes
+  Wort oder leeren, gemerkt in `looks.json`) oder ein Wort aus dem Eingabefeld (Englisch wirkt am besten). Höchstens zwei
+  zugleich, ein drittes verdrängt das älteste. Angetippt führt ein Wort etwa 8 s kräftig den Prompt an und bleibt dann
+  eingewoben; nochmal angetippt blendet es weich aus. Das alte Bedienfeld und Dream Remote/Dream Control haben unter dem
+  Prompt ein Feld „✦ Inspiration“ (ein Wort, ✦ Inspirieren; ✕ an einem Wort blendet es aus) – auch Gäste dürfen das.
+  „Bild machen“, „Clip machen“ und die Galerie), **2 Traum** (die Hauptregler Raum verwandeln, Ich verwandeln, Aura, Lebendigkeit,
+  Traum-Anteil, Drehung, Zoom, Farbe; 📌 Halten, 🎲 Variante – ein neuer Seed – und ↩ zurück zur Fassung davor), **3 Effekte** (der Regler
+  Effekte, fünf Gruppen – Symmetrie, Raum, Nachleuchten, Glitch, Farbe –, von denen höchstens drei zugleich wirken, die
+  älteste geht; Auslöser), **4 Ausgabe** (Helligkeit, ■ Blackout, ● Aufnehmen). Jede Stufe klappt ihre **Feinheiten**
+  von Hand aus (das Bedienfeld merkt sich, welche offen sind). Was in einer Feinheit vom Grundwert abweicht, steht
+  auch zugeklappt in ihrer Zeile (z. B. „Playlist: Stadt ✕“, „Stilmodell: Pixel-Art ✕“; ✕ stellt es zurück). Eine
+  laufende Playlist zeigt sich außerdem unter den Eingabe-Knöpfen – sie wechselt Motiv und Quelle von selbst („✕ Stopp“
+  beendet sie).
+- **Wer einen Regler bewegt:** die Punkte neben jedem Hauptregler – weiß die Hand (dieses Bedienfeld, das alte, Dream
+  Control, MIDI, ein Look), gelb die Musik, magenta der Körper, cyan der Autopilot; die Balken auf der Schiene zeigen,
+  was Musik und Körper auf den Hand-Wert legen. Fasst die Hand „Raum verwandeln“, „Zoom“ oder „Farbe“ an, gewinnt sie:
+  Der Anteil von Musik und Körper an diesem Regler tritt zurück, solange du ihn hältst, und kommt innerhalb einer
+  Sekunde danach wieder.
+
+**Was es noch nicht kann** (Teil 1 eines Prototyps):
+- „Ich verwandeln“ und „Aura“ haben noch keine Einstellung (sie brauchen die Personenerkennung); sie sind grau und
+  gestreift. Ein Look merkt sich ihre Werte trotzdem. Die Auslöser „Druckwelle“ und „Farbwechsel“ sind ebenfalls grau
+  (gibt es noch nicht); heute wirken Wirbel, Lichtimpuls und Neu.
+- Keine Tanzleiste, kein Set „Natürlich“, kein „Was Dream sieht“ auf der Bühne, keine Personen und Elemente (Teil 2).
+- **⚙ Einrichten** ist noch das alte Bedienfeld: Rechnen und Cloud, Kameras und Erkennung, Geräte, Raumlicht, MIDI und
+  Sensoren, Playlists bearbeiten, eigene Bild- oder Videodatei, das Stil-Referenzbild, Dreamy Eyes und Traum-Fenster.
+  Die Eingabe „Lichtspuren“ gibt es hier nicht mehr (im alten Bedienfeld lebt sie weiter).
+- Dream Control auf dem Handy bleibt unverändert; die Looks gehören diesem Mac (Dream Control erfährt von ihnen, hat aber
+  noch keine Tasten).
+- Das Bild oben ist ein zweites Ausgabefenster: Es zählt als eines und kostet die Grafikkarte etwas (👁 aus).
+
+<sub>[↑ Inhalt](#inhalt)</sub>
+
 ### Autopilot
 
 Der Autopilot steuert Dream von selbst und abwechslungsreich, geführt von der Musik. Einschalten mit
@@ -614,14 +681,17 @@ Statt eigene Bilder vorzubereiten, lässt du Dream gezielt ein Bild oder einen k
   Feinschliff in 1,5-facher Größe (Quadrat 768×768, 16:9 1344×768 bei 512 px). Das dauert lokal etwa 3–15 s
   (beim allerersten Mal länger, weil das Modell lädt). Das Bild wird sofort zum Eingang „Bild“, der Traum malt darauf
   weiter.
-- **🎞 Clip:** Erst das Bild, daraus rechnet Dream 48 Bilder, in denen die Kamera langsam hineinzoomt und sich leicht
-  dreht, während der Traum weitermalt (jedes Bild bleibt nah am Ausgangsbild, damit nichts verschwimmt). Vorwärts und
-  rückwärts abgespielt ergibt das eine nahtlose Schleife von etwa 8 s, die als Quelle „Video“ läuft. Dauer lokal etwa
-  20–30 s. Der Knopf 🎞 unter einem Bild in der Galerie macht aus genau diesem Bild einen Clip.
-- **Galerie:** die letzten 5 Bilder und Clips. Antippen speist sie wieder ein; was gerade läuft, ist markiert („läuft“). **💾** speichert dauerhaft nach
+- **✨ Clip aus dem Traum** (im Clip-Player, Reiter **Video**): Erst das Bild, daraus rechnet Dream 48 Bilder, in denen
+  die Kamera langsam hineinzoomt und sich leicht dreht, während der Traum weitermalt (jedes Bild bleibt nah am
+  Ausgangsbild, damit nichts verschwimmt). Vorwärts und rückwärts abgespielt ergibt das eine nahtlose Schleife von etwa
+  8 s, die als Quelle „Video“ läuft. Dauer lokal etwa 20–30 s. Der Knopf 🎞 unter einem Bild in der Galerie macht aus
+  genau diesem Bild einen Clip. Ein solcher Clip ist **temporär**: Er steht mit ⌛ oben in der Clip-Library und ist nach
+  einem Neustart von Dream weg, außer du behältst ihn mit **💾 Behalten** (dann kommt er dauerhaft in den
+  Library-Ordner).
+- **Galerie:** die letzten 5 Bilder (Clips sind in der Library). Antippen speist sie wieder ein; was gerade läuft, ist markiert („läuft“). **💾** speichert dauerhaft nach
   `~/Pictures/Dream/` (Dateiname mit Datum und Prompt), ✓ heißt: schon gespeichert. Die Galerie selbst ist
   vorübergehend: Sie ist nach einem Neustart von Dream leer.
-- **🗑 Löschen** (Bühne, Handy, Tablet, #142) nimmt ein Bild oder einen Clip sofort aus der Galerie – auch was der
+- **🗑 Löschen** (Bühne, Handy, Tablet, #142) nimmt ein Bild sofort aus der Galerie – auch was der
   Autopilot erzeugt hat; **„↶ Rückgängig“** holt es in den nächsten Sekunden zurück, danach ist die Datei weg.
   **🗑 Alle löschen** unter der Galerie fragt einmal nach. Läuft das Gelöschte gerade als Eingang, träumt Dream aus
   dem aktuellen Bild weiter. Mit 💾 gespeicherte Kopien in `~/Pictures/Dream/` bleiben.
@@ -631,8 +701,416 @@ Gut zu wissen:
   weil sich beide die GPU teilen.
 - Die Bühne bzw. das Bedienfeld muss offen sein, auch wenn du am Handy auf „Erzeugen“ tippst.
 - Clips brauchen **ffmpeg** auf dem Mac (`brew install ffmpeg`); fehlt es, sagt Dream das in der Karte.
-- Es ist kein echtes Videomodell: Die Bewegung ist eine Kamerafahrt durch den Traum. Clips mit echter, erfundener
-  Bewegung (Stable Video Diffusion) stehen als eigenes Ticket im Backlog (#57), sinnvoll auf der Cloud-GPU.
+- Es ist kein echtes Videomodell: Die Bewegung ist eine Kamerafahrt durch den Traum. Clips für die Dauer sammelt die
+  [Clip-Library](#clip-library).
+
+### Clip-Library
+
+Die **Clip-Library** ist die eine Liste des Eingangs **Video**: die Szenen der
+[Unterbewusstsein](#unterbewusstsein-szenen-im-hintergrund) (im Hintergrund gerechnet, während du den Mac nicht brauchst,
+`dream-subconscious`), **jedes Video, das du in den Library-Ordner legst**, und die Clips aus dem Traum (✨, temporär, bis du
+sie behältst). Aus dem Bedienfeld wird kein Clip gerechnet.
+
+**Der Clip-Player** – in der Karte **„Eingang & Prompt“**, Reiter **Video** (Dream Control hat denselben, ohne 📂): ein
+kleiner Player mit Bild, Titel, Liste und Fortschritt des laufenden Clips, **⏮ ⏯ ⏭**, der Reihenfolge (**🔂** ein Clip
+im Loop – der Standard –, **🔁** alle der Liste der Reihe nach, **🔀** Zufall – antippen wechselt), das **Tempo** (🐢,
+siehe unten), **🎞 Library …**, **✨ Clip aus dem Traum** und **☾** zurück in den Traum.
+
+**🎞 Library …** öffnet die Library als Fenster über dem Bedienfeld (ein Klick daneben oder **Esc** schließt es):
+
+- **Suche** (Titel und Szenentext) und eine **Liste** mit kleinem Vorschaubild pro Clip; das Bild bewegt sich nur,
+  solange der Zeiger auf seiner Zeile liegt. Der laufende Clip ist mit ▶ markiert. **Zeile antippen**, und der Clip
+  läuft im Traum.
+- **Collections** links: **Alle Clips**, **⭐ Favoriten** und eigene (Name + **＋** legt eine an, **×** löscht sie – die
+  Clips bleiben). **＋** an einer Zeile legt den Clip in Collections (ein Clip kann in mehreren sein), zeigt ihn im
+  Finder (nur auf diesem Mac) oder löscht ihn (fragt einmal). **⭐** markiert einen Favoriten. Ein Clip spielt **in der
+  Liste, aus der er gestartet wurde**.
+- **Viele Clips auf einmal in eine Collection:** Jede Zeile hat ein **Kästchen** zum Anhaken, das Kästchen **Alle**
+  über der Liste hakt alle gezeigten Clips an (mit Suche deren Ergebnis; auch **⌘A**); **⌘-Klick** und **⇧-Klick**
+  (Bereich) gehen auch, auf dem Tablet startet **langes Drücken** die Auswahl. Mit angehakten Clips bietet die Leiste
+  über der Liste **＋ In eine Collection …**; oder einen Clip bzw. die angehakten links auf eine Collection **ziehen**
+  (sie leuchtet auf). Eine **leere Collection** bietet **＋ Clips auswählen**: alle Clips mit Kästchen, Antippen hakt an,
+  **＋ Hinzufügen** legt sie hinein. **Esc** hebt die Auswahl auf; ein einfacher Klick spielt weiter ab. Das ＋-Menü
+  einer Zeile schließt bei einem Klick daneben, mit Esc und nach einer Wahl.
+- In einer eigenen Collection bietet die Leiste auch **− Aus Collection entfernen**: Die angehakten Clips verlassen nur
+  diese Collection (sie bleiben in der Library), ein paar Sekunden lang mit **↶ Rückgängig**.
+- **▶ Abspielen** in der Kopfzeile des Fensters (und ▶ neben einer Collection links, beim Überfahren) spielt die ganze
+  Liste der Reihe nach: den ersten Clip – bei 🔀 einen zufälligen –, und 🔂 wird zu 🔁; ein einzeln angetippter Clip läuft
+  weiter im Loop (🔂 ist der Standard). Ein langer Collection-Name steht beim Überfahren ganz da.
+- Clips aus dem Traum stehen oben mit **⌛**; **💾 Behalten** bringt sie dauerhaft in die Library.
+- **Die Wiedergabeleiste** unten: **⏮ / ⏭** voriger / nächster Clip der Liste, **±2 s**, **⏯**, die **Position** (fein
+  mit der Maus; solange du sie festhältst, steht das Video still), die Reihenfolge, das **Tempo** und
+  **Überblenden** (0–6 s, Standard 3 s).
+- **Das Tempo** (🐢, auch im kleinen Player, für jedes Video des Eingangs) ist ein stufenloser Regler, gemacht für
+  Zeitlupe: ganz links steht das Bild still, dorthin wird der Regler immer feiner (0,05–0,2× sind gut zu treffen),
+  **1×** liegt an der Marke bei vier Fünfteln (rastet dort ein; Doppelklick springt zurück), das letzte Fünftel geht
+  bis 2×. Unter etwa 0,06× – langsamer, als ein Browser ein Video abspielt – schiebt Dream das Video selbst Bild für
+  Bild weiter.
+- **Ohne harten Schnitt:** ein Clip, der Wechsel von Clip zu Clip (auch an seinem Ende) und **☾** zurück in den Traum
+  werden live über die Überblendzeit überblendet – das letzte Bild liegt über der neuen Quelle und blendet aus, die KI
+  träumt darüber weiter. Szenen des Unterbewusstseins beginnen und enden deshalb ruhig; sie formen sich nicht mehr aus
+  dem Element und lösen sich nicht mehr darin auf.
+- **📂 Ordner** (dieser Mac) öffnet den Library-Ordner im Finder: **jedes Video dort** (`.mp4`, `.m4v`, `.mov`, `.webm`)
+  steht in der Liste – der Titel ist der Dateiname (im Finder umbenennen), Vorschaubild und Länge macht Dream selbst
+  (ffmpeg; abgelegt in `~/.local/state/dream/library-thumbs/`). Im Browser läuft ein Video nur in einem Format, das
+  Chrome abspielt (H.264 oder VP9; HEVC-`.mov` eventuell nicht).
+- **Autopilot:** spielt ab und zu einen Clip der gezeigten Stilwelt ein (die Clips des Unterbewusstseins kennen ihre),
+  Favoriten dreimal so oft, und macht mit den Clips dieser Welt weiter.
+- **Dateien:** `~/Pictures/Dream/Library/` (der Speicherordner, `DREAM_SAVE_DIR`). Neben einem Clip können zwei
+  gleichnamige Dateien liegen: `.jpg` (sein Bild) und `.json` (Titel, Prompt, Welt, die Akte einer Szene, Modell,
+  Lizenz, Datum). Favoriten und Collections stehen nach Dateinamen in `~/.config/dream/library.json`. Kein DXV:
+  Resolumes Alley wandelt bei Bedarf um.
+- **Clips früherer Tests, einmalig:** `uv run python library.py gather ORDNER …` listet jedes Video unter den Ordnern,
+  das die Library noch nicht hat (nach Inhalt, es kommt also nichts doppelt); mit `--move` verschiebt es sie hinein
+  (samt gleichnamiger `.jpg`/`.json`). Noch einmal ausgeführt: nichts mehr zu verschieben.
+- **Gäste** (Dream Remote) sehen nichts von der Library und erfahren nie, was der Player spielt.
+- **Einstellungen** (bleiben über einen Neustart): `clip_fade` (Überblenden, s), `clip_speed` (0 = Standbild … 2),
+  `clip_order` (`one` – der Standard –, `all`, `shuffle`).
+
+`uv run python scripts/measure_motion.py` misst das Videomodell des Unterbewusstseins (Wan 2.2 TI2V-5B) auf deinem Mac (Dream
+läuft nicht; zuerst `--quick`; `--download` lädt es nur, 34 GB); Zahlen und Clip landen in
+`~/.local/state/dream/measure/`. Braucht **ffmpeg** (`brew install ffmpeg`).
+
+### Unterbewusstsein (Szenen im Hintergrund)
+
+Wenn du den Mac nicht brauchst, träumt er **Szenen von 1–20 s** (der Traumdeuter wählt, unten) für die Clip-Library – keine Loops, sondern kleine
+Geschichten: ein Startbild in einer Stilwelt (ihr Element – Rauch, Nordlicht, Tusche, Plankton … – liegt in der Luft)
+und **eine Traumhandlung**, die **ruhig beginnt und ruhig endet** (#329: Dream blendet live in einen Clip hinein und
+wieder heraus, deshalb formt sich eine Szene nicht mehr aus dem Element und löst sich nicht mehr darin auf). Erzeugt wird sie von einem Hintergrund-Dienst mit
+eigener Warteschlange, außerhalb von Dream, gesteuert mit dem Befehl `dream-subconscious` (auch von Claude in einem
+Projekt-Thread, z. B. über Remote Control) und über einen Stern ✺ in der **Menüleiste**. Qualität geht vor Dauer: Eine
+Szene braucht auf einem Mac mit 32 GB etwa **1–1,5 Stunden**.
+
+Der Name ist die Idee: Das sind die Träume von Dreams **Unterbewusstsein** – was es von sich aus träumt, aus deinen
+Archetypen, Einflüssen und Erinnerungen, gedacht zum Deuten wie ein Traumdeuter Träume deutet. Früher hieß es
+„Traumwerkstatt“; `dream-dreams` funktioniert weiter und reicht alles an `dream-subconscious` weiter. Der erste Start
+nach dem Update verschiebt Warteschlange, Archetypen und Einflüsse aus den Ordnern `dreams/` nach `subconscious/`
+(Status- und Konfigurationsordner), und `dream-subconscious install` ersetzt den alten Hintergrund-Dienst und die
+Menüleiste (`local.dream.dreams…`) durch die neuen (`local.dream.subconscious…`) – solange gerade eine Szene entsteht,
+wird nichts verschoben: vorher stoppen (`dream-dreams uninstall` mit der alten Version).
+
+**Eine Szene, Schritt für Schritt** (jeder wird gesichert, sobald er fertig ist):
+
+1. **Foto** (nur mit Foto, siehe unten): seit 2026-12-05 wird das Startbild **direkt über das Foto gemalt**
+   (`plan --memory close`, Standard): SDXL hält die Umrisse des Fotos (Canny-ControlNet) und malt 55 % davon im Look des
+   Traums neu – Aufbau, Licht und Farben bleiben nah am Original, das Foto selbst erscheint nie so, wie es war.
+   `plan --memory dream` bringt den früheren Weg zurück: Das Videomodell nimmt das Foto als erstes Bild und lässt es
+   zum Traum werden (25 Bilder, ca. 10 Minuten); aus einem späten, schon verwandelten Bild wächst das Startbild.
+2. **Startbild:** SDXL 1.0 + Refiner, Film-Look, 35 Schritte (ca. 75 s). Mit Archetyp: seine Referenzbilder über den
+   IP-Adapter, in jeder Szene neu gewichtet gemischt und schwächer als eine Kopie – die Figur ist wiederzuerkennen,
+   aber nie zweimal dasselbe Bild. Aus einer Erinnerung: über deren Bild gemalt (img2img mit 0,75), das Foto erscheint
+   also nie so im Clip, wie es war.
+3. **Handlung:** 5 s am Stück (Wan 2.2 TI2V-5B, 121 Bilder, ca. 65 Minuten – das Maximum, das ein 32-GB-Mac am Stück
+   schafft).
+4. **Höhepunkt** (optional): 2,5 s mehr ab dem letzten Bild der Handlung.
+5. **Ruhig an beiden Enden:** Die Handlung soll leise, fast still beginnen, der letzte Akt am Ende langsamer werden und
+   zur Ruhe kommen; jeder Akt nennt die Farben der Stilwelt, damit ein Höhepunkt die Palette hält.
+
+   Eine Figur mit Gesicht bewegt sich in Handlung und Höhepunkt ruhig (langsame Gesten, keine schnellen Drehungen: das
+   Videomodell verzerrt ein Gesicht in schneller Bewegung zur Maske), und Schauplatz und Hauptmotiv einer Szene stehen
+   schon im Startbild – das Videomodell fügt sie später kaum noch hinzu.
+6. **Nur vorwärts zusammengefügt** (Handlung + Höhepunkt) zu einem Clip der Library: `.mp4` (24 fps, läuft einmal,
+   kein Loop), `.jpg` (das Startbild), `.json` (die Prompts der Akte, Welt, Element, Archetyp, Lizenzen). Er wird wie
+   jeder Clip abgespielt, in Collections gelegt, im Finder gezeigt und gelöscht (neu würfeln nur im Unterbewusstsein).
+   Szenen, die vor #329 in die Warteschlange kamen, behalten ihre Prompts fürs Auflösen und Entstehen, diese Akte werden
+   aber nicht mehr gerechnet.
+
+**Geht nie verloren:** Das Videomodell sichert seinen Stand **nach jedem Schritt** (ca. 2 Minuten). Ein Stopp, ein
+Absturz oder ein Neustart des Macs kostet höchstens den laufenden Schritt; ein fertiger Akt wird nie neu gerechnet.
+
+**Wann sie arbeitet:** nur am **Netzteil** (am Akku läuft nichts), nur solange **Dream nicht läuft**, und nur wenn du
+**untätig** bist (5 Minuten ohne Tastatur und Maus) **oder das Nachtfenster** offen ist. Kommst du an den Mac zurück,
+wird der Job **sofort eingefroren** (er behält seinen Speicher und läuft weiter, sobald du wieder weg bist). Länger als
+10 Minuten eingefroren, zu wenig freier Speicher, **Dream startet** (`dream.sh` bittet das Unterbewusstsein vorher, Platz zu
+machen – bevor Dream ein Modell lädt) oder Akku → sie **stoppt** (der Speicher ist sofort frei, jeder fertige Schritt
+bleibt). Sie startet nur mit 18 GB freiem Speicher. Während eine Szene entsteht, schläft der Mac nicht ein (der
+Bildschirm darf).
+
+**Einmal einrichten** (im Dream-Ordner):
+
+```bash
+./dream-subconscious install                 # Dienst und Menüleiste, starten bei jeder Anmeldung
+./dream-subconscious plan --night 01:00-07:00 --idle 5
+```
+
+Die erste Szene lädt SDXL 1.0 und den Refiner (ca. 13 GB), den IP-Adapter (3 GB, mit Archetyp) und – falls noch nicht
+da – Wan 2.2 (34 GB). `./dream-subconscious uninstall` entfernt Dienst und Menüleiste; Warteschlange und
+angefangene Szenen bleiben. Log: `~/Library/Logs/dream-subconscious.log`.
+
+**Warteschlange füllen:**
+
+```bash
+./dream-subconscious add "a diver without a face walks through a flooded office" --world deepsea
+./dream-subconscious add "a lighthouse breathes slowly" --world aurora --climax "its light turns into moths"
+./dream-subconscious add --world ink --archetype fern-witch --influence 2 --write     # Claude deutet (unten)
+./dream-subconscious worlds                  # die Stilwelten und ihre Elemente
+./dream-subconscious list | status | plan    # --json für Skripte und Claude
+./dream-subconscious move <id> 1 | remove <id> | retry <id>
+./dream-subconscious start | pause | stop | resume
+```
+
+Ohne `--write` schreibt eine einfache Regel die Akte aus Geschichte, Element der Welt und Archetyp; mit `--write`
+schreibt Claude (Abschnitt Claude: deine Anmeldung, Budget und Kassenbuch) Startbild, Handlung, optionalen Höhepunkt und
+Auflösung – surreal, nie kitschig. Die Prompts sind englisch. `--start`, `--action`, `--climax`, `--dissolve` und
+`--emerge` setzen einen Prompt wie angegeben. `plan` zeigt die wartenden Szenen mit geschätzter Dauer und wie viele in
+ein Nachtfenster passen (die Schätzung lernt das Tempo deines Macs).
+
+**Archetypen und Einflüsse** (deine eigenen, in `~/.config/dream/subconscious/`, nie im Repository):
+
+```bash
+./dream-subconscious archetype add "Fern witch" --about "a young witch whose hair is made of fern" --picture a.jpg --picture b.jpg
+./dream-subconscious archetype picture "Fern witch" --picture c.jpg     # ein weiteres Referenzbild (höchstens 12)
+./dream-subconscious archetype list | clear "Fern witch" | remove "Fern witch"
+./dream-subconscious influence add "the night train I took as a child" --kind scene     # gedeutet wie im Traum
+./dream-subconscious influence add "that summer" --picture strand.jpg --kind feeling    # ein Foto als Erinnerung
+./dream-subconscious influence list | remove 2
+./dream-subconscious add --world deepsea --influence 3 --write          # Claude träumt aus der Erinnerung
+```
+
+Ein Archetyp ohne Bild bekommt eins: Seine erste Szene malt zuerst ein Porträt und behält es als Referenz für alle
+weiteren Szenen. Gib mehrere Bilder derselben Figur: Jede Szene mischt sie neu (jedes mit eigenem Gewicht, der
+IP-Adapter auf 0,2 – stärker übermalt die Figur die Szene), die Figur ist also wiederzuerkennen, sieht aber jedes Mal
+etwas anders aus. **Schneide die Bilder auf die Figur zu** (wenig Hintergrund): Was um sie herum ist, käme sonst in jede
+Szene mit. Ein langer Start-Prompt wird ganz gelesen (SDXL bekommt ihn in Stücken zu 77 Tokens, nichts wird
+abgeschnitten).
+
+Ein **Einfluss** ist ein Text – ein **Gefühl** (`feeling`: Stimmung und Licht), eine **Szene** (`scene`: Ort und
+Symbole) oder eine **Dynamik** (`dynamic`: wie sich die Dinge bewegen) – und kann ein **Foto** mitbringen. Ein Foto
+wirkt wie eine Erinnerung, nicht wie eine Vorlage: Mit `--write` sieht Claude es an (klein geschickt, 768 px, über deine
+Anmeldung) und schreibt die Akte aus Stimmung, Symbolen, Farben und Bewegung zusammen mit deinem Text – ohne es zu
+beschreiben, wie es ist, ohne eine Person oder einen Ort zu nennen; ohne Claude schreibt die Regel aus deinem Text. Die
+Szene beginnt dann mit dem Schritt **Erinnerung** oben. Fotos werden nach `~/.config/dream/subconscious/influences/` kopiert
+(höchstens 1536 px, neu gespeichert ohne EXIF – kein Ort, keine Zeit, keine Kamera; nur du kannst sie lesen);
+`influence remove` löscht die Kopie. Sie kommen nie ins Repository, in ein Log oder in die Beschreibung des Clips.
+**Aus einem Projekt-Thread:** Lade die Fotos in deinem angepinnten Thread hoch und bitte Claude, sie dem Unterbewusstsein zu
+geben – Claude legt sie über den Zugriff des Threads auf den Mac, ruft dort `dream-subconscious influence add … --picture` auf
+und löscht danach die abgelegte Datei (das Unterbewusstsein behält seine eigene Kopie). Der Upload selbst bleibt im Thread.
+
+**Menüleiste:** ein Stern ✺, dessen Titel den Zustand auf einen Blick zeigt: **✺ 42 %** farbig, während er rechnet, **✺ ❄** eingefroren, **✺ ⏳** mit kurzem Grund, während er wartet (Speicher, Dream, Akku, Nutzer aktiv), **✺ ⏸** pausiert, **✺ ■** gestoppt, ein grauer **✺** allein, wenn nichts zu tun ist (kein Mond, den zeigt macOS für den Fokus). Am Mac siehst du ihn meist eingefroren, deshalb sagt die erste Zeile des Menüs, was **seit deinem letzten Blick** gerechnet wurde (z. B. *Seit 11:40: 18 min gerechnet, +2 Schritte · zuletzt 12:21*; gezählt wird ab dem Schließen des Menüs), und jeder fertige Clip kommt als **macOS-Mitteilung** mit seinem Titel. Das Menü zeigt Status, laufende Szene,
+Teil und Schritt, Fortschritt und Restzeit, dazu **▶ Jetzt starten** (arbeitet auch, während du am Mac bist, bis die
+Warteschlange leer ist), **⏸ Pausieren** (eingefroren, Speicher bleibt belegt), **■ Stoppen** (Speicher frei, jeder
+Schritt bleibt), **↺ Automatik** und *Library öffnen*. Was du gewählt hast, zeigt sie sofort (✺ ■ gestoppt, ✺ ⏸ pausiert, ▶ gestartet), auch während der Dienst noch einen Schritt beendet.
+
+**Grenzen:** etwa 3 Szenen pro Nacht auf einem 32-GB-Mac. Der Mac darf nicht einschlafen, bevor die eingestellten
+Minuten Untätigkeit um sind (Systemeinstellungen → Displays/Energie: am Netzteil nur den Bildschirm schlafen lassen,
+nicht den Mac) – läuft eine Szene, hält sie den Mac selbst wach. Szenen entstehen auf diesem Mac, außer du schickst sie
+zu RunPod (unten). Mit `plan --memory dream` braucht der Schritt Erinnerung Wan 2.2 wie die Akte
+und verlängert eine Szene um etwa 10 Minuten.
+
+#### Der Traumdeuter (Looks, Figuren, Feinschliff)
+
+Seit #331 plant der **Traumdeuter** (`interpreter.py`) eine neue Szene, bevor sie in die Warteschlange kommt: was sie
+**bedeutet** (eine Idee pro Clip, nie eine Aufzählung), ihren **Look**, ihre **Länge** und ihre **Akte**, welche
+Archetypen vorkommen und wie offen ihre **Zeichen** zu sehen sind. Mit `--write` plant Claude (die Traumarbeit:
+verdichten, verschieben, in Symbole übersetzen), sonst eine einfache Regel. `list` und `add` zeigen Länge, Look und die
+geschätzte Rechenzeit.
+
+```bash
+./dream-subconscious add "die Hexe schreibt die Nacht mit Tinte" --world ink --archetype fern-witch --write
+./dream-subconscious add "zwei Reisende treffen sich an einem brennenden Tor" --archetype fern-witch --archetype fire-witcher \
+    --look woodcut --secs 10 --variants 4 --write
+./dream-subconscious style add golden --picture goldene-geometrie.png   # ein Stilbild: der Look, nie der Inhalt
+./dream-subconscious add "ein Tempel atmet" --style golden --write
+```
+
+- **Looks:** `ink` (Tusche), `charcoal` (Kohle), `woodcut` (Holzschnitt), `etching` (Radierung), `goldline`
+  (Goldlinien), `gouache`, `screenprint` (Siebdruck), `smoke` (Rauch, schwarz-weiß), `painted` (gemalt), `film`. Der
+  Traumdeuter wählt einen pro Clip (nie ganz fotografisch); `--look` legt ihn fest. Ein Look kann an einer Aktgrenze
+  wechseln (der nächste Akt beginnt mit dem letzten Bild, im neuen Look neu gezeichnet, die Kanten hält ein ControlNet).
+- **Länge:** Akte von 5, 2,5 oder 1 s, höchstens 4 Akte und 20 s (`--secs`). Etwa 13 Minuten Rechenzeit pro Sekunde
+  Video auf einem 32-GB-Mac.
+- **Figuren:** bis zu zwei Archetypen pro Szene (`--archetype` zweimal). Zwei Figuren stehen links und rechts; die
+  Referenzbilder jeder Figur wirken nur auf ihre Hälfte (maskierte IP-Adapter), so **mischen sich Gesichter nie**.
+- **Zeichen:** `archetype add … --signs "ein Stab mit einem Feuerball an jedem Ende"` – der Traumdeuter zeigt sie offen,
+  als Andeutung oder gar nicht; ihre Farben folgen der Welt.
+- **Gesichter:** `archetype face <Name> --picture p.jpg [--box x0,y0,x1,y1]` legt einen Gesichtsausschnitt ab (512 px,
+  ohne EXIF); `archetype faces <Name>` lässt Claude die Gesichter in den Referenzbildern finden. Eine Szene mit
+  Gesichtern wird **erst realistisch gemalt, dann in ihren Look übermalt**, und jedes Gesicht bekommt einen eigenen
+  Durchgang **nur mit den Ausschnitten dieser Person** (IP-Adapter Plus Face).
+- **Startbilder zur Auswahl:** `--variants` (Standard 4, `plan --variants 1–8`) Startbilder werden gemalt; Claude wählt
+  das, das die Idee am besten erzählt, und verwirft gemischte Gesichter (ein Bart an einer weiblichen Figur …) – passt
+  keins, folgt eine weitere Runde. Ohne Claude wird das erste genommen.
+- **Feinschliff:** jeder Clip bekommt die Farbstimmung seiner Welt (eine 3D-LUT), Körnung und eine Vignette, dazu
+  Zwischenbilder für eine Zeitlupe (`plan --tween 1–4`, Standard 2: 48 fps). Die Zwischenbilder macht **RIFE** – einmal
+  installieren mit `./dream-subconscious rife` (rife-ncnn-vulkan, etwa 440 MB, in den Zustandsordner); ohne RIFE macht
+  sie ffmpegs `minterpolate`. Alles im Unterbewusstsein, nie live.
+
+- **Arten (#335):** jeder Akt entsteht auf eine von drei Arten, die der Traumdeuter pro Akt wählt – gemischt in einem Traum:
+  - **Bewegung** (Videomodell, Wan 2.2): Handlung, Figuren, die etwas tun, Dinge, die wachsen – etwa 13 min Rechenzeit
+    pro Sekunde Video.
+  - **Kamerafahrt** (ohne Modell): eine ruhige Fahrt über das Bild – `in` (hinein), `out` (heraus, nur im ersten Akt:
+    sie beginnt im Startbild), `left`, `right`, `up`, `down`, `drift` (hinein, etwas seitlich, langsam drehend) – weich
+    an- und auslaufend. Für weite, stille Bilder; wenige Sekunden Rechenzeit. Ins Startbild (1344 × 768) geht sie bis
+    1,35×, ins letzte Bild eines Akts nur 1,18× (das ist kleiner).
+  - **Traumreise** (SDXL-Turbo, Dreams eigener Morph, ohne Eile): das Bild träumt sich weiter ins Motiv des Akts –
+    alle 3 Bilder ein Schlüsselbild, jedes aus dem vorigen, etwas näher gesehen, gemalt, während Prompt und
+    Startrauschen dorthin wandern; dazwischen wird überblendet. Für Übergänge, Verwandlungen und Auflösen; etwa 2–3 s
+    pro Schlüsselbild (geschätzt, 40 für einen 5-s-Akt). Einen neuen Look erreicht sie von selbst.
+    Eine Traumreise verändert Gesichter: mit Archetypen im Traum ist sie nur als **letzter Akt** erlaubt (Auflösen),
+    nie als erster – ihre Gesichter bleiben erkennbar.
+
+  Ohne Claude mischt die Regel (mit Figuren: Bewegung, der letzte von mehreren Akten vielleicht eine Traumreise).
+  `--way motion|camera|journey` legt die Art aller Akte fest (wo sie erlaubt ist). `add` zeigt sie an, z. B. *Akte: 5 s
+  Kamerafahrt heraus · 2.5 s Bewegung · 2.5 s Traumreise*. Jeder Akt hat die Größe des Videomodells (960 × 544) und
+  beginnt auf dem letzten Bild des vorigen – sie gehen ohne Sprung ineinander über; eine Traumreise behält jedes
+  Schlüsselbild (ein Stopp kostet höchstens eins). Die `.json` des Clips nennt seine `ways`; die Lizenz nennt Wan 2.2
+  nur, wenn er sich bewegt hat, SDXL-Turbo bei einer Traumreise. Eine Traumreise lädt SDXL-Turbo einmal herunter
+  (etwa 7 GB); ein Traum ohne Bewegung braucht kein Wan 2.2. Eine Szene `--where runpod` ohne Bewegungs-Akt
+  entsteht ganz auf diesem Mac – nur das Videomodell lohnt einen Pod; auf einem Pod lädt eine Traumreise SDXL-Turbo dort
+  ebenfalls herunter.
+
+Ruhig an beiden Enden bleibt: der erste Akt beginnt fast still, der letzte kommt zur Ruhe (Dream blendet in den Clip
+über). Szenen, die vor #331 eingereiht wurden, entstehen wie bisher. Eine LoRA pro Archetyp (`lora.safetensors` in
+seinem Ordner) wird geladen, wenn eine Szene genau eine Figur hat; sie zu trainieren gehört nicht zu Dream.
+
+#### Eindrücke und Traumgedächtnis
+
+Seit #332 arbeitet das Unterbewusstsein wie eines: über den Tag gibst du **Eindrücke** – Ideen, Szenen, Gefühle, Fotos –,
+meist an Claude in einem eigenen (angepinnten) Projekt-Thread, der sie mit `dream-subconscious impression add` auf
+diesen Mac legt. Jeder wird **sofort so gespeichert, wie du ihn gegeben hast**. Bevor der nächste Traum geplant wird,
+werden alle Eindrücke seit dem letzten **gemeinsam gedeutet**, mit den Mitteln der Traumarbeit – Verdichtung (zwei Dinge
+werden eins), Verschiebung (das Wichtige steckt im Nebendetail), Symbolisierung (ein Gedanke wird ein Bild),
+Inszenierung (ein Gefühl wird Handlung); kein Eindruck erscheint wörtlich. Die Deutung steht **neben** den Eindrücken
+und ersetzt sie nicht.
+
+```bash
+./dream-subconscious impression add "ein Reiher stand auf den Straßenbahnschienen" --kind scene
+./dream-subconscious impression add "dieses Licht" --picture foto.jpg     # ohne EXIF kopiert, als Erinnerung
+./dream-subconscious impression list [--all] | remove <id>
+./dream-subconscious interpret                 # wartende Eindrücke jetzt deuten (sonst beim nächsten add --write)
+./dream-subconscious add --write               # ohne Geschichte: die Eindrücke des Tages und das Traumgedächtnis
+./dream-subconscious dream                     # dasselbe (der Dienst ruft `dream --auto` selbst auf, #334)
+```
+
+- **Archetypen** spielen mit, wenn ein Eindruck sie nennt oder beschreibt, oder wenn das Gedächtnis sagt, dass sie
+  zuletzt bedeutsam waren – nie aus Pflicht; viele Träume kommen ganz ohne Figur aus. Neue Archetypen wie bisher
+  (`archetype add … --signs …`).
+- **Fortsetzung:** manchmal setzt ein Traum einen früheren fort – er beginnt an dessen **letztem Bild** (für jeden Traum
+  aufgehoben), neu gemalt in seinem eigenen Look, und erzählt weiter (selbst höchstens 20 s). Das entscheidet der
+  Traumdeuter; das Gedächtnis hält fest, welcher Traum welchen fortsetzt.
+- **Traumgedächtnis:** jeder fertige Traum hinterlässt einen Eintrag – Geschichte, Figuren, Symbole, Gefühl, Look und
+  woraus er entstand (Eindrücke, Archetypen, frühere Träume). **Was bedeutsam ist**, sagst du Claude im Thread in deinen
+  Worten; Claude hält es als Notiz fest (was ein Motiv bedeutet und warum – kein Punktwert):
+  `diary note <id> "…" [--motif …] [--fades]`. Bedeutsames kann in späteren Träumen **wiederkehren**, verwandelt statt
+  kopiert; worüber niemand sprach, **verblasst** (alle 10 Tage halb so präsent, unter einem Fünftel sieht der Traumdeuter
+  es nicht mehr – im Tagebuch bleibt es).
+- **Es plant von selbst (#334):** sobald der älteste wartende Eindruck **6 Stunden** alt ist, die Warteschlange auf
+  diesem Mac leer ist und das Unterbewusstsein rechnen dürfte (Netzteil, Dream läuft nicht, untätig oder Nachtfenster,
+  nicht pausiert oder gestoppt), plant es aus allen wartenden Eindrücken und dem Gedächtnis einen Traum – genau wie
+  `add --write` – und reiht ihn ein. Was in diesen Stunden dazukommt, fließt in denselben Traum. Während es plant,
+  zeigt die Menüleiste das (✺ ⏳ plant). Schlägt das Planen fehl (Claude nicht erreichbar, Budget aufgebraucht), versucht
+  es es eine Stunde später wieder; ohne Claude plant die Regel. `plan --gather <Stunden>` stellt die Sammelzeit ein
+  (0 = sofort), `plan --auto-dream off` schaltet es ab. Die Claude-Kosten laufen über Dreams Budget und Kassenbuch
+  (Zweck „subconscious“; bis zu drei Fragen pro Traum: Deutung, Plan, Wahl des Startbilds – geschätzt wenige Cent pro
+  Traum, noch nicht gemessen).
+- **Das Tagebuch:**
+
+  ```bash
+  ./dream-subconscious diary list | show <id> | why <id>     # why: woraus der Traum entstand
+  ./dream-subconscious diary significant                     # was gerade als bedeutsam gilt
+  ./dream-subconscious diary news [--json] | told [<id>]     # Träume, die der Thread noch nicht gezeigt hat
+  ./dream-subconscious diary forget <id> | clear --yes       # die Eindrücke bleiben: einzeln entfernen
+  ```
+
+Alles davon gehört dir und ist privat: `~/.config/dream/subconscious/diary/` (0600), nie im Repository, in einem Log oder
+der Beschreibung eines Clips; ein Foto steht nie im Tagebuch (nur, dass ein Eindruck eines hatte). Eine auf RunPod
+gemachte Szene wird auf dem Mac erinnert, wenn sie zurückkommt (ihr letztes Bild wird nicht aufgehoben, also setzt kein
+Traum sie fort).
+
+#### Auf RunPod (Szenen in der Cloud)
+
+Szenen können stattdessen auf einer gemieteten GPU entstehen – gesteuert nur über die Kommandozeile (und von Claude in
+einem Projekt-Thread), nie aus Dreams Seiten. Eine Szene mit `--where runpod` (oder verschoben mit
+`place <id> runpod`) lässt der Dienst auf dem Mac liegen; sie wartet auf einen RunPod-Lauf:
+
+```bash
+./dream-subconscious add "a lighthouse breathes slowly" --world aurora --where runpod
+./dream-subconscious place <id> runpod | mac
+./dream-subconscious cloud plan [--model ti2v-5b|a14b] [--cap 5]     # Anzahl, Stunden, Dollar, Obergrenze – startet nichts
+./dream-subconscious cloud run --model ti2v-5b --cap 5 --ok          # startet den Pod, arbeitet im Hintergrund
+./dream-subconscious cloud status | stop
+./dream-subconscious cloud check --ok [--pods 3] [--cap 0.5]                              # nur der Geschwindigkeitstest (#333)
+./dream-subconscious cloud volume [create --dc EU-RO-1 --ok | delete --ok]                # das Modell-Volume (#333)
+./dream-subconscious cloud auto --min 5 --cap 3 --month 15 --ok | auto off | auto           # der Stapel-Auftrag (#333)
+```
+
+- **Erst dein OK:** `cloud run` startet nichts ohne `--cap` und `--ok`. Claude zeigt den Plan (Szenen, Stunden,
+  Dollar, Obergrenze) und gibt `--ok` erst weiter, wenn du in Worten zugestimmt hast.
+- **Ein eigener Pod:** „dream-clips“, in einem europäischen Rechenzentrum (RunPod Secure Cloud, der Schlüssel aus dem
+  Schlüsselbund wie bei `dream-cloud`; `--community` nimmt stattdessen RunPods Community Cloud: Rechner privater
+  Anbieter, öfter frei, wenn die Secure Cloud keine GPU hat), nie der Pod des Live-Traums. Ohne Modell-Volume (unten) werden Dreams Code, Python und
+  die Modelle bei jedem Start geladen (etwa 40 Minuten mit TI2V-5B, 60 mit A14B, im Plan eingerechnet – das meiste ist
+  der Download des Modells; der Pod lädt mit deiner Hugging-Face-Anmeldung vom Mac, `hf auth login` oder `HF_TOKEN`,
+  falls vorhanden: anonyme Downloads sind gedrosselt) – ist der Pod weg, kostet nichts mehr.
+- **Startbild auf dem Mac, Video auf dem Pod** (#333): Eine Szene für RunPod bekommt zuerst auf diesem Mac ihr Startbild,
+  gemacht vom Dienst des Unterbewusstseins wie jede Szene (nur, wenn du den Mac nicht brauchst): Erinnerung, Varianten,
+  Claudes Auswahl und die Gesichter – sie brauchen deine Claude-Anmeldung, die den Mac nie verlässt, und sind hier
+  billig. Erst dann wartet sie auf RunPod (`cloud plan` zählt die Szenen, die noch auf ihr Startbild warten). Der Pod
+  bekommt das Startbild und macht den Rest mit demselben Szenen-Generator (`subconscious.py batch`: die Akte, ein
+  Wechsel des Looks, die Nachbearbeitung – Zwischenbilder per ffmpeg, RIFE gibt es nur auf dem Mac). Jeder fertige Clip
+  wird sofort in die Library auf dem Mac geholt und seine Szene als fertig markiert.
+- **Deine Bilder:** Nur die Referenzbilder und Erinnerungen, die die geschickten Szenen brauchen, gehen auf den Pod
+  (nie die Texte deiner Einflüsse, sonst nichts aus dem Konfigurationsordner), und sie verschwinden mit ihm.
+- **Am Ende weg:** Der Pod wird gelöscht, wenn der Stapel fertig ist, drei Minuten vor der Obergrenze, bei
+  `cloud stop` und bei jedem Fehler; der Lauf prüft, dass er weg ist (sonst sagt es `cloud status`: dann in der
+  RunPod-Konsole löschen). Passt die nächste Szene nicht mehr unter die Obergrenze, startet nach der laufenden keine
+  mehr. Ist der Mac weg (Ruhezustand, offline), löscht sich der Pod zur Zeit der Obergrenze selbst (`runpodctl` mit dem
+  eigenen Schlüssel des Pods); während eines Laufs hält sich der Mac wach.
+- **Modelle:** `ti2v-5b` (Wan 2.2 TI2V-5B, wie auf dem Mac) auf einer Karte mit 24–48 GB, `a14b` (Wan 2.2 A14B
+  Bild → Video, das größere Modell) auf einer H100 80 GB. Welches der Standard wird, entscheidet ein Vergleichslauf, nur
+  mit deinem OK.
+- **Die günstigste Karte pro Szene zuerst** (#333): `ti2v-5b` versucht RTX 5090, RTX 4090, A40, RTX A6000, L40S in der
+  Reihenfolge Preis pro Stunde geteilt durch Tempo der Karte (grobe Schätzungen bis zu echten Läufen; nur der Clip-Pod,
+  nie der Live-Traum). Ist keine frei, endet der Lauf ohne Kosten; ein Stapel-Auftrag (unten) versucht es 20 Minuten
+  später wieder. Die Obergrenze gilt, was die Karte auch kostet, `cloud status` nennt die Karte.
+- **Der Geschwindigkeitstest** (#333): Bevor ein Pod etwas herunterlädt, holt er 15 Sekunden lang eine große
+  Modelldatei. Unter 25 MB/s wird der Pod sofort gelöscht (ein paar Cent) und ein anderer versucht; ist auch der zu
+  langsam, endet der Lauf („slow“). Die ersten echten Läufe (Dezember 2026) bekamen etwa 1 MB/s und verbrauchten ihre
+  Obergrenze mit dem Download. Hat ein Volume das Modell schon, gibt es nichts zu laden und keinen Test.
+  `cloud check --ok` macht nur den Test: ein Pod auf der günstigsten freien Karte, Leitung gemessen, sofort gelöscht –
+  nichts von dir geht dorthin, ein paar Cent pro Pod (`--pods 3`: drei Rechner nacheinander; `--cap`, Standard 0,5 $,
+  begrenzt alles).
+
+**Das Modell-Volume** (#333, optional, kostet jeden Monat): ein RunPod-Netzwerk-Volume „dream-models“ in einem
+europäischen Rechenzentrum behält Python und die Modelle zwischen den Läufen – der erste Lauf füllt es (Startzeit wie
+ohne Volume), jeder spätere Pod startet in etwa 8 statt 40 Minuten. Es kostet etwa 0,07 $ pro GB und Monat, auch wenn
+nichts läuft (80 GB für `ti2v-5b`: etwa 5,60 $ im Monat; 200 GB für `a14b`). Die Pods laufen dann im Rechenzentrum des
+Volumes (eines mit vielen Karten wählen, z. B. `EU-RO-1`; nur RunPods Secure Cloud – `--community` läuft ohne Volume).
+Deine Hugging-Face-Anmeldung, deine Bilder und die Szenen kommen nie auf das Volume; sie verschwinden mit dem Pod.
+
+```bash
+./dream-subconscious cloud volume                                  # was es gibt, was es kostet, welches Modell es hat
+./dream-subconscious cloud volume create --dc EU-RO-1 --ok         # [--size 80] [--model a14b]
+./dream-subconscious cloud volume delete --ok                      # nichts kostet mehr
+```
+
+**Der Stapel-Auftrag** (#333, „RunPod-Stapel“): Statt eines OKs für jeden Lauf gibst du ein stehendes. Szenen mit
+`--where runpod` sammeln sich; sobald mindestens `--min` warten, startet der Dienst des Unterbewusstseins auf dem Mac
+selbst einen Stapel (der Mac muss an sein: er holt die Clips; schläft er ein, löscht sich der Pod zur Zeit der
+Obergrenze selbst):
+
+```bash
+./dream-subconscious cloud auto --min 5 --cap 3 --month 15 --ok    # ab 5 Szenen, höchstens 3 $ pro Stapel, 15 $ im Monat
+./dream-subconscious cloud auto                                    # der Auftrag, die Ausgaben des Monats, warum er wartet
+./dream-subconscious cloud auto off                                # RunPod startet wieder nur mit cloud run
+```
+
+- Ohne Auftrag startet nichts (`--ok` ist dein Ja in Worten, Claude gibt es erst nach deinem Ja weiter).
+- **Pro Stapel:** die Obergrenze wie bei `cloud run`. **Pro Monat:** Ein Stapel startet nur, solange die Pods dieses
+  Monats plus die Obergrenze des Stapels unter `--month` bleiben (der Monatspreis des Volumes kommt dazu und steht in
+  `cloud plan`).
+- Nach einem Lauf, der nicht arbeiten konnte, wartet er: keine Karte frei 20 Minuten, langsame Leitung oder ein Fehler
+  3 Stunden; nie, solange ein Pod nicht gelöscht werden konnte (`cloud status` sagt es).
+- `cloud plan` zeigt die Kosten pro Szene und gesamt, die Obergrenze, das Volume und wie lange dieselben Szenen auf dem
+  Mac bräuchten – der Vergleich für die Entscheidung, wo sie entstehen.
+
+**Was eine Szene kostet** (Schätzungen bis zum ersten echten Lauf – jede fertige Szene lehrt das echte Tempo; Preise
+der RunPod Secure Cloud, Stand Dezember 2026: RTX 4090 0,89 $/h, H100 2,89 $/h):
+
+| Modell | GPU | pro Szene (5–7,5 s; geschätzt mit dem früheren Entstehen und Auflösen – eine Obergrenze) | Start eines Laufs | Start mit gefülltem Volume | 10 Szenen |
+|---|---|---|---|---|---|
+| Wan 2.2 TI2V-5B | RTX 4090 | etwa 9–12 min, 0,13–0,17 $ | etwa 0,60 $ | etwa 0,12 $ | etwa 1,90–2,30 $ |
+| Wan 2.2 A14B | H100 80 GB | etwa 15–19 min, 0,70–0,92 $ | etwa 2,90 $ | etwa 0,40 $ | etwa 10–12 $ |
 
 ## Playlists und Autostart
 
@@ -1102,8 +1580,8 @@ Tasten wirken wie gewohnt.
 ### Dream Remote (Gäste) und Dream Control (du)
 
 Es gibt zwei Schlüssel, damit das Publikum mitspielen kann, ohne dich Geld zu kosten oder etwas abzuschalten:
-- **Dream Remote – der QR-Code auf der Bühne – ist für Gäste.** Ein Gast steuert den Traum: Prompt, nächste Szene,
-  neuer Seed, Regler (Verwandlung, Zoom, Drift …), Stile, Effekte, Musikreaktion, Muster und Tap, Bilder und
+- **Dream Remote – der QR-Code auf der Bühne – ist für Gäste.** Ein Gast steuert den Traum: Prompt, Inspirationen (✦, höchstens zwei
+  Wörter – ein drittes verdrängt das älteste), nächste Szene, neuer Seed, Regler (Verwandlung, Zoom, Drift …), Stile, Effekte, Musikreaktion, Muster und Tap, Bilder und
   Clips machen, Bilder aus der Galerie einsetzen. Ein Gast kann nicht: Pause, „Neu“, den QR-Code auf der Bühne, Blackout
   oder Master-Helligkeit, den Autopiloten, die Kamera am Mac (Eingänge „Kamera“ und „Lichtspuren“), dein eingesetztes
   Bild oder Video entfernen, die Playlist (Auswahl, Intervall, Zufall), die ganze Bewegungskarte (der Bewegungs-Modus,
@@ -1479,6 +1957,27 @@ träumende Augen**, die zum Herantreten und Mitspielen einladen:
     stehendes Auge mit Regenbogenrand fließen. Wo Klassisch ein Herz zeigt, steht ein kleiner gepunkteter Hut, wo es
     Sterne zeigt, platzen Sporen, im Schlaf steigen kleine Hüte auf. Um „Du im Traum“ gibt es kein reines Grün (ein
     Handy könnte es für den Raum hinter der Person halten).
+  - **Organisch** (#322) – Wachsendes in Neon auf Schwarz, wie in Trance gesehen: Farne, die sich aufrollen und
+    wachsen, Blüten, die sich öffnen, Zellen, die sich teilen, Bäume, Blätter und ihre Adern, die atmen,
+    Turing-Muster (die Streifen, die Reaktion und Diffusion hinterlassen), die wachsen und fließen, Korallen, die sich
+    verzweigen, Samenkapseln, die sich öffnen. Das Auge sitzt in einer Blüte, deren Blätter sich mit seinem Atem ein
+    wenig öffnen und schließen, über dem Traum in der Iris liegt der Doppelring eines Zellkerns, die Pupille ist eine
+    atmende Knospe; die Wimpern sind kleine Farnspitzen, am Ende noch eingerollt, die Braue ist ein Farnwedel. Um die
+    Augen: eine Blüte, die sich öffnet, neben einer Zelle, die sich teilt, ein Farn von oben, der sich rundum aufrollt,
+    ein Baum mit Blättern oder eine Koralle mit sich öffnenden Polypen, eine schwebende Samenkapsel, die aufspringt,
+    aufsteigende Pollen, ein Wedel, der sich entrollt, Blätter, die ein Auge umkreisen, ein Tropfen, aus dem ein Keim
+    wächst. Die Lichtgesichter heißen *bloom*, *fern* und *leaf* (eine Blüte, eine Farnspitze oder ein Blatt mit Adern
+    auf der Stirn und, zarter, der Kiefer als Stängel mit Knospen mit den Andeutungen; Blüten, Wedel oder Adern und
+    Blätter, wo Haar fiele, ein geschlossener Mund und die Nase – zwei Linien und eine Knospe – nur im seltenen Moment).
+    Im Fenster schaut das dritte Auge aus einer großen Blüte mit Farnen ringsum, das Mandala ist der Traum in einer
+    atmenden Zelle in einem Kranz aus Blättern, Farnspitzen und Blüten, die unmöglichen Figuren tragen Knospen an den
+    Ecken, und eine Zelle kriecht die Treppe hinauf. Die Nacht hinter den Augen sind große Zellen, die sich teilen, ein
+    wachsendes Turing-Muster oder die Adern eines großen Blatts; der Himmel eines Fensters ist ein Turing-Muster mit
+    Blättern; Feuer sind Zungen aus lebendiger Masse mit Pollen; die Trance sind Zellwände, die in ein aufrecht
+    stehendes Auge mit Farnspitzen fließen. Wo Klassisch ein Herz zeigt, teilt sich eine Zelle, wo es Sterne zeigt,
+    öffnen sich kleine Blüten, im Schlaf steigen Knospen auf. Um „Du im Traum“ gibt es kein reines Grün. Auf einem
+    schwachen Gerät zeichnet die Welt weniger Punkte entlang jeder Kurve, weniger Blütenblätter, Fiedern und Adern und
+    ein gröberes Turing-Muster, und wieder alles, sobald das Gerät mithält (`tests/js/worlds.test.mjs`).
 - **Stilwelten überblenden (#224):** Zwei Stilwelten können gleichzeitig zu sehen sein, eine blendet in die andere über
   – dieselbe Szene wird in beiden gezeichnet und addiert, wie eine Doppelbelichtung: Augen, Lichtgesichter und das
   Motiv eines Fensters liegen genau übereinander. Die Überblendung hat eine erste Welt, eine zweite und wie weit das
@@ -2389,8 +2888,9 @@ eigenen Bewegungen (siehe [Eigene Bewegungen](#eigene-bewegungen--eine-bewegung-
 **Die Kupplung** entscheidet, ob dein Tanz wirkt. Was Regler, Bedienfeld und ein MIDI-Controller einstellen, ist die
 **Grundlage**; der Tanz wirkt **obendrauf** – ein Effekt mit 30 % von Hand und 40 % vom Tanz zeigt sich mit 70 %, und
 ein Fader, den du beim Tanzen bewegst, verschiebt die Grundlage, während der Tanz obendrauf bleibt. **Gelöst** bleibt
-nur die Grundlage. Einlegen und Lösen blendet den Anteil des Tanzes in etwa einer Drittelsekunde ein und aus, nie mit
-einem Ruck – so wechselst du nahtlos zwischen Tanzen und Bedienen. Vier Wege, alle derselbe Schalter:
+nur die Grundlage. Einlegen blendet den Anteil des Tanzes in etwa einer Drittelsekunde ein; beim Lösen gleiten die
+Werte in etwa 1,5 s sanft zum Hand-Wert zurück (#291), nie mit einem Ruck – so wechselst du nahtlos zwischen Tanzen und
+Bedienen. Vier Wege, alle derselbe Schalter:
 - der große Knopf auf der Seite und **Kupplung: eingelegt / gelöst** in der Karte Bewegung,
 - Taste **K** auf der Bühne oder auf der Seite (im Modus Dream Dance),
 - ein MIDI-Knopf: „**Taste: Kupplung ein/aus**“ anlernen (siehe [MIDI-Controller](#midi-controller)),
@@ -3466,7 +3966,8 @@ willkommen, siehe `CONTRIBUTING.md`; wer einen schickt, unterschreibt einmal die
 ## Platz und Entfernen
 
 Lokal: Python-Umgebung `.venv` im Dream-Ordner (etwa 1,2 GB) und die Modelle im Hugging-Face-Cache (SD-Turbo etwa 2,6 GB,
-SDXL-Turbo etwa 7 GB, falls lokal benutzt). Gespeicherte Bilder und Clips liegen in `~/Pictures/Dream/`. Entfernen:
+SDXL-Turbo etwa 7 GB, falls lokal benutzt). Gespeicherte
+Bilder und Clips liegen in `~/Pictures/Dream/`, die Clip-Library in `~/Pictures/Dream/Library/`. Entfernen:
 
 ```bash
 rm -rf <Dream-Ordner> ~/.cache/huggingface/hub/models--stabilityai--sd-turbo ~/.cache/huggingface/hub/models--stabilityai--sdxl-turbo ~/.cache/huggingface/hub/models--madebyollin--taesd*
@@ -3569,7 +4070,21 @@ gleichzeitig, eine Pause – und prüft, dass sich auf der Bühne nie etwas zur�
 (#195) an synthetischer Musik (House mit Raumgeräusch, punktierte Kick bei 100 BPM, ein Halftime-Teil, ein Break über
 4 Takte mit Drop, Drum & Bass mit Tippen, Musik ohne Schlagzeug, ein 120-Hz-Bildschirm) und das Taktraster.
 `node --test tests/js/soft.test.mjs` (#211) prüft die Anteile der weichen Wechsel (altes Eingangsbild, alter und
-neuer Prompt, ein Wechsel während einer laufenden Überblendung). `tests/test_wled.py` und `node --test tests/js/roomlight.test.mjs` (#212) prüfen das Raumlicht gegen einen nachgebauten WLED-Empfänger (ein UDP-Socket auf 127.0.0.1): die DDP-Pakete (Kopf, Push-Flag, LED-Zahl, mehrere Pakete für eine lange Kette), die geglättete Farbe, Stärke, Master und Blackout, den Takt-Puls und das Aufblitzen, #270 das Dimmen, Aufleuchten und Lauflicht des Tanzes (einmal pro Geste, seine Richtung, unter Master und Blackout, Pakete am nachgebauten Empfänger), dass ein Gerät, das nicht antwortet, nichts bremst, dass Licht nur ins Heimnetz geht, dass Gäste nichts davon ändern, und die mDNS-Antworten (`tests/test_mdns.py`); `tests/test_roomlight_mood.py` (#274) das Licht mit der Stimmung des Autopiloten (ruhig: kein Blitz beim Drop, sanfter Puls, langsame Farbwechsel; wild: kräftiger Puls und hellerer Blitz; in der Mitte und ohne Autopilot wie bisher; der Blitz einer Trance bleibt; die Einstellungen des Raumlichts unberührt). `tests/test_hue.py` und `node --test tests/js/huecard.test.mjs` (#272) prüfen die Hue-Lampen gegen eine nachgebaute Hue Bridge (ein https-Server auf 127.0.0.1 mit eigenem Zertifikat): Koppeln mit und ohne Knopfdruck, den Schlüssel (nur im Konfigurationsordner, Modus 0600, nie in einem Log oder einer Nachricht an eine Seite, nie an ein Gerät, dessen Zertifikat nicht das der Bridge ist), Räume, Zonen und Lampen, die Farbe im Farbraum jeder Lampe, höchstens eine Änderung pro Sekunde und Lampe und zehn pro Sekunde insgesamt, Master und Blackout, den vorherigen Zustand nach jeder Art von Ende, dass eine langsame oder verschwundene Bridge nichts bremst, und dass Gäste nichts davon ändern. `tests/test_stars.py` und `node --test tests/js/starcard.test.mjs` (#271) prüfen die Sternprojektoren gegen nachgebaute Tuya-Geräte (Tuyas lokales Protokoll 3.3 auf einem TCP-Port von 127.0.0.1, verschlüsselt mit dem Local Key jedes Geräts – das echte tinytuya spricht mit ihnen – und ihre Rundrufe nur an 127.0.0.1): die Gerätedatei (nur im Konfigurationsordner, Modus 0600, wieder privat gemacht, wenn jemand sie gelockert hat), die DP-Familien und eine eigene Zuordnung, die Farbe mit Stärke, Master und einer Wendung der Stimmung, die Stärkekurve wie das Auge, die Obergrenze des Lasers, sein Ausschalten bei zu wenig Stärke und sein Atmen mit dem Bild, höchstens eine Änderung pro Sekunde und Projektor, Blackout und Laser sofort, das `laser=…` einer Szene, den vorherigen Zustand nach jeder Art von Ende, dass ein langsamer Projektor oder einer mit anderem Schlüssel nichts bremst, dass die Local Keys nie in einem Log (auch nicht mit jedem Logger auf DEBUG), der Ausgabe eines Tests oder einer Nachricht an eine Seite stehen, dass nichts an eine Adresse außerhalb des Heimnetzes geht, das Finden der Geräte an ihren Rundrufen, und dass Gäste nichts davon ändern. `tests/test_recording.py` und `node --test tests/js/recorder.test.mjs` (#276) prüfen das Aufnehmen der Ausgabe: die Stücke in der richtigen Reihenfolge angehängt (ein doppelt geschicktes nicht doppelt, ein fehlendes abgewiesen), das Ende nach 15 Minuten – durch die Bühne, sonst durch Dream –, eine weggefallene Bühne (die Datei bleibt und spielt), die Plattengrenze (Stopp vor dem Vollwerden, kein Start mit zu wenig Platz), Größe und Bitrate, sichere Dateinamen, die Dream selbst vergibt, dass nur die Bühne an diesem Mac Video abgibt und nur dieser Mac und Dream Control starten oder stoppen (Gäste weder starten noch davon hören), und – wenn ffmpeg da ist – ein echtes WebM und MP4, in Stücke geschnitten, zusammengesetzt und mit ffprobe geprüft, ganz und abgebrochen; die Aufnahme der Bühne mit nachgebautem MediaRecorder und nachgebautem Dream (Formatwahl, das letzte Stück beim Stopp, die 15 Minuten, Dreams Stopp, ein scheiterndes oder nachhinkendes Hochladen) und die Worte des Knopfes (ein Knopf: die Laufzeit, die letzte Minute, was gespeichert wurde; keine Einstellungen, keine Taste). `node --test tests/js/gl-stage.test.mjs` (#204) öffnet `tests/js/gl-stage.html` in einem Chrome oder Chromium ohne
+neuer Prompt, ein Wechsel während einer laufenden Überblendung). `tests/test_wled.py` und `node --test tests/js/roomlight.test.mjs` (#212) prüfen das Raumlicht gegen einen nachgebauten WLED-Empfänger (ein UDP-Socket auf 127.0.0.1): die DDP-Pakete (Kopf, Push-Flag, LED-Zahl, mehrere Pakete für eine lange Kette), die geglättete Farbe, Stärke, Master und Blackout, den Takt-Puls und das Aufblitzen, #270 das Dimmen, Aufleuchten und Lauflicht des Tanzes (einmal pro Geste, seine Richtung, unter Master und Blackout, Pakete am nachgebauten Empfänger), dass ein Gerät, das nicht antwortet, nichts bremst, dass Licht nur ins Heimnetz geht, dass Gäste nichts davon ändern, und die mDNS-Antworten (`tests/test_mdns.py`); `tests/test_roomlight_mood.py` (#274) das Licht mit der Stimmung des Autopiloten (ruhig: kein Blitz beim Drop, sanfter Puls, langsame Farbwechsel; wild: kräftiger Puls und hellerer Blitz; in der Mitte und ohne Autopilot wie bisher; der Blitz einer Trance bleibt; die Einstellungen des Raumlichts unberührt). `tests/test_hue.py` und `node --test tests/js/huecard.test.mjs` (#272) prüfen die Hue-Lampen gegen eine nachgebaute Hue Bridge (ein https-Server auf 127.0.0.1 mit eigenem Zertifikat): Koppeln mit und ohne Knopfdruck, den Schlüssel (nur im Konfigurationsordner, Modus 0600, nie in einem Log oder einer Nachricht an eine Seite, nie an ein Gerät, dessen Zertifikat nicht das der Bridge ist), Räume, Zonen und Lampen, die Farbe im Farbraum jeder Lampe, höchstens eine Änderung pro Sekunde und Lampe und zehn pro Sekunde insgesamt, Master und Blackout, den vorherigen Zustand nach jeder Art von Ende, dass eine langsame oder verschwundene Bridge nichts bremst, und dass Gäste nichts davon ändern. `tests/test_stars.py` und `node --test tests/js/starcard.test.mjs` (#271) prüfen die Sternprojektoren gegen nachgebaute Tuya-Geräte (Tuyas lokales Protokoll 3.3 auf einem TCP-Port von 127.0.0.1, verschlüsselt mit dem Local Key jedes Geräts – das echte tinytuya spricht mit ihnen – und ihre Rundrufe nur an 127.0.0.1): die Gerätedatei (nur im Konfigurationsordner, Modus 0600, wieder privat gemacht, wenn jemand sie gelockert hat), die DP-Familien und eine eigene Zuordnung, die Farbe mit Stärke, Master und einer Wendung der Stimmung, die Stärkekurve wie das Auge, die Obergrenze des Lasers, sein Ausschalten bei zu wenig Stärke und sein Atmen mit dem Bild, höchstens eine Änderung pro Sekunde und Projektor, Blackout und Laser sofort, das `laser=…` einer Szene, den vorherigen Zustand nach jeder Art von Ende, dass ein langsamer Projektor oder einer mit anderem Schlüssel nichts bremst, dass die Local Keys nie in einem Log (auch nicht mit jedem Logger auf DEBUG), der Ausgabe eines Tests oder einer Nachricht an eine Seite stehen, dass nichts an eine Adresse außerhalb des Heimnetzes geht, das Finden der Geräte an ihren Rundrufen, und dass Gäste nichts davon ändern. `tests/test_recording.py` und `node --test tests/js/recorder.test.mjs` (#276) prüfen das Aufnehmen der Ausgabe: die Stücke in der richtigen Reihenfolge angehängt (ein doppelt geschicktes nicht doppelt, ein fehlendes abgewiesen), das Ende nach 15 Minuten – durch die Bühne, sonst durch Dream –, eine weggefallene Bühne (die Datei bleibt und spielt), die Plattengrenze (Stopp vor dem Vollwerden, kein Start mit zu wenig Platz), Größe und Bitrate, sichere Dateinamen, die Dream selbst vergibt, dass nur die Bühne an diesem Mac Video abgibt und nur dieser Mac und Dream Control starten oder stoppen (Gäste weder starten noch davon hören), und – wenn ffmpeg da ist – ein echtes WebM und MP4, in Stücke geschnitten, zusammengesetzt und mit ffprobe geprüft, ganz und abgebrochen; die Aufnahme der Bühne mit nachgebautem MediaRecorder und nachgebautem Dream (Formatwahl, das letzte Stück beim Stopp, die 15 Minuten, Dreams Stopp, ein scheiterndes oder nachhinkendes Hochladen) und die Worte des Knopfes (ein Knopf: die Laufzeit, die letzte Minute, was gespeichert wurde; keine Einstellungen, keine Taste). `tests/test_library.py` und `node --test tests/js/clipplay.test.mjs` (#316, #329) prüfen die Clip-Library und ihren Player mit Ersatz (kein Modell, keine GPU): jedes Video im Ordner gelistet (Titel aus dem Dateinamen, Bild und Länge einmal von Dream gemacht, nichts neben das Video des Besitzers geschrieben, versteckte, halb geschriebene und geschärfte Kopien ausgelassen), eine Szene des Unterbewusstseins mit Titel, Welt und Szenentext, nur die eigenen Dateien der Library ausgeliefert, Favoriten und Sammlungen (im Konfigurationsordner nach Dateiname, eine Auswahl auf einmal, was abgewiesen wird), Löschen (überall, die Bühne träumt weiter), ein Clip aus dem Traum vorläufig oben, bis er behalten wird (Bild und Prompt mit, alte verschwinden), der Finder nur auf diesem Mac, alte Testordner einmal ohne Doppelte einsammeln, dass keine Seite einen Clip macht, dass Gäste nie hören, was gespielt wird, und – wenn ffmpeg da ist – eine echte Szene, mit ffprobe geprüft; der Player an einem nachgebauten Video (die Listen, die Suche, was in jeder Reihenfolge folgt, die Welt-Clips des Autopiloten mit Favoriten dreimal so oft, jeder Wechsel überblendet, standardmäßig ein Clip im Loop, der gehaltene Positionsregler, das stufenlose Tempo (bis zum Standbild, unter dem langsamsten des Browsers Bild für Bild), ±2 s, zurück in den Traum, ein behaltener Clip spielt weiter, die Befehle von Dream Control) und das Deck in einem echten Browser (Mini-Player, Fenster, Suche, Sammlungen, der gehaltene Regler, Auswahl mit ⌘/⇧ und ⌘A auf einmal in eine Collection, Esc und ein Tipp daneben). `tests/test_journey.py` (#317) prüft die Traumreise: den Weg durch die Stationen und zurück, die Farbdrift, die endet, wo sie begann, das Zurückziehen zum ersten Bild, dass Prompt und Rauschen von Motiv zu Motiv blenden, mit mehr Schritten als live (mit Ersatz für das Malen eines Bildes), die feinere Größe, Neu würfeln einer Reise, und – wenn ffmpeg da ist – eine Reise durch die ganze Warteschlange: 120 Bilder bei 24 fps, deren letztes neben dem ersten liegt. `tests/test_motion.py` (#318) prüft die echte Bewegung mit Ersatz für das Videomodell: seine Größe, dass der Text-Encoder geht, bevor das Modell geladen wird, dass ein Schritt, der anhält, es beendet und die GPU freigibt, dass jedes Bildmodell geht, bevor das Videomodell kommt, und (#327) dass die Warteschlange keine echte Bewegung mehr annimmt – sie entsteht nur im Unterbewusstsein: ein alter Auftrag fällt weg, ein früherer Clip wird dort nicht neu gewürfelt. `tests/test_autodream.py` (#334) prüft, dass das Unterbewusstsein selbst Träume plant: erst nach der Sammelzeit, nur ohne wartende Szene und nur, wenn es rechnen dürfte, ein Planer zur Zeit, eine Stunde Pause nach einem Fehler, den Befehl `dream`, den Schalter und die Menüleiste. `tests/test_diary.py` (#332) prüft das Traumtagebuch mit Ersatz: Eindrücke sofort so gespeichert, wie gegeben (ein Foto ohne EXIF kopiert, nur seine Kennung gespeichert), ihre gemeinsame Deutung mit der Traumarbeit (Claude und die Regel; Archetypen am Namen erkannt, keiner aus Pflicht; unbekannte Archetypen, Träume und Fotos verworfen), `add --write` aus dem Tag und dem Gedächtnis, Eintrag und letztes Bild eines fertigen Traums, ein Traum, der am letzten Bild eines früheren weitergeht (kein neues Startbild), Notizen zu Bedeutsamem, Wiederkehr und Verblassen, die Befehle des Tagebuchs (nie ein Foto darin) und das Bild, das ein Pod braucht. `tests/test_interpreter.py` (#331) prüft den Traumdeuter und den Feinschliff mit Ersatz: den Plan (eine Idee, Looks, Aktlängen, höchstens 20 s, nur bekannte Archetypen, zwei Figuren links und rechts), die Prompts (ruhige Enden, Zeichen, schwarz-weiß), die Schätzung bei `add`, Gesichtsausschnitte (512 px, ohne EXIF), Startbilder zur Auswahl mit einem eigenen Gesichtsdurchgang pro Person nur mit ihren Ausschnitten, eine weitere Runde, wenn Claude alle verwirft, dass Claude nur kleine Bilder sieht, das erste Bild ohne Claude, ein Stilbild, ein Lookwechsel an einer Aktgrenze, die Farbstimmung (LUT) und die ffmpeg-Kette, RIFEs Zwischenbilder und seine Installation, die Zustände der Menüleiste und was auf einen RunPod-Pod geht. `tests/test_subconscious.py` (#326) prüft das Unterbewusstsein mit Ersatz-Maler, Ersatz-Abfragen des Macs und Ersatz-Workern: wann der Dienst startet, einfriert, auftaut und stoppt (Akku, Dream, deine Aktivität, Nachtfenster, Speicher, zu langes Einfrieren, Pause, Stopp, „Jetzt starten“), `yield` aus dream.sh, ein echter Prozess per Signal eingefroren und gestoppt, die Teile einer Szene in Reihenfolge und nur vorwärts zusammengefügt, ein Stopp mittendrin ohne Verlust eines fertigen Akts, das Videomodell macht ab seinem letzten Schritt mit dem Zustand des Solvers weiter (gleiches Ergebnis wie ohne Stopp), das Porträt eines Archetyps einmal gemalt, Claude schreibt die Akte (oder die Regel), Warteschlange, Plan, Zeilen der Menüleiste und die launchd-Agenten; #327 nur
+mit erfundenen Bildern: mehrere Referenzbilder pro Archetyp (ohne EXIF, private Dateien, pro Szene neu gewichtet, der
+Adapter schwächer als 0,6), Einflüsse mit Art und Foto (ohne EXIF gespeichert, mit dem Einfluss gelöscht, das Format von
+#326 übernommen), Claude liest das Foto verkleinert und schreibt daraus, der Schritt Erinnerung (das Foto als erstes Bild
+des Videos, ein spätes Bild als Grund des Startbilds, das Foto nie im Clip, nach einem Stopp nicht doppelt gemacht) und
+der Befehl. `tests/test_subconscious_cloud.py` (#319) prüft den RunPod-Lauf mit einem Schein-Pod (keine GPU, kein SSH, kein
+Geld): nur Szenen für RunPod gehen dorthin und der Dienst auf dem Mac nimmt sie nie, der Plan (Anzahl, Stunden, Dollar,
+Obergrenze), nichts ohne `--cap` und `--ok`, ein Lauf zur Zeit, Name und Frist des eigenen Pods, nur die Bilder, die die
+Szenen brauchen, Clips in die Library und Szenen als fertig markiert, der Pod gelöscht nach dem Stapel, an der
+Obergrenze, bei Stopp und bei Fehlern (und laut gesagt, wenn er nicht geht), keine neue Szene über die Obergrenze, der
+Stapel auf dem Pod, das gelernte Tempo und das Videomodell über `DREAM_MOTION_MODEL`; #333: das Volume (Pods in seinem
+Rechenzentrum, einmal gefüllt, danach kein Download und kein Test; vergessen, wenn in der Konsole gelöscht; anlegen und
+löschen nur mit `--ok`), der Geschwindigkeitstest (ein langsamer Pod sofort gelöscht, ein anderer versucht, seine
+Kosten mitgezählt), die günstigste Karte pro Szene zuerst, das Startbild auf dem Mac und nur das Video auf dem Pod, der Stapel-Auftrag (nur mit `--ok`, ab `--min` Szenen, die
+Monatsgrenze, die Pausen nach einem Lauf, der nicht arbeiten konnte) und der Dienst auf dem Mac, der ihn ansieht. `node --test tests/js/gl-stage.test.mjs` (#204) öffnet `tests/js/gl-stage.html` in einem Chrome oder Chromium ohne
 Fenster (findet ihn selbst, oder `CHROME_BIN` nennt ihn; ein WebGL in Software genügt) und vergleicht Bild für Bild,
 was die WebGL-2-Kette und das Canvas-2D-Zeichnen aus jedem Effekt und jedem Schritt der Kette machen (Überblendung,
 Bewegung, Glättung, Berührungs-Ebenen, Farben, Master; #215: dass das geglättete Bild an seinem Platz bleibt, wenn
@@ -3582,7 +4097,7 @@ Bild ankommt; #282: dass das Feld der Bewegung das Bild dorthin verschoben zeigt
 je ein großes Motiv, der Traum als Wolken mit Dunkel dazwischen, das Augenpaar, das gemeinsam schaut, ein gemaltes
 Gesicht, das sich über seine Punkte bewegt, und eines ohne Punkte, das still bleibt, ein Motiv, das von einem Fenster ins
 andere wandert, Welle, Streicheln und Trance, und ein schwaches Gerät, das weniger Pixel zeichnet; mit `KEEP=1` bleiben
-die Fenster offen. `node --test tests/js/vis.test.mjs` (#220) prüft die Regel selbst als reine Zahlen (`static/dreamvis.js`): mehr als vier Fünftel der Zeit nur die Augen, Andeutungen im Abstand von 60–120 s (der Umriss mit ihnen, mit halber Stärke), Mund, Nase und Haar im Abstand von 4–11 min, dann deutlich zu sehen und nie über vier Fünftel, kein Sprung von einem Bild zum nächsten, immer nur ein Gesicht (die Uhr läuft durch Gesichtswechsel: das gezeigte blendet ganz aus, bevor das nächste einblendet, kein Bild mit einem Sprung, nie zwei zugleich), dasselbe für beide Fenster eines Paars, eine Nase nur auf der seltenen Stufe – und dass die Seiten jede Linie eines Gesichts durch die Regel zeichnen (kein Grinsen; eine Nase nur in den Gesichtern aus Licht und nur nach der Regel; kein Gesicht wird an die Bildschirmhöhe angepasst; kein Vollbild mit `?debug`). `node --test tests/js/style.test.mjs` (#221) prüft die Stil-Schicht: die Registrierung in Node (eine Welt über ihren Namen, der heutige Look bei unbekanntem Namen, ein Teil, den eine Welt nicht selbst zeichnet, kommt aus der ersten Welt; jede Welt aus `settings.WORLDS` ist eine Datei `static/world-<name>.js`, die sich selbst anmeldet, und Bedienfeld und Dream Control bieten sie an), und im selben Browser ohne Fenster zeichnet `tests/js/style.html` den heutigen Look durch die Schicht, mit festem Zufall und stehender Uhr – Augen mit jedem Look, jeder Iris-Welt und Pupille, alles Lebendige, die sechs Gesichter aus Licht mit Andeutungen und im seltenen Moment, die sechs Fenster-Motive – und vergleicht kleine Kopien mit den Bildern in `tests/js/style-ref.json` (`STYLE_REF=write` behält die jetzt gezeichneten, nur wenn sich der Look ändern soll). Er zeichnet auch, was mit #222 hinter die Schicht gewandert ist (die Nacht hinter den Augen, den Himmel eines Fensters, Flammen, Trance, das Drumherum von „Du im Traum“). `node --test tests/js/worlds.test.mjs` (#222) prüft jede andere Welt (`tests/js/worlds.html`, dieselben Szenen aus `tests/js/style-scenes.js`): Jede Szene wird ohne Fehler gezeichnet und sieht nicht aus wie Klassisch; die Welt zeichnet jeden Teil und jedes Fenster-Motiv selbst; ihre Gesichter zeigen nichts, solange nur die Augen zu sehen sind, lassen den Platz der Nase bei den Andeutungen leer, zeigen im seltenen Moment eine Nase und fragen die Gesichts-Regel nur nach Teilen, die sie kennt; wo Klassisch ein Herz, einen Stern oder einen Buchstaben zeichnet, zeichnet die Welt eine eigene Form (nichts von Klassisch geliehen, kein Text); Aurora (#226) zeichnet weniger, je schwächer das Gerät gemeldet wird – weniger Zeichenschritte für dieselben Szenen, das Motiv eines Fensters aus einem aufbewahrten Bild –, und jede Szene ist wieder dasselbe Bild, sobald das Gerät mitkommt; und keine Welt-Datei spricht mit dem Netz oder gibt ein Bild heraus. `you.test.mjs` prüft das Gesicht in jeder Welt. **Eine neue Welt:** `static/world-<name>.js` schreiben (Muster: `world-deepsea.js`; jeden Teil registrieren), den Namen in `settings.WORLDS`, ihren Namen, Kurznamen und ein paar Worte über sie in `static/worldband.js` (`NAMES`, `SHORT`, `ABOUT` – das Weltenband im Bedienfeld und in Dream Control; ihr Bild dort zeichnet die Welt selbst) mit dem Deutschen in `static/i18n/de.json`, das Skript in `eyes.html`, `window.html` und die drei Testseiten – die Tests nennen, was fehlt. `node --test tests/js/brush.test.mjs` prüft die gemeinsamen Pinsel als Zahlen (`static/dreambrush.js`: Zufall und Rauschen aus einem Startwert, eine Rausch-Kachel, die sich wiederholt, glatte Linien und anschwellende Bänder, die Helligkeit des Traums, die Lider, das Skelett eines Gesichts – eine einzige Größe, die der Augen, nie an einen Bildschirm angepasst; zwischen Augen und Mund liegt seine Nase und sonst nichts, und die Nase gehört zur seltenen Stufe). **Eine neue Stilwelt** ist eine Datei `static/world-<name>.js`, die `DreamStyle.register('<name>', { eye, life, face, motif })` mit den Teilen aufruft, die sie zeichnet (der Rest kommt aus Klassisch), ein Name in `settings.WORLDS`, ein Script-Tag in `eyes.html` und `window.html` und ihr Name in `static/worldband.js` mit dem Deutschen (#224: Bedienfeld und Dream Control bekommen die Liste der Welten von Dream und zeigen jede mit einem Bild, das sie selbst zeichnet). `node --test tests/js/eyes-face.test.mjs` (#230) öffnet die Dreamy Eyes im selben Browser und ist auch ihr Dream: Ein gemaltes Gesicht mit seinen Punkten kommt durch die Pupillen und bewegt sich (Blinzeln, Lächeln, Brauen, leichtes Kopfdrehen), seine eigenen Augen liegen auf den Pupillen, ein Handy, dem die Luft ausgeht, bekommt ein kleineres Netz und kein Kopfdrehen, und ein Gesicht ohne Punkte bleibt still. `node --test tests/js/worldband.test.mjs` (#224) prüft das Weltenband: als reine Werte in Node, was die Einstellungen bedeuten, was ein Tippen verlangt, Schalter und Tempo und jeden Text der Statuszeile auf Deutsch; und im selben Browser ohne Fenster (`tests/js/worldband.html`) ein Bild pro Welt mit Namen, die Markierung der Welt, die zu sehen ist, und der, mit der gemischt wird, Tippen und Tastatur, die Überblendung als Regler (ein Ziehen schickt die Mischung höchstens etwa 15-mal pro Sekunde und endet, wo die Hand loslässt, ein spätes Echo zieht sie nicht zurück, ein Tippen auf den Balken, die Tasten, die Zeile „Mischung von Hand“), den Schalter und die drei Tempi, die Statuszeile, dass jede Welt ein eigenes Bild zeichnet, dass es in eine breite und eine schmale Spalte passt und dass nur transform und opacity animiert sind. `node --test tests/js/blend.test.mjs` (#224) prüft die Überblendung: den Plan eines Bildes als reine Zahlen (`static/dreamstyle.js`: eine Welt oder zwei, deren Gewichte zusammen 1 ergeben; einer Hand am Regler wird weich gefolgt; eine andere Welt kommt in einer kurzen Überblendung; ein Gerät, das nicht mitkommt, zeigt immer nur eine Welt und pendelt nicht, das schwächste geht durch Schwarz) und die echten Seiten – Dreamy Eyes und ein Traum-Fenster, je in einem Rahmen von `tests/js/blend.html` mit einer Uhr, die der Test weiterstellt (`tests/js/still.js`) – im selben Browser: Was Dream sagt, kommt in der Stil-Schicht an, halb und halb ist das Mittel der Bilder beider Welten, jedes Paar von Welten zeichnet mit Feuer, Trance und Gesicht, ein schwaches Gerät zeichnet nie zwei Bilder für eines, und ein Gesicht aus Licht, das im Bild gehalten wird, wechselt immer einzeln (nach 20 Sekunden ein anderes Gesicht, beim Weltwechsel das Gesicht der anderen Welt: Bild für Bild kein Sprung, und das nächste Gesicht erst, wenn das vorige weg ist – von zwei zugleich gezeichneten Welten zeichnet nur eine das Gesicht). `node --test tests/js/you.test.mjs` (#219, #229) zeichnet „Du im Traum“ für eine erfundene Person im selben Browser: Die Person läuft weich aus, statt in einer Linie zu enden, in der Mitte des Moments ist das Gesicht genau das Kamerabild und nichts liegt darüber, davor und danach ist es weich und wabert, der Raum ist nie zu sehen, und das Bild geht, indem es sich in Schlieren auflöst, das Gesicht zuletzt, bis nichts mehr übrig ist; und der Code der Zeichnung benutzt kein Netz, kein Modell, keinen Weichzeichner-Filter und keine Schleife über ein großes Bild. `node --test tests/js/sliders.test.mjs` (#216) prüft die Regler: die Regeln (Wirkung, Füllung, Einrasten, Farben) in
+die Fenster offen. `node --test tests/js/vis.test.mjs` (#220) prüft die Regel selbst als reine Zahlen (`static/dreamvis.js`): mehr als vier Fünftel der Zeit nur die Augen, Andeutungen im Abstand von 60–120 s (der Umriss mit ihnen, mit halber Stärke), Mund, Nase und Haar im Abstand von 4–11 min, dann deutlich zu sehen und nie über vier Fünftel, kein Sprung von einem Bild zum nächsten, immer nur ein Gesicht (die Uhr läuft durch Gesichtswechsel: das gezeigte blendet ganz aus, bevor das nächste einblendet, kein Bild mit einem Sprung, nie zwei zugleich), dasselbe für beide Fenster eines Paars, eine Nase nur auf der seltenen Stufe – und dass die Seiten jede Linie eines Gesichts durch die Regel zeichnen (kein Grinsen; eine Nase nur in den Gesichtern aus Licht und nur nach der Regel; kein Gesicht wird an die Bildschirmhöhe angepasst; kein Vollbild mit `?debug`). `node --test tests/js/style.test.mjs` (#221) prüft die Stil-Schicht: die Registrierung in Node (eine Welt über ihren Namen, der heutige Look bei unbekanntem Namen, ein Teil, den eine Welt nicht selbst zeichnet, kommt aus der ersten Welt; jede Welt aus `settings.WORLDS` ist eine Datei `static/world-<name>.js`, die sich selbst anmeldet, und Bedienfeld und Dream Control bieten sie an), und im selben Browser ohne Fenster zeichnet `tests/js/style.html` den heutigen Look durch die Schicht, mit festem Zufall und stehender Uhr – Augen mit jedem Look, jeder Iris-Welt und Pupille, alles Lebendige, die sechs Gesichter aus Licht mit Andeutungen und im seltenen Moment, die sechs Fenster-Motive – und vergleicht kleine Kopien mit den Bildern in `tests/js/style-ref.json` (`STYLE_REF=write` behält die jetzt gezeichneten, nur wenn sich der Look ändern soll). Er zeichnet auch, was mit #222 hinter die Schicht gewandert ist (die Nacht hinter den Augen, den Himmel eines Fensters, Flammen, Trance, das Drumherum von „Du im Traum“). `node --test tests/js/worlds.test.mjs` (#222) prüft jede andere Welt (`tests/js/worlds.html`, dieselben Szenen aus `tests/js/style-scenes.js`): Jede Szene wird ohne Fehler gezeichnet und sieht nicht aus wie Klassisch; die Welt zeichnet jeden Teil und jedes Fenster-Motiv selbst; ihre Gesichter zeigen nichts, solange nur die Augen zu sehen sind, lassen den Platz der Nase bei den Andeutungen leer, zeigen im seltenen Moment eine Nase und fragen die Gesichts-Regel nur nach Teilen, die sie kennt; wo Klassisch ein Herz, einen Stern oder einen Buchstaben zeichnet, zeichnet die Welt eine eigene Form (nichts von Klassisch geliehen, kein Text); Aurora (#226) zeichnet weniger, je schwächer das Gerät gemeldet wird – weniger Zeichenschritte für dieselben Szenen, das Motiv eines Fensters aus einem aufbewahrten Bild –, und jede Szene ist wieder dasselbe Bild, sobald das Gerät mitkommt; und keine Welt-Datei spricht mit dem Netz oder gibt ein Bild heraus. `you.test.mjs` prüft das Gesicht in jeder Welt. **Eine neue Welt:** `static/world-<name>.js` schreiben (Muster: `world-deepsea.js`; jeden Teil registrieren), den Namen in `settings.WORLDS`, ihren Namen, Kurznamen und ein paar Worte über sie in `static/worldband.js` (`NAMES`, `SHORT`, `ABOUT` – das Weltenband im Bedienfeld und in Dream Control; ihr Bild dort zeichnet die Welt selbst) mit dem Deutschen in `static/i18n/de.json`, das Skript in `eyes.html`, `window.html` und die drei Testseiten – die Tests nennen, was fehlt. `node --test tests/js/brush.test.mjs` prüft die gemeinsamen Pinsel als Zahlen (`static/dreambrush.js`: Zufall und Rauschen aus einem Startwert, eine Rausch-Kachel, die sich wiederholt, glatte Linien und anschwellende Bänder, die Helligkeit des Traums, die Lider, das Skelett eines Gesichts – eine einzige Größe, die der Augen, nie an einen Bildschirm angepasst; zwischen Augen und Mund liegt seine Nase und sonst nichts, und die Nase gehört zur seltenen Stufe). **Eine neue Stilwelt** ist eine Datei `static/world-<name>.js`, die `DreamStyle.register('<name>', { eye, life, face, motif })` mit den Teilen aufruft, die sie zeichnet (der Rest kommt aus Klassisch), ein Name in `settings.WORLDS`, ein Script-Tag in `eyes.html` und `window.html` und ihr Name in `static/worldband.js` mit dem Deutschen (#224: Bedienfeld und Dream Control bekommen die Liste der Welten von Dream und zeigen jede mit einem Bild, das sie selbst zeichnet). `node --test tests/js/eyes-face.test.mjs` (#230) öffnet die Dreamy Eyes im selben Browser und ist auch ihr Dream: Ein gemaltes Gesicht mit seinen Punkten kommt durch die Pupillen und bewegt sich (Blinzeln, Lächeln, Brauen, leichtes Kopfdrehen), seine eigenen Augen liegen auf den Pupillen, ein Handy, dem die Luft ausgeht, bekommt ein kleineres Netz und kein Kopfdrehen, und ein Gesicht ohne Punkte bleibt still. `node --test tests/js/worldband.test.mjs` (#224) prüft das Weltenband: als reine Werte in Node, was die Einstellungen bedeuten, was ein Tippen verlangt, Schalter und Tempo und jeden Text der Statuszeile auf Deutsch; und im selben Browser ohne Fenster (`tests/js/worldband.html`) ein Bild pro Welt mit Namen, die Markierung der Welt, die zu sehen ist, und der, mit der gemischt wird, Tippen und Tastatur, die Überblendung als Regler (ein Ziehen schickt die Mischung höchstens etwa 15-mal pro Sekunde und endet, wo die Hand loslässt, ein spätes Echo zieht sie nicht zurück, ein Tippen auf den Balken, die Tasten, die Zeile „Mischung von Hand“), den Schalter und die drei Tempi, die Statuszeile, dass jede Welt ein eigenes Bild zeichnet, dass es in eine breite und eine schmale Spalte passt und dass nur transform und opacity animiert sind. `node --test tests/js/blend.test.mjs` (#224) prüft die Überblendung: den Plan eines Bildes als reine Zahlen (`static/dreamstyle.js`: eine Welt oder zwei, deren Gewichte zusammen 1 ergeben; einer Hand am Regler wird weich gefolgt; eine andere Welt kommt in einer kurzen Überblendung; ein Gerät, das nicht mitkommt, zeigt immer nur eine Welt und pendelt nicht, das schwächste geht durch Schwarz) und die echten Seiten – Dreamy Eyes und ein Traum-Fenster, je in einem Rahmen von `tests/js/blend.html` mit einer Uhr, die der Test weiterstellt (`tests/js/still.js`) – im selben Browser: Was Dream sagt, kommt in der Stil-Schicht an, halb und halb ist das Mittel der Bilder beider Welten, jedes Paar von Welten zeichnet mit Feuer, Trance und Gesicht, ein schwaches Gerät zeichnet nie zwei Bilder für eines, und ein Gesicht aus Licht, das im Bild gehalten wird, wechselt immer einzeln (nach 20 Sekunden ein anderes Gesicht, beim Weltwechsel das Gesicht der anderen Welt: Bild für Bild kein Sprung, und das nächste Gesicht erst, wenn das vorige weg ist – von zwei zugleich gezeichneten Welten zeichnet nur eine das Gesicht). `node --test tests/js/you.test.mjs` (#219, #229) zeichnet „Du im Traum“ für eine erfundene Person im selben Browser: Die Person läuft weich aus, statt in einer Linie zu enden, in der Mitte des Moments ist das Gesicht genau das Kamerabild und nichts liegt darüber, davor und danach ist es weich und wabert, der Raum ist nie zu sehen, und das Bild geht, indem es sich in Schlieren auflöst, das Gesicht zuletzt, bis nichts mehr übrig ist; und der Code der Zeichnung benutzt kein Netz, kein Modell, keinen Weichzeichner-Filter und keine Schleife über ein großes Bild. `node --test tests/js/remote.test.mjs` (#256) ist der Dream von Dream Control: Er liefert die echte Seite aus, begrüßt sie als Gast und als Dream Control, und eine Sonde (`tests/js/remote-probe.js`) berührt jedes Bedienelement, das man sieht – dieselben wie vor dem Zeichnen aus dem Einstellungsschema, jedes mit Beschriftung und mit Bereich und Werten aus der Tabelle, ein Gast nur die eines Gastes; eine Berührung schickt Dream dieselbe Nachricht wie vorher, und jedes Element zeigt, was Dream sagt (`tests/js/remote-before.json` ist der Bericht der Sonde über die Seite vor #256; Zahlen gehen jetzt als Zahlen). `node --test tests/js/ui.test.mjs` (#256) prüft die Bausteine der Bedienseiten: den Store in Node (ein gezogener Regler schickt seinen letzten Wert, sobald er ruht, 70 ms, ein Tippen sofort; was ein Gast ändern darf; wie ein Wert angezeigt wird) und jede Art Bedienelement im selben Browser (`tests/js/ui.html`: Beschriftung, Senden, Anzeigen, ein Text wird beim Tippen nie überschrieben, eine Karte klappt zu und merkt es sich, die Chips) – und dass eine Änderung nur ihr eigenes Element neu zeichnet, ein schneller Live-Wert nur sein eigenes; und dass die mitgelieferten Module mit ihren Lizenzen aufgeführt sind und nur einander importieren. `node --test tests/js/sliders.test.mjs` (#216) prüft die Regler: die Regeln (Wirkung, Füllung, Einrasten, Farben) in
 Node und `tests/js/sliders.html` im selben Browser ohne Fenster (Null-Marke und -Knopf, Doppeltipp, Schimmern,
 Kartenstreifen, der Zurücksetzen-Knopf). `node --test tests/js/signs.test.mjs` (#217) prüft die bewegten Zeichen und
 die Form: Regler → Zeichen (Art, Stärke, Richtung, das echte Tempo, Stillstand bei 0) und Regler → Achsen in Node, und
@@ -3636,8 +4151,12 @@ Bühne nach ihrem Code fragen.
 `node --test tests/js/movepage.test.mjs` (#251) prüft, was die Seiten der Modi teilen (`static/movepage.js`): Die
 Seite findet die Bühne, die sie geöffnet hat, und merkt, wenn sie neu geladen wird; wer den Schlag gibt, wenn die Uhr
 des Tanzes und die der Musik verglichen werden; und dass die Seite von Dream Dance keinen eigenen Socket und keine
-eigene Kamera öffnet. `tests/js/movement.test.mjs` spielt auch die Kupplung (aus und ein in einer Drittelsekunde, ohne
-Sprung) und den Tanz auf der Grundlage. `tests/test_dance.py` prüft die Tabellen (in der Datei, wer sie ändern darf –
+eigene Kamera öffnet. `tests/js/movement.test.mjs` spielt auch die Kupplung (ein in einer Drittelsekunde, aus gleitend in 1,5 s,
+ohne Sprung) und den Tanz auf der Grundlage. Das neue Bedienfeld (#291): `node --test tests/js/consolecore.test.mjs` prüft
+seine Regeln (die Hauptregler und ihre Einstellungen, höchstens drei Effektgruppen, wer einen Regler
+bewegt und die Balken von Musik und Körper), `tests/test_looks.py` die Looks (die festen stellen nur die Regler und die
+Kamera, eigene merken den Stand und holen ihn zurück, eine kaputte Datei, der Übergang, und dass nur dieser Mac und Dream
+Control einen Look spielen, merken oder löschen). `tests/test_dance.py` prüft die Tabellen (in der Datei, wer sie ändern darf –
 die des Tanzes nie zeilenweise) und wie ein Set gewählt wird (MIDI, Szene).
 Die Sätze von Dream Dance (#265): `node --test tests/js/dancemap.test.mjs` prüft die Regeln der Engine (ein Effekt je
 Gruppe, höchstens drei Gruppen gleichzeitig – die schwächste tritt für einen Akzent zurück und kehrt weich zurück – und
@@ -3796,6 +4315,30 @@ Qualität mehr zählt, Opus 5.5 für die Planung vorab. Braucht `ant auth login`
 
 <sub>[↑ Inhalt](#inhalt)</sub>
 
+## Eine Einstellung hinzufügen
+
+Eine Einstellung ist ein Eintrag in `settings.SETTINGS` (`settings.py`): ihr Standardwert (der auch ihren Typ festlegt),
+Bereich und Schrittweite einer Zahl, die Werte einer Auswahl mit ihren Namen, ob ein Gast sie ändern darf, ob ein
+MIDI-Controller oder ein Sensor sie bewegen kann, wie stark sie das Bild prägt und (#256) ihre Beschriftung, ein Satz
+Hilfe und wie ihr Wert angezeigt wird (`fmt`, `off`). Das Deutsche zu Beschriftung, Hilfe und Wertnamen kommt in
+`static/i18n/de.json` (`python3 scripts/i18n_check.py` nennt, was fehlt). Mehr braucht Dream Control nicht: Der Server
+schickt die Tabelle als Schema an die Seiten (`settings.page_schema()`), und `static/ui/` zeichnet daraus jedes
+Bedienelement – einen Regler für eine Zahl, eine Liste für benannte Werte, einen Schalter für Ja/Nein, ein Textfeld für
+einen Text (`<Setting name="…">`, `<Card>` und `<Chips>` in `static/ui/setting.js`; der gemeinsame Zustand als Signals in
+`static/ui/store.js`).
+
+Damit eine Einstellung in Dream Control erscheint, steht sie in einer Markierung von `static/remote.html`, z. B.
+`<div data-ui="strength mix"></div>` (`data-as="seg"` eine Reihe Knöpfe, `toggle` ein großer Knopf, `number`, `area`;
+der Kopf von `static/ui/remote.js` nennt alle). Ein Gast sieht sie nur, wenn die Tabelle es erlaubt, und der Server prüft
+die Rechte ohnehin. Das Bedienfeld am Mac ist bis #257/#258 noch von Hand verdrahtet: Jedes Bedienelement von Dream
+Control braucht seinen Zwilling im Bedienfeld (`tests/test_panel_parity.py` nennt, was fehlt).
+
+Die Bedienseiten nutzen Preact, htm und Preact Signals als einfache Module aus `static/vendor/` – kein npm, kein
+Build-Schritt, kein CDN, läuft offline (Versionen und wie man sie aktualisiert: `static/vendor/README.md`). Bühne,
+Ausgabefenster, Dreamy Eyes und Traum-Fenster bleiben einfaches JavaScript.
+
+<sub>[↑ Inhalt](#inhalt)</sub>
+
 ## Lizenzen
 
 **Dreams eigener Code** ist freie Software unter der **GNU Affero General Public License v3.0 oder später** (`LICENSE`).
@@ -3812,10 +4355,16 @@ Gebrauch herunter, und jedes hat seine eigene Lizenz:
 | [TAESD](https://huggingface.co/madebyollin/taesd), [TAESDXL](https://huggingface.co/madebyollin/taesdxl) | schneller Decoder | MIT | ja |
 | [ControlNet SD 2.1 openpose/canny](https://huggingface.co/thibaud/controlnet-sd21-openpose-diffusers) (lokal) | Pose, Umrisse | „other“ – die Karte verweist auf die Lizenzen der Vorverarbeitung (OpenPose: nicht gewerblich) | selbst prüfen; für Gewerbliches die SDXL-Varianten |
 | [ControlNet SDXL openpose/canny](https://huggingface.co/xinsir/controlnet-openpose-sdxl-1.0) (Cloud) | Pose, Umrisse | Apache 2.0 | ja |
-| [IP-Adapter](https://huggingface.co/h94/IP-Adapter) | Stil-Referenzbild | Apache 2.0 | ja |
+| [IP-Adapter](https://huggingface.co/h94/IP-Adapter) | Stil-Referenzbild; ein Archetyp im Unterbewusstsein (IP-Adapter plus, Plus Face für Gesichter) | Apache 2.0 | ja |
+| [ControlNet SDXL canny](https://huggingface.co/xinsir/controlnet-canny-sdxl-1.0) (xinsir) | Unterbewusstsein: ein realistisches Bild übermalen oder den Look wechseln, Kanten bleiben | Apache 2.0 | ja |
+| [RIFE](https://github.com/hzwer/ECCV2022-RIFE) / [rife-ncnn-vulkan](https://github.com/nihui/rife-ncnn-vulkan) | Unterbewusstsein: Zwischenbilder für die Zeitlupe (auf Wunsch installiert) | MIT | ja |
 | Stil-LoRAs: Aquarell, Wachsmalstift ([ostris](https://huggingface.co/ostris)), Illustration | Stile | Apache 2.0 | ja |
 | Stil-LoRAs: Pixel-Art, Scherenschnitt | Stile | CreativeML OpenRAIL-M | ja, mit deren Nutzungsbeschränkungen |
 | Stil-LoRA: Sticker | Stil | MIT | ja |
+| [Wan 2.2 TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B-Diffusers) (Alibaba) | Akte und Erinnerungen des Unterbewusstseins (Bild → Video, beim ersten Mal: 34 GB) | Apache 2.0 | ja |
+| [Wan 2.2 I2V-A14B](https://huggingface.co/Wan-AI/Wan2.2-I2V-A14B-Diffusers) (Alibaba) | Unterbewusstsein auf RunPod, wahlweise (`--model a14b`, H100) | Apache 2.0 | ja |
+| [SDXL 1.0](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) + [Refiner](https://huggingface.co/stabilityai/stable-diffusion-xl-refiner-1.0) | das Startbild einer Szene des Unterbewusstseins (beim ersten Mal ca. 13 GB) | CreativeML Open RAIL++-M | ja, mit seinen Nutzungsbeschränkungen |
+| [ffmpeg](https://ffmpeg.org/legal.html) `minterpolate` (installierst du selbst, Dream lädt es nicht herunter) | Zwischenbilder der Traumreise | LGPL 2.1+ (Homebrew-Build: GPL) | ja, als eigenes Programm |
 | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MLX) | Sprache | MIT | ja |
 | [Llama 3.2 3B](https://www.llama.com/llama3_2/license/) über Ollama (optional) | Prompt-Ideen, Playlists | Llama 3.2 Community License | ja (unter 700 Mio. Nutzern im Monat; „Built with Llama“) |
 | [Claude](https://www.anthropic.com/legal/commercial-terms) über die Anthropic-API (optional, kein Download) | das Claude-Feld: Wünsche, neue Motive, Warum ruckelt es, Fragen | Anthropics Commercial Terms (bezahlter Dienst, pro Anfrage) | ja (das Ergebnis gehört dir; Anthropics Nutzungsrichtlinien gelten) |
@@ -3826,6 +4375,7 @@ python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, anthropic, 
 Apache 2.0, MIT-CMU, Unlicense). Die Firmware der getragenen Geräte (`firmware/`, AGPL wie der Rest) baut auf dem
 Arduino-Kern für den ESP32 (LGPL 2.1) und den Bibliotheken M5Unified, M5GFX und WiFiManager (alle drei unter der MIT-Lizenz).
 Mit den Sternprojektoren (#271) spricht Dream über [tinytuya](https://github.com/jasonacox/tinytuya) (MIT-Lizenz,
-kommerzielle Nutzung erlaubt; es bringt requests, Apache 2.0, und colorama, BSD, mit). Diese Liste ist eine Orientierung, keine Rechtsberatung; maßgeblich sind die Modellkarten.
+kommerzielle Nutzung erlaubt; es bringt requests, Apache 2.0, und colorama, BSD, mit). Die Bedienseiten werden
+mit Preact und Preact Signals (MIT) und htm (Apache 2.0) gezeichnet, die mit ihren Lizenzen in `static/vendor/` liegen (#256). Diese Liste ist eine Orientierung, keine Rechtsberatung; maßgeblich sind die Modellkarten.
 
 <sub>[↑ Inhalt](#inhalt)</sub>

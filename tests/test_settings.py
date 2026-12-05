@@ -107,7 +107,8 @@ def test_save_state_never_writes_nan(server, monkeypatch):
 def test_guest_keys_are_pinned(server):
     """Changing what guests may do is a decision: this list changes only with it."""
     assert server.settings.GUEST_KEYS == {"prompt", "strength", "mix", "zoom", "rot", "hue", "drift", "smooth", "drift_prompt",
-                                 "seed", "mode", "fx", "fx_amt", "fx_beat", "style", "style_amt", "sens", "music_pattern"}
+                                 "seed", "mode", "fx", "fx_amt", "fx_beat", "style", "style_amt", "sens", "music_pattern",
+                                 "inspire"}
     assert server.rights.GUEST_CMDS == {"next", "tap", "tapoff", "make", "fx"}
     assert server.settings.GUEST_MODES == {"dream", "img", "vid"}
     assert server.settings.GUEST_KEYS <= set(server.settings.DEFAULT_STATE)
@@ -180,12 +181,70 @@ def test_zero_in_the_middle_follows_from_the_range():
     import settings
     assert {k for k, s in settings.SETTINGS.items() if s.bipolar} == {"zoom", "rot"}
     schema = settings.page_schema()
-    assert set(schema) == set(settings.RANGES)
-    assert schema["zoom"] == {"d": 0.008, "lo": -0.04, "hi": 0.06, "zero": True, "w": 1.0}
-    assert schema["fx_amt"] == {"d": 0.7, "lo": 0.0, "hi": 1.0, "w": 0.8, "needs": "fx"}
-    assert schema["master"] == {"d": 1.0, "lo": 0.0, "hi": 1.0}                     # no weight: never coloured, never reset
+    assert {k for k, e in schema.items() if "lo" in e} == set(settings.RANGES)
+    num = lambda e: {k: e[k] for k in ("d", "lo", "hi", "zero", "w", "needs") if k in e}   # noqa: E731  (what sliders.js reads)
+    assert num(schema["zoom"]) == {"d": 0.008, "lo": -0.04, "hi": 0.06, "zero": True, "w": 1.0}
+    assert num(schema["fx_amt"]) == {"d": 0.7, "lo": 0.0, "hi": 1.0, "w": 0.8, "needs": "fx"}
+    assert num(schema["master"]) == {"d": 1.0, "lo": 0.0, "hi": 1.0}                # no weight: never coloured, never reset
     assert {k for k, e in schema.items() if e.get("zero")} == {"zoom", "rot"}
     json.dumps(schema, allow_nan=False)
+
+
+# ---------- #256: the schema the control pages are drawn from ----------
+def test_the_schema_tells_a_page_everything_it_needs_to_draw_every_setting():
+    import settings
+    schema = settings.page_schema()
+    assert list(schema) == list(settings.SETTINGS)                                  # all of them, in the table's order
+    for k, e in schema.items():
+        s = settings.SETTINGS[k]
+        assert e["kind"] == s.kind and e["d"] == s.default, k
+        assert e["label"].strip(), k                                               # never a control without one
+        if s.number:
+            assert e["lo"] <= e["d"] <= e["hi"] and 0 < e["step"] <= e["hi"] - e["lo"], k
+            if s.kind == "int":
+                assert float(e["step"]).is_integer(), k
+        else:
+            assert "lo" not in e and "step" not in e, k
+        if s.choices:
+            assert e["choices"] == list(s.choices), k
+        for v, label in e.get("names", []):                                         # every value a page offers is allowed
+            assert label, k
+            assert settings.coerce(k, v) == v, (k, v)
+        if s.choices and "names" in e:
+            assert [v for v, _ in e["names"]] == list(s.choices), k                    # a list offers all of them
+    assert schema["mode"]["guest"] == ["dream", "img", "vid"] and schema["strength"]["guest"] is True
+    assert "guest" not in schema["master"] and "guest" not in schema["claude_month"]
+    assert schema["quality"]["names"] == [[1, "Fluid"], [2, "Fine"], [3, "Detailed"]]
+    assert schema["size"]["names"] == [[v, f"{v} px"] for v in settings.SIZES]
+    assert schema["strength"]["fmt"] == "n2" and schema["strength"]["off"] == "off (picture direct)"
+    assert {k for k, e in schema.items() if e.get("listed")} == {"playlist", "dance_set", "dance_profile", "flow_profile",
+                                                                  "cam_device", "flow_device"}
+    json.dumps(schema, allow_nan=False)
+
+
+def test_the_schema_carries_nothing_of_the_state_and_no_secret():
+    """#256: only what the table says about a setting – never its value now, never a key or an address."""
+    import settings
+    schema = settings.page_schema()
+    allowed = {"kind", "d", "label", "help", "lo", "hi", "step", "zero", "w", "needs", "steps", "choices", "names", "fmt",
+               "off", "listed", "own", "guest"}
+    for k, e in schema.items():
+        assert set(e) <= allowed, (k, set(e) - allowed)
+    assert schema["wled_host"]["d"] == "" and schema["hue_bridge"]["d"] == "" and schema["hue_lamps_sel"]["d"] == ""
+    text = json.dumps(schema)
+    for word in ("token", "secret", "password", "key\"", "192.168"):
+        assert word not in text.lower(), word
+
+
+def test_every_label_and_help_of_the_table_has_its_german():
+    """#256: the pages translate the schema's texts (static/i18n/de.json) – scripts/i18n_check.py reads them too."""
+    import settings
+    with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static", "i18n", "de.json"), encoding="utf-8") as f:
+        de = json.load(f)
+    texts = {t for s in settings.SETTINGS.values() for t in (s.label, s.help, s.off) if t}
+    texts |= {label for s in settings.SETTINGS.values() for _, label in s.names}
+    missing = sorted(t for t in texts if t not in de and not re.fullmatch(r"\d+ px", t))
+    assert not missing, missing
 
 
 def test_reset_brings_home_what_shapes_the_picture_and_nothing_else():
@@ -351,43 +410,21 @@ def test_settings_load_without_torch(tmp_path):
 
 
 def test_remote_page_hides_from_guests_what_they_may_not_change():
-    """The remote page marks what is for Dream Control only (data-only="control", hidden for a guest); the table says
-    what a guest may change. Both must agree for every setting the page has a control for (#189)."""
-    import os
-    import re
-    from html.parser import HTMLParser
+    """#256: Dream Control draws a setting's control only for a role that may change it (static/ui/store.js `may`, from
+    the schema's "guest"); the page must never put a guest's setting where only Dream Control looks (data-only="control"),
+    or a guest would lose a control the table gives them."""
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import remote_page
 
     import settings
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    src = open(os.path.join(root, "static", "remote.html"), encoding="utf-8").read()
-    fields = re.findall(r"'([a-z_]+)'", re.search(r"const FIELDS = \[(.*?)\];", src, re.S).group(1))
-
-    class Page(HTMLParser):
-        def __init__(self):
-            super().__init__()
-            self.open, self.control_only, self.never_shown = [], {}, set()
-
-        def handle_starttag(self, tag, attrs):
-            a = dict(attrs)
-            only = a.get("data-only") == "control"
-            if a.get("id"):
-                self.control_only[a["id"]] = only or any(o for _, o in self.open)
-                if "hidden" in a:
-                    self.never_shown.add(a["id"])
-            if tag not in ("input", "br", "img", "meta", "link", "hr"):
-                self.open.append((tag, only))
-
-        def handle_endtag(self, tag):
-            while self.open and self.open.pop()[0] != tag:
-                pass
-
-    page = Page()
-    page.feed(src)
-    assert len(fields) > 30 and set(fields) <= set(settings.SETTINGS)
-    for k in fields:
-        if k in page.never_shown:                      # a hidden carrier of a value (its visible switch is marked)
-            continue
-        assert page.control_only[k] is (k not in settings.GUEST_KEYS), k
+    drawn = remote_page.drawn()
+    assert len({d["key"] for d in drawn}) > 30 and {d["key"] for d in drawn} <= set(settings.SETTINGS)
+    for k in {d["key"] for d in drawn} & settings.GUEST_KEYS:
+        s = settings.SETTINGS[k]
+        open_to_guests = [d for d in drawn if d["key"] == k and not d["control_only"]
+                          and (s.guest is True or set(d["values"] or s.choices) & set(s.guest))]
+        assert open_to_guests, f"a guest may change {k!r}, but the page shows it only to Dream Control"
 
 
 def test_both_pages_show_the_signs_with_the_shared_file():
