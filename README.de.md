@@ -661,11 +661,13 @@ siehe unten), **🎞 Library …**, **✨ Clip aus dem Traum** und **☾** zurü
   Clips bleiben). **＋** an einer Zeile legt den Clip in Collections (ein Clip kann in mehreren sein), zeigt ihn im
   Finder (nur auf diesem Mac) oder löscht ihn (fragt einmal). **⭐** markiert einen Favoriten. Ein Clip spielt **in der
   Liste, aus der er gestartet wurde**.
-- **Viele Clips auf einmal in eine Collection:** **☑ Alle auswählen** (oder **⌘A**) wählt alle gezeigten Clips – mit
-  Suche deren Ergebnis; **⌘-Klick** nimmt einen dazu oder heraus, **⇧-Klick** einen Bereich; auf dem Tablet startet
-  **langes Drücken** die Auswahl, Antippen nimmt weitere dazu. Eine Leiste über der Liste zeigt, wie viele ausgewählt
-  sind: **＋ In eine Collection …**, oder links auf eine Collection ziehen. **Esc** hebt die Auswahl auf; ein einfacher
-  Klick spielt weiter ab.
+- **Viele Clips auf einmal in eine Collection:** Jede Zeile hat ein **Kästchen** zum Anhaken, das Kästchen **Alle**
+  über der Liste hakt alle gezeigten Clips an (mit Suche deren Ergebnis; auch **⌘A**); **⌘-Klick** und **⇧-Klick**
+  (Bereich) gehen auch, auf dem Tablet startet **langes Drücken** die Auswahl. Mit angehakten Clips bietet die Leiste
+  über der Liste **＋ In eine Collection …**; oder einen Clip bzw. die angehakten links auf eine Collection **ziehen**
+  (sie leuchtet auf). Eine **leere Collection** bietet **＋ Clips auswählen**: alle Clips mit Kästchen, Antippen hakt an,
+  **＋ Hinzufügen** legt sie hinein. **Esc** hebt die Auswahl auf; ein einfacher Klick spielt weiter ab. Das ＋-Menü
+  einer Zeile schließt bei einem Klick daneben, mit Esc und nach einer Wahl.
 - Clips aus dem Traum stehen oben mit **⌛**; **💾 Behalten** bringt sie dauerhaft in die Library.
 - **Die Wiedergabeleiste** unten: **⏮ / ⏭** voriger / nächster Clip der Liste, **±2 s**, **⏯**, die **Position** (fein
   mit der Maus; solange du sie festhältst, steht das Video still), die Reihenfolge, das **Tempo** und

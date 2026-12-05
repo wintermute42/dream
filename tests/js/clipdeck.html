@@ -87,7 +87,28 @@
     const before = posts.length;
     q('.cdselbar .cdmenu .cditem').click(); await wait(30);
     report.bulk = posts.slice(before);
-    report.barAfter = q('.cdselbar').hidden;
+    report.barAfter = !q('.cdselbar').classList.contains('cdselon');
+    // the boxes: one per row (the temporary one cannot be ticked), one for all shown
+    qa('.cdclip .cdcheck')[2].click(); qa('.cdclip .cdcheck')[0].click();
+    report.boxed = qa('.cdclip.sel').map(r => r.dataset.id);
+    report.tempBox = qa('.cdclip .cdcheck')[0].disabled;
+    q('.cdall .cdcheck').click(); report.boxAll = qa('.cdclip.sel').length;
+    report.allHalf = q('.cdall .cdcheck').checked;
+    q('.cdall .cdcheck').click(); report.boxNone = qa('.cdclip.sel').length;
+    // the ＋ menu of a row goes away with a click beside it
+    qa('.cdclip .cdmore button')[0].click(); report.menuOpen = !!q('.cdlist .cdmenu');
+    q('.cdh').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); report.menuGone = !q('.cdlist .cdmenu');
+    // an empty collection offers to choose clips: all of them with boxes, "Add" puts the ticked ones in
+    LIB.colls.push({ id: 'k9', name: 'Empty one', clips: [] }); await deck.changed({ rev: 2 }); await wait(30);
+    qa('.cdcollbtn').find(b => b.textContent.includes('Empty one')).click(); await wait(10);
+    q('.cdchoose').click(); await wait(10);
+    report.chooseRows = qa('.cdlist .cdclip').length;
+    qa('.cdlist .cdplay')[0].click(); qa('.cdlist .cdplay')[1].click();
+    report.sentWhileChoosing = sent.length;
+    const before2 = posts.length;
+    [...q('.cdselbar').querySelectorAll('button')].find(b => b.textContent.includes('Add')).click(); await wait(30);
+    report.chosen = posts.slice(before2);
+    qa('.cdcollbtn')[0].click(); await wait(10);
     document.activeElement && document.activeElement.blur();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', metaKey: true, bubbles: true }));
     report.all = qa('.cdclip.sel').length;

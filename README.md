@@ -634,10 +634,12 @@ loop – the default –, **🔁** all of the list in turn, **🔀** by chance �
 - **Collections** on the left: **All clips**, **⭐ Favourites** and your own (name + **＋** makes one, **×** deletes it –
   the clips stay). **＋** on a row puts the clip into collections (a clip can be in several), shows it in the Finder
   (this Mac only) or deletes it (asks once). **⭐** marks a favourite. A clip plays **in the list it was started from**.
-- **Many clips at once into a collection:** **☑ Select all** (or **⌘A**) selects every clip shown – with a search,
-  its result; **⌘-click** adds or takes away one, **⇧-click** a range; on a tablet a **long press** starts the selection
-  and taps add to it. A bar over the list shows how many are selected: **＋ Into a collection …**, or drag them onto a
-  collection on the left. **Esc** clears the selection; a plain click still plays.
+- **Many clips at once into a collection:** every row has a **box** to tick, the box **All** over the list ticks every
+  clip shown (with a search: its result; also **⌘A**); **⌘-click** and **⇧-click** (a range) work too, and on a tablet a
+  **long press** starts the selection. With clips ticked the bar over the list offers **＋ Into a collection …**; or
+  **drag** one clip or the ticked ones onto a collection on the left (it lights up). An **empty collection** offers
+  **＋ Choose clips**: all clips with their boxes, a tap ticks, **＋ Add** puts them in. **Esc** clears the selection;
+  a plain click still plays. The ＋ menu of a row closes with a click beside it, with Esc and after a choice.
 - Clips made from the dream stand on top with **⌛**; **💾 Keep** moves them into the library for good.
 - **The transport** at the bottom: **⏮ / ⏭** previous / next clip of the list, **±2 s**, **⏯**, the **position**
   (fine with the mouse; while you hold it the video stands still), the order, the **speed** and **Crossfade** (0–6 s,

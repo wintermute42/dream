@@ -131,20 +131,24 @@
     const qBox = el('input', 'cdq'); qBox.type = 'search'; qBox.placeholder = T('Search …'); qBox.setAttribute('aria-label', T('Search the clips'));
     qBox.oninput = () => { query = qBox.value; paintList(); };
     head.append(hTitle, qBox);
-    // #329 (owner 2026-12-05): many clips into a collection at once – a selection like in the Finder
-    head.append(button('☑ ' + T('Select all'), T('Select all clips shown (⌘A) – then put them into a collection at once'), () => selectAll(), 'cdtext'));
     if (opts.finder) head.append(button('📂 ' + T('Folder'), T('The library folder in the Finder: every video you put there is in this list'), () => post('/library/folder'), 'cdtext'));
     head.append(button('✕', T('Close'), () => close(), 'cdsq'));
     const body = el('div', 'cdbody');
     const side = el('div', 'cdside'), list = el('div', 'cdlist');
-    const selBar = el('div', 'cdselbar'); selBar.hidden = true;
+    const selBar = el('div', 'cdselbar');
     const listBox = el('div', 'cdlistbox'); listBox.append(selBar, list);
     body.append(side, listBox);
     /* the selection: ⌘/Ctrl-click one, ⇧-click a range, ⌘A all shown (the search's result), a long press on a tablet
        starts it (then a tap adds or takes away); a plain click still plays. Clips from the dream (temporary) are not
        selected: they are no files yet. */
     const sel = new Set(); let anchor = null, selMenu = false;
-    const shownNow = () => P.search(P.members(lib, view), query).filter(c => !c.temp);
+    /* "＋ Choose clips" of an empty collection (owner 2026-12-05): all clips with their boxes, a tap ticks, "Add" puts
+       the ticked ones in */
+    let addTo = null;
+    const listKey = () => (addTo ? 'all' : view);
+    const shownNow = () => P.search(P.members(lib, listKey()), query).filter(c => !c.temp);
+    function chooseFor(key, name) { addTo = { id: key, name }; sel.clear(); anchor = null; menuFor = null; selMenu = false; paintAll(); }
+    function endChoose() { addTo = null; sel.clear(); anchor = null; paintAll(); }
     function selectAll() { for (const c of shownNow()) sel.add(c.id); anchor = null; paintList(); }
     function clearSel() { sel.clear(); anchor = null; selMenu = false; paintList(); }
     function pick(c, e) {
@@ -160,13 +164,31 @@
       const ids = [...sel].filter(id => (lib.clips || []).some(c => c.id === id && !c.temp));
       if (!ids.length) return;
       const j = await post('/library/colls', { op: 'put', coll, ids, on: true });
-      if (j) { note(T('{n} clips in “{c}”', { n: j.n || ids.length, c: name })); sel.clear(); anchor = null; selMenu = false; fetchLib(); }
+      if (j) {
+        note(T('{n} clips in “{c}”', { n: j.n || ids.length, c: name })); sel.clear(); anchor = null; selMenu = false;
+        if (addTo) { view = addTo.id; addTo = null; }
+        fetchLib(); paintAll();
+      }
     }
     function paintSel() {
       for (const id of [...sel]) if (!(lib.clips || []).some(c => c.id === id && !c.temp)) sel.delete(id);
-      selBar.hidden = !sel.size; selBar.textContent = '';
+      selBar.textContent = '';
+      // one box for all shown clips: ticked, empty, or half (some of them)
+      const shown = shownNow(), on = shown.filter(c => sel.has(c.id)).length;
+      const all = el('input', 'cdcheck'); all.type = 'checkbox'; all.setAttribute('aria-label', T('Select all clips shown'));
+      all.checked = !!shown.length && on === shown.length; all.indeterminate = on > 0 && on < shown.length; all.disabled = !shown.length;
+      all.onchange = () => { if (all.checked) selectAll(); else clearSel(); };
+      const allLab = el('label', 'cdall'); allLab.title = T('Select all clips shown (⌘A)'); allLab.append(all, el('span', 'cdselnum', sel.size ? T('{n} selected', { n: sel.size }) : T('All of them')));
+      selBar.append(allLab);
+      selBar.classList.toggle('cdselon', !!sel.size || !!addTo);
+      if (addTo) {
+        selBar.append(el('span', 'cdsmall', T('Tick the clips for “{c}”', { c: addTo.name })),
+          button('＋ ' + T('Add'), T('Put the ticked clips into “{c}”', { c: addTo.name }), () => putSel(addTo.id, addTo.name), 'cdtext cdmain'),
+          button(T('Cancel'), '', () => endChoose(), 'cdtext cdghost'));
+        selBar.lastChild.previousSibling.disabled = !sel.size;
+        return;
+      }
       if (!sel.size) return;
-      selBar.append(el('span', 'cdselnum', T('{n} selected', { n: sel.size })));
       const more = el('div', 'cdmore');
       more.append(button('＋ ' + T('Into a collection …'), T('Put the selected clips into a collection'), () => { selMenu = !selMenu; paintList(); }, 'cdtext cdmain'));
       if (selMenu) {
@@ -215,17 +237,21 @@
       button('☾ ' + T('Back into the dream'), T('Back into the dream: the video ends, softly'), () => send('stop'), 'cdtext'));
     dlg.append(head, body, foot);
     veil.append(dlg);
-    veil.addEventListener('pointerdown', e => { if (e.target === veil) close(); });
+    veil.addEventListener('pointerdown', e => {
+      if (e.target === veil) { close(); return; }
+      // an open ＋ menu goes away with a click anywhere beside it (owner 2026-12-05)
+      if ((menuFor || selMenu) && !(e.target.closest && e.target.closest('.cdmore'))) { menuFor = null; selMenu = false; paintList(); }
+    });
     (document.body || box).append(veil);
     const onKey = e => {
       if (veil.hidden) return;
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (menuFor || selMenu) { menuFor = null; selMenu = false; paintList(); } else if (sel.size) clearSel(); else close(); }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (menuFor || selMenu) { menuFor = null; selMenu = false; paintList(); } else if (addTo) endChoose(); else if (sel.size) clearSel(); else close(); }
       else if ((e.key === 'a' || e.key === 'A') && (e.metaKey || e.ctrlKey) && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) { e.preventDefault(); selectAll(); }
     };
     document.addEventListener('keydown', onKey, true);
 
     function open() { veil.hidden = false; fetchLib(); paintAll(); setTimeout(() => qBox.focus(), 0); }
-    function close() { veil.hidden = true; menuFor = null; sel.clear(); anchor = null; selMenu = false; holdOff(); }
+    function close() { veil.hidden = true; menuFor = null; sel.clear(); anchor = null; selMenu = false; addTo = null; holdOff(); }
 
     // ---- painting ----
     function paintSide() {
@@ -234,7 +260,7 @@
       const entries = [['all', T('All clips')], ['fav', '⭐ ' + T('Favourites')], ...(lib.colls || []).map(k => [k.id, k.name])];
       for (const [key, name] of entries) {
         const r = el('div', 'cdcoll');
-        const b = button('', '', () => { view = key; menuFor = null; paintAll(); }, 'cdcollbtn');
+        const b = button('', '', () => { view = key; menuFor = null; selMenu = false; addTo = null; sel.clear(); paintAll(); }, 'cdcollbtn');
         b.setAttribute('aria-pressed', String(view === key));
         b.append(el('span', 'cdcname', name), el('span', 'cdcnum', String(P.members(lib, key).length)));
         r.append(b);
@@ -271,22 +297,37 @@
     let dragIds = null;
     function paintList() {
       paintSel();
-      const shown = P.search(P.members(lib, view), query);
+      const shown = P.search(P.members(lib, listKey()), query).filter(c => !addTo || !c.temp);
       hTitle.textContent = T('Library'); hCount.textContent = T('{n} clips', { n: shown.length }); hTitle.append(' ', hCount);
       list.textContent = '';
       const favs = new Set(lib.favs || []);
-      if (!shown.length) list.append(el('div', 'cdempty', (lib.clips || []).length ? T('No clips here.')
-        : T('No clips yet – the subconscious fills the library, or put your own videos into its folder.')));
+      const isColl = !addTo && view !== 'all' && view !== 'fav' && !view.startsWith('world:');
+      if (!shown.length) {
+        const e = el('div', 'cdempty', (lib.clips || []).length ? (isColl && !query ? T('This collection is still empty.') : T('No clips here.'))
+          : T('No clips yet – the subconscious fills the library, or put your own videos into its folder.'));
+        if (isColl && !query && (lib.clips || []).some(c => !c.temp)) {
+          const k = (lib.colls || []).find(x => x.id === view);
+          e.append(el('br'), button('＋ ' + T('Choose clips'), T('Choose clips for this collection'), () => chooseFor(view, k ? k.name : ''), 'cdtext cdmain cdchoose'));
+        }
+        list.append(e);
+      }
       for (const c of shown) {
         const r = el('div', 'cdclip'); r.dataset.id = c.id;
         let pressed = 0, longDone = false, touchSel = false;
         const play = button('', T('Play: {t}', { t: c.title }), e => {
           if (longDone) { longDone = false; return; }                       // the long press already selected it
-          if (e && (e.metaKey || e.ctrlKey || e.shiftKey)) { pick(c, e); return; }
+          if (addTo || (e && (e.metaKey || e.ctrlKey || e.shiftKey))) { pick(c, e); return; }
           if (touchSel && sel.size) { pick(c); return; }                    // on a tablet a tap adds to a started selection
           send('play', { id: c.id, from: view });
         }, 'cdplay');
         if (sel.has(c.id)) r.classList.add('sel');
+        const box = el('input', 'cdcheck'); box.type = 'checkbox'; box.checked = sel.has(c.id);
+        box.setAttribute('aria-label', T('Select “{t}”', { t: c.title })); box.title = box.getAttribute('aria-label');
+        if (c.temp) { box.disabled = true; box.title = T('Keep it first (💾) – then it can go into a collection'); }
+        box.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); pick(c, e); });
+        const boxCell = el('span', 'cdcheckcell'); boxCell.append(box);
+        boxCell.addEventListener('click', e => { if (e.target === boxCell && !c.temp) pick(c, e); });
+        r.append(boxCell);
         if (!c.temp) {
           play.addEventListener('pointerdown', e => {
             touchSel = e.pointerType === 'touch' || e.pointerType === 'pen';
@@ -338,7 +379,7 @@
       const m = el('div', 'cdmenu'); m.setAttribute('role', 'menu');
       for (const k of lib.colls || []) {
         const inIt = k.clips.includes(c.id);
-        const b = button((inIt ? '✓ ' : '   ') + k.name, '', async () => { await post('/library/colls', { op: 'put', coll: k.id, id: c.id, on: !inIt }); fetchLib(); }, 'cditem');
+        const b = button((inIt ? '✓ ' : '   ') + k.name, '', async () => { menuFor = null; await post('/library/colls', { op: 'put', coll: k.id, id: c.id, on: !inIt }); fetchLib(); paintList(); }, 'cditem');
         b.setAttribute('role', 'menuitemcheckbox'); b.setAttribute('aria-checked', String(inIt)); m.append(b);
       }
       if (!(lib.colls || []).length) m.append(el('div', 'cdsmall', T('No collection yet – make one on the left.')));

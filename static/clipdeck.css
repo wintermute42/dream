@@ -69,15 +69,18 @@
 /* the selection (#329): a bar over the list while clips are selected */
 .cdselbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; border-bottom: 1px solid var(--line, rgba(255,255,255,.16));
   background: rgba(199,139,255,.12); }
-.cdselbar[hidden] { display: none; }
+.cdselbar:not(.cdselon) { background: transparent; padding-top: 6px; padding-bottom: 6px; }
+.cdall { display: flex; align-items: center; gap: 8px; cursor: pointer; padding-left: 3px; }
+.cdcheckcell { display: grid; place-items: center; width: 34px; align-self: stretch; flex: 0 0 auto; cursor: pointer; }
+.cdcheck { width: 20px; height: 20px; margin: 0; cursor: pointer; accent-color: var(--accent, #c78bff); }
+.cdcheck:disabled { opacity: .25; cursor: default; }
+.cdchoose { margin-top: 14px; height: 40px !important; }
 .cdselnum { font-weight: 600; font-size: 13px; }
 .cdselbar .cdmenu { left: 0; right: auto; }
 .cdselhint { white-space: normal; }
 .cdclip.sel { background: rgba(199,139,255,.24); }
-.cdclip.sel .cdthumbi::after { content: '✓'; position: absolute; left: 4px; top: 3px; z-index: 2; width: 18px; height: 18px; border-radius: 50%;
-  display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--accent, #c78bff); color: #140b1f; }
 .cdcollbtn.cddrop { outline: 2px dashed var(--accent, #c78bff); background: rgba(199,139,255,.18) !important; }
-.cdclip { display: flex; align-items: center; gap: 4px; padding: 5px 10px 5px 12px; border-bottom: 1px solid rgba(255,255,255,.05);
+.cdclip { display: flex; align-items: center; gap: 4px; padding: 5px 10px 5px 4px; border-bottom: 1px solid rgba(255,255,255,.05);
   border-left: 3px solid transparent; }
 .cdclip.on { background: rgba(199,139,255,.14); border-left-color: var(--accent, #c78bff); }
 .cdplay { all: unset; cursor: pointer; flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 2px; border-radius: 8px; }

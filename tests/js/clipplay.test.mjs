@@ -204,6 +204,11 @@ test('the deck in a real browser: mini player, the window, search, collections, 
   assert.equal(r.selBar, '3 selected'); assert.equal(r.sentWhileSelecting, 0);   // selecting plays nothing
   assert.deepEqual(r.bulk, [['/library/colls', { op: 'put', coll: 'k1', ids: ['raven.mp4', 'smoke.mp4', 'fern.mp4'], on: true }]]);
   assert.equal(r.barAfter, true);
+  assert.deepEqual(r.boxed, ['smoke.mp4']); assert.equal(r.tempBox, true);
+  assert.equal(r.boxAll, 3); assert.equal(r.allHalf, true); assert.equal(r.boxNone, 0);
+  assert.equal(r.menuOpen, true); assert.equal(r.menuGone, true);
+  assert.equal(r.chooseRows, 3); assert.equal(r.sentWhileChoosing, 0);
+  assert.deepEqual(r.chosen, [['/library/colls', { op: 'put', coll: 'k9', ids: ['raven.mp4', 'smoke.mp4'], on: true }]]);
   assert.equal(r.all, 3);                                          // ⌘A: all shown, never the temporary one
   assert.deepEqual(r.escClears, [0, false]);                       // Esc clears the selection first
   assert.equal(r.closedByEsc, true);
