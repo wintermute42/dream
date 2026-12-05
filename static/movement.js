@@ -15,7 +15,8 @@
 //   one's fades in (FADE seconds, eased) – never a jolt.
 // - the clutch of the dance (#251): what the hands and the controllers set is the base, the dance acts on top of it
 //   (`onTop`) – and only while the clutch is engaged. Engaging and releasing fades the dance's part in and out in
-//   CLUTCH seconds; released, only the base is left.
+//   CLUTCH seconds; released, it glides back to the base in CLUTCH_OUT seconds (#291, owner's decision 2026-11-30:
+//   gently back to what the hand set) – then only the base is left.
 (function (root) {
   'use strict';
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -28,7 +29,8 @@
   };
   const TABLES = Object.keys(MODES).filter(m => m !== 'off');
   const FADE = 0.6;                                    // seconds a change of mode takes
-  const CLUTCH = 0.3;                                  // seconds the dance takes to come in or go out with its clutch
+  const CLUTCH = 0.3;                                  // seconds the dance takes to come in with its clutch
+  const CLUTCH_OUT = 1.5;                              // #291: … and to glide back to the hand's values when released
   const ease = x => x * x * (3 - 2 * x);
   const modeOf = m => (Object.prototype.hasOwnProperty.call(MODES, m) ? m : 'off');
   const offSet = off => new Set(String(off || '').split('+').filter(k => KINDS.includes(k)));
@@ -133,7 +135,7 @@
       const fading = TABLES.some(m => m !== mode && gain[m] > 0);
       frame = mode === 'off' && !fading ? null : blend(rec, cam, remote, dt);
       if (!frame) { still = 0; mixed = { energy: 0, conf: 0 }; }
-      hold = started ? clamp(hold + (clutch ? dt : -dt) / CLUTCH, 0, 1) : clutch ? 1 : 0;
+      hold = started ? clamp(hold + (clutch ? dt / CLUTCH : -dt / CLUTCH_OUT), 0, 1) : clutch ? 1 : 0;
       const out = {};
       for (const m of TABLES) {
         // the first frame starts in its mode (a page that loads does not fade in); afterwards every change glides
@@ -167,7 +169,7 @@
     });
   }
 
-  const api = { create, uses, cameraOn, camKind, DANCE_KINDS, room, sight, byKind, onTop, modeOf, MODES, TABLES, KINDS, FADE, CLUTCH };
+  const api = { create, uses, cameraOn, camKind, DANCE_KINDS, room, sight, byKind, onTop, modeOf, MODES, TABLES, KINDS, FADE, CLUTCH, CLUTCH_OUT };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DreamMove = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -29,6 +29,17 @@ MEDIA_TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp",
                "video/mp4": ".mp4", "video/quicktime": ".mov", "video/webm": ".webm"}
 
 
+# #291: the picture or clip fed in last from the server (an upload, the gallery, a look) – what a look keeps of the input
+# when the panel cannot ask the stage (a file picked on the stage itself never reaches the server)
+current: dict = {"media": None}
+
+
+async def show(kind: str, url: str) -> None:
+    """Every stage takes this picture or clip as its input."""
+    current["media"] = {"kind": kind, "url": url}
+    await hub.broadcast({"cmd": "media", "arg": {"kind": kind, "url": url}})
+
+
 @app.post("/upload")
 async def upload(file: UploadFile = File(...)):
     ext = MEDIA_TYPES.get(file.content_type or "")
@@ -36,7 +47,7 @@ async def upload(file: UploadFile = File(...)):
         return JSONResponse({"error": i18n.t("Only JPEG, PNG, WebP, GIF, MP4, MOV or WebM.")}, status_code=415)
     for old in os.listdir(MEDIA_DIR):                      # keep only the newest few files
         p = os.path.join(MEDIA_DIR, old)
-        if not old.startswith("g-") and time.time() - os.path.getmtime(p) > 6 * 3600:   # gallery: see below
+        if not old.startswith(("g-", "look-")) and time.time() - os.path.getmtime(p) > 6 * 3600:   # gallery: see below
             os.remove(p)
     name = uuid.uuid4().hex + ext
     size = 0
@@ -49,7 +60,7 @@ async def upload(file: UploadFile = File(...)):
                 return JSONResponse({"error": i18n.t("File larger than 200 MB.")}, status_code=413)
             f.write(chunk)
     kind = "vid" if file.content_type.startswith("video/") else "img"
-    await hub.broadcast({"cmd": "media", "arg": {"kind": kind, "url": f"/media/{name}"}})
+    await show(kind, f"/media/{name}")
     return {"kind": kind, "url": f"/media/{name}"}
 
 
@@ -173,7 +184,7 @@ async def gallery_use(gid: str):
     g = gallery_find(gid)
     if not g:
         return JSONResponse({"error": i18n.t("No longer in the gallery.")}, status_code=404)
-    await hub.broadcast({"cmd": "media", "arg": {"kind": "img" if g["kind"] == "img" else "vid", "url": g["url"]}})
+    await show("img" if g["kind"] == "img" else "vid", g["url"])
     return {"ok": True}
 
 

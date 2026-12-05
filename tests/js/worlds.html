@@ -38,6 +38,7 @@ const watch = { parts: new Set(), life: [], pupils: [], letters: 0 };
 <script src="/static/world-yantra.js"></script>
 <script src="/static/world-geometry.js"></script>
 <script src="/static/world-mushroom.js"></script>
+<script src="/static/world-organic.js"></script>
 <script src="/tests/style-scenes.js"></script>
 <script>
 (async () => {
@@ -73,6 +74,17 @@ const watch = { parts: new Set(), life: [], pupils: [], letters: 0 };
             r.weak.motif[tier] = { calls, lit: lit(c) };
           }
           tell(2); r.weak.back = HEAVY.filter(name => S.small(S.draw(name)) !== r.scenes[name]);
+        }
+        // #322: Organic draws fewer petals, leaflets and veins and a coarser Turing pattern on a weak device – and all of
+        // it again once the device keeps up
+        if (world === 'organic') {
+          const proto = CanvasRenderingContext2D.prototype, real = { lineTo: proto.lineTo, arc: proto.arc }, HEAVY = ['eyes', 'life', 'sky', 'you'];
+          const count = fn => { let n = 0; for (const k of Object.keys(real)) proto[k] = function (...a) { n++; return real[k].apply(this, a); }; try { fn(); } finally { Object.assign(proto, real); } return n; };
+          const tell = tier => DreamStyle.part('air').draw(canvas(64).getContext('2d'), S.T0, { W: 64, H: 64, hue: S.hue, tier, of: 'window' });
+          r.lighter = {};
+          for (const tier of [2, 1, 0]) { tell(tier); r.lighter[tier] = count(() => HEAVY.forEach(name => S.draw(name)));
+            for (const kind of ['third', 'mandala']) r.lighter[kind + tier] = count(() => DreamStyle.motif(kind)(canvas(480, 270).getContext('2d'), { kind, seed: 7 }, S.T0, 0.016, { ...S.kit(480, 270), tier })); }
+          tell(2); r.lighterBack = HEAVY.filter(name => S.small(S.draw(name)) !== r.scenes[name]);
         }
         // the faces of light: a face in the middle of a screen, each of its ways, at each level of the rule – as the page
         // draws it (once without ink: where the dream shines through; once as its own glow)

@@ -49,23 +49,40 @@
 .cdq { width: min(260px, 40%); height: 36px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; font: inherit;
   border: 1px solid var(--line, rgba(255,255,255,.16)); background: rgba(0,0,0,.25); color: inherit; }
 .cdbody { flex: 1; min-height: 0; display: flex; }
-.cdside { width: 200px; flex: 0 0 auto; padding: 8px; display: flex; flex-direction: column; gap: 3px; overflow-y: auto;
+.cdside { width: 230px; flex: 0 0 auto; padding: 8px; display: flex; flex-direction: column; gap: 3px; overflow-y: auto;
   border-right: 1px solid var(--line, rgba(255,255,255,.16)); }
 .cdside .cdsmall { padding: 4px 8px; }
 .cdcoll { display: flex; align-items: center; gap: 2px; }
 .cdcollbtn { flex: 1; min-width: 0; display: flex; gap: 6px; align-items: center; padding: 7px 8px; font-size: 13px; text-align: left;
   border-color: transparent !important; background: transparent !important; }
 .cdcollbtn[aria-pressed="true"] { background: rgba(199,139,255,.18) !important; color: var(--accent, #c78bff) !important; }
-.cdcname { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cdcname { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow-wrap: anywhere; line-height: 1.25; }
 .cdcnum { font-size: 11px; opacity: .7; }
 .cdx { width: 26px; height: 26px; padding: 0; opacity: 0; border-color: transparent !important; background: transparent !important; }
 .cdcoll:hover .cdx, .cdx:focus-visible { opacity: .8; }
+.cdcplay { font-size: 11px; color: var(--accent, #c78bff); }
 .cdadd { display: flex; gap: 4px; margin-top: 6px; }
 .cdadd input { flex: 1; min-width: 0; height: 32px; box-sizing: border-box; padding: 0 8px; border-radius: 8px; font: inherit; font-size: 13px;
   border: 1px solid var(--line, rgba(255,255,255,.16)); background: rgba(0,0,0,.25); color: inherit; }
 .cdadd .cdsq { width: 32px; height: 32px; font-weight: 700; }
-.cdlist { flex: 1; min-width: 0; overflow-y: auto; }
-.cdclip { display: flex; align-items: center; gap: 4px; padding: 5px 10px 5px 12px; border-bottom: 1px solid rgba(255,255,255,.05);
+.cdlistbox { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cdlist { flex: 1; min-height: 0; overflow-y: auto; }
+/* the selection (#329): a bar over the list while clips are selected */
+.cdselbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; border-bottom: 1px solid var(--line, rgba(255,255,255,.16));
+  background: rgba(199,139,255,.12); }
+.cdselbar:not(.cdselon) { background: transparent; padding-top: 6px; padding-bottom: 6px; }
+.cdall { display: flex; align-items: center; gap: 8px; cursor: pointer; padding-left: 3px; }
+.cdcheckcell { display: grid; place-items: center; width: 34px; align-self: stretch; flex: 0 0 auto; cursor: pointer; }
+.cdcheck { width: 20px; height: 20px; margin: 0; cursor: pointer; accent-color: var(--accent, #c78bff); }
+.cdcheck:disabled { opacity: .25; cursor: default; }
+.cdchoose { margin-top: 14px; height: 40px !important; }
+.cdselnum { font-weight: 600; font-size: 13px; }
+.cdselbar .cdmenu { left: 0; right: auto; }
+.cdselhint { white-space: normal; }
+.cdclip.sel { background: rgba(199,139,255,.24); }
+.cdcollbtn.cddrop { outline: 2px dashed var(--accent, #c78bff); background: rgba(199,139,255,.18) !important; }
+.cdclip { display: flex; align-items: center; gap: 4px; padding: 5px 10px 5px 4px; border-bottom: 1px solid rgba(255,255,255,.05);
   border-left: 3px solid transparent; }
 .cdclip.on { background: rgba(199,139,255,.14); border-left-color: var(--accent, #c78bff); }
 .cdplay { all: unset; cursor: pointer; flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 2px; border-radius: 8px; }
@@ -101,6 +118,12 @@
 .cdfade { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border-radius: 10px; font-size: 12px; margin: 0;
   color: var(--muted, #b9b1cf); border: 1px solid var(--line, rgba(255,255,255,.16)); }
 .cdfade input { width: 80px; accent-color: var(--accent, #c78bff); }
+.cdspeed { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border-radius: 10px; font-size: 12px; margin: 0;
+  border: 1px solid var(--line, rgba(255,255,255,.16)); background: rgba(0,0,0,.2); color: var(--muted, #b9b1cf); }
+.cdspeed input { width: 150px; accent-color: var(--accent, #c78bff); }
+.cdspeedval { min-width: 48px; text-align: right; color: var(--text, #f2eefb); }
+.cdminispeed { height: 32px; }
+.cdminispeed input { flex: 1; min-width: 0; width: auto; }
 @media (max-width: 640px) {
   .cdbody { flex-direction: column; }
   .cdside { width: auto; flex-direction: row; align-items: center; overflow-x: auto; border-right: 0;

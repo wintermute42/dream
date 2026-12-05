@@ -123,7 +123,7 @@ test('no page shows a line of a log, and both draw the shared badge', () => {
     assert.match(html, /<script src="\/static\/compute\.js"><\/script>/, page);
     assert.match(html, /<link rel="stylesheet" href="\/static\/compute\.css">/, page);
     assert.match(html, /DreamCompute\.draw\(/, page);
-    assert.match(html, /id="cloud_bridge"/, page);
+    assert.match(html, /id="cloud_bridge"|data-ui="cloud_bridge"/, page);   // #256: Dream Control draws it from the schema
     for (const line of html.split('\n')) if (/textContent/.test(line)) assert.ok(!/\.log\b/.test(line), `${page} writes a log line into the page: ${line.trim().slice(0, 120)}`);
   }
   assert.ok(!/lastLine\(c\.log\)/.test(read('index.html')), 'the status line is built without the log');
