@@ -34,6 +34,7 @@ import settings
 import stars
 import windows
 import wish
+import words
 import wled
 from web import app
 
@@ -111,6 +112,7 @@ async def ctl(sock: WebSocket):
             outbox.post(sock, json.dumps(looks.msg(), ensure_ascii=False))   # #291: the looks of the new panel
             outbox.post(sock, json.dumps(claude.msg(), ensure_ascii=False))   # #294: Claude's state and what it cost
             outbox.post(sock, json.dumps(wish.msg(), ensure_ascii=False))         # #296, #307: the Claude field's last answer
+            outbox.post(sock, json.dumps(words.msg(), ensure_ascii=False))        # #207: which way writes the words
         await hub.broadcast(hub.status_msg())
         while True:
             raw = await sock.receive()

@@ -1,17 +1,17 @@
-"""Voice and words: a spoken wish is transcribed on this Mac (Whisper on MLX) and rewritten into an English prompt by a
-small local Ollama model; the same model finds what "calm" and "wild" mean for the current prompt."""
+"""Voice and words: a spoken wish is transcribed on this Mac (Whisper on MLX) and rewritten into an English prompt by the
+language model – Claude first, the small local model through Ollama after (#207, words.py); the same way finds what
+"calm" and "wild" mean for the current prompt."""
 import asyncio
-import json
 import os
 import re
 import tempfile
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 from fastapi import File, Form, UploadFile
 from fastapi.responses import JSONResponse
 
 import config
+import words
 from web import app
 
 
@@ -27,19 +27,22 @@ def declined(answer: str) -> bool:
     return bool(REFUSAL.search(answer or ""))
 
 
-def to_english_prompt(text: str) -> str:
-    """Asks a small local Ollama model for a short English image prompt; falls back to the transcript – also when the
-    model declines (#309)."""
-    body = json.dumps({"model": config.PROMPT_MODEL, "stream": False, "options": {"temperature": 0.4},
-                       "prompt": "Rewrite the following as one short, vivid English prompt for an image generator "
-                                 "(max 30 words, visual details only, no quotes, no explanation):\n\n" + text}).encode()
+REWRITE = ("Rewrite the VJ's words as one short, vivid English prompt for an image generator (max 30 words, visual "
+           "details only, no quotes, no explanation). Answer with the prompt only.")
+
+
+def to_english_prompt(text: str, without: str = "") -> str:
+    """A short English image prompt for the words – from Claude or the local model (words.py; `without`: Claude has
+    just failed for this, only the local model is asked); the words as spoken when neither answers or the model
+    declines (#309)."""
     try:
-        req = urllib.request.Request(config.OLLAMA + "/api/generate", data=body, headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=60) as r:
-            out = json.load(r).get("response", "").strip().strip('"')
-        return text if not out or declined(out) else out
-    except Exception:
-        return text
+        out = words.ask("voice", REWRITE, text, temperature=0.4, max_tokens=600, timeout=60.0, declined=declined,
+                        without=without)
+    except Exception as e:  # noqa: BLE001 - whatever went wrong, the words as spoken
+        print("Rewriting the words failed:", type(e).__name__, flush=True)
+        out = None
+    out = (out or "").strip().strip('"')
+    return text if not out or declined(out) else out
 
 
 # MLX binds its GPU stream to the thread that loaded the model, so Whisper always runs on this one thread
@@ -57,17 +60,15 @@ _energy_cache: dict = {}
 ENERGY_FALLBACK = {"calm": "calm, still, soft gentle light", "wild": "wild storm, bursting sparks, explosive motion"}
 
 
+ENERGY = ("For an image prompt, give two short English additions of 3 to 6 words: one that makes the scene calm and "
+          "still, one that makes the same scene wild and energetic, using elements that belong to it (for an ocean: "
+          "calm = 'glassy calm sea, soft mist', wild = 'raging storm, crashing waves, foam').\n"
+          "Answer exactly in two lines, nothing else:\ncalm: ...\nwild: ...")
+
+
 def energy_words(prompt: str) -> dict:
-    ask = ("For this image prompt, give two short English additions of 3 to 6 words: one that makes the scene "
-           "calm and still, one that makes the same scene wild and energetic, using elements that belong to it "
-           "(for an ocean: calm = 'glassy calm sea, soft mist', wild = 'raging storm, crashing waves, foam').\n"
-           "Prompt: " + prompt + "\nAnswer exactly in two lines:\ncalm: ...\nwild: ...")
-    body = json.dumps({"model": config.PROMPT_MODEL, "stream": False, "options": {"temperature": 0.5}, "prompt": ask}).encode()
-    try:
-        req = urllib.request.Request(config.OLLAMA + "/api/generate", data=body, headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=40) as r:
-            text = json.load(r).get("response", "")
-    except (OSError, ValueError):
+    text = words.ask("energy", ENERGY, "Prompt: " + prompt, temperature=0.5, max_tokens=600, timeout=40.0)
+    if not text:
         return {**ENERGY_FALLBACK, "source": "fallback"}
     out = {}
     for line in text.splitlines():
@@ -85,11 +86,14 @@ async def energy_words_get(p: str = ""):
     p = p.strip()[:300]
     if not p:
         return ENERGY_FALLBACK
-    if p not in _energy_cache:
+    if p in _energy_cache:
+        return _energy_cache[p]
+    out = await asyncio.get_running_loop().run_in_executor(None, energy_words, p)
+    if out["source"] == "model":                   # #207: general words are asked again (Ollama may be up by then)
         if len(_energy_cache) > 50:
             _energy_cache.pop(next(iter(_energy_cache)))
-        _energy_cache[p] = await asyncio.get_running_loop().run_in_executor(None, energy_words, p)
-    return _energy_cache[p]
+        _energy_cache[p] = out
+    return out
 
 
 @app.post("/voice")

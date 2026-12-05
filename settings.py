@@ -380,6 +380,9 @@ SETTINGS: dict[str, Setting] = {
     "claude": flag(True, label="Dream may ask Claude"),
     "claude_month": num(20.0, 0.0, 100.0, step=1, label="Claude: at most per month", fmt="usd"),
     "claude_day": num(5.0, 0.0, 50.0, step=0.5, label="Claude: at most per day", fmt="usd"),
+    # #207: the language model (words.py) – on: spoken and typed words, keywords and prompts never go to Claude, only to
+    # the local model through Ollama; never a guest's
+    "words_local": flag(False, label="Words only on this Mac"),
 }
 
 # ---------- what the rest of Dream reads: views of the table ----------

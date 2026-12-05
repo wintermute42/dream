@@ -1,6 +1,7 @@
 """Playlists and scenes: the next scene of the running playlist, and reading, editing, deleting and generating
 playlists (the owner's file ~/.config/dream/playlists.json)."""
 import asyncio
+import functools
 import os
 import re
 import secrets
@@ -15,6 +16,7 @@ import logtap
 import playlists
 import roomlight
 import settings
+import words
 from web import app
 
 temp_lists: dict = {}       # AI playlists of this run: only in memory, gone after a restart
@@ -114,11 +116,11 @@ async def playlist_generate(data: dict = Body(...)):
     topic = re.sub(r"\s+", " ", str(data.get("topic", ""))).strip()[:120]
     if not topic:
         return JSONResponse({"error": "empty"}, status_code=422)
-    try:
-        prompts = await asyncio.get_running_loop().run_in_executor(
-            None, playlists.generate, topic, config.OLLAMA, config.PROMPT_MODEL)
-    except (OSError, ValueError):                  # Ollama not running, model missing or a broken answer
-        return JSONResponse({"error": "ollama"}, status_code=503)
+    text = await asyncio.get_running_loop().run_in_executor(None, functools.partial(
+        words.ask, "playlist", playlists.asking(), "Theme: " + topic, temperature=0.9, max_tokens=1500, timeout=90.0))
+    if text is None:                               # #207: neither Claude nor the local model answered
+        return JSONResponse({"error": "ollama", "why": words.route["ollama"]}, status_code=503)
+    prompts = playlists.parse_lines(text)
     if len(prompts) < 3:
         return JSONResponse({"error": "few"}, status_code=502)
     name = playlists.clean_name(playlists.AI_PREFIX + topic)

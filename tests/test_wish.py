@@ -39,7 +39,7 @@ def wish(server, monkeypatch, saved_state):
     c.book.update(path=None, pending=0.0)
     fake = Fake(called({"zoom": 0.002, "hue": 6.0, "world": "ink"}))
     c.use_client(fake)
-    monkeypatch.setattr(server.voice, "to_english_prompt", lambda text: "a calm blue lake, ink")
+    monkeypatch.setattr(server.voice, "to_english_prompt", lambda text, without="": "a calm blue lake, ink")
     stage = object()
     monkeypatch.setitem(server.hub.clients, stage, "stage")
     monkeypatch.setitem(server.hub.live, "fps", 0.4)
@@ -149,7 +149,7 @@ def test_every_wishable_setting_is_described(server):
     w = server.wish
     assert all(w.WHAT[k] for k in w.WHAT) and "prompt" in w.WHAT
     assert not set(w.WHAT) & {"backend", "cloud_bridge", "model", "size", "cam_device", "flow_device", "flow_kind",
-                              "dance_kind", "claude", "claude_month", "claude_day", "wled_host", "hue_bridge", "playlist",
+                              "dance_kind", "claude", "claude_month", "claude_day", "words_local", "wled_host", "hue_bridge", "playlist",
                               "style_ref", "calib", "dance_set", "dance_profile", "flow_profile", "seed"}
     assert {"mode", "move_mode", "auto", "music", "wled", "hue_lamps"} <= set(w.WHAT)   # all uncritical ones
     assert "running" not in w.WHAT                                          # never pause (the owner, 2026-12-03)

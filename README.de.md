@@ -82,6 +82,7 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
   - [Einmal anmelden](#einmal-anmelden)
   - [Budget und was es gekostet hat](#budget-und-was-es-gekostet-hat)
   - [Das Claude-Feld](#das-claude-feld)
+  - [Sprache: zuerst Claude, dann das lokale Modell](#sprache-zuerst-claude-dann-das-lokale-modell)
   - [Ohne Claude](#ohne-claude)
 
 **Hilfe und mehr**
@@ -136,7 +137,7 @@ einmalig). Optionales (Ollama, ffmpeg, eine Cloud-GPU) steht unter [Starten](#st
 | [uv](https://docs.astral.sh/uv/) (`brew install uv`) | ja | `dream.sh` installiert die Python-Pakete selbst |
 | etwa 3 GB freier Platz (SDXL-Turbo: etwa 7 GB mehr) | ja | die Modelle, beim ersten Gebrauch geladen |
 | Chrome (oder ein anderer aktueller Browser) | ja | Bedienfeld und Bühne; Chrome für `--beamer` und die installierbaren Apps |
-| [Ollama](https://ollama.com) mit `llama3.2:3b` | optional | Prompt-Ideen und erzeugte Playlists |
+| [Ollama](https://ollama.com) mit `llama3.2:3b` | optional | gesprochene Prompts, KI-Playlists, Wörter für ruhig/wild, wenn Claude nicht gefragt wird (Dream startet es selbst) |
 | `ffmpeg` (`brew install ffmpeg`) | optional | Clips als Video speichern |
 | Ein [RunPod](https://www.runpod.io/)-Konto | optional | eine Cloud-GPU statt der des Macs |
 
@@ -342,8 +343,10 @@ mit der GPU gestoppt, deshalb ist der Lauf selbst etwas langsamer als sonst. Sta
   Galerie „lighthouse …“ · KI malt: „raining cats and dogs“ · Verwandlung 0,40“, mit „(Autopilot)“, wenn er die
   Quelle gewählt hat –, daneben ein kleines Bild des Eingangs (was in die KI hineingeht). Dieselbe Zeile steht am
   Handy unter dem Verbindungsstatus.
-- **Sprechen:** Knopf gedrückt halten oder Taste V. Whisper schreibt lokal mit, ein kleines lokales Modell
-  (Ollama, `llama3.2:3b`) formuliert daraus einen englischen Bild-Prompt. Das bleibt immer auf dem Mac.
+- **Sprechen:** Knopf gedrückt halten oder Taste V. Whisper schreibt lokal mit; Claude – oder ohne Claude bzw. mit
+  „Sprache nur lokal“ ein kleines lokales Modell (Ollama, `llama3.2:3b`) – formuliert daraus einen englischen
+  Bild-Prompt. Die Tonaufnahme bleibt auf dem Mac; der Text geht an Anthropic, außer „Sprache nur lokal“ ist an
+  ([Sprache](#sprache-zuerst-claude-dann-das-lokale-modell)).
 - **Musik:** Mikrofon oder Musikdatei. Bass zieht den Zoom, Mitten verschieben die Farben, Höhen lassen Funken ins
   Bild streuen und drehen es. Beats geben kurze Impulse – welche, hängt vom **Muster** ab: Puls (Blitz und stärkere
   Verwandlung), Ruck (Dreh-Ruck), Sprung (neuer Seed jeden zweiten Beat), Fluss (weich, viel Farbe). Die Auswahl
@@ -1135,11 +1138,11 @@ der RunPod Secure Cloud, Stand Dezember 2026: RTX 4090 0,89 $/h, H100 2,89 $/h):
   `~/.config/dream/playlists.json` (nie im Repository); eine mitgelieferte Playlist bekommt so deine eigene Fassung,
   „Löschen“ entfernt nur diese wieder.
 - **✨ KI-Playlist:** Stichwort eintippen (oder am Mac mit 🎙 sprechen, am Handy mit dem Mikrofon der Tastatur),
-  „Erzeugen“ – das lokale Sprachmodell (Ollama, `llama3.2:3b`) schreibt 8 Szenen, die Playlist „KI: …“ (gespeichert als „AI: …“) startet sofort.
+  „Erzeugen“ – das Sprachmodell (Claude, sonst das lokale: [Sprache](#sprache-zuerst-claude-dann-das-lokale-modell)) schreibt 8 Szenen, die Playlist „KI: …“ (gespeichert als „AI: …“) startet sofort.
   KI-Playlists sind **vorübergehend**: Sie liegen nur im Speicher, verschwinden beim Neustart von Dream, und es gibt
   höchstens 5 auf einmal (die älteste fliegt raus). **„📌 Behalten“** (oder im Editor „Speichern“) macht die gewählte
-  zu deiner eigenen, dauerhaften Playlist. Läuft Ollama nicht, sagt Dream das (starten mit `ollama serve`, Modell einmal
-  mit `ollama pull llama3.2:3b`). Bleibt alles auf dem Mac.
+  zu deiner eigenen, dauerhaften Playlist. Antworten weder Claude noch das lokale Modell, sagt Dream das (Ollama: Modell
+  einmal mit `ollama pull llama3.2:3b` holen).
 - **Autostart:** `./install-autostart.sh --lan --x 1920` startet Dream nach jeder Anmeldung,
   hält den Bildschirm wach und öffnet die Bühne im Vollbild in einem eigenen Chrome-Fenster auf dem Beamer
   (`--x` = linke Kante des Beamer-Bildschirms in macOS). Entfernen: `install-autostart.sh --remove`.
@@ -2463,9 +2466,9 @@ also, was die Hände tun. „Direktheit der Hände“ und „Spiegeln“ stehen 
   bei Feuer zu Flammenzungen, bei Ozean zu Wellen, bei Kosmos zu Sternenschweifen. Nach etwa einer Sekunde verblassen sie.
 - **Anfassen:** Die Hände schieben und verwirbeln das Bild wie eine Flüssigkeit, mit voller Bildrate; die KI malt das
   Verwirbelte weiter. Lässt du los, gleitet es zurück.
-- **Inhalt reagiert auf Energie:** Zu jedem Prompt schreibt das lokale Sprachmodell einen ruhigen und einen wilden
+- **Inhalt reagiert auf Energie:** Zu jedem Prompt schreibt das Sprachmodell (Claude, sonst das lokale) einen ruhigen und einen wilden
   Zusatz, passend zur Szene (Ozean: „moonlit waves, soft mist“ ↔ „raging tempest, crashing waves, foam“; im Bedienfeld
-  zu sehen). Je schneller die Hände, desto mehr wird der Inhalt wild – nicht nur „mehr Effekt“. Ohne Ollama gelten
+  zu sehen). Je schneller die Hände, desto mehr wird der Inhalt wild – nicht nur „mehr Effekt“. Ohne Sprachmodell gelten
   allgemeine Zusätze.
 - **Impulse:** Ein schneller Schlag oder ein abrupter Stopp löst genau an der Hand eine Welle mit hellem Kern aus, in
   den Farben des Bildes; die KI träumt sie mit.
@@ -3871,8 +3874,37 @@ letzten Wunsch zurück.
   Cloud, oder Größe, Qualität oder Modell zu groß für die Bilder pro Sekunde. Eine Frage (ein Fragezeichen oder Wörter
   wie wie, wo, kann) bekommt die Titel der Abschnitte, deren Wörter am besten passen („vielleicht im Handbuch: …“). Alle
   anderen Worte werden wie bisher der
-  Prompt (vom kleinen lokalen Modell über Ollama ins Englische übertragen); die Zeile sagt, warum.
+  Prompt (vom kleinen lokalen Modell über Ollama ins Englische übertragen); die Zeile sagt, warum. Mit „Sprache nur
+  lokal“ fragt das Feld Claude nie.
 - Nur dieser Mac und Dream Control können das Feld nutzen; ein Gast (Dream Remote) nie.
+
+### Sprache: zuerst Claude, dann das lokale Modell
+
+Drei Dinge brauchen ein Sprachmodell: der **gesprochene Prompt** (🎙 oder Taste V), die **✨ KI-Playlist** aus einem
+Stichwort und die Wörter für **ruhig und wild** („Inhalt reagiert auf Energie“). Sie fragen zuerst **Claude** (Haiku mit
+wenig Aufwand, etwa 0,1 ct pro Anfrage; dieselben Budgets und dasselbe Kassenbuch wie oben – dort als `voice`,
+`playlist`, `energy`). Kann Claude nicht antworten (ausgeschaltet, nicht angemeldet, kein Netz, Budget aufgebraucht)
+oder ist **„Sprache nur lokal“** an, fragt Dream das kleine **lokale Modell** über Ollama (`llama3.2:3b`).
+
+- **Ollama startet von selbst:** Antwortet es nicht, startet Dream `ollama serve` im Hintergrund, wartet bis zu 15 s
+  und fragt dann – die Bilder laufen solange weiter, die Karte sagt „Sprachmodell startet …“. Ein Ollama, das schon
+  läuft (die Ollama-App, ein anderes Programm), lässt Dream in Ruhe; beendet wird nur ein Ollama, das Dream selbst
+  gestartet hat, beim Beenden von Dream.
+- **Das Modell wird nach 2 Minuten** ohne Anfrage freigegeben (`keep_alive` von Ollama): warm für mehrere Anfragen
+  hintereinander, danach gehört der Speicher wieder den Bildmodellen. Eine andere Zeit mit `DREAM_OLLAMA_KEEP_ALIVE` in
+  `dream.env` (z. B. `10m`; `0` gibt es sofort frei).
+- **Antwortet keiner:** wie bisher ohne Sprachmodell – die gesprochenen Worte werden so, wie gesagt, der Prompt, ruhig
+  und wild bekommen allgemeine Wörter, die KI-Playlist sagt, dass niemand geantwortet hat.
+- Die Zeile unter dem Schalter zeigt, **welcher Weg zuletzt geantwortet hat** – „Sprache über: Claude“, „… lokales
+  Modell (Ollama)“ oder „… keinen“ (rote Lampe) – und was fehlt: „Ollama ist nicht installiert (brew install ollama)“,
+  „Das lokale Modell fehlt: ollama pull llama3.2:3b“.
+
+**Datenschutz:** Die Tonaufnahme verlässt den Mac nie (Whisper läuft hier). Mit Claude gehen aber der **Text** dessen,
+was du sagst, das Stichwort einer Playlist und der aktuelle Prompt an **Anthropic** (die Claude-API; es gilt die
+[Datenschutzerklärung von Anthropic](https://www.anthropic.com/legal/privacy)). **„Sprache nur lokal“** (Karte „Claude“,
+im Bedienfeld und in Dream Control; standardmäßig aus; ein Gast kann ihn nicht ändern) hält sie hier: Sie gehen nur an
+das lokale Modell, nie an Claude. Das Claude-Feld nimmt dann ebenfalls seine Wege ohne Claude („Sprache nur lokal –
+deine Worte sind jetzt der Prompt“).
 
 ### Ohne Claude
 
