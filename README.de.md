@@ -2752,7 +2752,7 @@ beim Tanzen abstimmen lässt:
   **Sie steuert statt des Live-Tanzes und wird dabei neu erkannt, als käme sie live** (#196: die Punkte der Kamera und
   die Rohdaten des Sensors gehen durch die heutige Erkennung – ihre Sets, Toleranzen und gelernten Bewegungen), so lässt
   sich eine Einstellung ausprobieren, ohne noch einmal zu tanzen – Strichmännchen, Hände und Kurven laufen mit. Die
-  Zeitleiste zeigt die erkannten Gesten und die Feedback-Marken: oben wie aufgenommen, unten (grün) wie jetzt erkannt –
+  Zeitleiste zeigt die erkannten Gesten und die Feedback-Marken: oben wie aufgenommen, unten (heller) wie jetzt erkannt –
   eine geänderte Erkennung zeigt sich am selben Tanz; Abspielen/Pause, **1× · ½× · ¼×**, ein Regler für die Stelle (ein Klick auf das Band springt
   dorthin), **[ ab hier** / **bis hier ]** spielen einen Ausschnitt in Schleife (die Mehrfachbelichtung zeigt dann die
   Posen dieses Ausschnitts), **↩ Live** beendet es. **Feedback-Momente dieser Session** listet jede Marke mit dem, was
@@ -3060,8 +3060,10 @@ Session trägt sie mit. **Beim Abspielen speisen sie die Erkennung, als kämen s
 Geschwindigkeit – die Punkte der Kamera und die Rohdaten auf der Uhr der Session, genau das, was die Live-Quellen ihr
 geben. So feuert der Ruck des Armbands (#279) wieder dort, wo er aufgenommen wurde, und was sich seitdem geändert hat –
 eine lockerere oder strengere Toleranz eines Satzes, ein anderes Set, eine inzwischen gelernte Bewegung – wirkt auf
-denselben Tanz. Solange eine Session läuft, warten Live-Kamera und -Sensor; **↩ Live** gibt ihnen die Erkennung
-zurück. Ein Sprung zurück (eine Schleife, der Regler für die Stelle) beginnt die Erkennung dort neu. Grenzen: Die
+denselben Tanz. Eine Session erkennt ein eigener Erkenner, eingestellt wie der live – die Live-Erkennung behält
+derweil Takt und Gedächtnis, und **↩ Live** übergibt sofort wieder an sie. Ein Sprung (der Regler für die Stelle)
+beginnt die Erkennung der Session eine Sekunde vor der neuen Stelle neu; eine Schleife speist ihren Ausschnitt bei jeder
+Runde wieder von vorn. Grenzen: Die
 Rohdaten gehen in die Erkennung des Tanzes, nicht in die im Bedienfeld gelernten Sensor-Regler (#240) – eine Session
 behält die Art eines Werts, nicht Adresse und Kanal des Geräts, denen ein gelernter Regler folgt.
 
@@ -3769,8 +3771,8 @@ tests/js/wearcard.test.mjs` prüft die Zeilen im Bedienfeld, `tests/js/dancerec.
 die Rohdaten in den Sessions (#196): ein simuliertes Armband (`tests/js/dance-sim.mjs` `wristband`) wird aufgenommen,
 mit mehreren Geschwindigkeiten und Bildraten abgespielt, und seine Rucke müssen wiederkommen – nur aus den Rohdaten und
 mit geänderter Toleranz so, wie die Erkennung jetzt ist; `tests/js/dance-sessions/synthetic-wristband.json` macht
-dieser Test (`DREAM_WRITE_SESSIONS=1` schreibt sie neu). Mit `DREAM_DANCE_SESSIONS` muss jede private Session mit
-Rohdaten jeden aufgenommenen Ruck wiederfinden.
+dieser Test (`DREAM_WRITE_SESSIONS=1` schreibt sie neu). Mit `DREAM_DANCE_SESSIONS` sagt der Test für jede private Session
+mit Rohdaten, wie viele ihrer aufgenommenen Rucke wiederkamen (eine mit lockererer Toleranz aufgenommene kann mehr haben).
 **Der USB-Empfänger (#278):** `tests/test_receiver.py` spielt einen nachgebauten Empfänger an einem Pty – seine Zeilen im
 Test geschrieben, Dreams Zeilen zurückgelesen: wer er ist (seltsame Zeilen abgewiesen), die Bewegung eines gekoppelten
 Sticks im einen Weg der getragenen Geräte, ungekoppelte Sticks und ein Stick, der einen anderen nennt, abgewiesen, ein

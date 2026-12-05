@@ -167,7 +167,7 @@ command line for now, #231) via `dream-cloud`.
   The dance lab (#243) is the workshop for it: `static/dancelab.js` (a part of the page of Dream Dance, #251: camera with skeleton,
   hands and markers, the stream as curves, one row of the table to tune – on the page of Flowtrack only, #265 –, feedback "good"/"bad" – a MIDI button or the wristband, no button on the page of Dream Dance –, sessions) on top of
   `static/dancerec.js` (pure: the session format – the stream's records, the detector's inputs and the points of
-  skeleton and hands, frame by frame –, recording, playback (#196: as if live – `feeder` hands the stage's detection every frame passed once, the sensor's raw values with it; the live sources wait meanwhile), the last seconds of a feedback, test files for the
+  skeleton and hands, frame by frame –, recording, playback (#196: as if live – `feeder` hands the stage's detection every frame passed once, the sensor's raw values with it, to a detector of its own set like the live one), the last seconds of a feedback, test files for the
   detection: `tests/js/dancerec.test.mjs`, and every file in `tests/js/dance-sessions/` is checked against the
   detector); `dancelab.py` keeps sessions in the state folder (Control-only routes) and writes nothing that is not
   numbers and short names – a session can never carry a picture (`tests/test_dancelab.py`). Taught movements and

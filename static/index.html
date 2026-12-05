@@ -1985,6 +1985,9 @@
   // #249: the stream is the movement engine's (movement.js): all sources feed it, and the mode in use – mood,
   // flowtrack, dance; one at a time – is only the table that is applied to it. A change of mode fades.
   const danceDet = DreamDance.create(), mover = DreamMove.create({ maps: DreamDanceMap });
+  // #196: the lab's sessions are detected anew by a detector of their own, set like the live one (its tolerances, taught
+  // moves, base movements of one's own): the live one keeps its clock and memory meanwhile
+  const replayDet = DreamDance.create(), dets = [danceDet, replayDet];
   let moveTables = {}, moveRemote = [], danceFrame = null, danceAt = 0, danceOut = {}, danceSens = null, danceSensAt = 0;
   const moveMode = () => $('move_mode').value;
   const moveOpts = () => ({ off: moveOff, cam: $('move_cam').checked });
@@ -2005,7 +2008,7 @@
   }
   // #265: how sure the detection must be of each accent of the set in use (and of a movement being taught: loose)
   function toleranceSync() {
-    danceDet.setTolerance({ ...(danceSlots ? danceSlots.tol : {}), ...(danceProbe ? { [danceProbe]: 'loose' } : {}) });
+    for (const d of dets) d.setTolerance({ ...(danceSlots ? danceSlots.tol : {}), ...(danceProbe ? { [danceProbe]: 'loose' } : {}) });
   }
   const danceOn = () => moveMode() !== 'off';          // the stream runs in every mode
   const moveGain = k => danceOut[k] || 0;              // what a target of the one interface is at
@@ -2013,8 +2016,6 @@
   // one step of the stream: from a camera frame's sources, or – with no camera – from the sensor alone
   let danceRawN = 0;                                   // #279: the sensor's raw values the stream has had (sensTape's numbers)
   function danceStep(cam) {
-    // #196: while the lab plays a session as if live, the detection hears only the session – the live sources wait
-    if (danceReplay) { if (sensTape.length) danceRawN = sensTape[sensTape.length - 1][0]; return; }
     const now = performance.now(), fresh = danceSens && now - danceSensAt < 330;
     const late = (now - danceSensAt) / 1000, arm = a => (a ? { g: a.g, age: a.age + late } : null);
     // #279: the raw values that came since the step before, on this page's clock – the arm's jolt is read from them
@@ -2101,7 +2102,7 @@
   }
   // what the targets are at, every frame of the stage: without a fresh record everything glides to rest
   // #243: while the dance lab plays a session back, its record stands in for the live one
-  let dancePlay = null, danceInput = null, danceFbSecs = 4, danceReplay = false;
+  let dancePlay = null, danceInput = null, danceFbSecs = 4, playInput = null;
   const danceNow = () => dancePlay || (danceOn() && danceFrame && performance.now() - danceAt < 500 ? danceFrame : null);
   // the camera's own energy where the stream has none of it yet (someone is there, the hands not found)
   const camEnergy = () => (flowOn() && mo && mo.present && performance.now() - moAt < 500 ? { energy: mspeed(), conf: 0.5 } : null);
@@ -3816,7 +3817,8 @@
     const key = JSON.stringify([figs.map(f => [f.id, f.period, f.amp]), fitted && fitted.id, danceMoves]);
     if (key === movesKey) return;
     movesKey = key;
-    danceDet.setMoves([...figs, ...danceMoves.map(m => DreamMoves.compile(m.tpl, m.id)).filter(Boolean)]);
+    const compiled = [...figs, ...danceMoves.map(m => DreamMoves.compile(m.tpl, m.id)).filter(Boolean)];
+    for (const d of dets) d.setMoves(compiled);
     DancePanel.setNames([...danceMoves, ...figs.map((f, i) => ({ id: f.id, name: T('Figure {n} of “{p}”', { n: i + 1, p: fitted.name }) }))]); dancePanel.renamed();
   }
   // #253: the performers' profiles (kept by Dream: flowprofiles.py). The one chosen with the setting `flow_profile`
@@ -3842,7 +3844,8 @@
   let danceFaders = [];
   function fadersSet(list) {
     danceFaders = (Array.isArray(list) ? list : []).filter(f => f && typeof f.id === 'string' && typeof f.name === 'string');
-    danceDet.setFaders(danceFaders.map(f => DreamFaders.compile(f.model, f.id)).filter(Boolean));
+    const faders = danceFaders.map(f => DreamFaders.compile(f.model, f.id)).filter(Boolean);
+    for (const d of dets) d.setFaders(faders);
   }
   const fadersLoad = () => fetch('/dance/faders').then(r => (r.ok ? r.json() : null)).then(d => { if (d && Array.isArray(d.faders)) fadersSet(d.faders); }).catch(() => { /* asked again with the next change */ });
   fadersLoad();
@@ -3895,17 +3898,20 @@
       // #284: in Flowtrack a session with the spots of the light detection plays the poi back too
       // #196: fed – the frames the playback passed since the last call, as the detector's input: they go through the
       // detection in use as if they came live (the camera's points, the sensor's raw values – its tolerances, sets and
-      // taught moves act on them); what it found stands in for the live record, and goes back to the lab
+      // taught moves act on them; replayDet); what it found stands in for the live record, and goes back to the lab
       play: (rec, input, fed) => {
-        if (!rec) { dancePlay = null; danceReplay = false; poiPlay.reset(); return null; }
+        if (!rec) { dancePlay = playInput = null; replayDet.reset(); poiPlay.reset(); return null; }
         if (!Array.isArray(fed)) {                     // a lab of an earlier version: the recorded record, as before
           dancePlay = input && input.lights && moveMode() === 'flowtrack' ? poiStep(poiPlay, rec, input) : rec;
           return null;
         }
-        danceReplay = true;
         const poi = moveMode() === 'flowtrack';
-        const got = fed.map(inp => { const r = danceDet.step(inp); return poi && inp.lights ? poiStep(poiPlay, r, inp) : r; });
-        if (got.length) { dancePlay = got[got.length - 1]; danceInput = fed[fed.length - 1]; danceAt = performance.now(); }
+        const got = fed.map(inp => { const r = replayDet.step(inp); return poi && inp.lights ? poiStep(poiPlay, r, inp) : r; });
+        if (got.length) {                              // several frames at once (2×, a jump): none of their events is lost
+          const last = got[got.length - 1], events = got.flatMap(r => r.events || []);
+          const accent = last.accent || [...got].reverse().map(r => r.accent).find(Boolean) || null;
+          dancePlay = { ...last, events, accent }; playInput = fed[fed.length - 1];
+        }
         return got;
       },
       secs: () => danceFbSecs, setSecs: v => { danceFbSecs = v; sendCtl({ set: { dance_fb_secs: v } }); },
@@ -3919,7 +3925,7 @@
   // (after the groups and the budget), what each row asks for, the gesture, whether someone is seen and whether the
   // markers are
   function danceLive() {
-    const r = danceNow(), inp = danceInput, fresh = !!r && performance.now() - danceAt < 500;
+    const r = danceNow(), inp = dancePlay ? playInput : danceInput, fresh = !!r && (!!dancePlay || performance.now() - danceAt < 500);
     const seenOf = h => [].concat((inp && inp.hands && inp.hands[h]) || []).filter(Boolean);   // a hand: what its sources found (a list, maybe empty)
     const hands = fresh && inp ? ['l', 'r'].filter(h => seenOf(h).length > 0) : [];
     return { out: danceOut, held: id => mover.of('dance', id), gesture: fresh ? r.gesture : null, accent: fresh ? r.accent || null : null, hit: r ? r.hit || null : null,
@@ -3928,7 +3934,7 @@
       markers: fresh && inp ? hands.filter(h => seenOf(h).some(c => String(c.src || '').includes('marker'))).length : 0,
       markerWanted: $('dance_kind').value === 'marker' || $('flow_markers').checked, kind: $('dance_kind').value, running: flowOn() && tracker.status.code === 'running' };
   }
-  const labLink = { attach(api) { labApi = api; sendCtl({ dance_lab: labState() }); labBtnsSync(); }, detach() { labApi = null; dancePlay = null; danceReplay = false; sendCtl({ dance_lab: labState() }); labBtnsSync(); } };
+  const labLink = { attach(api) { labApi = api; sendCtl({ dance_lab: labState() }); labBtnsSync(); }, detach() { labApi = null; dancePlay = playInput = null; replayDet.reset(); sendCtl({ dance_lab: labState() }); labBtnsSync(); } };
   // #241: recording in the dance's part of the card – shown while the lab is open on its page ("good" and "bad" live in
   // the learning assistant there since #265, and on a MIDI button and the wristband)
   function labBtnsSync() {

@@ -2584,7 +2584,7 @@ dancing:
   steers in the place of the live dance, detected anew as if it came live** (#196: the camera's points and the
   sensor's raw values go through today's detection – its sets, tolerances and taught moves), so a setting can be tried
   without dancing again – with the stick figure, the hands and the curves running along. The time line shows the
-  recognised gestures and the feedback marks: above as recorded, below (green) as detected now – a change of the
+  recognised gestures and the feedback marks: above as recorded, below (lighter) as detected now – a change of the
   detection shows on the same dance;
   play/pause, **1× · ½× · ¼×**, a position slider (a click on the band jumps there), **[ from here** / **to here ]**
   loop over a stretch (the multiple exposure then shows the poses of that stretch), **↩ Live** ends it. **Feedback
@@ -2875,8 +2875,9 @@ any OSC sensor), every value as it came, not only one per frame. A test file mad
 through the stage's detection once, in order, at any speed – the camera's points and the raw values on the session's
 clock, exactly what the live sources hand it. So the wristband's jolt (#279) fires again where it was recorded, and a
 change since – a looser or tighter tolerance of a sentence, another set, a move taught since – acts on the same dance.
-While a session plays, the live camera and sensor wait; **↩ Live** hands the detection back to them. A jump back (a
-loop, the position slider) starts the detection anew there. Limits: the raw values go to the dance's detection, not to
+A session is detected by a detector of its own, set like the live one – the live detection keeps its clock and memory
+meanwhile, and **↩ Live** hands back to it at once. A jump (the position slider) starts the session's detection anew a
+second before the new place; a loop feeds its stretch again from its beginning each time round. Limits: the raw values go to the dance's detection, not to
 the sensor sliders learned in the panel (#240) – a session keeps the kind of a value, not the device's address and
 channel a learned slider follows.
 
@@ -3514,8 +3515,8 @@ tests/js/wearcard.test.mjs` tests the panel's lines; `tests/js/dancerec.test.mjs
 values in the sessions (#196): a simulated wristband (`tests/js/dance-sim.mjs` `wristband`) is recorded, played back at
 several speeds and frame rates and its jolts must come again – only from the raw values, and with a changed tolerance
 as the detection is now; `tests/js/dance-sessions/synthetic-wristband.json` is made by that test
-(`DREAM_WRITE_SESSIONS=1` writes it anew). With `DREAM_DANCE_SESSIONS` set, every private session with raw values must
-find each recorded jolt again.
+(`DREAM_WRITE_SESSIONS=1` writes it anew). With `DREAM_DANCE_SESSIONS` set, the test says for every private session with raw values
+how many of its recorded jolts came again (a session recorded with a looser tolerance may hold more).
 **The USB receiver (#278):** `tests/test_receiver.py` plays a fake receiver on a pty – its lines written in the test,
 Dream's lines read back: who it is (odd lines refused), a paired stick's motion in the one path of the worn devices,
 unpaired sticks and a stick naming another refused, a stick paired by the button allowed at its first hello (and only

@@ -219,7 +219,7 @@
     const rng = R.ring(30), press = R.clutch(0.5), undo = []; let spans = [];
     // #196: a session plays as if it came live – the stage detects it anew (feed); what it found again ({t, g, a}, on the
     // session's clock) is drawn under what was recorded, so a change of the detection shows on the same dance
-    let feed = null, again = [], againSpans = [], againDirty = false;
+    let feed = null, again = [], againSpans = [], againDirty = false, againAt = 0;
     let liveSrc = null, open = false, rec = null, player = null, raf = 0, lastT = 0, lastPack = 0, lastDraw = 0, lastOut = 0, lastVals = 0, shown = null, toastTimer = 0, undoAt = 0, undoKey = '', tuneId = null, drawnRows = '';
     const active = () => open || !!rec;
     const state = () => opts.state({ open, rec: !!rec, play: !!player });
@@ -386,10 +386,11 @@
     function drawBand() {
       const g = ctxOf(band); if (!g || !player) return; const [c, w, h] = g, s = player.session, X = t => t / Math.max(0.01, s.seconds) * w;
       c.clearRect(0, 0, w, h); c.fillStyle = C.line; c.fillRect(0, h / 2 - 1, w, 2);
-      if (againDirty) { againSpans = R.gestures({ frames: again }); againDirty = false; }
+      const now = performance.now();                  // what was found again: its stretches at most four times a second
+      if (againDirty && now - againAt > 250) { againSpans = R.gestures({ frames: again }); againDirty = false; againAt = now; }
       const half = h / 2 - 5;                          // #196: above as recorded, below as detected now
       c.fillStyle = C.accent; c.globalAlpha = 0.5; for (const sp of spans) c.fillRect(X(sp.t0), 4, Math.max(2, X(sp.t1) - X(sp.t0)), half); c.globalAlpha = 1;
-      c.fillStyle = C.ok; c.globalAlpha = 0.7; for (const sp of againSpans) c.fillRect(X(sp.t0), h / 2 + 1, Math.max(2, X(sp.t1) - X(sp.t0)), half); c.globalAlpha = 1;
+      c.fillStyle = C.text; c.globalAlpha = 0.45; for (const sp of againSpans) c.fillRect(X(sp.t0), h / 2 + 1, Math.max(2, X(sp.t1) - X(sp.t0)), half); c.globalAlpha = 1;
       if (player.loop) { c.strokeStyle = C.text; c.lineWidth = 2; c.strokeRect(X(player.loop[0]) + 1, 1, X(player.loop[1]) - X(player.loop[0]) - 2, h - 2); }
       for (const m of s.marks) { c.fillStyle = m.mark === 'good' ? C.ok : C.warn; c.fillRect(X(m.t) - 1.5, 0, 3, h); }
       c.fillStyle = C.text; c.fillRect(X(player.pos) - 1, 0, 2, h);
