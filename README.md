@@ -805,7 +805,7 @@ the queue and the scenes under way stay. Log: `~/Library/Logs/dream-subconscious
 ```bash
 ./dream-subconscious add "a diver without a face walks through a flooded office" --world deepsea
 ./dream-subconscious add "a lighthouse breathes slowly" --world aurora --climax "its light turns into moths"
-./dream-subconscious add --world ink --archetype fern-witch --influence 2 --write     # Claude interprets (below)
+./dream-subconscious add --world ink --archetype lantern-keeper --influence 2 --write     # Claude interprets (below)
 ./dream-subconscious worlds                  # the style worlds and their elements
 ./dream-subconscious list | status | plan    # --json for scripts and Claude
 ./dream-subconscious move <id> 1 | remove <id> | retry <id>
@@ -821,9 +821,9 @@ night window (the estimate learns your Mac's pace).
 **Archetypes and influences** (your own, kept in `~/.config/dream/subconscious/`, never in the repository):
 
 ```bash
-./dream-subconscious archetype add "Fern witch" --about "a young witch whose hair is made of fern" --picture a.jpg --picture b.jpg
-./dream-subconscious archetype picture "Fern witch" --picture c.jpg     # one more reference picture (at most 12)
-./dream-subconscious archetype list | clear "Fern witch" | remove "Fern witch"
+./dream-subconscious archetype add "Lantern keeper" --about "an old keeper whose coat is sewn from maps" --picture a.jpg --picture b.jpg
+./dream-subconscious archetype picture "Lantern keeper" --picture c.jpg     # one more reference picture (at most 12)
+./dream-subconscious archetype list | clear "Lantern keeper" | remove "Lantern keeper"
 ./dream-subconscious influence add "the night train I took as a child" --kind scene     # read as a dream would
 ./dream-subconscious influence add "that summer" --picture beach.jpg --kind feeling     # a photo as a memory
 ./dream-subconscious influence list | remove 2
@@ -864,8 +864,8 @@ appear and how openly their **signs** show. With `--write` Claude plans it (the 
 into symbols); without, a simple rule does. `list` and `add` show the length, the look and the estimated computing time.
 
 ```bash
-./dream-subconscious add "the witch writes the night with ink" --world ink --archetype fern-witch --write
-./dream-subconscious add "two travellers meet at a burning gate" --archetype fern-witch --archetype fire-witcher \
+./dream-subconscious add "the keeper folds the night into a paper boat" --world ink --archetype lantern-keeper --write
+./dream-subconscious add "two travellers meet at a burning gate" --archetype lantern-keeper --archetype paper-diver \
     --look woodcut --secs 10 --variants 4 --write
 ./dream-subconscious style add golden --picture golden-geometry.png     # a style picture: the look, never the content
 ./dream-subconscious add "a temple breathes" --style golden --write
@@ -878,14 +878,14 @@ into symbols); without, a simple rule does. `list` and `add` show the length, th
   video on a 32 GB Mac.
 - **Figures:** up to two archetypes per scene (`--archetype` twice). Two figures stand left and right; each one's
   reference pictures act only on its own half (masked IP-Adapters), so **faces never mix**.
-- **Signs:** `archetype add … --signs "a staff with a fire ball at each end"` – the interpreter shows them openly,
+- **Signs:** `archetype add … --signs "a lantern that burns blue"` – the interpreter shows them openly,
   as a hint or not at all; their colours follow the world.
 - **Faces:** `archetype face <name> --picture p.jpg [--box x0,y0,x1,y1]` keeps a face crop (512 px, no EXIF);
   `archetype faces <name>` lets Claude find the faces in the reference pictures. A scene with faces is painted
   **realistic first, then restyled** into its look, and every face gets a pass of its own with **only that person's
   crops** (IP-Adapter Plus Face).
 - **Start pictures to choose from:** `--variants` (default 4, `plan --variants 1–8`) start pictures are painted;
-  Claude picks the one that tells the idea best and rejects mixed faces (a beard on a female figure …) – if none
+  Claude picks the one that tells the idea best and rejects mixed faces (the features of one figure on another's face …) – if none
   fits, one more round. Without Claude the first is taken.
 - **Finish:** every clip gets the world's colour grade (a 3D LUT), grain and a vignette, and in-between frames for a
   slow motion (`plan --tween 1–4`, default 2: 48 fps). The in-between frames come from **RIFE** – install it once

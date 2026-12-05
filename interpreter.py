@@ -251,7 +251,7 @@ PICK_SYSTEM = """You choose the start picture of a short surreal dream video amo
 shown with its number. Judge against the dream's meaning: which one carries its one idea most clearly and strongly as a
 picture (clear large shapes, the action already visible, the look fully there, artistically interesting, no kitsch)?
 Reject a variant in which figures are malformed, or in which the features of two different figures ran into each other
-(e.g. a female figure with a beard or male features, two faces merged) - such a variant is never chosen. If no
+(e.g. one figure's beard, hair or features on another's face, two faces merged) - such a variant is never chosen. If no
 variant is good enough, ask for new ones ("again": true) and still name the least bad. For the chosen variant give, for
 every figure listed, the box of its face as fractions of the picture's width and height [x0, y0, x1, y1] (generous: the
 whole head with a little margin), or no entry when that face is not visible."""

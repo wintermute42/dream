@@ -302,18 +302,18 @@ def test_a_stop_loses_no_finished_part_and_the_video_goes_on(made):
 
 def test_an_archetype_gets_its_reference_picture_once(made):
     """A scene of #326/#327 still in the queue is made as it was planned."""
-    ws.add_archetype("Fern witch", "a young witch whose hair is made of fern")
-    s = legacy(archetype="fern-witch", **acts())
+    ws.add_archetype("Lantern keeper", "an old keeper whose coat is sewn from maps")
+    s = legacy(archetype="lantern-keeper", **acts())
     ws.enqueue(s)
     assert [p for p, _, _ in ws.parts_of(s)][:2] == ["portrait", "start"]
     assert [p for p, _, _ in ws.parts_of(s)][-3:] == ["action", "climax", "join"]
     p = Painter()
     ws.run_scene(s, p)
-    assert p.calls[0][0] == "still" and "fern" in p.calls[0][1] and p.calls[0][2] is None   # the portrait first, …
+    assert p.calls[0][0] == "still" and "maps" in p.calls[0][1] and p.calls[0][2] is None   # the portrait first, …
     assert p.calls[1][1].startswith("S") and p.calls[1][2] == [(1024, 585)]                # … then the start with it
-    assert len(ws.archetype_pictures("fern-witch")) == 1
+    assert len(ws.archetype_pictures("lantern-keeper")) == 1
     p2 = Painter()
-    ws.enqueue(s2 := legacy(archetype="fern-witch", **acts()))
+    ws.enqueue(s2 := legacy(archetype="lantern-keeper", **acts()))
     ws.run_scene(s2, p2)
     assert [c[0] for c in p2.calls].count("still") == 1 and p2.calls[0][2] == [(1024, 585)]
 
@@ -709,9 +709,9 @@ def test_the_command(capsys):
 def test_an_archetype_with_its_own_picture(tmp_path):
     pic = tmp_path / "ref.png"
     Image.new("RGB", (2000, 1000), (0, 120, 0)).save(pic)
-    assert ws.main(["archetype", "add", "Fern witch", "--about", "hair of fern", "--picture", str(pic)]) == 0
-    assert Image.open(ws.archetype_pictures("fern-witch")[0]).size == (1024, 512)
-    assert ws.parts_of(scene(archetype="fern-witch"))[0][0] == "start"     # no portrait to paint
+    assert ws.main(["archetype", "add", "Lantern keeper", "--about", "a coat of maps", "--picture", str(pic)]) == 0
+    assert Image.open(ws.archetype_pictures("lantern-keeper")[0]).size == (1024, 512)
+    assert ws.parts_of(scene(archetype="lantern-keeper"))[0][0] == "start"     # no portrait to paint
 
 
 def test_the_launchd_agents(monkeypatch):
@@ -744,23 +744,23 @@ def invented(path, colour, size=(2400, 1600)):
 
 
 def test_an_archetype_keeps_several_reference_pictures_privately(tmp_path):
-    ws.add_archetype("Fern witch", "a young witch whose hair is made of fern",
+    ws.add_archetype("Lantern keeper", "an old keeper whose coat is sewn from maps",
                      [invented(tmp_path / f"{i}.jpg", (0, 40 * i, 0)) for i in range(3)])
-    pics = ws.archetype_pictures("fern-witch")
+    pics = ws.archetype_pictures("lantern-keeper")
     assert [os.path.basename(p) for p in pics] == ["01.jpg", "02.jpg", "03.jpg"]
     for p in pics:
         img = Image.open(p)
         assert max(img.size) == 1024 and not img.getexif() and oct(os.stat(p).st_mode & 0o777) == "0o600"
-    assert ws.add_archetype_picture("fern-witch", Image.new("RGB", (64, 64))) == 4
-    ws.clear_archetype_pictures("fern-witch")
-    assert ws.archetype_pictures("fern-witch") == []
+    assert ws.add_archetype_picture("lantern-keeper", Image.new("RGB", (64, 64))) == 4
+    ws.clear_archetype_pictures("lantern-keeper")
+    assert ws.archetype_pictures("lantern-keeper") == []
     with pytest.raises(OSError):                 # a picture that does not open: a new archetype is not kept half
         ws.add_archetype("Moth clerk", "a clerk with moth wings", [str(tmp_path / "missing.jpg")])
     assert "moth-clerk" not in ws.archetypes() and ws.archetype_pictures("moth-clerk") == []
-    old = os.path.join(ws.config_dir(), "archetypes", "fern-witch.jpg")   # #326 kept one picture beside the folder
+    old = os.path.join(ws.config_dir(), "archetypes", "lantern-keeper.jpg")   # #326 kept one picture beside the folder
     Image.new("RGB", (32, 32)).save(old)
-    assert [os.path.basename(p) for p in ws.archetype_pictures("fern-witch")] == ["01.jpg"] and not os.path.exists(old)
-    assert ws.remove_archetype("fern-witch") and not os.path.exists(ws.archetype_folder("fern-witch"))
+    assert [os.path.basename(p) for p in ws.archetype_pictures("lantern-keeper")] == ["01.jpg"] and not os.path.exists(old)
+    assert ws.remove_archetype("lantern-keeper") and not os.path.exists(ws.archetype_folder("lantern-keeper"))
 
 
 def test_the_references_are_mixed_anew_every_scene_and_weaker_than_a_copy(made, tmp_path):
@@ -768,8 +768,8 @@ def test_the_references_are_mixed_anew_every_scene_and_weaker_than_a_copy(made, 
     assert render.STILL["ref_scale"] <= 0.25        # measured on the Mac: 0.3 and more paint the figure over the scene
     w1, w2 = ws.ref_weights(3, 1), ws.ref_weights(3, 2)
     assert w1 != w2 and w1 == ws.ref_weights(3, 1) and all(0.3 <= w <= 1.3 for w in w1 + w2)
-    ws.add_archetype("Fern witch", "hair of fern", [invented(tmp_path / f"{i}.jpg", (0, 9, 0), (800, 600)) for i in range(3)])
-    s = legacy(archetype="fern-witch", **acts())
+    ws.add_archetype("Lantern keeper", "a coat of maps", [invented(tmp_path / f"{i}.jpg", (0, 9, 0), (800, 600)) for i in range(3)])
+    s = legacy(archetype="lantern-keeper", **acts())
     ws.enqueue(s)
     assert [p for p, _, _ in ws.parts_of(s)][0] == "start"
     p = Painter()
@@ -882,10 +882,10 @@ def test_the_command_for_memories_and_references(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "📷" in out and "scene" in out and str(tmp_path) not in out
     assert ws.main(["add", "", "--world", "ink", "--influence", "1"]) == 0 and ws.queue()[-1]["memory"]
-    assert ws.main(["archetype", "add", "Fern witch", "--about", "hair of fern", "--picture", pic, "--picture", pic]) == 0
-    assert ws.main(["archetype", "picture", "Fern witch", "--picture", pic]) == 0
-    assert len(ws.archetype_pictures("fern-witch")) == 3
-    assert ws.main(["archetype", "clear", "Fern witch"]) == 0 and ws.archetype_pictures("fern-witch") == []
+    assert ws.main(["archetype", "add", "Lantern keeper", "--about", "a coat of maps", "--picture", pic, "--picture", pic]) == 0
+    assert ws.main(["archetype", "picture", "Lantern keeper", "--picture", pic]) == 0
+    assert len(ws.archetype_pictures("lantern-keeper")) == 3
+    assert ws.main(["archetype", "clear", "Lantern keeper"]) == 0 and ws.archetype_pictures("lantern-keeper") == []
     assert ws.main(["archetype", "clear", "Nobody"]) == 2
 
 
@@ -920,7 +920,7 @@ def test_a_long_prompt_is_read_whole(monkeypatch):
 
 def test_a_figure_with_a_face_moves_calmly_and_the_story_is_in_the_start_picture():
     sc = {"action": "she raises her hands", "climax": "spores rise", "element": "ferns",
-          "world": "", "archetype": "fern-witch"}
+          "world": "", "archetype": "lantern-keeper"}
     assert "calmly" in ws.act_prompt(sc, "action") and "calmly" in ws.act_prompt(sc, "climax")
     assert "calmly" not in ws.act_prompt({**sc, "archetype": ""}, "action")
     assert "calm" in ws.acts_by_rule("a witch in a forest", "ferns", who="the witch")["action"]
@@ -935,7 +935,7 @@ def test_the_dream_workshops_folders_move_to_the_subconscious_once(monkeypatch):
     shutil.rmtree(ws.state_dir(), ignore_errors=True)
     shutil.rmtree(ws.config_dir(), ignore_errors=True)
     os.makedirs(old_s)
-    os.makedirs(os.path.join(old_c, "archetypes", "fern-witch"))
+    os.makedirs(os.path.join(old_c, "archetypes", "lantern-keeper"))
     json.dump([{"id": "abc12345", "state": "waiting"}], open(os.path.join(old_s, "queue.json"), "w"))
     json.dump({"pid": 4242}, open(os.path.join(old_s, "status.json"), "w"))
     monkeypatch.setattr(ws, "_old_worker", lambda pid: True)               # a scene of the old version under way
