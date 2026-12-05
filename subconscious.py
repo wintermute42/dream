@@ -64,7 +64,9 @@ PICK_S = 30.0                                  # #331: Claude looks at the varia
 FINISH_S = 90.0                                # #331: colouring and RIFE's in-between frames (estimated)
 JOIN_S = 20.0
 DEFAULTS = {"night": "", "idle_min": 5, "need_gb": 18.0, "low_gb": 2.0, "freeze_max_min": 10,
-            "variants": 4, "tween": 2}       # #331: start pictures to choose from; in-between frames per frame (1–4)
+            "variants": 4, "tween": 2,       # #331: start pictures to choose from; in-between frames per frame (1–4)
+            "auto_dream": True, "gather_h": 6.0}   # #334: it plans dreams itself, once impressions waited this long
+PLAN_REST_S = 3600                             # #334: after a failed planning, the next try only an hour later
 YIELD_S = 60                                   # after dream.sh said "yield": that long nothing starts (Dream loads)
 TICK_S = 2.0
 KEEP_DONE = 50                                 # finished scenes listed (the clips stay in the library anyway)
@@ -192,6 +194,8 @@ def settings() -> dict:
     out = {k: s[k] for k in DEFAULTS}
     out["variants"] = min(8, max(1, int(out["variants"])))
     out["tween"] = min(4, max(1, int(out["tween"])))
+    out["auto_dream"] = bool(out["auto_dream"])
+    out["gather_h"] = min(48.0, max(0.0, float(out["gather_h"])))
     return out
 
 
@@ -943,6 +947,30 @@ def decide(c: dict) -> tuple:
     return "start", "working"
 
 
+def plan_due(c: dict, oldest_s: float | None, resting: bool = False) -> bool:
+    """#334: whether the service plans a dream itself now – pure. Only while it would also be allowed to compute (so
+    Claude is never paid for a dream that is not made), only with nothing waiting or under way here, and only once the
+    oldest waiting impression has gathered company for `gather_h` hours."""
+    if not c.get("auto_dream") or resting or oldest_s is None or oldest_s < c["gather_h"] * 3600:
+        return False
+    if c["work"] or c["worker"] != "none" or c["dream"] or c["mains"] is not True or c["mode"] not in ("auto", "now"):
+        return False
+    idle = c.get("idle_s")
+    return c["mode"] == "now" or c["night"] or (idle is not None and idle >= c["idle_min"] * 60)
+
+
+def oldest_waiting_s(now: float | None = None) -> float | None:
+    """How long the oldest impression not yet read has waited (seconds), or None."""
+    waiting = diary.pending()
+    if not waiting:
+        return None
+    try:
+        t = min(datetime.datetime.fromisoformat(x["at"]) for x in waiting)
+    except ValueError:
+        return None
+    return max(0.0, (now or time.time()) - t.timestamp())
+
+
 # ---------- what was done while nobody looked (#326) ----------
 def ledger() -> dict:
     """What the service has done so far, kept across its restarts: seconds computed, steps, clips and the last ones."""
@@ -1016,7 +1044,7 @@ def clip_news(before: int, led: dict) -> str | None:
 class Service:
     """`serve`: one look every TICK_S – starts, freezes, thaws and stops the worker (a process of its own)."""
 
-    def __init__(self, probes: Probes | None = None, spawn=None, kill=None):
+    def __init__(self, probes: Probes | None = None, spawn=None, kill=None, plan=None):
         self.probes = probes or Probes()
         self.spawn = spawn or self._spawn
         self.kill = kill or os.kill
@@ -1028,6 +1056,8 @@ class Service:
         self.why = ""
         self.caffeinate = None
         self.looked, self.pos = None, None          # #326: the last look's time and (scene, part, step), for the ledger
+        self.planner, self.plan_rest = None, 0.0     # #334: the process that plans a dream, and when to try again
+        self.plan = plan or self._plan
 
     def _spawn(self, sid: str):
         proc = subprocess.Popen([sys.executable, os.path.join(HERE, "subconscious.py"), "work", sid], cwd=HERE,
@@ -1037,6 +1067,28 @@ class Service:
                 self.caffeinate = subprocess.Popen(["caffeinate", "-i", "-w", str(proc.pid)],
                                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return proc
+
+    def _plan(self):
+        """#334: a dream is planned by a process of its own (Claude may take a minute or two – the service keeps looking)."""
+        return subprocess.Popen([sys.executable, os.path.join(HERE, "subconscious.py"), "dream", "--auto"], cwd=HERE,
+                                stdin=subprocess.DEVNULL, start_new_session=True)
+
+    def planning(self, c: dict) -> bool:
+        """Starts or watches the planning of a dream; True while it runs."""
+        if self.planner is not None:
+            rc = self.planner.poll()
+            if rc is None:
+                return True
+            self.planner = None
+            if rc != 0:
+                self.plan_rest = time.time() + PLAN_REST_S
+                print(f"subconscious: planning a dream ended with {rc} – next try in an hour", flush=True)
+            return False
+        if plan_due(c, oldest_waiting_s(), time.time() < self.plan_rest):
+            self.planner = self.plan()
+            print("subconscious: planning a dream from the impressions", flush=True)
+            return True
+        return False
 
     def worker(self) -> str:
         if self.proc is None:
@@ -1065,6 +1117,8 @@ class Service:
         tidy(self.scene)
         c = self.look()
         action, why = decide(c)
+        if action == "none" and why == "empty" and self.planning(c):
+            why = "planning"                           # #334: the dream is being planned (it is queued when done)
         if action == "start" and time.time() < self.rest_until:
             action, why = "none", "rest"
         if action == "start":
@@ -1075,7 +1129,7 @@ class Service:
             self.thaw()
         elif action == "stop":
             self.stop()
-        if c["mode"] == "now" and not c["work"]:
+        if c["mode"] == "now" and not c["work"] and why != "planning":
             set_mode("auto")                           # "Start" lasts until the queue is empty
         with contextlib.suppress(Exception):           # #333: the batch order starts a RunPod batch by itself
             import subconscious_cloud
@@ -1755,13 +1809,15 @@ WHY = {"working": lambda: i18n.t("Dreaming"), "busy": lambda: i18n.t("Frozen –
        "dream": lambda: i18n.t("Waits – Dream runs"), "battery": lambda: i18n.t("Waits – on battery"),
        "power": lambda: i18n.t("Waits – power source unknown"), "empty": lambda: i18n.t("The queue is empty"),
        "memory": lambda: i18n.t("Waits – too little free memory"), "long": lambda: i18n.t("Stopped – frozen too long"),
-       "rest": lambda: i18n.t("Waits a minute after a failed attempt")}
+       "rest": lambda: i18n.t("Waits a minute after a failed attempt"),
+       "planning": lambda: i18n.t("Planning a dream from your impressions")}
 
 
 # the title's short word while the subconscious waits (the menu's first line says it in full)
 SHORT = {"memory": lambda: i18n.t("memory"), "dream": lambda: "Dream", "battery": lambda: i18n.t("battery"),
          "power": lambda: i18n.t("power?"), "busy": lambda: i18n.t("user active"), "long": lambda: i18n.t("user active"),
-         "rest": lambda: i18n.t("retry"), "working": lambda: i18n.t("starting")}
+         "rest": lambda: i18n.t("retry"), "working": lambda: i18n.t("starting"),
+         "planning": lambda: i18n.t("planning")}
 
 
 def menu(st: dict) -> dict:
@@ -1792,7 +1848,7 @@ def menu(st: dict) -> dict:
                 title, tone = "✺ ❄" + at, "wait"
             elif worker == "running" and why == "working":
                 title, tone = "✺" + (at or " 0%"), "work"
-            elif why in ("empty", "stopped") or (not scene and not st.get("waiting")):
+            elif why in ("empty", "stopped") or (not scene and not st.get("waiting") and why != "planning"):
                 title, tone = "✺", "idle"
             else:
                 title, tone = ("✺ ⏳ " + SHORT[why]() if why in SHORT else "✺ ⏳") + at, "wait"
@@ -1905,6 +1961,29 @@ def plan(as_json: bool = False) -> dict:
             "settings": s, "runpod": cloud}
 
 
+def plan_dream(auto: bool = False) -> int:
+    """`dream [--auto]`: one dream planned from the impressions and the memory and queued. 0: queued (or, for the
+    service, nothing to do); 1: planning failed – the service tries again an hour later."""
+    if auto and (waiting_here(queue()) or not diary.pending() or not settings()["auto_dream"]):
+        return 0                                       # something came first, or nothing waits any more
+    try:
+        scene, how = dream_of_the_day(True)
+    except ValueError as e:
+        if str(e) == "nothing":
+            _say("Nothing to dream from yet: give impressions (impression add) or a story.")
+            return 0 if auto else 2
+        raise
+    except Exception as e:                             # Claude, the budget, the network: not now
+        print(f"subconscious: planning failed: {e!r}", flush=True)
+        return 1
+    scene["auto"] = auto
+    enqueue(scene)
+    _say("Scene {id} is in the queue: {title}", id=scene["id"], title=scene["title"])
+    if how != "claude":
+        _say("Claude could not interpret the dream – planned by rule instead.")
+    return 0
+
+
 def _diary(o) -> int:
     """`diary …` – read the dream memory, note what mattered, forget."""
     a = o.action
@@ -1997,6 +2076,8 @@ def main(argv=None) -> int:
             p.add_argument("--freeze-max", type=int, help="minutes frozen before it stops")
             p.add_argument("--variants", type=int, help="start pictures to choose from (1–8)")
             p.add_argument("--tween", type=int, choices=finish.TWEENS, help="frames per frame for slow motion (1–4)")
+            p.add_argument("--auto-dream", choices=("on", "off"), help="#334: plan dreams from the impressions itself")
+            p.add_argument("--gather", type=float, help="#334: hours impressions gather before a dream is planned")
     for name in ("remove", "retry"):
         sub.add_parser(name).add_argument("id")
     p = sub.add_parser("place", help="a scene to this Mac or to RunPod")
@@ -2030,6 +2111,8 @@ def main(argv=None) -> int:
     p.add_argument("--kind", default="", choices=[k for k in KINDS if k], help="feeling, scene or dynamic")
     p.add_argument("--all", action="store_true", help="list: also those read already")
     p.add_argument("--json", action="store_true")
+    p = sub.add_parser("dream", help="#334: plan a dream from the impressions and the memory (as add --write)")
+    p.add_argument("--auto", action="store_true", help="the service plans it: nothing when a scene waits already")
     p = sub.add_parser("interpret", help="#332: read the pending impressions together now")
     p.add_argument("--json", action="store_true")
     p.add_argument("--rule", action="store_true", help="without Claude")
@@ -2123,9 +2206,11 @@ def main(argv=None) -> int:
         except ValueError:
             _say("Night window like 01:00-07:00, or off.")
             return 2
-        if any(v is not None for v in (o.night, o.idle, o.need_gb, o.freeze_max, o.variants, o.tween)):
+        if any(v is not None for v in (o.night, o.idle, o.need_gb, o.freeze_max, o.variants, o.tween, o.auto_dream,
+                                       o.gather)):
             set_settings(night="" if (o.night or "").lower() == "off" else o.night, idle_min=o.idle,
-                         need_gb=o.need_gb, freeze_max_min=o.freeze_max, variants=o.variants, tween=o.tween)
+                         need_gb=o.need_gb, freeze_max_min=o.freeze_max, variants=o.variants, tween=o.tween,
+                         auto_dream=None if o.auto_dream is None else o.auto_dream == "on", gather_h=o.gather)
         p = plan()
         if o.json:
             print(json.dumps(p, ensure_ascii=False, indent=1))
@@ -2134,6 +2219,11 @@ def main(argv=None) -> int:
             print(f"{r['id']}  " + i18n.t("about {n} min (in all {t} min)", n=r["estimate_min"], t=r["total_min"])
                   + f"  {r['title']}")
         _say("Works when idle for {idle} min; night window: {night}.", idle=p["idle_min"], night=p["night"] or "–")
+        st = settings()
+        if st["auto_dream"]:
+            _say("Plans a dream itself once impressions waited {h} h.", h=f"{st['gather_h']:g}")
+        else:
+            _say("Plans no dream itself (plan --auto-dream on).")
         if p["per_night"] is not None:
             _say("About {n} scenes fit into one night window.", n=p["per_night"])
         if p["runpod"]:
@@ -2271,6 +2361,8 @@ def main(argv=None) -> int:
         ok = remove_impression(o.text)
         _say("Done.") if ok else _say("No such impression.")
         return 0 if ok else 2
+    if cmd == "dream":
+        return plan_dream(o.auto)
     if cmd == "interpret":
         r = read_impressions(not o.rule)
         if r is None:
