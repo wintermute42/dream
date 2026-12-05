@@ -15,6 +15,7 @@ import subconscious_cloud as wc
 
 
 def scene(where="runpod", **kw):
+    kw.setdefault("way", "motion")                  # #335: the rule mixes the ways; the pod's numbers are for motion
     s, _ = ws.new_scene(kw.pop("story", "a whale of glass swims through a library"), "smoke", where=where, **kw)
     ws.enqueue(s)
     return s

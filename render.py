@@ -19,6 +19,7 @@ from PIL import Image, ImageOps
 import config
 import models
 import styles
+import ways
 
 if torch.cuda.is_available():
     device, dtype = "cuda", torch.float16
@@ -739,6 +740,19 @@ def make_clip(key, start, prompt, frames, zoom, rot, strength, seed, emit):
         moved = Image.blend(_step_view(img, zoom, rot), _view_at(start, zoom, rot, i), 0.5)
         img = _render(key, moved, prompt, strength, 4, seed)
         emit(i - 1, img)
+
+
+def journey_key(img, prompt, prompt2, u, seed, seed2):
+    """#335: one key picture of the subconscious' journey (ways.py): the picture before, seen a little closer, painted on
+    while the prompt and the start noise are at u of the way from prompt/seed to prompt2/seed2 – the live dream's morph,
+    with more steps (ways.JOURNEY). The video model goes first: the two never share the memory."""
+    J = ways.JOURNEY
+    if _motion:
+        with gpu_lock:
+            _motion.clear()
+        _free_memory()
+    pipeline(J["model"])
+    return _render(J["model"], img, prompt, J["strength"], J["steps"], seed, seed2=seed2, st=u, prompt2=prompt2, pt=u)
 
 
 # #318 "Real motion": a video model moves a picture of Dream's – Wan 2.2 TI2V-5B (Apache 2.0), its image-to-video

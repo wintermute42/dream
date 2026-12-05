@@ -51,6 +51,7 @@ import finish
 import i18n
 import interpreter
 import paths
+import ways
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FPS = 24
@@ -520,11 +521,12 @@ def memory_picture(pid: str):
 def new_scene(story: str = "", world: str = "", element: str = "", archetype: str = "", influence="",
               climax: str = "", write: bool = False, title: str = "", where: str = "mac", look: str = "",
               secs: float | None = None, figures=(), style: str = "", variants: int | None = None, extra=None,
-              **given) -> tuple:
+              way: str = "", **given) -> tuple:
     """A scene for the queue (and how it was planned: "given", "claude" or "rule"). #331: the dream interpreter plans
     it (interpreter.py: its meaning, look, length, acts, figures and signs) – Claude with `write`, else the rule.
     `influence`: a text or an influence of `influences()` (#327: with a photo the scene first dreams from that memory).
-    `archetype`, `figures`: archetypes the owner names – they play. `look`, `secs`, `style`: the owner's wishes."""
+    `archetype`, `figures`: archetypes the owner names – they play. `look`, `secs`, `style`: the owner's wishes.
+    #335 `way`: the owner's way for every act (motion, camera, journey) – where it can be made (`ways.fix`)."""
     import settings as dream_settings
     if where not in WHERE:
         raise ValueError("where")
@@ -538,6 +540,8 @@ def new_scene(story: str = "", world: str = "", element: str = "", archetype: st
         raise ValueError("archetype")
     if look and look not in interpreter.LOOKS:
         raise ValueError("look")
+    if way and way not in ways.WAYS:
+        raise ValueError("way")
     if style and style not in styles():
         raise ValueError("style")
     infl = influence if isinstance(influence, dict) else {"text": influence or "", "kind": "", "picture": ""}
@@ -570,13 +574,17 @@ def new_scene(story: str = "", world: str = "", element: str = "", archetype: st
         plan["acts"][0]["prompt"], how = given["action"].strip()[:600], ("given" if how == "rule" else how)
     if climax and len(plan["acts"]) < interpreter.MAX_ACTS:
         plan["acts"].append({"prompt": climax.strip()[:600], "frames": interpreter.ACT_FRAMES[2.5],
-                             "look": plan["acts"][-1]["look"]})
+                             "look": plan["acts"][-1]["look"], "way": "motion", "move": ""})
         how = "given" if how == "rule" else how
     if style:
         plan["style"] = style
     elif plan["style"] not in styles():
         plan["style"] = ""
     acts = plan["acts"]
+    if way:                                            # #335: the owner's way, where the act can be made so
+        for k, a in enumerate(acts):
+            a["way"], a["move"] = ways.fix(way, a.get("move") or ("in" if way == "camera" else ""), k,
+                                           bool(plan["figures"]), k == len(acts) - 1)
     first = plan["figures"][0]["archetype"] if plan["figures"] else ""
     scene = {"id": uuid.uuid4().hex[:8], "v": 2, "title": (title or plan["title"] or story or text)[:80],
              "world": world, "element": el, "archetype": first, "influence": text[:600], "kind": infl.get("kind", ""),
@@ -618,7 +626,8 @@ def read_impressions(write: bool = True) -> dict | None:
 
 
 def dream_of_the_day(write: bool = True, world: str = "", look: str = "", secs: float | None = None,
-                     where: str = "mac", variants: int | None = None, style: str = "", figures=()) -> tuple:
+                     where: str = "mac", variants: int | None = None, style: str = "", figures=(),
+                     way: str = "") -> tuple:
     """`add --write` without a story: the impressions since the last dream are read together first (the reading stays
     beside them), the dream is planned from that reading and the dream memory; without new impressions from the latest
     unused reading, else from the memory alone. Raises ValueError("nothing") when there is nothing to dream from."""
@@ -648,7 +657,7 @@ def dream_of_the_day(write: bool = True, world: str = "", look: str = "", secs: 
     who = [k for k in (list(figures) or (r["archetypes"] if r else [])) if k in known][:2]
     scene, how = new_scene(story, world, archetype=who[0] if who else "", figures=who[1:], influence=infl,
                            write=write, where=where, look=look, secs=secs, style=style, variants=variants,
-                           extra=extra)
+                           extra=extra, way=way)
     if r is not None:
         scene.update(reading=r["id"], impressions=list(r["impressions"]), story=r["story"])
         cont = r.get("continues") or ""
@@ -789,11 +798,30 @@ def parts_of(scene: dict) -> list:
     for a in acts_of(scene):
         if a["name"] in changes:
             out.append(("turn-" + a["name"], 35, RESTYLE_S / 35))
-        out.append((a["name"], STEPS, STEP_S[a["frames"]]))
+        out.append(act_part(a))
     if v2:
         out.append(("finish", 1, FINISH_S))
     out.append(("join", 1, JOIN_S))
     return out
+
+
+def act_part(a: dict) -> tuple:
+    """#335: (part, steps, seconds per step) of one act, by the way it is made."""
+    if a.get("way") == "camera":
+        return a["name"], 1, ways.CAMERA_S
+    if a.get("way") == "journey":
+        return a["name"], ways.journey_keys(a["frames"]), ways.JOURNEY_KEY_S
+    return a["name"], STEPS, STEP_S[a["frames"]]
+
+
+def ways_line(scene: dict) -> str:
+    """#335: how each act is made, for the owner: "5 s motion · 2.5 s journey" (a camera act with its move)."""
+    names = {"motion": i18n.t("video motion"), "camera": i18n.t("camera move"), "journey": i18n.t("dream journey")}
+    out = []
+    for a in acts_of(scene):
+        what = names.get(a["way"], a["way"]) + (f" {a['move']}" if a["way"] == "camera" and a["move"] else "")
+        out.append(f"{round(a['frames'] / FPS, 1):g} s {what}")
+    return " · ".join(out)
 
 
 def estimate_s(scene: dict, speed: float = 1.0) -> float:
@@ -1299,8 +1327,14 @@ class Painter:
         import render
         return render.make_face(img, box, faces, prompt, look, seed, step=step)
 
+    def journey(self, img, prompt, prompt2, u, seed, seed2):
+        """#335: one key picture of a journey (SDXL-Turbo, the video model let go before)."""
+        import render
+        return render.journey_key(img, prompt, prompt2, u, seed, seed2)
+
     def motion(self, start, prompt, seed, frames, step, checkpoint, guidance=None):
         import render
+        render.release_all()                          # #335: a journey's picture model goes before the video model
         render.motion_download()                      # the first scene downloads the video model (34 GB, resumes)
         return render.make_motion(start, prompt, seed, step, frames=frames, steps=STEPS, checkpoint=checkpoint,
                                   guidance=guidance)
@@ -1333,6 +1367,7 @@ def _keep_act(folder: str, act: str, frames: list) -> None:
         with open(os.path.join(part, f"{i:04d}.jpg"), "wb") as out:
             out.write(_jpeg(f, 95))
     os.replace(part, done)
+    shutil.rmtree(os.path.join(folder, act + ".keys"), ignore_errors=True)   # #335: a journey's key pictures
     for ext in ("", ".prompt", ".part", ".prompt.part"):
         with contextlib.suppress(OSError):
             os.remove(os.path.join(folder, f"{act}.ckpt{ext}"))
@@ -1352,14 +1387,18 @@ def acts_of(scene: dict) -> list:
     interpreter's acts act1 … act4; a scene of #326/#329: action and climax."""
     if scene.get("v") == 2:
         return [{"name": f"act{i + 1}", "prompt": a["prompt"], "frames": int(a["frames"]),
-                 "look": a.get("look") or scene.get("look", "")} for i, a in enumerate(scene.get("acts") or [])]
-    return [{"name": act, "prompt": scene[act], "frames": frames, "look": ""} for act, frames in ACTS if scene.get(act)]
+                 "look": a.get("look") or scene.get("look", ""), "way": a.get("way") or "motion",
+                 "move": a.get("move") or ""} for i, a in enumerate(scene.get("acts") or [])]
+    return [{"name": act, "prompt": scene[act], "frames": frames, "look": "", "way": "motion", "move": ""}
+            for act, frames in ACTS if scene.get(act)]
 
 
 def turns(scene: dict) -> list:
-    """#331: the acts at whose beginning the look changes (the last frame before is painted anew in the new look)."""
+    """#331: the acts at whose beginning the look changes (the last frame before is painted anew in the new look).
+    #335: a journey changes into its look by itself – it dreams its way there."""
     acts = acts_of(scene)
-    return [a["name"] for i, a in enumerate(acts) if i and scene.get("v") == 2 and a["look"] != acts[i - 1]["look"]]
+    return [a["name"] for i, a in enumerate(acts) if i and scene.get("v") == 2 and a["look"] != acts[i - 1]["look"]
+            and a["way"] != "journey"]
 
 
 def real_first(scene: dict) -> bool:
@@ -1387,6 +1426,22 @@ def act_prompt(scene: dict, act) -> str:
     lk = interpreter.look_of(a["look"]) if scene.get("v") == 2 else {}
     if lk:
         out += f", {lk['motion']}, one slow simple movement"
+    if lk.get("grade", {}).get("mono"):
+        return f"{out}, black and white"
+    colours = COLOURS.get(scene.get("world", ""))
+    return f"{out}, colours: {colours}" if colours else out
+
+
+def journey_prompt(scene: dict, k: int) -> str:
+    """#335: what a journey paints at act k's end – the act's motif in its look (SDXL-Turbo reads the look's words, as
+    a start picture does), dreamlike, the world's colours; k = -1: the start picture, where the first act comes from."""
+    acts = acts_of(scene)
+    if k < 0:
+        text, look = scene.get("start", ""), scene.get("look", "")
+    else:
+        text, look = acts[k]["prompt"], acts[k]["look"]
+    lk = interpreter.look_of(look)
+    out = f"{text}, {lk['words']}, dreamlike, surreal"
     if lk.get("grade", {}).get("mono"):
         return f"{out}, black and white"
     colours = COLOURS.get(scene.get("world", ""))
@@ -1575,6 +1630,34 @@ def finished(scene: dict, seq: list, folder: str, tween=None) -> tuple:
     return jpegs, FPS, info
 
 
+def journey(scene: dict, k: int, src, folder: str, painter, tell) -> list:
+    """#335 a journey act (#317's "Traumreise", without hurry): key pictures, each painted from the one before seen a
+    little closer and turned, while the prompt and the start noise wander from where the picture comes from to the
+    act's motif; the frames between them blended. Each key picture is kept: a stop loses at most the one under way."""
+    from PIL import Image
+    act = acts_of(scene)[k]
+    n, J = ways.journey_keys(act["frames"]), ways.JOURNEY
+    keep = os.path.join(folder, act["name"] + ".keys")
+    os.makedirs(keep, exist_ok=True)
+    came, goes = journey_prompt(scene, k - 1), journey_prompt(scene, k)
+    keys = [src]
+    tell(act["name"], 0, n)
+    for i in range(1, n + 1):
+        path = os.path.join(keep, f"{i:04d}.jpg")
+        if os.path.isfile(path):
+            keys.append(Image.open(path).convert("RGB").resize(src.size))
+        else:
+            moved = ways.step_view(keys[-1], J["zoom"], J["rot"])
+            img = painter.journey(moved, came, goes, ways.journey_u(i, n), scene["seed"] + 300 + k,
+                                  scene["seed"] + 301 + k).convert("RGB").resize(src.size)
+            with open(path + ".part", "wb") as f:
+                f.write(_jpeg(img, 95))
+            os.replace(path + ".part", path)
+            keys.append(img)
+        tell(act["name"], i, n)
+    return ways.journey_frames(keys, act["frames"])
+
+
 def run_scene(scene: dict, painter=None, report=None) -> str:
     """Makes the scene (or goes on with it) and adds it to the library; returns the clip's id. report(part, step,
     steps, done) after every step. Each part checks what is kept already and starts where it ended."""
@@ -1643,9 +1726,19 @@ def run_scene(scene: dict, painter=None, report=None) -> str:
                                           interpreter.still_words(act["look"]), figs, None, stepper("turn-" + name)),
                           turned)
             src = Image.open(turned).convert("RGB")
-        tell(name, 0, STEPS)
-        out = painter.motion(src, act_prompt(scene, act), scene["seed"] + k, act["frames"], stepper(name),
-                             os.path.join(folder, name + ".ckpt"))
+        size = ways.act_size(*start.size)              # #335: every act in the video model's size
+        if act["way"] == "journey" and src.size != size:
+            src = src.resize(size, Image.LANCZOS)
+        if act["way"] == "camera":
+            tell(name, 0, 1)
+            out = ways.camera(src, act["move"], act["frames"], size)
+            tell(name, 1, 1)
+        elif act["way"] == "journey":
+            out = journey(scene, k, src, folder, painter, tell)
+        else:
+            tell(name, 0, STEPS)
+            out = painter.motion(src, act_prompt(scene, act), scene["seed"] + k, act["frames"], stepper(name),
+                                 os.path.join(folder, name + ".ckpt"))
         _keep_act(folder, name, out)
         made[name] = _frames_of(kept)
         done.append(name)
@@ -1668,7 +1761,8 @@ def run_scene(scene: dict, painter=None, report=None) -> str:
     if v2:
         info.update(look=scene.get("look", ""), meaning=scene.get("meaning", ""),
                     acts={"start": scene["start"], **{a["name"]: a["prompt"] for a in acts}},
-                    figures=[f["archetype"] for f in scene.get("figures") or []])
+                    figures=[f["archetype"] for f in scene.get("figures") or []],
+                    ways=[a["way"] for a in acts])
     if scene.get("archetype"):
         info["archetype"] = scene["archetype"]
     library.add(cid, frames, info, fps, thumb=_jpeg(start))
@@ -1687,6 +1781,7 @@ def work(sid: str) -> int:
     path = os.path.join(scene_dir(sid), "progress.json")
     prog = {"pid": os.getpid(), "part": "", "step": 0, "steps": 0, "done": [], "rate": None}
     pace = {"part": None, "t": None, "from": 0, "last": 0}
+    quick = {a["name"] for a in acts_of(scene) if a["way"] != "motion"}   # #335: estimated ways teach no pace
 
     def report(part, i, n, done):
         """The pace is measured from a part's first step on: loading and downloading before it do not count."""
@@ -1702,7 +1797,7 @@ def work(sid: str) -> int:
             prog["rate"] = round((now - pace["t"]) / (i - pace["from"]), 2)
         prog.update(part=part, step=i, steps=n, done=done, t=round(now, 1))
         _write(path, prog)
-        if prog["rate"] and i == n and part not in ("join",):
+        if prog["rate"] and i == n and part not in ("join",) and part not in quick:
             expected = dict((p, s) for p, _, s in parts_of(scene)).get(part)
             learn_speed(prog["rate"], expected or 0)
     try:
@@ -2027,6 +2122,8 @@ def main(argv=None) -> int:
                    "again for a second figure")
     a.add_argument("--look", default="", choices=["", *interpreter.LOOKS], help="the look (default: the interpreter's)")
     a.add_argument("--secs", type=float, default=None, help="about how long (1–20 s; default: the interpreter's)")
+    a.add_argument("--way", default="", choices=["", *ways.WAYS], help="#335: how every act is made – motion (video "
+                   "model), camera (a move over the picture), journey (Dream's morph); default: the interpreter's")
     a.add_argument("--style", default="", help="a style picture (see `style list`)")
     a.add_argument("--variants", type=int, default=None, help="start pictures to choose from (default: the setting)")
     a.add_argument("--influence", default="", help="an experience or a scene to be dreamed (text or its number)")
@@ -2111,7 +2208,8 @@ def main(argv=None) -> int:
 
     if cmd == "add" and o.write and not (o.story or o.influence or o.start or o.action):
         try:                                           # #332: the day's impressions and the dream memory
-            scene, how = dream_of_the_day(True, o.world, o.look, o.secs, o.where, o.variants, o.style, o.archetype)
+            scene, how = dream_of_the_day(True, o.world, o.look, o.secs, o.where, o.variants, o.style, o.archetype,
+                                          o.way)
         except ValueError as e:
             _say("Nothing to dream from yet: give impressions (impression add) or a story."
                  if str(e) == "nothing" else "Unknown style world, archetype, look or style picture.")
@@ -2122,6 +2220,7 @@ def main(argv=None) -> int:
         _say("Scene {id} is in the queue: {title}", id=scene["id"], title=scene["title"])
         _say("{secs} s of video, look {look}; computing time about {t}.", secs=scene.get("secs", 0),
              look=scene.get("look") or "–", t=_dur(estimate_s(scene, speed())))
+        _say("Acts: {ways}", ways=ways_line(scene))
         if scene.get("continues"):
             _say("It goes on from the dream {id}.", id=scene["continues"])
         return 0
@@ -2135,7 +2234,7 @@ def main(argv=None) -> int:
         try:
             scene, how = new_scene(o.story, o.world, o.element, (o.archetype or [""])[0], infl, o.climax, o.write,
                                    o.title, where=o.where, look=o.look, secs=o.secs, figures=o.archetype[1:],
-                                   style=o.style, variants=o.variants, start=o.start, action=o.action)
+                                   style=o.style, variants=o.variants, start=o.start, action=o.action, way=o.way)
         except ValueError as e:
             if str(e) == "world":
                 _say("Unknown style world (see: dream-subconscious worlds).")
@@ -2152,6 +2251,7 @@ def main(argv=None) -> int:
         _say("Scene {id} is in the queue: {title}", id=scene["id"], title=scene["title"])
         _say("{secs} s of video, look {look}; computing time about {t}.", secs=scene.get("secs", 0),
              look=scene.get("look") or "–", t=_dur(estimate_s(scene, speed())))
+        _say("Acts: {ways}", ways=ways_line(scene))
         return 0
     if cmd == "list":
         q = queue()

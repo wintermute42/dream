@@ -932,6 +932,28 @@ geschätzte Rechenzeit.
   installieren mit `./dream-subconscious rife` (rife-ncnn-vulkan, etwa 440 MB, in den Zustandsordner); ohne RIFE macht
   sie ffmpegs `minterpolate`. Alles im Unterbewusstsein, nie live.
 
+- **Arten (#335):** jeder Akt entsteht auf eine von drei Arten, die der Traumdeuter pro Akt wählt – gemischt in einem Traum:
+  - **Bewegung** (Videomodell, Wan 2.2): Handlung, Figuren, die etwas tun, Dinge, die wachsen – etwa 13 min Rechenzeit
+    pro Sekunde Video.
+  - **Kamerafahrt** (ohne Modell): eine ruhige Fahrt über das Bild – `in` (hinein), `out` (heraus, nur im ersten Akt:
+    sie beginnt im Startbild), `left`, `right`, `up`, `down`, `drift` (hinein, etwas seitlich, langsam drehend) – weich
+    an- und auslaufend. Für weite, stille Bilder; wenige Sekunden Rechenzeit. Ins Startbild (1344 × 768) geht sie bis
+    1,35×, ins letzte Bild eines Akts nur 1,18× (das ist kleiner).
+  - **Traumreise** (SDXL-Turbo, Dreams eigener Morph, ohne Eile): das Bild träumt sich weiter ins Motiv des Akts –
+    alle 3 Bilder ein Schlüsselbild, jedes aus dem vorigen, etwas näher gesehen, gemalt, während Prompt und
+    Startrauschen dorthin wandern; dazwischen wird überblendet. Für Übergänge, Verwandlungen und Auflösen; etwa 2–3 s
+    pro Schlüsselbild (geschätzt, 40 für einen 5-s-Akt). Einen neuen Look erreicht sie von selbst.
+    Eine Traumreise verändert Gesichter: mit Archetypen im Traum ist sie nur als **letzter Akt** erlaubt (Auflösen),
+    nie als erster – ihre Gesichter bleiben erkennbar.
+
+  Ohne Claude mischt die Regel (mit Figuren: Bewegung, der letzte von mehreren Akten vielleicht eine Traumreise).
+  `--way motion|camera|journey` legt die Art aller Akte fest (wo sie erlaubt ist). `add` zeigt sie an, z. B. *Akte: 5 s
+  Kamerafahrt out · 2.5 s Bewegung · 2.5 s Traumreise*. Jeder Akt hat die Größe des Videomodells (960 × 544) und
+  beginnt auf dem letzten Bild des vorigen – sie gehen ohne Sprung ineinander über; eine Traumreise behält jedes
+  Schlüsselbild (ein Stopp kostet höchstens eins). Die `.json` des Clips nennt seine `ways`; die Lizenz nennt Wan 2.2
+  nur, wenn er sich bewegt hat, SDXL-Turbo bei einer Traumreise. Eine Traumreise lädt SDXL-Turbo einmal herunter
+  (etwa 7 GB); ein Traum ohne Bewegung braucht kein Wan 2.2.
+
 Ruhig an beiden Enden bleibt: der erste Akt beginnt fast still, der letzte kommt zur Ruhe (Dream blendet in den Clip
 über). Szenen, die vor #331 eingereiht wurden, entstehen wie bisher. Eine LoRA pro Archetyp (`lora.safetensors` in
 seinem Ordner) wird geladen, wenn eine Szene genau eine Figur hat; sie zu trainieren gehört nicht zu Dream.

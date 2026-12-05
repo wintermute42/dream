@@ -80,6 +80,7 @@ def scene(**kw):
     """A scene as the dream interpreter's rule plans it (#331), with one start picture unless a test wants more."""
     kw.setdefault("variants", 1)
     kw.setdefault("look", "ink")
+    kw.setdefault("way", "motion")                  # #335: the rule mixes the ways; these tests are about motion
     s, _ = ws.new_scene(story=kw.pop("story", "a whale of glass swims through a library"), world=kw.pop("world", "smoke"), **kw)
     return s
 
@@ -203,6 +204,13 @@ class Painter:
         out = img.copy()
         out.paste((255, 255, 255), (0, 0, 4, 4))
         return out
+
+    def journey(self, img, prompt, prompt2, u, seed, seed2):
+        """#335: a key picture whose red tells how far the journey is (u), its green what it was painted from."""
+        self.calls.append(("journey", prompt, prompt2, round(u, 3), seed, seed2, img.size))
+        if self.fail and self.fail[0] == "journey" and len([c for c in self.calls if c[0] == "journey"]) > self.fail[1]:
+            raise KeyboardInterrupt
+        return Image.new("RGB", img.size, (round(255 * u), img.getpixel((0, 0))[1], 200))
 
     def motion(self, start, prompt, seed, frames, step, checkpoint, guidance=None):
         self.calls.append(("motion", prompt, frames, start.getpixel((0, 0)), os.path.basename(checkpoint)))

@@ -889,6 +889,26 @@ into symbols); without, a simple rule does. `list` and `add` show the length, th
   with `./dream-subconscious rife` (rife-ncnn-vulkan, about 440 MB, into the state folder); without it ffmpeg's
   `minterpolate` makes them. All of it in the subconscious, never live.
 
+- **Ways (#335):** each act is made in one of three ways, chosen per act by the interpreter – mixed in one dream:
+  - **Motion** (video model, Wan 2.2): action, figures that act, things that grow – about 13 min per second of video.
+  - **Camera move** (no model): a calm move over the picture – `in`, `out` (only the first act, it begins inside the
+    start picture), `left`, `right`, `up`, `down`, `drift` (in, a little aside, slowly turning) – easing in and out.
+    For wide, quiet pictures; a few seconds of computing. Into the start picture (1344 × 768) it goes up to 1.35×,
+    into an act's last frame only 1.18× (that is smaller).
+  - **Dream journey** (SDXL-Turbo, Dream's own morph, without hurry): the picture dreams itself on into the act's
+    motif – a key picture every 3 frames, each painted from the one before seen a little closer, while the prompt
+    and the start noise wander there; the frames between are blended. For transitions, transformations and
+    dissolving; about 2–3 s per key picture (estimated, 40 for a 5 s act). It changes into a new look by itself.
+    A journey changes faces: with archetypes in the dream it is only allowed as the **last act** (dissolving),
+    never the first – their faces stay recognisable.
+
+  Without Claude the rule mixes them (with figures: motion, the last of several acts maybe a journey). `--way
+  motion|camera|journey` sets every act's way (where it is allowed). `add` shows them, e.g. *Acts: 5 s camera move
+  out · 2.5 s video motion · 2.5 s dream journey*. Every act has the video model's size (960 × 544) and begins on the
+  last frame of the one before, so they join without a jump; a journey keeps every key picture (a stop loses at most
+  one). The clip's `.json` names its `ways`; its licence names Wan 2.2 only when it moved, SDXL-Turbo when it
+  journeyed. A journey downloads SDXL-Turbo (about 7 GB) once; a dream without motion needs no Wan 2.2.
+
 Calm at both ends stays: the first act opens almost still, the last one comes to rest (Dream crossfades into the
 clip). Scenes queued before #331 are made as before. A LoRA per archetype (`lora.safetensors` in its folder) is
 loaded when a scene has exactly one figure; training one is not part of Dream.

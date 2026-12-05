@@ -72,7 +72,7 @@ def test_a_scene_carries_the_plan_and_says_where_each_figure_stands():
 
 
 def test_the_queue_names_the_computing_time_before(capsys):
-    assert ws.main(["add", "a lantern grows roots", "--world", "ink", "--secs", "8", "--look", "etching"]) == 0
+    assert ws.main(["add", "a lantern grows roots", "--world", "ink", "--secs", "8", "--look", "etching", "--way", "motion"]) == 0
     out = capsys.readouterr().out
     assert "7.5 s" in out and "etching" in out and "computing time about 1 h" in out
     assert ws.main(["list"]) == 0 and "about" in capsys.readouterr().out
