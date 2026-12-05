@@ -895,7 +895,8 @@ into symbols); without, a simple rule does. `list` and `add` show the length, th
 - **Clear, absurd, not always the same figures:** the interpreter keeps the symbolism clear and the imagery absurd –
   sometimes direct (the thing itself in an impossible situation) instead of veiled. Archetypes play only when an
   impression names them or your note says they mattered, never by default; other people, animals and events come
-  without one.
+  without one. Every act's prompt names its main symbol and what happens to it, and the dream's symbols are added to
+  each act the video model makes, so the meaning stays readable in the pictures.
 - **Finish:** every clip gets the world's colour grade (a 3D LUT), grain and a vignette, and in-between frames for a
   slow motion (`plan --tween 1–4`, default 2: 48 fps). The in-between frames come from **RIFE** – install it once
   with `./dream-subconscious rife` (rife-ncnn-vulkan, about 440 MB, into the state folder); without it ffmpeg's
@@ -909,9 +910,11 @@ into symbols); without, a simple rule does. `list` and `add` show the length, th
     into an act's last frame only 1.18× (that is smaller).
   - **Dream journey** (SDXL-Turbo, Dream's own morph, without hurry): the picture dreams itself on into the act's
     motif – a key picture every 3 frames, each painted from the one before seen a little closer, while the prompt
-    and the start noise wander there; the frames between are blended. For transitions, transformations and
-    dissolving; about 2–3 s per key picture (estimated, 40 for a 5 s act). It changes into a new look by itself.
-    A journey changes faces: with archetypes in the dream it is only allowed as the **last act** (dissolving),
+    and the start noise wander there; the frames between are blended. For transitions and transformations; about
+    2–3 s per key picture (estimated, 40 for a 5 s act). It changes into a new look by itself. It always **ends in a
+    clear picture**: its goal – the act's motif with the dream's symbols – is painted once from the picture it starts
+    on, and every key picture leans towards it ever more (without that anchor it drifted into the model's own
+    abstraction). A journey changes faces: with archetypes in the dream it is only allowed as the **last act**,
     never the first – their faces stay recognisable.
 
   Without Claude the rule mixes them (with figures: motion, the last of several acts maybe a journey). `--way

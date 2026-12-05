@@ -180,14 +180,17 @@ You read a dream (a story, an influence, maybe a remembered photo and archetypes
 4. Its acts (1-4, each "secs" 5, 2.5 or 1; the whole dream from a 1 s flash up to 20 s): per act ONE slow, simple
    movement - one transformation or one camera move, never hectic action. A face moves calmly: slow gestures, at most a
    slow turn of the head. The first act begins calmly on the start picture, the last act comes almost to rest (the
-   show crossfades in and out). Short prompts, at most 40 words each.
+   show crossfades in and out). Short prompts, at most 40 words each. Each act's prompt names its main symbol
+   concretely - the thing itself and what happens to it (the key melts into the river) -, never only a mood or an
+   atmosphere: the video model shows only what is named, and the dream's meaning must be readable from the pictures.
 5. The way each act is made ("way"), chosen for what the act does - mix them, a dream need not use one way only:
    "motion" - a video model moves the picture: action, figures that act, things that grow or open (the slowest way);
    "camera" - a calm camera move over the picture with nothing moving in it ("move": in, out, left, right, up, down or
    drift; "out" only for the first act): wide quiet pictures, a slow reveal, a held breath;
    "journey" - the picture dreams itself onwards into the act's prompt, everything flowing and melting (Dream's own
-   morph): transitions, transformations of the whole picture, dissolving at the end. A journey changes faces, so with
-   figures in the dream it may only be the last act (dissolving), never the first. "move" is "" except for "camera".
+   morph): transitions, transformations of the whole picture into another. A journey always ends in one clear,
+   recognisable picture of its act's prompt (name the dream's symbols in it) - never in a pattern or abstraction. A
+   journey changes faces, so with figures in the dream it may only be the last act, never the first. "move" is "" except for "camera".
 6. A change of look inside the dream is allowed at an act boundary (give that act another "look"), e.g. dark drawn
    black and white turning into colourful painting - only when the dream's meaning turns there.
 7. Figures: archetypes play only when the dream names them or the meaning really needs them, never by duty and never

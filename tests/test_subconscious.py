@@ -209,9 +209,9 @@ class Painter:
     def rest(self):
         self.calls.append(("rest",))
 
-    def journey(self, img, prompt, prompt2, u, seed, seed2):
+    def journey(self, img, prompt, prompt2, u, seed, seed2, strength=None):
         """#335: a key picture whose red tells how far the journey is (u), its green what it was painted from."""
-        self.calls.append(("journey", prompt, prompt2, round(u, 3), seed, seed2, img.size))
+        self.calls.append(("journey", prompt, prompt2, round(u, 3), seed, seed2, img.size, strength))
         if self.fail and self.fail[0] == "journey" and len([c for c in self.calls if c[0] == "journey"]) > self.fail[1]:
             raise KeyboardInterrupt
         return Image.new("RGB", img.size, (round(255 * u), img.getpixel((0, 0))[1], 200))
