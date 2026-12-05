@@ -113,6 +113,24 @@ def two_people(tmp_path):
     return s
 
 
+def test_a_phone_picture_is_turned_upright_before_the_box_and_old_png_crops_count(tmp_path):
+    ws.add_archetype("Fire witcher", "sparks", [invented(tmp_path / "a.jpg", (90, 0, 0), (800, 600))])
+    faces = os.path.join(ws.archetype_folder("fire-witcher"), "faces")
+    os.makedirs(faces)
+    for i in (1, 2):                                   # crops of an earlier version were kept as PNG
+        Image.new("RGB", (512, 512), (i, i, i)).save(os.path.join(faces, f"{i:02d}.png"))
+    assert len(ws.face_pictures("fire-witcher")) == 2
+    raw = Image.new("RGB", (400, 200), (0, 0, 255))    # stored landscape, its left half red ...
+    raw.paste((255, 0, 0), (0, 0, 200, 200))
+    exif = raw.getexif()
+    exif[0x0112] = 8                                   # ... shown portrait: turned 90° counter-clockwise
+    raw.save(tmp_path / "selfie.jpg", exif=exif)
+    assert ws.add_face("fire-witcher", str(tmp_path / "selfie.jpg"), [0.25, 0.6, 0.75, 0.9]) == 3  # in the lower half
+    new = [p for p in ws.face_pictures("fire-witcher") if p.endswith("03.jpg")]
+    px = Image.open(new[0]).convert("RGB").getpixel((256, 256))
+    assert px[0] > 200 and px[2] < 60                  # upright, the lower half is the red one
+
+
 def test_variants_are_chosen_and_each_face_is_painted_with_its_own_person_only(made, tmp_path, monkeypatch):
     s = two_people(tmp_path)
     asked = []

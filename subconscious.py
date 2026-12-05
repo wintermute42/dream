@@ -336,7 +336,7 @@ MAX_FACES = 12
 def face_pictures(key: str) -> list:
     folder = os.path.join(archetype_folder(key), "faces")
     try:
-        names = sorted(n for n in os.listdir(folder) if re.fullmatch(r"\d{2}\.jpg", n))
+        names = sorted(n for n in os.listdir(folder) if re.fullmatch(r"\d{2}\.(jpg|png)", n))  # earlier crops: PNG
     except OSError:
         return []
     return [os.path.join(folder, n) for n in names]
@@ -345,11 +345,12 @@ def face_pictures(key: str) -> list:
 def add_face(key: str, source, box: list | None = None) -> int:
     """A face crop of the archetype: a picture that is the face already, or a picture and the face's box (fractions);
     kept as a 512 px JPEG without EXIF. Returns how many it has."""
-    from PIL import Image
+    from PIL import Image, ImageOps
     have = face_pictures(key)
     if len(have) >= MAX_FACES:
         raise ValueError("full")
-    img = Image.open(source).convert("RGB") if isinstance(source, str) else source.convert("RGB")
+    img = Image.open(source) if isinstance(source, str) else source
+    img = ImageOps.exif_transpose(img).convert("RGB")      # the box is given on the picture as it is seen
     if box:
         b = interpreter.box_ok(box)
         if not b:
