@@ -921,7 +921,7 @@ an action); no impression appears literally. The reading is kept **beside** the 
   Claude keeps it as a note (what a motif means and why – no score): `diary note <id> "…" [--motif …] [--fades]`.
   What mattered may **return** in later dreams, transformed, never copied; what nobody spoke of **fades** (half as
   present every 10 days, out of the interpreter's sight below a fifth – it stays in the diary).
-- **It plans by itself (#334):** once the oldest waiting impression is **3 hours** old, the queue on this Mac is
+- **It plans by itself (#334):** once the oldest waiting impression is **6 hours** old, the queue on this Mac is
   empty and the subconscious would be allowed to compute (mains power, Dream not running, idle or night window, not
   paused or stopped), it plans a dream from all waiting impressions and the memory – exactly as `add --write` – and
   queues it. What comes in during those hours goes into the same dream. While it plans, the menu bar says so (✺ ⏳

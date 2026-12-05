@@ -65,7 +65,7 @@ FINISH_S = 90.0                                # #331: colouring and RIFE's in-b
 JOIN_S = 20.0
 DEFAULTS = {"night": "", "idle_min": 5, "need_gb": 18.0, "low_gb": 2.0, "freeze_max_min": 10,
             "variants": 4, "tween": 2,       # #331: start pictures to choose from; in-between frames per frame (1–4)
-            "auto_dream": True, "gather_h": 3.0}   # #334: it plans dreams itself, once impressions waited this long
+            "auto_dream": True, "gather_h": 6.0}   # #334: it plans dreams itself, once impressions waited this long
 PLAN_REST_S = 3600                             # #334: after a failed planning, the next try only an hour later
 YIELD_S = 60                                   # after dream.sh said "yield": that long nothing starts (Dream loads)
 TICK_S = 2.0

@@ -65,9 +65,9 @@ def aged(hours):
 
 def test_the_service_plans_once_rests_after_a_failure_and_then_makes_the_dream(svc):
     sv = svc.sv
-    aged(1)
+    aged(5)
     assert sv.tick() == ("none", "empty") and svc.planned == []      # gathering
-    aged(4)
+    aged(7)
     assert sv.tick() == ("none", "planning") and len(svc.planned) == 1
     assert ws.status()["why"] == "planning"
     m = ws.menu(ws.status())

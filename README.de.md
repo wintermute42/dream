@@ -967,7 +967,7 @@ und ersetzt sie nicht.
   `diary note <id> "…" [--motif …] [--fades]`. Bedeutsames kann in späteren Träumen **wiederkehren**, verwandelt statt
   kopiert; worüber niemand sprach, **verblasst** (alle 10 Tage halb so präsent, unter einem Fünftel sieht der Traumdeuter
   es nicht mehr – im Tagebuch bleibt es).
-- **Es plant von selbst (#334):** sobald der älteste wartende Eindruck **3 Stunden** alt ist, die Warteschlange auf
+- **Es plant von selbst (#334):** sobald der älteste wartende Eindruck **6 Stunden** alt ist, die Warteschlange auf
   diesem Mac leer ist und das Unterbewusstsein rechnen dürfte (Netzteil, Dream läuft nicht, untätig oder Nachtfenster,
   nicht pausiert oder gestoppt), plant es aus allen wartenden Eindrücken und dem Gedächtnis einen Traum – genau wie
   `add --write` – und reiht ihn ein. Was in diesen Stunden dazukommt, fließt in denselben Traum. Während es plant,
