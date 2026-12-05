@@ -791,8 +791,11 @@ wird nichts verschoben: vorher stoppen (`dream-dreams uninstall` mit der alten V
 
 **Eine Szene, Schritt für Schritt** (jeder wird gesichert, sobald er fertig ist):
 
-1. **Erinnerung** (nur mit Foto, siehe unten): Das Videomodell nimmt das Foto als erstes Bild und lässt es zum Traum
-   werden (25 Bilder, ca. 10 Minuten); aus einem späten, schon verwandelten Bild wächst das Startbild.
+1. **Foto** (nur mit Foto, siehe unten): seit 2026-12-05 wird das Startbild **direkt über das Foto gemalt**
+   (`plan --memory close`, Standard): SDXL hält die Umrisse des Fotos (Canny-ControlNet) und malt 55 % davon im Look des
+   Traums neu – Aufbau, Licht und Farben bleiben nah am Original, das Foto selbst erscheint nie so, wie es war.
+   `plan --memory dream` bringt den früheren Weg zurück: Das Videomodell nimmt das Foto als erstes Bild und lässt es
+   zum Traum werden (25 Bilder, ca. 10 Minuten); aus einem späten, schon verwandelten Bild wächst das Startbild.
 2. **Startbild:** SDXL 1.0 + Refiner, Film-Look, 35 Schritte (ca. 75 s). Mit Archetyp: seine Referenzbilder über den
    IP-Adapter, in jeder Szene neu gewichtet gemischt und schwächer als eine Kopie – die Figur ist wiederzuerkennen,
    aber nie zweimal dasselbe Bild. Aus einer Erinnerung: über deren Bild gemalt (img2img mit 0,75), das Foto erscheint
@@ -891,7 +894,7 @@ Schritt bleibt), **↺ Automatik** und *Library öffnen*. Was du gewählt hast, 
 **Grenzen:** etwa 3 Szenen pro Nacht auf einem 32-GB-Mac. Der Mac darf nicht einschlafen, bevor die eingestellten
 Minuten Untätigkeit um sind (Systemeinstellungen → Displays/Energie: am Netzteil nur den Bildschirm schlafen lassen,
 nicht den Mac) – läuft eine Szene, hält sie den Mac selbst wach. Szenen entstehen auf diesem Mac, außer du schickst sie
-zu RunPod (unten). Der Schritt Erinnerung braucht Wan 2.2 wie die Akte
+zu RunPod (unten). Mit `plan --memory dream` braucht der Schritt Erinnerung Wan 2.2 wie die Akte
 und verlängert eine Szene um etwa 10 Minuten.
 
 #### Der Traumdeuter (Looks, Figuren, Feinschliff)
@@ -931,6 +934,30 @@ geschätzte Rechenzeit.
   Zwischenbilder für eine Zeitlupe (`plan --tween 1–4`, Standard 2: 48 fps). Die Zwischenbilder macht **RIFE** – einmal
   installieren mit `./dream-subconscious rife` (rife-ncnn-vulkan, etwa 440 MB, in den Zustandsordner); ohne RIFE macht
   sie ffmpegs `minterpolate`. Alles im Unterbewusstsein, nie live.
+
+- **Arten (#335):** jeder Akt entsteht auf eine von drei Arten, die der Traumdeuter pro Akt wählt – gemischt in einem Traum:
+  - **Bewegung** (Videomodell, Wan 2.2): Handlung, Figuren, die etwas tun, Dinge, die wachsen – etwa 13 min Rechenzeit
+    pro Sekunde Video.
+  - **Kamerafahrt** (ohne Modell): eine ruhige Fahrt über das Bild – `in` (hinein), `out` (heraus, nur im ersten Akt:
+    sie beginnt im Startbild), `left`, `right`, `up`, `down`, `drift` (hinein, etwas seitlich, langsam drehend) – weich
+    an- und auslaufend. Für weite, stille Bilder; wenige Sekunden Rechenzeit. Ins Startbild (1344 × 768) geht sie bis
+    1,35×, ins letzte Bild eines Akts nur 1,18× (das ist kleiner).
+  - **Traumreise** (SDXL-Turbo, Dreams eigener Morph, ohne Eile): das Bild träumt sich weiter ins Motiv des Akts –
+    alle 3 Bilder ein Schlüsselbild, jedes aus dem vorigen, etwas näher gesehen, gemalt, während Prompt und
+    Startrauschen dorthin wandern; dazwischen wird überblendet. Für Übergänge, Verwandlungen und Auflösen; etwa 2–3 s
+    pro Schlüsselbild (geschätzt, 40 für einen 5-s-Akt). Einen neuen Look erreicht sie von selbst.
+    Eine Traumreise verändert Gesichter: mit Archetypen im Traum ist sie nur als **letzter Akt** erlaubt (Auflösen),
+    nie als erster – ihre Gesichter bleiben erkennbar.
+
+  Ohne Claude mischt die Regel (mit Figuren: Bewegung, der letzte von mehreren Akten vielleicht eine Traumreise).
+  `--way motion|camera|journey` legt die Art aller Akte fest (wo sie erlaubt ist). `add` zeigt sie an, z. B. *Akte: 5 s
+  Kamerafahrt heraus · 2.5 s Bewegung · 2.5 s Traumreise*. Jeder Akt hat die Größe des Videomodells (960 × 544) und
+  beginnt auf dem letzten Bild des vorigen – sie gehen ohne Sprung ineinander über; eine Traumreise behält jedes
+  Schlüsselbild (ein Stopp kostet höchstens eins). Die `.json` des Clips nennt seine `ways`; die Lizenz nennt Wan 2.2
+  nur, wenn er sich bewegt hat, SDXL-Turbo bei einer Traumreise. Eine Traumreise lädt SDXL-Turbo einmal herunter
+  (etwa 7 GB); ein Traum ohne Bewegung braucht kein Wan 2.2. Eine Szene `--where runpod` ohne Bewegungs-Akt
+  entsteht ganz auf diesem Mac – nur das Videomodell lohnt einen Pod; auf einem Pod lädt eine Traumreise SDXL-Turbo dort
+  ebenfalls herunter.
 
 Ruhig an beiden Enden bleibt: der erste Akt beginnt fast still, der letzte kommt zur Ruhe (Dream blendet in den Clip
 über). Szenen, die vor #331 eingereiht wurden, entstehen wie bisher. Eine LoRA pro Archetyp (`lora.safetensors` in

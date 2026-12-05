@@ -2858,5 +2858,16 @@
  "Planning a dream from your impressions": "Plant einen Traum aus deinen Eindrücken",
  "planning": "plant",
  "Plans a dream itself once impressions waited {h} h.": "Plant selbst einen Traum, sobald Eindrücke {h} h gewartet haben.",
- "Plans no dream itself (plan --auto-dream on).": "Plant keinen Traum selbst (plan --auto-dream on)."
+ "Plans no dream itself (plan --auto-dream on).": "Plant keinen Traum selbst (plan --auto-dream on).",
+ "Acts: {ways}": "Akte: {ways}",
+ "video motion": "Bewegung",
+ "camera move": "Kamerafahrt",
+ "dream journey": "Traumreise",
+ "inwards": "hinein",
+ "outwards": "heraus",
+ "to the left": "nach links",
+ "to the right": "nach rechts",
+ "upwards": "nach oben",
+ "downwards": "nach unten",
+ "drifting": "schwebend"
 }

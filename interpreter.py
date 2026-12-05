@@ -13,6 +13,8 @@ from __future__ import annotations
 import io
 import random
 
+import ways
+
 # ---------- the looks ----------
 # words: what SDXL reads after the start picture's prompt; negative: what it avoids; motion: how the video model is told
 # to keep the look; real: a photographic look (faces are painted in it directly); grade: the finish (finish.py) –
@@ -102,10 +104,11 @@ def normalise(plan: dict, world: str, known: dict, look: str = "", secs: float |
             continue
         al = a.get("look") if a.get("look") in LOOKS else (acts[-1]["look"] if acts else lk)
         frames = a["frames"] if a.get("frames") in ACT_FRAMES.values() else frames_for(a.get("secs", 5))
-        acts.append({"prompt": str(a["prompt"]).strip()[:600], "frames": frames, "look": al})
+        acts.append({"prompt": str(a["prompt"]).strip()[:600], "frames": frames, "look": al,
+                     "way": a.get("way"), "move": a.get("move")})
     if not acts:
         acts = [{"prompt": str(plan.get("action") or plan.get("start") or "a slow dream").strip()[:600],
-                 "frames": ACT_FRAMES[5.0], "look": lk}]
+                 "frames": ACT_FRAMES[5.0], "look": lk, "way": "motion", "move": ""}]
     if look in LOOKS:                                   # a look the owner gave: the whole dream keeps it
         for a in acts:
             a["look"] = look
@@ -128,6 +131,8 @@ def normalise(plan: dict, world: str, known: dict, look: str = "", secs: float |
         if parts[0] == parts[1] or "full" in parts:
             figures[0]["part"], figures[1]["part"] = "left", "right"
         figures = figures[:2]
+    for k, a in enumerate(acts):                         # #335: a way each act can be made in
+        a["way"], a["move"] = ways.fix(a.get("way"), a.get("move"), k, bool(figures), k == len(acts) - 1)
     return {"title": str(plan.get("title") or "").strip()[:80], "meaning": str(plan.get("meaning") or "").strip()[:400],
             "look": acts[0]["look"], "start": str(plan.get("start") or acts[0]["prompt"]).strip()[:600], "acts": acts,
             "figures": figures, "sign": plan.get("sign") if plan.get("sign") in SIGNS else "hint",
@@ -147,6 +152,8 @@ def plan_by_rule(story: str, element: str, figures: list, known: dict, look: str
     acts = [{"prompt": f"{figure}{story}, surreal and dreamlike, one slow transformation, {element} drifting", "secs": 5}]
     if secs and float(secs) > 6:
         acts.append({"prompt": f"{story}, the transformation slowly completes, {element} settling", "secs": 2.5})
+    for a, (way, move) in zip(acts, ways.by_rule(len(acts), bool(figures), rnd)):    # #335: mixed ways
+        a.update(way=way, move=move)
     return normalise({"title": story[:60], "meaning": "", "look": look or rnd.choice(LOW_RES),
                       "start": f"{figure}{story}{dream}, a surreal dream scene, one clear image, {element} in the air",
                       "acts": acts, "figures": [{"archetype": k} for k in figures], "sign": rnd.choice(SIGNS)},
@@ -169,14 +176,21 @@ You read a dream (a story, an influence, maybe a remembered photo and archetypes
    movement - one transformation or one camera move, never hectic action. A face moves calmly: slow gestures, at most a
    slow turn of the head. The first act begins calmly on the start picture, the last act comes almost to rest (the
    show crossfades in and out). Short prompts, at most 40 words each.
-5. A change of look inside the dream is allowed at an act boundary (give that act another "look"), e.g. dark drawn
+5. The way each act is made ("way"), chosen for what the act does - mix them, a dream need not use one way only:
+   "motion" - a video model moves the picture: action, figures that act, things that grow or open (the slowest way);
+   "camera" - a calm camera move over the picture with nothing moving in it ("move": in, out, left, right, up, down or
+   drift; "out" only for the first act): wide quiet pictures, a slow reveal, a held breath;
+   "journey" - the picture dreams itself onwards into the act's prompt, everything flowing and melting (Dream's own
+   morph): transitions, transformations of the whole picture, dissolving at the end. A journey changes faces, so with
+   figures in the dream it may only be the last act (dissolving), never the first. "move" is "" except for "camera".
+6. A change of look inside the dream is allowed at an act boundary (give that act another "look"), e.g. dark drawn
    black and white turning into colourful painting - only when the dream's meaning turns there.
-6. Figures: archetypes play only when the dream names them or the meaning needs them, never by duty. With two figures
+7. Figures: archetypes play only when the dream names them or the meaning needs them, never by duty. With two figures
    give each its own part of the picture ("left", "right"); one figure is "full". Keep an archetype exactly as described
    so it stays recognisable. Its signs show "open", only "hint"ed (shapes in leaves, smoke, light) or "none"; their
    colours always follow the world's colours, never their own.
-7. A style picture may be named (one of the list) when its look fits; otherwise "".
-8. Name the dream's few symbols (short words, e.g. "door", "fern") and its feeling in a few words - they are kept in the
+8. A style picture may be named (one of the list) when its look fits; otherwise "".
+9. Name the dream's few symbols (short words, e.g. "door", "fern") and its feeling in a few words - they are kept in the
    dream memory.
 
 Style: dreamlike, surreal, psychedelic and absurd, artistically interesting; never kitsch, never comic or cartoon.
@@ -191,8 +205,10 @@ SCHEMA = {"type": "object", "additionalProperties": False,
               "style": {"type": "string"}, "feeling": {"type": "string"},
               "symbols": {"type": "array", "items": {"type": "string"}},
               "acts": {"type": "array", "items": {
-                  "type": "object", "additionalProperties": False, "required": ["prompt", "secs", "look"],
-                  "properties": {"prompt": {"type": "string"}, "secs": {"type": "number"}, "look": {"type": "string"}}}},
+                  "type": "object", "additionalProperties": False, "required": ["prompt", "secs", "look", "way", "move"],
+                  "properties": {"prompt": {"type": "string"}, "secs": {"type": "number"}, "look": {"type": "string"},
+                                 "way": {"type": "string", "enum": list(ways.WAYS)},
+                                 "move": {"type": "string", "enum": ["", *ways.MOVES]}}}},
               "figures": {"type": "array", "items": {
                   "type": "object", "additionalProperties": False, "required": ["archetype", "part"],
                   "properties": {"archetype": {"type": "string"}, "part": {"type": "string", "enum": list(PARTS)}}}}}}
