@@ -64,7 +64,19 @@
 .cdadd input { flex: 1; min-width: 0; height: 32px; box-sizing: border-box; padding: 0 8px; border-radius: 8px; font: inherit; font-size: 13px;
   border: 1px solid var(--line, rgba(255,255,255,.16)); background: rgba(0,0,0,.25); color: inherit; }
 .cdadd .cdsq { width: 32px; height: 32px; font-weight: 700; }
-.cdlist { flex: 1; min-width: 0; overflow-y: auto; }
+.cdlistbox { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cdlist { flex: 1; min-height: 0; overflow-y: auto; }
+/* the selection (#329): a bar over the list while clips are selected */
+.cdselbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; border-bottom: 1px solid var(--line, rgba(255,255,255,.16));
+  background: rgba(199,139,255,.12); }
+.cdselbar[hidden] { display: none; }
+.cdselnum { font-weight: 600; font-size: 13px; }
+.cdselbar .cdmenu { left: 0; right: auto; }
+.cdselhint { white-space: normal; }
+.cdclip.sel { background: rgba(199,139,255,.24); }
+.cdclip.sel .cdthumbi::after { content: '✓'; position: absolute; left: 4px; top: 3px; z-index: 2; width: 18px; height: 18px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--accent, #c78bff); color: #140b1f; }
+.cdcollbtn.cddrop { outline: 2px dashed var(--accent, #c78bff); background: rgba(199,139,255,.18) !important; }
 .cdclip { display: flex; align-items: center; gap: 4px; padding: 5px 10px 5px 12px; border-bottom: 1px solid rgba(255,255,255,.05);
   border-left: 3px solid transparent; }
 .cdclip.on { background: rgba(199,139,255,.14); border-left-color: var(--accent, #c78bff); }

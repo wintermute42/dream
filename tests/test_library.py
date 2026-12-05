@@ -161,6 +161,21 @@ def test_favourites_and_collections(lib, server):
     assert listed(server)["colls"] == [] and len(listed(server)["clips"]) == 2      # the clips stay
 
 
+def test_a_selection_goes_into_a_collection_at_once(lib, server):
+    a, b, c = made(lib, "a lighthouse breathes"), dropped(lib, "Ink raven.mp4"), dropped(lib, "Smoke dancer.mp4")
+    k = post(server, "/library/colls", {"op": "add", "name": "Night club"}, "control").json()["id"]
+    post(server, "/library/colls", {"op": "put", "coll": k, "id": b, "on": True}, "control")
+    r = post(server, "/library/colls", {"op": "put", "coll": k, "ids": [a, b, c, a, "nothing.mp4", "../x"], "on": True},
+             "control")
+    assert r.json() == {"ok": True, "n": 4}                         # a twice, b already in: each once, in place
+    assert listed(server)["colls"][0]["clips"] == [b, a, c]
+    post(server, "/library/colls", {"op": "put", "coll": k, "ids": [a, c], "on": False}, "control")
+    assert listed(server)["colls"][0]["clips"] == [b]
+    assert post(server, "/library/colls", {"op": "put", "coll": k, "ids": ["nothing.mp4"], "on": True},
+                "control").status_code == 404
+    assert post(server, "/library/colls", {"op": "put", "coll": k, "ids": [a], "on": True}, "guest").status_code == 403
+
+
 def test_deleting_a_clip_takes_it_out_everywhere(lib, server):
     a = made(lib)
     k = post(server, "/library/colls", {"op": "add", "name": "Night club"}, "control").json()["id"]

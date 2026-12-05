@@ -74,6 +74,25 @@
     const play = qa('.cdplay')[0];
     play.dispatchEvent(new PointerEvent('pointerenter')); report.hoverVideo = !!play.querySelector('video');
     play.dispatchEvent(new PointerEvent('pointerleave')); report.unhoverVideo = !!play.querySelector('video');
+    // the selection: ⌘-click, ⇧-click a range, a temporary clip never, the bar puts them into a collection at once
+    qa('.cdcollbtn')[0].click(); await wait(10);
+    const plays = () => qa('.cdlist .cdplay');
+    plays()[0].dispatchEvent(new MouseEvent('click', { metaKey: true, bubbles: true }));   // the temporary one
+    plays()[1].dispatchEvent(new MouseEvent('click', { metaKey: true, bubbles: true }));
+    plays()[3].dispatchEvent(new MouseEvent('click', { shiftKey: true, bubbles: true }));
+    report.selected = qa('.cdclip.sel').map(r => r.dataset.id);
+    report.selBar = q('.cdselbar .cdselnum').textContent;
+    report.sentWhileSelecting = sent.length;
+    q('.cdselbar .cdmore button').click(); await wait(10);
+    const before = posts.length;
+    q('.cdselbar .cdmenu .cditem').click(); await wait(30);
+    report.bulk = posts.slice(before);
+    report.barAfter = q('.cdselbar').hidden;
+    document.activeElement && document.activeElement.blur();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', metaKey: true, bubbles: true }));
+    report.all = qa('.cdclip.sel').length;
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    report.escClears = [qa('.cdclip.sel').length, veil.hidden];
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     report.closedByEsc = veil.hidden;
     deck.open(); await wait(30);

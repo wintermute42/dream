@@ -2528,5 +2528,13 @@
  "Moved the dream workshop's queue, archetypes and influences to the subconscious.": "Warteschlange, Archetypen und Einflüsse der Traumwerkstatt sind ins Unterbewusstsein umgezogen.",
  "Could not move the dream workshop's folders: {e}": "Die Ordner der Traumwerkstatt ließen sich nicht verschieben: {e}",
   "Speed: far left a still picture, slow motion finer and finer, 1× at the mark, up to 2×": "Tempo: ganz links Standbild, Zeitlupe immer feiner, 1× an der Marke, bis 2×",
-  "Still": "Standbild"
+  "Still": "Standbild",
+  "Select all": "Alle auswählen",
+  "Select all clips shown (⌘A) – then put them into a collection at once": "Alle gezeigten Clips auswählen (⌘A) – dann auf einmal in eine Collection legen",
+  "{n} clips in “{c}”": "{n} Clips in „{c}“",
+  "{n} selected": "{n} ausgewählt",
+  "Put the selected clips into a collection": "Die ausgewählten Clips in eine Collection legen",
+  "Clear the selection": "Auswahl aufheben",
+  "Clear the selection (Esc)": "Auswahl aufheben (Esc)",
+  "or drag them onto a collection on the left": "oder links auf eine Collection ziehen"
 }

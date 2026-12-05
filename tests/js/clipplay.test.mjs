@@ -200,6 +200,12 @@ test('the deck in a real browser: mini player, the window, search, collections, 
   assert.deepEqual(r.held, [['hold', { on: true }], ['seek', { t: 4 }], ['hold', { on: false }]]);
   assert.equal(r.playing, 'raven.mp4');
   assert.equal(r.miniNow, 'Ink raven');
+  assert.deepEqual(r.selected, ['raven.mp4', 'smoke.mp4', 'fern.mp4']);
+  assert.equal(r.selBar, '3 selected'); assert.equal(r.sentWhileSelecting, 0);   // selecting plays nothing
+  assert.deepEqual(r.bulk, [['/library/colls', { op: 'put', coll: 'k1', ids: ['raven.mp4', 'smoke.mp4', 'fern.mp4'], on: true }]]);
+  assert.equal(r.barAfter, true);
+  assert.equal(r.all, 3);                                          // ⌘A: all shown, never the temporary one
+  assert.deepEqual(r.escClears, [0, false]);                       // Esc clears the selection first
   assert.equal(r.closedByEsc, true);
   assert.equal(r.closedOutside, true);
   assert.deepEqual(r.sets, [['clip_order', 'shuffle'], ['clip_speed', 0.25], ['clip_fade', 5]]);
