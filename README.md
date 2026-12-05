@@ -30,6 +30,7 @@ The whole interface is available in English and German (switch **DE | EN** at th
 **Play**
 
 - [Using Dream](#using-dream)
+  - [The new panel (prototype)](#the-new-panel-prototype)
   - [Autopilot](#autopilot)
   - [Pictures and clips on request](#pictures-and-clips-on-request)
   - [Clip library](#clip-library)
@@ -92,6 +93,7 @@ The whole interface is available in English and German (switch **DE | EN** at th
 - [Disk space and removal](#disk-space-and-removal)
 - [Acceptance](#acceptance)
 - [Tests](#tests)
+- [Adding a setting](#adding-a-setting)
 - [Translations](#translations)
 - [Licences](#licences)
 
@@ -496,6 +498,64 @@ Speed locally (M2 Max, 512 px): about 4 to 5 pictures per second with 1 step, ab
 - Too restless → lower the transformation, raise the dream share, lower drift.
 - 🎲 gives a new seed: the dream jumps somewhere else.
 - If a second Dream or another GPU program runs at the same time, everything gets much slower.
+
+<sub>[↑ Contents](#contents)</sub>
+
+### The new panel (prototype)
+
+A second panel beside the old one, built after the control concept “Dream as an instrument” (#291, part 1). The old
+panel stays as it is; both steer the same dream and show the same stand – what you change in one, the other shows at
+once. **Open it:** “🎛 New panel” at the top of the old panel opens it in a window of its own (put it on a second
+screen). Opened that way it also shows what the music and the body add to each slider right now; at
+`http://127.0.0.1:7860/console` it works too, only without those bars. It is a page of this Mac only (not over Wi-Fi).
+
+What it has, from top to bottom – one window, nothing shows or hides by itself:
+- **The picture** as the audience sees it (the output window's picture). 👁 switches it off here to spare the graphics
+  card (projector and Syphon go on; the frame says so, and a tap on it or 👁 brings it back), ⧉ opens an output window. Three lamps show the players (yellow music, magenta
+  body, cyan autopilot); the frame turns magenta while the clutch is engaged. Below it one line: input, motif, held,
+  recording, the AI's pictures per second, whether the stage is connected.
+- **Looks:** tap a pad = play it with the chosen transition (cut, 2, 4, 8 or 16 s; the numbers glide, input and motif
+  come at once; a hand on a slider takes it out of the glide). Hold a free pad (or one of your own) = keep the stand of
+  now there: input, motif with its inspirations, the dream's sliders and fine settings, effects, style and seed – never
+  the brightness. With the input picture or clip the look also keeps the picture or clip fed in (a copy, so it stays
+  when the gallery is cleared) and feeds it in again when played; a file picked on the stage itself cannot be kept – such
+  a look leaves the input as it is. Two of your looks never share a name (“ 2”, “ 3”). ✕ deletes your own look (tap twice). A dot on the pad: changed since it was played. Four looks are
+  fixed and cannot be changed or deleted – **Mirror, Aura, Me in the dream, Costume**: they set only the sliders
+  “Transform the room”, “Transform me” and “Aura” and switch the camera on; motif, inspirations and effects stay. Your
+  looks live in `~/.config/dream/looks.json`. The fine settings of the looks hold the playlist (choose, next, interval,
+  random).
+- **Players:** 🎵 Music, 🕺 Body and 🤖 Autopilot, each a switch with a strength. The body's switch is the clutch while
+  Dream Dance reads the body; “reads it” chooses who reads the body (Mood, Flowtrack, Dream Dance – the movement mode).
+  Released, the dance's values glide back to the hand in about 1.5 s.
+- **The chain** from left to right: **1 Source** (inputs Dream only, Camera, Picture, Video; the motif – the one prompt,
+  also for “Make a picture” and “Make a clip”; **inspirations**: a word the dream shows clearly – six pads (at first
+  leaves, flowers, rainbow, butterflies, stars, crystals; hold a pad to give it another word or to empty it, kept in
+  `looks.json`), or a word typed in the field (English works best). At most two at once, a third
+  pushes the oldest out. Tapped, a word leads the prompt strongly for about 8 s and then stays woven in; tapped again it
+  fades out softly. The old panel and Dream Remote/Dream Control have a field “✦ Inspiration” under the prompt (a word,
+  ✦ Inspire; ✕ on a word fades it out) – guests may set them too. “Make a picture”, “Make a
+  clip” and the gallery), **2 Dream** (the main sliders Transform the room, Transform me, Aura, Liveliness, Dream share,
+  Rotation, Zoom, Colour; 📌 Hold, 🎲 Variant – a new seed – and ↩ back to the version before), **3 Effects** (the slider Effects, five
+  groups – symmetry, space, afterglow, glitch, colour – of which at most three act at once, the oldest goes; triggers),
+  **4 Output** (Brightness, ■ Blackout, ● Record). Every stage folds out its **Fine settings** by hand (the panel
+  remembers which are open). What stands away from its default in a fold shows on its line, also folded
+  (e.g. “Playlist: City ✕”, “Style model: Pixel art ✕”; ✕ sets it back). A running playlist also shows under the
+  input buttons – it changes motif and source by itself (“✕ Stop” ends it).
+- **Who moves a slider:** the dots beside each main slider – white the hand (this panel, the old one, Dream Control,
+  MIDI, a look), yellow the music, magenta the body, cyan the autopilot; the bars on the track show what music and body
+  add on top of the hand's value. A hand on one of Transform the room, Zoom or Colour wins: the music's and the body's
+  part of that slider step back while you hold it and come back within a second after.
+
+**What it cannot do yet** (part 1 of a prototype):
+- “Transform me” and “Aura” have no setting yet (they need person detection); they are shown greyed and striped. A
+  look keeps their values all the same. Triggers “Shockwave” and “Colour change” are greyed too (not there yet); the
+  ones that act today are Swirl, Light pulse and New.
+- No dance bar, no set “Natural”, no “What Dream sees” on the stage, no persons and elements (part 2).
+- **⚙ Setup** is still the old panel: computing and cloud, cameras and detection, devices, room light, MIDI and sensors,
+  editing playlists, your own picture or video file, the style reference picture, Dreamy Eyes and dream windows. The
+  input “Light trails” is not offered here any more (it lives on in the old panel).
+- Dream Control on the phone is unchanged; the looks are this Mac's (Dream Control hears of them but has no pads yet).
+- The picture at the top is a second output window: it counts as one and costs the graphics card a little (👁 off).
 
 <sub>[↑ Contents](#contents)</sub>
 
@@ -1283,8 +1343,8 @@ show and hide it): the dream goes on behind it and the keys keep working.
 ### Dream Remote (guests) and Dream Control (you)
 
 There are two keys, so the audience may play along without being able to cost you money or switch anything off:
-- **Dream Remote – the QR code on the stage – is for guests.** A guest steers the dream: prompt, next scene,
-  new seed, sliders (transformation, zoom, drift …), styles, effects, music reaction, pattern and tap, making
+- **Dream Remote – the QR code on the stage – is for guests.** A guest steers the dream: prompt, inspirations (✦, at most two
+  words – a third pushes the oldest out), next scene, new seed, sliders (transformation, zoom, drift …), styles, effects, music reaction, pattern and tap, making
   pictures and clips, using pictures from the gallery. A guest cannot: pause, “New”, the QR code on the stage, blackout
   or master brightness, the autopilot, the Mac's camera (inputs “Camera” and “Light trails”), removing the picture or
   video you set, the playlist (choice, interval, random), the whole movement card (the movement mode, the mood's
@@ -1629,6 +1689,25 @@ eyes** that invite people to step up and play:
     ripples flowing into an upright eye with a rainbow rim. Where Classic shows a heart there is a small spotted cap,
     where it shows stars spores burst, in sleep small caps rise. Around "you in the dream" no pure green is drawn (a
     phone may take it for the room behind the person).
+  - **Organic** (#322) – growing things in neon on black, seen as in a trance: ferns unrolling and growing, blossoms
+    opening, cells dividing, trees, leaves and their veins breathing, Turing patterns (the stripes reaction and
+    diffusion leave) growing and flowing, corals branching, seed capsules opening. The eye sits in a blossom whose
+    petals open and close a little with its breath, the iris has the double ring of a cell's nucleus over the dream,
+    the pupil is a bud that breathes; the lashes are small fern tips still rolled at their ends, the brow a fern frond.
+    Around the eyes: a blossom opening beside a cell dividing, a fern seen from above unrolling all round, a tree with
+    leaves or a coral with opening polyps, a seed capsule opening as it floats, pollen rising, a frond unrolling, leaves
+    circling an eye, a drop from which a sprout comes up. The faces of light are *bloom*, *fern* and *leaf* (a
+    blossom, a fern tip or a leaf with its veins on the forehead and, fainter, the jaw as a stem with buds with the
+    hints; blossoms, fronds or veins and leaves where hair would fall, a closed mouth and the nose – two lines and a
+    bud – only in the rare moment). In a window the third eye looks out of a great blossom with ferns round it, the
+    mandala is the dream in a breathing cell inside a wreath of leaves, fern tips and blossoms, the impossible shapes
+    have buds at their corners and a cell creeps up the stairs. The night behind the eyes is great cells dividing, a
+    Turing pattern growing or the veins of a great leaf; a window's sky is a Turing pattern with leaves; fire is
+    tongues of living matter with pollen; the trance is cell walls flowing into an upright eye with fern tips round it.
+    Where Classic shows a heart a cell divides, where it shows stars small blossoms open, in sleep buds rise. Around
+    "you in the dream" no pure green is drawn. On a weak device it draws fewer points along every curve, fewer petals,
+    leaflets and veins and a coarser Turing pattern, and all of it again once the device keeps up
+    (`tests/js/worlds.test.mjs`).
 - **Crossfading the worlds (#224):** two style worlds can show at once, one fading into the other – the same scene
   drawn in both and added up, like a double exposure: the eyes, the faces of light and a window's motif sit exactly on
   each other. The crossfade has a first world, a second one and how far the picture is on its way between them (0 % all
@@ -2473,8 +2552,9 @@ Dream. On the page: the clutch, the detection, the beat, below them the sentence
 **The clutch** decides whether your dance acts. What the sliders, the panel and a MIDI controller set is the **base**;
 the dance acts **on top of it** – an effect at 30 % by hand and 40 % by the dance shows at 70 %, and a fader moved
 while you dance shifts the base while the dance stays on top. **Released**, only the base is left. Engaging and
-releasing fades the dance's part in and out in about a third of a second, never a jolt – so you can change between
-dancing and working the controls without a break. Four ways to it, all the same switch:
+engaging brings the dance's part in within about a third of a second; releasing lets the values glide back to what the
+hand set in about 1.5 s (#291), never a jolt – so you can change between dancing and working the controls without a
+break. Four ways to it, all the same switch:
 - the big button on the page and **Clutch: engaged / released** in the Movement card,
 - key **K** on the stage or on the page (in the mode Dream Dance),
 - a MIDI button: learn “**Button: clutch in/out**” (see [MIDI controller](#midi-controller)),
@@ -3570,7 +3650,7 @@ shows it twice – also within the camera's motion – and that the strongest sm
 their Dream itself (it speaks their picture stream): one large motif each, the dream as clouds with darkness between,
 the pair of eyes looking together, a painted face that moves by its points and one without points that stays still, a
 motif wandering from one window to another, wave, blush and trance, and a weak device drawing fewer pixels; with
-`KEEP=1` the windows stay open. `node --test tests/js/vis.test.mjs` (#220) tests the rule itself as plain numbers (`static/dreamvis.js`): only the eyes more than four fifths of the time, hints 60–120 s apart (the outline with them, at half strength), mouth, nose and hair 4–11 min apart, clearly to be seen then and never above four fifths, no jump from one picture to the next, one face at a time (stepping the clock through changes of face: the one shown fades out completely before the next fades in, no frame with a jump, never two at once), the same for both windows of a pair, a nose only at the rare level – and that the pages draw every line of a face through the rule (no grin; a nose only in the faces of light and only by the rule; no face fitted to the screen's height; no fullscreen with `?debug`). `node --test tests/js/style.test.mjs` (#221) tests the style layer: the registry in Node (a world by its name, today's look for an unknown name, a part a world does not draw comes from the first world; every world of `settings.WORLDS` is a file `static/world-<name>.js` that registers itself, and the panel and Dream Control offer it), and in the same headless browser `tests/js/style.html` draws today's look through the layer with a seeded random and a clock that stands still – eyes with every look, iris world and pupil, every living thing, the six faces of light with hints and in the rare moment, the six window motifs – and compares small copies with the pictures kept in `tests/js/style-ref.json` (`STYLE_REF=write` keeps the ones drawn now, only when the look is meant to change). It also draws what moved behind the layer with #222 (the night behind the eyes, a window's sky, flames, trance, what surrounds “you in the dream”). `node --test tests/js/worlds.test.mjs` (#222) tests every other world (`tests/js/worlds.html`, the same scenes from `tests/js/style-scenes.js`): every scene is drawn without an error and does not look like Classic; the world draws every part and every window motif itself; its faces show nothing while only the eyes show, leave the place of the nose empty with the hints, show a nose in the rare moment and ask the face rule only for parts it knows; where Classic draws a heart, a star or a letter the world draws a form of its own (nothing is borrowed from Classic, no text is drawn); Aurora (#226) draws less the weaker the device is said to be – fewer drawings for the same scenes, a window's motif from a kept picture – and every scene is the same picture again once the device keeps up; and no world file talks to the network or exports a picture. `you.test.mjs` runs its checks of the face in every world. **A new world:** write `static/world-<name>.js` (take `world-deepsea.js` as the pattern; register every part), add the name to `settings.WORLDS`, its name, short name and a few words about it to `static/worldband.js` (`NAMES`, `SHORT`, `ABOUT` – the band of worlds in the panel and in Dream Control; its picture there is drawn by the world itself) with their German in `static/i18n/de.json`, the script to `eyes.html`, `window.html` and the three test pages – the tests name whatever is missing. `node --test tests/js/brush.test.mjs` tests the shared brushes as numbers (`static/dreambrush.js`: seeded random and noise, a tile of noise that repeats, smooth lines and swelling bands, the dream's brightness, the lids, the skeleton of a face – one size, the eyes', never fitted to a screen; between the eyes and the mouth lies its nose and nothing else, and the nose belongs to the rare level). **A new style world** is one file `static/world-<name>.js` that calls `DreamStyle.register('<name>', { eye, life, face, motif })` with the parts it draws (the rest comes from Classic), one name in `settings.WORLDS`, a script tag in `eyes.html` and `window.html`, and its name in `static/worldband.js` with the German (#224: the panel and Dream Control get the list of worlds from Dream and show each with a picture it draws itself). `node --test tests/js/eyes-face.test.mjs` (#230) opens Dreamy Eyes in the same browser and is their Dream too: a painted face with its points comes through the pupils and moves (blink, smile, brows, a slight turn), its own eyes are what lies on the pupils, a phone that runs short gets a smaller net and no turn of the head, and a face without points stays still. `node --test tests/js/worldband.test.mjs` (#224) tests the band of worlds: as plain values in Node what the settings mean, what a tap asks for, the switch and the pace, and every text of the status line in German; and in the same headless browser (`tests/js/worldband.html`) one picture per world with its name, the marks on the world that shows and the one it is blended with, a tap and the keyboard, the crossfade as a slider (a drag sends the mix at most about 15 times a second and ends where the hand lets go, a late echo does not pull it back, a tap on the bar, the keys, the line “Mix by hand”), the switch and the three paces, the status line, that every world draws a picture of its own, that it fits a wide and a narrow column, and that only transform and opacity are animated. `node --test tests/js/blend.test.mjs` (#224) tests the crossfade: the plan of a frame as plain numbers (`static/dreamstyle.js`: one world, or two whose weights add up to 1; a hand on the mix is followed softly; another world comes in a short fade; a device that does not keep up shows one world at a time and does not see-saw, the weakest goes through black), and the real pages – Dreamy Eyes and a dream window, each in a frame of `tests/js/blend.html` with a clock the test steps (`tests/js/still.js`) – in the same browser: what Dream says reaches the style layer, half and half is the mean of both worlds' pictures, every pair of worlds draws with fire, trance and a face, a weak device never draws two pictures for one frame, and a face of light held in view changes one at a time (another face after 20 seconds, the other world's face when the world changes: frame by frame no jump, and the next face only once the one before is gone – of two worlds drawn at once only one draws the face). `node --test tests/js/you.test.mjs` (#219, #229) draws “you in the dream” for an invented person in the same browser: the person runs out softly instead of ending in a line, in the middle of the moment the face is exactly the camera's picture with nothing over it, before and after it is soft and wavers, the room is never shown, and the picture leaves by coming apart into streaks, the face last, until nothing is left; and the drawing's code uses no network, no model, no blur filter and no loop over a large picture. `node --test tests/js/sliders.test.mjs` (#216) tests the sliders: the rules (influence, fill, snap, colours) in Node and
+`KEEP=1` the windows stay open. `node --test tests/js/vis.test.mjs` (#220) tests the rule itself as plain numbers (`static/dreamvis.js`): only the eyes more than four fifths of the time, hints 60–120 s apart (the outline with them, at half strength), mouth, nose and hair 4–11 min apart, clearly to be seen then and never above four fifths, no jump from one picture to the next, one face at a time (stepping the clock through changes of face: the one shown fades out completely before the next fades in, no frame with a jump, never two at once), the same for both windows of a pair, a nose only at the rare level – and that the pages draw every line of a face through the rule (no grin; a nose only in the faces of light and only by the rule; no face fitted to the screen's height; no fullscreen with `?debug`). `node --test tests/js/style.test.mjs` (#221) tests the style layer: the registry in Node (a world by its name, today's look for an unknown name, a part a world does not draw comes from the first world; every world of `settings.WORLDS` is a file `static/world-<name>.js` that registers itself, and the panel and Dream Control offer it), and in the same headless browser `tests/js/style.html` draws today's look through the layer with a seeded random and a clock that stands still – eyes with every look, iris world and pupil, every living thing, the six faces of light with hints and in the rare moment, the six window motifs – and compares small copies with the pictures kept in `tests/js/style-ref.json` (`STYLE_REF=write` keeps the ones drawn now, only when the look is meant to change). It also draws what moved behind the layer with #222 (the night behind the eyes, a window's sky, flames, trance, what surrounds “you in the dream”). `node --test tests/js/worlds.test.mjs` (#222) tests every other world (`tests/js/worlds.html`, the same scenes from `tests/js/style-scenes.js`): every scene is drawn without an error and does not look like Classic; the world draws every part and every window motif itself; its faces show nothing while only the eyes show, leave the place of the nose empty with the hints, show a nose in the rare moment and ask the face rule only for parts it knows; where Classic draws a heart, a star or a letter the world draws a form of its own (nothing is borrowed from Classic, no text is drawn); Aurora (#226) draws less the weaker the device is said to be – fewer drawings for the same scenes, a window's motif from a kept picture – and every scene is the same picture again once the device keeps up; and no world file talks to the network or exports a picture. `you.test.mjs` runs its checks of the face in every world. **A new world:** write `static/world-<name>.js` (take `world-deepsea.js` as the pattern; register every part), add the name to `settings.WORLDS`, its name, short name and a few words about it to `static/worldband.js` (`NAMES`, `SHORT`, `ABOUT` – the band of worlds in the panel and in Dream Control; its picture there is drawn by the world itself) with their German in `static/i18n/de.json`, the script to `eyes.html`, `window.html` and the three test pages – the tests name whatever is missing. `node --test tests/js/brush.test.mjs` tests the shared brushes as numbers (`static/dreambrush.js`: seeded random and noise, a tile of noise that repeats, smooth lines and swelling bands, the dream's brightness, the lids, the skeleton of a face – one size, the eyes', never fitted to a screen; between the eyes and the mouth lies its nose and nothing else, and the nose belongs to the rare level). **A new style world** is one file `static/world-<name>.js` that calls `DreamStyle.register('<name>', { eye, life, face, motif })` with the parts it draws (the rest comes from Classic), one name in `settings.WORLDS`, a script tag in `eyes.html` and `window.html`, and its name in `static/worldband.js` with the German (#224: the panel and Dream Control get the list of worlds from Dream and show each with a picture it draws itself). `node --test tests/js/eyes-face.test.mjs` (#230) opens Dreamy Eyes in the same browser and is their Dream too: a painted face with its points comes through the pupils and moves (blink, smile, brows, a slight turn), its own eyes are what lies on the pupils, a phone that runs short gets a smaller net and no turn of the head, and a face without points stays still. `node --test tests/js/worldband.test.mjs` (#224) tests the band of worlds: as plain values in Node what the settings mean, what a tap asks for, the switch and the pace, and every text of the status line in German; and in the same headless browser (`tests/js/worldband.html`) one picture per world with its name, the marks on the world that shows and the one it is blended with, a tap and the keyboard, the crossfade as a slider (a drag sends the mix at most about 15 times a second and ends where the hand lets go, a late echo does not pull it back, a tap on the bar, the keys, the line “Mix by hand”), the switch and the three paces, the status line, that every world draws a picture of its own, that it fits a wide and a narrow column, and that only transform and opacity are animated. `node --test tests/js/blend.test.mjs` (#224) tests the crossfade: the plan of a frame as plain numbers (`static/dreamstyle.js`: one world, or two whose weights add up to 1; a hand on the mix is followed softly; another world comes in a short fade; a device that does not keep up shows one world at a time and does not see-saw, the weakest goes through black), and the real pages – Dreamy Eyes and a dream window, each in a frame of `tests/js/blend.html` with a clock the test steps (`tests/js/still.js`) – in the same browser: what Dream says reaches the style layer, half and half is the mean of both worlds' pictures, every pair of worlds draws with fire, trance and a face, a weak device never draws two pictures for one frame, and a face of light held in view changes one at a time (another face after 20 seconds, the other world's face when the world changes: frame by frame no jump, and the next face only once the one before is gone – of two worlds drawn at once only one draws the face). `node --test tests/js/you.test.mjs` (#219, #229) draws “you in the dream” for an invented person in the same browser: the person runs out softly instead of ending in a line, in the middle of the moment the face is exactly the camera's picture with nothing over it, before and after it is soft and wavers, the room is never shown, and the picture leaves by coming apart into streaks, the face last, until nothing is left; and the drawing's code uses no network, no model, no blur filter and no loop over a large picture. `node --test tests/js/remote.test.mjs` (#256) is Dream Control's Dream: it serves the real page, greets it as a guest and as Dream Control, and a probe (`tests/js/remote-probe.js`) touches every control a person sees – the same controls as before the page was drawn from the settings' schema, each with its label and the table's range and values, a guest only a guest's; one touch of each sends the same message to Dream as before, and every control shows what Dream says (`tests/js/remote-before.json` is the probe's report on the page before #256; numbers now go as numbers). `node --test tests/js/ui.test.mjs` (#256) tests the building blocks of the control pages: the store in Node (a dragged slider sends its last value once it rests, 70 ms, a tap at once; what a guest may change; how a value is shown) and every kind of control in the same browser (`tests/js/ui.html`: labels, sending, showing, a text never overwritten while it is typed, a card that folds and is remembered, the chips) – and that a change redraws only its own control, a fast live value only its own element; and that the vendored modules are listed with their licences and import only each other. `node --test tests/js/sliders.test.mjs` (#216) tests the sliders: the rules (influence, fill, snap, colours) in Node and
 `tests/js/sliders.html` in the same headless browser (zero mark and button, double tap, shimmer, card strips, the
 reset button). `node --test tests/js/signs.test.mjs` (#217) tests the moving signs and the shape: slider → sign (kind,
 strength, direction, the real tempo, standing still at 0) and sliders → axes in Node, and `tests/js/signs.html` in the
@@ -3617,8 +3697,13 @@ fingerprint (only code changes it; every role may ask), the note on an operated 
 `node --test tests/js/movepage.test.mjs` (#251) tests what the pages of the modes share (`static/movepage.js`): the
 page finds the stage that opened it and notices when it is reloaded, who gives the beat when the dancer's clock and
 the music's are compared, and that the page of Dream Dance opens no socket and no camera of its own;
-`tests/js/movement.test.mjs` also plays the clutch (out and in within a third of a second, without a step) and the
-dance on top of the base. `tests/test_dance.py` checks the tables (kept in the file, who may change them – the dance's
+`tests/js/movement.test.mjs` also plays the clutch (in within a third of a second, out gliding in 1.5 s, without a step) and the
+dance on top of the base. The new panel (#291): `node --test tests/js/consolecore.test.mjs` checks its rules (the main
+sliders and their settings, at most three effect groups, who moves a slider and the bars of
+music and body), `tests/test_looks.py` the looks (the fixed ones set only the sliders and the camera, own ones keep and
+bring back the stand, a broken file, the transition, and that only this Mac and Dream Control play, keep or delete one);
+`node --test tests/js/inspire.test.mjs` the inspirations (at most two, strong first, then woven in).
+`tests/test_dance.py` checks the tables (kept in the file, who may change them – the dance's
 never by rows) and how a set is chosen (MIDI, scene).
 The sentences of Dream Dance (#265): `node --test tests/js/dancemap.test.mjs` checks the engine's rules (one effect
 per group, at most three groups at once – the weakest steps back for an accent and returns softly – and every
@@ -3763,6 +3848,29 @@ offline. It needs `ant auth login` (or `DREAM_ANTHROPIC_API_KEY` in `dream.env`)
 
 <sub>[↑ Contents](#contents)</sub>
 
+## Adding a setting
+
+A setting is one entry in `settings.SETTINGS` (`settings.py`): its default (which also gives its type), the range and
+step of a number, the values of a choice with their names, whether a guest may change it, whether a MIDI controller or a
+sensor can move it, how strongly it shapes the picture, and (#256) its label, a sentence of help and how its value is
+shown (`fmt`, `off`). Add the German of the label, the help and the value names to `static/i18n/de.json`
+(`python3 scripts/i18n_check.py` names what is missing). That is all Dream Control needs: the server sends the table to
+the pages as their schema (`settings.page_schema()`), and `static/ui/` draws every control from it – a slider for a
+number, a list for named values, a switch for a yes/no, a text field for a text (`<Setting name="…">`, `<Card>` and
+`<Chips>` in `static/ui/setting.js`; the shared state as signals in `static/ui/store.js`).
+
+To show a setting in Dream Control, name it in a mark of `static/remote.html`, e.g. `<div data-ui="strength mix"></div>`
+(`data-as="seg"` a row of buttons, `toggle` one big button, `number`, `area`; the head of `static/ui/remote.js` lists
+them all). A guest sees it only if the table allows it, and the server checks the rights anyway. The panel on the Mac is
+still wired by hand until #257/#258: every control of Dream Control needs its twin in the panel
+(`tests/test_panel_parity.py` names what is missing).
+
+The control pages use Preact, htm and Preact Signals as plain modules from `static/vendor/` – no npm, no build step, no
+CDN, works offline (versions and how to update them: `static/vendor/README.md`). The stage, the output window, Dreamy
+Eyes and the dream windows stay plain JavaScript.
+
+<sub>[↑ Contents](#contents)</sub>
+
 ## Translations
 
 The code and this README are English; the German texts of the interface lie in `static/i18n/de.json` (English text →
@@ -3806,6 +3914,7 @@ python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, anthropic, 
 Apache 2.0, MIT-CMU, Unlicense). The firmware of the worn devices (`firmware/`, AGPL like the rest) builds on the
 Arduino core for the ESP32 (LGPL 2.1) and the libraries M5Unified, M5GFX and WiFiManager (all three under the MIT licence).
 The star projectors (#271) are spoken to with [tinytuya](https://github.com/jasonacox/tinytuya) (MIT licence, commercial
-use allowed; it brings requests, Apache 2.0, and colorama, BSD). This list is a guide, not legal advice; the model cards are what counts.
+use allowed; it brings requests, Apache 2.0, and colorama, BSD). The control pages are drawn with
+Preact and Preact Signals (MIT) and htm (Apache 2.0), kept with their licences in `static/vendor/` (#256). This list is a guide, not legal advice; the model cards are what counts.
 
 <sub>[↑ Contents](#contents)</sub>

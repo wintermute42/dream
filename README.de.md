@@ -26,6 +26,7 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
 **Spielen**
 
 - [Bedienung](#bedienung)
+  - [Das neue Bedienfeld (Prototyp)](#das-neue-bedienfeld-prototyp)
   - [Autopilot](#autopilot)
   - [Bilder und Clips per Prompt](#bilder-und-clips-per-prompt)
   - [Clip-Library](#clip-library)
@@ -89,6 +90,7 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
 - [Platz und Entfernen](#platz-und-entfernen)
 - [Abnahme](#abnahme)
 - [Tests](#tests)
+- [Eine Einstellung hinzufügen](#eine-einstellung-hinzufügen)
 - [Lizenzen](#lizenzen)
 
 ---
@@ -515,6 +517,68 @@ Tempo lokal (M2 Max, 512 px): etwa 4 bis 5 Bilder pro Sekunde mit 1 Schritt, etw
 - Zu unruhig → Verwandlung senken, Traum-Anteil erhöhen, Drift senken.
 - 🎲 gibt einen neuen Seed: der Traum springt woanders hin.
 - Läuft gleichzeitig ein zweites Dream oder ein anderes GPU-Programm, wird alles deutlich langsamer.
+
+<sub>[↑ Inhalt](#inhalt)</sub>
+
+### Das neue Bedienfeld (Prototyp)
+
+Ein zweites Bedienfeld neben dem alten, gebaut nach dem Bedienkonzept „Dream als Instrument“ (#291, Teil 1). Das alte
+Bedienfeld bleibt, wie es ist; beide steuern denselben Traum und zeigen denselben Stand – was du in einem änderst, zeigt
+das andere sofort. **Öffnen:** „🎛 Neues Bedienfeld“ oben im alten Bedienfeld öffnet es in einem eigenen Fenster (leg es
+auf einen zweiten Bildschirm). So geöffnet zeigt es auch, was Musik und Körper gerade auf jeden Regler legen; unter
+`http://127.0.0.1:7860/console` geht es auch, nur ohne diese Balken. Es ist eine Seite nur für diesen Mac (nicht übers WLAN).
+
+Was es hat, von oben nach unten – ein Fenster, nichts blendet von selbst ein oder aus:
+- **Das Bild**, wie das Publikum es sieht (das Bild des Ausgabefensters). 👁 schaltet es hier aus und schont die
+  Grafikkarte (Beamer und Syphon laufen weiter; der Rahmen sagt das, Antippen oder 👁 holt es zurück), ⧉ öffnet ein Ausgabefenster. Drei Lämpchen zeigen die Mitspieler (gelb
+  Musik, magenta Körper, cyan Autopilot); der Rahmen wird magenta, solange die Kupplung an ist. Darunter eine Zeile:
+  Eingabe, Motiv, gehalten, Aufnahme, Bilder pro Sekunde der KI, ob die Bühne verbunden ist.
+- **Looks:** Taste antippen = mit dem gewählten Übergang spielen (Schnitt, 2, 4, 8 oder 16 s; die Zahlen gleiten,
+  Eingabe und Motiv kommen sofort; fasst die Hand einen Regler an, nimmt sie ihn aus dem Gleiten). Freie (oder eigene)
+  Taste lange drücken = den aktuellen Stand dort merken: Eingabe, Motiv mit Inspirationen, die Regler des Traums und ihre
+  Feinheiten, Effekte, Stil und Seed – nie die Helligkeit. Mit der Eingabe Bild oder Clip merkt sich der Look auch das
+  eingespeiste Bild oder den Clip (als Kopie, sie bleibt, wenn die Galerie geleert wird) und speist es beim Spielen wieder
+  ein; eine direkt auf der Bühne gewählte Datei kann er sich nicht merken – so ein Look lässt die Eingabe, wie sie ist.
+  Zwei eigene Looks heißen nie gleich („ 2“, „ 3“). ✕ löscht einen eigenen Look (zweimal tippen). Ein Punkt auf
+  der Taste: seit dem Spielen geändert. Vier Looks sind fest und lassen sich weder ändern noch löschen – **Spiegel,
+  Aura, Ich im Traum, Kostüm**: Sie stellen nur die Regler „Raum verwandeln“, „Ich verwandeln“ und „Aura“ und schalten
+  die Kamera ein; Motiv, Inspirationen und Effekte bleiben. Deine Looks liegen in `~/.config/dream/looks.json`. In den
+  Feinheiten der Looks steht die Playlist (wählen, nächste, Abstand, zufällig).
+- **Mitspieler:** 🎵 Musik, 🕺 Körper und 🤖 Autopilot, je ein Schalter mit Stärke. Der Schalter des Körpers ist die
+  Kupplung, solange Dream Dance den Körper liest; „liest ihn“ wählt, wer den Körper liest (Stimmung, Flowtrack, Dream
+  Dance – der Bewegungsmodus). Gelöst gleiten die Werte des Tanzes in etwa 1,5 s zur Hand zurück.
+- **Die Kette** von links nach rechts: **1 Quelle** (Eingaben Nur Traum, Kamera, Bild, Video; das Motiv – der eine
+  Prompt, auch für „Bild machen“ und „Clip machen“; **Inspirationen**: ein Wort, das der Traum deutlich zeigt – sechs
+  Kacheln (anfangs Blätter, Blumen, Regenbogen, Schmetterlinge, Sterne, Kristalle; eine Kachel lange drücken = anderes
+  Wort oder leeren, gemerkt in `looks.json`) oder ein Wort aus dem Eingabefeld (Englisch wirkt am besten). Höchstens zwei
+  zugleich, ein drittes verdrängt das älteste. Angetippt führt ein Wort etwa 8 s kräftig den Prompt an und bleibt dann
+  eingewoben; nochmal angetippt blendet es weich aus. Das alte Bedienfeld und Dream Remote/Dream Control haben unter dem
+  Prompt ein Feld „✦ Inspiration“ (ein Wort, ✦ Inspirieren; ✕ an einem Wort blendet es aus) – auch Gäste dürfen das.
+  „Bild machen“, „Clip machen“ und die Galerie), **2 Traum** (die Hauptregler Raum verwandeln, Ich verwandeln, Aura, Lebendigkeit,
+  Traum-Anteil, Drehung, Zoom, Farbe; 📌 Halten, 🎲 Variante – ein neuer Seed – und ↩ zurück zur Fassung davor), **3 Effekte** (der Regler
+  Effekte, fünf Gruppen – Symmetrie, Raum, Nachleuchten, Glitch, Farbe –, von denen höchstens drei zugleich wirken, die
+  älteste geht; Auslöser), **4 Ausgabe** (Helligkeit, ■ Blackout, ● Aufnehmen). Jede Stufe klappt ihre **Feinheiten**
+  von Hand aus (das Bedienfeld merkt sich, welche offen sind). Was in einer Feinheit vom Grundwert abweicht, steht
+  auch zugeklappt in ihrer Zeile (z. B. „Playlist: Stadt ✕“, „Stilmodell: Pixel-Art ✕“; ✕ stellt es zurück). Eine
+  laufende Playlist zeigt sich außerdem unter den Eingabe-Knöpfen – sie wechselt Motiv und Quelle von selbst („✕ Stopp“
+  beendet sie).
+- **Wer einen Regler bewegt:** die Punkte neben jedem Hauptregler – weiß die Hand (dieses Bedienfeld, das alte, Dream
+  Control, MIDI, ein Look), gelb die Musik, magenta der Körper, cyan der Autopilot; die Balken auf der Schiene zeigen,
+  was Musik und Körper auf den Hand-Wert legen. Fasst die Hand „Raum verwandeln“, „Zoom“ oder „Farbe“ an, gewinnt sie:
+  Der Anteil von Musik und Körper an diesem Regler tritt zurück, solange du ihn hältst, und kommt innerhalb einer
+  Sekunde danach wieder.
+
+**Was es noch nicht kann** (Teil 1 eines Prototyps):
+- „Ich verwandeln“ und „Aura“ haben noch keine Einstellung (sie brauchen die Personenerkennung); sie sind grau und
+  gestreift. Ein Look merkt sich ihre Werte trotzdem. Die Auslöser „Druckwelle“ und „Farbwechsel“ sind ebenfalls grau
+  (gibt es noch nicht); heute wirken Wirbel, Lichtimpuls und Neu.
+- Keine Tanzleiste, kein Set „Natürlich“, kein „Was Dream sieht“ auf der Bühne, keine Personen und Elemente (Teil 2).
+- **⚙ Einrichten** ist noch das alte Bedienfeld: Rechnen und Cloud, Kameras und Erkennung, Geräte, Raumlicht, MIDI und
+  Sensoren, Playlists bearbeiten, eigene Bild- oder Videodatei, das Stil-Referenzbild, Dreamy Eyes und Traum-Fenster.
+  Die Eingabe „Lichtspuren“ gibt es hier nicht mehr (im alten Bedienfeld lebt sie weiter).
+- Dream Control auf dem Handy bleibt unverändert; die Looks gehören diesem Mac (Dream Control erfährt von ihnen, hat aber
+  noch keine Tasten).
+- Das Bild oben ist ein zweites Ausgabefenster: Es zählt als eines und kostet die Grafikkarte etwas (👁 aus).
 
 <sub>[↑ Inhalt](#inhalt)</sub>
 
@@ -1343,8 +1407,8 @@ Tasten wirken wie gewohnt.
 ### Dream Remote (Gäste) und Dream Control (du)
 
 Es gibt zwei Schlüssel, damit das Publikum mitspielen kann, ohne dich Geld zu kosten oder etwas abzuschalten:
-- **Dream Remote – der QR-Code auf der Bühne – ist für Gäste.** Ein Gast steuert den Traum: Prompt, nächste Szene,
-  neuer Seed, Regler (Verwandlung, Zoom, Drift …), Stile, Effekte, Musikreaktion, Muster und Tap, Bilder und
+- **Dream Remote – der QR-Code auf der Bühne – ist für Gäste.** Ein Gast steuert den Traum: Prompt, Inspirationen (✦, höchstens zwei
+  Wörter – ein drittes verdrängt das älteste), nächste Szene, neuer Seed, Regler (Verwandlung, Zoom, Drift …), Stile, Effekte, Musikreaktion, Muster und Tap, Bilder und
   Clips machen, Bilder aus der Galerie einsetzen. Ein Gast kann nicht: Pause, „Neu“, den QR-Code auf der Bühne, Blackout
   oder Master-Helligkeit, den Autopiloten, die Kamera am Mac (Eingänge „Kamera“ und „Lichtspuren“), dein eingesetztes
   Bild oder Video entfernen, die Playlist (Auswahl, Intervall, Zufall), die ganze Bewegungskarte (der Bewegungs-Modus,
@@ -1720,6 +1784,27 @@ träumende Augen**, die zum Herantreten und Mitspielen einladen:
     stehendes Auge mit Regenbogenrand fließen. Wo Klassisch ein Herz zeigt, steht ein kleiner gepunkteter Hut, wo es
     Sterne zeigt, platzen Sporen, im Schlaf steigen kleine Hüte auf. Um „Du im Traum“ gibt es kein reines Grün (ein
     Handy könnte es für den Raum hinter der Person halten).
+  - **Organisch** (#322) – Wachsendes in Neon auf Schwarz, wie in Trance gesehen: Farne, die sich aufrollen und
+    wachsen, Blüten, die sich öffnen, Zellen, die sich teilen, Bäume, Blätter und ihre Adern, die atmen,
+    Turing-Muster (die Streifen, die Reaktion und Diffusion hinterlassen), die wachsen und fließen, Korallen, die sich
+    verzweigen, Samenkapseln, die sich öffnen. Das Auge sitzt in einer Blüte, deren Blätter sich mit seinem Atem ein
+    wenig öffnen und schließen, über dem Traum in der Iris liegt der Doppelring eines Zellkerns, die Pupille ist eine
+    atmende Knospe; die Wimpern sind kleine Farnspitzen, am Ende noch eingerollt, die Braue ist ein Farnwedel. Um die
+    Augen: eine Blüte, die sich öffnet, neben einer Zelle, die sich teilt, ein Farn von oben, der sich rundum aufrollt,
+    ein Baum mit Blättern oder eine Koralle mit sich öffnenden Polypen, eine schwebende Samenkapsel, die aufspringt,
+    aufsteigende Pollen, ein Wedel, der sich entrollt, Blätter, die ein Auge umkreisen, ein Tropfen, aus dem ein Keim
+    wächst. Die Lichtgesichter heißen *bloom*, *fern* und *leaf* (eine Blüte, eine Farnspitze oder ein Blatt mit Adern
+    auf der Stirn und, zarter, der Kiefer als Stängel mit Knospen mit den Andeutungen; Blüten, Wedel oder Adern und
+    Blätter, wo Haar fiele, ein geschlossener Mund und die Nase – zwei Linien und eine Knospe – nur im seltenen Moment).
+    Im Fenster schaut das dritte Auge aus einer großen Blüte mit Farnen ringsum, das Mandala ist der Traum in einer
+    atmenden Zelle in einem Kranz aus Blättern, Farnspitzen und Blüten, die unmöglichen Figuren tragen Knospen an den
+    Ecken, und eine Zelle kriecht die Treppe hinauf. Die Nacht hinter den Augen sind große Zellen, die sich teilen, ein
+    wachsendes Turing-Muster oder die Adern eines großen Blatts; der Himmel eines Fensters ist ein Turing-Muster mit
+    Blättern; Feuer sind Zungen aus lebendiger Masse mit Pollen; die Trance sind Zellwände, die in ein aufrecht
+    stehendes Auge mit Farnspitzen fließen. Wo Klassisch ein Herz zeigt, teilt sich eine Zelle, wo es Sterne zeigt,
+    öffnen sich kleine Blüten, im Schlaf steigen Knospen auf. Um „Du im Traum“ gibt es kein reines Grün. Auf einem
+    schwachen Gerät zeichnet die Welt weniger Punkte entlang jeder Kurve, weniger Blütenblätter, Fiedern und Adern und
+    ein gröberes Turing-Muster, und wieder alles, sobald das Gerät mithält (`tests/js/worlds.test.mjs`).
 - **Stilwelten überblenden (#224):** Zwei Stilwelten können gleichzeitig zu sehen sein, eine blendet in die andere über
   – dieselbe Szene wird in beiden gezeichnet und addiert, wie eine Doppelbelichtung: Augen, Lichtgesichter und das
   Motiv eines Fensters liegen genau übereinander. Die Überblendung hat eine erste Welt, eine zweite und wie weit das
@@ -2630,8 +2715,9 @@ eigenen Bewegungen (siehe [Eigene Bewegungen](#eigene-bewegungen--eine-bewegung-
 **Die Kupplung** entscheidet, ob dein Tanz wirkt. Was Regler, Bedienfeld und ein MIDI-Controller einstellen, ist die
 **Grundlage**; der Tanz wirkt **obendrauf** – ein Effekt mit 30 % von Hand und 40 % vom Tanz zeigt sich mit 70 %, und
 ein Fader, den du beim Tanzen bewegst, verschiebt die Grundlage, während der Tanz obendrauf bleibt. **Gelöst** bleibt
-nur die Grundlage. Einlegen und Lösen blendet den Anteil des Tanzes in etwa einer Drittelsekunde ein und aus, nie mit
-einem Ruck – so wechselst du nahtlos zwischen Tanzen und Bedienen. Vier Wege, alle derselbe Schalter:
+nur die Grundlage. Einlegen blendet den Anteil des Tanzes in etwa einer Drittelsekunde ein; beim Lösen gleiten die
+Werte in etwa 1,5 s sanft zum Hand-Wert zurück (#291), nie mit einem Ruck – so wechselst du nahtlos zwischen Tanzen und
+Bedienen. Vier Wege, alle derselbe Schalter:
 - der große Knopf auf der Seite und **Kupplung: eingelegt / gelöst** in der Karte Bewegung,
 - Taste **K** auf der Bühne oder auf der Seite (im Modus Dream Dance),
 - ein MIDI-Knopf: „**Taste: Kupplung ein/aus**“ anlernen (siehe [MIDI-Controller](#midi-controller)),
@@ -3824,7 +3910,7 @@ Bild ankommt; #282: dass das Feld der Bewegung das Bild dorthin verschoben zeigt
 je ein großes Motiv, der Traum als Wolken mit Dunkel dazwischen, das Augenpaar, das gemeinsam schaut, ein gemaltes
 Gesicht, das sich über seine Punkte bewegt, und eines ohne Punkte, das still bleibt, ein Motiv, das von einem Fenster ins
 andere wandert, Welle, Streicheln und Trance, und ein schwaches Gerät, das weniger Pixel zeichnet; mit `KEEP=1` bleiben
-die Fenster offen. `node --test tests/js/vis.test.mjs` (#220) prüft die Regel selbst als reine Zahlen (`static/dreamvis.js`): mehr als vier Fünftel der Zeit nur die Augen, Andeutungen im Abstand von 60–120 s (der Umriss mit ihnen, mit halber Stärke), Mund, Nase und Haar im Abstand von 4–11 min, dann deutlich zu sehen und nie über vier Fünftel, kein Sprung von einem Bild zum nächsten, immer nur ein Gesicht (die Uhr läuft durch Gesichtswechsel: das gezeigte blendet ganz aus, bevor das nächste einblendet, kein Bild mit einem Sprung, nie zwei zugleich), dasselbe für beide Fenster eines Paars, eine Nase nur auf der seltenen Stufe – und dass die Seiten jede Linie eines Gesichts durch die Regel zeichnen (kein Grinsen; eine Nase nur in den Gesichtern aus Licht und nur nach der Regel; kein Gesicht wird an die Bildschirmhöhe angepasst; kein Vollbild mit `?debug`). `node --test tests/js/style.test.mjs` (#221) prüft die Stil-Schicht: die Registrierung in Node (eine Welt über ihren Namen, der heutige Look bei unbekanntem Namen, ein Teil, den eine Welt nicht selbst zeichnet, kommt aus der ersten Welt; jede Welt aus `settings.WORLDS` ist eine Datei `static/world-<name>.js`, die sich selbst anmeldet, und Bedienfeld und Dream Control bieten sie an), und im selben Browser ohne Fenster zeichnet `tests/js/style.html` den heutigen Look durch die Schicht, mit festem Zufall und stehender Uhr – Augen mit jedem Look, jeder Iris-Welt und Pupille, alles Lebendige, die sechs Gesichter aus Licht mit Andeutungen und im seltenen Moment, die sechs Fenster-Motive – und vergleicht kleine Kopien mit den Bildern in `tests/js/style-ref.json` (`STYLE_REF=write` behält die jetzt gezeichneten, nur wenn sich der Look ändern soll). Er zeichnet auch, was mit #222 hinter die Schicht gewandert ist (die Nacht hinter den Augen, den Himmel eines Fensters, Flammen, Trance, das Drumherum von „Du im Traum“). `node --test tests/js/worlds.test.mjs` (#222) prüft jede andere Welt (`tests/js/worlds.html`, dieselben Szenen aus `tests/js/style-scenes.js`): Jede Szene wird ohne Fehler gezeichnet und sieht nicht aus wie Klassisch; die Welt zeichnet jeden Teil und jedes Fenster-Motiv selbst; ihre Gesichter zeigen nichts, solange nur die Augen zu sehen sind, lassen den Platz der Nase bei den Andeutungen leer, zeigen im seltenen Moment eine Nase und fragen die Gesichts-Regel nur nach Teilen, die sie kennt; wo Klassisch ein Herz, einen Stern oder einen Buchstaben zeichnet, zeichnet die Welt eine eigene Form (nichts von Klassisch geliehen, kein Text); Aurora (#226) zeichnet weniger, je schwächer das Gerät gemeldet wird – weniger Zeichenschritte für dieselben Szenen, das Motiv eines Fensters aus einem aufbewahrten Bild –, und jede Szene ist wieder dasselbe Bild, sobald das Gerät mitkommt; und keine Welt-Datei spricht mit dem Netz oder gibt ein Bild heraus. `you.test.mjs` prüft das Gesicht in jeder Welt. **Eine neue Welt:** `static/world-<name>.js` schreiben (Muster: `world-deepsea.js`; jeden Teil registrieren), den Namen in `settings.WORLDS`, ihren Namen, Kurznamen und ein paar Worte über sie in `static/worldband.js` (`NAMES`, `SHORT`, `ABOUT` – das Weltenband im Bedienfeld und in Dream Control; ihr Bild dort zeichnet die Welt selbst) mit dem Deutschen in `static/i18n/de.json`, das Skript in `eyes.html`, `window.html` und die drei Testseiten – die Tests nennen, was fehlt. `node --test tests/js/brush.test.mjs` prüft die gemeinsamen Pinsel als Zahlen (`static/dreambrush.js`: Zufall und Rauschen aus einem Startwert, eine Rausch-Kachel, die sich wiederholt, glatte Linien und anschwellende Bänder, die Helligkeit des Traums, die Lider, das Skelett eines Gesichts – eine einzige Größe, die der Augen, nie an einen Bildschirm angepasst; zwischen Augen und Mund liegt seine Nase und sonst nichts, und die Nase gehört zur seltenen Stufe). **Eine neue Stilwelt** ist eine Datei `static/world-<name>.js`, die `DreamStyle.register('<name>', { eye, life, face, motif })` mit den Teilen aufruft, die sie zeichnet (der Rest kommt aus Klassisch), ein Name in `settings.WORLDS`, ein Script-Tag in `eyes.html` und `window.html` und ihr Name in `static/worldband.js` mit dem Deutschen (#224: Bedienfeld und Dream Control bekommen die Liste der Welten von Dream und zeigen jede mit einem Bild, das sie selbst zeichnet). `node --test tests/js/eyes-face.test.mjs` (#230) öffnet die Dreamy Eyes im selben Browser und ist auch ihr Dream: Ein gemaltes Gesicht mit seinen Punkten kommt durch die Pupillen und bewegt sich (Blinzeln, Lächeln, Brauen, leichtes Kopfdrehen), seine eigenen Augen liegen auf den Pupillen, ein Handy, dem die Luft ausgeht, bekommt ein kleineres Netz und kein Kopfdrehen, und ein Gesicht ohne Punkte bleibt still. `node --test tests/js/worldband.test.mjs` (#224) prüft das Weltenband: als reine Werte in Node, was die Einstellungen bedeuten, was ein Tippen verlangt, Schalter und Tempo und jeden Text der Statuszeile auf Deutsch; und im selben Browser ohne Fenster (`tests/js/worldband.html`) ein Bild pro Welt mit Namen, die Markierung der Welt, die zu sehen ist, und der, mit der gemischt wird, Tippen und Tastatur, die Überblendung als Regler (ein Ziehen schickt die Mischung höchstens etwa 15-mal pro Sekunde und endet, wo die Hand loslässt, ein spätes Echo zieht sie nicht zurück, ein Tippen auf den Balken, die Tasten, die Zeile „Mischung von Hand“), den Schalter und die drei Tempi, die Statuszeile, dass jede Welt ein eigenes Bild zeichnet, dass es in eine breite und eine schmale Spalte passt und dass nur transform und opacity animiert sind. `node --test tests/js/blend.test.mjs` (#224) prüft die Überblendung: den Plan eines Bildes als reine Zahlen (`static/dreamstyle.js`: eine Welt oder zwei, deren Gewichte zusammen 1 ergeben; einer Hand am Regler wird weich gefolgt; eine andere Welt kommt in einer kurzen Überblendung; ein Gerät, das nicht mitkommt, zeigt immer nur eine Welt und pendelt nicht, das schwächste geht durch Schwarz) und die echten Seiten – Dreamy Eyes und ein Traum-Fenster, je in einem Rahmen von `tests/js/blend.html` mit einer Uhr, die der Test weiterstellt (`tests/js/still.js`) – im selben Browser: Was Dream sagt, kommt in der Stil-Schicht an, halb und halb ist das Mittel der Bilder beider Welten, jedes Paar von Welten zeichnet mit Feuer, Trance und Gesicht, ein schwaches Gerät zeichnet nie zwei Bilder für eines, und ein Gesicht aus Licht, das im Bild gehalten wird, wechselt immer einzeln (nach 20 Sekunden ein anderes Gesicht, beim Weltwechsel das Gesicht der anderen Welt: Bild für Bild kein Sprung, und das nächste Gesicht erst, wenn das vorige weg ist – von zwei zugleich gezeichneten Welten zeichnet nur eine das Gesicht). `node --test tests/js/you.test.mjs` (#219, #229) zeichnet „Du im Traum“ für eine erfundene Person im selben Browser: Die Person läuft weich aus, statt in einer Linie zu enden, in der Mitte des Moments ist das Gesicht genau das Kamerabild und nichts liegt darüber, davor und danach ist es weich und wabert, der Raum ist nie zu sehen, und das Bild geht, indem es sich in Schlieren auflöst, das Gesicht zuletzt, bis nichts mehr übrig ist; und der Code der Zeichnung benutzt kein Netz, kein Modell, keinen Weichzeichner-Filter und keine Schleife über ein großes Bild. `node --test tests/js/sliders.test.mjs` (#216) prüft die Regler: die Regeln (Wirkung, Füllung, Einrasten, Farben) in
+die Fenster offen. `node --test tests/js/vis.test.mjs` (#220) prüft die Regel selbst als reine Zahlen (`static/dreamvis.js`): mehr als vier Fünftel der Zeit nur die Augen, Andeutungen im Abstand von 60–120 s (der Umriss mit ihnen, mit halber Stärke), Mund, Nase und Haar im Abstand von 4–11 min, dann deutlich zu sehen und nie über vier Fünftel, kein Sprung von einem Bild zum nächsten, immer nur ein Gesicht (die Uhr läuft durch Gesichtswechsel: das gezeigte blendet ganz aus, bevor das nächste einblendet, kein Bild mit einem Sprung, nie zwei zugleich), dasselbe für beide Fenster eines Paars, eine Nase nur auf der seltenen Stufe – und dass die Seiten jede Linie eines Gesichts durch die Regel zeichnen (kein Grinsen; eine Nase nur in den Gesichtern aus Licht und nur nach der Regel; kein Gesicht wird an die Bildschirmhöhe angepasst; kein Vollbild mit `?debug`). `node --test tests/js/style.test.mjs` (#221) prüft die Stil-Schicht: die Registrierung in Node (eine Welt über ihren Namen, der heutige Look bei unbekanntem Namen, ein Teil, den eine Welt nicht selbst zeichnet, kommt aus der ersten Welt; jede Welt aus `settings.WORLDS` ist eine Datei `static/world-<name>.js`, die sich selbst anmeldet, und Bedienfeld und Dream Control bieten sie an), und im selben Browser ohne Fenster zeichnet `tests/js/style.html` den heutigen Look durch die Schicht, mit festem Zufall und stehender Uhr – Augen mit jedem Look, jeder Iris-Welt und Pupille, alles Lebendige, die sechs Gesichter aus Licht mit Andeutungen und im seltenen Moment, die sechs Fenster-Motive – und vergleicht kleine Kopien mit den Bildern in `tests/js/style-ref.json` (`STYLE_REF=write` behält die jetzt gezeichneten, nur wenn sich der Look ändern soll). Er zeichnet auch, was mit #222 hinter die Schicht gewandert ist (die Nacht hinter den Augen, den Himmel eines Fensters, Flammen, Trance, das Drumherum von „Du im Traum“). `node --test tests/js/worlds.test.mjs` (#222) prüft jede andere Welt (`tests/js/worlds.html`, dieselben Szenen aus `tests/js/style-scenes.js`): Jede Szene wird ohne Fehler gezeichnet und sieht nicht aus wie Klassisch; die Welt zeichnet jeden Teil und jedes Fenster-Motiv selbst; ihre Gesichter zeigen nichts, solange nur die Augen zu sehen sind, lassen den Platz der Nase bei den Andeutungen leer, zeigen im seltenen Moment eine Nase und fragen die Gesichts-Regel nur nach Teilen, die sie kennt; wo Klassisch ein Herz, einen Stern oder einen Buchstaben zeichnet, zeichnet die Welt eine eigene Form (nichts von Klassisch geliehen, kein Text); Aurora (#226) zeichnet weniger, je schwächer das Gerät gemeldet wird – weniger Zeichenschritte für dieselben Szenen, das Motiv eines Fensters aus einem aufbewahrten Bild –, und jede Szene ist wieder dasselbe Bild, sobald das Gerät mitkommt; und keine Welt-Datei spricht mit dem Netz oder gibt ein Bild heraus. `you.test.mjs` prüft das Gesicht in jeder Welt. **Eine neue Welt:** `static/world-<name>.js` schreiben (Muster: `world-deepsea.js`; jeden Teil registrieren), den Namen in `settings.WORLDS`, ihren Namen, Kurznamen und ein paar Worte über sie in `static/worldband.js` (`NAMES`, `SHORT`, `ABOUT` – das Weltenband im Bedienfeld und in Dream Control; ihr Bild dort zeichnet die Welt selbst) mit dem Deutschen in `static/i18n/de.json`, das Skript in `eyes.html`, `window.html` und die drei Testseiten – die Tests nennen, was fehlt. `node --test tests/js/brush.test.mjs` prüft die gemeinsamen Pinsel als Zahlen (`static/dreambrush.js`: Zufall und Rauschen aus einem Startwert, eine Rausch-Kachel, die sich wiederholt, glatte Linien und anschwellende Bänder, die Helligkeit des Traums, die Lider, das Skelett eines Gesichts – eine einzige Größe, die der Augen, nie an einen Bildschirm angepasst; zwischen Augen und Mund liegt seine Nase und sonst nichts, und die Nase gehört zur seltenen Stufe). **Eine neue Stilwelt** ist eine Datei `static/world-<name>.js`, die `DreamStyle.register('<name>', { eye, life, face, motif })` mit den Teilen aufruft, die sie zeichnet (der Rest kommt aus Klassisch), ein Name in `settings.WORLDS`, ein Script-Tag in `eyes.html` und `window.html` und ihr Name in `static/worldband.js` mit dem Deutschen (#224: Bedienfeld und Dream Control bekommen die Liste der Welten von Dream und zeigen jede mit einem Bild, das sie selbst zeichnet). `node --test tests/js/eyes-face.test.mjs` (#230) öffnet die Dreamy Eyes im selben Browser und ist auch ihr Dream: Ein gemaltes Gesicht mit seinen Punkten kommt durch die Pupillen und bewegt sich (Blinzeln, Lächeln, Brauen, leichtes Kopfdrehen), seine eigenen Augen liegen auf den Pupillen, ein Handy, dem die Luft ausgeht, bekommt ein kleineres Netz und kein Kopfdrehen, und ein Gesicht ohne Punkte bleibt still. `node --test tests/js/worldband.test.mjs` (#224) prüft das Weltenband: als reine Werte in Node, was die Einstellungen bedeuten, was ein Tippen verlangt, Schalter und Tempo und jeden Text der Statuszeile auf Deutsch; und im selben Browser ohne Fenster (`tests/js/worldband.html`) ein Bild pro Welt mit Namen, die Markierung der Welt, die zu sehen ist, und der, mit der gemischt wird, Tippen und Tastatur, die Überblendung als Regler (ein Ziehen schickt die Mischung höchstens etwa 15-mal pro Sekunde und endet, wo die Hand loslässt, ein spätes Echo zieht sie nicht zurück, ein Tippen auf den Balken, die Tasten, die Zeile „Mischung von Hand“), den Schalter und die drei Tempi, die Statuszeile, dass jede Welt ein eigenes Bild zeichnet, dass es in eine breite und eine schmale Spalte passt und dass nur transform und opacity animiert sind. `node --test tests/js/blend.test.mjs` (#224) prüft die Überblendung: den Plan eines Bildes als reine Zahlen (`static/dreamstyle.js`: eine Welt oder zwei, deren Gewichte zusammen 1 ergeben; einer Hand am Regler wird weich gefolgt; eine andere Welt kommt in einer kurzen Überblendung; ein Gerät, das nicht mitkommt, zeigt immer nur eine Welt und pendelt nicht, das schwächste geht durch Schwarz) und die echten Seiten – Dreamy Eyes und ein Traum-Fenster, je in einem Rahmen von `tests/js/blend.html` mit einer Uhr, die der Test weiterstellt (`tests/js/still.js`) – im selben Browser: Was Dream sagt, kommt in der Stil-Schicht an, halb und halb ist das Mittel der Bilder beider Welten, jedes Paar von Welten zeichnet mit Feuer, Trance und Gesicht, ein schwaches Gerät zeichnet nie zwei Bilder für eines, und ein Gesicht aus Licht, das im Bild gehalten wird, wechselt immer einzeln (nach 20 Sekunden ein anderes Gesicht, beim Weltwechsel das Gesicht der anderen Welt: Bild für Bild kein Sprung, und das nächste Gesicht erst, wenn das vorige weg ist – von zwei zugleich gezeichneten Welten zeichnet nur eine das Gesicht). `node --test tests/js/you.test.mjs` (#219, #229) zeichnet „Du im Traum“ für eine erfundene Person im selben Browser: Die Person läuft weich aus, statt in einer Linie zu enden, in der Mitte des Moments ist das Gesicht genau das Kamerabild und nichts liegt darüber, davor und danach ist es weich und wabert, der Raum ist nie zu sehen, und das Bild geht, indem es sich in Schlieren auflöst, das Gesicht zuletzt, bis nichts mehr übrig ist; und der Code der Zeichnung benutzt kein Netz, kein Modell, keinen Weichzeichner-Filter und keine Schleife über ein großes Bild. `node --test tests/js/remote.test.mjs` (#256) ist der Dream von Dream Control: Er liefert die echte Seite aus, begrüßt sie als Gast und als Dream Control, und eine Sonde (`tests/js/remote-probe.js`) berührt jedes Bedienelement, das man sieht – dieselben wie vor dem Zeichnen aus dem Einstellungsschema, jedes mit Beschriftung und mit Bereich und Werten aus der Tabelle, ein Gast nur die eines Gastes; eine Berührung schickt Dream dieselbe Nachricht wie vorher, und jedes Element zeigt, was Dream sagt (`tests/js/remote-before.json` ist der Bericht der Sonde über die Seite vor #256; Zahlen gehen jetzt als Zahlen). `node --test tests/js/ui.test.mjs` (#256) prüft die Bausteine der Bedienseiten: den Store in Node (ein gezogener Regler schickt seinen letzten Wert, sobald er ruht, 70 ms, ein Tippen sofort; was ein Gast ändern darf; wie ein Wert angezeigt wird) und jede Art Bedienelement im selben Browser (`tests/js/ui.html`: Beschriftung, Senden, Anzeigen, ein Text wird beim Tippen nie überschrieben, eine Karte klappt zu und merkt es sich, die Chips) – und dass eine Änderung nur ihr eigenes Element neu zeichnet, ein schneller Live-Wert nur sein eigenes; und dass die mitgelieferten Module mit ihren Lizenzen aufgeführt sind und nur einander importieren. `node --test tests/js/sliders.test.mjs` (#216) prüft die Regler: die Regeln (Wirkung, Füllung, Einrasten, Farben) in
 Node und `tests/js/sliders.html` im selben Browser ohne Fenster (Null-Marke und -Knopf, Doppeltipp, Schimmern,
 Kartenstreifen, der Zurücksetzen-Knopf). `node --test tests/js/signs.test.mjs` (#217) prüft die bewegten Zeichen und
 die Form: Regler → Zeichen (Art, Stärke, Richtung, das echte Tempo, Stillstand bei 0) und Regler → Achsen in Node, und
@@ -3878,8 +3964,12 @@ Bühne nach ihrem Code fragen.
 `node --test tests/js/movepage.test.mjs` (#251) prüft, was die Seiten der Modi teilen (`static/movepage.js`): Die
 Seite findet die Bühne, die sie geöffnet hat, und merkt, wenn sie neu geladen wird; wer den Schlag gibt, wenn die Uhr
 des Tanzes und die der Musik verglichen werden; und dass die Seite von Dream Dance keinen eigenen Socket und keine
-eigene Kamera öffnet. `tests/js/movement.test.mjs` spielt auch die Kupplung (aus und ein in einer Drittelsekunde, ohne
-Sprung) und den Tanz auf der Grundlage. `tests/test_dance.py` prüft die Tabellen (in der Datei, wer sie ändern darf –
+eigene Kamera öffnet. `tests/js/movement.test.mjs` spielt auch die Kupplung (ein in einer Drittelsekunde, aus gleitend in 1,5 s,
+ohne Sprung) und den Tanz auf der Grundlage. Das neue Bedienfeld (#291): `node --test tests/js/consolecore.test.mjs` prüft
+seine Regeln (die Hauptregler und ihre Einstellungen, höchstens drei Effektgruppen, wer einen Regler
+bewegt und die Balken von Musik und Körper), `tests/test_looks.py` die Looks (die festen stellen nur die Regler und die
+Kamera, eigene merken den Stand und holen ihn zurück, eine kaputte Datei, der Übergang, und dass nur dieser Mac und Dream
+Control einen Look spielen, merken oder löschen). `tests/test_dance.py` prüft die Tabellen (in der Datei, wer sie ändern darf –
 die des Tanzes nie zeilenweise) und wie ein Set gewählt wird (MIDI, Szene).
 Die Sätze von Dream Dance (#265): `node --test tests/js/dancemap.test.mjs` prüft die Regeln der Engine (ein Effekt je
 Gruppe, höchstens drei Gruppen gleichzeitig – die schwächste tritt für einen Akzent zurück und kehrt weich zurück – und
@@ -4034,6 +4124,30 @@ Qualität mehr zählt, Opus 5.5 für die Planung vorab. Braucht `ant auth login`
 
 <sub>[↑ Inhalt](#inhalt)</sub>
 
+## Eine Einstellung hinzufügen
+
+Eine Einstellung ist ein Eintrag in `settings.SETTINGS` (`settings.py`): ihr Standardwert (der auch ihren Typ festlegt),
+Bereich und Schrittweite einer Zahl, die Werte einer Auswahl mit ihren Namen, ob ein Gast sie ändern darf, ob ein
+MIDI-Controller oder ein Sensor sie bewegen kann, wie stark sie das Bild prägt und (#256) ihre Beschriftung, ein Satz
+Hilfe und wie ihr Wert angezeigt wird (`fmt`, `off`). Das Deutsche zu Beschriftung, Hilfe und Wertnamen kommt in
+`static/i18n/de.json` (`python3 scripts/i18n_check.py` nennt, was fehlt). Mehr braucht Dream Control nicht: Der Server
+schickt die Tabelle als Schema an die Seiten (`settings.page_schema()`), und `static/ui/` zeichnet daraus jedes
+Bedienelement – einen Regler für eine Zahl, eine Liste für benannte Werte, einen Schalter für Ja/Nein, ein Textfeld für
+einen Text (`<Setting name="…">`, `<Card>` und `<Chips>` in `static/ui/setting.js`; der gemeinsame Zustand als Signals in
+`static/ui/store.js`).
+
+Damit eine Einstellung in Dream Control erscheint, steht sie in einer Markierung von `static/remote.html`, z. B.
+`<div data-ui="strength mix"></div>` (`data-as="seg"` eine Reihe Knöpfe, `toggle` ein großer Knopf, `number`, `area`;
+der Kopf von `static/ui/remote.js` nennt alle). Ein Gast sieht sie nur, wenn die Tabelle es erlaubt, und der Server prüft
+die Rechte ohnehin. Das Bedienfeld am Mac ist bis #257/#258 noch von Hand verdrahtet: Jedes Bedienelement von Dream
+Control braucht seinen Zwilling im Bedienfeld (`tests/test_panel_parity.py` nennt, was fehlt).
+
+Die Bedienseiten nutzen Preact, htm und Preact Signals als einfache Module aus `static/vendor/` – kein npm, kein
+Build-Schritt, kein CDN, läuft offline (Versionen und wie man sie aktualisiert: `static/vendor/README.md`). Bühne,
+Ausgabefenster, Dreamy Eyes und Traum-Fenster bleiben einfaches JavaScript.
+
+<sub>[↑ Inhalt](#inhalt)</sub>
+
 ## Lizenzen
 
 **Dreams eigener Code** ist freie Software unter der **GNU Affero General Public License v3.0 oder später** (`LICENSE`).
@@ -4068,6 +4182,7 @@ python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, anthropic, 
 Apache 2.0, MIT-CMU, Unlicense). Die Firmware der getragenen Geräte (`firmware/`, AGPL wie der Rest) baut auf dem
 Arduino-Kern für den ESP32 (LGPL 2.1) und den Bibliotheken M5Unified, M5GFX und WiFiManager (alle drei unter der MIT-Lizenz).
 Mit den Sternprojektoren (#271) spricht Dream über [tinytuya](https://github.com/jasonacox/tinytuya) (MIT-Lizenz,
-kommerzielle Nutzung erlaubt; es bringt requests, Apache 2.0, und colorama, BSD, mit). Diese Liste ist eine Orientierung, keine Rechtsberatung; maßgeblich sind die Modellkarten.
+kommerzielle Nutzung erlaubt; es bringt requests, Apache 2.0, und colorama, BSD, mit). Die Bedienseiten werden
+mit Preact und Preact Signals (MIT) und htm (Apache 2.0) gezeichnet, die mit ihren Lizenzen in `static/vendor/` liegen (#256). Diese Liste ist eine Orientierung, keine Rechtsberatung; maßgeblich sind die Modellkarten.
 
 <sub>[↑ Inhalt](#inhalt)</sub>

@@ -20,6 +20,7 @@ import hub
 import hue
 import i18n
 import inputs
+import looks
 import measure
 import media
 import midi
@@ -99,7 +100,7 @@ async def ctl(sock: WebSocket):
                 outbox.post(sock, json.dumps({"cmd": "calm"}))
             outbox.post(sock, json.dumps(rights.scrub(role, {"state": hub.state, "playlists": scenes.playlist_names(), "gallery": media.gallery_list(),
                                              "cams": hub.live.get("cams", []), "lan": config.LAN,
-                                             "schema": settings.page_schema(), "worlds": list(settings.WORLDS),   # #224: the band of worlds
+                                             "schema": settings.page_schema(), "homes": settings.page_homes(), "worlds": list(settings.WORLDS),   # #224: the band of worlds
                                              **eyes.drift_msg(time.monotonic()), **hub.status_msg()}), ensure_ascii=False))
         if rights.can(role, "control"):                # #212: the room light's status (after the state: the page knows the switch)
             outbox.post(sock, json.dumps(wled.msg()))
@@ -107,6 +108,7 @@ async def ctl(sock: WebSocket):
             outbox.post(sock, json.dumps(stars.msg(), ensure_ascii=False))   # #271: the star projectors' (never a Local Key)
             recording.greet(sock)                      # #276: whether the output is recorded, the room left
             outbox.post(sock, json.dumps(inputs.wear_msg()))   # #277: the worn devices (never a token)
+            outbox.post(sock, json.dumps(looks.msg(), ensure_ascii=False))   # #291: the looks of the new panel
             outbox.post(sock, json.dumps(claude.msg(), ensure_ascii=False))   # #294: Claude's state and what it cost
             outbox.post(sock, json.dumps(wish.msg(), ensure_ascii=False))         # #296, #307: the Claude field's last answer
         await hub.broadcast(hub.status_msg())
@@ -169,6 +171,8 @@ async def ctl(sock: WebSocket):
                     hub.live["stars_find"] = asyncio.create_task(stars.find())
                 if "wear" in msg:                      # #277: allow a StickS3's button to move the clutch, or not
                     inputs.wear_op(msg["wear"])
+                if "looks" in msg and await looks.op(msg["looks"]):   # #291: play, keep or delete a look
+                    looks_tell()
                 if isinstance(msg.get("wish"), str) and (not hub.live.get("wish") or hub.live["wish"].done()):
                     hub.live["wish"] = asyncio.create_task(wish.wish(msg["wish"]))   # #296, #307: costs (Haiku)
                 if msg.get("wish_undo") is True:
@@ -271,6 +275,14 @@ async def ctl(sock: WebSocket):
         outbox.drop(sock)
         await feeds_end(sock)
         await hub.broadcast(hub.status_msg())
+
+
+def looks_tell() -> None:
+    """#291: the looks to every page with the right "control" (the panels, Dream Control) – queued, never awaited."""
+    data = json.dumps(looks.msg(), ensure_ascii=False)
+    for c in list(hub.clients):
+        if rights.can(hub.roles.get(c), "control") and not rights.can(hub.roles.get(c), "eyes_only"):
+            outbox.post(c, data)
 
 
 eyes_ids: dict = {}         # #249: a Dreamy Eyes page's socket → [its id in the register of movement sources, last value at]
