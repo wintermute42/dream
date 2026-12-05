@@ -1,4 +1,4 @@
-"""#326 the dream workshop (workshop.py, render.py's checkpoint and start picture): no model, no GPU, no launchd. The
+"""#326 the subconscious (subconscious.py, render.py's checkpoint and start picture): no model, no GPU, no launchd. The
 painter is a stand-in (pictures and frames of plain colours), the Mac's probes (power, idle time, Dream, memory) are
 handed in, the worker is a stand-in process or a real one that only sleeps. What is checked: when the service starts,
 freezes, thaws and stops the worker (battery, Dream, activity, the night window, memory, a long freeze, pause and stop);
@@ -10,6 +10,7 @@ import datetime
 import json
 import os
 import pickle
+import shutil
 import signal
 import subprocess
 import sys
@@ -20,7 +21,7 @@ import types
 import pytest
 from PIL import Image
 
-import workshop as ws
+import subconscious as ws
 from test_claude import answer, claude  # noqa: F401
 from test_rights import saved_state  # noqa: F401
 
@@ -455,7 +456,7 @@ def test_dream_starting_stops_the_worker_at_once(service):
     ws.enqueue(scene())
     sv.tick()
     os.makedirs(ws.state_dir(), exist_ok=True)
-    open(ws._file("yield"), "w").close()                      # dream.sh: `dream-dreams yield`
+    open(ws._file("yield"), "w").close()                      # dream.sh: `dream-subconscious yield`
     assert sv.tick() == ("stop", "dream") and sv.proc is None
     assert sv.tick() == ("none", "dream")
 
@@ -578,13 +579,18 @@ def test_an_archetype_with_its_own_picture(tmp_path):
 def test_the_launchd_agents(monkeypatch):
     import plistlib
     calls = []
+    for old in ws.OLD_AGENTS:                    # the "dream workshop"'s agents of an earlier version
+        os.makedirs(ws.agents_dir(), exist_ok=True)
+        open(os.path.join(ws.agents_dir(), old + ".plist"), "w").write("old")
     paths_ = ws.install(run=lambda cmd, **kw: calls.append(cmd))
     agents = {os.path.basename(p): plistlib.load(open(p, "rb")) for p in paths_}
     svc, menu = agents[ws.SERVICE + ".plist"], agents[ws.MENU + ".plist"]
     assert svc["ProgramArguments"][1:] == ["serve"] and svc["KeepAlive"] is True and svc["RunAtLoad"]
     assert menu["ProgramArguments"][1:] == ["menubar"] and menu["KeepAlive"] == {"SuccessfulExit": False}
-    assert svc["ProgramArguments"][0].endswith("dream-dreams") and os.environ["DREAM_STATE_DIR"] == svc["EnvironmentVariables"]["DREAM_STATE_DIR"]
-    assert [c[1] for c in calls] == ["bootout", "bootstrap", "bootout", "bootstrap"]
+    assert svc["ProgramArguments"][0].endswith("dream-subconscious") and os.environ["DREAM_STATE_DIR"] == svc["EnvironmentVariables"]["DREAM_STATE_DIR"]
+    assert [c[1] for c in calls] == ["bootout", "bootout", "bootout", "bootstrap", "bootout", "bootstrap"]
+    assert [c[2].rsplit("/", 1)[1] for c in calls[:2]] == list(ws.OLD_AGENTS)
+    assert sorted(os.listdir(ws.agents_dir())) == sorted([ws.SERVICE + ".plist", ws.MENU + ".plist"])
     ws.uninstall(run=lambda cmd, **kw: calls.append(cmd))
     assert not os.listdir(ws.agents_dir())
 
@@ -757,3 +763,25 @@ def test_a_figure_with_a_face_moves_calmly_and_the_place_is_in_the_start_picture
     assert "calm" in ws.acts_by_rule("a witch in a forest", "ferns", who="the witch")["action"]
     assert "calm" not in ws.acts_by_rule("a moth reads a map", "ferns")["action"]
     assert "main motif" in ws.SYSTEM and "never a fast spin" in ws.SYSTEM
+
+
+def test_the_dream_workshops_folders_move_to_the_subconscious_once(monkeypatch):
+    import paths
+    old_s, old_c = os.path.join(paths.state_dir(), "dreams"), os.path.join(paths.config_dir(), "dreams")
+    shutil.rmtree(ws.state_dir(), ignore_errors=True)
+    shutil.rmtree(ws.config_dir(), ignore_errors=True)
+    os.makedirs(old_s)
+    os.makedirs(os.path.join(old_c, "archetypes", "fern-witch"))
+    json.dump([{"id": "abc12345", "state": "waiting"}], open(os.path.join(old_s, "queue.json"), "w"))
+    json.dump({"pid": 4242}, open(os.path.join(old_s, "status.json"), "w"))
+    monkeypatch.setattr(ws, "_old_worker", lambda pid: True)               # a scene of the old version under way
+    assert ws.migrate() == [] and os.path.isdir(old_s)
+    monkeypatch.setattr(ws, "_old_worker", lambda pid: False)
+    json.dump({"pid": 4242, "updated": time.time()}, open(os.path.join(old_s, "status.json"), "w"))
+    assert ws.migrate() == []                                              # the old service still runs
+    json.dump({"pid": 4242, "updated": time.time() - 3600}, open(os.path.join(old_s, "status.json"), "w"))
+    assert ws.main(["list", "--json"]) == 0
+    assert not os.path.exists(old_s) and not os.path.exists(old_c)
+    assert [s["id"] for s in ws.queue()] == ["abc12345"] and os.path.isdir(os.path.join(ws.config_dir(), "archetypes"))
+    os.makedirs(old_s)                                                     # moved once: a later one is left alone
+    assert ws.migrate() == [] and os.path.isdir(old_s)

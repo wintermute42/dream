@@ -1,16 +1,16 @@
-"""#319 The dream workshop on RunPod: scenes of the workshop's queue marked `--where runpod` are made on a clip pod of
-their own, steered only from the command line (`dream-dreams cloud …`, also by Claude) – never from Dream's pages.
+"""#319 The subconscious on RunPod: scenes of the subconscious's queue marked `--where runpod` are made on a clip pod of
+their own, steered only from the command line (`dream-subconscious cloud …`, also by Claude) – never from Dream's pages.
 
-  dream-dreams cloud plan [--model ti2v-5b|a14b] [--cap USD] [--json]
+  dream-subconscious cloud plan [--model ti2v-5b|a14b] [--cap USD] [--json]
         how many scenes, the estimated hours and dollars, and the cap – what Claude names before asking for the OK
-  dream-dreams cloud run --model … --cap USD --ok
+  dream-subconscious cloud run --model … --cap USD --ok
         starts the pod (only with --ok: the owner's word) and works in the background until the batch is done
-  dream-dreams cloud status [--json] | stop
+  dream-subconscious cloud status [--json] | stop
 
 The run, step by step (`Run.go`): a pod named "dream-clips" (never the live dream's "dream-gpu") in a European data
 centre, without a volume – the models are downloaded on every start, nothing costs once it is gone; Dream's code and
 the scenes go there, and of the owner's own files only the reference pictures and memories those scenes need; the pod
-runs `workshop.py batch` (the same scene generator as the Mac) and the Mac fetches every finished clip into its library
+runs `subconscious.py batch` (the same scene generator as the Mac) and the Mac fetches every finished clip into its library
 and marks the scene done. The pod is deleted when the batch is done, at the cap, on `stop`, and on any error – and it
 removes itself at the cap's time should the Mac be gone (runpodctl and the pod's own key come with RunPod's images).
 The provider (`Pod`, cloud_runpod.py) and the way to the pod (`Remote`, ssh/rsync) are handed in, so the tests use a
@@ -30,7 +30,7 @@ import sys
 import time
 
 import i18n
-import workshop
+import subconscious
 
 POD_NAME = "dream-clips"
 # The models (render.MOTION_MODELS): the GPU each needs, its disk (code, Python, SDXL + refiner + IP-Adapter and the
@@ -61,7 +61,7 @@ WORK = "/opt/dream-work"
 
 
 def folder() -> str:
-    return os.path.join(workshop.state_dir(), "cloud")
+    return os.path.join(subconscious.state_dir(), "cloud")
 
 
 def _file(name: str) -> str:
@@ -69,27 +69,27 @@ def _file(name: str) -> str:
 
 
 def scenes() -> list:
-    return [s for s in workshop.queue() if s["state"] == "waiting" and s.get("where") == "runpod"]
+    return [s for s in subconscious.queue() if s["state"] == "waiting" and s.get("where") == "runpod"]
 
 
 # ---------- what it costs ----------
 def speed(model: str) -> float:
-    v = workshop._read(_file("speed.json"), {}).get(model)
+    v = subconscious._read(_file("speed.json"), {}).get(model)
     return float(v) if isinstance(v, (int, float)) and v > 0 else MODELS[model]["speed"]
 
 
 def learn(model: str, seconds: float, scene: dict) -> None:
     """A finished scene: how much faster than the Mac's estimate it really was (smoothed)."""
     if seconds > 0:
-        seen = workshop.estimate_s(scene) / seconds
-        all_ = workshop._read(_file("speed.json"), {})
+        seen = subconscious.estimate_s(scene) / seconds
+        all_ = subconscious._read(_file("speed.json"), {})
         all_[model] = round(speed(model) * 0.6 + seen * 0.4, 2)
         os.makedirs(folder(), mode=0o700, exist_ok=True)
-        workshop._write(_file("speed.json"), all_)
+        subconscious._write(_file("speed.json"), all_)
 
 
 def scene_s(scene: dict, model: str) -> float:
-    return workshop.estimate_s(scene) / speed(model)
+    return subconscious.estimate_s(scene) / speed(model)
 
 
 def offer(model: str = "ti2v-5b", cap: float | None = None, community: bool = False) -> dict:
@@ -101,7 +101,7 @@ def offer(model: str = "ti2v-5b", cap: float | None = None, community: bool = Fa
     secs = m["setup_min"] * 60 + sum(scene_s(s, model) for s in todo)
     cost = secs / 3600 * price
     per = (sum(scene_s(s, model) for s in todo) / len(todo) / 3600 * price) if todo else \
-        workshop.estimate_s({"action": "x"}) / speed(model) / 3600 * price
+        subconscious.estimate_s({"action": "x"}) / speed(model) / 3600 * price
     return {"model": model, "gpu": gpu_of(model, community), "price_h": price, "scenes": len(todo),
             "ids": [s["id"] for s in todo], "hours": round(secs / 3600, 2), "cost": round(cost, 2),
             "per_scene": round(per, 2), "cap": float(cap) if cap else (math.ceil(cost * 1.3) if todo else 0.0)}
@@ -200,7 +200,7 @@ class Remote:
         self._ssh("command -v rsync >/dev/null && command -v ffmpeg >/dev/null || "
                   "{ apt-get update -qq && apt-get install -y -qq rsync ffmpeg; } >/dev/null 2>&1", timeout=900)
         self._rsync("--delete", "--exclude", ".venv*", "--exclude", "__pycache__", "--exclude", ".git",
-                    workshop.HERE + "/", f"{self.host}:/opt/dream/")
+                    subconscious.HERE + "/", f"{self.host}:/opt/dream/")
         self._ssh(f"""set -euo pipefail
 # the cap on the pod itself: should the Mac be gone, the pod removes itself
 nohup sh -c 'sleep {int(deadline_s)}; runpodctl pod delete "$RUNPOD_POD_ID" || runpodctl remove pod "$RUNPOD_POD_ID"' \\
@@ -216,11 +216,11 @@ mkdir -p {WORK} && chmod 700 {WORK}
         self._ssh(f"""cd /opt/dream
 nohup env DREAM_STATE_DIR={WORK}/state DREAM_CONFIG_DIR={WORK}/config DREAM_SAVE_DIR={WORK}/save \\
   DREAM_MOTION_MODEL={shlex.quote(model)} HF_HUB_DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 HF_XET_HIGH_PERFORMANCE=1 \\
-  .venv/bin/python workshop.py batch </dev/null >/var/log/dreams.log 2>&1 &
+  .venv/bin/python subconscious.py batch </dev/null >/var/log/subconscious.log 2>&1 &
 """, timeout=60)
 
     def progress(self) -> dict:
-        out = self._ssh(f"cat {WORK}/state/dreams/batch.json 2>/dev/null || true", timeout=60)
+        out = self._ssh(f"cat {WORK}/state/subconscious/batch.json 2>/dev/null || true", timeout=60)
         try:
             return json.loads(out) if out.strip() else {}
         except ValueError:
@@ -232,19 +232,19 @@ nohup env DREAM_STATE_DIR={WORK}/state DREAM_CONFIG_DIR={WORK}/config DREAM_SAVE
         self._rsync(f"{self.host}:{WORK}/save/Library/{cid}.*", dest + "/")
 
     def no_more(self) -> None:
-        self._ssh(f"touch {WORK}/state/dreams/batch.stop", timeout=60)
+        self._ssh(f"touch {WORK}/state/subconscious/batch.stop", timeout=60)
 
 
 # ---------- a run ----------
 def _status(**kw) -> dict:
     os.makedirs(folder(), mode=0o700, exist_ok=True)
-    st = {**workshop._read(_file("status.json"), {}), **kw, "updated": round(time.time(), 1)}
-    workshop._write(_file("status.json"), st)
+    st = {**subconscious._read(_file("status.json"), {}), **kw, "updated": round(time.time(), 1)}
+    subconscious._write(_file("status.json"), st)
     return st
 
 
 def status() -> dict:
-    return workshop._read(_file("status.json"), {"state": "idle"})
+    return subconscious._read(_file("status.json"), {"state": "idle"})
 
 
 class Run:
@@ -265,25 +265,25 @@ class Run:
     def private_files(self, todo: list, root: str) -> None:
         """The scenes (as the pod's queue) and only what they need of the owner's own files, into `root` – the folder
         that goes to the pod as it is (state/, config/)."""
-        state, config = os.path.join(root, "state", "dreams"), os.path.join(root, "config", "dreams")
+        state, config = os.path.join(root, "state", "subconscious"), os.path.join(root, "config", "subconscious")
         os.makedirs(state, mode=0o700)
         os.makedirs(config, mode=0o700)
-        workshop._write(os.path.join(state, "queue.json"), todo)
-        arch, infl = workshop.archetypes(), []
+        subconscious._write(os.path.join(state, "queue.json"), todo)
+        arch, infl = subconscious.archetypes(), []
         need = {s["archetype"] for s in todo if s.get("archetype")}
-        workshop._write(os.path.join(config, "archetypes.json"), {k: v for k, v in arch.items() if k in need})
+        subconscious._write(os.path.join(config, "archetypes.json"), {k: v for k, v in arch.items() if k in need})
         for k in need:
-            for p in workshop.archetype_pictures(k):
+            for p in subconscious.archetype_pictures(k):
                 dst = os.path.join(config, "archetypes", k, os.path.basename(p))
                 os.makedirs(os.path.dirname(dst), mode=0o700, exist_ok=True)
                 shutil.copyfile(p, dst)
         for pid in {s["memory"] for s in todo if s.get("memory")}:
-            src = workshop.memory_path(pid)
+            src = subconscious.memory_path(pid)
             if os.path.isfile(src):
                 os.makedirs(os.path.join(config, "influences"), mode=0o700, exist_ok=True)
                 shutil.copyfile(src, os.path.join(config, "influences", pid + ".jpg"))
                 infl.append({"text": "", "kind": "", "picture": pid})
-        workshop._write(os.path.join(config, "influences.json"), infl)
+        subconscious._write(os.path.join(config, "influences.json"), infl)
 
     def go(self, stop=lambda: os.path.exists(_file("stop"))) -> dict:
         """The whole run. Whatever happens, the pod is deleted at the end (and looked for once more)."""
@@ -344,14 +344,14 @@ class Run:
                     remote.fetch(d["clip"], library_folder())
                     fetched.add(sid)
                     made.append(sid)
-                    workshop.change(sid, lambda s, d=d: s.update(state="done", clip=d["clip"], where="runpod",
+                    subconscious.change(sid, lambda s, d=d: s.update(state="done", clip=d["clip"], where="runpod",
                                                                  made=time.strftime("%Y-%m-%dT%H:%M:%S")))
                     if len(made) > 1:          # the first scene's time holds the models' download
                         learn(self.model, float(d.get("secs") or 0), by_id[sid])
                 for sid, err in (prog.get("failed") or {}).items():
                     if sid in by_id and sid not in failed:
                         failed.append(sid)
-                        workshop.change(sid, lambda s, err=err: s.update(state="failed", error=f"RunPod: {err}"[:300]))
+                        subconscious.change(sid, lambda s, err=err: s.update(state="failed", error=f"RunPod: {err}"[:300]))
                 spent = self.spent()
                 _status(made=len(made), failed=len(failed), spent=round(spent, 2), current=prog.get("current"))
                 if prog.get("finished"):
@@ -422,7 +422,7 @@ def detach(argv: list) -> int:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(prog="dream-dreams cloud", description="The dream workshop's scenes on RunPod (#319).")
+    ap = argparse.ArgumentParser(prog="dream-subconscious cloud", description="The subconscious's scenes on RunPod (#319).")
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("plan", "run"):
         p = sub.add_parser(name)
@@ -443,7 +443,7 @@ def main(argv=None) -> int:
     if o.cmd == "run":
         off = offer(o.model, o.cap, o.community)
         if not off["scenes"]:
-            _say("No scene waits for RunPod (dream-dreams add … --where runpod).")
+            _say("No scene waits for RunPod (dream-subconscious add … --where runpod).")
             return 2
         if not o.ok or not o.cap:
             _offer_lines(off)
@@ -452,11 +452,11 @@ def main(argv=None) -> int:
         if not o.here:
             st = status()
             if st.get("state") not in (None, "idle", "done") and _alive(st.get("pid")):
-                _say("A RunPod run is under way already (dream-dreams cloud status).")
+                _say("A RunPod run is under way already (dream-subconscious cloud status).")
                 return 2
             _status(state="starting", reason=None, cap=o.cap, model=o.model, pid=None)
             pid = detach(["run", "--model", o.model, "--cap", str(o.cap), "--ok"] + (["--community"] if o.community else []))
-            _say("The RunPod run works in the background (dream-dreams cloud status; log in the state folder).")
+            _say("The RunPod run works in the background (dream-subconscious cloud status; log in the state folder).")
             _status(pid=pid)
             return 0
         st = Run(o.model, o.cap, community=o.community).go()

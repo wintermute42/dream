@@ -25,7 +25,7 @@ NAME = "dream-gpu"
 # the panel's choice → RunPod's GPU type ids
 # (no L40S: for Dream no faster than the RTX 4090, but dearer – owner's decision 2026-11-16)
 GPUS = {"RTX-4090": "NVIDIA GeForce RTX 4090", "RTX-5090": "NVIDIA GeForce RTX 5090", "H100": "NVIDIA H100 80GB HBM3"}
-# #319: further cards only the dream workshop's clip pod may take when the ones above are not free (owner 2026-12-04;
+# #319: further cards only the subconscious's clip pod may take when the ones above are not free (owner 2026-12-04;
 # never offered for the live dream)
 CLIP_GPUS = {"L40S": "NVIDIA L40S", "RTX-A6000": "NVIDIA RTX A6000", "A40": "NVIDIA A40"}
 # European data centers: short way to the Mac (Romania, Sweden, Netherlands, Czechia, France, Iceland, Norway)
@@ -84,7 +84,7 @@ def call(method, path, body=None):
 
 
 def pods(name=NAME):
-    """Dream's pods of that name (#319: the dream workshop's clip pod has a name of its own, "dream-clips")."""
+    """Dream's pods of that name (#319: the subconscious's clip pod has a name of its own, "dream-clips")."""
     d = call("GET", "/pods")
     items = d.get("pods", []) if isinstance(d, dict) else d
     return [p for p in items or [] if p.get("name") == name and p.get("status") != "TERMINATED"]

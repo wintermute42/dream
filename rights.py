@@ -190,7 +190,7 @@ CONTROL_ONLY = [("POST", r"/cloud/(start|stop)"), ("GET", r"/cloud"), ("POST", r
                 ("GET", r"/dance/faders"), ("POST", r"/dance/faders(/[^/]+)?"), ("DELETE", r"/dance/faders/[^/]+"),
                 # #253: Flowtrack's performers (what was learned of a person's way of moving, kept on this Mac)
                 ("GET", r"/flow/profiles"), ("POST", r"/flow/profiles(/[^/]+(/export)?)?"), ("DELETE", r"/flow/profiles/[^/]+"),
-                # #316: the clip library (the owner's files; the dream workshop fills it, #326)
+                # #316: the clip library (the owner's files; the subconscious fills it, #326)
                 ("GET", r"/library(/.+)?"), ("POST", r"/library/.+")]
 # #251, #252: the pages of Dream Dance and Flowtrack are this Mac's (they steer the stage in the window that opened them)
 # #276: recording the output – the stage on this Mac hands its video in and shows the file in the Finder

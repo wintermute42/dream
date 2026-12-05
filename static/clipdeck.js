@@ -192,7 +192,7 @@
       list.textContent = '';
       const favs = new Set(lib.favs || []);
       if (!shown.length) list.append(el('div', 'cdempty', (lib.clips || []).length ? T('No clips here.')
-        : T('No clips yet – the dream workshop fills the library, or put your own videos into its folder.')));
+        : T('No clips yet – the subconscious fills the library, or put your own videos into its folder.')));
       for (const c of shown) {
         const r = el('div', 'cdclip'); r.dataset.id = c.id;
         const play = button('', T('Play: {t}', { t: c.title }), () => send('play', { id: c.id, from: view }), 'cdplay');

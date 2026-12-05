@@ -1543,7 +1543,7 @@
   // every part stays on screen; the ones without effect for this input are pale, with a tooltip saying when they work
   const SRC_HINTS = { dream: T('No input picture – the AI dreams on from its last picture, led only by the prompt.'),
     cam: T('The live picture of this Mac\'s camera.'), img: T('A picture: your own file, from the gallery or made by the AI.'),
-    vid: T('A video from the library: workshop clips, your own videos in the library folder, or a clip from the dream.'),
+    vid: T('A video from the library: scenes of the subconscious, your own videos in the library folder, or a clip from the dream.'),
     flow: T('The light trails of the movement detection – “Movement” must be on.') };
   const PART_NAMES = { dream: T('Dream only'), cam: T('Camera'), img: T('Picture'), vid: 'Video', flow: T('Light trails') };
   function markModeParts() {
@@ -1646,7 +1646,7 @@
   $('vidclear').onclick = () => (clipPlay.current ? clipPlay.stop() : videoOff());
 
   // ---------- #329: the clip deck – the player of the input "Video" (clipplay.js) and its mini player and library window
-  // (clipdeck.js, the same in Dream Control). The library is the one list of videos: the dream workshop's clips, any
+  // (clipdeck.js, the same in Dream Control). The library is the one list of videos: the subconscious's clips, any
   // video in the library folder, the clips made from the dream (temporary until kept). Every change into a clip, from
   // clip to clip and back into the dream is crossfaded live over clip_fade seconds – the AI dreams on over it.
   const clipPlay = DreamClipPlay.create({

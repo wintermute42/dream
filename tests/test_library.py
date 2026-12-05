@@ -1,4 +1,4 @@
-"""#316, #329: the clip library (library.py) – the one list of the input "Video": the dream workshop's clips (#326), any
+"""#316, #329: the clip library (library.py) – the one list of the input "Video": the subconscious's clips (#326), any
 video put into the library folder (its title from the file name, its picture and length made by Dream), the clips made
 from the dream (temporary until kept with 💾); favourites and collections in the config folder; deleting; the folder and
 a clip in the Finder; moving earlier test folders in once (`library.py gather`). Clips are never made from a page.
@@ -55,7 +55,7 @@ def _jpeg(colour, size=(64, 48)) -> bytes:
 
 
 def made(lib, prompt="a mushroom cathedral", frames=24, world="mushroom"):
-    """A dream scene as the workshop hands it over (#326: plays once, forward, its start picture as the tile)."""
+    """A dream scene as the subconscious hands it over (#326: plays once, forward, its start picture as the tile)."""
     cid = lib.lib.new_id(prompt, "")
     lib.lib.add(cid, [_jpeg((i * 9 % 256, 40, 90)) for i in range(frames)],
                 {"prompt": prompt, "method": "scene", "loop": "plain", "secs": frames / 24, "world": world,
@@ -259,7 +259,7 @@ def test_gather_moves_earlier_clips_in_once_without_duplicates(lib, server, tmp_
 @pytest.mark.parametrize("path", ["/library/jobs", "/library/hold", "/library/20261204-010203-sea-ab12/replace",
                                   "/library/20261204-010203-sea-ab12/sharpen", "/library/x/use"])
 def test_no_page_makes_a_clip(lib, server, path):
-    """The concept of 2026-12-04: clips are made in the background by the dream workshop only (dream-dreams)."""
+    """The concept of 2026-12-04: clips are made in the background by the subconscious only (dream-subconscious)."""
     assert post(server, path, {"method": "camera", "prompt": "a fish city"}).status_code in (404, 405)
     assert not hasattr(server, "clipqueue")
 

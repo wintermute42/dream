@@ -59,8 +59,8 @@ class Unavailable(Exception):
 
 @dataclass(frozen=True)
 class Picture:
-    """A JPEG for Claude: one of Dream's own output pictures, or (#327) a photo the owner gave the dream workshop as a
-    memory (copied without EXIF, made small, `workshop.memory_picture`) – never a camera frame."""
+    """A JPEG for Claude: one of Dream's own output pictures, or (#327) a photo the owner gave the subconscious as a
+    memory (copied without EXIF, made small, `subconscious.memory_picture`) – never a camera frame."""
     jpeg: bytes
 
     def block(self) -> dict:

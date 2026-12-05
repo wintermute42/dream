@@ -5,7 +5,7 @@ during this run (✨, temporary until Dream restarts unless kept with 💾).
 Any video dropped into the folder is a clip (.mp4, .m4v, .mov, .webm): its title is the file name, its tile picture
 and its length Dream makes itself (ffmpeg/ffprobe, kept in the state folder). A clip may bring two files of the same
 name beside it: `<name>.jpg` (its picture) and `<name>.json` (what it was made from – title, prompt, world, the acts
-of a workshop scene, date). The dream workshop (workshop.py, #326) writes all three; earlier clips of #316–#318
+of a scene of the subconscious, date). The subconscious (subconscious.py, #326) writes all three; earlier clips of #316–#318
 (`<date>-<title>-<id>.mp4`) are read the same way. A clip's id is its file name.
 
 The owner's favourites and collections live in the config folder (`library.json`): by file name, so a clip renamed in
@@ -166,7 +166,7 @@ def _sidecar(name: str) -> dict:
 
 
 def meta(cid: str) -> dict | None:
-    """A workshop clip by its id (without ending): what it was made from – None when its files are incomplete."""
+    """A clip of the subconscious by its id (without ending): what it was made from – None when its files are incomplete."""
     try:
         if not os.path.isfile(_path(cid, ".mp4")):
             return None
@@ -369,10 +369,10 @@ def keep(tid: str) -> str | None:
     return name
 
 
-# ---------- the workshop's clips (#326) ----------
+# ---------- the subconscious's clips (#326) ----------
 def add(cid: str, frames: list, info: dict, fps: int, thumb: bytes | None = None) -> dict:
     """A finished clip: its frames (JPEG) → the video, its tile picture, its description. Blocking (ffmpeg): called
-    from the workshop's worker. A dream scene plays once ("plain", info["secs"] its length) and brings its own tile
+    from the subconscious's worker. A dream scene plays once ("plain", info["secs"] its length) and brings its own tile
     picture (thumb, JPEG: its start picture)."""
     import media
     os.makedirs(folder(), exist_ok=True)
