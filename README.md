@@ -2580,9 +2580,12 @@ dancing:
   are “bad”. Feedback counts while the lab is open on the live dance or a recording runs.
 - **Record a session** (**● Record**, key **R**, or from Dream Control; at most 5 minutes): the same numbers frame by
   frame, 30 times a second, with your feedback as marks. A recording goes on when you close the lab.
-- **Sessions and feedback:** the list of everything kept, the newest first. **▶** plays a session back: **its
-  features steer in the place of the live dance**, so a setting can be tried without dancing again – with the stick
-  figure, the hands and the curves running along. The time line shows the recognised gestures and the feedback marks;
+- **Sessions and feedback:** the list of everything kept, the newest first. **▶** plays a session back: **it
+  steers in the place of the live dance, detected anew as if it came live** (#196: the camera's points and the
+  sensor's raw values go through today's detection – its sets, tolerances and taught moves), so a setting can be tried
+  without dancing again – with the stick figure, the hands and the curves running along. The time line shows the
+  recognised gestures and the feedback marks: above as recorded, below (green) as detected now – a change of the
+  detection shows on the same dance;
   play/pause, **1× · ½× · ¼×**, a position slider (a click on the band jumps there), **[ from here** / **to here ]**
   loop over a stretch (the multiple exposure then shows the poses of that stretch), **↩ Live** ends it. **Feedback
   moments of this session** lists each mark with what was recognised (a rhythmic gesture that was on for a good part of
@@ -2868,8 +2871,14 @@ without Dream. Charge it by USB-C; the power button on the side: one click on, a
 A [dance lab](#dance-lab) session now also keeps the motion sensor's **raw values with their times** – acceleration
 (with and without gravity), rotation rate and orientation of the leading sensor (a StickS3, a phone lending its motion,
 any OSC sensor), every value as it came, not only one per frame. A test file made of a session carries them too.
-Playing a session back feeds the recorded features to the dream as before; feeding the raw values back into the
-sensor input itself (so learned sliders and strikes act during a playback) is a later step.
+**Playing a session back feeds them to the detection as if they came live:** every frame the playback passes goes
+through the stage's detection once, in order, at any speed – the camera's points and the raw values on the session's
+clock, exactly what the live sources hand it. So the wristband's jolt (#279) fires again where it was recorded, and a
+change since – a looser or tighter tolerance of a sentence, another set, a move taught since – acts on the same dance.
+While a session plays, the live camera and sensor wait; **↩ Live** hands the detection back to them. A jump back (a
+loop, the position slider) starts the detection anew there. Limits: the raw values go to the dance's detection, not to
+the sensor sliders learned in the panel (#240) – a session keeps the kind of a value, not the device's address and
+channel a learned slider follows.
 
 ### The protocol (for your own devices)
 
@@ -3502,7 +3511,11 @@ USB ids among other ports, none or several (exit 3, 4), `--port`, `--list`, a fa
 `tests/test_firmware_osc.py` compiles the firmware's OSC (`firmware/lib/DreamWear/src/DreamOsc.h`) for this computer
 and checks it against python-osc in both directions (skipped without a C++ compiler). `node --test
 tests/js/wearcard.test.mjs` tests the panel's lines; `tests/js/dancerec.test.mjs` and `tests/test_dancelab.py` the raw
-values in the sessions (#196).
+values in the sessions (#196): a simulated wristband (`tests/js/dance-sim.mjs` `wristband`) is recorded, played back at
+several speeds and frame rates and its jolts must come again – only from the raw values, and with a changed tolerance
+as the detection is now; `tests/js/dance-sessions/synthetic-wristband.json` is made by that test
+(`DREAM_WRITE_SESSIONS=1` writes it anew). With `DREAM_DANCE_SESSIONS` set, every private session with raw values must
+find each recorded jolt again.
 **The USB receiver (#278):** `tests/test_receiver.py` plays a fake receiver on a pty – its lines written in the test,
 Dream's lines read back: who it is (odd lines refused), a paired stick's motion in the one path of the worn devices,
 unpaired sticks and a stick naming another refused, a stick paired by the button allowed at its first hello (and only

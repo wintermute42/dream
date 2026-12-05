@@ -3,11 +3,11 @@
 // Run: node --test tests/js/dancerec.test.mjs   (the CI runs it too)
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { test } from 'node:test';
-import { frames, hand as paintedHand } from './dance-sim.mjs';
+import { frames, hand as paintedHand, wristband } from './dance-sim.mjs';
 
 const require = createRequire(import.meta.url);
 const D = require('../../static/dance.js'), M = require('../../static/dancemap.js'), R = require('../../static/dancerec.js'), L = require('../../static/dancelab.js');
@@ -215,8 +215,12 @@ test('the test files and sessions of a private folder (DREAM_DANCE_SESSIONS) hol
     // a single accent is a stroke: never two of the same within its gap, never one where no hands are seen
     for (let i = 1; i < hits.length; i++) if (hits[i][0] === hits[i - 1][0]) assert.ok(hits[i][1] - hits[i - 1][1] >= D.HIT_GAP - 0.01, `${name}: ${hits[i][0]} twice at ${hits[i][1]}`);
     for (const [g] of hits) fired[g] = (fired[g] || 0) + 1;
+    // #196: a session with the sensor's raw values plays its jolts again – each one recorded is found again where it was
+    const rawN = file.frames.filter(f => f.i && Array.isArray(f.i.r) && f.i.r.length).length;
+    const wasJolt = file.frames.filter(f => f.a === 'jolt').map(f => f.t), isJolt = hits.filter(([g]) => g === 'jolt').map(([, t]) => t);
+    if (rawN) for (const t of wasJolt) assert.ok(isJolt.some(u => Math.abs(u - t) < 0.1), `${name}: the jolt recorded at ${t.toFixed(2)} s did not come again from its raw values`);
     sessions++; secs += file.seconds;
-    console.log(`  ${name}: ${file.seconds.toFixed(0)} s – ${hits.map(([g, t]) => `${g} ${t.toFixed(1)}`).join(', ') || 'no single accent'}`);
+    console.log(`  ${name}: ${file.seconds.toFixed(0)} s – ${hits.map(([g, t]) => `${g} ${t.toFixed(1)}`).join(', ') || 'no single accent'}${rawN ? ` · sensor raw values in ${rawN} frames, jolts recorded ${wasJolt.length}, again ${isJolt.length}` : ''}`);
   }
   console.log(`  ${files} private test files (${lines} expectations checked), ${sessions} sessions (${(secs / 60).toFixed(1)} min): ${JSON.stringify(fired)}`);
 });
@@ -309,4 +313,83 @@ test('a session keeps the sensor raw values with their times, and gives them bac
   // the session keeps them through stop()
   const rec = R.recorder(KEYS, MAP, 16 / 9); rec.add(0, () => ({ ...f, t: 0 })); rec.add(0.04, t => ({ ...f, t }));
   assert.deepEqual(rec.stop().frames[1].i.r, f.i.r);
+});
+
+// ---------- #196: a session plays as if it came live – its sensor raw values feed the detection again ----------
+// A dancer talking with the wristband on, its jolts recorded as the lab records them (the raw values since the frame
+// before, relative to the frame; the accent that fired in it). marks: [[second, mark, secs]]
+function recordBand(opts, marks = [], tol = {}) {
+  const list = wristband(frames('talk', { seconds: 8, jitter: 0.002, seed: 3 }), opts), d = D.create(), m = M.create(), rec = R.recorder(KEYS, MAP, 16 / 9), live = [];
+  d.setTolerance(tol);
+  for (const f of list) {
+    const out = d.step(f), hit = out.events.find(e => e.startsWith('accent:'));
+    rec.add(f.t, t => R.pack(t, KEYS, out, f, landmarks(f), m.apply(MAP, out, 1 / 30), f.raw.map(r => [r[0] - f.t, ...r.slice(1)]), hit ? hit.slice(7) : null));
+    if (hit) live.push({ g: hit.slice(7), t: f.t });
+    for (const [t, mark, secs] of marks) if (Math.abs(f.t - t) < 1e-6) rec.mark(f.t, mark, 'button', secs);
+  }
+  return { session: JSON.parse(JSON.stringify(rec.stop())), live };
+}
+const accentsOf = outs => outs.flatMap(o => o.events.filter(e => e.startsWith('accent:')).map(e => ({ g: e.slice(7), t: o.t })));
+// plays a session the way the lab does: a page drawing at `fps`, the player at `speed`, every tick what the feeder hands
+// over goes to the detector – returns what it found and every frame's time it was fed, in order
+function playLive(session, { fps = 60, speed = 1, det = D.create(), seekAt = null } = {}) {
+  const p = R.player(session), feed = R.feeder(p), outs = [], fed = [];
+  p.setSpeed(speed);
+  let sought = false;
+  for (let n = 0; n < 10000 && (p.playing || !n); n++) {
+    if (seekAt && !sought && p.pos >= seekAt[0]) { p.seek(seekAt[1]); sought = true; }
+    p.tick(n ? 1 / fps : 0);
+    for (const inp of feed.next()) { fed.push(inp.t); outs.push(det.step(inp)); }
+  }
+  return { outs, fed };
+}
+
+test('a session plays as if it came live: every frame fed to the detection once, in order, at any speed and frame rate', () => {
+  const { session } = recordBand({ jolts: [2] }), times = session.frames.map(f => f.t);
+  for (const [fps, speed] of [[60, 1], [24, 1], [144, 0.25], [30, 2], [60, 0.5]]) {
+    const { fed } = playLive(session, { fps, speed });
+    assert.deepEqual(fed, times, `${fps} fps at ${speed}×: each frame once`);
+  }
+  // a jump back starts anew at the frame there; a jump forward feeds at most the last second before it
+  const back = playLive(session, { seekAt: [5, 1] }).fed, i = back.findIndex((t, k) => k && t < back[k - 1]);
+  assert.ok(i > 0 && Math.abs(back[i] - 1) < 0.04, `starts again at 1 s, not ${back[i]}`);
+  const fwd = playLive(session, { seekAt: [1, 6] }).fed, j = fwd.findIndex((t, k) => k && t - fwd[k - 1] > 0.05);
+  assert.ok(j > 0 && fwd[j] >= 5 - 0.04 && fwd[j] < 5.1, `a jump forward feeds from a second before: ${fwd[j]}`);
+  // a player that is paused, or a page that draws faster than the session has frames, feeds nothing new
+  const p = R.player(session), feed = R.feeder(p); p.tick(0); assert.equal(feed.next().length, 1); p.play(false); p.tick(0.5); assert.deepEqual(feed.next(), []);
+});
+
+test('the wristband’s jolts come again from the recorded raw values – and only from them', () => {
+  const { session, live } = recordBand({ jolts: [1.5, 4, 6.5] });
+  assert.deepEqual(live.map(x => x.g), ['jolt', 'jolt', 'jolt'], 'recorded live: three jolts');
+  assert.ok(session.frames.some(f => f.i.r && f.i.r.length), 'the session holds the raw values');
+  for (const [fps, speed] of [[60, 1], [24, 0.5], [30, 2]]) {
+    const again = accentsOf(playLive(session, { fps, speed }).outs);
+    assert.deepEqual(again.map(x => x.g), ['jolt', 'jolt', 'jolt'], `${fps} fps at ${speed}×`);
+    again.forEach((x, k) => assert.ok(Math.abs(x.t - live[k].t) < 0.04, `jolt ${k} at ${x.t}, recorded at ${live[k].t}`));
+  }
+  // without the raw values the same session has no jolt: they are what the sensor input gets
+  const noRaw = { ...session, frames: session.frames.map(f => { const i = { ...f.i }; delete i.r; return { ...f, i }; }) };
+  assert.deepEqual(accentsOf(playLive(noRaw).outs), []);
+});
+
+test('played again, the session meets the detection as it is now: a softer jolt counts only with a loose tolerance', () => {
+  const { session, live } = recordBand({ jolts: [2], soft: [5] });
+  assert.deepEqual(live.map(x => x.g), ['jolt'], 'recorded with the normal tolerance: the soft one did not count');
+  const loose = D.create(); loose.setTolerance({ jolt: 'loose' });
+  assert.deepEqual(accentsOf(playLive(session, { det: loose }).outs).map(x => Math.round(x.t)), [2, 5]);
+  const tight = D.create(); tight.setTolerance({ jolt: 'tight' });
+  assert.deepEqual(accentsOf(playLive(session, { det: tight }).outs).map(x => Math.round(x.t)), [2]);
+});
+
+// the test file kept in tests/js/dance-sessions: made from this recording, so the folder's check runs the sensor path too
+const BAND_FILE = new URL('./dance-sessions/synthetic-wristband.json', import.meta.url);
+const bandFile = () => JSON.parse(JSON.stringify(R.testFile(recordBand({ jolts: [1.5, 4.5] }, [[2, 'good', 1], [3.5, 'good', 1], [5, 'good', 1]]).session, 'synthetic wristband: two jolts while talking')));
+test('the wristband’s test file is the simulated recording – a "good" after a jolt wants the jolt, a quiet second wants none', () => {
+  if (process.env.DREAM_WRITE_SESSIONS) writeFileSync(BAND_FILE, JSON.stringify(bandFile()) + '\n');
+  const file = JSON.parse(readFileSync(BAND_FILE, 'utf8')), made = bandFile();
+  assert.deepEqual(file, made, 'tests/js/dance-sessions/synthetic-wristband.json is made by this test (DREAM_WRITE_SESSIONS=1 writes it anew)');
+  assert.deepEqual(file.expect.map(e => e.want), ['jolt', 'none', 'jolt']);
+  assert.ok(file.frames.some(f => f.i.r), 'it carries the raw values');
+  assert.deepEqual(R.check(file, D.create).map(r => r.ok), [true, true, true]);
 });

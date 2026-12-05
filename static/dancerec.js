@@ -179,6 +179,25 @@
     };
   }
 
+  // #196: playing a session as if it came live – what a detector is fed while a player runs: the frames its position
+  // passed since the call before, each once and in order, as the detector's input (`input`: the camera's points and the
+  // motion sensor's raw values on the session's clock). However fast the page draws and whatever the speed, no frame is
+  // fed twice and none left out; a jump back (a seek, a loop starting again) begins anew at the frame there, a jump
+  // forward feeds at most the last second before it – the detector starts anew after a jump in time anyway.
+  function feeder(p) {
+    let last = -1;
+    return {
+      next() {
+        const s = p.session, here = p.index;
+        if (!s.frames.length) return [];
+        const from = here < last || last < 0 ? here : Math.max(last + 1, p.at(s.frames[here].t - 1));
+        const out = []; for (let i = from; i <= here; i++) out.push(input(s.frames[i]));
+        last = here; return out;
+      },
+      reset() { last = -1; },
+    };
+  }
+
   // The stretches a gesture was recognised in: [{t0, t1, name}] – the band on the time line; #279: a single accent is
   // the quarter of a second it acts fully ({…, once: true})
   function gestures(s) {
@@ -261,7 +280,7 @@
   }
 
   const api = { FORMAT, VERSION, RATE, MAX_SECONDS, RAW_MAX, LIGHTS_MAX, rawPack, lightsPack, BODY, BONES, HAND_BONES, TIPS, WRIST, SRC, pack, unpack, input, body, hand21, wrist, session, good, ring, moment,
-    recorder, player, gestures, review, poses, testFile, check, verdict, clutch, WORDS };
+    recorder, player, feeder, gestures, review, poses, testFile, check, verdict, clutch, WORDS };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DreamDanceRec = api;
 })(typeof window !== 'undefined' ? window : globalThis);

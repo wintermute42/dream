@@ -181,7 +181,8 @@
     const time = el('div', 'dl-time'); time.hidden = true;
     const playBtn = btn('⏸', T('Play / pause')), seek = el('input'), timeTxt = el('span', 'dl-clock'), band = el('canvas', 'dl-band');
     playBtn.setAttribute('aria-label', T('Play or pause')); seek.type = 'range'; seek.min = 0; seek.step = 0.01; seek.setAttribute('aria-label', T('Position in the session'));
-    band.setAttribute('role', 'img'); band.setAttribute('aria-label', T('The session’s time line: recognised gestures and feedback marks'));
+    band.setAttribute('role', 'img'); band.setAttribute('aria-label', T('The session’s time line: recognised gestures and feedback marks – above as recorded, below as detected now'));
+    band.title = T('Above: as recorded · below: as detected now');
     const speeds = el('div', 'dl-speeds'); speeds.setAttribute('role', 'group'); speeds.setAttribute('aria-label', T('Speed'));
     const speedBtns = [[1, '1×'], [0.5, '½×'], [0.25, '¼×']].map(([k, t]) => { const b = btn(t, T('Speed {t}', { t })); b.dataset.k = k; b.setAttribute('aria-pressed', String(k === 1)); speeds.append(b); return b; });
     const loopA = btn(T('[ from here'), T('The loop begins at this position')), loopB = btn(T('to here ]'), T('The loop ends at this position')), loopOff = btn(T('Loop off'), T('Play the whole session again'));
@@ -216,6 +217,9 @@
 
     // ---------- state ----------
     const rng = R.ring(30), press = R.clutch(0.5), undo = []; let spans = [];
+    // #196: a session plays as if it came live – the stage detects it anew (feed); what it found again ({t, g, a}, on the
+    // session's clock) is drawn under what was recorded, so a change of the detection shows on the same dance
+    let feed = null, again = [], againSpans = [], againDirty = false;
     let liveSrc = null, open = false, rec = null, player = null, raf = 0, lastT = 0, lastPack = 0, lastDraw = 0, lastOut = 0, lastVals = 0, shown = null, toastTimer = 0, undoAt = 0, undoKey = '', tuneId = null, drawnRows = '';
     const active = () => open || !!rec;
     const state = () => opts.state({ open, rec: !!rec, play: !!player });
@@ -223,7 +227,7 @@
       toast.textContent = text; toast.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('on'), 2200);
     }
     function mode() {
-      const t = player ? T('Playback – the session steers instead of the live dance') : rec ? T('Live · recording {t}', { t: clock(rec.seconds) }) : T('Live');
+      const t = player ? T('Playback – the session is detected anew, as if it came live') : rec ? T('Live · recording {t}', { t: clock(rec.seconds) }) : T('Live');
       if (modeTxt.textContent !== t) modeTxt.textContent = t;
       recBtn.setAttribute('aria-pressed', String(!!rec)); recBtn.classList.toggle('rec', !!rec); recBtn.textContent = rec ? T('■ Stop') : T('● Record');
       goodBtn.disabled = badBtn.disabled = voiceBtn.disabled = recBtn.disabled = !!player;
@@ -382,7 +386,10 @@
     function drawBand() {
       const g = ctxOf(band); if (!g || !player) return; const [c, w, h] = g, s = player.session, X = t => t / Math.max(0.01, s.seconds) * w;
       c.clearRect(0, 0, w, h); c.fillStyle = C.line; c.fillRect(0, h / 2 - 1, w, 2);
-      c.fillStyle = C.accent; c.globalAlpha = 0.5; for (const sp of spans) c.fillRect(X(sp.t0), 4, Math.max(2, X(sp.t1) - X(sp.t0)), h - 8); c.globalAlpha = 1;
+      if (againDirty) { againSpans = R.gestures({ frames: again }); againDirty = false; }
+      const half = h / 2 - 5;                          // #196: above as recorded, below as detected now
+      c.fillStyle = C.accent; c.globalAlpha = 0.5; for (const sp of spans) c.fillRect(X(sp.t0), 4, Math.max(2, X(sp.t1) - X(sp.t0)), half); c.globalAlpha = 1;
+      c.fillStyle = C.ok; c.globalAlpha = 0.7; for (const sp of againSpans) c.fillRect(X(sp.t0), h / 2 + 1, Math.max(2, X(sp.t1) - X(sp.t0)), half); c.globalAlpha = 1;
       if (player.loop) { c.strokeStyle = C.text; c.lineWidth = 2; c.strokeRect(X(player.loop[0]) + 1, 1, X(player.loop[1]) - X(player.loop[0]) - 2, h - 2); }
       for (const m of s.marks) { c.fillStyle = m.mark === 'good' ? C.ok : C.warn; c.fillRect(X(m.t) - 1.5, 0, 3, h); }
       c.fillStyle = C.text; c.fillRect(X(player.pos) - 1, 0, 2, h);
@@ -499,7 +506,7 @@
       if (!open || mine !== asked) return;             // closed meanwhile, or another one was asked for
       if (!R.good(s) || !s.frames.length) { say(T('This session cannot be played.')); return; }
       if (rec) record(false);
-      player = R.player(s); spans = R.gestures(s); seek.max = s.seconds; time.hidden = false; marksBox.hidden = false; rng.clear();
+      player = R.player(s); feed = R.feeder(player); again = []; againSpans = []; spans = R.gestures(s); seek.max = s.seconds; time.hidden = false; marksBox.hidden = false; rng.clear();
       marksList.textContent = '';
       const rv = R.review(s);
       if (!rv.length) marksList.append(el('li', 'dl-what', T('No feedback in this session.')));
@@ -514,7 +521,7 @@
     function live() {
       if (!player) return;
       const lost = time.contains(document.activeElement) || marksBox.contains(document.activeElement);
-      player = null; opts.play(null); time.hidden = true; marksBox.hidden = true; mode(); state();
+      player = null; feed = null; again = []; againSpans = []; opts.play(null); time.hidden = true; marksBox.hidden = true; mode(); state();
       if (lost && open) recBtn.focus();                // the button that was pressed is gone: the focus stays in the lab
     }
     playBtn.onclick = () => player && player.play(!player.playing);
@@ -557,7 +564,15 @@
       let frames, cursor = null, t1, marks = [];
       if (player) {
         const f = player.tick(dt), s = player.session;
-        opts.play(f ? R.unpack(f, s.keys) : null, f ? R.input(f) : null);   // #284: and what the detector was fed (the poi's spots)
+        // #196: the frames passed since the last tick go through the stage's detection as if live (its camera points, its
+        // sensor's raw values); the stage answers with what it detected in each (an older stage: with nothing)
+        const fed = feed.next();
+        const got = opts.play(f ? R.unpack(f, s.keys) : null, f ? R.input(f) : null, fed);   // #284: and what the detector was fed (the poi's spots)
+        if (Array.isArray(got) && got.length && fed.length) {
+          const t0 = fed[0].t; while (again.length && again[again.length - 1].t >= t0 - 1e-9) again.pop();   // played again from here: found anew
+          got.forEach((r, k) => { const hit = ((r && r.events) || []).find(e => e.startsWith('accent:')); again.push({ t: fed[k] ? fed[k].t : t0, g: (r && r.gesture) || null, a: hit ? hit.slice(7) : null }); });
+          againDirty = true;
+        }
         // the stretch in view, cut out by its places in the session (never a pass over all of it)
         const a = player.at(player.pos - WINDOW / 2 - 1), here = player.index, b = player.at(player.pos + WINDOW / 2);
         frames = s.frames.slice(a, b + 1); cursor = player.pos; t1 = player.pos + WINDOW / 2; marks = s.marks;
