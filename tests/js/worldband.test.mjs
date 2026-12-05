@@ -55,7 +55,7 @@ test('the switch and the pace: off is 0, on is the pace it last had (calm at fir
   assert.deepEqual(W.PACES, [300, 120, 45]);
   assert.deepEqual([W.auto(false, 300), W.auto(true, 300), W.auto(true, 0), W.auto(true, undefined), W.auto(true, 77)], [0, 300, 120, 120, 77]);
   const settings = read('settings.py');
-  assert.match(settings, new RegExp(`"world_auto": num\\(${W.PACE}, 0, 900\\)`), 'calm is the pace a new Dream wanders at');
+  assert.match(settings, new RegExp(`"world_auto": num\\(${W.PACE}, 0, 900[,)]`), 'calm is the pace a new Dream wanders at');
 });
 
 test('the line that says what is going on', () => {

@@ -46,6 +46,18 @@ command line for now, #231) via `dream-cloud`.
   `tests/js/you.test.mjs`). What Dreamy Eyes take for fire in their camera and what it does to them (#218) is `static/dreamfire.js`: pure, tested on painted camera pictures (`tests/js/fire.test.mjs`). A Dream started only to try Dreamy Eyes (a sandbox, a test in a browser) is started with `DREAM_AIMASK=0`: otherwise the eyes make it load the image model for their painted faces. Who computes right now (#238) is `static/compute.js` and `compute.css`: from the owner's choice, the cloud's status (`cloud.py` makes one step of what `dream-cloud status` and the renderer's `/health` report: `render.progress`) and the bridge switch it tells where the stage's pictures are painted and draws the badge of the panel and of Dream Control – no page shows a line of a log (`tests/test_compute.py`, `tests/js/compute.test.mjs`). A model is compiled (torch.compile) only before its first picture, never beside or inside a picture: in one process that gave 0.2–0.4 pictures/s and broken pictures (cloud test 2026-11-17); afterwards PyTorch only runs what is compiled (`render._stance`), anything else is painted uncompiled and told as `unoptimized` – the Mac bridges only while the cloud cannot paint. `tls.py` makes the certificates for https in the home network (#145); `outbox.py` is the send queue of
   every connected device (#187: messages to control clients and viewers are queued with `outbox.post`/`post_frame`,
   never awaited). `dream-cloud` starts/stops the cloud GPU (scw CLI or `cloud_runpod.py`, SSH tunnel).
+- #291: the new panel, a prototype beside the old one (`/console`, `static/console.html`, `console.js`, `console.css`; its
+  rules pure in `static/consolecore.js` – `tests/js/consolecore.test.mjs`): the picture (the output window in a frame),
+  looks on pads (`looks.py`: four fixed looks that set only the sliders and the camera, own looks in the config folder;
+  played through `hub.glide_to` with a transition), the players and the chain source → dream → effects → output with
+  fine settings. It steers the same settings as the old panel, which stays unchanged; what goes where is
+  `docs/new-panel-map.md`. It reads what the music and the body add to its sliders from the stage that opened it
+  (`DreamBridge.console`). A new control of the old panel gets its place in that map. The motif is the one prompt; the
+  inspirations (the setting `inspire`, at most two words; the words of the six pads are the owner's, kept by
+  `looks.py`) are woven into it by the stage only (`static/inspire.js`:
+  strong for a few seconds, then settled; every change blends over like a prompt changed by hand) – everything that
+  reads the stage's prompt asks `promptNow()`, never the prompt field alone. The old panel and Dream Remote set them
+  with `DreamCommon.inspireBox` (guests may: owner, 2026-12-01).
 - The panel on the Mac (`static/index.html`) is the main control (#241): a new control goes into the panel first, or
   with it – never into Dream Control (`static/remote.html`) alone. Dream Control never offers more than the panel;
   only what the phone itself contributes (lending its own camera, motion and glowing screen, "This device") and how
@@ -75,7 +87,7 @@ command line for now, #231) via `dream-cloud`.
   some of it and is asked to reload (`MovePage.link`'s `old`), never shown half; a choice of the stage is written into a
   select of the page only by `MovePage.pick`/`fillCams`. The dance lab (#243) is part of that page.
   The dance acts on top of what hands and controllers set (`DreamMove.onTop`) and only while its clutch is engaged (the
-  setting `clutch`: released after every start – `hub.py` – and shown as such by `MoveCard.clutchShow`; in and out in `DreamMove.CLUTCH` seconds); a movement set (#251, #265) is what the dancer sees and changes of Dream
+  setting `clutch`: released after every start – `hub.py` – and shown as such by `MoveCard.clutchShow`; in within `DreamMove.CLUTCH` seconds, out gliding back to the hand's values in `DreamMove.CLUTCH_OUT` – #291); a movement set (#251, #265) is what the dancer sees and changes of Dream
   Dance – its only controls: sentences in three lanes (`static/danceslots.js`: "When I … → …", three strengths, an
   accent's tolerance, new sentences by showing, the band of the signal's way, the traffic light `MoveCard.lamp` shared
   with the panel; `static/danceintro.js`: the tour on first opening; #279: every movement is shown by one animated stick figure,

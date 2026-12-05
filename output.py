@@ -17,6 +17,7 @@ from PIL import Image
 import config
 import flow
 import hub
+import logtap
 import outbox
 import render
 import rights
@@ -259,6 +260,8 @@ async def out(sock: WebSocket):
             if hub.previews and not preview["busy"] and now - preview["at"] >= PREVIEW_EVERY:   # #141: 4 pictures a second
                 preview.update(at=now, busy=True)
                 preview["task"] = asyncio.create_task(preview_send(data))
+            if logtap.taps:
+                logtap.frame(data)
             for v in list(hub.viewers):                # #187: queued, the latest picture only – no window holds up another
                 if not outbox.post_frame(v, data):
                     hub.viewers.discard(v)
@@ -297,9 +300,35 @@ def output_page():
     return FileResponse(os.path.join(config.HERE, "static", "output.html"))
 
 
+async def log_tap(sock: WebSocket) -> None:
+    """Only on this Mac and only while DREAM_LOGBOOK is set; otherwise closed at once."""
+    if not logtap.enabled() or not rights.ws_can(sock, "stage"):
+        await sock.close(code=4403)
+        return
+    await sock.accept()
+    outbox.box(sock)
+    logtap.taps.add(sock)
+    outbox.post(sock, json.dumps({"log": logtap.greeting(hub.state)}, ensure_ascii=False))
+    try:
+        while True:
+            await sock.receive_text()
+    except (WebSocketDisconnect, RuntimeError):
+        pass
+    finally:
+        logtap.taps.discard(sock)
+        outbox.drop(sock)
+
+
+for _key in logtap.KEYS:
+    hub.on_change(_key, lambda key=_key: logtap.changed(hub.state, (key,)))
+
+
 @app.websocket("/view")
 async def view(sock: WebSocket):
     """An output window (beamer, second monitor): gets every picture the stage shows, renders nothing itself."""
+    if sock.query_params.get("as") == "log":       # a quiet tap for a local logbook (logtap.py)
+        await log_tap(sock)
+        return
     if not rights.ws_can(sock, "view"):
         await sock.close(code=4403)
         return
