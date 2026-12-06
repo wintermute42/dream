@@ -129,7 +129,7 @@ mattered may return - transformed, never copied. Sometimes (not often) the new d
 id in "continues" when new impressions connect to it or it mattered; otherwise "". If one impression has a photo and
 the dream should grow out of it as a memory, name that impression's id in "memory"; otherwise "".
 "why": in one or two short sentences, which impressions, archetypes and earlier dreams this dream grew from and how.
-A photo is a memory: never describe it as it is and never name a real person, place or text in it."""
+A photo is a memory: never name a real person, place or text in it."""
 
 READ_SCHEMA = {"type": "object", "additionalProperties": False,
                "required": ["story", "meaning", "motifs", "carried", "archetypes", "continues", "memory", "why"],

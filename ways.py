@@ -27,11 +27,10 @@ DRIFT_DEG = 2.0                  # the drift's slow turn
 CAMERA_S = 4.0                   # seconds for a camera act (estimated: only resampling)
 # a journey act: a key picture every EVERY frames, STEPS × STRENGTH denoising steps each (live: about 1), the camera
 # moves in a little and turns while the dream wanders (the old #317 journey's numbers)
-JOURNEY = {"every": 3, "steps": 9, "strength": 0.35, "zoom": 0.006, "rot": 0.08, "model": "sdxl-turbo",
-           # a journey ends in a clear picture: its goal is painted once from the picture it starts on, and every key
-           # is painted from the start and the goal blended (as far as the journey has come) - never from the key
-           # before: a picture painted on itself key after key collapses into the same pattern of cells
-           "goal": 0.7}
+# a journey ends in a clear picture: its goal is painted once by SDXL like a start picture, every key is painted from
+# the start and the goal blended (as far as the journey has come) - never from the key before: a picture painted on
+# itself key after key collapses into the same pattern of cells - and the last key is the goal itself
+JOURNEY = {"every": 3, "steps": 9, "strength": 0.35, "zoom": 0.006, "rot": 0.08, "model": "sdxl-turbo"}
 JOURNEY_KEY_S = 2.5              # seconds per key picture on a 32 GB Mac (estimated, 960 × 544, 3 steps of SDXL-Turbo)
 
 
@@ -48,11 +47,11 @@ def ease(u: float) -> float:
 
 
 def fix(way, move, k: int, figures: bool, last: bool) -> tuple:
-    """(way, move) the worker can make for act k: unknown → motion; a journey changes faces, so with figures in the
-    dream only the last act after the first may be one (dissolving at the end – the owner's rule: archetypes stay
-    recognisable); "out" only on the first act."""
+    """(way, move) the worker can make for act k: unknown → motion; a journey is a passage between two pictures, never
+    a dream's end (its last frames tend towards abstraction) and never with figures (it changes faces); "out" only on
+    the first act."""
     way = way if way in WAYS else "motion"
-    if way == "journey" and figures and (k == 0 or not last):
+    if way == "journey" and (figures or last):
         way = "motion"
     if way != "camera":
         return way, ""

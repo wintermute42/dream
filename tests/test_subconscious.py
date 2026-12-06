@@ -192,9 +192,10 @@ class Painter:
             step(i, 35)
         return Image.new("RGB", (1344, 768), (200, 10, 10))
 
-    def restyle(self, img, prompt, seed, look, figures, style, step, over=None):
+    def restyle(self, img, prompt, seed, look, figures, style, step, over=None, control=None):
         self.calls.append(("restyle", prompt, look[0], [f["part"] for f in figures], img.getpixel((0, 0))))
         self.over = getattr(self, "over", []) + [over]
+        self.control = getattr(self, "control", []) + [control]
         for i in range(35):
             step(i, 35)
         return Image.new("RGB", img.size, (10, 200, 10 + seed % 7))
@@ -852,8 +853,8 @@ def test_the_memory_becomes_a_dream_and_never_shows_as_it_is(made, tmp_path, mon
 
 
 def test_a_photo_is_painted_over_closely(made, tmp_path, capsys):
-    """Owner 2026-12-05: a start picture from an inspiration photo stays near the photo – painted over, no memory
-    video first; the photo itself still never shows as it is."""
+    """A start picture from an inspiration photo re-creates it closely – painted anew along its outlines, no memory
+    video first; the photo itself never shows."""
     assert ws.settings()["memory_way"] == "close"
     n = ws.add_influence("", invented(tmp_path / "p.jpg", (250, 250, 250), (1200, 1600)))
     s = scene(**acts(), influence=ws.influences()[n - 1], variants=2)
@@ -864,8 +865,8 @@ def test_a_photo_is_painted_over_closely(made, tmp_path, capsys):
     ws.run_scene(s, p)
     assert not [c for c in p.calls if c[0] == "still"]                       # never painted from words alone
     over = [c for c in p.calls if c[0] == "restyle"]
-    assert len(over) == 2 and all(near(c[4], (250, 250, 250)) for c in over)  # every variant over the photo itself
-    assert p.over == [ws.MEMORY_OVER] * 2 and 0 < ws.MEMORY_OVER < 0.75       # nearer than #327's 0.75
+    assert len(over) == 2 and all(near(c[4], (250, 250, 250)) for c in over)  # every variant along the photo's outlines
+    assert p.over == [None] * 2 and p.control == [ws.PHOTO_CONTROL] * 2       # painted anew: no pixel of the photo kept
     assert [c[1][0] for c in p.calls if c[0] == "motion"] == ["A", "C"]
     assert not any(near(f.getpixel((0, 0)), (250, 250, 250), 30) for f in made["frames"])
     assert ws.main(["plan", "--memory", "dream"]) == 0 and ws.settings()["memory_way"] == "dream"
@@ -958,3 +959,13 @@ def test_the_dream_workshops_folders_move_to_the_subconscious_once(monkeypatch):
     assert [s["id"] for s in ws.queue()] == ["abc12345"] and os.path.isdir(os.path.join(ws.config_dir(), "archetypes"))
     os.makedirs(old_s)                                                     # moved once: a later one is left alone
     assert ws.migrate() == [] and os.path.isdir(old_s)
+
+
+def test_claude_is_asked_to_re_create_a_photo_in_detail(claude, tmp_path):
+    claude.fake.reply = {"data": {"title": "t", "meaning": "m", "look": "ink", "start": "s", "acts": [
+        {"prompt": "a", "secs": 2.5, "look": "ink", "way": "motion", "move": "", "into": "flow"}], "figures": [],
+        "sign": "none", "style": "", "symbols": [], "feeling": ""}}
+    n = ws.add_influence("", invented(tmp_path / "p.jpg", (250, 250, 250), (1200, 1600)))
+    ws.new_scene("", "ink", influence=ws.influences()[n - 1], write=True, variants=1)
+    assert ws.PHOTO_START in json.dumps(claude.fake.calls[-1])
+    assert "never describe it as it is" not in json.dumps(claude.fake.calls[-1])
