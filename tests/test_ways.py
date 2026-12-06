@@ -204,7 +204,8 @@ def test_the_owner_can_name_the_way(capsys):
     for seed in range(12):                                                      # whatever the rule chose:
         random.seed(seed)
         u, _ = ws.new_scene("she listens", "organic", archetype="lantern-keeper", secs=8, climax="she turns to moss")
-        assert [a["way"] for a in ws.acts_of(u)][:-1] == ["motion"] * (len(u["acts"]) - 1)   # a climax after a journey
+        assert "journey" not in [a["way"] for a in ws.acts_of(u)][:-1]                # a climax after a journey
+        assert ws.acts_of(u)[0]["way"] == "camera"                              # the face held calmly once first
         v, _ = ws.new_scene("x", "ink", action="a hand opens slowly")
         assert ws.acts_of(v)[0]["way"] == "motion"                              # the owner's action is acted
 

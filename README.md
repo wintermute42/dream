@@ -875,8 +875,11 @@ into symbols); without, a simple rule does. `list` and `add` show the length, th
 - **Looks:** `ink`, `charcoal`, `woodcut`, `etching`, `goldline`, `gouache`, `screenprint`, `smoke`, `painted`, `film`.
   The interpreter chooses one per clip (never fully photographic); `--look` sets it. A look may change at an act's
   boundary (the next act starts from the last frame redrawn in the new look, edges kept by a ControlNet).
-- **Length:** acts of 5, 2.5 or 1 s, at most 4 acts and 20 s (`--secs`). About 13 minutes of computing per second of
-  video on a 32 GB Mac.
+- **Length and rhythm:** acts of 0.5, 1, 1.5, 2.5, 3.5, 5 or 8 s (a video-model act at most 5 s; 8 s only for a held
+  camera move or a journey), at most 4 acts and 20 s (`--secs`). The interpreter gives each dream a rhythm of its own –
+  never all acts the same length. An act after the first begins in one of three ways: **flow** (on from the last frame),
+  **hard cut** or **crossfade** (0.75 s) to a new picture of its own (painted like a start picture; part `shot-actN`).
+  About 13 minutes of computing per second of video on a 32 GB Mac.
 - **Figures:** up to two archetypes per scene (`--archetype` twice). Two figures stand left and right; each one's
   reference pictures act only on its own half (masked IP-Adapters), so **faces never mix**.
 - **Signs:** `archetype add … --signs "a lantern that burns blue"` – the interpreter shows them openly,
@@ -884,7 +887,12 @@ into symbols); without, a simple rule does. `list` and `add` show the length, th
 - **Faces:** `archetype face <name> --picture p.jpg [--box x0,y0,x1,y1]` keeps a face crop (512 px, no EXIF);
   `archetype faces <name>` lets Claude find the faces in the reference pictures. A scene with faces is painted
   **realistic first, then restyled** into its look, and every face gets a pass of its own with **only that person's
-  crops** (IP-Adapter Plus Face).
+  crops** (IP-Adapter Plus Face, strength 0.55 – `DREAM_FACE_STRENGTH`). Now and then (about one dream of the day in
+  four) the interpreter brings a known archetype with face crops even when no impression names it; then its face is
+  large, turned to the viewer and clearly lit, and with several acts the first is a calm camera move, so the face is
+  seen once before the video model moves it.
+- **Impressions weigh most:** a dream of the day is told the impressions as given, their motifs are its main symbols
+  (large in the start picture, at least one in every act); the dream memory only adds a little.
 - **Start pictures to choose from:** `--variants` (default 4, `plan --variants 1–8`) start pictures are painted;
   Claude picks the one that tells the idea best and rejects mixed faces (the features of one figure on another's face …) – if none
   fits, one more round. Without Claude the first is taken.

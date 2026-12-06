@@ -81,6 +81,7 @@ def scene(**kw):
     kw.setdefault("variants", 1)
     kw.setdefault("look", "ink")
     kw.setdefault("way", "motion")                  # #335: the rule mixes the ways; these tests are about motion
+    kw.setdefault("secs", 5)                        # without a length the rule picks a rhythm by chance
     s, _ = ws.new_scene(story=kw.pop("story", "a whale of glass swims through a library"), world=kw.pop("world", "smoke"), **kw)
     return s
 

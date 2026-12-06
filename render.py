@@ -1068,7 +1068,8 @@ FACES = {"adapter": "ip-adapter-plus-face_sdxl_vit-h.safetensors",
          "scale": float(os.environ.get("DREAM_FACE_SCALE") or 0.5),     # measured on the Mac 2026-12-05: 0.5
          "style_scale": float(os.environ.get("DREAM_STYLE_SCALE") or 0.5),
          "canny": "xinsir/controlnet-canny-sdxl-1.0", "control": 0.6, "restyle_steps": 35,
-         "face_px": 1024, "face_steps": 40, "face_strength": 0.45}
+         "face_px": 1024, "face_steps": 40,
+         "face_strength": float(os.environ.get("DREAM_FACE_STRENGTH") or 0.55)}   # 0.45 kept too little of the person
 MASK_BOXES = {"left": (0.0, 0.58), "right": (0.42, 1.0), "full": (0.0, 1.0)}
 
 
