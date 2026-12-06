@@ -27,10 +27,11 @@ DRIFT_DEG = 2.0                  # the drift's slow turn
 CAMERA_S = 4.0                   # seconds for a camera act (estimated: only resampling)
 # a journey act: a key picture every EVERY frames, STEPS × STRENGTH denoising steps each (live: about 1), the camera
 # moves in a little and turns while the dream wanders (the old #317 journey's numbers)
-JOURNEY = {"every": 3, "steps": 8, "strength": 0.4, "zoom": 0.006, "rot": 0.08, "model": "sdxl-turbo",
-           # a journey ends in a clear picture (painted on itself alone it drifts into abstraction): its
-           # goal is painted once from the picture it starts on, and every key leans towards it ever more
-           "goal": 0.7, "anchor": 0.45, "last": 0.8}
+JOURNEY = {"every": 3, "steps": 9, "strength": 0.35, "zoom": 0.006, "rot": 0.08, "model": "sdxl-turbo",
+           # a journey ends in a clear picture: its goal is painted once from the picture it starts on, and every key
+           # is painted from the start and the goal blended (as far as the journey has come) - never from the key
+           # before: a picture painted on itself key after key collapses into the same pattern of cells
+           "goal": 0.7}
 JOURNEY_KEY_S = 2.5              # seconds per key picture on a 32 GB Mac (estimated, 960 × 544, 3 steps of SDXL-Turbo)
 
 
@@ -126,18 +127,16 @@ def journey_u(i: int, keys: int) -> float:
     return ease(i / keys)
 
 
-def anchor_w(i: int, keys: int) -> float:
-    """How strongly key picture i leans towards the journey's goal: nothing at first, more and more, most at the end
-    – without it the picture painted on itself key after key drifts into the model's own abstraction."""
-    if i >= keys:
-        return JOURNEY["last"]
-    return JOURNEY["anchor"] * ease(i / keys) ** 2
-
-
-def goal_view(goal: Image.Image, size: tuple, i: int) -> Image.Image:
-    """The goal seen from key picture i's camera: as close and as turned as the journey has come by then."""
+def seen(img: Image.Image, size: tuple, i: int) -> Image.Image:
+    """A picture seen from key picture i's camera: as close and as turned as the journey has come by then."""
     z = (1 / (1 - JOURNEY["zoom"])) ** i
-    return frame_at(goal, size, z, 0.5, 0.5, JOURNEY["rot"] * i)
+    return frame_at(img, size, z, 0.5, 0.5, JOURNEY["rot"] * i)
+
+
+def key_base(src: Image.Image, goal: Image.Image, i: int, keys: int) -> Image.Image:
+    """What key picture i is painted from: the start and the goal, both seen from its camera, blended as far as the
+    journey has come (journey_u) – the same two pictures for every key, so nothing accumulates."""
+    return Image.blend(seen(src, src.size, i), seen(goal, src.size, i), journey_u(i, keys))
 
 
 def step_view(img: Image.Image, zoom: float, rot: float) -> Image.Image:

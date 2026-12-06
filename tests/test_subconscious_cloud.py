@@ -17,6 +17,7 @@ import subconscious_cloud as wc
 def scene(where="runpod", still=True, **kw):
     """A scene; one for RunPod has its start picture from this Mac already (#333) unless still=False."""
     kw.setdefault("way", "motion")                  # #335: the rule mixes the ways; the pod's numbers are for motion
+    kw.setdefault("secs", 5)                        # without a length the rule picks a rhythm by chance
     s, _ = ws.new_scene(kw.pop("story", "a whale of glass swims through a library"), "smoke", where=where, **kw)
     ws.enqueue(s)
     if where == "runpod" and still:

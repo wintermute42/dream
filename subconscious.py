@@ -58,6 +58,17 @@ FPS = 24
 ACTS = (("action", 121), ("climax", 61))       # in the order they are made (#329: no dissolving, no forming)
 STEPS = 30                                     # steps of the video model per act (as #318)
 STEP_S = {25: 20.0, 61: 55.0, 121: 130.0}      # seconds per step on a 32 GB Mac (#318, measured 2026-12-04)
+
+
+def step_s(frames: int) -> float:
+    """Seconds per video step for an act of `frames` frames: measured lengths as measured, others between them."""
+    pts = sorted(STEP_S.items())
+    if frames <= pts[0][0]:
+        return pts[0][1] * frames / pts[0][0]
+    for (f0, s0), (f1, s1) in zip(pts, pts[1:]):
+        if frames <= f1:
+            return s0 + (s1 - s0) * (frames - f0) / (f1 - f0)
+    return pts[-1][1] * frames / pts[-1][0]
 STILL_S = 75.0                                 # SDXL + refiner, 35 steps
 RESTYLE_S = 70.0                               # #331: SDXL + the canny ControlNet, 35 steps (estimated)
 FACE_S = 45.0                                  # #331: one face painted once more, 40 steps at 1024 px (estimated)
@@ -577,6 +588,8 @@ def new_scene(story: str = "", world: str = "", element: str = "", archetype: st
         plan["start"], how = given["start"].strip()[:600], ("given" if how == "rule" else how)
     if given.get("action") is not None and given["action"].strip():
         plan["acts"][0]["prompt"], how = given["action"].strip()[:600], ("given" if how == "rule" else how)
+        if how == "given":                             # an action given by hand is 5 s, as it always was
+            plan["acts"][0]["frames"] = interpreter.ACT_FRAMES[5.0]
     if climax and len(plan["acts"]) < interpreter.MAX_ACTS:
         plan["acts"].append({"prompt": climax.strip()[:600], "frames": interpreter.ACT_FRAMES[2.5],
                              "look": plan["acts"][-1]["look"], "way": "motion", "move": ""})
@@ -591,6 +604,17 @@ def new_scene(story: str = "", world: str = "", element: str = "", archetype: st
     for k, a in enumerate(acts):                       # #335: the gate again – a climax may have come after a journey
         a["way"], a["move"] = ways.fix(way or a.get("way"), a.get("move") or ("in" if way == "camera" else ""), k,
                                        bool(plan["figures"]), k == len(acts) - 1)
+    if acts[-1]["way"] == "journey" and len(acts) > 1 and last_ending() == "journey":
+        acts[-1].update(way="motion", move="")         # endings vary: never two journeys at the end in a row
+    if not way and plan["figures"] and len(acts) > 1 and not any(a["way"] == "camera" for a in acts) and acts[0]["way"] == "motion":
+        acts[0].update(way="camera", move="in")        # a face is held calmly once before the video model moves it
+    for a in acts:                                     # the video model makes at most MOTION_FRAMES at once
+        if a["way"] == "motion":
+            a["frames"] = min(int(a["frames"]), interpreter.MOTION_FRAMES)
+    if infl.get("picture") and settings().get("memory_way", "close") == "close":
+        for a in [plan, *acts]:                        # a photo painted over closely is always visibly painted
+            if interpreter.look_of(a["look"]).get("real"):
+                a["look"] = PHOTO_LOOK
     first = plan["figures"][0]["archetype"] if plan["figures"] else ""
     scene = {"id": uuid.uuid4().hex[:8], "v": 2, "title": (title or plan["title"] or story or text)[:80],
              "world": world, "element": el, "archetype": first, "influence": text[:600], "kind": infl.get("kind", ""),
@@ -631,6 +655,9 @@ def read_impressions(write: bool = True) -> dict | None:
     return diary.read(archetypes(), memory_picture if write else None, None if write else (lambda *a: None))
 
 
+FIGURE_CHANCE = 0.25    # how often a dream of the day may bring a known face though no impression names one
+
+
 def dream_of_the_day(write: bool = True, world: str = "", look: str = "", secs: float | None = None,
                      where: str = "mac", variants: int | None = None, style: str = "", figures=(),
                      way: str = "") -> tuple:
@@ -642,8 +669,7 @@ def dream_of_the_day(write: bool = True, world: str = "", look: str = "", secs: 
     if r is None and not lines:
         raise ValueError("nothing")
     known = archetypes()
-    extra = ["Dream memory (earlier dreams, most present first; what mattered may return transformed, never copied):",
-             *(lines or ["(empty)"])]
+    extra = []
     infl: dict = {"text": "", "kind": "", "picture": ""}
     if r is None:
         story = ""
@@ -652,15 +678,28 @@ def dream_of_the_day(write: bool = True, world: str = "", look: str = "", secs: 
         story = r["story"]
         if r["meaning"]:
             extra.append(f"The reading of the day: {r['meaning']}")
-        if r["motifs"]:                                # the impressions stay recognisable in the dream
-            extra.append("Motifs from the day's impressions - each must be clearly visible in the dream, they are its "
-                         "main symbols: " + ", ".join(r["motifs"]))
+        given = {x["id"]: x for x in diary.impressions()}
+        said = [given[i]["text"] for i in r.get("impressions") or [] if i in given and given[i].get("text")]
+        if said:                                       # the impressions weigh most: Claude reads them as given
+            extra.append("The day's impressions as given - the dream is made mainly of them:\n" +
+                         "\n".join(f"- {t[:300]}" for t in said))
+        motifs = [c["motif"] for c in r.get("carried") or [] if c.get("motif")] or r["motifs"]
+        if motifs:                                     # the impressions stay recognisable in the dream
+            extra.append("Motifs from the day's impressions - they are the dream's main symbols: the start picture "
+                         "shows them large and clearly, and every act shows at least one of them: " + ", ".join(motifs))
         if r["memory"]:
             imp = next((x for x in diary.impressions() if x["id"] == r["memory"]), None)
             if imp and imp["picture"]:
                 infl = {"text": imp["text"], "kind": imp["kind"], "picture": imp["picture"]}
         if not r["archetypes"]:
-            extra.append("This dream has no archetype: only places, things, moods, transformations.")
+            faces = [k for k in known if face_pictures(k)]
+            if faces and random.random() < FIGURE_CHANCE:  # now and then a known face, recognisable
+                extra.append("This dream may bring ONE known archetype if one fits the day (with a recognisable face: "
+                             + ", ".join(faces) + "); it then plays large and clear.")
+            else:
+                extra.append("This dream has no archetype: only places, things, moods, transformations.")
+    extra += ["Dream memory (earlier dreams, most present first; it adds only a little - what mattered may return "
+              "transformed, never copied):", *(lines or ["(empty)"])]
     who = [k for k in (list(figures) or (r["archetypes"] if r else [])) if k in known][:2]
     scene, how = new_scene(story, world, archetype=who[0] if who else "", figures=who[1:], influence=infl,
                            write=write, where=where, look=look, secs=secs, style=style, variants=variants,
@@ -674,6 +713,12 @@ def dream_of_the_day(write: bool = True, world: str = "", look: str = "", secs: 
             scene.update(continues=cont, memory="")            # it goes on from there, not from a photo
         diary.used(r["id"], scene["id"])
     return scene, how
+
+
+def last_ending() -> str:
+    """The way the latest planned dream ends ("" when there is none) – so the next one can end otherwise."""
+    q = [(s.get("added", ""), i, s) for i, s in enumerate(queue()) if s.get("v") == 2 and s.get("acts")]
+    return acts_of(max(q, key=lambda x: x[:2])[2])[-1]["way"] if q else ""
 
 
 # ---------- the queue ----------
@@ -805,7 +850,7 @@ def parts_of(scene: dict) -> list:
         out.append(("portrait", 35, STILL_S / 35))
     close = close_to_photo(scene)
     if scene.get("memory") and not close:
-        out.append(("memory", STEPS, STEP_S[MEMORY_FRAMES]))
+        out.append(("memory", STEPS, step_s(MEMORY_FRAMES)))
     if v2 and scene.get("continues"):
         out.append(("start", 35, RESTYLE_S / 35))          # #332: on from an earlier dream's last picture
     elif v2:
@@ -822,9 +867,12 @@ def parts_of(scene: dict) -> list:
     else:
         out.append(("start", 35, STILL_S / 35))
     changes = turns(scene)
+    new = shots(scene)
     for a in acts_of(scene):
         if a["name"] in changes:
             out.append(("turn-" + a["name"], 35, RESTYLE_S / 35))
+        if a["name"] in new:
+            out.append(("shot-" + a["name"], 35, STILL_S / 35))
         out.append(act_part(a))
     if v2:
         out.append(("finish", 1, FINISH_S))
@@ -840,7 +888,7 @@ def act_part(a: dict) -> tuple:
         return a["name"], 1, ways.CAMERA_S
     if a.get("way") == "journey":
         return a["name"], ways.journey_keys(a["frames"]) + 1, ways.JOURNEY_KEY_S   # + its goal
-    return a["name"], STEPS, STEP_S[a["frames"]]
+    return a["name"], STEPS, step_s(a["frames"])
 
 
 MOVE_NAMES = {"in": lambda: i18n.t("inwards"), "out": lambda: i18n.t("outwards"), "left": lambda: i18n.t("to the left"),
@@ -856,7 +904,8 @@ def ways_line(scene: dict) -> str:
         what = names.get(a["way"], a["way"])
         if a["way"] == "camera" and a["move"]:
             what += f" {MOVE_NAMES[a['move']]()}" if a["move"] in MOVE_NAMES else ""
-        out.append(f"{round(a['frames'] / FPS, 1):g} s {what}")
+        into = {"cut": i18n.t("hard cut"), "fade": i18n.t("crossfade")}.get(a["into"])
+        out.append((f"{into} → " if into else "") + f"{round(a['frames'] / FPS, 1):g} s {what}")
     return " · ".join(out)
 
 
@@ -1447,17 +1496,31 @@ def acts_of(scene: dict) -> list:
     if scene.get("v") == 2:
         return [{"name": f"act{i + 1}", "prompt": a["prompt"], "frames": int(a["frames"]),
                  "look": a.get("look") or scene.get("look", ""), "way": a.get("way") or "motion",
-                 "move": a.get("move") or ""} for i, a in enumerate(scene.get("acts") or [])]
-    return [{"name": act, "prompt": scene[act], "frames": frames, "look": "", "way": "motion", "move": ""}
+                 "move": a.get("move") or "", "into": (a.get("into") if i and a.get("into") in interpreter.INTOS
+                                                       else "flow")} for i, a in enumerate(scene.get("acts") or [])]
+    return [{"name": act, "prompt": scene[act], "frames": frames, "look": "", "way": "motion", "move": "", "into": "flow"}
             for act, frames in ACTS if scene.get(act)]
 
 
 def turns(scene: dict) -> list:
     """#331: the acts at whose beginning the look changes (the last frame before is painted anew in the new look).
-    #335: a journey changes into its look by itself – it dreams its way there."""
+    #335: a journey changes into its look by itself – it dreams its way there; an act that begins on a new picture
+    (a cut or a crossfade) is painted in its look anyway."""
     acts = acts_of(scene)
     return [a["name"] for i, a in enumerate(acts) if i and scene.get("v") == 2 and a["look"] != acts[i - 1]["look"]
-            and a["way"] != "journey"]
+            and a["way"] != "journey" and a["into"] == "flow"]
+
+
+def shots(scene: dict) -> list:
+    """The acts that begin on a new picture of their own: a hard cut or a crossfade (not the first act)."""
+    return [a["name"] for a in acts_of(scene)[1:] if a["into"] in ("cut", "fade")]
+
+
+def shot_prompt(scene: dict, act: dict) -> str:
+    """What the new picture of an act after a cut or a crossfade shows: the act's motif with the dream's symbols."""
+    symbols = [x for x in scene.get("symbols") or [] if x and x.lower() not in act["prompt"].lower()]
+    out = act["prompt"] + (f", {', '.join(symbols[:3])} clearly visible" if symbols else "")
+    return f"{out}, dreamlike, surreal, calm composition"
 
 
 def real_first(scene: dict) -> bool:
@@ -1525,6 +1588,7 @@ def start_prompt(scene: dict) -> str:
             continue
         if f["part"] in ("left", "right"):
             out.append(f"{arch['name']} on the {f['part']} side of the picture")
+        out.append(f"{arch['name']}'s face large, turned towards the viewer, calm and clearly lit")   # recognisable
         signs = interpreter.sign_words(arch, scene.get("sign", "hint"))
         if signs:
             out.append(signs)
@@ -1588,8 +1652,11 @@ def remembered(scene: dict, folder: str, painter, tell, step):
     return Image.open(kept).convert("RGB")
 
 
-MEMORY_OVER = 0.55      # how much of a photo is painted anew when it is painted over closely (img2img, outlines kept)
+MEMORY_OVER = 0.7       # how much of a photo is painted anew when it is painted over closely (img2img, its outlines
+#                         held by the canny ControlNet): visibly in the dream's look, its composition kept
+PHOTO_LOOK = "painted"  # a photographic look would leave the photo as it was: such a scene is painted instead
 TURN = 12               # #331: frames the last picture of an act takes to cross into the same picture in the new look
+FADE = 18               # frames of a crossfade between two acts (the end of one over the beginning of the next)
 ROUNDS = 2              # #331: start pictures are painted at most twice (the interpreter may ask for new ones once)
 
 
@@ -1689,12 +1756,21 @@ def _continued(scene: dict, painter, step) -> object:
 
 def _join(scene: dict, made: dict, folder: str) -> list:
     """The acts forward only; #331 a change of look: the last frame of the act before crosses into the same picture
-    painted anew (TURN frames), the next act goes on from there."""
+    painted anew (TURN frames), the next act goes on from there; an act on a new picture of its own follows in a hard
+    cut or crosses in over the last FADE frames."""
     from PIL import Image
     acts, changes = acts_of(scene), turns(scene)
     seq = list(made[acts[0]["name"]])
     for a in acts[1:]:
-        if a["name"] in changes:
+        if a["into"] == "cut":                         # a hard cut: the new picture at once
+            seq += made[a["name"]]
+        elif a["into"] == "fade":                      # a crossfade: the act's end over the next one's beginning
+            nxt = made[a["name"]]
+            f = max(1, min(FADE, len(seq) - 1, len(nxt) - 1))
+            for j in range(f):
+                seq[len(seq) - f + j] = Image.blend(seq[len(seq) - f + j], nxt[j].resize(seq[-1].size), (j + 1) / (f + 1))
+            seq += nxt[f:]
+        elif a["name"] in changes:
             turned = Image.open(os.path.join(folder, f"turn-{a['name']}.png")).convert("RGB").resize(seq[-1].size)
             seq += [Image.blend(seq[-1], turned, j / TURN) for j in range(1, TURN)]
             seq += made[a["name"]]
@@ -1728,8 +1804,9 @@ def journey(scene: dict, k: int, src, folder: str, painter, tell) -> list:
     """#335 a journey act (#317's "Traumreise", without hurry): key pictures, each painted from the one before seen a
     little closer and turned, while the prompt and the start noise wander from where the picture comes from to the
     act's motif; the frames between them blended. Each key picture is kept: a stop loses at most the one under way.
-    Its goal – the act's motif painted once over the picture it starts on – is where it ends: every key leans towards
-    it more and more (`ways.anchor_w`), so the journey ends in a clear picture, not in the model's own abstraction."""
+    Its goal – the act's motif painted once over the picture it starts on – is where it ends: every key is painted
+    from the start and the goal blended (`ways.key_base`), never from the key before, so nothing piles up into a
+    pattern and the journey ends in a clear picture."""
     from PIL import Image
     act = acts_of(scene)[k]
     n, J = ways.journey_keys(act["frames"]), ways.JOURNEY
@@ -1752,9 +1829,7 @@ def journey(scene: dict, k: int, src, folder: str, painter, tell) -> list:
     keys = [src]
     for i in range(1, n + 1):
         def paint(i=i):
-            moved = ways.step_view(keys[-1], J["zoom"], J["rot"])
-            moved = Image.blend(moved, ways.goal_view(goal, src.size, i), ways.anchor_w(i, n))
-            return painter.journey(moved, came, goes, ways.journey_u(i, n), seed, seed2)
+            return painter.journey(ways.key_base(src, goal, i, n), came, goes, ways.journey_u(i, n), seed, seed2)
         keys.append(kept(os.path.join(keep, f"{i:04d}.jpg"), paint))
         tell(act["name"], i + 1, n + 1)
     return ways.journey_frames(keys, act["frames"])
@@ -1814,7 +1889,7 @@ def run_scene(scene: dict, painter=None, report=None, until: str = "") -> str:
     if until == "start":
         return ""
     made: dict = {}
-    changes = turns(scene)
+    changes, new = turns(scene), shots(scene)
     figs = None
     for k, act in enumerate(acts):
         name = act["name"]
@@ -1823,7 +1898,16 @@ def run_scene(scene: dict, painter=None, report=None, until: str = "") -> str:
             made[name] = _frames_of(kept)
             continue
         src = start if k == 0 else made[acts[k - 1]["name"]][-1]
-        if name in changes:                            # #331: the look changes – the last picture painted anew
+        if name in new:                                # a cut or a crossfade: a new picture of the act's own
+            shot = os.path.join(folder, f"shot-{name}.png")
+            if not os.path.isfile(shot):
+                figs = figs if figs is not None else [{"faces": f["faces"], "part": f["part"]} for f in figures_of(scene)]
+                tell("shot-" + name, 0, 35)
+                _save_png(painter.still(shot_prompt(scene, act), scene["seed"] + 700 + k, [], [], None,
+                                        stepper("shot-" + name), look=interpreter.still_words(act["look"]),
+                                        figures=figs), shot)
+            src = Image.open(shot).convert("RGB").resize(start.size, Image.LANCZOS)
+        elif name in changes:                            # #331: the look changes – the last picture painted anew
             turned = os.path.join(folder, f"turn-{name}.png")
             if not os.path.isfile(turned):
                 figs = figs if figs is not None else [{"faces": f["faces"], "part": f["part"]} for f in figures_of(scene)]
@@ -1981,6 +2065,8 @@ def part_name(part: str) -> str:
         return i18n.t("Act {n}", n=part[3:])
     if re.fullmatch(r"turn-act\d", part):
         return i18n.t("New look for act {n}", n=part[8:])
+    if re.fullmatch(r"shot-act\d", part):
+        return i18n.t("New picture for act {n}", n=part[8:])
     return PART_NAMES["start"]()
 
 
@@ -2287,6 +2373,9 @@ def main(argv=None) -> int:
     p.add_argument("action", choices=("add", "list", "remove"))
     p.add_argument("name", nargs="?", default="")
     p.add_argument("--picture", default="")
+    p = sub.add_parser("rules", help="the owner's own rules for the dream interpreter (kept in the config folder)")
+    p.add_argument("action", choices=("show", "set", "clear"))
+    p.add_argument("--file", default="", help="set: read the rules from this file (else from stdin)")
     sub.add_parser("rife", help="install RIFE (in-between frames for the slow motion, ~440 MB)")
     p = sub.add_parser("impression", help="#332: an impression of the day (kept as given, read before the next dream)")
     p.add_argument("action", choices=("add", "list", "remove"))
@@ -2600,6 +2689,26 @@ def main(argv=None) -> int:
         ok = remove_style(o.name)
         _say("Done.") if ok else _say("No such style picture.")
         return 0 if ok else 2
+    if cmd == "rules":
+        if o.action == "show":
+            print(interpreter.own_rules() or i18n.t("No rules of your own yet."))
+            return 0
+        if o.action == "clear":
+            interpreter.set_rules("")
+            _say("Done.")
+            return 0
+        try:
+            text = open(o.file, encoding="utf-8").read() if o.file else sys.stdin.read()
+        except OSError:
+            _say("The file does not open.")
+            return 2
+        if not text.strip():
+            _say("No rules given.")
+            return 2
+        interpreter.set_rules(text)
+        _say("Your rules are kept ({n} characters); the interpreter reads them before every dream.",
+             n=len(interpreter.own_rules()))
+        return 0
     if cmd == "rife":
         found = finish.rife_binary()
         if not found:

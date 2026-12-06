@@ -3,6 +3,7 @@ the worker can make (looks, act lengths, at most 20 s, figures in their own part
 choice among them, every face once more with only its own person's crops (two people never mixed), a drawn look over a
 realistic first picture, the look's change at an act boundary, the colouring and the in-between frames, the menu bar
 that says at once what the owner chose. No model, no GPU, no RIFE: stand-ins; invented archetypes and pictures only."""
+import re
 import io
 import json
 import os
@@ -26,6 +27,24 @@ KNOWN = {"lantern-keeper": {"name": "Lantern keeper", "about": "an old keeper wh
 
 
 # ---------- the plan ----------
+def test_acts_have_a_rhythm_of_their_own():
+    p = it.normalise({"acts": [{"prompt": "a", "secs": 8, "way": "camera", "move": "in", "into": "cut"},
+                               {"prompt": "b", "secs": 0.5, "way": "motion", "into": "cut"},
+                               {"prompt": "c", "secs": 8, "way": "motion", "into": "fade"},
+                               {"prompt": "d", "secs": 1.5, "way": "camera", "move": "left", "into": "jump"}]},
+                     "ink", KNOWN)
+    assert [a["frames"] for a in p["acts"]] == [193, 13, 121, 37]   # a long held picture; motion at most 5 s
+    assert [a["into"] for a in p["acts"]] == ["flow", "cut", "fade", "flow"]    # the first act and unknown: flow
+    assert "never all acts the same length" in it.SYSTEM and '"cut"' in it.SYSTEM and '"fade"' in it.SYSTEM
+    assert "into" in it.SCHEMA["properties"]["acts"]["items"]["required"]
+
+
+def test_the_rule_varies_its_rhythm():
+    got = {tuple(a["frames"] for a in it.plan_by_rule("a lamp", "fog", [], KNOWN, seed=n)["acts"])
+           for n in range(30)}
+    assert len(got) > 3                                              # not every rule dream the same lengths
+
+
 def test_a_plan_is_made_makeable():
     p = it.normalise({"look": "neon-kitsch", "acts": [{"prompt": "a", "secs": 4.2}, {"prompt": "b", "secs": 2},
                                                       {"prompt": "c", "secs": 0.3}, {"prompt": "d", "secs": 9},
@@ -33,7 +52,8 @@ def test_a_plan_is_made_makeable():
                       "figures": [{"archetype": "lantern-keeper", "part": "left"}, {"archetype": "nobody"},
                                   {"archetype": "glass-gardener", "part": "left"}], "sign": "loud"}, "ink", KNOWN)
     assert p["look"] in it.LOW_RES and p["sign"] == "hint"                   # unknown look and sign: the rule's
-    assert [a["frames"] for a in p["acts"]] == [121, 61, 25, 121]            # 5, 2.5, 1, 5 s – at most four acts
+    assert [a["frames"] for a in p["acts"]] == [85, 61, 13, 121]             # 3.5, 2.5, 0.5, 5 s – at most four acts
+    assert [a["into"] for a in p["acts"]] == ["flow"] * 4                    # no beginning given: on from the frame before
     assert it.secs_of(p["acts"]) <= it.MAX_SECS
     assert p["figures"] == [{"archetype": "lantern-keeper", "part": "left"}, {"archetype": "glass-gardener", "part": "right"}]
     one = it.normalise({"acts": [{"prompt": "x", "secs": 5}] * 4, "figures": ["lantern-keeper"]}, "ink", KNOWN, "woodcut", 6)
@@ -74,7 +94,7 @@ def test_a_scene_carries_the_plan_and_says_where_each_figure_stands():
 def test_the_queue_names_the_computing_time_before(capsys):
     assert ws.main(["add", "a lantern grows roots", "--world", "ink", "--secs", "8", "--look", "etching", "--way", "motion"]) == 0
     out = capsys.readouterr().out
-    assert "7.5 s" in out and "etching" in out and "computing time about 1 h" in out
+    assert re.search(r"\d(\.\d)? s of video", out) and "etching" in out and "computing time about" in out
     assert ws.main(["list"]) == 0 and "about" in capsys.readouterr().out
 
 
@@ -202,7 +222,7 @@ def test_the_dreams_symbols_stay_recognisable_in_an_abstract_world(claude, made,
     assert "fractal patterns only faintly in the background" in p
     assert "faintly" not in ws.start_prompt({**s, "world": "organic", "element": "fern"})   # only abstract worlds
     assert "recognisable as what they are" in it.SYSTEM and "swallow" in it.SYSTEM
-    assert "by duty and never" in it.SYSTEM and "animals" in it.SYSTEM            # not always the same archetypes
+    assert "never by duty" in it.SYSTEM and "one dream in four" in it.SYSTEM and "animals" in it.SYSTEM            # not always the same archetypes
     assert "imagery absurd" in it.SYSTEM and "direct" in it.SYSTEM
     assert "pick" in [x for x, _, _ in ws.parts_of(s)]                       # one variant is looked at too
     seen, answers = [], iter([{"pick": 0, "again": True, "why": "a colour swirl, no key", "faces": {}},
@@ -242,6 +262,31 @@ def test_a_style_picture_gives_the_look(made, tmp_path):
     ws.run_scene(s, p)
     assert p.looks[0][2] is not None and near(p.looks[0][2].getpixel((0, 0)), (200, 160, 0), 8)
     assert ws.remove_style("copper-tide") and ws.styles() == []
+
+
+# ---------- the rhythm: cuts and crossfades ----------
+def test_an_act_may_begin_with_a_hard_cut_or_a_crossfade(made, claude):  # noqa: F811
+    claude.fake.reply = answer(json.dumps({
+        "title": "Three views", "meaning": "a door seen three ways", "look": "ink", "start": "S a closed door",
+        "acts": [{"prompt": "A the door slowly opens", "secs": 2.5, "look": "ink", "way": "motion", "into": "flow"},
+                 {"prompt": "C a key close up", "secs": 1, "look": "gouache", "way": "motion", "into": "cut"},
+                 {"prompt": "D a garden behind it", "secs": 2.5, "look": "gouache", "way": "motion", "into": "fade"}],
+        "figures": [], "sign": "none", "style": "", "symbols": ["door"]}))
+    s, how = ws.new_scene("a door", "ink", write=True, variants=1)
+    ws.enqueue(s)
+    assert ws.shots(s) == ["act2", "act3"] and ws.turns(s) == []          # a new picture needs no change of look
+    assert [p for p, _, _ in ws.parts_of(s)][-7:] == ["act1", "shot-act2", "act2", "shot-act3", "act3", "finish", "join"]
+    assert "hard cut" in ws.ways_line(s) and "crossfade" in ws.ways_line(s)
+    p = Painter()
+    ws.run_scene(s, p)
+    stills = [c for c in p.calls if c[0] == "still"][-2:]
+    assert stills[0][1].startswith("C a key close up") and "door clearly visible" in stills[0][1]
+    motions = [c for c in p.calls if c[0] == "motion"]
+    assert [m[3] for m in motions[1:]] == [(200, 10, 10)] * 2               # acts 2 and 3 begin on their new pictures
+    f = made["frames"]
+    assert len(f) == 61 + 25 + 61 - ws.FADE                                  # a cut adds all, a crossfade overlaps
+    cut = 61
+    assert near(f[cut - 1].getpixel((0, 0)), (30, 60, 0), 12) and near(f[cut].getpixel((0, 0)), (60, 0, 0), 12)
 
 
 # ---------- the look changes inside a dream ----------
@@ -342,3 +387,22 @@ def test_the_pod_gets_every_figures_faces_and_the_style(tmp_path):
     assert set(json.load(open(cfg / "archetypes.json"))) == {"lantern-keeper", "glass-gardener"}
     assert len(os.listdir(cfg / "archetypes" / "glass-gardener" / "faces")) == 3
     assert os.path.isfile(cfg / "styles" / "gold.jpg")
+
+
+# ---------- the owner's own rules ----------
+def test_the_owners_own_rules_stay_in_the_config_folder_and_reach_every_reading(claude, tmp_path, capsys):  # noqa: F811
+    assert it.own_rules() == "" and it.with_rules("SYS") == "SYS"
+    f = tmp_path / "rules.md"
+    f.write_text("An invented rule: every dream has a blue door.\n")
+    assert ws.main(["rules", "set", "--file", str(f)]) == 0
+    path = it.rules_path()
+    assert path.startswith(os.environ["DREAM_CONFIG_DIR"]) and oct(os.stat(path).st_mode & 0o777) == "0o600"
+    assert ws.main(["rules", "show"]) == 0 and "blue door" in capsys.readouterr().out
+    assert it.with_rules("SYS").startswith("SYS") and it.with_rules("SYS").endswith("every dream has a blue door.")
+    claude.fake.reply = answer(json.dumps({"title": "t", "meaning": "m", "look": "ink", "start": "s",
+                                           "acts": [{"prompt": "a", "secs": 2.5, "look": "ink", "way": "motion",
+                                                     "move": "", "into": "flow"}],
+                                           "figures": [], "sign": "none", "style": "", "symbols": [], "feeling": ""}))
+    ws.new_scene("a door", "ink", write=True, variants=1)
+    assert "blue door" in json.dumps(claude.fake.calls[-1])
+    assert ws.main(["rules", "clear"]) == 0 and not os.path.exists(path) and it.with_rules("SYS") == "SYS"

@@ -81,6 +81,7 @@ def scene(**kw):
     kw.setdefault("variants", 1)
     kw.setdefault("look", "ink")
     kw.setdefault("way", "motion")                  # #335: the rule mixes the ways; these tests are about motion
+    kw.setdefault("secs", 5)                        # without a length the rule picks a rhythm by chance
     s, _ = ws.new_scene(story=kw.pop("story", "a whale of glass swims through a library"), world=kw.pop("world", "smoke"), **kw)
     return s
 
@@ -870,6 +871,14 @@ def test_a_photo_is_painted_over_closely(made, tmp_path, capsys):
     assert ws.main(["plan", "--memory", "dream"]) == 0 and ws.settings()["memory_way"] == "dream"
     assert "memory" in [p for p, _, _ in ws.parts_of(s)]
     assert ws.main(["plan", "--memory", "close"]) == 0
+
+
+def test_a_photo_is_never_left_photographic(tmp_path):
+    n = ws.add_influence("", invented(tmp_path / "p.jpg", (90, 90, 90), (800, 600)))
+    s, _ = ws.new_scene("a quiet street", "smoke", influence=ws.influences()[n - 1], look="film", variants=1)
+    assert s["look"] == ws.PHOTO_LOOK and all(a["look"] == ws.PHOTO_LOOK for a in ws.acts_of(s))
+    t, _ = ws.new_scene("a quiet street", "smoke", look="film", variants=1)
+    assert t["look"] == "film"                                                # without a photo the look stays
 
 
 def test_the_command_for_memories_and_references(tmp_path, capsys):

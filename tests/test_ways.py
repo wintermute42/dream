@@ -91,13 +91,29 @@ def test_a_journeys_key_pictures_and_the_frames_between():
     assert near(f[1].getpixel((0, 0)), (30, 0, 0)) and near(f[5].getpixel((0, 0)), (150, 0, 0))
 
 
-def test_a_journey_leans_ever_more_towards_its_goal():
-    w = [ways.anchor_w(i, 40) for i in range(1, 41)]
-    assert w[0] < 0.001 and w == sorted(w) and w[-2] < ways.JOURNEY["anchor"] < w[-1] == ways.JOURNEY["last"]
-    goal = Image.new("RGB", (960, 544), (0, 0, 0))
+def test_every_key_is_painted_from_the_start_and_the_goal_never_from_the_key_before():
+    src, goal = Image.new("RGB", (960, 544), (0, 0, 200)), Image.new("RGB", (960, 544), (200, 0, 0))
     goal.paste((255, 255, 255), (430, 222, 530, 322))                          # a white square in the middle
-    seen = ways.goal_view(goal, (960, 544), 40)                                 # seen as close as key 40
-    assert sum(1 for x in range(0, 960, 4) if seen.getpixel((x, 272))[0] > 128) > 100 / 4 * 1.2
+    first, half, last = (ways.key_base(src, goal, i, 40) for i in (1, 20, 40))
+    assert first.getpixel((480, 100))[2] > 190 and last.getpixel((480, 100))[0] > 190    # from the start to the goal
+    assert 60 < half.getpixel((480, 100))[0] < 140                                       # blended on the way
+    assert sum(1 for x in range(0, 960, 4) if last.getpixel((x, 272))[1] > 128) > 100 / 4 * 1.2  # seen closer
+
+
+def test_two_dreams_in_a_row_never_both_end_in_a_journey(claude, monkeypatch):  # noqa: F811
+    plan = {"title": "t", "meaning": "m", "look": "ink", "start": "a bell in fog", "figures": [], "sign": "none",
+            "style": "", "symbols": ["bell"], "feeling": "still",
+            "acts": [{"prompt": "the bell rings", "secs": 5, "look": "ink", "way": "motion", "move": ""},
+                     {"prompt": "the bell melts into fog", "secs": 2.5, "look": "ink", "way": "journey", "move": ""}]}
+    claude.fake.reply = answer(json.dumps(plan))
+    a, _ = ws.new_scene("a bell", "smoke", write=True, variants=1)
+    assert ws.acts_of(a)[-1]["way"] == "journey"
+    ws.enqueue(a)
+    b, _ = ws.new_scene("a bell", "smoke", write=True, variants=1)
+    assert ws.acts_of(b)[-1]["way"] == "motion"                                # the next one ends otherwise
+    ws.enqueue(b)
+    c, _ = ws.new_scene("a bell", "smoke", write=True, variants=1)
+    assert ws.acts_of(c)[-1]["way"] == "journey"
 
 
 def test_a_journey_ends_on_the_dreams_symbols():
@@ -106,6 +122,7 @@ def test_a_journey_ends_on_the_dreams_symbols():
     p = ws.journey_prompt(s, 0)
     assert "one clear picture, lantern, well clearly recognisable" in p and "only faintly in the background" in p
     assert "never in a pattern or abstraction" in it.SYSTEM and "dissolving at the end" not in it.SYSTEM
+    assert "most dreams do not end in a journey" in it.SYSTEM
     s["acts"] = [{"prompt": "the lantern sinks", "frames": 61, "look": "ink", "way": "motion", "move": ""}]
     assert ws.act_prompt(s, "act1").startswith("the lantern sinks, well clearly visible")   # named once, the rest added
     assert "names its main symbol" in it.SYSTEM
@@ -187,7 +204,8 @@ def test_the_owner_can_name_the_way(capsys):
     for seed in range(12):                                                      # whatever the rule chose:
         random.seed(seed)
         u, _ = ws.new_scene("she listens", "organic", archetype="lantern-keeper", secs=8, climax="she turns to moss")
-        assert [a["way"] for a in ws.acts_of(u)][:-1] == ["motion"] * (len(u["acts"]) - 1)   # a climax after a journey
+        assert "journey" not in [a["way"] for a in ws.acts_of(u)][:-1]                # a climax after a journey
+        assert ws.acts_of(u)[0]["way"] == "camera"                              # the face held calmly once first
         v, _ = ws.new_scene("x", "ink", action="a hand opens slowly")
         assert ws.acts_of(v)[0]["way"] == "motion"                              # the owner's action is acted
 

@@ -116,9 +116,12 @@ them make the story of ONE dream (English, one or two sentences, one
 clear picture-idea, surreal, psychedelic, absurd, never kitsch). Let the symbolism be clear and the imagery absurd;
 sometimes direct - the thing itself, plainly, in an impossible situation - instead of veiled.
 
-Archetypes: a known archetype plays only when an impression names it or describes it (by name, by its look or its
-signs), or when the owner's note in the dream memory says it mattered - never out of duty, never because it appeared
-in earlier dreams. Most dreams have no archetype: other people (strangers, a crowd, a child), animals, events, places,
+The impressions are the heart of the dream: most of what is seen comes from them; the dream memory adds only a
+little.
+
+Archetypes: a known archetype plays when an impression names it or describes it (by name, by its look or its signs),
+or when the owner's note in the dream memory says it mattered - never because it appeared in earlier dreams. Now and
+then (about one dream in four) one that fits the day plays though nothing names it. Most dreams have no archetype: other people (strangers, a crowd, a child), animals, events, places,
 things, moods, transformations - they need no archetype. List the keys of the archetypes that play (at most two).
 
 The dream memory lists earlier dreams, most present first, with the owner's notes on what mattered and why. What
@@ -223,7 +226,8 @@ def read(known: dict, pictures=None, ask=None) -> dict | None:
 
 def _ask_claude(text: str, pics: list) -> dict | None:
     import claude
-    out = claude.ask("subconscious", "write", READ_SYSTEM, [*pics, text] if pics else text, schema=READ_SCHEMA,
+    import interpreter
+    out = claude.ask("subconscious", "write", interpreter.with_rules(READ_SYSTEM), [*pics, text] if pics else text, schema=READ_SCHEMA,
                      max_tokens=1500, timeout=120.0)
     return out["data"] if out else None
 
