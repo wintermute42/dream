@@ -591,6 +591,12 @@ def new_scene(story: str = "", world: str = "", element: str = "", archetype: st
     for k, a in enumerate(acts):                       # #335: the gate again – a climax may have come after a journey
         a["way"], a["move"] = ways.fix(way or a.get("way"), a.get("move") or ("in" if way == "camera" else ""), k,
                                        bool(plan["figures"]), k == len(acts) - 1)
+    if acts[-1]["way"] == "journey" and len(acts) > 1 and last_ending() == "journey":
+        acts[-1].update(way="motion", move="")         # endings vary: never two journeys at the end in a row
+    if infl.get("picture") and settings().get("memory_way", "close") == "close":
+        for a in [plan, *acts]:                        # a photo painted over closely is always visibly painted
+            if interpreter.look_of(a["look"]).get("real"):
+                a["look"] = PHOTO_LOOK
     first = plan["figures"][0]["archetype"] if plan["figures"] else ""
     scene = {"id": uuid.uuid4().hex[:8], "v": 2, "title": (title or plan["title"] or story or text)[:80],
              "world": world, "element": el, "archetype": first, "influence": text[:600], "kind": infl.get("kind", ""),
@@ -674,6 +680,12 @@ def dream_of_the_day(write: bool = True, world: str = "", look: str = "", secs: 
             scene.update(continues=cont, memory="")            # it goes on from there, not from a photo
         diary.used(r["id"], scene["id"])
     return scene, how
+
+
+def last_ending() -> str:
+    """The way the latest planned dream ends ("" when there is none) – so the next one can end otherwise."""
+    q = [(s.get("added", ""), i, s) for i, s in enumerate(queue()) if s.get("v") == 2 and s.get("acts")]
+    return acts_of(max(q, key=lambda x: x[:2])[2])[-1]["way"] if q else ""
 
 
 # ---------- the queue ----------
@@ -1588,7 +1600,9 @@ def remembered(scene: dict, folder: str, painter, tell, step):
     return Image.open(kept).convert("RGB")
 
 
-MEMORY_OVER = 0.55      # how much of a photo is painted anew when it is painted over closely (img2img, outlines kept)
+MEMORY_OVER = 0.7       # how much of a photo is painted anew when it is painted over closely (img2img, its outlines
+#                         held by the canny ControlNet): visibly in the dream's look, its composition kept
+PHOTO_LOOK = "painted"  # a photographic look would leave the photo as it was: such a scene is painted instead
 TURN = 12               # #331: frames the last picture of an act takes to cross into the same picture in the new look
 ROUNDS = 2              # #331: start pictures are painted at most twice (the interpreter may ask for new ones once)
 
@@ -1728,8 +1742,9 @@ def journey(scene: dict, k: int, src, folder: str, painter, tell) -> list:
     """#335 a journey act (#317's "Traumreise", without hurry): key pictures, each painted from the one before seen a
     little closer and turned, while the prompt and the start noise wander from where the picture comes from to the
     act's motif; the frames between them blended. Each key picture is kept: a stop loses at most the one under way.
-    Its goal – the act's motif painted once over the picture it starts on – is where it ends: every key leans towards
-    it more and more (`ways.anchor_w`), so the journey ends in a clear picture, not in the model's own abstraction."""
+    Its goal – the act's motif painted once over the picture it starts on – is where it ends: every key is painted
+    from the start and the goal blended (`ways.key_base`), never from the key before, so nothing piles up into a
+    pattern and the journey ends in a clear picture."""
     from PIL import Image
     act = acts_of(scene)[k]
     n, J = ways.journey_keys(act["frames"]), ways.JOURNEY
@@ -1752,9 +1767,7 @@ def journey(scene: dict, k: int, src, folder: str, painter, tell) -> list:
     keys = [src]
     for i in range(1, n + 1):
         def paint(i=i):
-            moved = ways.step_view(keys[-1], J["zoom"], J["rot"])
-            moved = Image.blend(moved, ways.goal_view(goal, src.size, i), ways.anchor_w(i, n))
-            return painter.journey(moved, came, goes, ways.journey_u(i, n), seed, seed2)
+            return painter.journey(ways.key_base(src, goal, i, n), came, goes, ways.journey_u(i, n), seed, seed2)
         keys.append(kept(os.path.join(keep, f"{i:04d}.jpg"), paint))
         tell(act["name"], i + 1, n + 1)
     return ways.journey_frames(keys, act["frames"])

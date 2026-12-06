@@ -792,8 +792,10 @@ wird nichts verschoben: vorher stoppen (`dream-dreams uninstall` mit der alten V
 **Eine Szene, Schritt für Schritt** (jeder wird gesichert, sobald er fertig ist):
 
 1. **Foto** (nur mit Foto, siehe unten): seit 2026-12-05 wird das Startbild **direkt über das Foto gemalt**
-   (`plan --memory close`, Standard): SDXL hält die Umrisse des Fotos (Canny-ControlNet) und malt 55 % davon im Look des
-   Traums neu – Aufbau, Licht und Farben bleiben nah am Original, das Foto selbst erscheint nie so, wie es war.
+   (`plan --memory close`, Standard): SDXL hält die Umrisse des Fotos (Canny-ControlNet) und malt 70 % davon im Look des
+   Traums neu – sichtbar übermalt, Aufbau und Umrisse bleiben nah am Original; das Foto selbst erscheint nie so, wie es
+   war. Ein fotografischer Look (Film, Rauch) ließe es fast unverändert, darum wird eine solche Szene im Look *painted*
+   gemalt.
    `plan --memory dream` bringt den früheren Weg zurück: Das Videomodell nimmt das Foto als erstes Bild und lässt es
    zum Traum werden (25 Bilder, ca. 10 Minuten); aus einem späten, schon verwandelten Bild wächst das Startbild.
 2. **Startbild:** SDXL 1.0 + Refiner, Film-Look, 35 Schritte (ca. 75 s). Mit Archetyp: seine Referenzbilder über den
@@ -957,8 +959,9 @@ geschätzte Rechenzeit.
     Startrauschen dorthin wandern; dazwischen wird überblendet. Für Übergänge und Verwandlungen; etwa 2–3 s pro
     Schlüsselbild (geschätzt, 40 für einen 5-s-Akt). Einen neuen Look erreicht sie von selbst. Sie **endet immer in
     einem klaren Bild**: ihr Ziel – das Motiv des Akts mit den Symbolen des Traums – wird einmal aus dem Bild gemalt, auf
-    dem sie beginnt, und jedes Schlüsselbild neigt sich mehr dazu (ohne diesen Anker trieb sie in die eigene
-    Abstraktion des Modells). Eine Traumreise verändert Gesichter: mit Archetypen im Traum ist sie nur als **letzter Akt** erlaubt,
+    dem sie beginnt, und jedes Schlüsselbild wird aus Start und Ziel gemalt, so weit gemischt, wie die Reise gekommen
+    ist – nie aus dem vorigen Schlüsselbild (ein Bild, das immer wieder auf sich selbst gemalt wird, zerfällt in
+    dasselbe Zellmuster). Die meisten Träume enden nicht mit einer Traumreise, und zwei Träume nacheinander nie beide. Eine Traumreise verändert Gesichter: mit Archetypen im Traum ist sie nur als **letzter Akt** erlaubt,
     nie als erster – ihre Gesichter bleiben erkennbar.
 
   Ohne Claude mischt die Regel (mit Figuren: Bewegung, der letzte von mehreren Akten vielleicht eine Traumreise).

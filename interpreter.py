@@ -190,7 +190,8 @@ You read a dream (a story, an influence, maybe a remembered photo and archetypes
    "journey" - the picture dreams itself onwards into the act's prompt, everything flowing and melting (Dream's own
    morph): transitions, transformations of the whole picture into another. A journey always ends in one clear,
    recognisable picture of its act's prompt (name the dream's symbols in it) - never in a pattern or abstraction. A
-   journey changes faces, so with figures in the dream it may only be the last act, never the first. "move" is "" except for "camera".
+   journey changes faces, so with figures in the dream it may only be the last act, never the first. Vary how
+   dreams end: coming to rest in motion, a held camera picture, or a journey - most dreams do not end in a journey. "move" is "" except for "camera".
 6. A change of look inside the dream is allowed at an act boundary (give that act another "look"), e.g. dark drawn
    black and white turning into colourful painting - only when the dream's meaning turns there.
 7. Figures: archetypes play only when the dream names them or the meaning really needs them, never by duty and never

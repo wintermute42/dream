@@ -758,9 +758,10 @@ the new ones (`local.dream.subconscious…`) – while a scene is being made, no
 **A scene, step by step** (each kept the moment it is done):
 
 1. **Photo** (only with a photo, see below): since 2026-12-05 the start picture is **painted over the photo itself**
-   (`plan --memory close`, the default): SDXL keeps the photo's outlines (canny ControlNet) and paints 55 % of it anew
-   in the dream's look – composition, light and colours stay near the original, the photo itself never shows as it
-   was. `plan --memory dream` brings back the earlier way: the video model takes the photo as its first frame and lets
+   (`plan --memory close`, the default): SDXL keeps the photo's outlines (canny ControlNet) and paints 70 % of it anew
+   in the dream's look – visibly painted, while composition and outlines stay near the original; the photo itself never
+   shows as it was. A photographic look (film, smoke) would leave it almost unchanged, so such a scene is painted in
+   the look *painted* instead. `plan --memory dream` brings back the earlier way: the video model takes the photo as its first frame and lets
    it become a dream (25 frames, about 10 minutes); a late, already changed frame is what the start picture grows from.
 2. **Start picture:** SDXL 1.0 + refiner, film look, 35 steps (about 75 s). With an archetype: its reference pictures
    through the IP-Adapter, mixed with new weights in every scene and weaker than a copy – the figure is recognisable,
@@ -913,8 +914,9 @@ into symbols); without, a simple rule does. `list` and `add` show the length, th
     and the start noise wander there; the frames between are blended. For transitions and transformations; about
     2–3 s per key picture (estimated, 40 for a 5 s act). It changes into a new look by itself. It always **ends in a
     clear picture**: its goal – the act's motif with the dream's symbols – is painted once from the picture it starts
-    on, and every key picture leans towards it ever more (without that anchor it drifted into the model's own
-    abstraction). A journey changes faces: with archetypes in the dream it is only allowed as the **last act**,
+    on, and every key picture is painted from the start and the goal blended as far as the journey has come – never
+    from the key before (a picture painted on itself key after key collapses into the same pattern of cells). Most
+    dreams do not end in a journey, and two dreams in a row never both do. A journey changes faces: with archetypes in the dream it is only allowed as the **last act**,
     never the first – their faces stay recognisable.
 
   Without Claude the rule mixes them (with figures: motion, the last of several acts maybe a journey). `--way

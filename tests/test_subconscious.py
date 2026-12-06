@@ -872,6 +872,14 @@ def test_a_photo_is_painted_over_closely(made, tmp_path, capsys):
     assert ws.main(["plan", "--memory", "close"]) == 0
 
 
+def test_a_photo_is_never_left_photographic(tmp_path):
+    n = ws.add_influence("", invented(tmp_path / "p.jpg", (90, 90, 90), (800, 600)))
+    s, _ = ws.new_scene("a quiet street", "smoke", influence=ws.influences()[n - 1], look="film", variants=1)
+    assert s["look"] == ws.PHOTO_LOOK and all(a["look"] == ws.PHOTO_LOOK for a in ws.acts_of(s))
+    t, _ = ws.new_scene("a quiet street", "smoke", look="film", variants=1)
+    assert t["look"] == "film"                                                # without a photo the look stays
+
+
 def test_the_command_for_memories_and_references(tmp_path, capsys):
     pic = invented(tmp_path / "p.jpg", (10, 10, 10))
     assert ws.main(["influence", "add", "--picture", pic, "--kind", "scene"]) == 0
