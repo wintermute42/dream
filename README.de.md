@@ -792,8 +792,10 @@ wird nichts verschoben: vorher stoppen (`dream-dreams uninstall` mit der alten V
 **Eine Szene, Schritt für Schritt** (jeder wird gesichert, sobald er fertig ist):
 
 1. **Foto** (nur mit Foto, siehe unten): seit 2026-12-05 wird das Startbild **direkt über das Foto gemalt**
-   (`plan --memory close`, Standard): SDXL hält die Umrisse des Fotos (Canny-ControlNet) und malt 55 % davon im Look des
-   Traums neu – Aufbau, Licht und Farben bleiben nah am Original, das Foto selbst erscheint nie so, wie es war.
+   (`plan --memory close`, Standard): SDXL hält die Umrisse des Fotos (Canny-ControlNet) und malt 70 % davon im Look des
+   Traums neu – sichtbar übermalt, Aufbau und Umrisse bleiben nah am Original; das Foto selbst erscheint nie so, wie es
+   war. Ein fotografischer Look (Film, Rauch) ließe es fast unverändert, darum wird eine solche Szene im Look *painted*
+   gemalt.
    `plan --memory dream` bringt den früheren Weg zurück: Das Videomodell nimmt das Foto als erstes Bild und lässt es
    zum Traum werden (25 Bilder, ca. 10 Minuten); aus einem späten, schon verwandelten Bild wächst das Startbild.
 2. **Startbild:** SDXL 1.0 + Refiner, Film-Look, 35 Schritte (ca. 75 s). Mit Archetyp: seine Referenzbilder über den
@@ -917,8 +919,11 @@ geschätzte Rechenzeit.
   (Goldlinien), `gouache`, `screenprint` (Siebdruck), `smoke` (Rauch, schwarz-weiß), `painted` (gemalt), `film`. Der
   Traumdeuter wählt einen pro Clip (nie ganz fotografisch); `--look` legt ihn fest. Ein Look kann an einer Aktgrenze
   wechseln (der nächste Akt beginnt mit dem letzten Bild, im neuen Look neu gezeichnet, die Kanten hält ein ControlNet).
-- **Länge:** Akte von 5, 2,5 oder 1 s, höchstens 4 Akte und 20 s (`--secs`). Etwa 13 Minuten Rechenzeit pro Sekunde
-  Video auf einem 32-GB-Mac.
+- **Länge und Rhythmus:** Akte von 0,5, 1, 1,5, 2,5, 3,5, 5 oder 8 s (ein Akt des Videomodells höchstens 5 s; 8 s nur
+  für eine gehaltene Kamerafahrt oder eine Traumreise), höchstens 4 Akte und 20 s (`--secs`). Der Traumdeuter gibt jedem
+  Traum einen eigenen Rhythmus – nie alle Akte gleich lang. Ein Akt nach dem ersten beginnt auf eine von drei Arten:
+  **fließend** (weiter vom letzten Bild), **harter Schnitt** oder **Überblendung** (0,75 s) zu einem eigenen neuen Bild
+  (gemalt wie ein Startbild; Teil `shot-actN`). Etwa 13 Minuten Rechenzeit pro Sekunde Video auf einem 32-GB-Mac.
 - **Figuren:** bis zu zwei Archetypen pro Szene (`--archetype` zweimal). Zwei Figuren stehen links und rechts; die
   Referenzbilder jeder Figur wirken nur auf ihre Hälfte (maskierte IP-Adapter), so **mischen sich Gesichter nie**.
 - **Zeichen:** `archetype add … --signs "ein Stab mit einem Feuerball an jedem Ende"` – der Traumdeuter zeigt sie offen,
@@ -926,7 +931,13 @@ geschätzte Rechenzeit.
 - **Gesichter:** `archetype face <Name> --picture p.jpg [--box x0,y0,x1,y1]` legt einen Gesichtsausschnitt ab (512 px,
   ohne EXIF); `archetype faces <Name>` lässt Claude die Gesichter in den Referenzbildern finden. Eine Szene mit
   Gesichtern wird **erst realistisch gemalt, dann in ihren Look übermalt**, und jedes Gesicht bekommt einen eigenen
-  Durchgang **nur mit den Ausschnitten dieser Person** (IP-Adapter Plus Face).
+  Durchgang **nur mit den Ausschnitten dieser Person** (IP-Adapter Plus Face, Stärke 0,55 – `DREAM_FACE_STRENGTH`).
+  Ab und zu (etwa jeder vierte Traum des Tages) holt der Traumdeuter einen bekannten Archetyp mit Gesichtsausschnitten
+  auch ohne Nennung in einem Eindruck dazu; dann ist sein Gesicht groß, dem Betrachter zugewandt und klar beleuchtet,
+  und bei mehreren Akten ist der erste eine ruhige Kamerafahrt, damit das Gesicht einmal zu sehen ist, bevor das
+  Videomodell es bewegt.
+- **Eindrücke wiegen am meisten:** ein Traum des Tages bekommt die Eindrücke so, wie sie gegeben wurden, ihre Motive
+  sind seine Hauptsymbole (groß im Startbild, mindestens eins in jedem Akt); das Traumgedächtnis gibt nur wenig dazu.
 - **Startbilder zur Auswahl:** `--variants` (Standard 4, `plan --variants 1–8`) Startbilder werden gemalt; Claude wählt
   das, das die Idee am besten erzählt, und verwirft gemischte Gesichter (Züge der einen Figur im Gesicht der anderen …) – passt
   keins, folgt eine weitere Runde. Ohne Claude wird das erste genommen.
@@ -957,8 +968,9 @@ geschätzte Rechenzeit.
     Startrauschen dorthin wandern; dazwischen wird überblendet. Für Übergänge und Verwandlungen; etwa 2–3 s pro
     Schlüsselbild (geschätzt, 40 für einen 5-s-Akt). Einen neuen Look erreicht sie von selbst. Sie **endet immer in
     einem klaren Bild**: ihr Ziel – das Motiv des Akts mit den Symbolen des Traums – wird einmal aus dem Bild gemalt, auf
-    dem sie beginnt, und jedes Schlüsselbild neigt sich mehr dazu (ohne diesen Anker trieb sie in die eigene
-    Abstraktion des Modells). Eine Traumreise verändert Gesichter: mit Archetypen im Traum ist sie nur als **letzter Akt** erlaubt,
+    dem sie beginnt, und jedes Schlüsselbild wird aus Start und Ziel gemalt, so weit gemischt, wie die Reise gekommen
+    ist – nie aus dem vorigen Schlüsselbild (ein Bild, das immer wieder auf sich selbst gemalt wird, zerfällt in
+    dasselbe Zellmuster). Die meisten Träume enden nicht mit einer Traumreise, und zwei Träume nacheinander nie beide. Eine Traumreise verändert Gesichter: mit Archetypen im Traum ist sie nur als **letzter Akt** erlaubt,
     nie als erster – ihre Gesichter bleiben erkennbar.
 
   Ohne Claude mischt die Regel (mit Figuren: Bewegung, der letzte von mehreren Akten vielleicht eine Traumreise).

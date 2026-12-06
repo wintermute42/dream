@@ -70,7 +70,8 @@ def test_the_impressions_are_read_together_with_the_dream_work(claude):  # noqa:
     for word in ("condensation", "displacement", "symbolisation", "dramatisation", "No impression appears exactly as it was given",
                  "stays recognisable", "carried"):
         assert word in system
-    assert "Most dreams have no archetype" in system and "never out of duty" in system and "animals" in system
+    assert "Most dreams have no archetype" in system and "one dream in four" in system
+    assert "heart of the dream" in system and "animals" in system
     assert "never because it appeared" in system and "direct" in system
     text = json.dumps(sent["messages"])
     assert "fern market" in text and "Lantern keeper" in text and "Dream memory" in text
@@ -112,7 +113,7 @@ def test_add_write_without_a_story_dreams_the_day_and_the_memory(claude, capsys)
     assert how == "claude" and s["reading"] == reading["id"] and s["impressions"] == reading["impressions"]
     assert s["figures"] == [] and s["symbols"] == ["sideways lift", "door", "fog"] and s["feeling"] == "hesitant"
     asked = json.dumps(claude.fake.calls[-1]["messages"])
-    assert "each must be clearly visible" in asked and "sideways lift" in asked
+    assert "every act shows at least one of them" in asked and "sideways lift" in asked
     assert "a lift drifts sideways" in asked and "no archetype" in asked and "Dream memory" in asked
     assert diary.unused() is None                                              # the reading was used
     with pytest.raises(ValueError, match="nothing"):

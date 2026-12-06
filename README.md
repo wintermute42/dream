@@ -758,9 +758,10 @@ the new ones (`local.dream.subconscious…`) – while a scene is being made, no
 **A scene, step by step** (each kept the moment it is done):
 
 1. **Photo** (only with a photo, see below): since 2026-12-05 the start picture is **painted over the photo itself**
-   (`plan --memory close`, the default): SDXL keeps the photo's outlines (canny ControlNet) and paints 55 % of it anew
-   in the dream's look – composition, light and colours stay near the original, the photo itself never shows as it
-   was. `plan --memory dream` brings back the earlier way: the video model takes the photo as its first frame and lets
+   (`plan --memory close`, the default): SDXL keeps the photo's outlines (canny ControlNet) and paints 70 % of it anew
+   in the dream's look – visibly painted, while composition and outlines stay near the original; the photo itself never
+   shows as it was. A photographic look (film, smoke) would leave it almost unchanged, so such a scene is painted in
+   the look *painted* instead. `plan --memory dream` brings back the earlier way: the video model takes the photo as its first frame and lets
    it become a dream (25 frames, about 10 minutes); a late, already changed frame is what the start picture grows from.
 2. **Start picture:** SDXL 1.0 + refiner, film look, 35 steps (about 75 s). With an archetype: its reference pictures
    through the IP-Adapter, mixed with new weights in every scene and weaker than a copy – the figure is recognisable,
@@ -874,8 +875,11 @@ into symbols); without, a simple rule does. `list` and `add` show the length, th
 - **Looks:** `ink`, `charcoal`, `woodcut`, `etching`, `goldline`, `gouache`, `screenprint`, `smoke`, `painted`, `film`.
   The interpreter chooses one per clip (never fully photographic); `--look` sets it. A look may change at an act's
   boundary (the next act starts from the last frame redrawn in the new look, edges kept by a ControlNet).
-- **Length:** acts of 5, 2.5 or 1 s, at most 4 acts and 20 s (`--secs`). About 13 minutes of computing per second of
-  video on a 32 GB Mac.
+- **Length and rhythm:** acts of 0.5, 1, 1.5, 2.5, 3.5, 5 or 8 s (a video-model act at most 5 s; 8 s only for a held
+  camera move or a journey), at most 4 acts and 20 s (`--secs`). The interpreter gives each dream a rhythm of its own –
+  never all acts the same length. An act after the first begins in one of three ways: **flow** (on from the last frame),
+  **hard cut** or **crossfade** (0.75 s) to a new picture of its own (painted like a start picture; part `shot-actN`).
+  About 13 minutes of computing per second of video on a 32 GB Mac.
 - **Figures:** up to two archetypes per scene (`--archetype` twice). Two figures stand left and right; each one's
   reference pictures act only on its own half (masked IP-Adapters), so **faces never mix**.
 - **Signs:** `archetype add … --signs "a lantern that burns blue"` – the interpreter shows them openly,
@@ -883,7 +887,12 @@ into symbols); without, a simple rule does. `list` and `add` show the length, th
 - **Faces:** `archetype face <name> --picture p.jpg [--box x0,y0,x1,y1]` keeps a face crop (512 px, no EXIF);
   `archetype faces <name>` lets Claude find the faces in the reference pictures. A scene with faces is painted
   **realistic first, then restyled** into its look, and every face gets a pass of its own with **only that person's
-  crops** (IP-Adapter Plus Face).
+  crops** (IP-Adapter Plus Face, strength 0.55 – `DREAM_FACE_STRENGTH`). Now and then (about one dream of the day in
+  four) the interpreter brings a known archetype with face crops even when no impression names it; then its face is
+  large, turned to the viewer and clearly lit, and with several acts the first is a calm camera move, so the face is
+  seen once before the video model moves it.
+- **Impressions weigh most:** a dream of the day is told the impressions as given, their motifs are its main symbols
+  (large in the start picture, at least one in every act); the dream memory only adds a little.
 - **Start pictures to choose from:** `--variants` (default 4, `plan --variants 1–8`) start pictures are painted;
   Claude picks the one that tells the idea best and rejects mixed faces (the features of one figure on another's face …) – if none
   fits, one more round. Without Claude the first is taken.
@@ -913,8 +922,9 @@ into symbols); without, a simple rule does. `list` and `add` show the length, th
     and the start noise wander there; the frames between are blended. For transitions and transformations; about
     2–3 s per key picture (estimated, 40 for a 5 s act). It changes into a new look by itself. It always **ends in a
     clear picture**: its goal – the act's motif with the dream's symbols – is painted once from the picture it starts
-    on, and every key picture leans towards it ever more (without that anchor it drifted into the model's own
-    abstraction). A journey changes faces: with archetypes in the dream it is only allowed as the **last act**,
+    on, and every key picture is painted from the start and the goal blended as far as the journey has come – never
+    from the key before (a picture painted on itself key after key collapses into the same pattern of cells). Most
+    dreams do not end in a journey, and two dreams in a row never both do. A journey changes faces: with archetypes in the dream it is only allowed as the **last act**,
     never the first – their faces stay recognisable.
 
   Without Claude the rule mixes them (with figures: motion, the last of several acts maybe a journey). `--way
