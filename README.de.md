@@ -969,16 +969,16 @@ geschätzte Rechenzeit.
     an- und auslaufend. Für weite, stille Bilder; wenige Sekunden Rechenzeit. Ins Startbild (1344 × 768) geht sie bis
     1,35×, ins letzte Bild eines Akts nur 1,18× (das ist kleiner).
   - **Traumreise** (SDXL-Turbo, Dreams eigener Morph, ohne Eile): das Bild träumt sich weiter ins Motiv des Akts –
-    alle 3 Bilder ein Schlüsselbild, jedes aus dem vorigen, etwas näher gesehen, gemalt, während Prompt und
-    Startrauschen dorthin wandern; dazwischen wird überblendet. Für Übergänge und Verwandlungen; etwa 2–3 s pro
-    Schlüsselbild (geschätzt, 40 für einen 5-s-Akt). Einen neuen Look erreicht sie von selbst. Sie **endet immer in
-    einem klaren Bild**: ihr Ziel – das Motiv des Akts mit den Symbolen des Traums – wird einmal aus dem Bild gemalt, auf
-    dem sie beginnt, und jedes Schlüsselbild wird aus Start und Ziel gemalt, so weit gemischt, wie die Reise gekommen
-    ist – nie aus dem vorigen Schlüsselbild (ein Bild, das immer wieder auf sich selbst gemalt wird, zerfällt in
-    dasselbe Zellmuster). Die meisten Träume enden nicht mit einer Traumreise, und zwei Träume nacheinander nie beide. Eine Traumreise verändert Gesichter: mit Archetypen im Traum ist sie nur als **letzter Akt** erlaubt,
-    nie als erster – ihre Gesichter bleiben erkennbar.
+    alle 3 Bilder ein Schlüsselbild, während Prompt und Startrauschen dorthin wandern, die Kamera jedes Mal etwas
+    näher; dazwischen wird überblendet. Etwa 2–3 s pro Schlüsselbild (geschätzt, 40 für einen 5-s-Akt) plus ihr Ziel.
+    Einen neuen Look erreicht sie von selbst. Ihr **Ziel** – das Motiv des Akts mit den Symbolen des Traums – malt SDXL
+    einmal wie ein Startbild, klar und erkennbar; jedes Schlüsselbild wird aus Start und Ziel gemalt, so weit gemischt,
+    wie die Reise gekommen ist – nie aus dem vorigen (ein Bild, das immer wieder auf sich selbst gemalt wird, zerfällt
+    in dasselbe Zellmuster) –, und das letzte Schlüsselbild ist das Ziel selbst. Eine Traumreise ist **nur ein Übergang
+    zwischen zwei Akten**: nie das Ende eines Traums (der endet in einer Bewegung, die zur Ruhe kommt, oder einer
+    gehaltenen Kamerafahrt) und nie in einem Traum mit Archetypen (sie verändert Gesichter).
 
-  Ohne Claude mischt die Regel (mit Figuren: Bewegung, der letzte von mehreren Akten vielleicht eine Traumreise).
+  Ohne Claude mischt die Regel (mit Figuren: Bewegung; eine Traumreise nur zwischen Akten).
   `--way motion|camera|journey` legt die Art aller Akte fest (wo sie erlaubt ist). `add` zeigt sie an, z. B. *Akte: 5 s
   Kamerafahrt heraus · 2.5 s Bewegung · 2.5 s Traumreise*. Jeder Akt hat die Größe des Videomodells (960 × 544) und
   beginnt auf dem letzten Bild des vorigen – sie gehen ohne Sprung ineinander über; eine Traumreise behält jedes

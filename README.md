@@ -923,16 +923,16 @@ into symbols); without, a simple rule does. `list` and `add` show the length, th
     For wide, quiet pictures; a few seconds of computing. Into the start picture (1344 × 768) it goes up to 1.35×,
     into an act's last frame only 1.18× (that is smaller).
   - **Dream journey** (SDXL-Turbo, Dream's own morph, without hurry): the picture dreams itself on into the act's
-    motif – a key picture every 3 frames, each painted from the one before seen a little closer, while the prompt
-    and the start noise wander there; the frames between are blended. For transitions and transformations; about
-    2–3 s per key picture (estimated, 40 for a 5 s act). It changes into a new look by itself. It always **ends in a
-    clear picture**: its goal – the act's motif with the dream's symbols – is painted once from the picture it starts
-    on, and every key picture is painted from the start and the goal blended as far as the journey has come – never
-    from the key before (a picture painted on itself key after key collapses into the same pattern of cells). Most
-    dreams do not end in a journey, and two dreams in a row never both do. A journey changes faces: with archetypes in the dream it is only allowed as the **last act**,
-    never the first – their faces stay recognisable.
+    motif – a key picture every 3 frames while the prompt and the start noise wander there, the camera a little
+    closer each time; the frames between are blended. About 2–3 s per key picture (estimated, 40 for a 5 s act) plus
+    its goal. It changes into a new look by itself. Its **goal** – the act's motif with the dream's symbols – is
+    painted once by SDXL like a start picture, clear and recognisable; every key picture is painted from the start and
+    the goal blended as far as the journey has come – never from the key before (a picture painted on itself key after
+    key collapses into the same pattern of cells) – and the last key is the goal itself. A journey is **only a
+    passage between two acts**: never a dream's end (it ends in motion coming to rest or a held camera picture) and
+    never in a dream with archetypes (it changes faces).
 
-  Without Claude the rule mixes them (with figures: motion, the last of several acts maybe a journey). `--way
+  Without Claude the rule mixes them (with figures: motion; a journey only between acts). `--way
   motion|camera|journey` sets every act's way (where it is allowed). `add` shows them, e.g. *Acts: 5 s camera move
   outwards · 2.5 s video motion · 2.5 s dream journey*. Every act has the video model's size (960 × 544) and begins on the
   last frame of the one before, so they join without a jump; a journey keeps every key picture (a stop loses at most
