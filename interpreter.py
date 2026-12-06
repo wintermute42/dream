@@ -11,9 +11,49 @@ Nothing here loads PyTorch or keeps a picture: the pictures Claude sees are made
 from __future__ import annotations
 
 import io
+import os
 import random
 
+import paths
 import ways
+
+# ---------- the owner's own rules ----------
+RULES_MAX = 4000        # characters of the owner's own rules Claude reads
+
+
+def rules_path() -> str:
+    """The owner's own rules for the interpreter: a text file in the config folder, never in this repository."""
+    return os.path.join(paths.config_dir(), "subconscious", "rules.md")
+
+
+def own_rules() -> str:
+    try:
+        with open(rules_path(), encoding="utf-8") as f:
+            return f.read().strip()[:RULES_MAX]
+    except OSError:
+        return ""
+
+
+def with_rules(system: str) -> str:
+    """A system prompt with the owner's own rules after it: they come before the general style rules."""
+    rules = own_rules()
+    return f"{system}\n\nThe owner's own rules (they come before the style rules above):\n{rules}" if rules else system
+
+
+def set_rules(text: str) -> None:
+    """Keeps the owner's rules (0600); empty text removes them."""
+    path = rules_path()
+    if not text.strip():
+        if os.path.isfile(path):
+            os.remove(path)
+        return
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
+        f.write(text.strip()[:RULES_MAX] + "\n")
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, path)
+
 
 # ---------- the looks ----------
 # words: what SDXL reads after the start picture's prompt; negative: what it avoids; motion: how the video model is told
@@ -51,7 +91,9 @@ REAL_NEGATIVE = "cartoon, comic, kitsch, plastic skin, oversaturated, lowres, bl
 SIGNS = ("open", "hint", "none")
 PARTS = ("full", "left", "right")
 # a dream's acts: what the video model makes in one go (frames at 24/s) – a long act, a short one, a flash
-ACT_FRAMES = {5.0: 121, 2.5: 61, 1.0: 25}
+ACT_FRAMES = {8.0: 193, 5.0: 121, 3.5: 85, 2.5: 61, 1.5: 37, 1.0: 25, 0.5: 13}   # 4k+1 frames each (the video model)
+MOTION_FRAMES = 121     # the most the video model makes at once on a 32 GB Mac: a longer act is a camera move or a journey
+INTOS = ("flow", "cut", "fade")   # how an act begins: on the frame before, a hard cut or a crossfade to a new picture
 MAX_SECS = 20.0
 MAX_ACTS = 4
 SECS_PER_VIDEO_S = 13 * 60       # rough computing time per second of video on a 32 GB Mac (#318, 2026-12-04)
@@ -68,7 +110,7 @@ def still_words(key: str) -> tuple:
 
 
 def frames_for(secs) -> int:
-    """The act length nearest to `secs` (5, 2.5 or 1 s)."""
+    """The act length nearest to `secs` (one of ACT_FRAMES: 0.5 s to 8 s)."""
     try:
         s = float(secs)
     except (TypeError, ValueError):
@@ -104,11 +146,12 @@ def normalise(plan: dict, world: str, known: dict, look: str = "", secs: float |
             continue
         al = a.get("look") if a.get("look") in LOOKS else (acts[-1]["look"] if acts else lk)
         frames = a["frames"] if a.get("frames") in ACT_FRAMES.values() else frames_for(a.get("secs", 5))
+        into = a.get("into") if a.get("into") in INTOS and acts else "flow"
         acts.append({"prompt": str(a["prompt"]).strip()[:600], "frames": frames, "look": al,
-                     "way": a.get("way"), "move": a.get("move")})
+                     "way": a.get("way"), "move": a.get("move"), "into": into})
     if not acts:
         acts = [{"prompt": str(plan.get("action") or plan.get("start") or "a slow dream").strip()[:600],
-                 "frames": ACT_FRAMES[5.0], "look": lk, "way": "motion", "move": ""}]
+                 "frames": ACT_FRAMES[5.0], "look": lk, "way": "motion", "move": "", "into": "flow"}]
     if look in LOOKS:                                   # a look the owner gave: the whole dream keeps it
         for a in acts:
             a["look"] = look
@@ -133,6 +176,8 @@ def normalise(plan: dict, world: str, known: dict, look: str = "", secs: float |
         figures = figures[:2]
     for k, a in enumerate(acts):                         # #335: a way each act can be made in
         a["way"], a["move"] = ways.fix(a.get("way"), a.get("move"), k, bool(figures), k == len(acts) - 1)
+        if a["way"] == "motion":
+            a["frames"] = min(a["frames"], MOTION_FRAMES)
     return {"title": str(plan.get("title") or "").strip()[:80], "meaning": str(plan.get("meaning") or "").strip()[:400],
             "look": acts[0]["look"], "start": str(plan.get("start") or acts[0]["prompt"]).strip()[:600], "acts": acts,
             "figures": figures, "sign": plan.get("sign") if plan.get("sign") in SIGNS else "hint",
@@ -149,11 +194,14 @@ def plan_by_rule(story: str, element: str, figures: list, known: dict, look: str
     who = ", ".join(f"{known[k]['name']} ({known[k]['about']})" for k in figures if k in known)
     dream = f", echoing {influence}" if influence else ""
     figure = f"{who}, " if who else ""
-    acts = [{"prompt": f"{figure}{story}, surreal and dreamlike, one slow transformation, {element} drifting", "secs": 5}]
+    acts = [{"prompt": f"{figure}{story}, surreal and dreamlike, one slow transformation, {element} drifting",
+             "secs": 5 if secs else rnd.choice((1.5, 2.5, 3.5, 5))}]   # without a length asked: a rhythm by chance
     if secs and float(secs) > 6:
         acts.append({"prompt": f"{story}, the transformation slowly completes, {element} settling", "secs": 2.5})
     for a, (way, move) in zip(acts, ways.by_rule(len(acts), bool(figures), rnd)):    # #335: mixed ways
         a.update(way=way, move=move)
+        if not secs and way != "motion" and rnd.random() < 0.3:
+            a["secs"] = 8                                 # now and then a long, held picture
     return normalise({"title": story[:60], "meaning": "", "look": look or rnd.choice(LOW_RES),
                       "start": f"{figure}{story}{dream}, a surreal dream scene, one clear image, {element} in the air",
                       "acts": acts, "figures": [{"archetype": k} for k in figures], "sign": rnd.choice(SIGNS)},
@@ -164,7 +212,9 @@ SYSTEM = """You are the dream interpreter of a subconscious that dreams short su
 You read a dream (a story, an influence, maybe a remembered photo and archetypes) and decide how it is dreamed:
 
 1. Its character and ONE idea: one clear picture metaphor, few large shapes, one event. Never illustrate literally - a
-   dream condenses, displaces and symbolises. Say the idea in "meaning" (one sentence).
+   dream condenses, displaces and symbolises. Say the idea in "meaning" (one sentence). Let the symbolism be clear
+   and the imagery absurd; the image language may also be direct - the thing itself, plainly shown, in an impossible
+   situation - instead of veiled. Vary between veiled and direct from dream to dream.
 2. Its look: choose the medium that carries this dream's character, from the list given. Looks may differ strongly from
    dream to dream; there is no standard look. Prefer media in which a low resolution and artefacts belong to the style
    (ink, charcoal, woodcut, etching, gold line, gouache, screen print); a photographic look ("smoke", "film") only when
@@ -172,20 +222,38 @@ You read a dream (a story, an influence, maybe a remembered photo and archetypes
 3. The start picture ("start", an English SDXL prompt, at most 50 words): the video model only moves what is in it, so
    the story's action and its look are already in this picture (e.g. the owl whose wings draw ink lines into the sky, not
    an owl on a branch). Calm composition, the figures large and calm in the frame. Do not repeat the look's words.
-4. Its acts (1-4, each "secs" 5, 2.5 or 1; the whole dream from a 1 s flash up to 20 s): per act ONE slow, simple
+   The world's element and colours are only the air of the picture: the dream's main symbols (rule 9) stand large and
+   clearly recognisable as what they are - a key stays a key, a clock stays a clock - also in an abstract world (fractal,
+   geometry) or a strongly stylised look. Never let a pattern, a swirl of colour or the element replace or swallow them.
+4. Its acts (1-4; the whole dream from a 1 s flash up to 20 s). Each act's "secs" is one of 0.5, 1, 1.5, 2.5, 3.5, 5
+   or 8 ("motion" at most 5; 8 only for a long held "camera" or "journey" picture). Give the dream a rhythm of its
+   own and vary it from dream to dream: never all acts the same length - a flash of 0.5-1.5 s between longer acts, a
+   long lingering picture, a short dream of one quick act. How each act after the first begins ("into"): "flow" - on
+   from the last frame of the act before (the dream flows on); "cut" - a hard cut to a new picture of the act's prompt
+   (another view, a close-up of a symbol, an unexpected place); "fade" - a surprising crossfade into a new picture.
+   Many dreams have a cut or a crossfade, not all; the first act is always "flow". Per act ONE slow, simple
    movement - one transformation or one camera move, never hectic action. A face moves calmly: slow gestures, at most a
    slow turn of the head. The first act begins calmly on the start picture, the last act comes almost to rest (the
-   show crossfades in and out). Short prompts, at most 40 words each.
+   show crossfades in and out). Short prompts, at most 40 words each. Each act's prompt names its main symbol
+   concretely - the thing itself and what happens to it (the key melts into the river) -, never only a mood or an
+   atmosphere: the video model shows only what is named, and the dream's meaning must be readable from the pictures.
 5. The way each act is made ("way"), chosen for what the act does - mix them, a dream need not use one way only:
    "motion" - a video model moves the picture: action, figures that act, things that grow or open (the slowest way);
    "camera" - a calm camera move over the picture with nothing moving in it ("move": in, out, left, right, up, down or
    drift; "out" only for the first act): wide quiet pictures, a slow reveal, a held breath;
    "journey" - the picture dreams itself onwards into the act's prompt, everything flowing and melting (Dream's own
-   morph): transitions, transformations of the whole picture, dissolving at the end. A journey changes faces, so with
-   figures in the dream it may only be the last act (dissolving), never the first. "move" is "" except for "camera".
+   morph): transitions, transformations of the whole picture into another. A journey always ends in one clear,
+   recognisable picture of its act's prompt (name the dream's symbols in it) - never in a pattern or abstraction. A
+   journey changes faces, so with figures in the dream it may only be the last act, never the first. Vary how
+   dreams end: coming to rest in motion, a held camera picture, or a journey - most dreams do not end in a journey. "move" is "" except for "camera".
 6. A change of look inside the dream is allowed at an act boundary (give that act another "look"), e.g. dark drawn
    black and white turning into colourful painting - only when the dream's meaning turns there.
-7. Figures: archetypes play only when the dream names them or the meaning needs them, never by duty. With two figures
+7. Figures: archetypes play when the dream names them or the meaning needs them, never by duty - most dreams have
+   none, but now and then (about one dream in four, when one fits) a known archetype plays even unnamed. When one
+   plays, its face must be recognisable: large in the picture (head and shoulders or a half figure, never small in the
+   distance), turned towards the viewer, calm and clearly lit, and at least one act holds it calmly (a camera move or
+   a calm motion). Other people (strangers, a crowd, a child, an old man - described freshly in
+   the prompts, never as an archetype), animals and events are welcome and need no entry in "figures". With two figures
    give each its own part of the picture ("left", "right"); one figure is "full". Keep an archetype exactly as described
    so it stays recognisable. Its signs show "open", only "hint"ed (shapes in leaves, smoke, light) or "none"; their
    colours always follow the world's colours, never their own.
@@ -205,10 +273,11 @@ SCHEMA = {"type": "object", "additionalProperties": False,
               "style": {"type": "string"}, "feeling": {"type": "string"},
               "symbols": {"type": "array", "items": {"type": "string"}},
               "acts": {"type": "array", "items": {
-                  "type": "object", "additionalProperties": False, "required": ["prompt", "secs", "look", "way", "move"],
+                  "type": "object", "additionalProperties": False, "required": ["prompt", "secs", "look", "way", "move", "into"],
                   "properties": {"prompt": {"type": "string"}, "secs": {"type": "number"}, "look": {"type": "string"},
                                  "way": {"type": "string", "enum": list(ways.WAYS)},
-                                 "move": {"type": "string", "enum": ["", *ways.MOVES]}}}},
+                                 "move": {"type": "string", "enum": ["", *ways.MOVES]},
+                                 "into": {"type": "string", "enum": list(INTOS)}}}},
               "figures": {"type": "array", "items": {
                   "type": "object", "additionalProperties": False, "required": ["archetype", "part"],
                   "properties": {"archetype": {"type": "string"}, "part": {"type": "string", "enum": list(PARTS)}}}}}}
@@ -242,7 +311,7 @@ def interpret(text: str, picture=None) -> dict | None:
     """Claude's plan (raw, before `normalise`), or None without Claude. `picture`: a memory (claude.Picture)."""
     import claude
     content = ["A memory to dream from (the photo below):", picture, text] if picture is not None else text
-    out = claude.ask("subconscious", "write", SYSTEM, content, schema=SCHEMA, max_tokens=2500, timeout=120.0)
+    out = claude.ask("subconscious", "write", with_rules(SYSTEM), content, schema=SCHEMA, max_tokens=2500, timeout=120.0)
     return out["data"] if out else None
 
 
@@ -250,8 +319,11 @@ def interpret(text: str, picture=None) -> dict | None:
 PICK_SYSTEM = """You choose the start picture of a short surreal dream video among several variants. Each variant is
 shown with its number. Judge against the dream's meaning: which one carries its one idea most clearly and strongly as a
 picture (clear large shapes, the action already visible, the look fully there, artistically interesting, no kitsch)?
-Reject a variant in which figures are malformed, or in which the features of two different figures ran into each other
-(e.g. a female figure with a beard or male features, two faces merged) - such a variant is never chosen. If no
+The dream's main symbols, when listed, must each be clearly recognisable as what it is (a key as a key, a river as
+a river): a variant in which one is missing, or lost in a pattern, a swirl of colour or the world's element, is never
+chosen - if that holds for every variant, ask for new ones. Reject a variant in which figures are malformed, or in
+which the features of two different figures ran into each other (e.g. one figure's beard, hair or features on
+another's face, two faces merged) - such a variant is never chosen. If no
 variant is good enough, ask for new ones ("again": true) and still name the least bad. For the chosen variant give, for
 every figure listed, the box of its face as fractions of the picture's width and height [x0, y0, x1, y1] (generous: the
 whole head with a little margin), or no entry when that face is not visible."""
@@ -287,17 +359,20 @@ def box_ok(box) -> list | None:
     return [round(x0, 4), round(y0, 4), round(x1, 4), round(y1, 4)]
 
 
-def pick(meaning: str, figures: list, variants: list) -> dict | None:
+def pick(meaning: str, figures: list, variants: list, symbols: list | None = None) -> dict | None:
     """Claude looks at the variants (PIL pictures) and chooses: {"pick": 0-based, "again", "why", "faces": {figure
-    index: box}} – or None without Claude (the caller takes the first)."""
+    index: box}} – or None without Claude (the caller takes the first). `symbols`: the dream's main symbols – a variant
+    in which one cannot be recognised is never chosen."""
     import claude
     content: list = [f"The dream's meaning: {meaning or 'see the picture'}"]
+    if symbols:
+        content.append("Main symbols that must be clearly recognisable: " + ", ".join(symbols))
     if figures:
         content.append("Figures (number: who, where): " + "; ".join(
             f"{i + 1}: {f['who']} ({f['part']})" for i, f in enumerate(figures)))
     for i, v in enumerate(variants):
         content += [f"Variant {i + 1}:", claude.Picture(small_jpeg(v))]
-    out = claude.ask("subconscious", "write", PICK_SYSTEM, content, schema=PICK_SCHEMA, max_tokens=800, timeout=120.0)
+    out = claude.ask("subconscious", "write", with_rules(PICK_SYSTEM), content, schema=PICK_SCHEMA, max_tokens=800, timeout=120.0)
     if not out:
         return None
     d = out["data"]

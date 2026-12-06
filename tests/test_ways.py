@@ -21,7 +21,7 @@ from test_subconscious import Painter, made, near  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("server")
 
-KNOWN = {"fern-witch": {"name": "Fern witch", "about": "a young witch whose hair is made of fern"}}
+KNOWN = {"lantern-keeper": {"name": "Lantern keeper", "about": "an old keeper whose coat is sewn from maps"}}
 
 
 def ramp(size=(1344, 768)):
@@ -91,6 +91,43 @@ def test_a_journeys_key_pictures_and_the_frames_between():
     assert near(f[1].getpixel((0, 0)), (30, 0, 0)) and near(f[5].getpixel((0, 0)), (150, 0, 0))
 
 
+def test_every_key_is_painted_from_the_start_and_the_goal_never_from_the_key_before():
+    src, goal = Image.new("RGB", (960, 544), (0, 0, 200)), Image.new("RGB", (960, 544), (200, 0, 0))
+    goal.paste((255, 255, 255), (430, 222, 530, 322))                          # a white square in the middle
+    first, half, last = (ways.key_base(src, goal, i, 40) for i in (1, 20, 40))
+    assert first.getpixel((480, 100))[2] > 190 and last.getpixel((480, 100))[0] > 190    # from the start to the goal
+    assert 60 < half.getpixel((480, 100))[0] < 140                                       # blended on the way
+    assert sum(1 for x in range(0, 960, 4) if last.getpixel((x, 272))[1] > 128) > 100 / 4 * 1.2  # seen closer
+
+
+def test_two_dreams_in_a_row_never_both_end_in_a_journey(claude, monkeypatch):  # noqa: F811
+    plan = {"title": "t", "meaning": "m", "look": "ink", "start": "a bell in fog", "figures": [], "sign": "none",
+            "style": "", "symbols": ["bell"], "feeling": "still",
+            "acts": [{"prompt": "the bell rings", "secs": 5, "look": "ink", "way": "motion", "move": ""},
+                     {"prompt": "the bell melts into fog", "secs": 2.5, "look": "ink", "way": "journey", "move": ""}]}
+    claude.fake.reply = answer(json.dumps(plan))
+    a, _ = ws.new_scene("a bell", "smoke", write=True, variants=1)
+    assert ws.acts_of(a)[-1]["way"] == "journey"
+    ws.enqueue(a)
+    b, _ = ws.new_scene("a bell", "smoke", write=True, variants=1)
+    assert ws.acts_of(b)[-1]["way"] == "motion"                                # the next one ends otherwise
+    ws.enqueue(b)
+    c, _ = ws.new_scene("a bell", "smoke", write=True, variants=1)
+    assert ws.acts_of(c)[-1]["way"] == "journey"
+
+
+def test_a_journey_ends_on_the_dreams_symbols():
+    s, _ = ws.new_scene("a lantern in a well", "fractal", look="ink", variants=1)
+    s.update(symbols=["lantern", "well"])
+    p = ws.journey_prompt(s, 0)
+    assert "one clear picture, lantern, well clearly recognisable" in p and "only faintly in the background" in p
+    assert "never in a pattern or abstraction" in it.SYSTEM and "dissolving at the end" not in it.SYSTEM
+    assert "most dreams do not end in a journey" in it.SYSTEM
+    s["acts"] = [{"prompt": "the lantern sinks", "frames": 61, "look": "ink", "way": "motion", "move": ""}]
+    assert ws.act_prompt(s, "act1").startswith("the lantern sinks, well clearly visible")   # named once, the rest added
+    assert "names its main symbol" in it.SYSTEM
+
+
 def test_the_next_view_of_a_journey_is_a_little_closer():
     src = ramp((960, 544))
     nxt = ways.step_view(src, 0.05, 0.0)
@@ -127,7 +164,7 @@ def test_the_plan_keeps_each_acts_way():
     assert [(a["way"], a["move"]) for a in p["acts"]] == [("camera", "out"), ("journey", ""), ("camera", "in"),
                                                           ("motion", "")]
     assert it.normalise(p, "ink", KNOWN)["acts"] == p["acts"]                    # normalised twice: nothing changes
-    fig = it.normalise({**p, "figures": ["fern-witch"]}, "ink", KNOWN)
+    fig = it.normalise({**p, "figures": ["lantern-keeper"]}, "ink", KNOWN)
     assert [a["way"] for a in fig["acts"]] == ["camera", "motion", "camera", "motion"]
     enum = it.SCHEMA["properties"]["acts"]["items"]["properties"]
     assert enum["way"]["enum"] == list(ways.WAYS) and "drift" in enum["move"]["enum"]
@@ -149,7 +186,7 @@ def test_claude_chooses_the_way_per_act(claude):  # noqa: F811
     assert ws.turns(s) == []                                                    # a journey changes its look itself
     assert ws.ways_line(s) == "5 s camera move outwards · 2.5 s video motion · 2.5 s dream journey"
     parts = ws.parts_of(s)
-    assert ("act1", 1, ways.CAMERA_S) in parts and ("act3", 20, ways.JOURNEY_KEY_S) in parts
+    assert ("act1", 1, ways.CAMERA_S) in parts and ("act3", 21, ways.JOURNEY_KEY_S) in parts
     assert ws.estimate_s(s) < ws.estimate_s({**s, "acts": [{**a, "way": "motion"} for a in s["acts"]]}) - 60 * 60
 
 
@@ -159,15 +196,16 @@ def test_the_owner_can_name_the_way(capsys):
     assert "Acts: 5 s camera move " in out and "computing time about" in out
     s = ws.queue()[-1]
     assert [a["way"] for a in ws.acts_of(s)] == ["camera"]
-    ws.add_archetype("Fern witch", "a young witch whose hair is made of fern")
-    t, _ = ws.new_scene("she listens", "organic", archetype="fern-witch", way="journey", secs=8)
-    assert [a["way"] for a in ws.acts_of(t)] == ["motion", "journey"]           # her face is never morphed
+    ws.add_archetype("Lantern keeper", "an old keeper whose coat is sewn from maps")
+    t, _ = ws.new_scene("she listens", "organic", archetype="lantern-keeper", way="journey", secs=8)
+    assert [a["way"] for a in ws.acts_of(t)] == ["motion", "journey"]           # an archetype's face is never morphed
     with pytest.raises(ValueError, match="way"):
         ws.new_scene("x", "ink", way="teleport")
     for seed in range(12):                                                      # whatever the rule chose:
         random.seed(seed)
-        u, _ = ws.new_scene("she listens", "organic", archetype="fern-witch", secs=8, climax="she turns to moss")
-        assert [a["way"] for a in ws.acts_of(u)][:-1] == ["motion"] * (len(u["acts"]) - 1)   # a climax after a journey
+        u, _ = ws.new_scene("she listens", "organic", archetype="lantern-keeper", secs=8, climax="she turns to moss")
+        assert "journey" not in [a["way"] for a in ws.acts_of(u)][:-1]                # a climax after a journey
+        assert ws.acts_of(u)[0]["way"] == "camera"                              # the face held calmly once first
         v, _ = ws.new_scene("x", "ink", action="a hand opens slowly")
         assert ws.acts_of(v)[0]["way"] == "motion"                              # the owner's action is acted
 
@@ -191,7 +229,10 @@ def test_mixed_ways_join_without_a_jump(made):
     assert len(motions) == 1 and motions[0][1].startswith("A")
     assert motions[0][3] == (200, 10, 10)                       # the camera's last frame: still the start picture
     assert not [c for c in p.calls if c[0] == "restyle"]       # the journey dreams into its new look itself
-    j = [c for c in p.calls if c[0] == "journey"]
+    goal = [c for c in p.calls if c[0] == "journey" and c[7] is not None]
+    j = [c for c in p.calls if c[0] == "journey" and c[7] is None]
+    assert len(goal) == 1 and goal[0][7] == ways.JOURNEY["goal"] and goal[0][1] == goal[0][2] == j[0][2]  # its goal first
+    assert p.calls.index(goal[0]) < p.calls.index(j[0])
     assert len(j) == 8 and all(c[6] == (960, 544) for c in j)
     assert j[0][1].startswith("A moths rise") and "ink painting" not in j[0][1] and "sumi-e" in j[0][1]
     assert j[0][2].startswith("J it melts into gold") and "gouache" in j[0][2] and "colours: soft greys" in j[0][2]
@@ -206,7 +247,7 @@ def test_mixed_ways_join_without_a_jump(made):
     m = library.meta(cid)
     assert m["ways"] == ["camera", "motion", "journey"]
     assert "Wan 2.2" in m["licence"] and "SDXL-Turbo" in m["licence"] and "SDXL 1.0" in m["licence"]
-    assert ("act1", 1, 1) in told and ("act3", 8, 8) in told
+    assert ("act1", 1, 1) in told and ("act3", 9, 9) in told
     assert p.calls[p.calls.index(j[-1]) + 1] == ("rest",)                      # SDXL-Turbo goes after its journey
     assert not os.path.exists(os.path.join(ws.scene_dir(s["id"]), "act3.keys"))   # the key pictures went with the act
 
@@ -229,11 +270,12 @@ def test_a_stopped_journey_goes_on_from_its_last_key_picture(made):
     with pytest.raises(KeyboardInterrupt):
         ws.run_scene(s, p)
     keys = os.path.join(ws.scene_dir(s["id"]), "act1.keys")
-    assert sorted(os.listdir(keys)) == [f"{i:04d}.jpg" for i in range(1, 8)]   # nothing half written
+    assert sorted(os.listdir(keys)) == [f"{i:04d}.jpg" for i in range(1, 7)] + ["goal.jpg"]   # nothing half written
     q = Painter()
     ws.run_scene(s, q)
     j = [c for c in q.calls if c[0] == "journey"]
-    assert len(j) == 20 - 7 and j[0][3] == round(ways.journey_u(8, 20), 3)    # on from key picture 8
+    assert all(c[7] is None for c in j)                                        # the goal is kept, not painted again
+    assert len(j) == 20 - 6 and j[0][3] == round(ways.journey_u(7, 20), 3)    # on from key picture 7
     assert len(made["frames"]) == 61
 
 

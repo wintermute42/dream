@@ -20,8 +20,8 @@ pytestmark = pytest.mark.usefixtures("server")
 
 
 def archetypes():
-    ws.add_archetype("Fern witch", "a young witch whose hair is made of fern", signs="seven lotus flowers")
-    ws.add_archetype("Fire walker", "a juggler with a staff of fire")
+    ws.add_archetype("Lantern keeper", "an old keeper whose coat is sewn from maps", signs="a ring of brass keys")
+    ws.add_archetype("Glass gardener", "a gardener with hands of green glass")
 
 
 def plan(**kw):
@@ -53,21 +53,28 @@ def test_an_impression_is_kept_at_once_as_given_and_a_photo_privately(tmp_path, 
 def test_the_impressions_are_read_together_with_the_dream_work(claude):  # noqa: F811
     archetypes()
     diary.add_impression("my sister laughed at the fern market")
-    diary.add_impression("the fire walker spun his staff in the rain", "dynamic")
+    diary.add_impression("the glass gardener watered the rain", "dynamic")
+    first = diary.pending()[0]["id"]
     claude.fake.reply = answer(json.dumps({
         "story": "rain falls upward into a laughing fern", "meaning": "joy hidden in a small thing",
-        "motifs": ["rain", "fern"], "archetypes": ["fire-walker", "nobody"], "continues": "deadbeef", "memory": "x",
+        "carried": [{"impression": first, "motif": "a laughing market stall"}, {"impression": "zzz", "motif": "x"}],
+        "motifs": ["rain", "fern"], "archetypes": ["glass-gardener", "nobody"], "continues": "deadbeef", "memory": "x",
         "why": "the market and the staff condensed into one fern"}))
     r = ws.read_impressions()
-    assert r["how"] == "claude" and r["archetypes"] == ["fire-walker"]          # unknown ones dropped
+    assert r["how"] == "claude" and r["archetypes"] == ["glass-gardener"]          # unknown ones dropped
     assert r["continues"] == "" and r["memory"] == ""                          # no such dream, no such photo
+    assert r["carried"] == [{"impression": first, "motif": "a laughing market stall"}]   # only its own impressions
+    assert r["motifs"] == ["a laughing market stall", "rain", "fern"]          # what they carry comes first
     sent = claude.fake.calls[0]
     system = sent["system"][0]["text"]
-    for word in ("condensation", "displacement", "symbolisation", "dramatisation", "No impression appears as it was given"):
+    for word in ("condensation", "displacement", "symbolisation", "dramatisation", "No impression appears exactly as it was given",
+                 "stays recognisable", "carried"):
         assert word in system
-    assert "no figure at all" in system and "never out of duty" in system
+    assert "Most dreams have no archetype" in system and "one dream in four" in system
+    assert "heart of the dream" in system and "animals" in system
+    assert "never because it appeared" in system and "direct" in system
     text = json.dumps(sent["messages"])
-    assert "fern market" in text and "Fern witch" in text and "Dream memory" in text
+    assert "fern market" in text and "Lantern keeper" in text and "Dream memory" in text
     assert diary.pending() == []                                               # read – but kept as given
     assert [x["text"] for x in diary.impressions()][0] == "my sister laughed at the fern market"
     assert all(x["reading"] == r["id"] for x in diary.impressions())
@@ -79,14 +86,14 @@ def test_without_claude_the_rule_condenses_and_recognises_named_archetypes(claud
     archetypes()
     claude.fake.error = RuntimeError("offline")
     diary.add_impression("a tram full of moths")
-    diary.add_impression("the Fern Witch hums in the stairwell")
+    diary.add_impression("the Lantern Keeper hums in the stairwell")
     r = ws.read_impressions()
-    assert r["how"] == "rule" and r["story"] == "a tram full of moths becomes the Fern Witch hums in the stairwell"
-    assert r["archetypes"] == ["fern-witch"]
+    assert r["how"] == "rule" and r["story"] == "a tram full of moths becomes the Lantern Keeper hums in the stairwell"
+    assert r["archetypes"] == ["lantern-keeper"]
     diary.add_impression("an empty swimming pool at night")
     assert ws.read_impressions(write=False)["archetypes"] == []                # no archetype out of duty
-    assert diary.named("a fire walker passes", {"fire-walker": {"name": "Fire walker"}}) == ["fire-walker"]
-    assert diary.named("firewalkers", {"fire-walker": {"name": "Fire walker"}}) == []
+    assert diary.named("a glass gardener passes", {"glass-gardener": {"name": "Glass gardener"}}) == ["glass-gardener"]
+    assert diary.named("glassgardeners", {"glass-gardener": {"name": "Glass gardener"}}) == []
 
 
 # ---------- a dream from the day ----------
@@ -95,15 +102,18 @@ def test_add_write_without_a_story_dreams_the_day_and_the_memory(claude, capsys)
     assert ws.main(["add", "--write"]) == 2                                    # nothing yet
     assert "Nothing to dream from" in capsys.readouterr().out
     diary.add_impression("a lift that only goes sideways")
+    lift = diary.pending()[0]["id"]
     claude.fake.reply = answer(json.dumps({"story": "a lift drifts sideways through a forest", "meaning": "stuck",
+                                           "carried": [{"impression": lift, "motif": "sideways lift"}],
                                            "motifs": ["lift"], "archetypes": [], "continues": "", "memory": "",
                                            "why": "the lift"}))
     reading = ws.read_impressions()
     claude.fake.reply = answer(json.dumps(plan()))
     s, how = ws.dream_of_the_day(world="ink", variants=1)
     assert how == "claude" and s["reading"] == reading["id"] and s["impressions"] == reading["impressions"]
-    assert s["figures"] == [] and s["symbols"] == ["door", "fog"] and s["feeling"] == "hesitant"
+    assert s["figures"] == [] and s["symbols"] == ["sideways lift", "door", "fog"] and s["feeling"] == "hesitant"
     asked = json.dumps(claude.fake.calls[-1]["messages"])
+    assert "every act shows at least one of them" in asked and "sideways lift" in asked
     assert "a lift drifts sideways" in asked and "no archetype" in asked and "Dream memory" in asked
     assert diary.unused() is None                                              # the reading was used
     with pytest.raises(ValueError, match="nothing"):

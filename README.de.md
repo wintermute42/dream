@@ -792,8 +792,10 @@ wird nichts verschoben: vorher stoppen (`dream-dreams uninstall` mit der alten V
 **Eine Szene, Schritt für Schritt** (jeder wird gesichert, sobald er fertig ist):
 
 1. **Foto** (nur mit Foto, siehe unten): seit 2026-12-05 wird das Startbild **direkt über das Foto gemalt**
-   (`plan --memory close`, Standard): SDXL hält die Umrisse des Fotos (Canny-ControlNet) und malt 55 % davon im Look des
-   Traums neu – Aufbau, Licht und Farben bleiben nah am Original, das Foto selbst erscheint nie so, wie es war.
+   (`plan --memory close`, Standard): SDXL hält die Umrisse des Fotos (Canny-ControlNet) und malt 70 % davon im Look des
+   Traums neu – sichtbar übermalt, Aufbau und Umrisse bleiben nah am Original; das Foto selbst erscheint nie so, wie es
+   war. Ein fotografischer Look (Film, Rauch) ließe es fast unverändert, darum wird eine solche Szene im Look *painted*
+   gemalt.
    `plan --memory dream` bringt den früheren Weg zurück: Das Videomodell nimmt das Foto als erstes Bild und lässt es
    zum Traum werden (25 Bilder, ca. 10 Minuten); aus einem späten, schon verwandelten Bild wächst das Startbild.
 2. **Startbild:** SDXL 1.0 + Refiner, Film-Look, 35 Schritte (ca. 75 s). Mit Archetyp: seine Referenzbilder über den
@@ -842,7 +844,7 @@ angefangene Szenen bleiben. Log: `~/Library/Logs/dream-subconscious.log`.
 ```bash
 ./dream-subconscious add "a diver without a face walks through a flooded office" --world deepsea
 ./dream-subconscious add "a lighthouse breathes slowly" --world aurora --climax "its light turns into moths"
-./dream-subconscious add --world ink --archetype fern-witch --influence 2 --write     # Claude deutet (unten)
+./dream-subconscious add --world ink --archetype lantern-keeper --influence 2 --write     # Claude deutet (unten)
 ./dream-subconscious worlds                  # die Stilwelten und ihre Elemente
 ./dream-subconscious list | status | plan    # --json für Skripte und Claude
 ./dream-subconscious move <id> 1 | remove <id> | retry <id>
@@ -858,9 +860,9 @@ ein Nachtfenster passen (die Schätzung lernt das Tempo deines Macs).
 **Archetypen und Einflüsse** (deine eigenen, in `~/.config/dream/subconscious/`, nie im Repository):
 
 ```bash
-./dream-subconscious archetype add "Fern witch" --about "a young witch whose hair is made of fern" --picture a.jpg --picture b.jpg
-./dream-subconscious archetype picture "Fern witch" --picture c.jpg     # ein weiteres Referenzbild (höchstens 12)
-./dream-subconscious archetype list | clear "Fern witch" | remove "Fern witch"
+./dream-subconscious archetype add "Lantern keeper" --about "an old keeper whose coat is sewn from maps" --picture a.jpg --picture b.jpg
+./dream-subconscious archetype picture "Lantern keeper" --picture c.jpg     # ein weiteres Referenzbild (höchstens 12)
+./dream-subconscious archetype list | clear "Lantern keeper" | remove "Lantern keeper"
 ./dream-subconscious influence add "the night train I took as a child" --kind scene     # gedeutet wie im Traum
 ./dream-subconscious influence add "that summer" --picture strand.jpg --kind feeling    # ein Foto als Erinnerung
 ./dream-subconscious influence list | remove 2
@@ -906,8 +908,8 @@ verdichten, verschieben, in Symbole übersetzen), sonst eine einfache Regel. `li
 geschätzte Rechenzeit.
 
 ```bash
-./dream-subconscious add "die Hexe schreibt die Nacht mit Tinte" --world ink --archetype fern-witch --write
-./dream-subconscious add "zwei Reisende treffen sich an einem brennenden Tor" --archetype fern-witch --archetype fire-witcher \
+./dream-subconscious add "der Hüter faltet die Nacht zu einem Papierboot" --world ink --archetype lantern-keeper --write
+./dream-subconscious add "zwei Reisende treffen sich an einem brennenden Tor" --archetype lantern-keeper --archetype paper-diver \
     --look woodcut --secs 10 --variants 4 --write
 ./dream-subconscious style add golden --picture goldene-geometrie.png   # ein Stilbild: der Look, nie der Inhalt
 ./dream-subconscious add "ein Tempel atmet" --style golden --write
@@ -917,8 +919,11 @@ geschätzte Rechenzeit.
   (Goldlinien), `gouache`, `screenprint` (Siebdruck), `smoke` (Rauch, schwarz-weiß), `painted` (gemalt), `film`. Der
   Traumdeuter wählt einen pro Clip (nie ganz fotografisch); `--look` legt ihn fest. Ein Look kann an einer Aktgrenze
   wechseln (der nächste Akt beginnt mit dem letzten Bild, im neuen Look neu gezeichnet, die Kanten hält ein ControlNet).
-- **Länge:** Akte von 5, 2,5 oder 1 s, höchstens 4 Akte und 20 s (`--secs`). Etwa 13 Minuten Rechenzeit pro Sekunde
-  Video auf einem 32-GB-Mac.
+- **Länge und Rhythmus:** Akte von 0,5, 1, 1,5, 2,5, 3,5, 5 oder 8 s (ein Akt des Videomodells höchstens 5 s; 8 s nur
+  für eine gehaltene Kamerafahrt oder eine Traumreise), höchstens 4 Akte und 20 s (`--secs`). Der Traumdeuter gibt jedem
+  Traum einen eigenen Rhythmus – nie alle Akte gleich lang. Ein Akt nach dem ersten beginnt auf eine von drei Arten:
+  **fließend** (weiter vom letzten Bild), **harter Schnitt** oder **Überblendung** (0,75 s) zu einem eigenen neuen Bild
+  (gemalt wie ein Startbild; Teil `shot-actN`). Etwa 13 Minuten Rechenzeit pro Sekunde Video auf einem 32-GB-Mac.
 - **Figuren:** bis zu zwei Archetypen pro Szene (`--archetype` zweimal). Zwei Figuren stehen links und rechts; die
   Referenzbilder jeder Figur wirken nur auf ihre Hälfte (maskierte IP-Adapter), so **mischen sich Gesichter nie**.
 - **Zeichen:** `archetype add … --signs "ein Stab mit einem Feuerball an jedem Ende"` – der Traumdeuter zeigt sie offen,
@@ -926,10 +931,30 @@ geschätzte Rechenzeit.
 - **Gesichter:** `archetype face <Name> --picture p.jpg [--box x0,y0,x1,y1]` legt einen Gesichtsausschnitt ab (512 px,
   ohne EXIF); `archetype faces <Name>` lässt Claude die Gesichter in den Referenzbildern finden. Eine Szene mit
   Gesichtern wird **erst realistisch gemalt, dann in ihren Look übermalt**, und jedes Gesicht bekommt einen eigenen
-  Durchgang **nur mit den Ausschnitten dieser Person** (IP-Adapter Plus Face).
+  Durchgang **nur mit den Ausschnitten dieser Person** (IP-Adapter Plus Face, Stärke 0,55 – `DREAM_FACE_STRENGTH`).
+  Ab und zu (etwa jeder vierte Traum des Tages) holt der Traumdeuter einen bekannten Archetyp mit Gesichtsausschnitten
+  auch ohne Nennung in einem Eindruck dazu; dann ist sein Gesicht groß, dem Betrachter zugewandt und klar beleuchtet,
+  und bei mehreren Akten ist der erste eine ruhige Kamerafahrt, damit das Gesicht einmal zu sehen ist, bevor das
+  Videomodell es bewegt.
+- **Eigene Regeln:** `./dream-subconscious rules set --file meine-regeln.md` (oder über stdin) legt eigene Regeln für
+  den Traumdeuter im Konfigurationsordner ab (`subconscious/rules.md`, 0600, nie in diesem Repository); Claude liest
+  sie nach seinen allgemeinen Regeln, wenn es einen Traum plant, die Eindrücke deutet oder ein Startbild wählt.
+  `rules show`, `rules clear`.
+- **Eindrücke wiegen am meisten:** ein Traum des Tages bekommt die Eindrücke so, wie sie gegeben wurden, ihre Motive
+  sind seine Hauptsymbole (groß im Startbild, mindestens eins in jedem Akt); das Traumgedächtnis gibt nur wenig dazu.
 - **Startbilder zur Auswahl:** `--variants` (Standard 4, `plan --variants 1–8`) Startbilder werden gemalt; Claude wählt
-  das, das die Idee am besten erzählt, und verwirft gemischte Gesichter (ein Bart an einer weiblichen Figur …) – passt
+  das, das die Idee am besten erzählt, und verwirft gemischte Gesichter (Züge der einen Figur im Gesicht der anderen …) – passt
   keins, folgt eine weitere Runde. Ohne Claude wird das erste genommen.
+- **Die Symbole bleiben erkennbar:** Element und Farben der Welt sind nur die Luft eines Bildes – die Hauptsymbole des
+  Traums (ein Schlüssel, eine Uhr, ein Fluss …) sind immer klar als das zu erkennen, was sie sind, auch in einer abstrakten Welt
+  (Fraktal, Geometrie, Yantra: ihr Muster nur schwach im Hintergrund) oder einem stark stilisierten Look. Claude
+  verwirft ein Startbild, in dem ein Hauptsymbol fehlt oder in einem Muster oder Farbstrudel untergeht – mit Symbolen
+  prüft es auch eine einzelne Variante und malt nötigenfalls eine weitere Runde.
+- **Klar, absurd, nicht immer dieselben Figuren:** der Traumdeuter hält die Symbolik klar und die Bildsprache absurd –
+  manchmal direkt (die Sache selbst in einer unmöglichen Lage) statt verschlüsselt. Archetypen spielen nur, wenn ein
+  Eindruck sie nennt oder deine Notiz sagt, dass sie wichtig waren, nie als Standard; andere Personen, Tiere und
+  Ereignisse kommen ohne einen vor. Der Prompt jedes Akts nennt sein Hauptsymbol und was mit ihm geschieht, und die
+  Symbole des Traums kommen in jeden Akt des Videomodells – so bleibt die Bedeutung in den Bildern lesbar.
 - **Feinschliff:** jeder Clip bekommt die Farbstimmung seiner Welt (eine 3D-LUT), Körnung und eine Vignette, dazu
   Zwischenbilder für eine Zeitlupe (`plan --tween 1–4`, Standard 2: 48 fps). Die Zwischenbilder macht **RIFE** – einmal
   installieren mit `./dream-subconscious rife` (rife-ncnn-vulkan, etwa 440 MB, in den Zustandsordner); ohne RIFE macht
@@ -944,9 +969,12 @@ geschätzte Rechenzeit.
     1,35×, ins letzte Bild eines Akts nur 1,18× (das ist kleiner).
   - **Traumreise** (SDXL-Turbo, Dreams eigener Morph, ohne Eile): das Bild träumt sich weiter ins Motiv des Akts –
     alle 3 Bilder ein Schlüsselbild, jedes aus dem vorigen, etwas näher gesehen, gemalt, während Prompt und
-    Startrauschen dorthin wandern; dazwischen wird überblendet. Für Übergänge, Verwandlungen und Auflösen; etwa 2–3 s
-    pro Schlüsselbild (geschätzt, 40 für einen 5-s-Akt). Einen neuen Look erreicht sie von selbst.
-    Eine Traumreise verändert Gesichter: mit Archetypen im Traum ist sie nur als **letzter Akt** erlaubt (Auflösen),
+    Startrauschen dorthin wandern; dazwischen wird überblendet. Für Übergänge und Verwandlungen; etwa 2–3 s pro
+    Schlüsselbild (geschätzt, 40 für einen 5-s-Akt). Einen neuen Look erreicht sie von selbst. Sie **endet immer in
+    einem klaren Bild**: ihr Ziel – das Motiv des Akts mit den Symbolen des Traums – wird einmal aus dem Bild gemalt, auf
+    dem sie beginnt, und jedes Schlüsselbild wird aus Start und Ziel gemalt, so weit gemischt, wie die Reise gekommen
+    ist – nie aus dem vorigen Schlüsselbild (ein Bild, das immer wieder auf sich selbst gemalt wird, zerfällt in
+    dasselbe Zellmuster). Die meisten Träume enden nicht mit einer Traumreise, und zwei Träume nacheinander nie beide. Eine Traumreise verändert Gesichter: mit Archetypen im Traum ist sie nur als **letzter Akt** erlaubt,
     nie als erster – ihre Gesichter bleiben erkennbar.
 
   Ohne Claude mischt die Regel (mit Figuren: Bewegung, der letzte von mehreren Akten vielleicht eine Traumreise).
@@ -970,8 +998,10 @@ meist an Claude in einem eigenen (angepinnten) Projekt-Thread, der sie mit `drea
 diesen Mac legt. Jeder wird **sofort so gespeichert, wie du ihn gegeben hast**. Bevor der nächste Traum geplant wird,
 werden alle Eindrücke seit dem letzten **gemeinsam gedeutet**, mit den Mitteln der Traumarbeit – Verdichtung (zwei Dinge
 werden eins), Verschiebung (das Wichtige steckt im Nebendetail), Symbolisierung (ein Gedanke wird ein Bild),
-Inszenierung (ein Gefühl wird Handlung); kein Eindruck erscheint wörtlich. Die Deutung steht **neben** den Eindrücken
-und ersetzt sie nicht.
+Inszenierung (ein Gefühl wird Handlung); kein Eindruck erscheint wörtlich, aber **jeder Eindruck bleibt erkennbar**:
+jeder bringt mindestens ein konkretes, sichtbares Motiv in den Traum (die Sache selbst; bei einem Foto sein
+Hauptmotiv), und diese Motive werden die Symbole des Traums – in jedem Startbild geprüft. Die Deutung steht **neben**
+den Eindrücken und ersetzt sie nicht.
 
 ```bash
 ./dream-subconscious impression add "ein Reiher stand auf den Straßenbahnschienen" --kind scene

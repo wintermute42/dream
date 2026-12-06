@@ -26,8 +26,8 @@
     { id: 't-1', title: 'Clip from the dream 10:02', url: '/none.mp4', thumb: '', secs: 8, temp: true, text: '' },
     { id: 'raven.mp4', title: 'Ink raven', url: '/none.mp4', thumb: '', secs: 5, world: 'ink', text: 'a raven of ink' },
     { id: 'smoke.mp4', title: 'Smoke dancer', url: '/none.mp4', thumb: '', secs: 7 },
-    { id: 'fern.mp4', title: 'Fern witch', url: '/none.mp4', thumb: '', secs: 9.5 }],
-    favs: ['fern.mp4'], colls: [{ id: 'k1', name: 'Forest spirits', clips: ['raven.mp4'] }], rev: 1, folder: '~/Pictures/Dream/Library' };
+    { id: 'lantern.mp4', title: 'Lantern keeper', url: '/none.mp4', thumb: '', secs: 9.5 }],
+    favs: ['lantern.mp4'], colls: [{ id: 'k1', name: 'Forest spirits', clips: ['raven.mp4'] }], rev: 1, folder: '~/Pictures/Dream/Library' };
   window.fetch = async (url, o) => {
     if (o && o.method === 'POST') { posts.push([url, JSON.parse(o.body)]); return { ok: true, json: async () => ({ id: 'k2' }) }; }
     return { ok: true, json: async () => JSON.parse(JSON.stringify(LIB)) };

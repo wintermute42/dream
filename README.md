@@ -758,9 +758,10 @@ the new ones (`local.dream.subconscious…`) – while a scene is being made, no
 **A scene, step by step** (each kept the moment it is done):
 
 1. **Photo** (only with a photo, see below): since 2026-12-05 the start picture is **painted over the photo itself**
-   (`plan --memory close`, the default): SDXL keeps the photo's outlines (canny ControlNet) and paints 55 % of it anew
-   in the dream's look – composition, light and colours stay near the original, the photo itself never shows as it
-   was. `plan --memory dream` brings back the earlier way: the video model takes the photo as its first frame and lets
+   (`plan --memory close`, the default): SDXL keeps the photo's outlines (canny ControlNet) and paints 70 % of it anew
+   in the dream's look – visibly painted, while composition and outlines stay near the original; the photo itself never
+   shows as it was. A photographic look (film, smoke) would leave it almost unchanged, so such a scene is painted in
+   the look *painted* instead. `plan --memory dream` brings back the earlier way: the video model takes the photo as its first frame and lets
    it become a dream (25 frames, about 10 minutes); a late, already changed frame is what the start picture grows from.
 2. **Start picture:** SDXL 1.0 + refiner, film look, 35 steps (about 75 s). With an archetype: its reference pictures
    through the IP-Adapter, mixed with new weights in every scene and weaker than a copy – the figure is recognisable,
@@ -805,7 +806,7 @@ the queue and the scenes under way stay. Log: `~/Library/Logs/dream-subconscious
 ```bash
 ./dream-subconscious add "a diver without a face walks through a flooded office" --world deepsea
 ./dream-subconscious add "a lighthouse breathes slowly" --world aurora --climax "its light turns into moths"
-./dream-subconscious add --world ink --archetype fern-witch --influence 2 --write     # Claude interprets (below)
+./dream-subconscious add --world ink --archetype lantern-keeper --influence 2 --write     # Claude interprets (below)
 ./dream-subconscious worlds                  # the style worlds and their elements
 ./dream-subconscious list | status | plan    # --json for scripts and Claude
 ./dream-subconscious move <id> 1 | remove <id> | retry <id>
@@ -821,9 +822,9 @@ night window (the estimate learns your Mac's pace).
 **Archetypes and influences** (your own, kept in `~/.config/dream/subconscious/`, never in the repository):
 
 ```bash
-./dream-subconscious archetype add "Fern witch" --about "a young witch whose hair is made of fern" --picture a.jpg --picture b.jpg
-./dream-subconscious archetype picture "Fern witch" --picture c.jpg     # one more reference picture (at most 12)
-./dream-subconscious archetype list | clear "Fern witch" | remove "Fern witch"
+./dream-subconscious archetype add "Lantern keeper" --about "an old keeper whose coat is sewn from maps" --picture a.jpg --picture b.jpg
+./dream-subconscious archetype picture "Lantern keeper" --picture c.jpg     # one more reference picture (at most 12)
+./dream-subconscious archetype list | clear "Lantern keeper" | remove "Lantern keeper"
 ./dream-subconscious influence add "the night train I took as a child" --kind scene     # read as a dream would
 ./dream-subconscious influence add "that summer" --picture beach.jpg --kind feeling     # a photo as a memory
 ./dream-subconscious influence list | remove 2
@@ -864,8 +865,8 @@ appear and how openly their **signs** show. With `--write` Claude plans it (the 
 into symbols); without, a simple rule does. `list` and `add` show the length, the look and the estimated computing time.
 
 ```bash
-./dream-subconscious add "the witch writes the night with ink" --world ink --archetype fern-witch --write
-./dream-subconscious add "two travellers meet at a burning gate" --archetype fern-witch --archetype fire-witcher \
+./dream-subconscious add "the keeper folds the night into a paper boat" --world ink --archetype lantern-keeper --write
+./dream-subconscious add "two travellers meet at a burning gate" --archetype lantern-keeper --archetype paper-diver \
     --look woodcut --secs 10 --variants 4 --write
 ./dream-subconscious style add golden --picture golden-geometry.png     # a style picture: the look, never the content
 ./dream-subconscious add "a temple breathes" --style golden --write
@@ -874,19 +875,41 @@ into symbols); without, a simple rule does. `list` and `add` show the length, th
 - **Looks:** `ink`, `charcoal`, `woodcut`, `etching`, `goldline`, `gouache`, `screenprint`, `smoke`, `painted`, `film`.
   The interpreter chooses one per clip (never fully photographic); `--look` sets it. A look may change at an act's
   boundary (the next act starts from the last frame redrawn in the new look, edges kept by a ControlNet).
-- **Length:** acts of 5, 2.5 or 1 s, at most 4 acts and 20 s (`--secs`). About 13 minutes of computing per second of
-  video on a 32 GB Mac.
+- **Length and rhythm:** acts of 0.5, 1, 1.5, 2.5, 3.5, 5 or 8 s (a video-model act at most 5 s; 8 s only for a held
+  camera move or a journey), at most 4 acts and 20 s (`--secs`). The interpreter gives each dream a rhythm of its own –
+  never all acts the same length. An act after the first begins in one of three ways: **flow** (on from the last frame),
+  **hard cut** or **crossfade** (0.75 s) to a new picture of its own (painted like a start picture; part `shot-actN`).
+  About 13 minutes of computing per second of video on a 32 GB Mac.
 - **Figures:** up to two archetypes per scene (`--archetype` twice). Two figures stand left and right; each one's
   reference pictures act only on its own half (masked IP-Adapters), so **faces never mix**.
-- **Signs:** `archetype add … --signs "a staff with a fire ball at each end"` – the interpreter shows them openly,
+- **Signs:** `archetype add … --signs "a lantern that burns blue"` – the interpreter shows them openly,
   as a hint or not at all; their colours follow the world.
 - **Faces:** `archetype face <name> --picture p.jpg [--box x0,y0,x1,y1]` keeps a face crop (512 px, no EXIF);
   `archetype faces <name>` lets Claude find the faces in the reference pictures. A scene with faces is painted
   **realistic first, then restyled** into its look, and every face gets a pass of its own with **only that person's
-  crops** (IP-Adapter Plus Face).
+  crops** (IP-Adapter Plus Face, strength 0.55 – `DREAM_FACE_STRENGTH`). Now and then (about one dream of the day in
+  four) the interpreter brings a known archetype with face crops even when no impression names it; then its face is
+  large, turned to the viewer and clearly lit, and with several acts the first is a calm camera move, so the face is
+  seen once before the video model moves it.
+- **Your own rules:** `./dream-subconscious rules set --file my-rules.md` (or from stdin) keeps rules of your own for
+  the interpreter in the config folder (`subconscious/rules.md`, 0600, never in this repository); Claude reads them
+  after its general rules whenever it plans a dream, reads the impressions or picks a start picture.
+  `rules show`, `rules clear`.
+- **Impressions weigh most:** a dream of the day is told the impressions as given, their motifs are its main symbols
+  (large in the start picture, at least one in every act); the dream memory only adds a little.
 - **Start pictures to choose from:** `--variants` (default 4, `plan --variants 1–8`) start pictures are painted;
-  Claude picks the one that tells the idea best and rejects mixed faces (a beard on a female figure …) – if none
+  Claude picks the one that tells the idea best and rejects mixed faces (the features of one figure on another's face …) – if none
   fits, one more round. Without Claude the first is taken.
+- **The symbols stay recognisable:** the world's element and colours are only the air of a picture – the dream's main
+  symbols (a key, a clock, a river …) are always clearly what they are, also in an abstract world (fractal, geometry,
+  yantra: their pattern only faintly in the background) or a strongly stylised look. Claude rejects a start picture in
+  which a main symbol is missing or lost in a pattern or a swirl of colour – with symbols it looks at a single
+  variant too, and paints one more round if needed.
+- **Clear, absurd, not always the same figures:** the interpreter keeps the symbolism clear and the imagery absurd –
+  sometimes direct (the thing itself in an impossible situation) instead of veiled. Archetypes play only when an
+  impression names them or your note says they mattered, never by default; other people, animals and events come
+  without one. Every act's prompt names its main symbol and what happens to it, and the dream's symbols are added to
+  each act the video model makes, so the meaning stays readable in the pictures.
 - **Finish:** every clip gets the world's colour grade (a 3D LUT), grain and a vignette, and in-between frames for a
   slow motion (`plan --tween 1–4`, default 2: 48 fps). The in-between frames come from **RIFE** – install it once
   with `./dream-subconscious rife` (rife-ncnn-vulkan, about 440 MB, into the state folder); without it ffmpeg's
@@ -900,9 +923,12 @@ into symbols); without, a simple rule does. `list` and `add` show the length, th
     into an act's last frame only 1.18× (that is smaller).
   - **Dream journey** (SDXL-Turbo, Dream's own morph, without hurry): the picture dreams itself on into the act's
     motif – a key picture every 3 frames, each painted from the one before seen a little closer, while the prompt
-    and the start noise wander there; the frames between are blended. For transitions, transformations and
-    dissolving; about 2–3 s per key picture (estimated, 40 for a 5 s act). It changes into a new look by itself.
-    A journey changes faces: with archetypes in the dream it is only allowed as the **last act** (dissolving),
+    and the start noise wander there; the frames between are blended. For transitions and transformations; about
+    2–3 s per key picture (estimated, 40 for a 5 s act). It changes into a new look by itself. It always **ends in a
+    clear picture**: its goal – the act's motif with the dream's symbols – is painted once from the picture it starts
+    on, and every key picture is painted from the start and the goal blended as far as the journey has come – never
+    from the key before (a picture painted on itself key after key collapses into the same pattern of cells). Most
+    dreams do not end in a journey, and two dreams in a row never both do. A journey changes faces: with archetypes in the dream it is only allowed as the **last act**,
     never the first – their faces stay recognisable.
 
   Without Claude the rule mixes them (with figures: motion, the last of several acts maybe a journey). `--way
@@ -925,7 +951,9 @@ usually to Claude in a project thread you keep for it (pinned), which puts them 
 impression add`. Each one is **kept at once, as given**. Before the next dream is planned, all impressions since the
 last one are **read together** with the means of the dream-work – condensation (two things become one), displacement
 (what matters hides in a side detail), symbolisation (a thought becomes a picture), dramatisation (a feeling becomes
-an action); no impression appears literally. The reading is kept **beside** the impressions, never instead.
+an action); no impression appears literally, but **every impression stays recognisable**: each carries at least one
+concrete, visible motif into the dream (the thing itself; for a photo its main subject), and these motifs become the
+dream's symbols – checked in every start picture. The reading is kept **beside** the impressions, never instead.
 
 ```bash
 ./dream-subconscious impression add "a heron stood on the tram rails" --kind scene

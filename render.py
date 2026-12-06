@@ -745,10 +745,11 @@ def make_clip(key, start, prompt, frames, zoom, rot, strength, seed, emit):
         emit(i - 1, img)
 
 
-def journey_key(img, prompt, prompt2, u, seed, seed2):
+def journey_key(img, prompt, prompt2, u, seed, seed2, strength=None):
     """#335: one key picture of the subconscious' journey (ways.py): the picture before, seen a little closer, painted on
     while the prompt and the start noise are at u of the way from prompt/seed to prompt2/seed2 – the live dream's morph,
-    with more steps (ways.JOURNEY). The video model goes first: the two never share the memory."""
+    with more steps (ways.JOURNEY). The video model goes first: the two never share the memory. `strength`: more for
+    the journey's goal picture."""
     J = ways.JOURNEY
     if _motion:
         with gpu_lock:
@@ -756,7 +757,8 @@ def journey_key(img, prompt, prompt2, u, seed, seed2):
         _free_memory()
     _no_compile["on"] = True                           # the worker paints nothing else: it stays so in this process
     pipeline(J["model"])
-    return _render(J["model"], img, prompt, J["strength"], J["steps"], seed, seed2=seed2, st=u, prompt2=prompt2, pt=u)
+    return _render(J["model"], img, prompt, strength or J["strength"], J["steps"], seed, seed2=seed2, st=u,
+                   prompt2=prompt2, pt=u)
 
 
 # #318 "Real motion": a video model moves a picture of Dream's – Wan 2.2 TI2V-5B (Apache 2.0), its image-to-video
@@ -1066,7 +1068,8 @@ FACES = {"adapter": "ip-adapter-plus-face_sdxl_vit-h.safetensors",
          "scale": float(os.environ.get("DREAM_FACE_SCALE") or 0.5),     # measured on the Mac 2026-12-05: 0.5
          "style_scale": float(os.environ.get("DREAM_STYLE_SCALE") or 0.5),
          "canny": "xinsir/controlnet-canny-sdxl-1.0", "control": 0.6, "restyle_steps": 35,
-         "face_px": 1024, "face_steps": 40, "face_strength": 0.45}
+         "face_px": 1024, "face_steps": 40,
+         "face_strength": float(os.environ.get("DREAM_FACE_STRENGTH") or 0.55)}   # 0.45 kept too little of the person
 MASK_BOXES = {"left": (0.0, 0.58), "right": (0.42, 1.0), "full": (0.0, 1.0)}
 
 
