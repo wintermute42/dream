@@ -568,6 +568,8 @@ def new_scene(story: str = "", world: str = "", element: str = "", archetype: st
     seed = random.randrange(1, 2**31)
     how, raw = "rule", None
     if write:
+        if infl.get("picture") and settings().get("memory_way", "close") == "close":
+            extra = [*(extra or []), PHOTO_START]
         ask = interpreter.ask_text(story, world, el, COLOURS.get(world, ""), known, named, infl, styles(), look, secs,
                                    extra)
         pic = memory_picture(infl["picture"]) if infl.get("picture") else None
@@ -1420,10 +1422,11 @@ class Painter:
         return render.make_still(prompt, seed, refs=refs, weights=weights, init=init, step=step, look=look,
                                  figures=figures, style=style)
 
-    def restyle(self, img, prompt, seed, look, figures, style, step, over=None):
+    def restyle(self, img, prompt, seed, look, figures, style, step, over=None, control=None):
         import render
         render.release_motion()
-        return render.make_restyle(img, prompt, seed, look, figures=figures, style=style, step=step, over=over)
+        return render.make_restyle(img, prompt, seed, look, figures=figures, style=style, step=step, over=over,
+                                   control=control)
 
     def face(self, img, box, faces, prompt, look, seed, step):
         import render
@@ -1614,9 +1617,9 @@ def memory_prompt(scene: dict) -> str:
 
 
 def close_to_photo(scene: dict) -> bool:
-    """A scene of the new format with a photo, painted over closely (owner 2026-12-05: "close to the original picture,
-    paint it over"): the start picture keeps the photo's outlines and colours and is painted in the look – no memory
-    video first. `plan --memory dream` brings back #327's way (the video model dreams the photo away first)."""
+    """A scene of the new format with a photo re-created closely: the start picture is painted anew along the photo's
+    outlines, as true to its details as possible, never the photo itself – no memory video first. `plan --memory dream`
+    brings back #327's way (the video model dreams the photo away first)."""
     return bool(scene.get("memory")) and scene.get("v") == 2 and settings().get("memory_way", "close") == "close"
 
 
@@ -1652,8 +1655,11 @@ def remembered(scene: dict, folder: str, painter, tell, step):
     return Image.open(kept).convert("RGB")
 
 
-MEMORY_OVER = 0.7       # how much of a photo is painted anew when it is painted over closely (img2img, its outlines
-#                         held by the canny ControlNet): visibly in the dream's look, its composition kept
+PHOTO_CONTROL = 0.8     # a photo re-created: painted anew from words along its outlines (the canny ControlNet at this
+#                         strength) – no pixel of the photo is painted over, so the photo itself never shows
+PHOTO_START = ("A photo is given: the start picture re-creates it as faithfully as possible, painted anew in the look - "
+               "describe in 'start' its composition, every object, the clothing and jewellery, the colours, the light and "
+               "the expressions in detail (never name a real person, place or text), and add the dream's symbols to it.")
 PHOTO_LOOK = "painted"  # a photographic look would leave the photo as it was: such a scene is painted instead
 TURN = 12               # #331: frames the last picture of an act takes to cross into the same picture in the new look
 FADE = 18               # frames of a crossfade between two acts (the end of one over the beginning of the next)
@@ -1710,7 +1716,7 @@ def _start_v2(scene: dict, folder: str, painter, tell, init) -> object:
                 def step(j, m, i=i):
                     tell("start", i * per + j + 1, n * per)
                 if close:
-                    img = painter.restyle(init, prompt, seed, look, painted, style, step, over=MEMORY_OVER)
+                    img = painter.restyle(init, prompt, seed, look, painted, style, step, control=PHOTO_CONTROL)
                 elif rf:
                     raw = painter.still(prompt, seed, [], [], init, step, look=real, figures=painted, style=None)
                     img = painter.restyle(raw, prompt, seed, look, painted, style,

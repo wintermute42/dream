@@ -791,10 +791,11 @@ wird nichts verschoben: vorher stoppen (`dream-dreams uninstall` mit der alten V
 
 **Eine Szene, Schritt für Schritt** (jeder wird gesichert, sobald er fertig ist):
 
-1. **Foto** (nur mit Foto, siehe unten): seit 2026-12-05 wird das Startbild **direkt über das Foto gemalt**
-   (`plan --memory close`, Standard): SDXL hält die Umrisse des Fotos (Canny-ControlNet) und malt 70 % davon im Look des
-   Traums neu – sichtbar übermalt, Aufbau und Umrisse bleiben nah am Original; das Foto selbst erscheint nie so, wie es
-   war. Ein fotografischer Look (Film, Rauch) ließe es fast unverändert, darum wird eine solche Szene im Look *painted*
+1. **Foto** (nur mit Foto, siehe unten): das Startbild **stellt das Foto nach** (`plan --memory close`, Standard):
+   Claude beschreibt das Foto genau (Aufbau, Gegenstände, Kleidung, Farben, Licht, Ausdruck – nie ein Name), und SDXL
+   malt diese Beschreibung im Look des Traums neu entlang der Umrisse des Fotos (Canny-ControlNet mit 0,8). Kein Pixel
+   des Fotos wird übermalt, das Foto selbst erscheint also nie – nur seine möglichst getreue Nachbildung. Ein
+   fotografischer Look (Film, Rauch) ließe es fast unverändert, darum wird eine solche Szene im Look *painted*
    gemalt.
    `plan --memory dream` bringt den früheren Weg zurück: Das Videomodell nimmt das Foto als erstes Bild und lässt es
    zum Traum werden (25 Bilder, ca. 10 Minuten); aus einem späten, schon verwandelten Bild wächst das Startbild.

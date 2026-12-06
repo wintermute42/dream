@@ -757,10 +757,11 @@ the new ones (`local.dream.subconscious…`) – while a scene is being made, no
 
 **A scene, step by step** (each kept the moment it is done):
 
-1. **Photo** (only with a photo, see below): since 2026-12-05 the start picture is **painted over the photo itself**
-   (`plan --memory close`, the default): SDXL keeps the photo's outlines (canny ControlNet) and paints 70 % of it anew
-   in the dream's look – visibly painted, while composition and outlines stay near the original; the photo itself never
-   shows as it was. A photographic look (film, smoke) would leave it almost unchanged, so such a scene is painted in
+1. **Photo** (only with a photo, see below): the start picture **re-creates the photo** (`plan --memory close`, the
+   default): Claude describes the photo in detail (composition, objects, clothing, colours, light, expressions – never
+   a name), and SDXL paints that description anew in the dream's look along the photo's outlines (canny ControlNet at
+   0.8). No pixel of the photo is painted over, so the photo itself never shows – only its faithful re-creation. A
+   photographic look (film, smoke) would leave it almost unchanged, so such a scene is painted in
    the look *painted* instead. `plan --memory dream` brings back the earlier way: the video model takes the photo as its first frame and lets
    it become a dream (25 frames, about 10 minutes); a late, already changed frame is what the start picture grows from.
 2. **Start picture:** SDXL 1.0 + refiner, film look, 35 steps (about 75 s). With an archetype: its reference pictures

@@ -262,7 +262,7 @@ You read a dream (a story, an influence, maybe a remembered photo and archetypes
    dream memory.
 
 Style: dreamlike, surreal, psychedelic and absurd, artistically interesting; never kitsch, never comic or cartoon.
-Adult audience. A photo is a memory: never describe it as it is and never name a real person, place or text in it.
+Adult audience. A photo is a memory: never name a real person, place or text in it.
 Keep the world's colours (given) unless the look is black and white."""
 
 SCHEMA = {"type": "object", "additionalProperties": False,
