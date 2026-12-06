@@ -936,6 +936,10 @@ geschätzte Rechenzeit.
   auch ohne Nennung in einem Eindruck dazu; dann ist sein Gesicht groß, dem Betrachter zugewandt und klar beleuchtet,
   und bei mehreren Akten ist der erste eine ruhige Kamerafahrt, damit das Gesicht einmal zu sehen ist, bevor das
   Videomodell es bewegt.
+- **Eigene Regeln:** `./dream-subconscious rules set --file meine-regeln.md` (oder über stdin) legt eigene Regeln für
+  den Traumdeuter im Konfigurationsordner ab (`subconscious/rules.md`, 0600, nie in diesem Repository); Claude liest
+  sie nach seinen allgemeinen Regeln, wenn es einen Traum plant, die Eindrücke deutet oder ein Startbild wählt.
+  `rules show`, `rules clear`.
 - **Eindrücke wiegen am meisten:** ein Traum des Tages bekommt die Eindrücke so, wie sie gegeben wurden, ihre Motive
   sind seine Hauptsymbole (groß im Startbild, mindestens eins in jedem Akt); das Traumgedächtnis gibt nur wenig dazu.
 - **Startbilder zur Auswahl:** `--variants` (Standard 4, `plan --variants 1–8`) Startbilder werden gemalt; Claude wählt

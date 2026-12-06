@@ -2373,6 +2373,9 @@ def main(argv=None) -> int:
     p.add_argument("action", choices=("add", "list", "remove"))
     p.add_argument("name", nargs="?", default="")
     p.add_argument("--picture", default="")
+    p = sub.add_parser("rules", help="the owner's own rules for the dream interpreter (kept in the config folder)")
+    p.add_argument("action", choices=("show", "set", "clear"))
+    p.add_argument("--file", default="", help="set: read the rules from this file (else from stdin)")
     sub.add_parser("rife", help="install RIFE (in-between frames for the slow motion, ~440 MB)")
     p = sub.add_parser("impression", help="#332: an impression of the day (kept as given, read before the next dream)")
     p.add_argument("action", choices=("add", "list", "remove"))
@@ -2686,6 +2689,26 @@ def main(argv=None) -> int:
         ok = remove_style(o.name)
         _say("Done.") if ok else _say("No such style picture.")
         return 0 if ok else 2
+    if cmd == "rules":
+        if o.action == "show":
+            print(interpreter.own_rules() or i18n.t("No rules of your own yet."))
+            return 0
+        if o.action == "clear":
+            interpreter.set_rules("")
+            _say("Done.")
+            return 0
+        try:
+            text = open(o.file, encoding="utf-8").read() if o.file else sys.stdin.read()
+        except OSError:
+            _say("The file does not open.")
+            return 2
+        if not text.strip():
+            _say("No rules given.")
+            return 2
+        interpreter.set_rules(text)
+        _say("Your rules are kept ({n} characters); the interpreter reads them before every dream.",
+             n=len(interpreter.own_rules()))
+        return 0
     if cmd == "rife":
         found = finish.rife_binary()
         if not found:

@@ -11,9 +11,49 @@ Nothing here loads PyTorch or keeps a picture: the pictures Claude sees are made
 from __future__ import annotations
 
 import io
+import os
 import random
 
+import paths
 import ways
+
+# ---------- the owner's own rules ----------
+RULES_MAX = 4000        # characters of the owner's own rules Claude reads
+
+
+def rules_path() -> str:
+    """The owner's own rules for the interpreter: a text file in the config folder, never in this repository."""
+    return os.path.join(paths.config_dir(), "subconscious", "rules.md")
+
+
+def own_rules() -> str:
+    try:
+        with open(rules_path(), encoding="utf-8") as f:
+            return f.read().strip()[:RULES_MAX]
+    except OSError:
+        return ""
+
+
+def with_rules(system: str) -> str:
+    """A system prompt with the owner's own rules after it: they come before the general style rules."""
+    rules = own_rules()
+    return f"{system}\n\nThe owner's own rules (they come before the style rules above):\n{rules}" if rules else system
+
+
+def set_rules(text: str) -> None:
+    """Keeps the owner's rules (0600); empty text removes them."""
+    path = rules_path()
+    if not text.strip():
+        if os.path.isfile(path):
+            os.remove(path)
+        return
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
+        f.write(text.strip()[:RULES_MAX] + "\n")
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, path)
+
 
 # ---------- the looks ----------
 # words: what SDXL reads after the start picture's prompt; negative: what it avoids; motion: how the video model is told
@@ -271,7 +311,7 @@ def interpret(text: str, picture=None) -> dict | None:
     """Claude's plan (raw, before `normalise`), or None without Claude. `picture`: a memory (claude.Picture)."""
     import claude
     content = ["A memory to dream from (the photo below):", picture, text] if picture is not None else text
-    out = claude.ask("subconscious", "write", SYSTEM, content, schema=SCHEMA, max_tokens=2500, timeout=120.0)
+    out = claude.ask("subconscious", "write", with_rules(SYSTEM), content, schema=SCHEMA, max_tokens=2500, timeout=120.0)
     return out["data"] if out else None
 
 
@@ -332,7 +372,7 @@ def pick(meaning: str, figures: list, variants: list, symbols: list | None = Non
             f"{i + 1}: {f['who']} ({f['part']})" for i, f in enumerate(figures)))
     for i, v in enumerate(variants):
         content += [f"Variant {i + 1}:", claude.Picture(small_jpeg(v))]
-    out = claude.ask("subconscious", "write", PICK_SYSTEM, content, schema=PICK_SCHEMA, max_tokens=800, timeout=120.0)
+    out = claude.ask("subconscious", "write", with_rules(PICK_SYSTEM), content, schema=PICK_SCHEMA, max_tokens=800, timeout=120.0)
     if not out:
         return None
     d = out["data"]

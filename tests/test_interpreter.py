@@ -387,3 +387,22 @@ def test_the_pod_gets_every_figures_faces_and_the_style(tmp_path):
     assert set(json.load(open(cfg / "archetypes.json"))) == {"lantern-keeper", "glass-gardener"}
     assert len(os.listdir(cfg / "archetypes" / "glass-gardener" / "faces")) == 3
     assert os.path.isfile(cfg / "styles" / "gold.jpg")
+
+
+# ---------- the owner's own rules ----------
+def test_the_owners_own_rules_stay_in_the_config_folder_and_reach_every_reading(claude, tmp_path, capsys):  # noqa: F811
+    assert it.own_rules() == "" and it.with_rules("SYS") == "SYS"
+    f = tmp_path / "rules.md"
+    f.write_text("An invented rule: every dream has a blue door.\n")
+    assert ws.main(["rules", "set", "--file", str(f)]) == 0
+    path = it.rules_path()
+    assert path.startswith(os.environ["DREAM_CONFIG_DIR"]) and oct(os.stat(path).st_mode & 0o777) == "0o600"
+    assert ws.main(["rules", "show"]) == 0 and "blue door" in capsys.readouterr().out
+    assert it.with_rules("SYS").startswith("SYS") and it.with_rules("SYS").endswith("every dream has a blue door.")
+    claude.fake.reply = answer(json.dumps({"title": "t", "meaning": "m", "look": "ink", "start": "s",
+                                           "acts": [{"prompt": "a", "secs": 2.5, "look": "ink", "way": "motion",
+                                                     "move": "", "into": "flow"}],
+                                           "figures": [], "sign": "none", "style": "", "symbols": [], "feeling": ""}))
+    ws.new_scene("a door", "ink", write=True, variants=1)
+    assert "blue door" in json.dumps(claude.fake.calls[-1])
+    assert ws.main(["rules", "clear"]) == 0 and not os.path.exists(path) and it.with_rules("SYS") == "SYS"

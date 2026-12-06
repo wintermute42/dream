@@ -891,6 +891,10 @@ into symbols); without, a simple rule does. `list` and `add` show the length, th
   four) the interpreter brings a known archetype with face crops even when no impression names it; then its face is
   large, turned to the viewer and clearly lit, and with several acts the first is a calm camera move, so the face is
   seen once before the video model moves it.
+- **Your own rules:** `./dream-subconscious rules set --file my-rules.md` (or from stdin) keeps rules of your own for
+  the interpreter in the config folder (`subconscious/rules.md`, 0600, never in this repository); Claude reads them
+  after its general rules whenever it plans a dream, reads the impressions or picks a start picture.
+  `rules show`, `rules clear`.
 - **Impressions weigh most:** a dream of the day is told the impressions as given, their motifs are its main symbols
   (large in the start picture, at least one in every act); the dream memory only adds a little.
 - **Start pictures to choose from:** `--variants` (default 4, `plan --variants 1–8`) start pictures are painted;

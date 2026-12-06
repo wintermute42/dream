@@ -226,7 +226,8 @@ def read(known: dict, pictures=None, ask=None) -> dict | None:
 
 def _ask_claude(text: str, pics: list) -> dict | None:
     import claude
-    out = claude.ask("subconscious", "write", READ_SYSTEM, [*pics, text] if pics else text, schema=READ_SCHEMA,
+    import interpreter
+    out = claude.ask("subconscious", "write", interpreter.with_rules(READ_SYSTEM), [*pics, text] if pics else text, schema=READ_SCHEMA,
                      max_tokens=1500, timeout=120.0)
     return out["data"] if out else None
 
