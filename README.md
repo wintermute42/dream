@@ -911,8 +911,8 @@ into symbols); without, a simple rule does. `list` and `add` show the length, th
   **realistic first, then restyled** into its look, and every face gets a pass of its own with **only that person's
   crops** (IP-Adapter Plus Face, strength 0.55 – `DREAM_FACE_STRENGTH`). Now and then (about one dream of the day in
   four) the interpreter brings a known archetype with face crops even when no impression names it; then its face is
-  large, turned to the viewer and clearly lit, and with several acts the first is a calm camera move, so the face is
-  seen once before the video model moves it.
+  large, turned to the viewer and clearly lit, and with several acts a short first act is a calm camera move, so the
+  face is seen once before the video model moves it.
 - **Your own rules:** `./dream-subconscious rules set --file my-rules.md` (or from stdin) keeps rules of your own for
   the interpreter in the config folder (`subconscious/rules.md`, 0600, never in this repository); Claude reads them
   after its general rules whenever it plans a dream, reads the impressions or picks a start picture.
@@ -972,6 +972,10 @@ into symbols); without, a simple rule does. `list` and `add` show the length, th
     start picture), `left`, `right`, `up`, `down`, `drift` (in, a little aside, slowly turning) – easing in and out.
     For wide, quiet pictures; a few seconds of computing. Into the start picture (1344 × 768) it goes up to 1.35×,
     into an act's last frame only 1.18× (that is smaller).
+    A dream is mostly moving pictures: camera moves take at most a third of it and never a whole dream
+    (`interpreter.lively` turns the longest into video), a flash of 0.5–1.5 s is a camera move, and a video act is at
+    least 2.5 s – shorter it hardly moves; a short act is told to move clearly from its first frame, only an act of
+    3.5 s or more begins or ends calmly.
   - **Dream journey** (SDXL-Turbo, Dream's own morph, without hurry): the picture dreams itself on into the act's
     motif – a key picture every 3 frames while the prompt and the start noise wander there, the camera a little
     closer each time; the frames between are blended. About 2–3 s per key picture (estimated, 40 for a 5 s act) plus

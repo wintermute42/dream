@@ -280,8 +280,7 @@ def normalise(plan: dict, world: str, known: dict, look: str = "", secs: float |
         figures = figures[:2]
     for k, a in enumerate(acts):                         # #335: a way each act can be made in
         a["way"], a["move"] = ways.fix(a.get("way"), a.get("move"), k, bool(figures), k == len(acts) - 1)
-        if a["way"] == "motion":
-            a["frames"] = min(a["frames"], MOTION_FRAMES)
+    lively(acts)
     model = model_of(plan.get("model"), figures, plan.get("style"))
     lora = lora_of(plan, loras) if model == "sdxl" else {"lora": "", "lora_strength": 0.0}   # a LoRA is SDXL's only
     return {"title": str(plan.get("title") or "").strip()[:80], "meaning": str(plan.get("meaning") or "").strip()[:400],
@@ -315,6 +314,29 @@ def rule_model(recent_models=(), rnd=random) -> str:
     """#339: the rule's model for a dream – now and then Z-Image, seldom twice in a row (the last two dreams count)."""
     last = [m for m in recent_models if m][:2]
     return "zimage" if rnd.random() < ZIMAGE_CHANCE["zimage" in last] else "sdxl"
+
+
+CAMERA_SHARE = 1 / 3    # a camera move over a still picture is never the main part of a dream
+MOTION_MIN = ACT_FRAMES[2.5]   # the video model's shortest act: shorter, it hardly moves
+
+
+def lively(acts: list) -> list:
+    """The gate for movement: a video act shorter than MOTION_MIN hardly moves – such a flash is a short camera move
+    over its picture instead; camera moves over a still take at most CAMERA_SHARE of a dream (the longest become
+    motion first), a dream is never only a camera move, and a video act is MOTION_MIN to MOTION_FRAMES long."""
+    for a in acts:
+        if a["way"] == "motion" and a["frames"] < MOTION_MIN:
+            a.update(way="camera", move="drift")
+    total = sum(a["frames"] for a in acts) or 1
+    for a in sorted([a for a in acts if a["way"] == "camera"], key=lambda a: -a["frames"]):
+        moving = [x for x in acts if x["way"] != "camera"]
+        if moving and sum(x["frames"] for x in acts if x["way"] == "camera") <= total * CAMERA_SHARE:
+            break
+        a.update(way="motion", move="")
+    for a in acts:
+        if a["way"] == "motion":
+            a["frames"] = min(max(a["frames"], MOTION_MIN), MOTION_FRAMES)
+    return acts
 
 
 def plan_by_rule(story: str, element: str, figures: list, known: dict, look: str = "", secs: float | None = None,
@@ -379,9 +401,12 @@ You read a dream (a story, an influence, maybe a remembered photo and archetypes
    concretely - the thing itself and what happens to it (the key melts into the river) -, never only a mood or an
    atmosphere: the video model shows only what is named, and the dream's meaning must be readable from the pictures.
 5. The way each act is made ("way"), chosen for what the act does - mix them, a dream need not use one way only:
-   "motion" - a video model moves the picture: action, figures that act, things that grow or open (the slowest way);
+   "motion" - a video model moves the picture: action, figures that act, things that grow or open (the slowest way;
+   at least 2.5 s, shorter it hardly moves - its prompt names a clearly visible movement; a flash of 0.5-1.5 s is
+   a "camera" act);
    "camera" - a calm camera move over the picture with nothing moving in it ("move": in, out, left, right, up, down or
-   drift; "out" only for the first act): wide quiet pictures, a slow reveal, a held breath;
+   drift; "out" only for the first act): wide quiet pictures, a slow reveal, a held breath - only a short part of a
+   dream (at most a third of it), never its main part and never a whole dream: a dream is mostly moving pictures;
    "journey" - the picture dreams itself onwards into the act's prompt, everything flowing and melting (Dream's own
    morph): transitions, transformations of the whole picture into another. A journey always ends in one clear,
    recognisable picture of its act's prompt (name the dream's symbols in it) - never in a pattern or abstraction. A

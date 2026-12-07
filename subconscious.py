@@ -677,8 +677,13 @@ def new_scene(story: str = "", world: str = "", element: str = "", archetype: st
     for k, a in enumerate(acts):                       # #335: the gate again – a climax may have come after a journey
         a["way"], a["move"] = ways.fix(way or a.get("way"), a.get("move") or ("in" if way == "camera" else ""), k,
                                        bool(plan["figures"]), k == len(acts) - 1)
-    if not way and plan["figures"] and len(acts) > 1 and not any(a["way"] == "camera" for a in acts) and acts[0]["way"] == "motion":
-        acts[0].update(way="camera", move="in")        # a face is held calmly once before the video model moves it
+    if not way:                                        # mostly moving pictures, video acts long enough to move
+        interpreter.lively(acts)
+    held = sum(a["frames"] for a in acts) * interpreter.CAMERA_SHARE
+    if (not way and plan["figures"] and len(acts) > 1 and not any(a["way"] == "camera" for a in acts)
+            and acts[0]["way"] == "motion" and acts[0]["frames"] <= held):
+        acts[0].update(way="camera", move="in")        # a face is held calmly once before the video model moves it –
+                                                       # only a short act: the camera is never a dream's main part
     for a in acts:                                     # the video model makes at most MOTION_FRAMES at once
         if a["way"] == "motion":
             a["frames"] = min(int(a["frames"]), interpreter.MOTION_FRAMES)
@@ -1673,13 +1678,15 @@ def act_prompt(scene: dict, act) -> str:
         out += f", {', '.join(symbols[:3])} clearly visible"
     if (scene.get("archetype") or scene.get("figures")) and out:     # a fast turn warps a face (Mac run 2026-12-04)
         out += ", the figure moves slowly and calmly, its face stays undistorted"
-    if k == 0:
+    long_ = a["frames"] >= interpreter.ACT_FRAMES[3.5]    # a short act has no time to rest: it moves all through
+    if k == 0 and long_:
         out += ", " + CALM_START
-    if k == len(acts) - 1:
+    if k == len(acts) - 1 and long_:
         out += ", " + CALM_END
     lk = interpreter.look_of(a["look"]) if scene.get("v") == 2 else {}
     if lk:
-        out += f", {lk['motion']}, one slow simple movement"
+        out += f", {lk['motion']}, " + ("one slow simple movement" if long_ else
+                                        "one clear, clearly visible movement from the first frame on")
     if lk.get("grade", {}).get("mono"):
         return f"{out}, black and white"
     colours = colours_of(scene)

@@ -153,10 +153,10 @@ def test_the_rule_mixes_the_ways():
 
 
 def test_the_plan_keeps_each_acts_way():
-    p = it.normalise({"look": "ink", "acts": [{"prompt": "a", "secs": 5, "way": "camera", "move": "out"},
+    p = it.normalise({"look": "ink", "acts": [{"prompt": "a", "secs": 1.5, "way": "camera", "move": "out"},
                                               {"prompt": "b", "secs": 2.5, "way": "journey", "move": "left"},
                                               {"prompt": "c", "secs": 1, "way": "camera", "move": "out"},
-                                              {"prompt": "d", "secs": 1}]}, "ink", KNOWN)
+                                              {"prompt": "d", "secs": 5}]}, "ink", KNOWN)
     assert [(a["way"], a["move"]) for a in p["acts"]] == [("camera", "out"), ("journey", ""), ("camera", "in"),
                                                           ("motion", "")]
     assert it.normalise(p, "ink", KNOWN)["acts"] == p["acts"]                    # normalised twice: nothing changes
@@ -171,7 +171,7 @@ def test_claude_chooses_the_way_per_act(claude):  # noqa: F811
     claude.fake.reply = answer(json.dumps({
         "title": "The salt plain", "meaning": "emptiness that begins to breathe", "look": "etching",
         "start": "a plain of salt under a black sun",
-        "acts": [{"prompt": "the plain lies still", "secs": 5, "look": "etching", "way": "camera", "move": "out"},
+        "acts": [{"prompt": "the plain lies still", "secs": 2.5, "look": "etching", "way": "camera", "move": "out"},
                  {"prompt": "everything melts into ink", "secs": 2.5, "look": "ink", "way": "journey", "move": ""},
                  {"prompt": "the ink rises into a flock of moths", "secs": 2.5, "look": "ink", "way": "motion",
                   "move": ""}],
@@ -180,11 +180,11 @@ def test_claude_chooses_the_way_per_act(claude):  # noqa: F811
     assert how == "claude"
     assert [(a["way"], a["move"]) for a in ws.acts_of(s)] == [("camera", "out"), ("journey", ""), ("motion", "")]
     assert ws.turns(s) == []                                                    # a journey changes its look itself
-    assert ws.ways_line(s) == "5 s camera move outwards · 2.5 s dream journey · 2.5 s video motion"
+    assert ws.ways_line(s) == "2.5 s camera move outwards · 2.5 s dream journey · 2.5 s video motion"
     parts = ws.parts_of(s)
     assert ("act1", 1, ways.CAMERA_S) in parts
     assert ("act2", 21, pytest.approx((20 * ways.JOURNEY_KEY_S + ws.STILL_S) / 21)) in parts   # its keys and its goal
-    assert ws.estimate_s(s) < ws.estimate_s({**s, "acts": [{**a, "way": "motion"} for a in s["acts"]]}) - 60 * 60
+    assert ws.estimate_s(s) < ws.estimate_s({**s, "acts": [{**a, "way": "motion"} for a in s["acts"]]}) - 45 * 60
 
 
 def test_the_owner_can_name_the_way(capsys):
@@ -202,7 +202,8 @@ def test_the_owner_can_name_the_way(capsys):
         random.seed(seed)
         u, _ = ws.new_scene("she listens", "organic", archetype="lantern-keeper", secs=8, climax="she turns to moss")
         assert "journey" not in [a["way"] for a in ws.acts_of(u)][:-1]                # a climax after a journey
-        assert ws.acts_of(u)[0]["way"] == "camera"                              # the face held calmly once first
+        first, frames = ws.acts_of(u)[0], sum(a["frames"] for a in ws.acts_of(u))
+        assert first["way"] == "camera" or first["frames"] > frames * it.CAMERA_SHARE   # a short first act holds the face
         v, _ = ws.new_scene("x", "ink", action="a hand opens slowly")
         assert ws.acts_of(v)[0]["way"] == "motion"                              # the owner's action is acted
 
@@ -312,3 +313,12 @@ def test_only_the_video_model_is_worth_a_pod(made, monkeypatch):
     assert wc.scenes() == [] and wc.pending() == []                            # never sent to a pod
     monkeypatch.setattr(ws, "Painter", Painter)
     assert ws.work("abcd1234") == 0 and next(x for x in ws.queue() if x["id"] == "abcd1234")["state"] == "done"
+
+
+def test_a_camera_move_is_never_the_main_part_and_short_video_does_not_stand_still():
+    p = it.normalise({"acts": [{"prompt": "a", "secs": 3.5, "way": "camera", "move": "out"},
+                               {"prompt": "b", "secs": 1.5, "way": "motion", "into": "cut"}]}, "ink", KNOWN)
+    assert [(a["way"], a["frames"]) for a in p["acts"]] == [("motion", 85), ("camera", 37)]
+    one = it.normalise({"acts": [{"prompt": "a", "secs": 5, "way": "camera", "move": "in"}]}, "ink", KNOWN)
+    assert one["acts"][0]["way"] == "motion"                                 # a dream is never only a camera move
+    assert "never its main part" in it.SYSTEM and "at least 2.5 s" in it.SYSTEM

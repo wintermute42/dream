@@ -957,7 +957,7 @@ geschätzte Rechenzeit.
   Durchgang **nur mit den Ausschnitten dieser Person** (IP-Adapter Plus Face, Stärke 0,55 – `DREAM_FACE_STRENGTH`).
   Ab und zu (etwa jeder vierte Traum des Tages) holt der Traumdeuter einen bekannten Archetyp mit Gesichtsausschnitten
   auch ohne Nennung in einem Eindruck dazu; dann ist sein Gesicht groß, dem Betrachter zugewandt und klar beleuchtet,
-  und bei mehreren Akten ist der erste eine ruhige Kamerafahrt, damit das Gesicht einmal zu sehen ist, bevor das
+  und bei mehreren Akten ist ein kurzer erster Akt eine ruhige Kamerafahrt, damit das Gesicht einmal zu sehen ist, bevor das
   Videomodell es bewegt.
 - **Eigene Regeln:** `./dream-subconscious rules set --file meine-regeln.md` (oder über stdin) legt eigene Regeln für
   den Traumdeuter im Konfigurationsordner ab (`subconscious/rules.md`, 0600, nie in diesem Repository); Claude liest
@@ -1022,6 +1022,10 @@ geschätzte Rechenzeit.
     sie beginnt im Startbild), `left`, `right`, `up`, `down`, `drift` (hinein, etwas seitlich, langsam drehend) – weich
     an- und auslaufend. Für weite, stille Bilder; wenige Sekunden Rechenzeit. Ins Startbild (1344 × 768) geht sie bis
     1,35×, ins letzte Bild eines Akts nur 1,18× (das ist kleiner).
+    Ein Traum besteht vor allem aus bewegten Bildern: Kamerafahrten nehmen höchstens ein Drittel ein und nie den ganzen
+    Traum (`interpreter.lively` macht die längste zu Video), ein Aufblitzen von 0,5–1,5 s ist eine Kamerafahrt, und ein
+    Video-Akt dauert mindestens 2,5 s – kürzer bewegt er sich kaum; ein kurzer Akt soll sich vom ersten Bild an deutlich
+    bewegen, nur ein Akt ab 3,5 s beginnt oder endet ruhig.
   - **Traumreise** (SDXL-Turbo, Dreams eigener Morph, ohne Eile): das Bild träumt sich weiter ins Motiv des Akts –
     alle 3 Bilder ein Schlüsselbild, während Prompt und Startrauschen dorthin wandern, die Kamera jedes Mal etwas
     näher; dazwischen wird überblendet. Etwa 2–3 s pro Schlüsselbild (geschätzt, 40 für einen 5-s-Akt) plus ihr Ziel.
