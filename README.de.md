@@ -944,7 +944,10 @@ geschätzte Rechenzeit.
   Repository); sie werden als `own-<name>` angeboten, und eine `<name>.json` daneben kann `{"trigger": "…", "strength":
   0.8, "looks": "ein paar Worte für den Traumdeuter"}` angeben. Auf RunPod lädt ein Pod die kuratierten selbst; deine
   eigenen gehen mit den Szenen mit, die sie nutzen. Ohne Netz (oder wenn ein eigenes LoRA entfernt wurde) wird ein Bild
-  ohne das LoRA gemalt. Wie stark jedes mit den Looks der Träume wirkt, ist auf dem Mac noch nicht gemessen
+  ohne das LoRA gemalt, ebenso eines, dessen LoRA sich nicht laden lässt (im Log `style LoRA … cannot be loaded – painted
+  without`; seine Triggerwörter fallen dann auch weg) – ein Stil kostet nie eine Szene. LoRAs mit gemischten
+  Schlüsselnamen (Kohya-Präfix mit der alten Endung `_lora.down.weight`, etwa `melt`) werden vor dem Laden umbenannt
+  (`styleloras.kohya_names`). Wie stark jedes mit den Looks der Träume wirkt, ist auf dem Mac noch nicht gemessen
   (`add … --lora <key>` probiert eines aus; die Standardstärken sind erste Schätzungen).
 - **Länge und Rhythmus:** Akte von 0,5, 1, 1,5, 2,5, 3,5, 5 oder 8 s (ein Akt des Videomodells höchstens 5 s; 8 s nur
   für eine gehaltene Kamerafahrt oder eine Traumreise), höchstens 4 Akte und 20 s (`--secs`). Der Traumdeuter gibt jedem

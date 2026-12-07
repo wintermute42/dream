@@ -898,7 +898,10 @@ into symbols); without, a simple rule does. `list` and `add` show the length, th
   `.safetensors` LoRAs for SDXL 1.0 into `~/.config/dream/subconscious/loras/` (private, never in this repository);
   they are offered as `own-<name>`, and a `<name>.json` beside one may give `{"trigger": "…", "strength": 0.8,
   "looks": "a few words for the interpreter"}`. On RunPod a pod downloads the curated ones itself; your own go along
-  with the scenes that use them. Without network (or with an own LoRA removed) a picture is painted without the LoRA.
+  with the scenes that use them. Without network (or with an own LoRA removed) a picture is painted without the LoRA,
+  and so is one whose LoRA cannot be loaded (logged as `style LoRA … cannot be loaded – painted without`; its trigger
+  words are left out too) – a style never costs a scene. LoRAs saved with mixed key names (kohya's prefix with the old
+  `_lora.down.weight` suffix, such as `melt`) are renamed before loading (`styleloras.kohya_names`).
   How strongly each one shows with the dream's looks has not been measured on the Mac yet (`add … --lora <key>` to
   try one; the default strengths are first guesses).
 - **Length and rhythm:** acts of 0.5, 1, 1.5, 2.5, 3.5, 5 or 8 s (a video-model act at most 5 s; 8 s only for a held
