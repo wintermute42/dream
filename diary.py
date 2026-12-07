@@ -72,18 +72,21 @@ def impressions() -> list:
         out.append({"id": x["id"], "at": str(x.get("at") or ""), "text": str(x.get("text") or "")[:1200],
                     "kind": x.get("kind") if x.get("kind") in KINDS else "",
                     "picture": pic if re.fullmatch(r"[0-9a-f]{12}", pic) else "",
+                    "ai": bool(x.get("ai")) and bool(re.fullmatch(r"[0-9a-f]{12}", pic)),
                     "reading": str(x.get("reading") or "")})
     return out
 
 
-def add_impression(text: str, kind: str = "", picture: str = "") -> dict:
-    """Kept at once, as given. `picture`: the id of a photo the subconscious copied (without EXIF) already."""
+def add_impression(text: str, kind: str = "", picture: str = "", ai: bool = False) -> dict:
+    """Kept at once, as given. `picture`: the id of a photo the subconscious copied (without EXIF) already.
+    #340 `ai`: the owner says the picture is AI-made and shows no real person – it may then be a dream's start picture."""
     if kind not in KINDS:
         raise ValueError("kind")
     text = (text or "").strip()[:1200]
     if not text and not picture:
         raise ValueError("impression")
-    one = {"id": uuid.uuid4().hex[:8], "at": now(), "text": text, "kind": kind, "picture": picture, "reading": ""}
+    one = {"id": uuid.uuid4().hex[:8], "at": now(), "text": text, "kind": kind, "picture": picture,
+           "ai": bool(ai and picture), "reading": ""}
     _write("impressions.json", (impressions() + [one])[-KEEP_IMPRESSIONS:])
     return one
 

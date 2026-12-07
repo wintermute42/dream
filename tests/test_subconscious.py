@@ -669,7 +669,7 @@ def test_the_menu_bar():
     assert m["lines"] == ["Dreaming", "“Glass whale”", "Climax (4/7) · step 12/30", "62 % · about 1 h 5 min left",
                           "Queue: 2 scenes"]
     assert [(k, on) for k, _, on in m["actions"]] == [("now", True), ("pause", True), ("stop", True), ("auto", False),
-                                                      ("library", True)]
+                                                      ("library", True), ("book", True)]
     assert ws.i18n.t("{pct} % · about {left} left", "de", pct=5, left="3 min") == "5 % · noch etwa 3 min"
 
 

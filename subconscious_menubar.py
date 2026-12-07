@@ -87,6 +87,8 @@ class Bar(NSObject):
         key = str(sender.representedObject())
         if key == "library":
             subconscious.open_library()
+        elif key == "book":
+            subconscious.open_book()
         elif key in subconscious.MODES:
             subconscious.set_mode(key)
         self.shown = None

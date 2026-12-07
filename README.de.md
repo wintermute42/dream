@@ -1069,6 +1069,7 @@ den Eindrücken und ersetzt sie nicht.
 ```bash
 ./dream-subconscious impression add "ein Reiher stand auf den Straßenbahnschienen" --kind scene
 ./dream-subconscious impression add "dieses Licht" --picture foto.jpg     # ohne EXIF kopiert, als Erinnerung
+./dream-subconscious impression add "ein Papiermond" --picture mond.png --ai   # KI-Bild ohne echte Person (#340)
 ./dream-subconscious impression list [--all] | remove <id>
 ./dream-subconscious interpret                 # wartende Eindrücke jetzt deuten (sonst beim nächsten add --write)
 ./dream-subconscious add --write               # ohne Geschichte: die Eindrücke des Tages und das Traumgedächtnis
@@ -1109,6 +1110,27 @@ Alles davon gehört dir und ist privat: `~/.config/dream/subconscious/diary/` (0
 der Beschreibung eines Clips; ein Foto steht nie im Tagebuch (nur, dass ein Eindruck eines hatte). Eine auf RunPod
 gemachte Szene wird auf dem Mac erinnert, wenn sie zurückkommt (ihr letztes Bild wird nicht aufgehoben, also setzt kein
 Traum sie fort).
+
+- **Dein eigenes Startbild (#340):** ein Foto wird nie gezeigt – es wird entlang seiner Umrisse neu gemalt. Ein Bild, das
+  du mit `--ai` markierst (im Traumbuch: „✦ KI-generiertes Bild, keine reale Person“), ist anders: wird ein Traum daraus
+  geplant, **beginnt er mit genau diesem Bild** (auf das Format des Traums zugeschnitten, nie übermalt), und die Akte
+  gehen von ihm aus. Markiere nur Bilder, die KI-gemacht sind und keine echte Person zeigen.
+
+#### Das Traumbuch
+
+Alle Träume auf einer privaten Seite: `http://127.0.0.1:8795` – in der Menüleiste **Traumbuch öffnen**, oder
+`./dream-subconscious book`. Der Dienst startet es und hält es am Laufen (nach einer Pause erneut, wenn es sofort endet,
+z. B. weil sein Port belegt ist); es braucht keine GPU. Es zeigt den Himmel aller Träume (Filter nach Look, Maler, LoRA,
+Welt, Weg), jeden Traum mit Clip, Akten, Entstehung und Rezeptur (Modell, Look, LoRA, Farben, Seed – jeweils mit den
+anderen Träumen, die sie teilen), die Archetypen (bearbeiten, Bilder und Gesichtsausschnitte hinzufügen) und die
+Warteschlange (Reihenfolge, Mac oder RunPod, neue Eindrücke mit Bild, „Traum planen“). Deine Resonanz zu einem Traum oder
+Akt (✎) kommt als Notiz ins Traumgedächtnis, wie `diary note`. Jede Änderung läuft über die Befehle des Dienstes selbst;
+die Seite antwortet nur diesem Mac (127.0.0.1) und nur sich selbst (ein Header, den keine andere Seite senden kann). Sie
+startet nie einen RunPod-Lauf. Ihre Sprache folgt Dreams Seiten (Cookie `dream-lang`, Knopf DE/EN).
+
+```bash
+./dream-subconscious plan --book 8796     # anderer Port; --book 0: kein Traumbuch
+```
 
 #### Auf RunPod (Szenen in der Cloud)
 
