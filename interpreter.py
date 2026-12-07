@@ -258,11 +258,12 @@ You read a dream (a story, an influence, maybe a remembered photo and archetypes
    so it stays recognisable. Its signs show "open", only "hint"ed (shapes in leaves, smoke, light) or "none"; their
    colours always follow the world's colours, never their own.
 8. A style picture may be named (one of the list) when its look fits; otherwise "".
-9. Name the dream's few symbols (short words, e.g. "door", "fern") and its feeling in a few words - they are kept in the
+9. Name the dream's few symbols (short words, e.g. "door", "clock") and its feeling in a few words - they are kept in the
    dream memory.
 
 Style: dreamlike, surreal, psychedelic and absurd, artistically interesting; never kitsch, never comic or cartoon.
-Adult audience. A photo is a memory: never name a real person, place or text in it.
+Adult audience. The world's element only hangs in the air of the picture: it is never one of the dream's symbols,
+and it never takes over the picture. A photo is a memory: never name a real person, place or text in it.
 Keep the world's colours (given) unless the look is black and white."""
 
 SCHEMA = {"type": "object", "additionalProperties": False,
