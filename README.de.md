@@ -66,6 +66,7 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
   - [Eigene Grundbewegungen – ein Regler durch Vormachen](#eigene-grundbewegungen--ein-regler-durch-vormachen)
   - [Tanz-Labor](#tanz-labor)
 - [MIDI-Controller](#midi-controller)
+- [Drehregler-Box (8 Knöpfe am Empfänger)](#drehregler-box-8-knöpfe-am-empfänger)
 - [Sensor-Eingang (Bewegung im Dunkeln: Handy am Arm, später Armband)](#sensor-eingang-bewegung-im-dunkeln-handy-am-arm-später-armband)
 - [Getragene Geräte (StickS3 am Handgelenk)](#getragene-geräte-sticks3-am-handgelenk)
 
@@ -3387,6 +3388,52 @@ ein Preset wählen und dabei bleiben.
 - Vorschlag für 8 Fader + Master: Verwandlung, Traum-Anteil, Zoom-Sog, Drehung, Farbdrift, Drift, Musik-Reaktion,
   Bewegung; Master-Fader = Master-Helligkeit; Tasten ▶ Pause/Start, ▶▶ nächste Szene, ◀◀ Neu, ■ Blackout.
 
+## Drehregler-Box (8 Knöpfe am Empfänger)
+
+Acht echte Drehknöpfe für die Hauptregler, ohne auf den Bildschirm zu schauen (#336): eine **M5Stack Unit 8Encoder**
+(U153 – acht Endlos-Drehregler, die man auch drücken kann, ein Kippschalter, ein RGB-Licht neben jedem Knopf) am
+**Grove-Anschluss des USB-Empfängers** (der AtomS3 Lite aus [Getragene Geräte](#getragene-geräte-sticks3-am-handgelenk),
+der am USB des Macs bleibt). Sie ist ein Controller wie ein MIDI-Controller: dasselbe Anlernen, dieselbe Liste der Ziele,
+dasselbe sanfte Gleiten.
+
+**Anschließen:** das Grove-Kabel von der Unit in den Grove-Anschluss des Empfängers (die kleine weiße Buchse an der
+Seite) – An- und Abstecken im Betrieb geht, der Empfänger sucht die Unit jede Sekunde. Der Empfänger braucht die
+Firmware 1.2.0 oder neuer: `firmware/flash.sh atoms3-receiver` ([Aufspielen](#aufspielen-ein-befehl)). In der Karte „Steuerung (MIDI,
+Sensoren)“ des Bedienfelds steht unter „Drehregler-Box“ „angeschlossen“, die Chip-Zeile zeigt 🎚 Drehregler-Box, und das
+Licht jedes Knopfs leuchtet.
+
+**Was die Knöpfe tun** (ohne eigene Belegung: die Hauptregler des neuen Bedienfelds):
+
+| Knopf | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| bewegt | Verwandlung | Traum-Anteil | Drehung | Zoom-Sog | Farbdrift | Drift | Effekt-Stärke | Master-Helligkeit |
+
+- **Drehen:** jede Raststufe ist ein Schritt – 1/50 des Reglerbereichs bei langsamem Drehen, bis zum Fünffachen bei
+  schnellem. Der Regler gleitet hin und bewegt sich im Bedienfeld und auf dem Handy mit.
+- **Drücken** eines Knopfs setzt seinen Regler auf den Standardwert (wie „Zurücksetzen“ für einen Regler).
+- **Das Licht** jedes Knopfs zeigt den Wert seines Reglers als Helligkeit, in einer eigenen Farbe pro Ziel (die Kacheln
+  im Bedienfeld zeigen dieselbe Farbe); unbelegt: aus. Nichts blinkt. Solange Dream nicht zuhört (nicht läuft), sind die
+  Lichter aus.
+- **Der Schalter** tut nichts, bis du ihm eine Aufgabe gibst: ein Tastenziel (z. B. „Kupplung ein/aus“ oder „Blackout
+  an/aus“ – wirkt bei jedem Umlegen) oder ein Reglerziel (an = höchster Wert, aus = niedrigster). Das Licht daneben
+  leuchtet in der Farbe dieses Ziels, solange er an ist.
+
+**Einen Knopf ändern (anlernen):** in der Karte „Steuerung (MIDI, Sensoren)“ das Ziel in der MIDI-Liste wählen,
+**🎛 Lernen** klicken, dann am Knopf drehen (oder den Schalter umlegen) – fertig, wie beim MIDI-Controller. Ein Knopf nimmt
+ein Reglerziel, der Schalter beides. **✕** auf der Kachel eines Knopfs lässt ihn unbelegt (er behält dann auch keine
+Standardbelegung; neu anlernen gibt ihm wieder eine Aufgabe). Gespeichert in `~/.config/dream/midi.json` bei den
+MIDI-Belegungen (Schlüssel `box:k1` … `box:k8`, `box:sw`). Gäste (Dream Remote) können sie nicht ändern.
+
+**Fehlersuche:**
+- „Drehregler-Box: nicht angeschlossen“ – ist der Empfänger da (Karte „Getragene Geräte“)? Steckt das Grove-Kabel im
+  Anschluss des Empfängers? Den Empfänger mit 1.2.0 oder neuer bespielen.
+- Ein Knopf springt zwei Schritte pro Raststufe oder lässt welche aus: die Firmware zählt zwei Zählschritte der Unit als
+  eine Raststufe (`COUNTS_PER_DETENT` in `firmware/lib/DreamRadio/src/DreamKnobs.h`); eine Unit, die anders zählt, braucht
+  dort eine andere Zahl und den Empfänger neu bespielt.
+- Die Lichter bleiben aus: Dream läuft nicht, oder der Knopf ist unbelegt.
+
+**Grenzen:** eine Drehregler-Box (an einem Empfänger); die Box selbst hat keinen Funk – sie hängt immer am Empfänger.
+
 <sub>[↑ Inhalt](#inhalt)</sub>
 
 ## Sensor-Eingang (Bewegung im Dunkeln: Handy am Arm, später Armband)
@@ -3497,7 +3544,13 @@ bitten: „Spiel die Firmware auf den Stick.“
 
 Wird der Stick nicht gefunden oder scheitert das Aufspielen: seinen **Ein-/Aus-Knopf** (seitlich) etwa zwei Sekunden
 halten, bis das grüne Licht innen blinkt (Download-Modus), dann den Befehl wiederholen. Der AtomS3 Lite: seinen Knopf
-(die ganze Oberseite ist der Knopf) beim Anstecken halten. `pio device monitor` zeigt, was ein Board beim Laufen schreibt
+(die ganze Oberseite ist der Knopf) beim Anstecken halten. Nach dem Aufspielen startet der AtomS3 von selbst neu (#303:
+über seinen Watchdog); bleibt sein Licht dunkel, ihn einmal ab- und wieder anstecken.
+
+**Versionen** (#303, fest in jeder `platformio.ini`): PlatformIO-Plattform `espressif32` 9.0.0 (Arduino-Kern 3,
+ESP-IDF 5), M5Unified und M5GFX 0.3.1, WiFiManager 2.0.17; Firmware 1.2.0 auf dem StickS3 und auf dem Empfänger (#336: die Drehregler-Box braucht sie). Ein Stick und ein Empfänger mit älterer Firmware
+verstehen sich weiter, auch mit Dream – Funk und serielle Leitung sind unverändert –, aber erst beide neu aufgespielt
+haben die Fehlerbehebungen. `pio device monitor` zeigt, was ein Board beim Laufen schreibt
 (beim Empfänger vorher Dream beenden: Solange Dream läuft, gehört sein Port Dream). Bei einem Funkproblem mit `PLATFORMIO_BUILD_FLAGS=-DDREAM_RADIO_LOG`
 vor dem Befehl flashen: Der Stick schreibt dann alle zwei Sekunden, was er gesendet und empfangen hat, der Empfänger eine
 Zeile `# radio …` mit dem, was bei ihm ankam (Dream übergeht diese Zeilen).
@@ -4398,10 +4451,14 @@ dem Bedienfeld, die Verzögerung (die Hälfte von hin und zurück, auch übers W
 Zurückfallen aufs WLAN, ein Port, der nichts sagt, nie beschrieben, Finden und Loslassen (abgesteckt, `flash.sh` läuft,
 ein Port von einem anderen gehalten). `tests/test_firmware_radio.py` übersetzt die serielle Leitung und die
 Kopplungsliste des Empfängers (`firmware/lib/DreamRadio/src/DreamRadio.h`) für diesen Rechner und prüft sie gegen
-`receiver.py`; `tests/test_flash.py` deckt `flash.sh atoms3-receiver` und zwei angesteckte ESP32-S3-Boards ab. **Die
-Firmware** wird von Hand übersetzt, nicht in der CI (deren Minuten kosten, ein Build holt eine Toolchain): `pio run` in
-`firmware/sticks3` und in `firmware/atoms3-receiver` muss mit „SUCCESS“ enden, bevor eine Änderung an `firmware/`
-gemergt wird.
+`receiver.py`; `tests/test_flash.py` deckt `flash.sh atoms3-receiver` und zwei angesteckte ESP32-S3-Boards ab. #336, die
+Drehregler-Box: `tests/test_knobs.py` (Hauptregler als Standard, Anlernen, Drücken setzt zurück, der Schalter, die
+Beschleunigung, die Lichter, ihre Zeilen über einen nachgebauten Empfänger, das Gleiten in die Einstellung, Löschen),
+`tests/test_firmware_knobs.py` (die Zählschritte der Unit als ganze Raststufen, aus `DreamKnobs.h` übersetzt) und
+`tests/js/knobbox.test.mjs` (die Kacheln im Bedienfeld). **Die
+Firmware** wird in der CI übersetzt (#303, `.github/workflows/firmware.yml`, nur für einen Pull Request, der
+`firmware/` ändert): `pio run` für `firmware/sticks3` und `firmware/atoms3-receiver` – gebaut, nie aufgespielt. Von Hand
+genauso: `pio run -d firmware/sticks3`.
 
 **Sprachmodelle im Vergleich** (`scripts/llm_bench.py`, optional, kostet etwas Geld): welches Claude-Modell gute
 Live-Anweisungen fürs Bild schreibt (Prompt, Ruhig/Wild-Wörter, Welt, Effekt, Regler als JSON), wie schnell und zu

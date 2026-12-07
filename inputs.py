@@ -12,6 +12,7 @@ import dance
 import danceprofiles
 import hub
 import i18n
+import knobs
 import midi
 import movement
 import outbox
@@ -45,12 +46,21 @@ def _midi_ports(names):
 midi_listener = midi.Listener(
     lambda key, msg: midi.handle(midi_map, midi_thr, midi_guess, midi_learn, hub.state, key, msg), _midi_ports)
 midi_listener.start()
+# #336: the knob box on the USB receiver – a controller like a MIDI one: its keys in the same mapping, its values through
+# the same glide; its LEDs show the values of what its knobs move
+receiver.knob_event = lambda kind, n, value, now: knobs.handle(midi_map, midi_thr, midi_learn, hub.state, kind, n, value, now)
+receiver.knob_leds = lambda: knobs.leds(midi_map, hub.state, knobs.box.switch)
+
+
+def midi_msg(**extra) -> dict:
+    """The message {"midi": …} with the mapping and the knob box as the panel shows them."""
+    return {"midi": {"map": midi_map, "box": {**knobs.box.view(), "map": knobs.effective(midi_map)}, **extra}}
 
 
 async def midi_loop():
     """~30 times a second: glide towards the controller values (no jumps), fire button actions, report learning."""
     goal: dict = {}
-    saved_at, dirty, ports_seen, last_key = 0.0, False, None, ""
+    saved_at, dirty, ports_seen, last_key, box_seen = 0.0, False, None, "", None
     while True:
         await asyncio.sleep(1 / 30)
         pending, actions, learned = midi_thr.take()
@@ -97,7 +107,10 @@ async def midi_loop():
             elif a.startswith("fx_"):                  # effects: the stage knows which ones go together
                 await hub.broadcast({"cmd": "fx", "arg": a[3:]}, only="stage")
         if learned:
-            await hub.broadcast({"midi": {"map": midi_map, "learned": learned}})
+            await hub.broadcast(midi_msg(learned=learned))
+        if knobs.box.view() != box_seen:              # #336: the knob box plugged in or out, its switch
+            box_seen = knobs.box.view()
+            await hub.broadcast(midi_msg())
         key, at = midi_thr.last
         if ports_seen != hub.midi_ports or (key and key != last_key and time.time() - at < 1):
             ports_seen, last_key = list(hub.midi_ports), key
