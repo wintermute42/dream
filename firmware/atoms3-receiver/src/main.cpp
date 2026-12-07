@@ -14,6 +14,7 @@
 #include <Arduino.h>
 #include <Preferences.h>
 #include <WiFi.h>
+#include <esp_mac.h>
 #include <esp_now.h>
 #include <esp_random.h>
 #include <esp_wifi.h>
@@ -69,7 +70,8 @@ void sign(uint8_t r, uint8_t g, uint8_t b, uint8_t times) {
 volatile uint32_t logIn = 0;
 uint32_t logOsc = 0, logStranger = 0, logCall = 0;
 #endif
-void onReceive(const uint8_t* mac, const uint8_t* data, int len) {
+void onReceive(const esp_now_recv_info_t* info, const uint8_t* data, int len) {   // #303: Arduino core 3's signature
+  const uint8_t* mac = info->src_addr;
 #ifdef DREAM_RADIO_LOG
   logIn++;
 #endif
@@ -255,7 +257,7 @@ uint8_t ledR = 255, ledG = 255, ledB = 255;
 void led(uint8_t r, uint8_t g, uint8_t b) {
   if (r == ledR && g == ledG && b == ledB) return;
   ledR = r; ledG = g; ledB = b;
-  neopixelWrite(LED_PIN, r, g, b);
+  rgbLedWrite(LED_PIN, r, g, b);
 }
 
 void showLed(uint32_t now) {
@@ -289,7 +291,7 @@ void setup() {
   WiFi.mode(WIFI_STA);                       // the radio only: the receiver never joins a Wi-Fi
   WiFi.disconnect();
   uint8_t mac[6];
-  WiFi.macAddress(mac);
+  esp_read_mac(mac, ESP_MAC_WIFI_STA);       // #303: from the eFuse – Arduino core 3's WiFi.macAddress() said zeros here
   macText(mac, myId);
   useChannel(channelOk(ch) ? ch : DEFAULT_CHANNEL);
   esp_now_init();
