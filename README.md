@@ -1017,6 +1017,7 @@ dream's symbols – checked in every start picture. The reading is kept **beside
 ```bash
 ./dream-subconscious impression add "a heron stood on the tram rails" --kind scene
 ./dream-subconscious impression add "that light" --picture photo.jpg      # copied without EXIF, as a memory
+./dream-subconscious impression add "a paper moon" --picture moon.png --ai   # an AI picture without a real person (#340)
 ./dream-subconscious impression list [--all] | remove <id>
 ./dream-subconscious interpret                 # read the waiting impressions now (else: at the next add --write)
 ./dream-subconscious add --write               # no story: the day's impressions and the dream memory
@@ -1053,6 +1054,27 @@ dream's symbols – checked in every start picture. The reading is kept **beside
 Everything of it is yours and private: `~/.config/dream/subconscious/diary/` (0600), never in the repository, a log or a
 clip's description; a photo is never in the diary (only the mark that an impression had one). A scene made on RunPod is
 remembered on the Mac when it comes back (its last picture is not kept, so no dream goes on from it).
+
+- **Your own start picture (#340):** a photo is never shown – it is painted anew along its outlines. A picture you mark
+  with `--ai` (in the dream book: "✦ AI-generated picture, no real person") is different: when a dream is planned from
+  it, the dream **begins with it as it is** (fitted to the dream's shape, never painted over), and the acts go on from
+  it. Mark only pictures that are AI-made and show no real person.
+
+#### The dream book
+
+Every dream on one private page: `http://127.0.0.1:8795` – the menu bar's **Open the dream book**, or
+`./dream-subconscious book`. The service starts it and keeps it running (again after a pause if it ends at once, e.g.
+its port is taken); it uses no GPU. It shows the sky of all dreams (filters by look, painter, LoRA, world, way), every
+dream with its clip, its acts, how it came to be and its recipe (model, look, LoRA, colours, seed – with the other
+dreams that share each), the archetypes (edit, add pictures and face crops) and the queue (order, Mac or RunPod, new
+impressions with a picture, "plan a dream"). Your word on a dream or an act (✎, "Resonance") goes into the dream memory
+as a note, like `diary note`. Every change runs through the service's own commands; the page answers only this Mac
+(127.0.0.1) and only itself (a header no other page can send). It never starts a RunPod run. Its language follows
+Dream's pages (the cookie `dream-lang`, the DE/EN button).
+
+```bash
+./dream-subconscious plan --book 8796     # another port; --book 0: no dream book
+```
 
 #### On RunPod (scenes in the cloud)
 

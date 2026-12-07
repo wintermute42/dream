@@ -83,7 +83,8 @@ DEFAULTS = {"night": "", "idle_min": 5, "need_gb": 18.0, "low_gb": 2.0, "freeze_
             "variants": 4, "tween": 2,       # #331: start pictures to choose from; in-between frames per frame (1–4)
             "auto_dream": True, "gather_h": 6.0,   # #334: it plans dreams itself, once impressions waited this long
             "memory_way": "close",     # a photo: painted over closely ("close") or first dreamed by the video model
-            "zimage": True}            # #339: Z-Image-Turbo may paint a dream's new pictures (plan --zimage on|off)
+            "zimage": True,            # #339: Z-Image-Turbo may paint a dream's new pictures (plan --zimage on|off)
+            "book_port": 8795}         # #340: the dream book's port on 127.0.0.1 (0: no dream book)
 MEMORY_WAYS = ("close", "dream")
 PLAN_REST_S = 3600                             # #334: after a failed planning, the next try only an hour later
 YIELD_S = 60                                   # after dream.sh said "yield": that long nothing starts (Dream loads)
@@ -218,7 +219,16 @@ def settings() -> dict:
     out["auto_dream"] = bool(out["auto_dream"])
     out["zimage"] = bool(out["zimage"])
     out["gather_h"] = min(48.0, max(0.0, float(out["gather_h"])))
+    port = int(out["book_port"] or 0)
+    out["book_port"] = port if 1024 <= port <= 65535 else 0
     return out
+
+
+def book_port() -> int:
+    """#340: the dream book's port – DREAM_BOOK_PORT (a second copy beside the owner's), else the setting; 0: off."""
+    env = os.environ.get("DREAM_BOOK_PORT", "")
+    port = int(env) if env.isdigit() else settings()["book_port"]
+    return port if 1024 <= port <= 65535 else 0
 
 
 def set_settings(**changes) -> dict:
@@ -622,13 +632,16 @@ def new_scene(story: str = "", world: str = "", element: str = "", archetype: st
         raise ValueError("lora")
     infl = influence if isinstance(influence, dict) else {"text": influence or "", "kind": "", "picture": ""}
     text = infl["text"]
+    own = bool(infl.get("ai") and infl.get("picture"))  # #340: an AI picture without a real person is the start picture
     if not write and not story and not given.get("action") and not text and not infl.get("picture"):
         raise ValueError("story")
     el = element_of(world, element)
     seed = random.randrange(1, 2**31)
     how, raw = "rule", None
     if write:
-        if infl.get("picture") and settings().get("memory_way", "close") == "close":
+        if own:
+            extra = [*(extra or []), OWN_START]
+        elif infl.get("picture") and settings().get("memory_way", "close") == "close":
             extra = [*(extra or []), PHOTO_START]
         note = recent_note(recent)
         if note:
@@ -687,14 +700,14 @@ def new_scene(story: str = "", world: str = "", element: str = "", archetype: st
     for a in acts:                                     # the video model makes at most MOTION_FRAMES at once
         if a["way"] == "motion":
             a["frames"] = min(int(a["frames"]), interpreter.MOTION_FRAMES)
-    if infl.get("picture") and settings().get("memory_way", "close") == "close":
+    if infl.get("picture") and not own and settings().get("memory_way", "close") == "close":
         for a in [plan, *acts]:                        # a photo painted over closely is always visibly painted
             if interpreter.look_of(a["look"]).get("real"):
                 a["look"] = PHOTO_LOOK
     first = plan["figures"][0]["archetype"] if plan["figures"] else ""
     scene = {"id": uuid.uuid4().hex[:8], "v": 2, "title": (title or plan["title"] or story or text)[:80],
              "world": world, "element": el, "archetype": first, "influence": text[:600], "kind": infl.get("kind", ""),
-             "memory": infl.get("picture", ""), "meaning": plan["meaning"], "look": plan["look"],
+             "memory": infl.get("picture", ""), "own_start": own, "meaning": plan["meaning"], "look": plan["look"],
              "start": plan["start"], "acts": acts, "figures": plan["figures"], "sign": plan["sign"],
              "style": plan["style"], "variants": int(variants or settings()["variants"]),
              "palette": plan.get("palette", ""), "lora": plan.get("lora", ""),
@@ -708,8 +721,9 @@ def new_scene(story: str = "", world: str = "", element: str = "", archetype: st
 
 
 # ---------- #332: the impressions of the day, their reading and the dream memory ----------
-def add_impression(text: str, picture: str | None = None, kind: str = "") -> dict:
-    """An impression of the owner's day, kept at once as given; a photo is copied like a memory's (no EXIF)."""
+def add_impression(text: str, picture: str | None = None, kind: str = "", ai: bool = False) -> dict:
+    """An impression of the owner's day, kept at once as given; a photo is copied like a memory's (no EXIF).
+    #340 `ai`: an AI-made picture without a real person – the dream may begin with it as it is (`own_start`)."""
     if kind not in KINDS:
         raise ValueError("kind")
     if not (text or "").strip() and not picture:
@@ -718,7 +732,7 @@ def add_impression(text: str, picture: str | None = None, kind: str = "") -> dic
     if picture:
         pid = uuid.uuid4().hex[:12]
         _private_jpeg(picture, memory_path(pid), 1536)
-    return diary.add_impression(text, kind, pid)
+    return diary.add_impression(text, kind, pid, ai=bool(ai and pid))
 
 
 def remove_impression(iid: str) -> bool:
@@ -769,7 +783,7 @@ def dream_of_the_day(write: bool = True, world: str = "", look: str = "", secs: 
         if r["memory"]:
             imp = next((x for x in diary.impressions() if x["id"] == r["memory"]), None)
             if imp and imp["picture"]:
-                infl = {"text": imp["text"], "kind": imp["kind"], "picture": imp["picture"]}
+                infl = {"text": imp["text"], "kind": imp["kind"], "picture": imp["picture"], "ai": imp.get("ai", False)}
         if not r["archetypes"]:
             faces = [k for k in known if face_pictures(k)]
             if faces and random.random() < FIGURE_CHANCE:  # now and then a known face, recognisable
@@ -927,9 +941,11 @@ def parts_of(scene: dict) -> list:
     if not v2 and scene.get("archetype") and not archetype_pictures(scene["archetype"]):
         out.append(("portrait", 35, STILL_S / 35))
     close = close_to_photo(scene)
-    if scene.get("memory") and not close:
+    if scene.get("memory") and not close and not own_start(scene):
         out.append(("memory", STEPS, step_s(MEMORY_FRAMES)))
-    if v2 and scene.get("continues"):
+    if v2 and own_start(scene):
+        out.append(("start", 1, 1.0))                  # #340: the owner's AI picture, only fitted to the shape
+    elif v2 and scene.get("continues"):
         out.append(("start", 35, RESTYLE_S / 35))          # #332: on from an earlier dream's last picture
     elif v2:
         n, rf = max(1, int(scene.get("variants") or 1)), real_first(scene) and not close
@@ -1248,6 +1264,7 @@ class Service:
         self.looked, self.pos = None, None          # #326: the last look's time and (scene, part, step), for the ledger
         self.planner, self.plan_rest = None, 0.0     # #334: the process that plans a dream, and when to try again
         self.plan = plan or self._plan
+        self.book = Book()                           # #340: the dream book, kept running beside the service
 
     def _spawn(self, sid: str):
         proc = subprocess.Popen([sys.executable, os.path.join(HERE, "subconscious.py"), "work", sid], cwd=HERE,
@@ -1430,13 +1447,71 @@ class Service:
         old = _read(_file("status.json"), {}).get("pid")
         if old and kill_worker(int(old)):             # a worker left by a service that ended: it starts again cleanly
             print(f"subconscious: ended the worker {old} left behind", flush=True)
-        signal.signal(signal.SIGTERM, lambda *a: (self.stop(), sys.exit(0)))
+        signal.signal(signal.SIGTERM, lambda *a: (self.stop(), self.book.stop(), sys.exit(0)))
         while True:
             try:
                 self.tick()
+                self.book.keep(book_port())
             except Exception as e:                    # never ends the service
                 print(f"subconscious: {e!r}", flush=True)
             time.sleep(TICK_S)
+
+
+class Book:
+    """#340: the dream book (dreambook.py) – a private page of every dream on 127.0.0.1, started and kept by the
+    service: started again when it ends (after a pause if it ended at once, e.g. its port is taken), ended with it.
+    It needs no GPU; it runs niced."""
+    QUICK_S, PAUSE_S = 30.0, 120.0
+
+    def __init__(self, spawn=None, clock=time.time):
+        self.spawn = spawn or self._spawn
+        self.clock = clock
+        self.proc, self.port, self.started, self.wait_until = None, 0, 0.0, 0.0
+
+    @staticmethod
+    def _spawn(port: int):
+        env = {**os.environ, "DREAM_SERVICE_CMD": os.path.join(HERE, "dream-subconscious")}
+        return subprocess.Popen(["nice", "-n", "10", sys.executable, os.path.join(HERE, "dreambook.py"),
+                                 "--port", str(port)], env=env, stdin=subprocess.DEVNULL, start_new_session=True)
+
+    def running(self) -> bool:
+        return self.proc is not None and self.proc.poll() is None
+
+    def keep(self, port: int) -> None:
+        if port != self.port:                          # off, or another port: the old one ends
+            self.stop()
+            self.port, self.wait_until = port, 0.0
+        if not port or self.running():
+            return
+        now = self.clock()
+        if self.proc is not None:                      # it ended
+            self.proc = None
+            if now - self.started < self.QUICK_S:
+                self.wait_until = now + self.PAUSE_S
+                print(f"subconscious: the dream book ended at once – again in {int(self.PAUSE_S)} s", flush=True)
+        if now < self.wait_until:
+            return
+        self.proc, self.started = self.spawn(port), now
+
+    def stop(self) -> None:
+        if self.running():
+            with contextlib.suppress(OSError):
+                self.proc.terminate()
+            with contextlib.suppress(Exception):
+                self.proc.wait(timeout=5)
+        self.proc = None
+
+
+def book_url() -> str:
+    port = book_port()
+    return f"http://127.0.0.1:{port}/?start" if port else ""
+
+
+def open_book() -> bool:
+    url = book_url()
+    if url:
+        subprocess.Popen(["open", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return bool(url)
 
 
 def status() -> dict:
@@ -1754,11 +1829,18 @@ def memory_prompt(scene: dict) -> str:
             f"{scene['element']} rising")
 
 
+def own_start(scene: dict) -> bool:
+    """#340: the memory is an AI picture the owner marked as showing no real person – it is the start picture itself
+    (fitted to the shape, never painted over). A photo, or a picture not so marked, is never shown."""
+    return bool(scene.get("own_start") and scene.get("memory")) and scene.get("v") == 2
+
+
 def close_to_photo(scene: dict) -> bool:
     """A scene of the new format with a photo re-created closely: the start picture is painted anew along the photo's
     outlines, as true to its details as possible, never the photo itself – no memory video first. `plan --memory dream`
     brings back #327's way (the video model dreams the photo away first)."""
-    return bool(scene.get("memory")) and scene.get("v") == 2 and settings().get("memory_way", "close") == "close"
+    return (bool(scene.get("memory")) and scene.get("v") == 2 and not own_start(scene)
+            and settings().get("memory_way", "close") == "close")
 
 
 def photo_of(scene: dict):
@@ -1795,6 +1877,9 @@ def remembered(scene: dict, folder: str, painter, tell, step):
 
 PHOTO_CONTROL = 0.8     # a photo re-created: painted anew from words along its outlines (the canny ControlNet at this
 #                         strength) – no pixel of the photo is painted over, so the photo itself never shows
+OWN_START = ("A picture is given and becomes the start picture itself, unchanged: 'start' describes exactly what it "
+             "shows - its composition, every object, the colours and the light - so the acts can go on from it, and the "
+             "dream's look follows the picture's own style.")
 PHOTO_START = ("A photo is given: the start picture re-creates it as faithfully as possible, painted anew in the look - "
                "describe in 'start' its composition, every object, the clothing and jewellery, the colours, the light and "
                "the expressions in detail (never name a real person, place or text), and add the dream's symbols to it.")
@@ -2052,8 +2137,13 @@ def run_scene(scene: dict, painter=None, report=None, until: str = "") -> str:
     init = None
     start_png = os.path.join(folder, "start.png")
     close = close_to_photo(scene)
-    if scene.get("memory") and not os.path.isfile(start_png):   # #333: the pod gets the start picture made already
-        init = photo_of(scene) if close else remembered(scene, folder, painter, tell, stepper("memory"))
+    if own_start(scene) and not os.path.isfile(start_png):    # #340: the owner's AI picture begins the dream
+        tell("start", 0, 1)
+        _save_png(photo_of(scene), start_png)
+        tell("start", 1, 1)
+    if scene.get("memory") and not own_start(scene) and not os.path.isfile(start_png):   # #333: the pod gets the
+        init = photo_of(scene) if close else remembered(scene, folder, painter, tell, stepper("memory"))   # start
+        #                                                                                    picture made already
         if "memory" not in done and not close:
             done.append("memory")
     if not os.path.isfile(start_png):
@@ -2320,7 +2410,8 @@ def menu(st: dict) -> dict:
             ("pause", i18n.t("⏸ Pause (freeze)"), m != "pause"),
             ("stop", i18n.t("■ Stop (every step is kept)"), m != "stop"),
             ("auto", i18n.t("↺ Automatic"), m != "auto"),
-            ("library", i18n.t("Open the library"), True)]
+            ("library", i18n.t("Open the library"), True),
+            ("book", i18n.t("Open the dream book"), bool(book_port()))]
     return {"title": title, "tone": tone, "lines": lines, "actions": acts}
 
 
@@ -2539,6 +2630,7 @@ def main(argv=None) -> int:
             p.add_argument("--auto-dream", choices=("on", "off"), help="#334: plan dreams from the impressions itself")
             p.add_argument("--gather", type=float, help="#334: hours impressions gather before a dream is planned")
             p.add_argument("--zimage", choices=("on", "off"), help="#339: Z-Image-Turbo may paint some dreams' pictures")
+            p.add_argument("--book", type=int, help="#340: the dream book's port on 127.0.0.1 (0: no dream book)")
     for name in ("remove", "retry"):
         sub.add_parser(name).add_argument("id")
     p = sub.add_parser("place", help="a scene to this Mac or to RunPod")
@@ -2550,7 +2642,8 @@ def main(argv=None) -> int:
     p = sub.add_parser("move")
     p.add_argument("id")
     p.add_argument("pos", type=int)
-    for name in ("start", "pause", "resume", "stop", "worlds", "loras", "serve", "menubar", "yield", "install", "uninstall"):
+    for name in ("start", "pause", "resume", "stop", "worlds", "loras", "serve", "menubar", "yield", "install", "uninstall",
+                 "book"):                          # #340: book opens the dream book
         sub.add_parser(name)
     sub.add_parser("work").add_argument("id")
     p = sub.add_parser("archetype")
@@ -2573,6 +2666,8 @@ def main(argv=None) -> int:
     p.add_argument("text", nargs="?", default="")
     p.add_argument("--picture", default="", help="a photo (copied without EXIF)")
     p.add_argument("--kind", default="", choices=[k for k in KINDS if k], help="feeling, scene or dynamic")
+    p.add_argument("--ai", action="store_true",
+                   help="#340: the picture is AI-made and shows no real person (it may be the start picture itself)")
     p.add_argument("--all", action="store_true", help="list: also those read already")
     p.add_argument("--json", action="store_true")
     p = sub.add_parser("dream", help="#334: plan a dream from the impressions and the memory (as add --write)")
@@ -2677,12 +2772,12 @@ def main(argv=None) -> int:
             _say("Night window like 01:00-07:00, or off.")
             return 2
         if any(v is not None for v in (o.night, o.idle, o.need_gb, o.freeze_max, o.variants, o.tween, o.memory,
-                                       o.auto_dream, o.gather, o.zimage)):
+                                       o.auto_dream, o.gather, o.zimage, o.book)):
             set_settings(night="" if (o.night or "").lower() == "off" else o.night, idle_min=o.idle,
                          need_gb=o.need_gb, freeze_max_min=o.freeze_max, variants=o.variants, tween=o.tween,
                          memory_way=o.memory,
                          auto_dream=None if o.auto_dream is None else o.auto_dream == "on", gather_h=o.gather,
-                         zimage=None if o.zimage is None else o.zimage == "on")
+                         zimage=None if o.zimage is None else o.zimage == "on", book_port=o.book)
         p = plan()
         if o.json:
             print(json.dumps(p, ensure_ascii=False, indent=1))
@@ -2700,6 +2795,10 @@ def main(argv=None) -> int:
             _say("Z-Image-Turbo paints some dreams' pictures, SDXL the others (plan --zimage off).")
         else:
             _say("Only SDXL paints the dreams' pictures (plan --zimage on).")
+        if book_port():
+            _say("The dream book: {url} (plan --book 0 turns it off).", url=book_url().removesuffix("/?start"))
+        else:
+            _say("No dream book (plan --book 8795 turns it on).")
         if p["per_night"] is not None:
             _say("About {n} scenes fit into one night window.", n=p["per_night"])
         if p["runpod"]:
@@ -2829,7 +2928,7 @@ def main(argv=None) -> int:
             return 0
         if o.action == "add":
             try:
-                one = add_impression(o.text, o.picture or None, o.kind)
+                one = add_impression(o.text, o.picture or None, o.kind, ai=o.ai)
             except ValueError:
                 _say("An impression needs a text or --picture.")
                 return 2
@@ -2925,6 +3024,11 @@ def main(argv=None) -> int:
         return 0
     if cmd == "serve":
         Service().serve()
+        return 0
+    if cmd == "book":
+        if not open_book():
+            _say("The dream book is off (its port is 0).")
+            return 1
         return 0
     if cmd == "work":
         return work(o.id)
