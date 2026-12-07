@@ -20,6 +20,7 @@ import hub
 import hue
 import i18n
 import inputs
+import knobs
 import looks
 import measure
 import media
@@ -89,7 +90,7 @@ async def ctl(sock: WebSocket):
         if rights.can(role, "control") and cloud.cloud_cache["st"]:   # #176: the cloud's latest status
             outbox.post(sock, json.dumps({"cloud": cloud.cloud_cache["st"]}))
         if not rights.can(role, "eyes_only"):
-            outbox.post(sock, json.dumps({"midi": {"map": inputs.midi_map}}))
+            outbox.post(sock, json.dumps(inputs.midi_msg()))      # #336: with the knob box
             outbox.post(sock, json.dumps({"sensors": {"map": inputs.sens.mapping}}))
             # #235: the dance mapping table; #243: whether the dance lab is open, records or plays
             # #266: the sets and the dancers' measures with it – their names only for this Mac and Dream Control (rights.scrub)
@@ -246,9 +247,13 @@ async def ctl(sock: WebSocket):
             if "dance_profiles" in msg and rights.can(hub.roles.get(sock), "control"):   # #266: the dancers' measures
                 await hub.broadcast(inputs.dance_profiles(msg["dance_profiles"]))
             if "midi_forget" in msg:
-                inputs.midi_map.pop(str(msg["midi_forget"]), None)
+                key = str(msg["midi_forget"])
+                if knobs.is_box(key):                 # #336: a knob with a default stays unassigned
+                    knobs.forget(inputs.midi_map, key)
+                else:
+                    inputs.midi_map.pop(key, None)
                 midi.save_map(inputs.midi_map)
-                await hub.broadcast({"midi": {"map": inputs.midi_map}})
+                await hub.broadcast(inputs.midi_msg())
             if "cams" in msg and kind == "stage" and isinstance(msg["cams"], list):   # the Mac's cameras, by name
                 hub.live["cams"] = [str(c)[:200] for c in msg["cams"][:12]]
                 await hub.broadcast({"cams": hub.live["cams"]}, exclude=sock)

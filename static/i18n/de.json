@@ -311,7 +311,6 @@
  "MIDI learned: {k} → {t}": "MIDI gelernt: {k} → {t}",
  "MIDI not available ({e})": "MIDI nicht verfügbar ({e})",
  "MIDI": "MIDI",
- "MIDI: now turn or press on the controller …": "MIDI: jetzt am Controller drehen oder drücken …",
  "Mac camera": "Mac-Kamera",
  "Machine not found after creating it.": "Maschine nach dem Anlegen nicht gefunden.",
  "Machine {0} is still there. Please check in the console of {1}.": "Maschine {0} ist noch da. Bitte in der Konsole von {1} prüfen.",
@@ -2877,5 +2876,15 @@
  "to the right": "nach rechts",
  "upwards": "nach oben",
  "downwards": "nach unten",
- "drifting": "schwebend"
+ "drifting": "schwebend",
+ "🎚 Knob box": "🎚 Drehregler-Box",
+ "MIDI: now turn or press on the controller (or a knob of the knob box) …": "MIDI: jetzt am Controller drehen oder drücken (oder an einem Knopf der Drehregler-Box) …",
+ "Knob box (8 knobs on the receiver)": "Drehregler-Box (8 Knöpfe am Empfänger)",
+ "Knob box: not connected": "Drehregler-Box: nicht angeschlossen",
+ "Knob box: not connected – plug it into the receiver’s Grove port": "Drehregler-Box: nicht angeschlossen – in den Grove-Anschluss des Empfängers stecken",
+ "Knob box: connected": "Drehregler-Box: angeschlossen",
+ "switch on": "Schalter an",
+ "Switch": "Schalter",
+ "Unassigned – choose a target above, “Learn”, then turn this knob": "Nicht belegt – oben ein Ziel wählen, „Lernen“, dann an diesem Knopf drehen",
+ "Unassign this knob": "Belegung dieses Knopfs löschen"
 }

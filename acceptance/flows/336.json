@@ -1,0 +1,44 @@
+{
+  "$schema": "../flow.schema.json",
+  "story": 336,
+  "title": "Drehregler-Box am Empfänger",
+  "effect": "Acht echte Drehknöpfe spielen die Hauptregler blind: drehen, und der Traum verwandelt sich; die Lichter zeigen, wo jeder Regler steht.",
+  "needs": "Empfänger mit Firmware 1.2.0 (firmware/flash.sh atoms3-receiver), die 8Encoder-Unit per Grove-Kabel am Empfänger.",
+  "steps": [
+    {
+      "title": "Den Traum mit Knöpfen spielen",
+      "showcase": true,
+      "do": "Knopf 1 langsam ganz auf, dann Knopf 3 schnell drehen; danach Knopf 8 zurück und wieder auf.",
+      "see": "Knopf 1 verwandelt das Bild Stufe für Stufe, Knopf 3 dreht es – schnell gedreht deutlich weiter. Knopf 8 dimmt bis Schwarz. Jedes Licht wird mit seinem Wert heller.",
+      "more": "Gestellt: Nur Traum mit großen klaren Formen, Verwandlung mittel, Drehung 0, Master 100 %, Autopilot und Effekte aus. Pro Raststufe genau ein Schritt (1/50 des Bereichs); springt ein Knopf zwei Schritte oder lässt welche aus, im Ticket notieren (die Zählung pro Raststufe lässt sich anpassen).",
+      "set": {
+        "mode": "dream",
+        "prompt": "a giant glass flower opening in a dark ocean of light, few large clear shapes",
+        "strength": 0.3,
+        "rot": 0.0,
+        "master": 1.0,
+        "auto": false,
+        "fx": ""
+      },
+      "new": {
+        "selector": "#knobrow",
+        "label": "Neu: Drehregler-Box (Karte Steuerung)"
+      }
+    },
+    {
+      "title": "Drücken = Standardwert",
+      "do": "Knopf 3 weit aufdrehen, dann einmal drücken.",
+      "see": "Die Drehung gleitet zurück auf ihren Standardwert; das Licht von Knopf 3 wird entsprechend schwächer."
+    },
+    {
+      "title": "Anlernen wie MIDI",
+      "do": "Karte Steuerung: in der MIDI-Liste „Taste: Kupplung ein/aus“, 🎛 Lernen, den Schalter der Box umlegen. Dann noch zweimal umlegen.",
+      "see": "Die Kachel „Schalter“ zeigt die Kupplung; jedes Umlegen schaltet sie um, das Licht neben dem Schalter leuchtet, solange er an ist."
+    },
+    {
+      "title": "Abziehen und wieder anstecken",
+      "do": "Grove-Kabel ziehen, kurz warten, wieder einstecken, an einem Knopf drehen.",
+      "see": "Das Bedienfeld zeigt erst „nicht angeschlossen“, dann wieder „angeschlossen“; die Knöpfe wirken sofort wieder, die Lichter kommen zurück."
+    }
+  ]
+}
