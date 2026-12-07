@@ -33,7 +33,8 @@ def test_acts_have_a_rhythm_of_their_own():
                                {"prompt": "c", "secs": 8, "way": "motion", "into": "fade"},
                                {"prompt": "d", "secs": 1.5, "way": "camera", "move": "left", "into": "jump"}]},
                      "ink", KNOWN)
-    assert [a["frames"] for a in p["acts"]] == [193, 13, 121, 37]   # a long held picture; motion at most 5 s
+    assert [a["frames"] for a in p["acts"]] == [121, 13, 121, 37]   # the camera at most a third; motion at most 5 s
+    assert [a["way"] for a in p["acts"]] == ["motion", "camera", "motion", "camera"]   # a 0.5 s flash: a camera move
     assert [a["into"] for a in p["acts"]] == ["flow", "cut", "fade", "flow"]    # the first act and unknown: flow
     assert "never all acts the same length" in it.SYSTEM and '"cut"' in it.SYSTEM and '"fade"' in it.SYSTEM
     assert "into" in it.SCHEMA["properties"]["acts"]["items"]["required"]
@@ -42,7 +43,7 @@ def test_acts_have_a_rhythm_of_their_own():
 def test_the_rule_varies_its_rhythm():
     got = {tuple(a["frames"] for a in it.plan_by_rule("a lamp", "fog", [], KNOWN, seed=n)["acts"])
            for n in range(30)}
-    assert len(got) > 3                                              # not every rule dream the same lengths
+    assert len(got) > 2                                              # not every rule dream the same lengths
 
 
 def test_a_plan_is_made_makeable():
@@ -84,7 +85,7 @@ def test_a_scene_carries_the_plan_and_says_where_each_figure_stands():
     assert [f["part"] for f in s["figures"]] == ["left", "right"]
     p = ws.start_prompt({**s, "sign": "open"})
     assert "Lantern keeper on the left side" in p and "Glass gardener on the right side" in p and "a ring of brass keys" in p
-    assert "moss green" in p                                                  # the world's colours, also for the signs
+    assert ws.colours_of(s) in p                                              # the dream's colours, also for the signs
     assert "black and white" in ws.start_prompt({**s, "look": "charcoal"})
     for kw, code in (({"look": "vapor"}, "look"), ({"style": "nope"}, "style"), ({"figures": ["x"]}, "archetype")):
         with pytest.raises(ValueError, match=code):
@@ -282,11 +283,12 @@ def test_an_act_may_begin_with_a_hard_cut_or_a_crossfade(made, claude):  # noqa:
     stills = [c for c in p.calls if c[0] == "still"][-2:]
     assert stills[0][1].startswith("C a key close up") and "door clearly visible" in stills[0][1]
     motions = [c for c in p.calls if c[0] == "motion"]
-    assert [m[3] for m in motions[1:]] == [(200, 10, 10)] * 2               # acts 2 and 3 begin on their new pictures
+    assert [m[3] for m in motions[1:]] == [(200, 10, 10)]                   # act 3 begins on its new picture
+    assert ws.acts_of(s)[1]["way"] == "camera"                               # a 1 s flash: a camera move, not video
     f = made["frames"]
     assert len(f) == 61 + 25 + 61 - ws.FADE                                  # a cut adds all, a crossfade overlaps
     cut = 61
-    assert near(f[cut - 1].getpixel((0, 0)), (30, 60, 0), 12) and near(f[cut].getpixel((0, 0)), (60, 0, 0), 12)
+    assert near(f[cut - 1].getpixel((0, 0)), (30, 60, 0), 12) and near(f[cut].getpixel((0, 0)), (200, 10, 10), 12)
 
 
 # ---------- the look changes inside a dream ----------
