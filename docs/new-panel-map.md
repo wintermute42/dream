@@ -79,6 +79,7 @@ new panel (owner's decision), still in the old panel.
 | | Camera and detection (kind, camera, colour, short exposure, markers, hand model, fast, calibration, unproject) | ⚙ |
 | | What a movement does (tables) | ⚙ |
 | Control (MIDI, sensors) | everything | ⚙ |
+| | Knob box (#336: eight knobs on the USB receiver, learned like MIDI) | ⚙ – the knobs themselves move the main sliders |
 | Music | Music on/off (microphone) | S players: 🎵 Music |
 | | Music from a file | ⚙ |
 | | Reaction (`sens`) | S players: strength of the music |

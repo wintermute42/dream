@@ -70,6 +70,7 @@ The whole interface is available in English and German (switch **DE | EN** at th
   - [Base movements of your own – a fader by showing](#base-movements-of-your-own--a-fader-by-showing)
   - [Dance lab](#dance-lab)
 - [MIDI controller](#midi-controller)
+- [Knob box (8 knobs on the receiver)](#knob-box-8-knobs-on-the-receiver)
 - [Sensor input (movement in the dark: phone on the arm, later a wristband)](#sensor-input-movement-in-the-dark-phone-on-the-arm-later-a-wristband)
 - [Worn devices (StickS3 on the wrist)](#worn-devices-sticks3-on-the-wrist)
 
@@ -3132,6 +3133,50 @@ numbers the controller sends depends on its preset – just choose a preset and 
 - Suggestion for 8 faders + master: transformation, dream share, zoom pull, rotation, colour drift, drift, music
   reaction, movement; master fader = master brightness; buttons ▶ pause/start, ▶▶ next scene, ◀◀ new, ■ blackout.
 
+## Knob box (8 knobs on the receiver)
+
+Eight real knobs for the main sliders, without looking at the screen (#336): an **M5Stack Unit 8Encoder** (U153 – eight
+endless knobs you can also press, a toggle switch, an RGB light beside each knob) on the **Grove port of the USB
+receiver** (the AtomS3 Lite of [Worn devices](#worn-devices-sticks3-on-the-wrist), which stays on the Mac's USB). It is
+a controller like a MIDI one: the same learning, the same list of targets, the same soft glide.
+
+**Connecting:** the Grove cable from the unit into the receiver's Grove port (the small white socket on its side) –
+plugging in and out during operation works, the receiver looks for the unit every second. The receiver needs the
+firmware 1.2.0 or later: `firmware/flash.sh atoms3-receiver` ([Flashing](#flashing-one-command)). In the panel's card “Control (MIDI,
+sensors)” the line under “Knob box” says “connected”, the chip line shows 🎚 Knob box, and each knob's light glows.
+
+**What the knobs do** (without a mapping of your own: the main sliders of the new panel):
+
+| Knob | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| moves | Transformation | Dream share | Rotation | Zoom pull | Colour drift | Drift | Effect strength | Master brightness |
+
+- **Turning:** every detent is one step – 1/50 of the slider's range when you turn slowly, up to five times that when
+  you turn fast. The slider glides there and moves along in the panel and on the phone.
+- **Pressing** a knob brings its slider home (its default value, as “Reset” does for one slider).
+- **The light** of each knob shows its slider's value as brightness, in a colour of its own per target (the tiles in the
+  panel show the same colour); unassigned: dark. Nothing blinks. While Dream does not listen (not running), the lights
+  are off.
+- **The switch** does nothing until you give it a job: a button target (e.g. “clutch in/out” or “blackout on/off” – it
+  acts at every flip) or a slider target (on = its highest value, off = its lowest). The light beside it glows in that
+  target's colour while it is on.
+
+**Changing a knob (learning):** in the card “Control (MIDI, sensors)” choose the target in the MIDI list, click
+**🎛 Learn**, then turn the knob (or flip the switch) – done, as for a MIDI controller. A knob takes a slider target, the
+switch either kind. **✕** on a knob's tile leaves it unassigned (it keeps no default then; learn it again to give it a
+job). Kept in `~/.config/dream/midi.json` with the MIDI mappings (keys `box:k1` … `box:k8`, `box:sw`). Guests (Dream
+Remote) cannot change them.
+
+**Troubleshooting:**
+- “Knob box: not connected” – is the receiver there (card “Worn devices”)? Is the Grove cable in the receiver's port
+  (not in the unit's second socket only)? Flash the receiver with 1.2.0 or later.
+- A knob jumps two steps per detent or misses some: the firmware counts two of the unit's counts as one detent
+  (`COUNTS_PER_DETENT` in `firmware/lib/DreamRadio/src/DreamKnobs.h`); a unit that counts differently needs that number
+  changed and the receiver flashed again.
+- The lights stay dark: Dream is not running, or the knob is unassigned.
+
+**Limits:** one knob box (on one receiver); the knob box itself has no radio – it always hangs on the receiver.
+
 <sub>[↑ Contents](#contents)</sub>
 
 ## Sensor input (movement in the dark: phone on the arm, later a wristband)
@@ -3240,7 +3285,7 @@ is the button) while plugging it in. After the upload the AtomS3 restarts by its
 light stay dark, unplug it once and plug it in again.
 
 **Versions** (#303, pinned in each `platformio.ini`): PlatformIO platform `espressif32` 9.0.0 (Arduino core 3, ESP-IDF
-5), M5Unified and M5GFX 0.3.1, WiFiManager 2.0.17; firmware 1.2.0 on the StickS3, 1.1.0 on the receiver. A stick and a receiver flashed before still talk to each other and to Dream – the
+5), M5Unified and M5GFX 0.3.1, WiFiManager 2.0.17; firmware 1.2.0 on the StickS3 and on the receiver (#336: the knob box needs it). A stick and a receiver flashed before still talk to each other and to Dream – the
 radio and the serial line are unchanged – but flash both to have the fixes. `pio device monitor` shows what a board writes while it runs (stop Dream first for
 the receiver: its port is Dream's while it runs). For a radio problem flash with `PLATFORMIO_BUILD_FLAGS=-DDREAM_RADIO_LOG`
 in front of the command: the stick then writes every two seconds what it sent and received, the receiver a line
@@ -4050,7 +4095,10 @@ channel, the panel's pairing window, the delay (half the way there and back, als
 the radio and the fallback to the Wi-Fi, a port that says nothing never written to, finding and letting go (unplugged,
 `flash.sh` running, a port held by another). `tests/test_firmware_radio.py` compiles the receiver's serial line and
 peer table (`firmware/lib/DreamRadio/src/DreamRadio.h`) for this computer and checks them against `receiver.py`;
-`tests/test_flash.py` covers `flash.sh atoms3-receiver` and two ESP32-S3 boards plugged in. **The firmware** is compiled
+`tests/test_flash.py` covers `flash.sh atoms3-receiver` and two ESP32-S3 boards plugged in. #336, the knob box:
+`tests/test_knobs.py` (the main sliders by default, learning, a press brings home, the switch, the acceleration, the
+lights, its lines over a fake receiver, the glide into the setting, forgetting), `tests/test_firmware_knobs.py` (the
+unit's counts as whole detents, compiled from `DreamKnobs.h`) and `tests/js/knobbox.test.mjs` (the panel's tiles). **The firmware** is compiled
 in the CI (#303, `.github/workflows/firmware.yml`, only for a pull request that touches `firmware/`): `pio run` for
 `firmware/sticks3` and `firmware/atoms3-receiver` – built, never flashed. By hand the same: `pio run -d firmware/sticks3`.
 

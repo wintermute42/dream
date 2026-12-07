@@ -410,7 +410,7 @@ def test_ctl_guest_commands(server, monkeypatch, saved_state):
     renewed = []
     monkeypatch.setattr(server.ctl, "renew_guest", lambda: renewed.append(1))
     ctl_session(server, "guest", [{"cmd": "restart"}, {"renew_guest": True}, {"midi_forget": "c1:cc7"},
-                                  {"midi_learn": "strength"}, {"cmd": "tap"}],
+                                  {"midi_forget": "box:k1"}, {"midi_learn": "strength"}, {"cmd": "tap"}],
                 done=lambda: any(m.get("cmd") == "tap" for m in sent))
     assert [m["cmd"] for m in sent if "cmd" in m] == ["tap"]
     assert not any("midi" in m for m in sent) and not renewed and not server.inputs.midi_learn
