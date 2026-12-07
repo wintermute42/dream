@@ -1238,6 +1238,75 @@ def make_still(prompt, seed, refs=None, weights=None, init=None, step=None, size
     return img.convert("RGB")
 
 
+# ---------- #339: Z-Image-Turbo, the second model for a subconscious picture ----------
+class ZImageUnavailable(RuntimeError):
+    """Z-Image cannot paint here (no pipeline in this diffusers, too little free memory, switched off): SDXL paints."""
+
+
+def zimage_free_gb() -> float | None:
+    """What is free for Z-Image: the graphics card's memory on CUDA, the Mac's free memory otherwise (None: unknown)."""
+    try:
+        if device == "cuda":
+            return torch.cuda.mem_get_info()[0] / 1e9
+        import psutil
+        return psutil.virtual_memory().available / 1e9
+    except Exception:
+        return None
+
+
+def zimage_check() -> None:
+    """Raises ZImageUnavailable when Z-Image cannot paint now – before anything is loaded or downloaded."""
+    if (os.environ.get("DREAM_ZIMAGE") or "").lower() in ("0", "off", "no"):
+        raise ZImageUnavailable("switched off (DREAM_ZIMAGE)")
+    try:
+        from diffusers import ZImagePipeline  # noqa: F401
+    except ImportError as e:
+        raise ZImageUnavailable(f"this diffusers has no ZImagePipeline: {e}") from None
+    free, need = zimage_free_gb(), models.ZIMAGE["need_gb"]
+    if free is not None and free < need:
+        raise ZImageUnavailable(f"too little free memory ({free:.1f} GB, it needs {need:g} GB)")
+
+
+def make_zimage(prompt, seed, step=None, size=None, look=None):
+    """#339: a picture by Z-Image-Turbo (PIL) – the same prompt and look words as make_still (no negative: the turbo
+    model paints without guidance). Its text encoder is loaded first, reads the prompt and goes; then the transformer
+    paints and goes too – never both at once, and nothing is kept: the video model comes after it."""
+    zimage_check()
+    from diffusers import ZImagePipeline
+    Z = models.ZIMAGE
+    w, h = size or STILL["size"]
+    w, h = w // 16 * 16, h // 16 * 16                  # the transformer reads 16 px patches
+    words = (look or (STILL["words"], ""))[0]
+    n, dt = Z["steps"], (torch.bfloat16 if device in ("mps", "cuda") else torch.float32)
+    with _load_lock:
+        enc = ZImagePipeline.from_pretrained(Z["repo"], transformer=None, vae=None, torch_dtype=dt)
+    try:
+        with gpu_lock, torch.no_grad():
+            enc.text_encoder.to(device)
+            embeds, _ = enc.encode_prompt(prompt=f"{prompt}, {words}", device=device, do_classifier_free_guidance=False)
+    finally:
+        del enc
+        _free_memory()
+    with _load_lock:
+        p = ZImagePipeline.from_pretrained(Z["repo"], text_encoder=None, tokenizer=None, torch_dtype=dt)
+    p.set_progress_bar_config(disable=True)
+
+    def cb(pp, i, t, kw):
+        if step:
+            step(min(i, n - 1), n)
+        return kw
+    try:
+        with gpu_lock:
+            p.to(device)
+        with gpu_lock, torch.no_grad():
+            img = p(prompt_embeds=embeds, width=w, height=h, num_inference_steps=n, guidance_scale=Z["guidance"],
+                    generator=torch.Generator(device="cpu").manual_seed(seed), callback_on_step_end=cb).images[0]
+    finally:
+        del p, embeds
+        _free_memory()
+    return img.convert("RGB")
+
+
 def make_restyle(img, prompt, seed, look, figures=None, style=None, step=None, control=None, over=None, lora=None):
     """#331: a picture painted anew in another look – its outlines (edge_map → the canny ControlNet) hold the shapes and
     the faces, each figure's own face crops in its part keep the likeness. A drawn face of an archetype: realistic

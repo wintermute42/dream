@@ -94,7 +94,8 @@ def test_a_plan_has_at_most_one_known_lora():
 
 def test_the_rule_picks_one_now_and_then_never_the_last_dreams():
     avoid = set(list(sl.STYLE_LORAS)[:-1])
-    got = [it.plan_by_rule("a lamp in the snow", "smoke", [], KNOWN, seed=s, avoid=avoid)["lora"] for s in range(200)]
+    got = [it.plan_by_rule("a lamp in the snow", "smoke", [], KNOWN, seed=s, avoid=avoid, models_=None)["lora"]
+           for s in range(200)]
     assert set(got) == {"", list(sl.STYLE_LORAS)[-1]}                       # only the one not used lately
     share = sum(1 for g in got if g) / len(got)
     assert 0.2 < share < 0.5                                                # now and then, not always
@@ -242,3 +243,9 @@ def test_nothing_of_a_lora_is_in_the_repository():
     for root, dirs, files in os.walk(here):
         dirs[:] = [d for d in dirs if d not in (".git", ".venv", "node_modules", "__pycache__")]
         assert not [f for f in files if f.endswith(".safetensors")], root
+
+
+def test_a_dream_painted_by_z_image_has_no_style_lora():
+    plan = {"acts": [{"prompt": "a lamp", "secs": 5}], "lora": list(sl.STYLE_LORAS)[0], "model": "zimage"}
+    assert it.normalise(plan, "smoke", KNOWN)["lora"] == ""
+    assert it.normalise({**plan, "model": "sdxl"}, "smoke", KNOWN)["lora"] == list(sl.STYLE_LORAS)[0]

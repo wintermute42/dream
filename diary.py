@@ -270,7 +270,7 @@ def remember(scene: dict, clip: str, last_jpeg: bytes | None = None) -> dict:
            or ([scene["archetype"]] if scene.get("archetype") else []),
            "symbols": list(scene.get("symbols") or []) or list(r.get("motifs") or []),
            "feeling": scene.get("feeling", ""), "look": scene.get("look", ""), "world": scene.get("world", ""),
-           "palette": scene.get("palette", ""), "lora": scene.get("lora", ""),
+           "palette": scene.get("palette", ""), "lora": scene.get("lora", ""), "model": scene.get("model", ""),
            "continues": scene.get("continues") or "", "reading": rid, "why": r.get("why", ""), "from": came,
            "influence": (scene.get("influence") or "")[:200], "notes": [], "told": False}
     if last_jpeg:

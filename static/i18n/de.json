@@ -2866,6 +2866,8 @@
  "planning": "plant",
  "Plans a dream itself once impressions waited {h} h.": "Plant selbst einen Traum, sobald Eindrücke {h} h gewartet haben.",
  "Plans no dream itself (plan --auto-dream on).": "Plant keinen Traum selbst (plan --auto-dream on).",
+ "Z-Image-Turbo paints some dreams' pictures, SDXL the others (plan --zimage off).": "Z-Image-Turbo malt die Bilder mancher Träume, SDXL die übrigen (plan --zimage off).",
+ "Only SDXL paints the dreams' pictures (plan --zimage on).": "Nur SDXL malt die Bilder der Träume (plan --zimage on).",
  "Acts: {ways}": "Akte: {ways}",
  "video motion": "Bewegung",
  "camera move": "Kamerafahrt",

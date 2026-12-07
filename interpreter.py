@@ -14,6 +14,7 @@ import io
 import os
 import random
 
+import models
 import paths
 import styleloras
 import ways
@@ -281,12 +282,14 @@ def normalise(plan: dict, world: str, known: dict, look: str = "", secs: float |
         a["way"], a["move"] = ways.fix(a.get("way"), a.get("move"), k, bool(figures), k == len(acts) - 1)
         if a["way"] == "motion":
             a["frames"] = min(a["frames"], MOTION_FRAMES)
+    model = model_of(plan.get("model"), figures, plan.get("style"))
+    lora = lora_of(plan, loras) if model == "sdxl" else {"lora": "", "lora_strength": 0.0}   # a LoRA is SDXL's only
     return {"title": str(plan.get("title") or "").strip()[:80], "meaning": str(plan.get("meaning") or "").strip()[:400],
             "look": acts[0]["look"], "start": str(plan.get("start") or acts[0]["prompt"]).strip()[:600], "acts": acts,
             "figures": figures, "sign": plan.get("sign") if plan.get("sign") in SIGNS else "hint",
             "style": str(plan.get("style") or "")[:40],
             "palette": plan.get("palette") if plan.get("palette") in PALETTES else "",
-            **lora_of(plan, loras),
+            **lora, "model": model,
             "symbols": [str(x).strip()[:60] for x in (plan.get("symbols") or []) if str(x).strip()][:6]
             if isinstance(plan.get("symbols"), list) else [],
             "feeling": str(plan.get("feeling") or "").strip()[:120]}
@@ -299,9 +302,25 @@ def lora_of(plan: dict, loras: dict | None = None) -> dict:
     return {"lora": key, "lora_strength": styleloras.strength(key, plan.get("lora_strength"), loras) if key else 0.0}
 
 
+def model_of(model, figures=(), style="") -> str:
+    """#339: the model a dream's new pictures are painted with – Z-Image-Turbo only for a dream without figures and
+    without a style picture: an archetype's face and a style picture reach a picture through SDXL's IP-Adapters only."""
+    return "zimage" if model == "zimage" and not figures and not style else "sdxl"
+
+
+ZIMAGE_CHANCE = (0.5, 0.15)   # #339: how often the rule paints with Z-Image – after SDXL dreams, after a Z-Image one
+
+
+def rule_model(recent_models=(), rnd=random) -> str:
+    """#339: the rule's model for a dream – now and then Z-Image, seldom twice in a row (the last two dreams count)."""
+    last = [m for m in recent_models if m][:2]
+    return "zimage" if rnd.random() < ZIMAGE_CHANCE["zimage" in last] else "sdxl"
+
+
 def plan_by_rule(story: str, element: str, figures: list, known: dict, look: str = "", secs: float | None = None,
-                 influence: str = "", seed: int | None = None, avoid=()) -> dict:
-    """Without Claude: one act, a medium for low resolution by chance, the figures as the owner named them."""
+                 influence: str = "", seed: int | None = None, avoid=(), models_=()) -> dict:
+    """Without Claude: one act, a medium for low resolution by chance, the figures as the owner named them.
+    #339 models_: the models of the last dreams, newest first (None: Z-Image is switched off)."""
     rnd = random.Random(seed)
     who = ", ".join(f"{known[k]['name']} ({known[k]['about']})" for k in figures if k in known)
     dream = f", echoing {influence}" if influence else ""
@@ -320,8 +339,9 @@ def plan_by_rule(story: str, element: str, figures: list, known: dict, look: str
     if rnd.random() < styleloras.RULE_CHANCE:           # #338: now and then a style LoRA, not one of the last dreams'
         loras = [k for k in styleloras.available() if k not in avoid]
         lora = rnd.choice(loras) if loras else ""
+    model = "sdxl" if models_ is None else rule_model(models_, rnd)
     return normalise({"title": story[:60], "meaning": "", "look": look or rnd.choice(fresh), "palette": palette,
-                      "lora": lora,
+                      "lora": lora, "model": model,
                       "start": f"{figure}{story}{dream}, a surreal dream scene, one clear image, {element} in the air",
                       "acts": acts, "figures": [{"archetype": k} for k in figures], "sign": rnd.choice(SIGNS)},
                      "", known, look, secs)
@@ -386,6 +406,11 @@ You read a dream (a story, an influence, maybe a remembered photo and archetypes
    half of the dreams -, never one of the last dreams (named below), and vary across the whole list. It works together
    with the look: choose a look that fits it, or a deliberate contrast. Its strength ("lora_strength", 0.3-1.2, about
    0.8): weaker (0.5-0.7) when a figure's face must stay recognisable or the look must still show; 0 without one.
+11. The model that paints the dream's new pictures ("model"), when both are offered below: "sdxl" (SDXL with a refiner:
+   painterly, soft, at home in every look; the only one for a dream with figures or a style picture) or "zimage"
+   (Z-Image-Turbo: crisp, detailed and literal, strong at clear compositions, real materials and light). Alternate
+   between them from dream to dream - not the model of the last dreams again by habit. A style LoRA (rule 10) works
+   only with "sdxl": with "zimage" give none.
 
 Style: dreamlike, surreal, psychedelic and absurd, artistically interesting; never kitsch, never comic or cartoon.
 Adult audience. The world's element only hangs in the air of the picture: it is never one of the dream's symbols,
@@ -394,11 +419,12 @@ Keep the dream's colours (its palette, else the world's) unless the look is blac
 
 SCHEMA = {"type": "object", "additionalProperties": False,
           "required": ["title", "meaning", "look", "palette", "lora", "lora_strength", "start", "acts", "figures", "sign",
-                       "style", "symbols", "feeling"],
+                       "style", "symbols", "feeling", "model"],
           "properties": {
               "title": {"type": "string"}, "meaning": {"type": "string"}, "look": {"type": "string"},
               "palette": {"type": "string", "enum": ["", *PALETTES]},
               "lora": {"type": "string"}, "lora_strength": {"type": "number"},     # #338: the owner's own ones too
+              "model": {"type": "string", "enum": list(models.STILL_MODELS)},
               "start": {"type": "string"}, "sign": {"type": "string", "enum": list(SIGNS)},
               "style": {"type": "string"}, "feeling": {"type": "string"},
               "symbols": {"type": "array", "items": {"type": "string"}},
@@ -415,7 +441,7 @@ SCHEMA = {"type": "object", "additionalProperties": False,
 
 def ask_text(story: str, world: str, element: str, colours: str, known: dict, named: list, influence: dict,
              styles: list, look: str = "", secs: float | None = None, extra: list | None = None,
-             loras: dict | None = None) -> str:
+             loras: dict | None = None, zimage: bool = True) -> str:
     """What the interpreter is told (without the photo): the dream, the world, the looks, the archetypes."""
     out = [f"Style world: {world} - its element: {element}; its colours: {colours or 'free'}."]
     if story:
@@ -425,6 +451,7 @@ def ask_text(story: str, world: str, element: str, colours: str, known: dict, na
     out.append("Looks: " + "; ".join(f"{k} = {v['words']}" for k, v in LOOKS.items()))
     out.append("Palettes: " + "; ".join(f"{k} = {v['words']}" for k, v in PALETTES.items()))
     out.append(styleloras.ask_line(loras))                 # #338
+    out.append("Models: sdxl, zimage." if zimage else "Models: sdxl only (zimage is switched off).")
     if look:
         out.append(f"The owner wants the look: {look}.")
     if secs:
