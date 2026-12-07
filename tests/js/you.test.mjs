@@ -80,7 +80,7 @@ test('you in the dream, drawn in a browser', { skip: chrome ? false : 'no Chrome
   await t.test('it leaves by coming apart into the dream: the outside first, the face last, torn into streaks, then nothing', () => {
     assert.equal(r.leave.start, 255, 'whole before it leaves');
     assert.ok(r.leave.cornerMid < 30 && r.leave.faceMid > 200, `on its way: the edge is gone (${r.leave.cornerMid}), the face still there (${r.leave.faceMid})`);
-    assert.ok(r.leave.torn[1] > 5000 && r.leave.torn[0] < r.leave.torn[1] / 10, `what is left is drawn aside, more and more (${r.leave.torn})`);
+    assert.ok(r.leave.torn[1] > 5000 && r.leave.torn[0] < r.leave.torn[1] / 5, `what is left is drawn aside, more and more (${r.leave.torn}; the pieces are placed by chance, so early on it is 5–11 % of later)`);
     assert.equal(r.leave.end, 0, 'nothing is left at the end: no person, no mist, no spark');
     assert.ok(r.leave.steps >= 4, `not a plain fade: its pieces go one after the other (${r.leave.steps} different moments)`);
   });

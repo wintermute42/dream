@@ -276,6 +276,9 @@ def test_the_projectors_take_the_dream_colour_at_most_once_a_second(server, star
         for i in range(30):                                # the picture keeps changing, 3 s long
             rl.take({"rgb": [220 - i * 6, 30 + i * 6, 30]})
             await asyncio.sleep(0.1)
+        for _ in range(15):                                # then stays green 1.5 s: one more change lands for sure
+            rl.take({"rgb": [46, 204, 30]})                # (on a slow runner the last change came while the
+            await asyncio.sleep(0.1)                       # smoothed colour was still yellow)
     run(stars, go)
     first = fake.sets(GALAXY)[0][3]
     assert first["20"] is True and first["52"] is True and first["53"] is True and first["54"] <= stars.LASER_CAP
