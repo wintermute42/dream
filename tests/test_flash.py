@@ -130,6 +130,7 @@ exit 1
 def test_the_receiver_is_flashed_by_its_name_from_its_own_folder(fake):
     code, out, runs = fake("atoms3-receiver", ports=[BLUE, STICK])
     assert code == 0 and "Done: M5Stack AtomS3 Lite, the USB receiver (ESP32-S3) on /dev/cu.usbmodem1101" in out
+    assert "unplug it once and plug it in again" in out              # #303: it restarts by itself, else one replug
     assert runs == [f"run -d {os.path.join(ROOT, 'firmware', 'atoms3-receiver')} -t upload --upload-port /dev/cu.usbmodem1101"]
     assert "look alike" in out                                   # said: the board plugged in gets it
 

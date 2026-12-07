@@ -1,0 +1,39 @@
+# #303: the firmware of the worn devices (firmware/: the StickS3 on the wrist, the AtomS3 Lite receiver) is compiled
+# with PlatformIO for every pull request that touches it – built only, never flashed (no device here). The versions are
+# pinned in each platformio.ini; the platform and libraries PlatformIO downloads are cached between runs.
+name: firmware
+
+on:
+  push:
+    branches: [main]
+    paths: ["firmware/**", ".github/workflows/firmware.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["firmware/**", ".github/workflows/firmware.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: firmware-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [sticks3, atoms3-receiver]
+    name: firmware (${{ matrix.device }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/cache@v5
+        with:
+          path: ~/.platformio
+          key: pio-${{ matrix.device }}-${{ hashFiles(format('firmware/{0}/platformio.ini', matrix.device)) }}
+      - name: Build with PlatformIO (not flashed)
+        run: uvx --from platformio pio run -d firmware/${{ matrix.device }}

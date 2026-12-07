@@ -3442,7 +3442,13 @@ bitten: „Spiel die Firmware auf den Stick.“
 
 Wird der Stick nicht gefunden oder scheitert das Aufspielen: seinen **Ein-/Aus-Knopf** (seitlich) etwa zwei Sekunden
 halten, bis das grüne Licht innen blinkt (Download-Modus), dann den Befehl wiederholen. Der AtomS3 Lite: seinen Knopf
-(die ganze Oberseite ist der Knopf) beim Anstecken halten. `pio device monitor` zeigt, was ein Board beim Laufen schreibt
+(die ganze Oberseite ist der Knopf) beim Anstecken halten. Nach dem Aufspielen startet der AtomS3 von selbst neu (#303:
+über seinen Watchdog); bleibt sein Licht dunkel, ihn einmal ab- und wieder anstecken.
+
+**Versionen** (#303, fest in jeder `platformio.ini`): PlatformIO-Plattform `espressif32` 9.0.0 (Arduino-Kern 3,
+ESP-IDF 5), M5Unified und M5GFX 0.3.1, WiFiManager 2.0.17; Firmware 1.2.0 auf dem StickS3, 1.1.0 auf dem Empfänger. Ein Stick und ein Empfänger mit älterer Firmware
+verstehen sich weiter, auch mit Dream – Funk und serielle Leitung sind unverändert –, aber erst beide neu aufgespielt
+haben die Fehlerbehebungen. `pio device monitor` zeigt, was ein Board beim Laufen schreibt
 (beim Empfänger vorher Dream beenden: Solange Dream läuft, gehört sein Port Dream). Bei einem Funkproblem mit `PLATFORMIO_BUILD_FLAGS=-DDREAM_RADIO_LOG`
 vor dem Befehl flashen: Der Stick schreibt dann alle zwei Sekunden, was er gesendet und empfangen hat, der Empfänger eine
 Zeile `# radio …` mit dem, was bei ihm ankam (Dream übergeht diese Zeilen).
@@ -4333,9 +4339,9 @@ Zurückfallen aufs WLAN, ein Port, der nichts sagt, nie beschrieben, Finden und 
 ein Port von einem anderen gehalten). `tests/test_firmware_radio.py` übersetzt die serielle Leitung und die
 Kopplungsliste des Empfängers (`firmware/lib/DreamRadio/src/DreamRadio.h`) für diesen Rechner und prüft sie gegen
 `receiver.py`; `tests/test_flash.py` deckt `flash.sh atoms3-receiver` und zwei angesteckte ESP32-S3-Boards ab. **Die
-Firmware** wird von Hand übersetzt, nicht in der CI (deren Minuten kosten, ein Build holt eine Toolchain): `pio run` in
-`firmware/sticks3` und in `firmware/atoms3-receiver` muss mit „SUCCESS“ enden, bevor eine Änderung an `firmware/`
-gemergt wird.
+Firmware** wird in der CI übersetzt (#303, `.github/workflows/firmware.yml`, nur für einen Pull Request, der
+`firmware/` ändert): `pio run` für `firmware/sticks3` und `firmware/atoms3-receiver` – gebaut, nie aufgespielt. Von Hand
+genauso: `pio run -d firmware/sticks3`.
 
 **Sprachmodelle im Vergleich** (`scripts/llm_bench.py`, optional, kostet etwas Geld): welches Claude-Modell gute
 Live-Anweisungen fürs Bild schreibt (Prompt, Ruhig/Wild-Wörter, Welt, Effekt, Regler als JSON), wie schnell und zu

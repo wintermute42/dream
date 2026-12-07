@@ -3233,7 +3233,12 @@ new firmware.” or what went wrong. So you can also simply ask Claude: “flash
 
 If the stick is not found or the upload fails: hold its **power button** (on the side) for about two seconds until the
 green light inside blinks (download mode), then run the command again. The AtomS3 Lite: hold its button (the whole top
-is the button) while plugging it in. `pio device monitor` shows what a board writes while it runs (stop Dream first for
+is the button) while plugging it in. After the upload the AtomS3 restarts by itself (#303: by its watchdog); should its
+light stay dark, unplug it once and plug it in again.
+
+**Versions** (#303, pinned in each `platformio.ini`): PlatformIO platform `espressif32` 9.0.0 (Arduino core 3, ESP-IDF
+5), M5Unified and M5GFX 0.3.1, WiFiManager 2.0.17; firmware 1.2.0 on the StickS3, 1.1.0 on the receiver. A stick and a receiver flashed before still talk to each other and to Dream – the
+radio and the serial line are unchanged – but flash both to have the fixes. `pio device monitor` shows what a board writes while it runs (stop Dream first for
 the receiver: its port is Dream's while it runs). For a radio problem flash with `PLATFORMIO_BUILD_FLAGS=-DDREAM_RADIO_LOG`
 in front of the command: the stick then writes every two seconds what it sent and received, the receiver a line
 `# radio …` with what reached it (Dream ignores those lines).
@@ -4043,8 +4048,8 @@ the radio and the fallback to the Wi-Fi, a port that says nothing never written 
 `flash.sh` running, a port held by another). `tests/test_firmware_radio.py` compiles the receiver's serial line and
 peer table (`firmware/lib/DreamRadio/src/DreamRadio.h`) for this computer and checks them against `receiver.py`;
 `tests/test_flash.py` covers `flash.sh atoms3-receiver` and two ESP32-S3 boards plugged in. **The firmware** is compiled
-by hand, not in the CI (its minutes are paid, a build fetches a toolchain): `pio run` in `firmware/sticks3` and in
-`firmware/atoms3-receiver` must end with “SUCCESS” before a change to `firmware/` is merged.
+in the CI (#303, `.github/workflows/firmware.yml`, only for a pull request that touches `firmware/`): `pio run` for
+`firmware/sticks3` and `firmware/atoms3-receiver` – built, never flashed. By hand the same: `pio run -d firmware/sticks3`.
 
 **Language models compared** (`scripts/llm_bench.py`, optional, costs a little money): which Claude model writes good
 live visual directions (prompt, calm/wild words, world, effect, sliders as JSON), how fast and at what cost – the method,
