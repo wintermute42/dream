@@ -15,7 +15,9 @@ movement (hands, fire, LEDs), to MIDI controllers and body sensors, and can be d
 
 The whole interface is available in English and German (switch **DE | EN** at the top right).
 
-<p align="center"><img src="docs/images/stage-en.webp" alt="A dream on the stage – SD-Turbo turns each picture into the next" width="420"></p>
+<p align="center"><img src="docs/images/dreams.webp" alt="Six pictures Dream painted with SD-Turbo: a jellyfish nebula, a lotus temple at dusk, a koi among galaxies, glowing mushrooms under an aurora, a whale over the clouds, a neon kaleidoscope" width="900"></p>
+
+<h3 align="center">There's lots of text down there. Honestly, just go and play. Have fun.</h3>
 
 ## Contents
 
@@ -234,7 +236,7 @@ Remove the copy with `rm -rf ~/dream-test-copy`.
 
 ## Using Dream
 
-<p align="center"><img src="docs/images/panel-en.webp" alt="The panel on the Mac: the controls on the left, the stage and its load on the right" width="900"></p>
+<p align="center"><img src="docs/images/panel-en.webp" alt="The panel on the Mac: the cards with the controls on the left, the stage with the dream on the right" width="900"></p>
 
 The panel is a wide column on the left, the preview sits next to it on the right (key H hides the panel, then the
 preview fills the screen). Drag the edge to change the width; it is remembered. The areas (Input & prompt · Dream ·
@@ -509,6 +511,8 @@ panel stays as it is; both steer the same dream and show the same stand – what
 once. **Open it:** “🎛 New panel” at the top of the old panel opens it in a window of its own (put it on a second
 screen). Opened that way it also shows what the music and the body add to each slider right now; at
 `http://127.0.0.1:7860/console` it works too, only without those bars. It is a page of this Mac only (not over Wi-Fi).
+
+<p align="center"><img src="docs/images/console-en.webp" alt="The new panel: the picture on top, the looks on pads, music, body and autopilot, then the chain source → dream → effects → output" width="900"></p>
 
 What it has, from top to bottom – one window, nothing shows or hides by itself:
 - **The picture** as the audience sees it (the output window's picture). 👁 switches it off here to spare the graphics

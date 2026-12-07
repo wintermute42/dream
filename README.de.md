@@ -11,7 +11,9 @@ Dream ist ein endloser, sich ständig verwandelnder Bilderstrom: Ein schnelles B
 verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im Browser, nur unter
 `127.0.0.1`. Gerechnet wird wahlweise **lokal** auf der Apple-GPU oder auf einer gemieteten **Cloud-GPU** (RunPod, Rechenzentren in Europa).
 
-<p align="center"><img src="docs/images/stage-de.webp" alt="Ein Traum auf der Bühne – SD-Turbo macht aus jedem Bild das nächste" width="420"></p>
+<p align="center"><img src="docs/images/dreams.webp" alt="Sechs Bilder, die Dream mit SD-Turbo gemalt hat: ein Quallennebel, ein Lotostempel in der Dämmerung, ein Koi zwischen Galaxien, leuchtende Pilze unter Nordlicht, ein Wal über den Wolken, ein Neon-Kaleidoskop" width="900"></p>
+
+<h3 align="center">Hier unten steht viel Text. Ehrlich gesagt: Geh einfach spielen. Viel Spaß.</h3>
 
 ## Inhalt
 
@@ -236,7 +238,7 @@ Cloud-Tunnels. Entfernen: `rm -rf ~/dream-test-copy`.
 
 ## Bedienung
 
-<p align="center"><img src="docs/images/panel-de.webp" alt="Das Bedienfeld am Mac: links die Regler, rechts die Bühne und ihre Auslastung" width="900"></p>
+<p align="center"><img src="docs/images/panel-de.webp" alt="Das Bedienfeld am Mac: links die Karten mit den Reglern, rechts die Bühne mit dem Traum" width="900"></p>
 
 Das Bedienfeld ist eine breite Spalte links, die Vorschau steht rechts daneben (Taste H blendet das Bedienfeld aus,
 dann füllt die Vorschau den Bildschirm). Die Breite lässt sich an der Kante ziehen und wird gemerkt. Die Bereiche
@@ -528,6 +530,8 @@ Bedienfeld bleibt, wie es ist; beide steuern denselben Traum und zeigen denselbe
 das andere sofort. **Öffnen:** „🎛 Neues Bedienfeld“ oben im alten Bedienfeld öffnet es in einem eigenen Fenster (leg es
 auf einen zweiten Bildschirm). So geöffnet zeigt es auch, was Musik und Körper gerade auf jeden Regler legen; unter
 `http://127.0.0.1:7860/console` geht es auch, nur ohne diese Balken. Es ist eine Seite nur für diesen Mac (nicht übers WLAN).
+
+<p align="center"><img src="docs/images/console-de.webp" alt="Das neue Bedienfeld: oben das Bild, darunter die Looks auf Kacheln, Musik, Körper und Autopilot, dann die Kette Quelle → Traum → Effekte → Ausgabe" width="900"></p>
 
 Was es hat, von oben nach unten – ein Fenster, nichts blendet von selbst ein oder aus:
 - **Das Bild**, wie das Publikum es sieht (das Bild des Ausgabefensters). 👁 schaltet es hier aus und schont die
