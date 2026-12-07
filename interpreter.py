@@ -15,6 +15,7 @@ import os
 import random
 
 import paths
+import styleloras
 import ways
 
 # ---------- the owner's own rules ----------
@@ -236,9 +237,11 @@ def sign_words(arch: dict, mode: str) -> str:
 
 
 # ---------- a dream's plan ----------
-def normalise(plan: dict, world: str, known: dict, look: str = "", secs: float | None = None) -> dict:
+def normalise(plan: dict, world: str, known: dict, look: str = "", secs: float | None = None,
+              loras: dict | None = None) -> dict:
     """Whatever wrote the plan (Claude, the rule, the owner): a plan the worker can make – known looks, acts of the
-    lengths the video model makes, at most MAX_SECS, figures only of known archetypes, each in its part of the picture."""
+    lengths the video model makes, at most MAX_SECS, figures only of known archetypes, each in its part of the picture.
+    #338: at most one style LoRA of `loras` (default: every one available), "" for none, its strength within bounds."""
     lk = look if look in LOOKS else (plan.get("look") if plan.get("look") in LOOKS else random.choice(LOW_RES))
     acts = []
     for a in (plan.get("acts") or [])[:MAX_ACTS]:
@@ -283,9 +286,17 @@ def normalise(plan: dict, world: str, known: dict, look: str = "", secs: float |
             "figures": figures, "sign": plan.get("sign") if plan.get("sign") in SIGNS else "hint",
             "style": str(plan.get("style") or "")[:40],
             "palette": plan.get("palette") if plan.get("palette") in PALETTES else "",
+            **lora_of(plan, loras),
             "symbols": [str(x).strip()[:60] for x in (plan.get("symbols") or []) if str(x).strip()][:6]
             if isinstance(plan.get("symbols"), list) else [],
             "feeling": str(plan.get("feeling") or "").strip()[:120]}
+
+
+def lora_of(plan: dict, loras: dict | None = None) -> dict:
+    """#338: a plan's style LoRA – a known key and its strength, else none."""
+    loras = loras if loras is not None else styleloras.available()
+    key = plan.get("lora") if isinstance(plan.get("lora"), str) and plan.get("lora") in loras else ""
+    return {"lora": key, "lora_strength": styleloras.strength(key, plan.get("lora_strength"), loras) if key else 0.0}
 
 
 def plan_by_rule(story: str, element: str, figures: list, known: dict, look: str = "", secs: float | None = None,
@@ -305,7 +316,12 @@ def plan_by_rule(story: str, element: str, figures: list, known: dict, look: str
             a["secs"] = 8                                 # now and then a long, held picture
     fresh = [k for k in LOW_RES if k not in avoid] or list(LOW_RES)     # #337: not the look of the last dreams
     palette = rnd.choice([k for k in PALETTES if k not in avoid] or list(PALETTES)) if rnd.random() < 0.6 else ""
+    lora = ""
+    if rnd.random() < styleloras.RULE_CHANCE:           # #338: now and then a style LoRA, not one of the last dreams'
+        loras = [k for k in styleloras.available() if k not in avoid]
+        lora = rnd.choice(loras) if loras else ""
     return normalise({"title": story[:60], "meaning": "", "look": look or rnd.choice(fresh), "palette": palette,
+                      "lora": lora,
                       "start": f"{figure}{story}{dream}, a surreal dream scene, one clear image, {element} in the air",
                       "acts": acts, "figures": [{"archetype": k} for k in figures], "sign": rnd.choice(SIGNS)},
                      "", known, look, secs)
@@ -365,6 +381,11 @@ You read a dream (a story, an influence, maybe a remembered photo and archetypes
 8. A style picture may be named (one of the list) when its look fits; otherwise "".
 9. Name the dream's few symbols (short words, e.g. "door", "clock") and its feeling in a few words - they are kept in the
    dream memory.
+10. A style LoRA ("lora", from the list given, "" for none): a small style model that gives SDXL an image language
+   words alone do not give. At most one per dream; choose one when its image language carries the dream - in about
+   half of the dreams -, never one of the last dreams (named below), and vary across the whole list. It works together
+   with the look: choose a look that fits it, or a deliberate contrast. Its strength ("lora_strength", 0.3-1.2, about
+   0.8): weaker (0.5-0.7) when a figure's face must stay recognisable or the look must still show; 0 without one.
 
 Style: dreamlike, surreal, psychedelic and absurd, artistically interesting; never kitsch, never comic or cartoon.
 Adult audience. The world's element only hangs in the air of the picture: it is never one of the dream's symbols,
@@ -372,11 +393,12 @@ and it never takes over the picture. A photo is a memory: never name a real pers
 Keep the dream's colours (its palette, else the world's) unless the look is black and white."""
 
 SCHEMA = {"type": "object", "additionalProperties": False,
-          "required": ["title", "meaning", "look", "palette", "start", "acts", "figures", "sign", "style", "symbols",
-                       "feeling"],
+          "required": ["title", "meaning", "look", "palette", "lora", "lora_strength", "start", "acts", "figures", "sign",
+                       "style", "symbols", "feeling"],
           "properties": {
               "title": {"type": "string"}, "meaning": {"type": "string"}, "look": {"type": "string"},
               "palette": {"type": "string", "enum": ["", *PALETTES]},
+              "lora": {"type": "string"}, "lora_strength": {"type": "number"},     # #338: the owner's own ones too
               "start": {"type": "string"}, "sign": {"type": "string", "enum": list(SIGNS)},
               "style": {"type": "string"}, "feeling": {"type": "string"},
               "symbols": {"type": "array", "items": {"type": "string"}},
@@ -392,7 +414,8 @@ SCHEMA = {"type": "object", "additionalProperties": False,
 
 
 def ask_text(story: str, world: str, element: str, colours: str, known: dict, named: list, influence: dict,
-             styles: list, look: str = "", secs: float | None = None, extra: list | None = None) -> str:
+             styles: list, look: str = "", secs: float | None = None, extra: list | None = None,
+             loras: dict | None = None) -> str:
     """What the interpreter is told (without the photo): the dream, the world, the looks, the archetypes."""
     out = [f"Style world: {world} - its element: {element}; its colours: {colours or 'free'}."]
     if story:
@@ -401,6 +424,7 @@ def ask_text(story: str, world: str, element: str, colours: str, known: dict, na
         out.append(f"Influence ({influence.get('kind') or 'free'}): {influence['text']}")
     out.append("Looks: " + "; ".join(f"{k} = {v['words']}" for k, v in LOOKS.items()))
     out.append("Palettes: " + "; ".join(f"{k} = {v['words']}" for k, v in PALETTES.items()))
+    out.append(styleloras.ask_line(loras))                 # #338
     if look:
         out.append(f"The owner wants the look: {look}.")
     if secs:

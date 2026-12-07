@@ -18,6 +18,7 @@ from PIL import Image, ImageOps
 
 import config
 import models
+import styleloras
 import styles
 import ways
 
@@ -1143,17 +1144,44 @@ def _lora(p, figures) -> bool:
     if len(figures or ()) != 1 or not paths_:
         return False
     with _load_lock:
-        p.load_lora_weights(paths_[0])
+        p.load_lora_weights(paths_[0], adapter_name="figure")
     return True
 
 
+def _loras(p, figures, lora) -> list:
+    """#338: the archetype's own LoRA (#331, at full weight) and the dream's style LoRA side by side, each a named
+    adapter on p with its own weight – returns the adapters loaded. lora: {"path", "strength", "trigger"} or None."""
+    names, weights = [], []
+    if _lora(p, figures):
+        names.append("figure")
+        weights.append(1.0)
+    if lora and lora.get("path"):
+        with _load_lock:
+            p.load_lora_weights(lora["path"], adapter_name="style")
+        names.append("style")
+        weights.append(float(lora.get("strength") or 0.8))
+    if "style" in names:
+        p.set_adapters(names, adapter_weights=weights)
+    return names
+
+
+def _unload_loras(p, names) -> None:
+    """#338: the LoRAs go with the picture (the pipeline is loaded anew for every picture anyway – this makes sure
+    nothing of a style stays should one ever be kept)."""
+    if names:
+        with contextlib.suppress(Exception):
+            p.unload_lora_weights()
+
+
 def make_still(prompt, seed, refs=None, weights=None, init=None, step=None, size=None, look=None, figures=None,
-               style=None):
+               style=None, lora=None):
     """#326: a scene's start picture (PIL). #327 refs: an archetype's reference pictures (PIL) mixed with weights;
     init: a memory to paint from (PIL, painted over with STILL["memory"]). #331 look: (words, negative) of the
     interpreter's look instead of the film look; figures: [{"faces": [PIL], "part": "left|right|full", "lora": path}] –
-    each figure's face crops limited to its part; style: a style picture (PIL, or (PIL, scale)). step(i, n) after every
-    step; it may raise to stop (the picture is then lost – one step of a scene)."""
+    each figure's face crops limited to its part; style: a style picture (PIL, or (PIL, scale)). #338 lora: the dream's
+    style LoRA ({"path", "strength", "trigger"}) on the base model, its trigger words after the prompt (the refiner is
+    another model: it paints without). step(i, n) after every step; it may raise to stop (the picture is then lost –
+    one step of a scene)."""
     from diffusers import StableDiffusionXLImg2ImgPipeline, StableDiffusionXLPipeline
     S = STILL
     w, h = size or S["size"]
@@ -1171,13 +1199,14 @@ def make_still(prompt, seed, refs=None, weights=None, init=None, step=None, size
         return cb
     base = _still_pipe(StableDiffusionXLImg2ImgPipeline if init is not None else StableDiffusionXLPipeline, S["base"])
     done = [0]
+    loaded = []
 
     def counted(p, i, t, kw):
         done[0] = i + 1
         return each(0)(p, i, t, kw)
     try:
         late = _adapters(base, w, h, refs, weights, figures, style)
-        _lora(base, figures)
+        loaded = _loras(base, figures, lora)
         with gpu_lock:
             base.to(device)
         with gpu_lock, torch.no_grad():
@@ -1186,11 +1215,12 @@ def make_still(prompt, seed, refs=None, weights=None, init=None, step=None, size
                 more.update(image=ImageOps.fit(init.convert("RGB"), (w, h), Image.LANCZOS), strength=S["memory"])
             else:
                 more.update(width=w, height=h)
-            latents = base(**long_prompt(base, full, negative), num_inference_steps=n,
+            latents = base(**long_prompt(base, styleloras.prompt_with(full, lora), negative), num_inference_steps=n,
                            denoising_end=S["high_noise"], guidance_scale=S["guidance"],
                            generator=torch.Generator(device="cpu").manual_seed(seed), output_type="latent",
                            callback_on_step_end=counted, **more).images
     finally:
+        _unload_loras(base, loaded)
         del base
         _free_memory()
     refiner = _still_pipe(StableDiffusionXLImg2ImgPipeline, S["refiner"])
@@ -1208,12 +1238,13 @@ def make_still(prompt, seed, refs=None, weights=None, init=None, step=None, size
     return img.convert("RGB")
 
 
-def make_restyle(img, prompt, seed, look, figures=None, style=None, step=None, control=None, over=None):
+def make_restyle(img, prompt, seed, look, figures=None, style=None, step=None, control=None, over=None, lora=None):
     """#331: a picture painted anew in another look – its outlines (edge_map → the canny ControlNet) hold the shapes and
     the faces, each figure's own face crops in its part keep the likeness. A drawn face of an archetype: realistic
     first (make_still with the film look), then this. Also the look's change at an act boundary.
     over (0…1): the picture itself is painted over (img2img at that strength, its outlines held as well) – the
-    subconscious paints a photo closely so (#335 addendum: the start picture stays near the remembered photo)."""
+    subconscious paints a photo closely so (#335 addendum: the start picture stays near the remembered photo).
+    #338 lora: the dream's style LoRA, as in make_still."""
     from diffusers import ControlNetModel, StableDiffusionXLControlNetImg2ImgPipeline, StableDiffusionXLControlNetPipeline
     words, negative = look
     n = FACES["restyle_steps"]
@@ -1236,28 +1267,33 @@ def make_restyle(img, prompt, seed, look, figures=None, style=None, step=None, c
         if step:
             step(min(n - 1, (i + 1) * n // total - 1), n)
         return kw
+    loaded = []
     try:
         late = _adapters(p, w, h, (), (), figures, style)
+        loaded = _loras(p, (), lora)
         with gpu_lock:
             p.to(device)
         with gpu_lock, torch.no_grad():
             more = late() if late else {}
             edges = edge_map(img)
             pics = {"image": img, "control_image": edges, "strength": float(over)} if over else {"image": edges}
-            out = p(**long_prompt(p, f"{prompt}, {words}", negative), **pics, width=w, height=h,
+            out = p(**long_prompt(p, styleloras.prompt_with(f"{prompt}, {words}", lora), negative), **pics,
+                    width=w, height=h,
                     controlnet_conditioning_scale=float(control if control is not None else FACES["control"]),
                     num_inference_steps=n, guidance_scale=STILL["guidance"],
                     generator=torch.Generator(device="cpu").manual_seed(seed), callback_on_step_end=cb, **more).images[0]
     finally:
+        _unload_loras(p, loaded)
         del p, cn
         _free_memory()
     return out.convert("RGB")
 
 
-def make_face(img, box, faces, prompt, look, seed, step=None, strength=None):
+def make_face(img, box, faces, prompt, look, seed, step=None, strength=None, lora=None):
     """#331: one face of a picture painted once more with only this person's face crops: the box (fractions) cut out,
     enlarged, painted over in the picture's own look (img2img), shrunk and laid back with a soft oval. One person per
-    call – never two people's crops in one pass."""
+    call – never two people's crops in one pass. #338 lora: the dream's style LoRA, given weaker by the caller
+    (styleloras.FACE_SHARE) – the face keeps the picture's style and stays the person's."""
     from diffusers import StableDiffusionXLImg2ImgPipeline
     from PIL import ImageDraw, ImageFilter
     words, negative = look
@@ -1274,18 +1310,21 @@ def make_face(img, box, faces, prompt, look, seed, step=None, strength=None):
         if step:
             step(i, n)
         return kw
+    loaded = []
     try:
         late = _adapters(p, *big.size, (), (), [{"faces": faces, "part": "full"}])
+        loaded = _loras(p, (), lora)
         with gpu_lock:
             p.to(device)
         with gpu_lock, torch.no_grad():
             more = late() if late else {}
             more.pop("cross_attention_kwargs", None)       # one face: no mask
-            new = p(**long_prompt(p, f"{prompt}, {words}", negative), image=big,
+            new = p(**long_prompt(p, styleloras.prompt_with(f"{prompt}, {words}", lora), negative), image=big,
                     strength=float(strength or FACES["face_strength"]), num_inference_steps=n,
                     guidance_scale=STILL["guidance"], generator=torch.Generator(device="cpu").manual_seed(seed),
                     callback_on_step_end=cb, **more).images[0]
     finally:
+        _unload_loras(p, loaded)
         del p
         _free_memory()
     small = new.resize(crop.size, Image.LANCZOS)

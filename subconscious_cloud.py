@@ -40,6 +40,7 @@ import time
 
 import diary
 import i18n
+import styleloras
 import subconscious
 
 POD_NAME = "dream-clips"
@@ -484,6 +485,13 @@ class Run:
         for name in {s["style"] for s in todo if s.get("style")} & set(subconscious.styles()):
             os.makedirs(os.path.join(config, "styles"), mode=0o700, exist_ok=True)
             shutil.copyfile(subconscious.style_path(name), os.path.join(config, "styles", name + ".jpg"))
+        own = styleloras.own()                         # #338: an own style LoRA goes along (a curated one the pod
+        for key in {s["lora"] for s in todo if s.get("lora")} & set(own):    # downloads itself into its HF cache)
+            src = own[key]["path"]
+            os.makedirs(os.path.join(config, "loras"), mode=0o700, exist_ok=True)
+            for p in (src, os.path.splitext(src)[0] + ".json"):
+                if os.path.isfile(p):
+                    shutil.copyfile(p, os.path.join(config, "loras", os.path.basename(p)))
         for pid in {s["memory"] for s in todo if s.get("memory")}:
             src = subconscious.memory_path(pid)
             if os.path.isfile(src):

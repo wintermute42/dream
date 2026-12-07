@@ -185,14 +185,16 @@ class Painter:
     def __init__(self, fail=None):
         self.calls, self.fail = [], fail
 
-    def still(self, prompt, seed, refs, weights, init, step, look=None, figures=None, style=None):
+    def still(self, prompt, seed, refs, weights, init, step, look=None, figures=None, style=None, lora=None):
+        self.loras = getattr(self, "loras", []) + [("still", lora)]
         self.calls.append(("still", prompt, [r.size for r in refs] or None, weights, init.getpixel((0, 0)) if init else None))
         self.looks = getattr(self, "looks", []) + [(look, [(len(f["faces"]), f["part"]) for f in figures or []], style)]
         for i in range(35):
             step(i, 35)
         return Image.new("RGB", (1344, 768), (200, 10, 10))
 
-    def restyle(self, img, prompt, seed, look, figures, style, step, over=None, control=None):
+    def restyle(self, img, prompt, seed, look, figures, style, step, over=None, control=None, lora=None):
+        self.loras = getattr(self, "loras", []) + [("restyle", lora)]
         self.calls.append(("restyle", prompt, look[0], [f["part"] for f in figures], img.getpixel((0, 0))))
         self.over = getattr(self, "over", []) + [over]
         self.control = getattr(self, "control", []) + [control]
@@ -200,7 +202,8 @@ class Painter:
             step(i, 35)
         return Image.new("RGB", img.size, (10, 200, 10 + seed % 7))
 
-    def face(self, img, box, faces, prompt, look, seed, step):
+    def face(self, img, box, faces, prompt, look, seed, step, lora=None):
+        self.loras = getattr(self, "loras", []) + [("face", lora)]
         self.calls.append(("face", box, [f.getpixel((0, 0)) for f in faces], look[0]))
         for i in range(40):
             step(i, 40)
@@ -255,7 +258,8 @@ def acts():
 
 def test_a_scene_plays_forward_only_and_begins_and_ends_calmly(made):
     import library
-    s = scene(**acts())
+    s = {**scene(**acts()), "palette": "",           # the world's colours and the look's own finish (#337 varies
+         "grade": interpreter.look_of("ink")["grade"]}  # both by chance)
     ws.enqueue(s)
     p, told = Painter(), []
     cid = ws.run_scene(s, p, lambda part, i, n, done: told.append((part, i, n)))
