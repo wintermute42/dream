@@ -26,15 +26,17 @@ const START = 1;    // the stage dreams from this picture of ART
 const art = (i) => path.join(OUT, `art-${i}.jpg`);
 
 // one picture from Dream's picture maker (Node 22 has WebSocket built in)
+// (the server may close the line right after the picture, before "done": the picture is what counts)
 const make = (prompt, seed, file) => new Promise((ok, fail) => {
+  let got = false;
   const w = new WebSocket(`ws://127.0.0.1:${PORT}/make`); w.binaryType = 'arraybuffer';
   w.onopen = () => w.send(JSON.stringify({ kind: 'img', prompt, model: 'sd-turbo', w: 768, h: 432, seed }));
   w.onmessage = (m) => {
-    if (typeof m.data !== 'string') return fs.writeFileSync(file, Buffer.from(m.data));
+    if (typeof m.data !== 'string') { fs.writeFileSync(file, Buffer.from(m.data)); got = true; return; }
     const d = JSON.parse(m.data);
-    if (d.done) { w.close(); ok(); } else if (d.error) { w.close(); fail(new Error(d.error)); }
+    if (d.error) fail(new Error(d.error));
   };
-  w.onerror = fail;
+  w.onclose = () => (got ? ok() : fail(new Error(`no picture for: ${prompt}`)));
 });
 const set = (p, msg, role = 'stage') => p.evaluate(([m, r]) => new Promise(done => {
   const w = new WebSocket(`ws://${location.host}/ctl?role=${r}`);
@@ -92,4 +94,4 @@ const set = (p, msg, role = 'stage') => p.evaluate(([m, r]) => new Promise(done 
     await panel.context().close();
   }
   await b.close(); process.exit(0);
-})();
+})().catch(e => { console.error(e); process.exit(1); });
