@@ -14,6 +14,7 @@ import io
 import os
 import random
 
+import models
 import paths
 import ways
 
@@ -283,14 +284,31 @@ def normalise(plan: dict, world: str, known: dict, look: str = "", secs: float |
             "figures": figures, "sign": plan.get("sign") if plan.get("sign") in SIGNS else "hint",
             "style": str(plan.get("style") or "")[:40],
             "palette": plan.get("palette") if plan.get("palette") in PALETTES else "",
+            "model": model_of(plan.get("model"), figures, plan.get("style")),
             "symbols": [str(x).strip()[:60] for x in (plan.get("symbols") or []) if str(x).strip()][:6]
             if isinstance(plan.get("symbols"), list) else [],
             "feeling": str(plan.get("feeling") or "").strip()[:120]}
 
 
+def model_of(model, figures=(), style="") -> str:
+    """#339: the model a dream's new pictures are painted with – Z-Image-Turbo only for a dream without figures and
+    without a style picture: an archetype's face and a style picture reach a picture through SDXL's IP-Adapters only."""
+    return "zimage" if model == "zimage" and not figures and not style else "sdxl"
+
+
+ZIMAGE_CHANCE = (0.5, 0.15)   # #339: how often the rule paints with Z-Image – after SDXL dreams, after a Z-Image one
+
+
+def rule_model(recent_models=(), rnd=random) -> str:
+    """#339: the rule's model for a dream – now and then Z-Image, seldom twice in a row (the last two dreams count)."""
+    last = [m for m in recent_models if m][:2]
+    return "zimage" if rnd.random() < ZIMAGE_CHANCE["zimage" in last] else "sdxl"
+
+
 def plan_by_rule(story: str, element: str, figures: list, known: dict, look: str = "", secs: float | None = None,
-                 influence: str = "", seed: int | None = None, avoid=()) -> dict:
-    """Without Claude: one act, a medium for low resolution by chance, the figures as the owner named them."""
+                 influence: str = "", seed: int | None = None, avoid=(), models_=()) -> dict:
+    """Without Claude: one act, a medium for low resolution by chance, the figures as the owner named them.
+    #339 models_: the models of the last dreams, newest first (None: Z-Image is switched off)."""
     rnd = random.Random(seed)
     who = ", ".join(f"{known[k]['name']} ({known[k]['about']})" for k in figures if k in known)
     dream = f", echoing {influence}" if influence else ""
@@ -305,7 +323,9 @@ def plan_by_rule(story: str, element: str, figures: list, known: dict, look: str
             a["secs"] = 8                                 # now and then a long, held picture
     fresh = [k for k in LOW_RES if k not in avoid] or list(LOW_RES)     # #337: not the look of the last dreams
     palette = rnd.choice([k for k in PALETTES if k not in avoid] or list(PALETTES)) if rnd.random() < 0.6 else ""
+    model = "sdxl" if models_ is None else rule_model(models_, rnd)
     return normalise({"title": story[:60], "meaning": "", "look": look or rnd.choice(fresh), "palette": palette,
+                      "model": model,
                       "start": f"{figure}{story}{dream}, a surreal dream scene, one clear image, {element} in the air",
                       "acts": acts, "figures": [{"archetype": k} for k in figures], "sign": rnd.choice(SIGNS)},
                      "", known, look, secs)
@@ -365,6 +385,10 @@ You read a dream (a story, an influence, maybe a remembered photo and archetypes
 8. A style picture may be named (one of the list) when its look fits; otherwise "".
 9. Name the dream's few symbols (short words, e.g. "door", "clock") and its feeling in a few words - they are kept in the
    dream memory.
+10. The model that paints the dream's new pictures ("model"), when both are offered below: "sdxl" (SDXL with a refiner:
+   painterly, soft, at home in every look; the only one for a dream with figures or a style picture) or "zimage"
+   (Z-Image-Turbo: crisp, detailed and literal, strong at clear compositions, real materials and light). Alternate
+   between them from dream to dream - not the model of the last dreams again by habit.
 
 Style: dreamlike, surreal, psychedelic and absurd, artistically interesting; never kitsch, never comic or cartoon.
 Adult audience. The world's element only hangs in the air of the picture: it is never one of the dream's symbols,
@@ -373,10 +397,11 @@ Keep the dream's colours (its palette, else the world's) unless the look is blac
 
 SCHEMA = {"type": "object", "additionalProperties": False,
           "required": ["title", "meaning", "look", "palette", "start", "acts", "figures", "sign", "style", "symbols",
-                       "feeling"],
+                       "feeling", "model"],
           "properties": {
               "title": {"type": "string"}, "meaning": {"type": "string"}, "look": {"type": "string"},
               "palette": {"type": "string", "enum": ["", *PALETTES]},
+              "model": {"type": "string", "enum": list(models.STILL_MODELS)},
               "start": {"type": "string"}, "sign": {"type": "string", "enum": list(SIGNS)},
               "style": {"type": "string"}, "feeling": {"type": "string"},
               "symbols": {"type": "array", "items": {"type": "string"}},
@@ -392,7 +417,8 @@ SCHEMA = {"type": "object", "additionalProperties": False,
 
 
 def ask_text(story: str, world: str, element: str, colours: str, known: dict, named: list, influence: dict,
-             styles: list, look: str = "", secs: float | None = None, extra: list | None = None) -> str:
+             styles: list, look: str = "", secs: float | None = None, extra: list | None = None,
+             zimage: bool = True) -> str:
     """What the interpreter is told (without the photo): the dream, the world, the looks, the archetypes."""
     out = [f"Style world: {world} - its element: {element}; its colours: {colours or 'free'}."]
     if story:
@@ -401,6 +427,7 @@ def ask_text(story: str, world: str, element: str, colours: str, known: dict, na
         out.append(f"Influence ({influence.get('kind') or 'free'}): {influence['text']}")
     out.append("Looks: " + "; ".join(f"{k} = {v['words']}" for k, v in LOOKS.items()))
     out.append("Palettes: " + "; ".join(f"{k} = {v['words']}" for k, v in PALETTES.items()))
+    out.append("Models: sdxl, zimage." if zimage else "Models: sdxl only (zimage is switched off).")
     if look:
         out.append(f"The owner wants the look: {look}.")
     if secs:

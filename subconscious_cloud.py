@@ -130,7 +130,7 @@ def learn(model: str, seconds: float, scene: dict, gpu: str = "") -> None:
 def pod_estimate_s(scene: dict) -> float:
     """The Mac's estimate of what the pod makes: everything after the start picture (#333)."""
     s = {**scene, "still": True}
-    return sum(n * t for p, n, t in subconscious.parts_of(s) if p not in subconscious.STILL_PARTS)
+    return sum(n * t for p, n, t in subconscious.parts_of(s) if not subconscious.still_part(s, p))
 
 
 def scene_s(scene: dict, model: str, gpu: str = "") -> float:
@@ -323,7 +323,7 @@ bash /opt/dream/scripts/pod-python.sh
         self._ssh(f"""cd /opt/dream
 {VOLUME_ENV if use_volume else ""}
 nohup env {"HF_HUB_CACHE=/workspace/hf-hub " if use_volume else ""}DREAM_STATE_DIR={WORK}/state DREAM_CONFIG_DIR={WORK}/config DREAM_SAVE_DIR={WORK}/save \\
-  DREAM_MOTION_MODEL={shlex.quote(model)} HF_HUB_DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 HF_XET_HIGH_PERFORMANCE=1 \\
+  DREAM_MOTION_MODEL={shlex.quote(model)} DREAM_ZIMAGE=off HF_HUB_DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 HF_XET_HIGH_PERFORMANCE=1 \\
   .venv/bin/python subconscious.py batch </dev/null >/var/log/subconscious.log 2>&1 &
 """, timeout=60)
 
@@ -433,14 +433,19 @@ def tick(now: float | None = None) -> bool:
 
 
 def start_pictures(todo: list, root: str) -> None:
-    """#333: the start pictures this Mac made go to the pod in the scenes' folders (the pod goes on from there)."""
+    """#333: the start pictures this Mac made go to the pod in the scenes' folders (the pod goes on from there);
+    #339: and the new act pictures a Z-Image dream's cuts and crossfades begin on (and the mark that Z-Image painted)."""
     for s in todo:
-        src = os.path.join(subconscious.scene_dir(s["id"]), "start.png")
+        here = subconscious.scene_dir(s["id"])
+        src = os.path.join(here, "start.png")
         if not os.path.isfile(src):
             raise RuntimeError(f"the start picture of {s['id']} is gone")
         dst = os.path.join(root, "state", "subconscious", "scenes", s["id"])
         os.makedirs(dst, mode=0o700, exist_ok=True)
         shutil.copyfile(src, os.path.join(dst, "start.png"))
+        for name in sorted(os.listdir(here)):
+            if re.fullmatch(r"shot-act\d\.png|zimage\.used", name):
+                shutil.copyfile(os.path.join(here, name), os.path.join(dst, name))
 
 
 class Slow(RuntimeError):
