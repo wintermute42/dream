@@ -14,6 +14,7 @@
 #include <Arduino.h>
 #include <Preferences.h>
 #include <WiFi.h>
+#include <esp_mac.h>
 #include <esp_now.h>
 #include <esp_random.h>
 #include <esp_wifi.h>
@@ -290,7 +291,7 @@ void setup() {
   WiFi.mode(WIFI_STA);                       // the radio only: the receiver never joins a Wi-Fi
   WiFi.disconnect();
   uint8_t mac[6];
-  WiFi.macAddress(mac);
+  esp_read_mac(mac, ESP_MAC_WIFI_STA);       // #303: from the eFuse – Arduino core 3's WiFi.macAddress() said zeros here
   macText(mac, myId);
   useChannel(channelOk(ch) ? ch : DEFAULT_CHANNEL);
   esp_now_init();
