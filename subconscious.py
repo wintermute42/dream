@@ -106,7 +106,7 @@ ELEMENTS = {
     "yantra": "glowing sacred geometry",
     "geometry": "floating geometric shapes",
     "mushroom": "mycelium threads and drifting spores",
-    "organic": "unfurling fern fronds and moss",
+    "organic": "unfolding leaves, seed pods and moss",
 }
 # worlds whose element is a pattern – it stays a faint background, the dream's symbols stay clear
 ABSTRACT_WORLDS = ("fractal", "geometry", "yantra")
@@ -122,7 +122,7 @@ COLOURS = {
     "yantra": "saffron, crimson and gold on deep indigo",
     "geometry": "clean white, cobalt and coral",
     "mushroom": "earthy browns, pale cream and soft bioluminescent green",
-    "organic": "moss green, fern green and warm earth",
+    "organic": "moss green, leaf green and warm earth",
 }
 
 
@@ -503,6 +503,38 @@ def remove_influence(n: int) -> bool:
 
 
 # ---------- writing a scene ----------
+RECENT = 4              # the worlds of the last dreams are left out when the service picks one, their symbols named
+
+
+def recent_dreams(n: int = RECENT) -> list:
+    """The last `n` dreams, newest first – the queue's (planned) and the diary's (made): world and symbols."""
+    made = [(e.get("at") or "", e) for e in diary.entries()]
+    planned = [(s.get("added") or "", s) for s in queue()]
+    seen, out = set(), []
+    for _, d in sorted(made + planned, key=lambda x: x[0], reverse=True):
+        if d.get("id") in seen:
+            continue
+        seen.add(d.get("id"))
+        out.append({"world": d.get("world") or "", "symbols": [str(x) for x in d.get("symbols") or []][:6]})
+    return out[:n]
+
+
+def fresh_world(worlds, recent: list, rnd=random) -> str:
+    """A world none of the recent dreams had – the worlds take turns (all of them when every one was used)."""
+    used = {d["world"] for d in recent}
+    return rnd.choice([w for w in worlds if w not in used] or list(worlds))
+
+
+def recent_note(recent: list) -> str:
+    """What the interpreter is told of the last dreams' symbols: they come back only when today's dream needs them."""
+    syms = list(dict.fromkeys(x for d in recent for x in d["symbols"] if x))
+    if not syms:
+        return ""
+    return ("The last dreams already showed: " + ", ".join(syms[:16]) + ". Do not bring these back - no plant, animal "
+            "or thing out of habit - unless the impressions of this dream or a playing archetype's signs ask for it; "
+            "find fresh images.")
+
+
 def element_of(world: str, element: str = "") -> str:
     return (element or "").strip() or ELEMENTS.get(world, ELEMENTS["smoke"])
 
@@ -547,7 +579,8 @@ def new_scene(story: str = "", world: str = "", element: str = "", archetype: st
     if where not in WHERE:
         raise ValueError("where")
     worlds = dream_settings.WORLDS
-    world = world or random.choice(worlds)
+    recent = recent_dreams()
+    world = world or fresh_world(worlds, recent)
     if world not in worlds and world not in ELEMENTS:
         raise ValueError("world")
     known = archetypes()
@@ -570,6 +603,9 @@ def new_scene(story: str = "", world: str = "", element: str = "", archetype: st
     if write:
         if infl.get("picture") and settings().get("memory_way", "close") == "close":
             extra = [*(extra or []), PHOTO_START]
+        note = recent_note(recent)
+        if note:
+            extra = [*(extra or []), note]
         ask = interpreter.ask_text(story, world, el, COLOURS.get(world, ""), known, named, infl, styles(), look, secs,
                                    extra)
         pic = memory_picture(infl["picture"]) if infl.get("picture") else None

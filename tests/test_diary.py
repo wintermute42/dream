@@ -228,3 +228,27 @@ def test_the_pod_gets_the_picture_a_dream_goes_on_from(tmp_path):
     sc.Run("ti2v-5b", 1, pod=object(), remote=object()).private_files([{"id": "12345678", "continues": "0badf00d"}], str(tmp_path / "pack"))
     assert os.path.isfile(tmp_path / "pack" / "config" / "subconscious" / "diary" / "last" / "0badf00d.jpg")
     assert not os.path.exists(tmp_path / "pack" / "config" / "subconscious" / "diary" / "entries.json")
+
+
+# ---------- the worlds take turns, symbols do not come back by habit ----------
+def test_the_service_picks_a_world_the_last_dreams_did_not_have():
+    recent = [{"world": "ink", "symbols": []}, {"world": "smoke", "symbols": []}]
+    import random as rnd
+    for seed in range(30):
+        assert ws.fresh_world(["ink", "smoke", "aurora", "etching"], recent, rnd.Random(seed)) in ("aurora", "etching")
+    assert ws.fresh_world(["ink", "smoke"], recent) in ("ink", "smoke")             # all used: any of them
+
+
+def test_recent_dreams_come_from_the_memory_and_the_queue(claude):  # noqa: F811
+    diary.remember({"id": "0badf00d", "title": "The clock", "world": "ink", "symbols": ["clock", "kite"]}, "c")
+    ws.enqueue({**ws.new_scene("a river of keys", world="smoke", variants=1)[0], "symbols": ["key"],
+                "added": "2999-01-01T00:00:00"})
+    recent = ws.recent_dreams()
+    assert [d["world"] for d in recent] == ["smoke", "ink"] and recent[1]["symbols"] == ["clock", "kite"]
+    note = ws.recent_note(recent)
+    assert "key, clock, kite" in note and "unless the impressions" in note
+    assert ws.recent_note([{"world": "ink", "symbols": []}]) == ""
+    claude.fake.reply = answer(json.dumps(plan()))
+    s, how = ws.new_scene("a lamp in the snow", write=True, variants=1)
+    assert how == "claude" and s["world"] not in ("smoke", "ink")
+    assert "already showed: key, clock, kite" in json.dumps(claude.fake.calls[-1]["messages"])

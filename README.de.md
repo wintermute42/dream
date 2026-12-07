@@ -951,6 +951,10 @@ geschätzte Rechenzeit.
   (Fraktal, Geometrie, Yantra: ihr Muster nur schwach im Hintergrund) oder einem stark stilisierten Look. Claude
   verwirft ein Startbild, in dem ein Hauptsymbol fehlt oder in einem Muster oder Farbstrudel untergeht – mit Symbolen
   prüft es auch eine einzelne Variante und malt nötigenfalls eine weitere Runde.
+- **Frische Bilder:** Wählt der Dienst die Welt selbst, nimmt er eine, die die letzten vier Träume (fertige und wartende)
+  nicht hatten – die Welten wechseln sich ab. Das Element der Welt ist nie ein Symbol des Traums, und Claude bekommt die
+  Symbole der letzten Träume gesagt: Sie kehren nur zurück, wenn die Eindrücke oder die Zeichen einer mitspielenden
+  Archetypen-Figur sie verlangen.
 - **Klar, absurd, nicht immer dieselben Figuren:** der Traumdeuter hält die Symbolik klar und die Bildsprache absurd –
   manchmal direkt (die Sache selbst in einer unmöglichen Lage) statt verschlüsselt. Archetypen spielen nur, wenn ein
   Eindruck sie nennt oder deine Notiz sagt, dass sie wichtig waren, nie als Standard; andere Personen, Tiere und

@@ -906,6 +906,9 @@ into symbols); without, a simple rule does. `list` and `add` show the length, th
   yantra: their pattern only faintly in the background) or a strongly stylised look. Claude rejects a start picture in
   which a main symbol is missing or lost in a pattern or a swirl of colour – with symbols it looks at a single
   variant too, and paints one more round if needed.
+- **Fresh images:** when the service picks the world itself, it takes one the last four dreams (made or waiting) did not
+  have, so the worlds take turns. The world's element is never one of the dream's symbols, and Claude is told the last
+  dreams' symbols: they come back only when the impressions or a playing archetype's signs ask for them.
 - **Clear, absurd, not always the same figures:** the interpreter keeps the symbolism clear and the imagery absurd –
   sometimes direct (the thing itself in an impossible situation) instead of veiled. Archetypes play only when an
   impression names them or your note says they mattered, never by default; other people, animals and events come
