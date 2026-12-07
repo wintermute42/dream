@@ -82,6 +82,7 @@ def scene(**kw):
     kw.setdefault("look", "ink")
     kw.setdefault("way", "motion")                  # #335: the rule mixes the ways; these tests are about motion
     kw.setdefault("secs", 5)                        # without a length the rule picks a rhythm by chance
+    kw.setdefault("model", "sdxl")                  # #339: the rule picks Z-Image now and then
     s, _ = ws.new_scene(story=kw.pop("story", "a whale of glass swims through a library"), world=kw.pop("world", "smoke"), **kw)
     return s
 
@@ -185,14 +186,16 @@ class Painter:
     def __init__(self, fail=None):
         self.calls, self.fail = [], fail
 
-    def still(self, prompt, seed, refs, weights, init, step, look=None, figures=None, style=None):
+    def still(self, prompt, seed, refs, weights, init, step, look=None, figures=None, style=None, lora=None):
+        self.loras = getattr(self, "loras", []) + [("still", lora)]
         self.calls.append(("still", prompt, [r.size for r in refs] or None, weights, init.getpixel((0, 0)) if init else None))
         self.looks = getattr(self, "looks", []) + [(look, [(len(f["faces"]), f["part"]) for f in figures or []], style)]
         for i in range(35):
             step(i, 35)
         return Image.new("RGB", (1344, 768), (200, 10, 10))
 
-    def restyle(self, img, prompt, seed, look, figures, style, step, over=None, control=None):
+    def restyle(self, img, prompt, seed, look, figures, style, step, over=None, control=None, lora=None):
+        self.loras = getattr(self, "loras", []) + [("restyle", lora)]
         self.calls.append(("restyle", prompt, look[0], [f["part"] for f in figures], img.getpixel((0, 0))))
         self.over = getattr(self, "over", []) + [over]
         self.control = getattr(self, "control", []) + [control]
@@ -200,7 +203,8 @@ class Painter:
             step(i, 35)
         return Image.new("RGB", img.size, (10, 200, 10 + seed % 7))
 
-    def face(self, img, box, faces, prompt, look, seed, step):
+    def face(self, img, box, faces, prompt, look, seed, step, lora=None):
+        self.loras = getattr(self, "loras", []) + [("face", lora)]
         self.calls.append(("face", box, [f.getpixel((0, 0)) for f in faces], look[0]))
         for i in range(40):
             step(i, 40)
@@ -255,7 +259,8 @@ def acts():
 
 def test_a_scene_plays_forward_only_and_begins_and_ends_calmly(made):
     import library
-    s = scene(**acts())
+    s = {**scene(**acts()), "palette": "",           # the world's colours and the look's own finish (#337 varies
+         "grade": interpreter.look_of("ink")["grade"]}  # both by chance)
     ws.enqueue(s)
     p, told = Painter(), []
     cid = ws.run_scene(s, p, lambda part, i, n, done: told.append((part, i, n)))
@@ -268,9 +273,11 @@ def test_a_scene_plays_forward_only_and_begins_and_ends_calmly(made):
     assert made["loop"] == "plain" and made["fps"] == 24 and len(f) == 121 + 60
     assert near(f[0].getpixel((0, 0)), (30, 0, 0)) and near(f[-1].getpixel((0, 0)), (60, 60, 0))   # no element around it
     assert all("colours: soft greys" in c[1] for c in motions)               # the world's colours in every act
-    assert all("ink painting" in c[1] and "one slow simple movement" in c[1] for c in motions)   # #331: the look
+    assert all("ink painting" in c[1] and ("one slow simple movement" in c[1] or "clearly visible movement" in c[1])
+               for c in motions)                                         # #331: the look; a short act moves at once
     assert ws.CALM_START in motions[0][1] and ws.CALM_END not in motions[0][1]   # calm at its beginning …
-    assert ws.CALM_END in motions[1][1] and ws.CALM_START not in motions[1][1]   # … and at its end
+    assert ws.CALM_END not in motions[1][1] and ws.CALM_START not in motions[1][1]   # a short last act moves on
+    assert "clearly visible movement" in motions[1][1]
     stills = [x[1] for x in p.calls if x[0] == "still"]
     assert len(stills) == 1 and stills[0].startswith("S the opening") and "colours: soft greys" in stills[0]
     assert p.looks[0][0] == interpreter.still_words("ink")                      # painted in the look, not as a film

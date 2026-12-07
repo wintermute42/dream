@@ -44,7 +44,9 @@ COLL_MAX = 60
 NAME_MAX = 40
 LICENCES = {"sd-turbo": "Stability AI Community License (SD-Turbo)",
             "sdxl-turbo": "Stability AI Community License (SDXL-Turbo)",
-            "sdxl": "CreativeML Open RAIL++-M (SDXL 1.0 + refiner)"}            # #326: a scene's start picture
+            "sdxl": "CreativeML Open RAIL++-M (SDXL 1.0 + refiner)",            # #326: a scene's start picture
+            "zimage": "Apache 2.0 (Z-Image-Turbo)",                             # #339: a dream's new pictures
+            "zimage+sdxl": "Apache 2.0 (Z-Image-Turbo) + CreativeML Open RAIL++-M (SDXL 1.0)"}
 VIDEO_LICENCES = {"motion": "Apache 2.0 (Wan 2.2 TI2V-5B)",       # #318: the video model that moved the start picture
                   "scene": "Apache 2.0 (Wan 2.2 TI2V-5B)"}
 rev = {"n": 0}                                     # changes with every change of the library (the pages fetch anew)
