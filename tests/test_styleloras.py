@@ -58,9 +58,11 @@ def test_the_owners_own_loras_come_from_the_config_folder_only():
 
 
 def test_a_curated_one_is_downloaded_once_into_the_hugging_face_cache(monkeypatch):
-    import huggingface_hub
-    asked = []
-    monkeypatch.setattr(huggingface_hub, "hf_hub_download", lambda repo, file: asked.append((repo, file)) or "/cache/x")
+    import sys
+    import types
+    asked = []                                          # a stand-in: the CI has no huggingface_hub
+    hub = types.SimpleNamespace(hf_hub_download=lambda repo, file: asked.append((repo, file)) or "/cache/x")
+    monkeypatch.setitem(sys.modules, "huggingface_hub", hub)
     assert sl.fetch("woodblock") == "/cache/x"
     assert asked == [(sl.STYLE_LORAS["woodblock"]["repo"], sl.STYLE_LORAS["woodblock"]["file"])]
 
