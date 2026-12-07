@@ -213,6 +213,7 @@ def mixed(**kw):
     s["acts"] = [{"prompt": "P the plain lies still", "frames": 25, "look": "ink", "way": "camera", "move": "in"},
                  {"prompt": "J it melts into gold", "frames": 25, "look": "gouache", "way": "journey", "move": ""},
                  {"prompt": "A moths rise", "frames": 25, "look": "gouache", "way": "motion", "move": ""}]
+    s["palette"] = ""                                   # the world's colours
     return s
 
 

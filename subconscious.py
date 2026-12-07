@@ -515,7 +515,8 @@ def recent_dreams(n: int = RECENT) -> list:
         if d.get("id") in seen:
             continue
         seen.add(d.get("id"))
-        out.append({"world": d.get("world") or "", "symbols": [str(x) for x in d.get("symbols") or []][:6]})
+        out.append({"world": d.get("world") or "", "symbols": [str(x) for x in d.get("symbols") or []][:6],
+                    "look": d.get("look") or "", "palette": d.get("palette") or ""})
     return out[:n]
 
 
@@ -526,13 +527,20 @@ def fresh_world(worlds, recent: list, rnd=random) -> str:
 
 
 def recent_note(recent: list) -> str:
-    """What the interpreter is told of the last dreams' symbols: they come back only when today's dream needs them."""
-    syms = list(dict.fromkeys(x for d in recent for x in d["symbols"] if x))
-    if not syms:
-        return ""
-    return ("The last dreams already showed: " + ", ".join(syms[:16]) + ". Do not bring these back - no plant, animal "
-            "or thing out of habit - unless the impressions of this dream or a playing archetype's signs ask for it; "
-            "find fresh images.")
+    """What the interpreter is told of the last dreams: their symbols come back only when today's dream needs them,
+    their looks and palettes not at all (#337)."""
+    syms = list(dict.fromkeys(x for d in recent for x in d.get("symbols") or [] if x))
+    looks = list(dict.fromkeys(d.get("look") for d in recent if d.get("look")))
+    pals = list(dict.fromkeys(d.get("palette") for d in recent if d.get("palette")))
+    out = []
+    if syms:
+        out.append("The last dreams already showed: " + ", ".join(syms[:16]) + ". Do not bring these back - no plant, "
+                   "animal or thing out of habit - unless the impressions of this dream or a playing archetype's signs "
+                   "ask for it; find fresh images.")
+    if looks or pals:
+        out.append("The last dreams were made in the looks " + (", ".join(looks) or "-") + " and the palettes "
+                   + (", ".join(pals) or "-") + ": choose others.")
+    return " ".join(out)
 
 
 def element_of(world: str, element: str = "") -> str:
@@ -615,7 +623,8 @@ def new_scene(story: str = "", world: str = "", element: str = "", archetype: st
         if not story and not given.get("action") and not text and not infl.get("picture"):
             raise ValueError("story")
         raw = interpreter.plan_by_rule(story or given.get("action") or "a remembered moment, half forgotten", el,
-                                       named, known, look, secs, text, seed)
+                                       named, known, look, secs, text, seed,
+                                       avoid={x for d in recent for x in (d.get("look"), d.get("palette")) if x})
     plan = interpreter.normalise(raw, world, known, look, secs)
     have = {f["archetype"] for f in plan["figures"]}
     for k in named:                                    # who the owner named plays, whatever the plan said
@@ -657,6 +666,8 @@ def new_scene(story: str = "", world: str = "", element: str = "", archetype: st
              "memory": infl.get("picture", ""), "meaning": plan["meaning"], "look": plan["look"],
              "start": plan["start"], "acts": acts, "figures": plan["figures"], "sign": plan["sign"],
              "style": plan["style"], "variants": int(variants or settings()["variants"]),
+             "palette": plan.get("palette", ""),
+             "grade": interpreter.vary_grade(interpreter.look_of(plan["look"])["grade"], random.Random(seed)),
              "action": acts[0]["prompt"], "climax": acts[1]["prompt"] if len(acts) > 1 else "",
              "secs": interpreter.secs_of(acts), "seed": seed, "state": "waiting", "where": where,
              "symbols": plan.get("symbols") or [], "feeling": plan.get("feeling") or "", "story": story[:400],
@@ -1585,8 +1596,13 @@ def act_prompt(scene: dict, act) -> str:
         out += f", {lk['motion']}, one slow simple movement"
     if lk.get("grade", {}).get("mono"):
         return f"{out}, black and white"
-    colours = COLOURS.get(scene.get("world", ""))
+    colours = colours_of(scene)
     return f"{out}, colours: {colours}" if colours else out
+
+
+def colours_of(scene: dict) -> str:
+    """#337: a dream's colours – its own palette, else its world's."""
+    return interpreter.palette_words(scene.get("palette", "")) or COLOURS.get(scene.get("world", ""), "")
 
 
 def journey_prompt(scene: dict, k: int) -> str:
@@ -1606,7 +1622,7 @@ def journey_prompt(scene: dict, k: int) -> str:
         out += f", {scene.get('element') or ELEMENTS[scene['world']]} only faintly in the background"
     if lk.get("grade", {}).get("mono"):
         return f"{out}, black and white"
-    colours = COLOURS.get(scene.get("world", ""))
+    colours = colours_of(scene)
     return f"{out}, colours: {colours}" if colours else out
 
 
@@ -1631,8 +1647,8 @@ def start_prompt(scene: dict) -> str:
         out.append(f"{scene.get('element') or ELEMENTS[scene['world']]} only faintly in the background")
     if interpreter.look_of(scene.get("look", "")).get("grade", {}).get("mono"):
         out.append("black and white")
-    elif COLOURS.get(scene.get("world", "")):
-        out.append(f"colours: {COLOURS[scene['world']]}")
+    elif colours_of(scene):
+        out.append(f"colours: {colours_of(scene)}")
     return ", ".join(out)
 
 
@@ -1821,10 +1837,11 @@ def finished(scene: dict, seq: list, folder: str, tween=None) -> tuple:
     jpegs = [_jpeg(f) for f in seq]
     if scene.get("v") != 2:
         return jpegs, FPS, {}
-    grade = interpreter.look_of(scene.get("look", ""))["grade"]
+    grade = scene.get("grade") or interpreter.look_of(scene.get("look", ""))["grade"]   # #337: varied per clip
     lut = os.path.join(folder, "grade.cube")
     with open(lut, "w") as f:
-        f.write(finish.lut(scene.get("world", ""), grade))
+        own = interpreter.PALETTES.get(scene.get("palette", ""), {}).get("stops")    # #337: the dream's palette
+        f.write(finish.lut(scene.get("world", ""), grade, own))
     factor = settings()["tween"]
     more = (tween or finish.tween)(jpegs, factor) if factor > 1 else None
     info = {"vf": finish.chain(lut, grade, factor, FPS, rife=more is not None), "tween": factor}

@@ -84,7 +84,7 @@ def test_a_scene_carries_the_plan_and_says_where_each_figure_stands():
     assert [f["part"] for f in s["figures"]] == ["left", "right"]
     p = ws.start_prompt({**s, "sign": "open"})
     assert "Lantern keeper on the left side" in p and "Glass gardener on the right side" in p and "a ring of brass keys" in p
-    assert "moss green" in p                                                  # the world's colours, also for the signs
+    assert ws.colours_of(s) in p                                              # the dream's colours, also for the signs
     assert "black and white" in ws.start_prompt({**s, "look": "charcoal"})
     for kw, code in (({"look": "vapor"}, "look"), ({"style": "nope"}, "style"), ({"figures": ["x"]}, "archetype")):
         with pytest.raises(ValueError, match=code):

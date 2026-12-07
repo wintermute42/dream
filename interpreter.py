@@ -84,8 +84,108 @@ LOOKS = {
                 "motion": "oil painting", "grade": {"palette": 0.3, "grain": 6, "vignette": 0.4}},
     "film": {"words": "35mm film still, cinematic lighting, subtle film grain, shallow depth of field, rich colour",
              "motion": "cinematic film", "real": True, "grade": {"palette": 0.2, "grain": 6, "vignette": 0.35}},
+    # #337: more media and art movements – the dreams must not all look alike
+    "linocut": {"words": "linocut print, chunky gouged white lines, heavy black, one bold accent colour",
+                "motion": "linocut print", "grade": {"palette": 0.4, "grain": 10, "vignette": 0.3}},
+    "risograph": {"words": "risograph print, two overlapping spot colours, grainy texture, slight misregistration",
+                  "motion": "risograph print", "grade": {"palette": 0.2, "grain": 14, "vignette": 0.2}},
+    "watercolour": {"words": "loose watercolour painting, wet-in-wet blooms, pigment pooling, white paper showing",
+                    "motion": "watercolour painting", "grade": {"palette": 0.3, "grain": 5, "vignette": 0.3}},
+    "cyanotype": {"words": "cyanotype print, prussian blue and white, sun-printed shapes, uneven brushed edges",
+                  "motion": "cyanotype", "grade": {"palette": 0.0, "grain": 9, "vignette": 0.5}},
+    "stainedglass": {"words": "stained glass window, glowing coloured glass panes, thick dark lead lines, light through",
+                     "motion": "stained glass", "grade": {"palette": 0.25, "grain": 4, "vignette": 0.5}},
+    "ukiyoe": {"words": "japanese woodblock print, flat colour areas, fine black outlines, soft gradients, paper grain",
+               "motion": "woodblock print", "grade": {"palette": 0.3, "grain": 8, "vignette": 0.3}},
+    "artnouveau": {"words": "art nouveau illustration, flowing organic lines, ornamental curves, muted flat colours",
+                   "motion": "art nouveau illustration", "grade": {"palette": 0.3, "grain": 6, "vignette": 0.4}},
+    "expressionist": {"words": "expressionist painting, distorted forms, violent brushstrokes, unnatural colours",
+                      "motion": "expressionist painting", "grade": {"palette": 0.2, "grain": 6, "vignette": 0.5}},
+    "surreal": {"words": "surrealist oil painting, smooth invisible brushwork, clear cold light, long hard shadows",
+                "motion": "surrealist oil painting", "grade": {"palette": 0.2, "grain": 4, "vignette": 0.4}},
+    "pastel": {"words": "soft pastel drawing on toned paper, chalky strokes, blended edges, paper tooth",
+               "motion": "pastel drawing", "grade": {"palette": 0.3, "grain": 9, "vignette": 0.3}},
+    "collage": {"words": "paper cut-out collage, torn paper edges, layered printed scraps, visible glue and shadows",
+                "motion": "paper collage, cut-out shapes", "grade": {"palette": 0.2, "grain": 8, "vignette": 0.3}},
+    "scratchboard": {"words": "scratchboard illustration, fine white lines scratched out of black, dense hatching",
+                     "motion": "white lines on black scratchboard",
+                     "grade": {"palette": 0.0, "grain": 8, "vignette": 0.6, "mono": True}},
+    "fresco": {"words": "faded fresco on cracked plaster, chalky earth pigments, flaking surface, soft matte colour",
+               "motion": "fresco painting", "grade": {"palette": 0.3, "grain": 10, "vignette": 0.5}},
+    "pointillism": {"words": "pointillist painting, countless small dots of pure colour, shimmering optical mixing",
+                    "motion": "pointillist painting", "grade": {"palette": 0.2, "grain": 4, "vignette": 0.3}},
+    "fauvist": {"words": "fauvist painting, wild pure colours, flat bold areas, loose energetic brushwork",
+                "motion": "fauvist painting", "grade": {"palette": 0.1, "grain": 5, "vignette": 0.3}},
+    "lithograph": {"words": "stone lithograph, crayon texture, soft greasy blacks, one or two muted colours",
+                   "motion": "lithograph", "grade": {"palette": 0.4, "grain": 11, "vignette": 0.5}},
+    "illuminated": {"words": "medieval illuminated manuscript, egg tempera, flat gold leaf, ornate borders, vellum",
+                    "motion": "illuminated manuscript", "grade": {"palette": 0.25, "grain": 7, "vignette": 0.5}},
+    "chalk": {"words": "white chalk drawing on a black slate, dusty strokes, smudges, rough texture",
+              "motion": "chalk drawing on black slate", "grade": {"palette": 0.0, "grain": 10, "vignette": 0.5, "mono": True}},
+    "shadowplay": {"words": "shadow puppet theatre, black cut-paper silhouettes against glowing coloured light, paper screen",
+                   "motion": "shadow puppets on a lit screen", "grade": {"palette": 0.3, "grain": 6, "vignette": 0.6}},
+    "tapestry": {"words": "woven tapestry, wool thread texture, stitched flat figures, faded vegetable dyes",
+                 "motion": "woven tapestry", "grade": {"palette": 0.35, "grain": 9, "vignette": 0.4}},
+    "infrared": {"words": "infrared photograph, glowing white foliage, dark sky, false colour, surreal, heavy grain",
+                 "motion": "infrared film", "real": True, "grade": {"palette": 0.15, "grain": 12, "vignette": 0.5}},
 }
-LOW_RES = ("ink", "charcoal", "woodcut", "etching", "goldline", "gouache", "screenprint")   # what the rule chooses from
+# what the rule chooses from: media in which a low resolution and artefacts belong to the style
+LOW_RES = ("ink", "charcoal", "woodcut", "etching", "goldline", "gouache", "screenprint", "linocut", "risograph",
+           "watercolour", "cyanotype", "stainedglass", "ukiyoe", "artnouveau", "expressionist", "pastel", "collage",
+           "scratchboard", "fresco", "pointillism", "fauvist", "lithograph", "illuminated", "chalk", "shadowplay",
+           "tapestry")
+
+# #337: a dream's colours – its own palette, or "" for the world's. words: said in every prompt; stops: the finish's
+# colouring from dark to light (finish.lut)
+PALETTES = {
+    "ember": {"words": "black, deep red, burning orange and pale gold",
+              "stops": [(8, 2, 2), (120, 20, 10), (235, 110, 30), (255, 230, 170)]},
+    "ice": {"words": "midnight blue, steel blue, pale cyan and white",
+            "stops": [(4, 8, 24), (40, 70, 120), (150, 210, 230), (250, 252, 255)]},
+    "acid": {"words": "black, acid green, hot pink and lemon yellow",
+             "stops": [(6, 6, 6), (40, 160, 40), (240, 60, 160), (250, 250, 120)]},
+    "dawn": {"words": "soft peach, lavender, powder blue and cream",
+             "stops": [(70, 60, 90), (160, 140, 190), (240, 180, 160), (255, 245, 230)]},
+    "crimson": {"words": "black, crimson, rose and bone white",
+                "stops": [(10, 0, 4), (130, 0, 20), (220, 110, 130), (245, 238, 225)]},
+    "noir": {"words": "deep black, charcoal grey and a single glint of gold",
+             "stops": [(4, 4, 6), (50, 50, 54), (140, 130, 110), (240, 210, 140)]},
+    "seaglass": {"words": "sea glass green, muted teal, sand and foggy white",
+                 "stops": [(14, 30, 30), (60, 110, 100), (170, 200, 180), (240, 236, 220)]},
+    "ultraviolet": {"words": "ultraviolet, electric indigo, magenta and white light",
+                    "stops": [(6, 0, 20), (60, 10, 140), (200, 40, 200), (245, 230, 255)]},
+    "desert": {"words": "ochre, terracotta, burnt sienna and a pale turquoise sky",
+               "stops": [(40, 18, 10), (160, 70, 40), (220, 170, 100), (190, 230, 225)]},
+    "bruise": {"words": "plum, bruised violet, sickly yellow and grey",
+               "stops": [(20, 10, 24), (90, 40, 100), (170, 160, 90), (230, 225, 200)]},
+    "tealorange": {"words": "deep teal shadows and warm orange light",
+                   "stops": [(0, 24, 30), (20, 90, 100), (230, 140, 60), (255, 225, 190)]},
+    "forest": {"words": "night forest green, moss, amber lantern light",
+               "stops": [(4, 14, 8), (30, 70, 40), (190, 140, 50), (250, 225, 160)]},
+    "cobalt": {"words": "cobalt blue, white and one red accent",
+               "stops": [(6, 12, 50), (20, 60, 180), (200, 70, 60), (250, 250, 250)]},
+    "rust": {"words": "rust, oxidised copper green and dark iron",
+             "stops": [(16, 12, 10), (120, 50, 20), (80, 150, 120), (230, 210, 180)]},
+}
+NO_TINT = 0.25          # #337: how often a clip keeps its own colours in the finish (no palette, little grain)
+
+
+def palette_words(key: str) -> str:
+    return PALETTES[key]["words"] if key in PALETTES else ""
+
+
+def vary_grade(grade: dict, rnd=random) -> dict:
+    """#337: the finish of one clip – the look's grade varied, now and then without any tint (black and white looks
+    stay black and white)."""
+    g = dict(grade)
+    if not g.get("mono") and rnd.random() < NO_TINT:
+        g.update(palette=0.0, grain=rnd.choice((0, 2, 4)), vignette=rnd.choice((0.0, 0.2)))
+        return g
+    if not g.get("mono"):
+        g["palette"] = round(min(0.8, float(g.get("palette", 0)) * rnd.uniform(0.3, 1.5)), 2)
+    g["grain"] = int(round(float(g.get("grain", 0)) * rnd.uniform(0.2, 1.4)))
+    g["vignette"] = round(min(1.0, float(g.get("vignette", 0)) * rnd.uniform(0.0, 1.4)), 2)
+    return g
 REAL_WORDS = LOOKS["film"]["words"]          # the realistic first picture a drawn face is painted over from
 REAL_NEGATIVE = "cartoon, comic, kitsch, plastic skin, oversaturated, lowres, blurry, watermark, text, logo, deformed, extra limbs"
 SIGNS = ("open", "hint", "none")
@@ -182,13 +282,14 @@ def normalise(plan: dict, world: str, known: dict, look: str = "", secs: float |
             "look": acts[0]["look"], "start": str(plan.get("start") or acts[0]["prompt"]).strip()[:600], "acts": acts,
             "figures": figures, "sign": plan.get("sign") if plan.get("sign") in SIGNS else "hint",
             "style": str(plan.get("style") or "")[:40],
+            "palette": plan.get("palette") if plan.get("palette") in PALETTES else "",
             "symbols": [str(x).strip()[:60] for x in (plan.get("symbols") or []) if str(x).strip()][:6]
             if isinstance(plan.get("symbols"), list) else [],
             "feeling": str(plan.get("feeling") or "").strip()[:120]}
 
 
 def plan_by_rule(story: str, element: str, figures: list, known: dict, look: str = "", secs: float | None = None,
-                 influence: str = "", seed: int | None = None) -> dict:
+                 influence: str = "", seed: int | None = None, avoid=()) -> dict:
     """Without Claude: one act, a medium for low resolution by chance, the figures as the owner named them."""
     rnd = random.Random(seed)
     who = ", ".join(f"{known[k]['name']} ({known[k]['about']})" for k in figures if k in known)
@@ -202,7 +303,9 @@ def plan_by_rule(story: str, element: str, figures: list, known: dict, look: str
         a.update(way=way, move=move)
         if not secs and way != "motion" and rnd.random() < 0.3:
             a["secs"] = 8                                 # now and then a long, held picture
-    return normalise({"title": story[:60], "meaning": "", "look": look or rnd.choice(LOW_RES),
+    fresh = [k for k in LOW_RES if k not in avoid] or list(LOW_RES)     # #337: not the look of the last dreams
+    palette = rnd.choice([k for k in PALETTES if k not in avoid] or list(PALETTES)) if rnd.random() < 0.6 else ""
+    return normalise({"title": story[:60], "meaning": "", "look": look or rnd.choice(fresh), "palette": palette,
                       "start": f"{figure}{story}{dream}, a surreal dream scene, one clear image, {element} in the air",
                       "acts": acts, "figures": [{"archetype": k} for k in figures], "sign": rnd.choice(SIGNS)},
                      "", known, look, secs)
@@ -215,10 +318,12 @@ You read a dream (a story, an influence, maybe a remembered photo and archetypes
    dream condenses, displaces and symbolises. Say the idea in "meaning" (one sentence). Let the symbolism be clear
    and the imagery absurd; the image language may also be direct - the thing itself, plainly shown, in an impossible
    situation - instead of veiled. Vary between veiled and direct from dream to dream.
-2. Its look: choose the medium that carries this dream's character, from the list given. Looks may differ strongly from
-   dream to dream; there is no standard look. Prefer media in which a low resolution and artefacts belong to the style
-   (ink, charcoal, woodcut, etching, gold line, gouache, screen print); a photographic look ("smoke", "film") only when
-   the meaning needs it, and never fully photographic for a whole dream with figures.
+2. Its look: choose the medium that carries this dream's character, from the list given. Looks must differ strongly
+   from dream to dream; there is no standard look - never the look of the last dreams (named below) again, and use the
+   whole list, not a few favourites. Prefer media in which a low resolution and artefacts belong to the style; a
+   photographic look ("smoke", "film", "infrared") only when the meaning needs it, and never fully photographic for a
+   whole dream with figures. Its colours ("palette"): a palette from the list that carries the dream's feeling, or ""
+   for the world's colours - vary it from dream to dream too; a black and white look needs none.
 3. The start picture ("start", an English SDXL prompt, at most 50 words): the video model only moves what is in it, so
    the story's action and its look are already in this picture (e.g. the owl whose wings draw ink lines into the sky, not
    an owl on a branch). Calm composition, the figures large and calm in the frame. Do not repeat the look's words.
@@ -256,7 +361,7 @@ You read a dream (a story, an influence, maybe a remembered photo and archetypes
    the prompts, never as an archetype), animals and events are welcome and need no entry in "figures". With two figures
    give each its own part of the picture ("left", "right"); one figure is "full". Keep an archetype exactly as described
    so it stays recognisable. Its signs show "open", only "hint"ed (shapes in leaves, smoke, light) or "none"; their
-   colours always follow the world's colours, never their own.
+   colours always follow the dream's colours, never their own.
 8. A style picture may be named (one of the list) when its look fits; otherwise "".
 9. Name the dream's few symbols (short words, e.g. "door", "clock") and its feeling in a few words - they are kept in the
    dream memory.
@@ -264,12 +369,14 @@ You read a dream (a story, an influence, maybe a remembered photo and archetypes
 Style: dreamlike, surreal, psychedelic and absurd, artistically interesting; never kitsch, never comic or cartoon.
 Adult audience. The world's element only hangs in the air of the picture: it is never one of the dream's symbols,
 and it never takes over the picture. A photo is a memory: never name a real person, place or text in it.
-Keep the world's colours (given) unless the look is black and white."""
+Keep the dream's colours (its palette, else the world's) unless the look is black and white."""
 
 SCHEMA = {"type": "object", "additionalProperties": False,
-          "required": ["title", "meaning", "look", "start", "acts", "figures", "sign", "style", "symbols", "feeling"],
+          "required": ["title", "meaning", "look", "palette", "start", "acts", "figures", "sign", "style", "symbols",
+                       "feeling"],
           "properties": {
               "title": {"type": "string"}, "meaning": {"type": "string"}, "look": {"type": "string"},
+              "palette": {"type": "string", "enum": ["", *PALETTES]},
               "start": {"type": "string"}, "sign": {"type": "string", "enum": list(SIGNS)},
               "style": {"type": "string"}, "feeling": {"type": "string"},
               "symbols": {"type": "array", "items": {"type": "string"}},
@@ -293,6 +400,7 @@ def ask_text(story: str, world: str, element: str, colours: str, known: dict, na
     if influence.get("text"):
         out.append(f"Influence ({influence.get('kind') or 'free'}): {influence['text']}")
     out.append("Looks: " + "; ".join(f"{k} = {v['words']}" for k, v in LOOKS.items()))
+    out.append("Palettes: " + "; ".join(f"{k} = {v['words']}" for k, v in PALETTES.items()))
     if look:
         out.append(f"The owner wants the look: {look}.")
     if secs:
