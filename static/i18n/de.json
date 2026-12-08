@@ -2918,5 +2918,6 @@
  "A training is under way already (dream-subconscious lora status).": "Es läuft schon ein Training (dream-subconscious lora status).",
  "The training works in the background (dream-subconscious lora status).": "Das Training läuft im Hintergrund (dream-subconscious lora status).",
  "Not trained yet (dream-subconscious lora train).": "Noch nicht trainiert (dream-subconscious lora train).",
- "The set is gone; a trained LoRA stays in the LoRA folder.": "Das Set ist gelöscht; ein trainiertes LoRA bleibt im LoRA-Ordner."
+ "The set is gone; a trained LoRA stays in the LoRA folder.": "Das Set ist gelöscht; ein trainiertes LoRA bleibt im LoRA-Ordner.",
+ "The choice must be one JSON object.": "Die Auswahl muss ein JSON-Objekt sein."
 }

@@ -12,6 +12,8 @@ the dream interpreter can choose like the curated ones (styleloras.py, `own-<nam
   dream-subconscious lora status [--json] | stop
   dream-subconscious lora try NAME [--looks ink,woodcut] [--prompt TEXT]   sample pictures on this Mac
   dream-subconscious lora list | remove NAME
+  dream-subconscious lora show NAME | choose NAME < choice.json      for another page of this Mac (a planning board):
+                                                     the set as JSON, the choice as JSON; most commands take --json
 
 A set lives in the config folder (`lora-sets/<name>/`: set.json, pictures/, spare/, try/) – private, never in this
 repository, and so does the film it came from (only its pictures are kept, never the film). The training pod gets
@@ -631,14 +633,21 @@ def main(argv=None) -> int:
     p.add_argument("--to", dest="end", default=None, help="where it ends")
     p.add_argument("--count", type=int, default=filmframes.TARGET, help="pictures kept (20–40)")
     p.add_argument("--trigger", default="", help="the words the LoRA answers to (default NAME_style)")
+    p.add_argument("--json", action="store_true")
     p = sub.add_parser("add", help="pictures of one's own into a set")
     p.add_argument("name")
     p.add_argument("files", nargs="+")
     p.add_argument("--trigger", default="")
+    p.add_argument("--json", action="store_true")
     sub.add_parser("review", help="the choice on a page of this Mac").add_argument("name")
+    p = sub.add_parser("show", help="a set as JSON (its folder, pictures, captions) – for another page of this Mac")
+    p.add_argument("name")
+    sub.add_parser("choose", help="the choice as JSON on stdin ({on, captions, looks}) – what the review page saves"
+                   ).add_argument("name")
     p = sub.add_parser("caption", help="Claude writes what each picture shows")
     p.add_argument("name")
     p.add_argument("--again", action="store_true")
+    p.add_argument("--json", action="store_true")
     p = sub.add_parser("plan")
     p.add_argument("name")
     p.add_argument("--json", action="store_true")
@@ -653,7 +662,8 @@ def main(argv=None) -> int:
     p.add_argument("name")
     p.add_argument("--looks", default="", help="looks, comma-separated (default painted,ink,woodcut,gouache)")
     p.add_argument("--prompt", default=TRY_PROMPT)
-    sub.add_parser("list")
+    p.add_argument("--json", action="store_true")
+    sub.add_parser("list").add_argument("--json", action="store_true")
     sub.add_parser("remove").add_argument("name")
     o = ap.parse_args(argv)
     name = getattr(o, "name", None)
@@ -668,6 +678,9 @@ def main(argv=None) -> int:
             _say("No such film.")
             return 2
         res = from_film(name, o.film, seconds(o.start), seconds(o.end), o.count, o.trigger)
+        if o.json:
+            print(json.dumps(res, indent=1))
+            return 0 if res["keep"] else 1
         w = res["why"]
         _say("{n} pictures chosen of {c} ({spare} spares). Left out: {black} black, {flat} fades, {blur} blurred, {sub} with subtitles, {small} too small, {double} doubles.",
              n=len(res["keep"]), c=res["candidates"],
@@ -681,9 +694,17 @@ def main(argv=None) -> int:
         return 0 if res["keep"] else 1
     if o.cmd == "add":
         r = add_pictures(name, o.files, o.trigger)
+        if o.json:
+            print(json.dumps(r))
+            return 0 if r["added"] else 1
         _say("{n} pictures added ({small} too small, {bad} unreadable).", n=r["added"], small=r["small"], bad=r["bad"])
         return 0 if r["added"] else 1
     if o.cmd == "list":
+        if o.json:
+            print(json.dumps([{"name": s["name"], "pictures": len(chosen(s)), "trigger": s["trigger"],
+                               "trained": s.get("trained"), "looks": s.get("looks", ""),
+                               "lora": "own-" + s["name"] if s.get("trained") else None} for s in sets()], indent=1))
+            return 0
         for s in sets():
             print(f"{s['name']:<20} {len(chosen(s)):>3}  {s['trigger']:<24} {s.get('trained') or '–'}  {s.get('looks', '')}")
         return 0
@@ -713,8 +734,24 @@ def main(argv=None) -> int:
         return 2
     if o.cmd == "review":
         return 0 if review(name) else 1
+    if o.cmd == "show":
+        print(json.dumps({**load(name), "folder": set_dir(name)}, indent=1))
+        return 0
+    if o.cmd == "choose":
+        try:
+            answer = json.loads(sys.stdin.read() or "{}")
+            if not isinstance(answer, dict):
+                raise ValueError
+        except ValueError:
+            _say("The choice must be one JSON object.")
+            return 2
+        save(name, apply_review(load(name), answer))
+        return 0
     if o.cmd == "caption":
         r = caption(name, o.again)
+        if o.json:
+            print(json.dumps(r))
+            return 0
         _say("{n} of {m} captions written.", n=r["captions"], m=r["of"])
         return 0
     if o.cmd == "plan":
@@ -746,6 +783,9 @@ def main(argv=None) -> int:
         except KeyError:
             _say("Not trained yet (dream-subconscious lora train).")
             return 2
+        if o.json:
+            print(json.dumps(made))
+            return 0
         for m in made:
             print(m)
         return 0

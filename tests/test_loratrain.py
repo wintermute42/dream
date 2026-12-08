@@ -348,3 +348,23 @@ def test_pictures_are_trained_at_about_a_megapixel_in_their_own_aspect():
     im = lorafit.fit_picture(Image.new("RGB", (1920, 800)), (1344, 768))
     assert im.size == (1344, 768)
     assert lorafit.steps_for(3) == 1000 and lorafit.steps_for(100) == 2500
+
+
+def test_another_page_of_this_mac_reads_the_set_and_sends_the_choice_as_json(tmp_path, monkeypatch, capsys):
+    a_set(tmp_path, n=3)
+    assert lt.main(["show", "glass"]) == 0
+    shown = json.loads(capsys.readouterr().out)
+    assert shown["folder"] == lt.set_dir("glass") and len(shown["pictures"]) == 3
+    import io
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps({"on": ["pictures/p0001.jpg"],
+                                                             "captions": {"pictures/p0001.jpg": "a pier"}})))
+    assert lt.main(["choose", "glass"]) == 0
+    assert lt.train_items(lt.load("glass")) == [{"file": "pictures/p0001.jpg", "caption": "glass_style, a pier"}]
+    monkeypatch.setattr("sys.stdin", io.StringIO("[1, 2]"))
+    assert lt.main(["choose", "glass"]) == 2
+    capsys.readouterr()
+    assert lt.main(["list", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)[0] == {"name": "glass", "pictures": 1, "trigger": "glass_style",
+                                                       "trained": None, "looks": "glassy soft light", "lora": None}
+    assert lt.main(["add", "glass", *pictures(tmp_path, 1), "--json"]) == 0
+    assert json.loads(capsys.readouterr().out) == {"added": 1, "small": 0, "bad": 0}
