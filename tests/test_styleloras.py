@@ -251,3 +251,36 @@ def test_a_dream_painted_by_z_image_has_no_style_lora():
     plan = {"acts": [{"prompt": "a lamp", "secs": 5}], "lora": list(sl.STYLE_LORAS)[0], "model": "zimage"}
     assert it.normalise(plan, "smoke", KNOWN)["lora"] == ""
     assert it.normalise({**plan, "model": "sdxl"}, "smoke", KNOWN)["lora"] == list(sl.STYLE_LORAS)[0]
+
+
+def test_a_lora_with_mixed_names_is_renamed_for_diffusers():
+    mixed = {"lora_unet_mid_block_attentions_0_transformer_blocks_0_attn1_to_k_lora.down.weight": 1,
+             "lora_unet_mid_block_attentions_0_transformer_blocks_0_attn1_to_k_lora.up.weight": 2,
+             "lora_te1_text_model_encoder_layers_0_mlp_fc1.lora_down.weight": 3,
+             "lora_te1_text_model_encoder_layers_0_mlp_fc1.alpha": 4}
+    fixed = sl.kohya_names(mixed)
+    assert fixed == {"lora_unet_mid_block_attentions_0_transformer_blocks_0_attn1_to_k.lora_down.weight": 1,
+                     "lora_unet_mid_block_attentions_0_transformer_blocks_0_attn1_to_k.lora_up.weight": 2,
+                     "lora_te1_text_model_encoder_layers_0_mlp_fc1.lora_down.weight": 3,
+                     "lora_te1_text_model_encoder_layers_0_mlp_fc1.alpha": 4}
+    assert sl.kohya_names(fixed) is None               # kohya's own names: the file is loaded as it is
+
+
+def test_a_style_lora_that_cannot_be_loaded_never_costs_the_picture(server, capsys):
+    r = server.render
+
+    class Broken(Pipe):
+        def load_lora_weights(self, path, adapter_name=None):
+            super().load_lora_weights(path, adapter_name)
+            if adapter_name == "style":
+                raise ValueError("The following keys have not been correctly renamed")
+
+        def delete_adapters(self, name):
+            self.done.append(("delete", name))
+
+    style = {"key": "melt", "path": "/cache/melt.safetensors", "strength": 0.6, "trigger": "melt style"}
+    p = Broken()
+    assert r._loras(p, [{"lora": "/a"}], style) == ["figure"]
+    assert ("delete", "style") in p.done and not any(c[0] == "set" for c in p.done)
+    assert style["failed"] and "melt: cannot be loaded" in capsys.readouterr().out
+    assert sl.prompt_with("a door in the sea", style) == "a door in the sea"     # no trigger words without it
