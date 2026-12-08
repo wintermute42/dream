@@ -309,11 +309,17 @@ def server(name: str):
             if u.path == "/":
                 return self._send(200, page(load(name), key).encode(), "text/html; charset=utf-8")
             if u.path.startswith("/pic/"):
-                rel = unquote(u.path[5:])
-                if not re.fullmatch(r"(pictures|spare)/[\w-]+\.jpg", rel) or \
-                        rel not in {p["file"] for p in load(name)["pictures"]}:
+                asked = unquote(u.path[5:])
+                # the set's own entry, never the asked text, makes the path – and it must stay inside the set
+                files = {p["file"]: p["file"] for p in load(name)["pictures"]
+                         if re.fullmatch(r"(pictures|spare)/[\w-]+\.jpg", p["file"])}
+                rel = files.get(asked)
+                if rel is None:
                     return self._send(404)
-                with open(os.path.join(root, rel), "rb") as f:
+                path = os.path.realpath(os.path.join(root, rel))
+                if not path.startswith(os.path.realpath(root) + os.sep) or not os.path.isfile(path):
+                    return self._send(404)
+                with open(path, "rb") as f:
                     return self._send(200, f.read(), "image/jpeg")
             return self._send(404)
 
