@@ -2914,10 +2914,10 @@
  "Installed as {key}: the dream interpreter may choose it now.": "Installiert als {key}: der Traumdeuter darf es jetzt wählen.",
  "The training stops and keeps what it has learnt; the pod is deleted.": "Das Training stoppt und behält, was es gelernt hat; der Pod wird gelöscht.",
  "No such set (dream-subconscious lora list).": "Dieses Set gibt es nicht (dream-subconscious lora list).",
- "{n} of {m} captions written.": "{n} von {m} Bildunterschriften geschrieben.",
  "A training is under way already (dream-subconscious lora status).": "Es läuft schon ein Training (dream-subconscious lora status).",
  "The training works in the background (dream-subconscious lora status).": "Das Training läuft im Hintergrund (dream-subconscious lora status).",
  "Not trained yet (dream-subconscious lora train).": "Noch nicht trainiert (dream-subconscious lora train).",
  "The set is gone; a trained LoRA stays in the LoRA folder.": "Das Set ist gelöscht; ein trainiertes LoRA bleibt im LoRA-Ordner.",
- "The choice must be one JSON object.": "Die Auswahl muss ein JSON-Objekt sein."
+ "The choice must be one JSON object.": "Die Auswahl muss ein JSON-Objekt sein.",
+ "{n} of {m} captions written ({k} of them on this Mac).": "{n} von {m} Bildunterschriften geschrieben ({k} davon auf diesem Mac)."
 }

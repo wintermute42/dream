@@ -5,7 +5,8 @@ the dream interpreter can choose like the curated ones (styleloras.py, `own-<nam
   dream-subconscious lora add NAME PICTURE…          pictures of one's own (copied without EXIF)
   dream-subconscious lora review NAME                the choice on a page of this Mac: click away, add spares,
                                                      correct the captions – saved with "Done"
-  dream-subconscious lora caption NAME [--again]     Claude writes what each picture shows (never its style)
+  dream-subconscious lora caption NAME [--again] [--local]   Claude writes what each picture shows (never its style);
+                                                     where Claude gives none, a picture model in Ollama on this Mac
   dream-subconscious lora plan NAME                  pictures, steps, minutes and dollars, the cap to name
   dream-subconscious lora train NAME --cap USD --ok  the training on a RunPod pod of its own ("dream-lora"), in
                                                      the background; only after the owner's yes with a cap
@@ -196,39 +197,85 @@ CAPTION_SCHEMA = {"type": "object", "properties": {
     "looks": {"type": "string"}}, "required": ["captions", "looks"], "additionalProperties": False}
 
 
-def caption(name: str, again: bool = False, ask=None) -> dict:
-    """Claude writes the captions of the chosen pictures still without one (all with `again`), small pictures only.
-    Without Claude the pictures keep none: the trigger words alone carry them."""
+LOCAL_MODEL = os.environ.get("DREAM_CAPTION_MODEL", "qwen3-vl:8b")   # an Ollama model that sees pictures
+LOCAL_SYSTEM = ("Describe the picture in one line of at most 25 words for training an image model: what is shown, "
+                "where, the composition and the light. Never name the style, the medium, a film, an artist or a "
+                "person's name. Only the line, nothing else.")
+DECLINED = re.compile(r"^\s*(i can(no|')t|i('m| am) (sorry|unable|not able)|sorry|i won'?t|as an ai)", re.I)
+
+
+def clean_caption(text) -> str:
+    """One line of a caption, or "" for nothing usable (empty, a refusal)."""
+    if not isinstance(text, str):
+        return ""
+    line = " ".join(text.replace("\n", " ").split()).strip().strip('"')[:300]
+    return "" if not line or DECLINED.search(line) else line
+
+
+def ollama_caption(jpeg: bytes, model: str = LOCAL_MODEL, timeout: float = 180.0) -> str:
+    """The caption from a picture model in Ollama on this Mac – nothing leaves it. "" when there is none."""
+    import base64
+    import urllib.request
+
+    import config
+    body = json.dumps({"model": model, "stream": False, "think": False, "keep_alive": "2m",
+                       "options": {"temperature": 0.3},
+                       "messages": [{"role": "system", "content": LOCAL_SYSTEM},
+                                    {"role": "user", "content": "The picture:",
+                                     "images": [base64.b64encode(jpeg).decode()]}]}).encode()
+    try:
+        req = urllib.request.Request(config.OLLAMA + "/api/chat", data=body, headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return clean_caption((json.load(r).get("message") or {}).get("content", ""))
+    except (OSError, ValueError):
+        return ""
+
+
+def caption(name: str, again: bool = False, ask=None, local=None, only_local: bool = False) -> dict:
+    """The captions of the chosen pictures still without one (all with `again`): Claude first, from small pictures;
+    a picture Claude gives none for (no Claude, a refusal, an empty line) is described by the picture model in
+    Ollama on this Mac (`local`), and with `only_local` no picture leaves the Mac. Without either the picture keeps
+    none: the trigger words alone carry it."""
     from PIL import Image
 
     import interpreter
-    if ask is None:
+    local = local or ollama_caption
+    if ask is None and not only_local:
         import claude
         ask = claude.ask
         pic = claude.Picture
     else:
-        pic = lambda b: b
+        pic = lambda b: b                                    # noqa: E731 – the tests' stand-in sees the bytes
     s = load(name)
     todo = [p for p in chosen(s) if again or not p.get("caption")]
-    done = 0
+    done = by_local = 0
     for i in range(0, len(todo), CAPTION_BATCH):
         part = todo[i:i + CAPTION_BATCH]
-        content = []
-        for k, p in enumerate(part):
+        small = []
+        for p in part:
             with Image.open(os.path.join(set_dir(name), p["file"])) as im:
-                content += [f"Picture {k + 1}:", pic(interpreter.small_jpeg(im, 512))]
-        out = ask("subconscious", "write", CAPTION_SYSTEM, content, schema=CAPTION_SCHEMA, max_tokens=1500,
-                  timeout=120.0)
-        data = (out or {}).get("data") or {}
-        caps = data.get("captions") or []
-        for p, c in zip(part, caps):
-            if isinstance(c, str) and c.strip():
-                p["caption"] = " ".join(c.split())[:300]
+                small.append(interpreter.small_jpeg(im, 512))
+        caps = []
+        if not only_local:
+            content = []
+            for k, b in enumerate(small):
+                content += [f"Picture {k + 1}:", pic(b)]
+            out = ask("subconscious", "write", CAPTION_SYSTEM, content, schema=CAPTION_SCHEMA, max_tokens=1500,
+                      timeout=120.0)
+            data = (out or {}).get("data") or {}
+            caps = data.get("captions") or []
+            if not s.get("looks") and clean_caption(data.get("looks")):
+                s["looks"] = clean_caption(data["looks"])[:160]
+        for k, p in enumerate(part):
+            c = clean_caption(caps[k]) if k < len(caps) else ""
+            if not c:
+                c = local(small[k])
+                by_local += bool(c)
+            if c:
+                p["caption"] = c
                 done += 1
-        if not s.get("looks") and isinstance(data.get("looks"), str):
-            s["looks"] = " ".join(data["looks"].split())[:160]
         save(name, s)
-    return {"captions": done, "of": len(todo)}
+    return {"captions": done, "of": len(todo), "local": by_local}
 
 
 # ---------- the review page (this Mac only) ----------
@@ -644,9 +691,10 @@ def main(argv=None) -> int:
     p.add_argument("name")
     sub.add_parser("choose", help="the choice as JSON on stdin ({on, captions, looks}) – what the review page saves"
                    ).add_argument("name")
-    p = sub.add_parser("caption", help="Claude writes what each picture shows")
+    p = sub.add_parser("caption", help="Claude writes what each picture shows (Ollama on this Mac where it does not)")
     p.add_argument("name")
     p.add_argument("--again", action="store_true")
+    p.add_argument("--local", action="store_true", help="only the picture model in Ollama: no picture leaves this Mac")
     p.add_argument("--json", action="store_true")
     p = sub.add_parser("plan")
     p.add_argument("name")
@@ -748,11 +796,11 @@ def main(argv=None) -> int:
         save(name, apply_review(load(name), answer))
         return 0
     if o.cmd == "caption":
-        r = caption(name, o.again)
+        r = caption(name, o.again, only_local=o.local)
         if o.json:
             print(json.dumps(r))
             return 0
-        _say("{n} of {m} captions written.", n=r["captions"], m=r["of"])
+        _say("{n} of {m} captions written ({k} of them on this Mac).", n=r["captions"], m=r["of"], k=r["local"])
         return 0
     if o.cmd == "plan":
         p = plan(name)

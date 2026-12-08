@@ -171,7 +171,7 @@ def test_the_review_page_is_this_macs_with_a_key_and_saves_the_choice(tmp_path):
 
 def test_claude_writes_what_the_pictures_show_in_small_pictures(tmp_path):
     lt.add_pictures("glass", pictures(tmp_path, 8))
-    asked = []
+    asked, local = [], []
 
     def ask(what, tier, system, content, **kw):
         pics = [c for c in content if isinstance(c, bytes)]
@@ -180,13 +180,58 @@ def test_claude_writes_what_the_pictures_show_in_small_pictures(tmp_path):
             import io
             assert max(Image.open(io.BytesIO(b)).size) <= 512
         return {"data": {"captions": [f"a hill number {i}" for i in range(len(pics))], "looks": "glassy soft light"}}
-    r = lt.caption("glass", ask=ask)
-    assert r == {"captions": 8, "of": 8} and [len(a) for a in asked] == [6, 2]
+    r = lt.caption("glass", ask=ask, local=lambda b: local.append(b) or "")
+    assert r == {"captions": 8, "of": 8, "local": 0} and [len(a) for a in asked] == [6, 2] and not local
     s = lt.load("glass")
     assert s["looks"] == "glassy soft light" and lt.train_items(s)[0]["caption"] == "glass_style, a hill number 0"
-    assert lt.caption("glass", ask=ask) == {"captions": 0, "of": 0}       # nothing left without one
-    assert lt.caption("glass", ask=lambda *a, **k: None, again=True) == {"captions": 0, "of": 8}   # no Claude
-    assert lt.load("glass")["pictures"][0]["caption"] == "a hill number 0"
+    assert lt.caption("glass", ask=ask)["of"] == 0                        # nothing left without one
+    r = lt.caption("glass", ask=lambda *a, **k: None, local=lambda b: "", again=True)   # neither: they stay as they were
+    assert r == {"captions": 0, "of": 8, "local": 0} and lt.load("glass")["pictures"][0]["caption"] == "a hill number 0"
+
+
+def test_where_claude_gives_none_or_declines_the_picture_model_on_this_mac_describes(tmp_path):
+    lt.add_pictures("glass", pictures(tmp_path, 3))
+    local = []
+
+    def ask(*a, **k):                                   # one refused in words, one empty, one fine
+        return {"data": {"captions": ["I'm sorry, I can't describe this picture.", "", "a tower in fog"], "looks": ""}}
+    r = lt.caption("glass", ask=ask, local=lambda b: local.append(b) or "a quiet harbour at dawn")
+    assert r == {"captions": 3, "of": 3, "local": 2} and len(local) == 2
+    assert [p["caption"] for p in lt.load("glass")["pictures"]] == ["a quiet harbour at dawn", "a quiet harbour at dawn",
+                                                                     "a tower in fog"]
+    r = lt.caption("glass", ask=lambda *a, **k: None, local=lambda b: "a pier at night", again=True)   # Claude refused
+    assert r["local"] == 3
+
+    def never(*a, **k):
+        raise AssertionError("with --local nothing goes to Claude")
+    r = lt.caption("glass", ask=never, local=lambda b: "a field", again=True, only_local=True)
+    assert r == {"captions": 3, "of": 3, "local": 3}
+    assert lt.clean_caption("  a cat\n on a wall ") == "a cat on a wall" and lt.clean_caption("Sorry, no.") == ""
+
+
+def test_the_picture_model_on_this_mac_is_asked_over_ollamas_api(monkeypatch):
+    import config
+    sent = {}
+
+    class Answer:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self, *a):
+            return json.dumps({"message": {"content": "A lighthouse above a dark sea.\n"}}).encode()
+
+    def urlopen(req, timeout=0):
+        sent.update(url=req.full_url, body=json.loads(req.data))
+        return Answer()
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    assert lt.ollama_caption(b"jpeg") == "A lighthouse above a dark sea."
+    assert sent["url"] == config.OLLAMA + "/api/chat" and sent["body"]["model"] == lt.LOCAL_MODEL
+    assert sent["body"]["messages"][1]["images"] == ["anBlZw=="]
+    monkeypatch.setattr("urllib.request.urlopen", lambda *a, **k: (_ for _ in ()).throw(OSError("no ollama")))
+    assert lt.ollama_caption(b"jpeg") == ""
 
 
 def test_the_plan_names_steps_minutes_dollars_and_a_cap(tmp_path):
