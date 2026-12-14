@@ -138,6 +138,8 @@ say "Flashing $(title_of "$device") on $port …"
 for attempt in 1 2; do
   if "$PIO_CMD" run -d "$HERE/$device" -t upload --upload-port "$port"; then
     say "Done: $(title_of "$device") on $port has the new firmware."
+    # #303: the receiver is restarted by its watchdog (platformio.ini); should that not take, one replug does it
+    [ "$device" = atoms3-receiver ] && say "It restarts by itself – should its light stay dark, unplug it once and plug it in again."
     exit 0
   fi
   [ "$attempt" = 1 ] && { say "The upload failed – trying once more in ${RETRY_WAIT} s …"; sleep "$RETRY_WAIT"; }

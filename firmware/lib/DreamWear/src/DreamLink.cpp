@@ -45,7 +45,8 @@ void onSave() { saveHost = true; }
 volatile uint32_t logOk = 0, logFail = 0, logIn = 0;
 #endif
 
-void onReceive(const uint8_t* mac, const uint8_t* data, int len) {   // the Wi-Fi task: only into the inbox
+void onReceive(const esp_now_recv_info_t* info, const uint8_t* data, int len) {   // the Wi-Fi task: only into the inbox
+  const uint8_t* mac = info->src_addr;                                   // #303: Arduino core 3's signature
   if (!inbox || len <= 0 || len > static_cast<int>(dream_radio::MAX_FRAME)) return;
   Frame f;
 #ifdef DREAM_RADIO_LOG
@@ -57,7 +58,8 @@ void onReceive(const uint8_t* mac, const uint8_t* data, int len) {   // the Wi-F
   xQueueSend(inbox, &f, 0);
 }
 
-void onSent(const uint8_t* mac, esp_now_send_status_t status) {
+void onSent(const esp_now_send_info_t* info, esp_now_send_status_t status) {   // #303: Arduino core 3's signature
+  const uint8_t* mac = info->des_addr;
 #ifdef DREAM_RADIO_LOG
   if (status == ESP_NOW_SEND_SUCCESS) logOk++; else logFail++;
 #endif
@@ -355,7 +357,7 @@ void Link::look(uint32_t now) {
   }
   int n = MDNS.queryService("dream-osc", "udp");
   if (n > 0) {
-    dream_ = MDNS.IP(0);
+    dream_ = MDNS.address(0);                // #303: Arduino core 3 calls it address()
     port_ = MDNS.port(0);
     phase_ = Phase::Linked;
     got_ = 0;

@@ -18,6 +18,7 @@ from PIL import Image, ImageOps
 
 import config
 import models
+import styleloras
 import styles
 import ways
 
@@ -745,10 +746,11 @@ def make_clip(key, start, prompt, frames, zoom, rot, strength, seed, emit):
         emit(i - 1, img)
 
 
-def journey_key(img, prompt, prompt2, u, seed, seed2):
+def journey_key(img, prompt, prompt2, u, seed, seed2, strength=None):
     """#335: one key picture of the subconscious' journey (ways.py): the picture before, seen a little closer, painted on
     while the prompt and the start noise are at u of the way from prompt/seed to prompt2/seed2 – the live dream's morph,
-    with more steps (ways.JOURNEY). The video model goes first: the two never share the memory."""
+    with more steps (ways.JOURNEY). The video model goes first: the two never share the memory. `strength`: more for
+    the journey's goal picture."""
     J = ways.JOURNEY
     if _motion:
         with gpu_lock:
@@ -756,7 +758,8 @@ def journey_key(img, prompt, prompt2, u, seed, seed2):
         _free_memory()
     _no_compile["on"] = True                           # the worker paints nothing else: it stays so in this process
     pipeline(J["model"])
-    return _render(J["model"], img, prompt, J["strength"], J["steps"], seed, seed2=seed2, st=u, prompt2=prompt2, pt=u)
+    return _render(J["model"], img, prompt, strength or J["strength"], J["steps"], seed, seed2=seed2, st=u,
+                   prompt2=prompt2, pt=u)
 
 
 # #318 "Real motion": a video model moves a picture of Dream's – Wan 2.2 TI2V-5B (Apache 2.0), its image-to-video
@@ -1066,7 +1069,8 @@ FACES = {"adapter": "ip-adapter-plus-face_sdxl_vit-h.safetensors",
          "scale": float(os.environ.get("DREAM_FACE_SCALE") or 0.5),     # measured on the Mac 2026-12-05: 0.5
          "style_scale": float(os.environ.get("DREAM_STYLE_SCALE") or 0.5),
          "canny": "xinsir/controlnet-canny-sdxl-1.0", "control": 0.6, "restyle_steps": 35,
-         "face_px": 1024, "face_steps": 40, "face_strength": 0.45}
+         "face_px": 1024, "face_steps": 40,
+         "face_strength": float(os.environ.get("DREAM_FACE_STRENGTH") or 0.55)}   # 0.45 kept too little of the person
 MASK_BOXES = {"left": (0.0, 0.58), "right": (0.42, 1.0), "full": (0.0, 1.0)}
 
 
@@ -1140,17 +1144,66 @@ def _lora(p, figures) -> bool:
     if len(figures or ()) != 1 or not paths_:
         return False
     with _load_lock:
-        p.load_lora_weights(paths_[0])
+        p.load_lora_weights(paths_[0], adapter_name="figure")
     return True
 
 
+def _style_weights(path: str):
+    """A style LoRA as diffusers can read it: the file, or its weights renamed when it uses mixed names
+    (styleloras.kohya_names)."""
+    try:
+        from safetensors import safe_open
+        with safe_open(path, framework="pt") as f:
+            names = list(f.keys())
+    except Exception:                                  # noqa: BLE001 – not readable here: diffusers says why
+        return path
+    if not any(styleloras.MIXED.search(k) for k in names):
+        return path
+    from safetensors.torch import load_file
+    return styleloras.kohya_names(load_file(path))
+
+
+def _loras(p, figures, lora) -> list:
+    """#338: the archetype's own LoRA (#331, at full weight) and the dream's style LoRA side by side, each a named
+    adapter on p with its own weight – returns the adapters loaded. lora: {"path", "strength", "trigger"} or None."""
+    names, weights = [], []
+    if _lora(p, figures):
+        names.append("figure")
+        weights.append(1.0)
+    if lora and lora.get("path"):
+        try:
+            with _load_lock:
+                p.load_lora_weights(_style_weights(lora["path"]), adapter_name="style")
+            names.append("style")
+            weights.append(float(lora.get("strength") or 0.8))
+        except Exception as e:                         # noqa: BLE001 – a style is never worth a lost picture
+            print(f"style LoRA {lora.get('key') or lora['path']}: cannot be loaded ({type(e).__name__}: {e}"[:300]
+                  + ") – painted without", flush=True)
+            with contextlib.suppress(Exception):
+                p.delete_adapters("style")
+            lora["failed"] = True
+    if "style" in names:
+        p.set_adapters(names, adapter_weights=weights)
+    return names
+
+
+def _unload_loras(p, names) -> None:
+    """#338: the LoRAs go with the picture (the pipeline is loaded anew for every picture anyway – this makes sure
+    nothing of a style stays should one ever be kept)."""
+    if names:
+        with contextlib.suppress(Exception):
+            p.unload_lora_weights()
+
+
 def make_still(prompt, seed, refs=None, weights=None, init=None, step=None, size=None, look=None, figures=None,
-               style=None):
+               style=None, lora=None):
     """#326: a scene's start picture (PIL). #327 refs: an archetype's reference pictures (PIL) mixed with weights;
     init: a memory to paint from (PIL, painted over with STILL["memory"]). #331 look: (words, negative) of the
     interpreter's look instead of the film look; figures: [{"faces": [PIL], "part": "left|right|full", "lora": path}] –
-    each figure's face crops limited to its part; style: a style picture (PIL, or (PIL, scale)). step(i, n) after every
-    step; it may raise to stop (the picture is then lost – one step of a scene)."""
+    each figure's face crops limited to its part; style: a style picture (PIL, or (PIL, scale)). #338 lora: the dream's
+    style LoRA ({"path", "strength", "trigger"}) on the base model, its trigger words after the prompt (the refiner is
+    another model: it paints without). step(i, n) after every step; it may raise to stop (the picture is then lost –
+    one step of a scene)."""
     from diffusers import StableDiffusionXLImg2ImgPipeline, StableDiffusionXLPipeline
     S = STILL
     w, h = size or S["size"]
@@ -1168,13 +1221,14 @@ def make_still(prompt, seed, refs=None, weights=None, init=None, step=None, size
         return cb
     base = _still_pipe(StableDiffusionXLImg2ImgPipeline if init is not None else StableDiffusionXLPipeline, S["base"])
     done = [0]
+    loaded = []
 
     def counted(p, i, t, kw):
         done[0] = i + 1
         return each(0)(p, i, t, kw)
     try:
         late = _adapters(base, w, h, refs, weights, figures, style)
-        _lora(base, figures)
+        loaded = _loras(base, figures, lora)
         with gpu_lock:
             base.to(device)
         with gpu_lock, torch.no_grad():
@@ -1183,11 +1237,12 @@ def make_still(prompt, seed, refs=None, weights=None, init=None, step=None, size
                 more.update(image=ImageOps.fit(init.convert("RGB"), (w, h), Image.LANCZOS), strength=S["memory"])
             else:
                 more.update(width=w, height=h)
-            latents = base(**long_prompt(base, full, negative), num_inference_steps=n,
+            latents = base(**long_prompt(base, styleloras.prompt_with(full, lora), negative), num_inference_steps=n,
                            denoising_end=S["high_noise"], guidance_scale=S["guidance"],
                            generator=torch.Generator(device="cpu").manual_seed(seed), output_type="latent",
                            callback_on_step_end=counted, **more).images
     finally:
+        _unload_loras(base, loaded)
         del base
         _free_memory()
     refiner = _still_pipe(StableDiffusionXLImg2ImgPipeline, S["refiner"])
@@ -1205,12 +1260,82 @@ def make_still(prompt, seed, refs=None, weights=None, init=None, step=None, size
     return img.convert("RGB")
 
 
-def make_restyle(img, prompt, seed, look, figures=None, style=None, step=None, control=None, over=None):
+# ---------- #339: Z-Image-Turbo, the second model for a subconscious picture ----------
+class ZImageUnavailable(RuntimeError):
+    """Z-Image cannot paint here (no pipeline in this diffusers, too little free memory, switched off): SDXL paints."""
+
+
+def zimage_free_gb() -> float | None:
+    """What is free for Z-Image: the graphics card's memory on CUDA, the Mac's free memory otherwise (None: unknown)."""
+    try:
+        if device == "cuda":
+            return torch.cuda.mem_get_info()[0] / 1e9
+        import psutil
+        return psutil.virtual_memory().available / 1e9
+    except Exception:
+        return None
+
+
+def zimage_check() -> None:
+    """Raises ZImageUnavailable when Z-Image cannot paint now – before anything is loaded or downloaded."""
+    if (os.environ.get("DREAM_ZIMAGE") or "").lower() in ("0", "off", "no"):
+        raise ZImageUnavailable("switched off (DREAM_ZIMAGE)")
+    try:
+        from diffusers import ZImagePipeline  # noqa: F401
+    except ImportError as e:
+        raise ZImageUnavailable(f"this diffusers has no ZImagePipeline: {e}") from None
+    free, need = zimage_free_gb(), models.ZIMAGE["need_gb"]
+    if free is not None and free < need:
+        raise ZImageUnavailable(f"too little free memory ({free:.1f} GB, it needs {need:g} GB)")
+
+
+def make_zimage(prompt, seed, step=None, size=None, look=None):
+    """#339: a picture by Z-Image-Turbo (PIL) – the same prompt and look words as make_still (no negative: the turbo
+    model paints without guidance). Its text encoder is loaded first, reads the prompt and goes; then the transformer
+    paints and goes too – never both at once, and nothing is kept: the video model comes after it."""
+    zimage_check()
+    from diffusers import ZImagePipeline
+    Z = models.ZIMAGE
+    w, h = size or STILL["size"]
+    w, h = w // 16 * 16, h // 16 * 16                  # the transformer reads 16 px patches
+    words = (look or (STILL["words"], ""))[0]
+    n, dt = Z["steps"], (torch.bfloat16 if device in ("mps", "cuda") else torch.float32)
+    with _load_lock:
+        enc = ZImagePipeline.from_pretrained(Z["repo"], transformer=None, vae=None, torch_dtype=dt)
+    try:
+        with gpu_lock, torch.no_grad():
+            enc.text_encoder.to(device)
+            embeds, _ = enc.encode_prompt(prompt=f"{prompt}, {words}", device=device, do_classifier_free_guidance=False)
+    finally:
+        del enc
+        _free_memory()
+    with _load_lock:
+        p = ZImagePipeline.from_pretrained(Z["repo"], text_encoder=None, tokenizer=None, torch_dtype=dt)
+    p.set_progress_bar_config(disable=True)
+
+    def cb(pp, i, t, kw):
+        if step:
+            step(min(i, n - 1), n)
+        return kw
+    try:
+        with gpu_lock:
+            p.to(device)
+        with gpu_lock, torch.no_grad():
+            img = p(prompt_embeds=embeds, width=w, height=h, num_inference_steps=n, guidance_scale=Z["guidance"],
+                    generator=torch.Generator(device="cpu").manual_seed(seed), callback_on_step_end=cb).images[0]
+    finally:
+        del p, embeds
+        _free_memory()
+    return img.convert("RGB")
+
+
+def make_restyle(img, prompt, seed, look, figures=None, style=None, step=None, control=None, over=None, lora=None):
     """#331: a picture painted anew in another look – its outlines (edge_map → the canny ControlNet) hold the shapes and
     the faces, each figure's own face crops in its part keep the likeness. A drawn face of an archetype: realistic
     first (make_still with the film look), then this. Also the look's change at an act boundary.
     over (0…1): the picture itself is painted over (img2img at that strength, its outlines held as well) – the
-    subconscious paints a photo closely so (#335 addendum: the start picture stays near the remembered photo)."""
+    subconscious paints a photo closely so (#335 addendum: the start picture stays near the remembered photo).
+    #338 lora: the dream's style LoRA, as in make_still."""
     from diffusers import ControlNetModel, StableDiffusionXLControlNetImg2ImgPipeline, StableDiffusionXLControlNetPipeline
     words, negative = look
     n = FACES["restyle_steps"]
@@ -1233,28 +1358,33 @@ def make_restyle(img, prompt, seed, look, figures=None, style=None, step=None, c
         if step:
             step(min(n - 1, (i + 1) * n // total - 1), n)
         return kw
+    loaded = []
     try:
         late = _adapters(p, w, h, (), (), figures, style)
+        loaded = _loras(p, (), lora)
         with gpu_lock:
             p.to(device)
         with gpu_lock, torch.no_grad():
             more = late() if late else {}
             edges = edge_map(img)
             pics = {"image": img, "control_image": edges, "strength": float(over)} if over else {"image": edges}
-            out = p(**long_prompt(p, f"{prompt}, {words}", negative), **pics, width=w, height=h,
+            out = p(**long_prompt(p, styleloras.prompt_with(f"{prompt}, {words}", lora), negative), **pics,
+                    width=w, height=h,
                     controlnet_conditioning_scale=float(control if control is not None else FACES["control"]),
                     num_inference_steps=n, guidance_scale=STILL["guidance"],
                     generator=torch.Generator(device="cpu").manual_seed(seed), callback_on_step_end=cb, **more).images[0]
     finally:
+        _unload_loras(p, loaded)
         del p, cn
         _free_memory()
     return out.convert("RGB")
 
 
-def make_face(img, box, faces, prompt, look, seed, step=None, strength=None):
+def make_face(img, box, faces, prompt, look, seed, step=None, strength=None, lora=None):
     """#331: one face of a picture painted once more with only this person's face crops: the box (fractions) cut out,
     enlarged, painted over in the picture's own look (img2img), shrunk and laid back with a soft oval. One person per
-    call – never two people's crops in one pass."""
+    call – never two people's crops in one pass. #338 lora: the dream's style LoRA, given weaker by the caller
+    (styleloras.FACE_SHARE) – the face keeps the picture's style and stays the person's."""
     from diffusers import StableDiffusionXLImg2ImgPipeline
     from PIL import ImageDraw, ImageFilter
     words, negative = look
@@ -1271,18 +1401,21 @@ def make_face(img, box, faces, prompt, look, seed, step=None, strength=None):
         if step:
             step(i, n)
         return kw
+    loaded = []
     try:
         late = _adapters(p, *big.size, (), (), [{"faces": faces, "part": "full"}])
+        loaded = _loras(p, (), lora)
         with gpu_lock:
             p.to(device)
         with gpu_lock, torch.no_grad():
             more = late() if late else {}
             more.pop("cross_attention_kwargs", None)       # one face: no mask
-            new = p(**long_prompt(p, f"{prompt}, {words}", negative), image=big,
+            new = p(**long_prompt(p, styleloras.prompt_with(f"{prompt}, {words}", lora), negative), image=big,
                     strength=float(strength or FACES["face_strength"]), num_inference_steps=n,
                     guidance_scale=STILL["guidance"], generator=torch.Generator(device="cpu").manual_seed(seed),
                     callback_on_step_end=cb, **more).images[0]
     finally:
+        _unload_loras(p, loaded)
         del p
         _free_memory()
     small = new.resize(crop.size, Image.LANCZOS)

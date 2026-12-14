@@ -19,3 +19,11 @@ CONTROLNETS = {
 
 NEED_GB = {"sd-turbo": 4.0, "sdxl-turbo": 9.0}          # memory a model needs while loading (weights + working space)
 DOWNLOAD_GB = {"sd-turbo": 2.6, "sdxl-turbo": 7.0}      # #238: what a model's first load downloads, roughly (for the progress)
+
+# #339: the models a subconscious picture (a start picture, a cut's or a crossfade's new picture) can be painted with –
+# SDXL 1.0 + refiner (render.make_still) or Z-Image-Turbo (Tongyi-MAI, Apache 2.0; render.make_zimage). Z-Image is a
+# 6B single-stream DiT with a Qwen3 text encoder: 9 steps without guidance; on disk its transformer is float32 (about
+# 25 GB) and its text encoder about 8 GB – loaded in bfloat16, one after the other, so a picture needs about 12 GB plus
+# its working space (estimated, measured on the Mac with scripts/measure_still.py).
+STILL_MODELS = ("sdxl", "zimage")
+ZIMAGE = {"repo": "Tongyi-MAI/Z-Image-Turbo", "steps": 9, "guidance": 0.0, "need_gb": 16.0, "download_gb": 33.0}

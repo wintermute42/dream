@@ -49,11 +49,11 @@ def _ramp(stops: list, t: float) -> tuple:
     return tuple((a[k] + (b[k] - a[k]) * f) / 255 for k in range(3))
 
 
-def lut(world: str, grade: dict, size: int = LUT_SIZE) -> str:
+def lut(world: str, grade: dict, stops: list | None = None, size: int = LUT_SIZE) -> str:
     """The .cube text: every colour → mix(colour, palette at its brightness, strength). Black and white: the paper's
-    grey only. The order of a .cube: red changes fastest."""
+    grey only. `stops`: the dream's own palette (#337), else the world's. The order of a .cube: red changes fastest."""
     mono = bool(grade.get("mono"))
-    stops = PAPER if mono else PALETTES.get(world, PALETTES["smoke"])
+    stops = PAPER if mono else (stops or PALETTES.get(world, PALETTES["smoke"]))
     k = 1.0 if mono else float(grade.get("palette", 0.0))
     rows = [f"LUT_3D_SIZE {size}"]
     for b in range(size):

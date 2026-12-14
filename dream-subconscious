@@ -2,7 +2,7 @@
 # dream-subconscious – the subconscious (#326, called "dream workshop" before; dream-dreams passes on to it): this Mac dreams scenes for the clip library while nobody needs it.
 #   dream-subconscious add "a diver without a face walks through a flooded office" --world deepsea [--write]
 #   dream-subconscious list | status | plan [--night 01:00-07:00 --idle 5] | start | pause | resume | stop
-#   dream-subconscious archetype add "Fern witch" --about "a young witch whose hair is made of fern" [--picture x.jpg]
+#   dream-subconscious archetype add "Lantern keeper" --about "an old keeper whose coat is sewn from maps" [--picture x.jpg]
 #   dream-subconscious install | uninstall      the background service and the menu bar (launchd)
 # Everything else: dream-subconscious --help and the README (section "Subconscious").
 set -euo pipefail

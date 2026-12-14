@@ -55,6 +55,7 @@ int main(int argc, char** argv) {
       case 'K': printf("K %s\n", mac); break;
       case 'L': printf("L %c\n", c.led); break;
       case 'C': printf("C %d\n", c.channel); break;
+      case 'V': { char hex[2 * MAX_FRAME + 1]; toHex(c.data, c.len, hex, sizeof hex); printf("V %s\n", hex); break; }
       default: printf("%c\n", c.what);
     }
   }
@@ -92,13 +93,14 @@ def test_the_receiver_reads_every_line_dream_writes(prog):
     r.write = out = Line()
     packet = wearables.osc(wearables.PREFIX + "state", 1, 1, 7)
     r.sendto(packet, ("esp-now", STICK))
-    lines = out.lines + ["L g", "L b", "L r", f"K {STICK}", "W", "?", "C 1", "C 13", "C 6\r"]
+    leds = "V " + bytes(range(27)).hex()                         # #336: the knob box's nine LEDs
+    lines = out.lines + ["L g", "L b", "L r", f"K {STICK}", "W", "?", "C 1", "C 13", "C 6\r", leds]
     assert run(prog, *lines) == [f"T {STICK} {packet.hex()}", "L g", "L b", "L r", f"K {STICK}", "W", "?", "C 1",
-                                 "C 13", "C 6"]
+                                 "C 13", "C 6", leds]
 
 
 @pytest.mark.parametrize("line", ["", "T", f"T {STICK}", f"T {STICK} 0", f"T {STICK} zz", f"T {STICK.upper()} 00",
-                                  "T a1b2c3 0000", "L x", "L gg", "C 0", "C 14", "C 1x", "K 123", "W now", "?x", "Q",
+                                  "T a1b2c3 0000", "L x", "L gg", "V", "V " + "00" * 26, "V " + "00" * 28, "V " + "zz" * 27, "C 0", "C 14", "C 1x", "K 123", "W now", "?x", "Q",
                                   f"T {STICK} " + "00" * 248])
 def test_the_receiver_refuses_what_is_not_one_of_dreams_lines(prog, line):
     assert run(prog, line) == ["refused"]

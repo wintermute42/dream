@@ -17,6 +17,7 @@ import subconscious_cloud as wc
 def scene(where="runpod", still=True, **kw):
     """A scene; one for RunPod has its start picture from this Mac already (#333) unless still=False."""
     kw.setdefault("way", "motion")                  # #335: the rule mixes the ways; the pod's numbers are for motion
+    kw.setdefault("secs", 5)                        # without a length the rule picks a rhythm by chance
     s, _ = ws.new_scene(kw.pop("story", "a whale of glass swims through a library"), "smoke", where=where, **kw)
     ws.enqueue(s)
     if where == "runpod" and still:
@@ -193,20 +194,20 @@ def test_a_batch_runs_on_its_own_pod_and_lands_in_the_library(tmp_path):
 
 
 def test_only_what_the_scenes_need_goes_to_the_pod(tmp_path):
-    for i, name in enumerate(("Fern witch", "Moth clerk")):
+    for i, name in enumerate(("Lantern keeper", "Moth clerk")):
         ws.add_archetype(name, "x", [Image.new("RGB", (64, 64), (i, 0, 0))])
     pic = tmp_path / "p.jpg"
     Image.new("RGB", (64, 64), (1, 2, 3)).save(pic)
     ws.add_influence("that summer", str(pic))
     ws.add_influence("another summer", str(pic))
     mem = ws.influences()[0]
-    a = scene(archetype="fern-witch", influence=mem)
+    a = scene(archetype="lantern-keeper", influence=mem)
     scene("mac", archetype="moth-clerk", influence=ws.influences()[1])  # stays on the Mac: nothing of it goes
     _, _, remote, _ = run([{"done": {}, "finished": True}])
     up = remote.uploaded
     assert json.loads(up["state/subconscious/queue.json"])[0]["id"] == a["id"] and len(json.loads(up["state/subconscious/queue.json"])) == 1
-    assert list(json.loads(up["config/subconscious/archetypes.json"])) == ["fern-witch"]
-    assert "config/subconscious/archetypes/fern-witch/01.jpg" in up and not any("moth" in k for k in up)
+    assert list(json.loads(up["config/subconscious/archetypes.json"])) == ["lantern-keeper"]
+    assert "config/subconscious/archetypes/lantern-keeper/01.jpg" in up and not any("moth" in k for k in up)
     assert [k for k in up if k.startswith("config/subconscious/influences/")] == [f"config/subconscious/influences/{mem['picture']}.jpg"]
     infl = json.loads(up["config/subconscious/influences.json"])
     assert infl == [{"text": "", "kind": "", "picture": mem["picture"]}]       # no text of the owner's goes along

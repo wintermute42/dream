@@ -1,0 +1,35 @@
+{
+  "$schema": "../flow.schema.json",
+  "story": 303,
+  "title": "Firmware-Update StickS3 und AtomS3",
+  "effect": "Armband und Empfänger laufen auf aktueller Firmware und tun alles wie vorher: Bewegung kommt an, die Kupplung schaltet – über Funk und über WLAN.",
+  "needs": "StickS3 und AtomS3 einmal neu bespielt: firmware/flash.sh atoms3-receiver, dann firmware/flash.sh sticks3 (nacheinander, Datenkabel).",
+  "steps": [
+    {
+      "title": "Der Traum folgt dem Arm",
+      "showcase": true,
+      "do": "Stick am Handgelenk einschalten, Kupplung einlegen (Knopf am Stick), den Arm weit kreisen lassen.",
+      "see": "Das Bild dreht und zieht mit dem Arm. Karte Getragene Geräte: der Stick „über Funk“, etwa 50 Werte/s.",
+      "more": "Gestellt: Nur Traum mit großen ruhigen Formen, Dream Dance, Set „Standard“, Autopilot aus. Bleibt das Licht des AtomS3 nach dem Bespielen dunkel: einmal ab- und wieder anstecken (flash.sh sagt das auch).",
+      "set": {
+        "mode": "dream",
+        "prompt": "huge slow ribbons of violet and gold light in a dark void, large simple shapes",
+        "strength": 0.5,
+        "auto": false,
+        "move_mode": "dance",
+        "dance_set": "standard",
+        "clutch": true
+      }
+    },
+    {
+      "title": "Kupplung über Funk",
+      "do": "Knopf am Stick drücken, dann den Knopf oben auf dem AtomS3.",
+      "see": "Jeder Druck schaltet die Kupplung um; das Licht des Empfängers wechselt grün (eingelegt) und blau (gelöst)."
+    },
+    {
+      "title": "Über WLAN",
+      "do": "AtomS3 abziehen und den Arm wieder kreisen lassen.",
+      "see": "Nach wenigen Sekunden folgt das Bild wieder dem Arm; der Stick steht auf „über WLAN“. Wieder anstecken: er kommt zurück auf Funk."
+    }
+  ]
+}

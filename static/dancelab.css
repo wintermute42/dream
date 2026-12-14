@@ -39,7 +39,7 @@ body.hide .dl, body.stage-only .dl { left: 0; }
 .dl-timerow { display: flex; align-items: center; gap: 10px; }
 .dl-timerow input[type=range] { flex: 1 1 auto; min-width: 0; margin: 0; }
 .dl-clock { font-size: .85em; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
-.dl-band { display: block; width: 100%; height: 26px; border-radius: 6px; cursor: pointer; }
+.dl-band { display: block; width: 100%; height: 34px; border-radius: 6px; cursor: pointer; }
 .dl-speeds { display: inline-flex; gap: 4px; }
 /* a pressed button keeps its colour under the pointer too (the page's hover rule would grey it behind dark text) */
 .dl .btn[aria-pressed="true"], .dl .btn[aria-pressed="true"]:hover:not(:disabled):not(.on):not(.rec) { background-color: var(--accent); color: #140b1f; border-color: transparent; }

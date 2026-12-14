@@ -200,18 +200,18 @@ test('the deck in a real browser: mini player, the window, search, collections, 
   assert.equal(r.error, '');
   assert.equal(r.miniTitle, 'No clip');
   assert.equal(r.open, true);
-  assert.deepEqual(r.rows, ['Clip from the dream 10:02', 'Ink raven', 'Smoke dancer', 'Fern witch']);
+  assert.deepEqual(r.rows, ['Clip from the dream 10:02', 'Ink raven', 'Smoke dancer', 'Lantern keeper']);
   assert.deepEqual(r.temp, { keep: true, glass: true, star: false });
   assert.deepEqual(r.searched, ['Ink raven']);
-  assert.deepEqual(r.fav, ['Fern witch']);
+  assert.deepEqual(r.fav, ['Lantern keeper']);
   assert.deepEqual(r.coll, ['Ink raven']);
   assert.deepEqual(r.sent.slice(0, 1), [['play', { id: 'raven.mp4', from: 'k1' }]]);
   assert.deepEqual(r.held, [['hold', { on: true }], ['seek', { t: 4 }], ['hold', { on: false }]]);
   assert.equal(r.playing, 'raven.mp4');
   assert.equal(r.miniNow, 'Ink raven');
-  assert.deepEqual(r.selected, ['raven.mp4', 'smoke.mp4', 'fern.mp4']);
+  assert.deepEqual(r.selected, ['raven.mp4', 'smoke.mp4', 'lantern.mp4']);
   assert.equal(r.selBar, '3 selected'); assert.equal(r.sentWhileSelecting, 0);   // selecting plays nothing
-  assert.deepEqual(r.bulk, [['/library/colls', { op: 'put', coll: 'k1', ids: ['raven.mp4', 'smoke.mp4', 'fern.mp4'], on: true }]]);
+  assert.deepEqual(r.bulk, [['/library/colls', { op: 'put', coll: 'k1', ids: ['raven.mp4', 'smoke.mp4', 'lantern.mp4'], on: true }]]);
   assert.equal(r.barAfter, true);
   assert.deepEqual(r.boxed, ['smoke.mp4']); assert.equal(r.tempBox, true);
   assert.equal(r.boxAll, 3); assert.equal(r.allHalf, true); assert.equal(r.boxNone, 0);

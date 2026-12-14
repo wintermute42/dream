@@ -10,10 +10,11 @@ A scene, step by step (each kept the moment it is done – see `run_scene`):
             changed frame is what the start picture grows from – the photo itself is never part of the clip
   start     the start picture: SDXL 1.0 + refiner, film look, 35 steps (render.make_still; #327: the archetype's
             reference pictures through the IP-Adapter, mixed with new weights every scene and weaker than a copy;
-            from the memory's frame when there is one)
+            from the memory's frame when there is one; #339: or Z-Image-Turbo for a dream without figures – `paint_new`)
   action    5 s of the dream action in one go (Wan 2.2 TI2V-5B, 121 frames – the most a 32 GB Mac makes at once)
   climax    optional, 2.5 s more from the action's last frame (61 frames)
   join      forward only: action + climax → a clip of the library (mp4, jpg, json); it begins and ends calmly
+#338: a dream may paint its SDXL pictures with one style LoRA (styleloras.py; `dream-subconscious loras` lists them).
 The video model keeps its state after every one of its steps (render.make_motion's checkpoint): a stop costs at most
 the step under way, a finished act is never lost, and the next run – after a restart of the Mac too – goes on there.
 
@@ -50,7 +51,9 @@ import diary
 import finish
 import i18n
 import interpreter
+import models
 import paths
+import styleloras
 import ways
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -58,7 +61,19 @@ FPS = 24
 ACTS = (("action", 121), ("climax", 61))       # in the order they are made (#329: no dissolving, no forming)
 STEPS = 30                                     # steps of the video model per act (as #318)
 STEP_S = {25: 20.0, 61: 55.0, 121: 130.0}      # seconds per step on a 32 GB Mac (#318, measured 2026-12-04)
+
+
+def step_s(frames: int) -> float:
+    """Seconds per video step for an act of `frames` frames: measured lengths as measured, others between them."""
+    pts = sorted(STEP_S.items())
+    if frames <= pts[0][0]:
+        return pts[0][1] * frames / pts[0][0]
+    for (f0, s0), (f1, s1) in zip(pts, pts[1:]):
+        if frames <= f1:
+            return s0 + (s1 - s0) * (frames - f0) / (f1 - f0)
+    return pts[-1][1] * frames / pts[-1][0]
 STILL_S = 75.0                                 # SDXL + refiner, 35 steps
+ZIMAGE_S = 60.0                                # #339: Z-Image-Turbo, 9 steps, both parts loaded (estimated)
 RESTYLE_S = 70.0                               # #331: SDXL + the canny ControlNet, 35 steps (estimated)
 FACE_S = 45.0                                  # #331: one face painted once more, 40 steps at 1024 px (estimated)
 PICK_S = 30.0                                  # #331: Claude looks at the variants
@@ -67,7 +82,8 @@ JOIN_S = 20.0
 DEFAULTS = {"night": "", "idle_min": 5, "need_gb": 18.0, "low_gb": 2.0, "freeze_max_min": 10,
             "variants": 4, "tween": 2,       # #331: start pictures to choose from; in-between frames per frame (1–4)
             "auto_dream": True, "gather_h": 6.0,   # #334: it plans dreams itself, once impressions waited this long
-            "memory_way": "close"}     # a photo: painted over closely ("close") or first dreamed by the video model
+            "memory_way": "close",     # a photo: painted over closely ("close") or first dreamed by the video model
+            "zimage": True}            # #339: Z-Image-Turbo may paint a dream's new pictures (plan --zimage on|off)
 MEMORY_WAYS = ("close", "dream")
 PLAN_REST_S = 3600                             # #334: after a failed planning, the next try only an hour later
 YIELD_S = 60                                   # after dream.sh said "yield": that long nothing starts (Dream loads)
@@ -95,8 +111,10 @@ ELEMENTS = {
     "yantra": "glowing sacred geometry",
     "geometry": "floating geometric shapes",
     "mushroom": "mycelium threads and drifting spores",
-    "organic": "unfurling fern fronds and moss",
+    "organic": "unfolding leaves, seed pods and moss",
 }
+# worlds whose element is a pattern – it stays a faint background, the dream's symbols stay clear
+ABSTRACT_WORLDS = ("fractal", "geometry", "yantra")
 # #327 (first real scene): a world's colours, said in every act – without them a climax drifted into gold fireworks
 COLOURS = {
     "classic": "neon magenta, cyan and violet on black",
@@ -109,7 +127,7 @@ COLOURS = {
     "yantra": "saffron, crimson and gold on deep indigo",
     "geometry": "clean white, cobalt and coral",
     "mushroom": "earthy browns, pale cream and soft bioluminescent green",
-    "organic": "moss green, fern green and warm earth",
+    "organic": "moss green, leaf green and warm earth",
 }
 
 
@@ -198,6 +216,7 @@ def settings() -> dict:
     out["variants"] = min(8, max(1, int(out["variants"])))
     out["tween"] = min(4, max(1, int(out["tween"])))
     out["auto_dream"] = bool(out["auto_dream"])
+    out["zimage"] = bool(out["zimage"])
     out["gather_h"] = min(48.0, max(0.0, float(out["gather_h"])))
     return out
 
@@ -276,7 +295,7 @@ def archetype_pictures(key: str) -> list:
 
 
 def add_archetype(name: str, about: str, pictures=(), signs: str = "") -> str:
-    """#331 signs: the archetype's signs (e.g. a staff with a fire ball at each end) – shown openly, hinted or not at
+    """#331 signs: the archetype's signs (e.g. a lantern that burns blue) – shown openly, hinted or not at
     all, always in the scene's world's colours."""
     key = slug(name)
     if not key or not about.strip():
@@ -490,6 +509,53 @@ def remove_influence(n: int) -> bool:
 
 
 # ---------- writing a scene ----------
+RECENT = 4              # the worlds of the last dreams are left out when the service picks one, their symbols named
+
+
+def recent_dreams(n: int = RECENT) -> list:
+    """The last `n` dreams, newest first – the queue's (planned) and the diary's (made): world and symbols."""
+    made = [(e.get("at") or "", e) for e in diary.entries()]
+    planned = [(s.get("added") or "", s) for s in queue()]
+    seen, out = set(), []
+    for _, d in sorted(made + planned, key=lambda x: x[0], reverse=True):
+        if d.get("id") in seen:
+            continue
+        seen.add(d.get("id"))
+        out.append({"world": d.get("world") or "", "symbols": [str(x) for x in d.get("symbols") or []][:6],
+                    "look": d.get("look") or "", "palette": d.get("palette") or "", "lora": d.get("lora") or "",
+                    "model": d.get("model") or ""})
+    return out[:n]
+
+
+def fresh_world(worlds, recent: list, rnd=random) -> str:
+    """A world none of the recent dreams had – the worlds take turns (all of them when every one was used)."""
+    used = {d["world"] for d in recent}
+    return rnd.choice([w for w in worlds if w not in used] or list(worlds))
+
+
+def recent_note(recent: list) -> str:
+    """What the interpreter is told of the last dreams: their symbols come back only when today's dream needs them,
+    their looks and palettes not at all (#337), nor their style LoRAs (#338)."""
+    syms = list(dict.fromkeys(x for d in recent for x in d.get("symbols") or [] if x))
+    looks = list(dict.fromkeys(d.get("look") for d in recent if d.get("look")))
+    pals = list(dict.fromkeys(d.get("palette") for d in recent if d.get("palette")))
+    loras = list(dict.fromkeys(d.get("lora") for d in recent if d.get("lora")))
+    out = []
+    if syms:
+        out.append("The last dreams already showed: " + ", ".join(syms[:16]) + ". Do not bring these back - no plant, "
+                   "animal or thing out of habit - unless the impressions of this dream or a playing archetype's signs "
+                   "ask for it; find fresh images.")
+    if looks or pals:
+        out.append("The last dreams were made in the looks " + (", ".join(looks) or "-") + " and the palettes "
+                   + (", ".join(pals) or "-") + ": choose others.")
+    if loras:
+        out.append("The last dreams used the style LoRAs " + ", ".join(loras) + ": choose another one or none.")
+    used = [d["model"] for d in recent[:2] if d.get("model")]
+    if used:                                           # #339: the models take turns
+        out.append("The last dreams' pictures were painted with: " + ", ".join(used) + ".")
+    return " ".join(out)
+
+
 def element_of(world: str, element: str = "") -> str:
     return (element or "").strip() or ELEMENTS.get(world, ELEMENTS["smoke"])
 
@@ -524,17 +590,20 @@ def memory_picture(pid: str):
 def new_scene(story: str = "", world: str = "", element: str = "", archetype: str = "", influence="",
               climax: str = "", write: bool = False, title: str = "", where: str = "mac", look: str = "",
               secs: float | None = None, figures=(), style: str = "", variants: int | None = None, extra=None,
-              way: str = "", **given) -> tuple:
+              way: str = "", lora: str = "", model: str = "", **given) -> tuple:
     """A scene for the queue (and how it was planned: "given", "claude" or "rule"). #331: the dream interpreter plans
     it (interpreter.py: its meaning, look, length, acts, figures and signs) – Claude with `write`, else the rule.
     `influence`: a text or an influence of `influences()` (#327: with a photo the scene first dreams from that memory).
     `archetype`, `figures`: archetypes the owner names – they play. `look`, `secs`, `style`: the owner's wishes.
-    #335 `way`: the owner's way for every act (motion, camera, journey) – where it can be made (`ways.fix`)."""
+    #335 `way`: the owner's way for every act (motion, camera, journey) – where it can be made (`ways.fix`).
+    #338 `lora`: the owner's style LoRA (a key of `styleloras.available()`, or "none" for none).
+    #339 `model`: the owner's model for the dream's new pictures (sdxl, zimage) – where it can paint (`model_of`)."""
     import settings as dream_settings
     if where not in WHERE:
         raise ValueError("where")
     worlds = dream_settings.WORLDS
-    world = world or random.choice(worlds)
+    recent = recent_dreams()
+    world = world or fresh_world(worlds, recent)
     if world not in worlds and world not in ELEMENTS:
         raise ValueError("world")
     known = archetypes()
@@ -545,8 +614,12 @@ def new_scene(story: str = "", world: str = "", element: str = "", archetype: st
         raise ValueError("look")
     if way and way not in ways.WAYS:
         raise ValueError("way")
+    if model and model not in models.STILL_MODELS:
+        raise ValueError("model")
     if style and style not in styles():
         raise ValueError("style")
+    if lora and lora != "none" and lora not in styleloras.available():
+        raise ValueError("lora")
     infl = influence if isinstance(influence, dict) else {"text": influence or "", "kind": "", "picture": ""}
     text = infl["text"]
     if not write and not story and not given.get("action") and not text and not infl.get("picture"):
@@ -555,8 +628,13 @@ def new_scene(story: str = "", world: str = "", element: str = "", archetype: st
     seed = random.randrange(1, 2**31)
     how, raw = "rule", None
     if write:
+        if infl.get("picture") and settings().get("memory_way", "close") == "close":
+            extra = [*(extra or []), PHOTO_START]
+        note = recent_note(recent)
+        if note:
+            extra = [*(extra or []), note]
         ask = interpreter.ask_text(story, world, el, COLOURS.get(world, ""), known, named, infl, styles(), look, secs,
-                                   extra)
+                                   extra, zimage=settings()["zimage"])
         pic = memory_picture(infl["picture"]) if infl.get("picture") else None
         raw = interpreter.interpret(ask, pic)
         how = "claude" if raw else "rule"
@@ -564,17 +642,25 @@ def new_scene(story: str = "", world: str = "", element: str = "", archetype: st
         if not story and not given.get("action") and not text and not infl.get("picture"):
             raise ValueError("story")
         raw = interpreter.plan_by_rule(story or given.get("action") or "a remembered moment, half forgotten", el,
-                                       named, known, look, secs, text, seed)
+                                       named, known, look, secs, text, seed,
+                                       avoid={x for d in recent for x in (d.get("look"), d.get("palette"), d.get("lora"))
+                                              if x},
+                                       models_=[d.get("model") or "sdxl" for d in recent] if settings()["zimage"]
+                                       else None)
     plan = interpreter.normalise(raw, world, known, look, secs)
     have = {f["archetype"] for f in plan["figures"]}
     for k in named:                                    # who the owner named plays, whatever the plan said
         if k not in have and len(plan["figures"]) < 2:
             plan["figures"].append({"archetype": k, "part": "full"})
     plan = interpreter.normalise(plan, world, known, look, secs)
+    if lora:                                           # #338: the owner's style LoRA, or none
+        plan.update(interpreter.lora_of({"lora": "" if lora == "none" else lora}))
     if given.get("start") is not None and given["start"].strip():
         plan["start"], how = given["start"].strip()[:600], ("given" if how == "rule" else how)
     if given.get("action") is not None and given["action"].strip():
         plan["acts"][0]["prompt"], how = given["action"].strip()[:600], ("given" if how == "rule" else how)
+        if how == "given":                             # an action given by hand is 5 s, as it always was
+            plan["acts"][0]["frames"] = interpreter.ACT_FRAMES[5.0]
     if climax and len(plan["acts"]) < interpreter.MAX_ACTS:
         plan["acts"].append({"prompt": climax.strip()[:600], "frames": interpreter.ACT_FRAMES[2.5],
                              "look": plan["acts"][-1]["look"], "way": "motion", "move": ""})
@@ -583,18 +669,37 @@ def new_scene(story: str = "", world: str = "", element: str = "", archetype: st
         plan["style"] = style
     elif plan["style"] not in styles():
         plan["style"] = ""
+    plan["model"] = interpreter.model_of((model or plan.get("model")) if settings()["zimage"] else "sdxl",
+                                         plan["figures"], plan["style"])    # #339: figures and a style picture: SDXL
     acts = plan["acts"]
     if not way and given.get("action") is not None and given["action"].strip():
         acts[0].update(way="motion", move="")          # #335: an action given by the owner is acted, not looked at
     for k, a in enumerate(acts):                       # #335: the gate again – a climax may have come after a journey
         a["way"], a["move"] = ways.fix(way or a.get("way"), a.get("move") or ("in" if way == "camera" else ""), k,
                                        bool(plan["figures"]), k == len(acts) - 1)
+    if not way:                                        # mostly moving pictures, video acts long enough to move
+        interpreter.lively(acts)
+    held = sum(a["frames"] for a in acts) * interpreter.CAMERA_SHARE
+    if (not way and plan["figures"] and len(acts) > 1 and not any(a["way"] == "camera" for a in acts)
+            and acts[0]["way"] == "motion" and acts[0]["frames"] <= held):
+        acts[0].update(way="camera", move="in")        # a face is held calmly once before the video model moves it –
+                                                       # only a short act: the camera is never a dream's main part
+    for a in acts:                                     # the video model makes at most MOTION_FRAMES at once
+        if a["way"] == "motion":
+            a["frames"] = min(int(a["frames"]), interpreter.MOTION_FRAMES)
+    if infl.get("picture") and settings().get("memory_way", "close") == "close":
+        for a in [plan, *acts]:                        # a photo painted over closely is always visibly painted
+            if interpreter.look_of(a["look"]).get("real"):
+                a["look"] = PHOTO_LOOK
     first = plan["figures"][0]["archetype"] if plan["figures"] else ""
     scene = {"id": uuid.uuid4().hex[:8], "v": 2, "title": (title or plan["title"] or story or text)[:80],
              "world": world, "element": el, "archetype": first, "influence": text[:600], "kind": infl.get("kind", ""),
              "memory": infl.get("picture", ""), "meaning": plan["meaning"], "look": plan["look"],
              "start": plan["start"], "acts": acts, "figures": plan["figures"], "sign": plan["sign"],
              "style": plan["style"], "variants": int(variants or settings()["variants"]),
+             "palette": plan.get("palette", ""), "lora": plan.get("lora", ""),
+             "lora_strength": plan.get("lora_strength", 0.0), "model": plan["model"],
+             "grade": interpreter.vary_grade(interpreter.look_of(plan["look"])["grade"], random.Random(seed)),
              "action": acts[0]["prompt"], "climax": acts[1]["prompt"] if len(acts) > 1 else "",
              "secs": interpreter.secs_of(acts), "seed": seed, "state": "waiting", "where": where,
              "symbols": plan.get("symbols") or [], "feeling": plan.get("feeling") or "", "story": story[:400],
@@ -629,9 +734,12 @@ def read_impressions(write: bool = True) -> dict | None:
     return diary.read(archetypes(), memory_picture if write else None, None if write else (lambda *a: None))
 
 
+FIGURE_CHANCE = 0.25    # how often a dream of the day may bring a known face though no impression names one
+
+
 def dream_of_the_day(write: bool = True, world: str = "", look: str = "", secs: float | None = None,
                      where: str = "mac", variants: int | None = None, style: str = "", figures=(),
-                     way: str = "") -> tuple:
+                     way: str = "", lora: str = "", model: str = "") -> tuple:
     """`add --write` without a story: the impressions since the last dream are read together first (the reading stays
     beside them), the dream is planned from that reading and the dream memory; without new impressions from the latest
     unused reading, else from the memory alone. Raises ValueError("nothing") when there is nothing to dream from."""
@@ -640,8 +748,7 @@ def dream_of_the_day(write: bool = True, world: str = "", look: str = "", secs: 
     if r is None and not lines:
         raise ValueError("nothing")
     known = archetypes()
-    extra = ["Dream memory (earlier dreams, most present first; what mattered may return transformed, never copied):",
-             *(lines or ["(empty)"])]
+    extra = []
     infl: dict = {"text": "", "kind": "", "picture": ""}
     if r is None:
         story = ""
@@ -650,20 +757,36 @@ def dream_of_the_day(write: bool = True, world: str = "", look: str = "", secs: 
         story = r["story"]
         if r["meaning"]:
             extra.append(f"The reading of the day: {r['meaning']}")
-        if r["motifs"]:
-            extra.append("Motifs: " + ", ".join(r["motifs"]))
+        given = {x["id"]: x for x in diary.impressions()}
+        said = [given[i]["text"] for i in r.get("impressions") or [] if i in given and given[i].get("text")]
+        if said:                                       # the impressions weigh most: Claude reads them as given
+            extra.append("The day's impressions as given - the dream is made mainly of them:\n" +
+                         "\n".join(f"- {t[:300]}" for t in said))
+        motifs = [c["motif"] for c in r.get("carried") or [] if c.get("motif")] or r["motifs"]
+        if motifs:                                     # the impressions stay recognisable in the dream
+            extra.append("Motifs from the day's impressions - they are the dream's main symbols: the start picture "
+                         "shows them large and clearly, and every act shows at least one of them: " + ", ".join(motifs))
         if r["memory"]:
             imp = next((x for x in diary.impressions() if x["id"] == r["memory"]), None)
             if imp and imp["picture"]:
                 infl = {"text": imp["text"], "kind": imp["kind"], "picture": imp["picture"]}
         if not r["archetypes"]:
-            extra.append("This dream has no archetype: only places, things, moods, transformations.")
+            faces = [k for k in known if face_pictures(k)]
+            if faces and random.random() < FIGURE_CHANCE:  # now and then a known face, recognisable
+                extra.append("This dream may bring ONE known archetype if one fits the day (with a recognisable face: "
+                             + ", ".join(faces) + "); it then plays large and clear.")
+            else:
+                extra.append("This dream has no archetype: only places, things, moods, transformations.")
+    extra += ["Dream memory (earlier dreams, most present first; it adds only a little - what mattered may return "
+              "transformed, never copied):", *(lines or ["(empty)"])]
     who = [k for k in (list(figures) or (r["archetypes"] if r else [])) if k in known][:2]
     scene, how = new_scene(story, world, archetype=who[0] if who else "", figures=who[1:], influence=infl,
                            write=write, where=where, look=look, secs=secs, style=style, variants=variants,
-                           extra=extra, way=way)
+                           extra=extra, way=way, lora=lora, model=model)
     if r is not None:
-        scene.update(reading=r["id"], impressions=list(r["impressions"]), story=r["story"])
+        scene.update(reading=r["id"], impressions=list(r["impressions"]), story=r["story"],
+                     symbols=list(dict.fromkeys([*(r.get("carried") and [c["motif"] for c in r["carried"]] or []),
+                                                 *(scene.get("symbols") or [])]))[:6])
         cont = r.get("continues") or ""
         if cont and os.path.isfile(diary.last_frame(cont)):
             scene.update(continues=cont, memory="")            # it goes on from there, not from a photo
@@ -760,6 +883,11 @@ WHERE = ("mac", "runpod")      # #319: where a scene is made – this Mac (the s
 STILL_PARTS = ("portrait", "memory", "start", "pick", "faces")
 
 
+def still_part(scene: dict, part: str) -> bool:
+    """A part this Mac makes before a scene goes to RunPod (#333); #339: a Z-Image dream's new act pictures too."""
+    return part in STILL_PARTS or (part.startswith("shot-") and zimage_planned(scene))
+
+
 def needs_pod(s: dict) -> bool:
     """#335: only the video model is worth a pod – a dream of camera moves and journeys is made on this Mac whole."""
     return any(a["way"] == "motion" for a in acts_of(s))
@@ -800,15 +928,17 @@ def parts_of(scene: dict) -> list:
         out.append(("portrait", 35, STILL_S / 35))
     close = close_to_photo(scene)
     if scene.get("memory") and not close:
-        out.append(("memory", STEPS, STEP_S[MEMORY_FRAMES]))
+        out.append(("memory", STEPS, step_s(MEMORY_FRAMES)))
     if v2 and scene.get("continues"):
         out.append(("start", 35, RESTYLE_S / 35))          # #332: on from an earlier dream's last picture
     elif v2:
         n, rf = max(1, int(scene.get("variants") or 1)), real_first(scene) and not close
         per = 70 if rf else 35
         each = RESTYLE_S if close else STILL_S + (RESTYLE_S if rf else 0)
+        if zimage_planned(scene) and not scene.get("memory") and not scene.get("style"):
+            per, each = still_steps(scene), ZIMAGE_S   # #339: from a memory or with a style picture SDXL paints
         out.append(("start", n * per, each / per))   # every variant
-        if n > 1:
+        if n > 1 or any(scene.get("symbols") or []):   # with symbols even one variant is looked at
             out.append(("pick", 1, PICK_S))
         k = sum(1 for f in scene.get("figures") or [] if f.get("archetype") in archetypes()
                 and face_pictures(f["archetype"]))
@@ -817,15 +947,19 @@ def parts_of(scene: dict) -> list:
     else:
         out.append(("start", 35, STILL_S / 35))
     changes = turns(scene)
+    new = shots(scene)
     for a in acts_of(scene):
         if a["name"] in changes:
             out.append(("turn-" + a["name"], 35, RESTYLE_S / 35))
+        if a["name"] in new:
+            m = still_steps(scene)
+            out.append(("shot-" + a["name"], m, (ZIMAGE_S if zimage_planned(scene) else STILL_S) / m))
         out.append(act_part(a))
     if v2:
         out.append(("finish", 1, FINISH_S))
     out.append(("join", 1, JOIN_S))
     if still_first(scene):                          # #333: here only the start picture, the rest on the pod
-        out = [p for p in out if p[0] in STILL_PARTS]
+        out = [p for p in out if still_part(scene, p[0])]
     return out
 
 
@@ -834,8 +968,9 @@ def act_part(a: dict) -> tuple:
     if a.get("way") == "camera":
         return a["name"], 1, ways.CAMERA_S
     if a.get("way") == "journey":
-        return a["name"], ways.journey_keys(a["frames"]), ways.JOURNEY_KEY_S
-    return a["name"], STEPS, STEP_S[a["frames"]]
+        n = ways.journey_keys(a["frames"])                                   # its keys + its goal (SDXL)
+        return a["name"], n + 1, (n * ways.JOURNEY_KEY_S + STILL_S) / (n + 1)
+    return a["name"], STEPS, step_s(a["frames"])
 
 
 MOVE_NAMES = {"in": lambda: i18n.t("inwards"), "out": lambda: i18n.t("outwards"), "left": lambda: i18n.t("to the left"),
@@ -851,7 +986,8 @@ def ways_line(scene: dict) -> str:
         what = names.get(a["way"], a["way"])
         if a["way"] == "camera" and a["move"]:
             what += f" {MOVE_NAMES[a['move']]()}" if a["move"] in MOVE_NAMES else ""
-        out.append(f"{round(a['frames'] / FPS, 1):g} s {what}")
+        into = {"cut": i18n.t("hard cut"), "fade": i18n.t("crossfade")}.get(a["into"])
+        out.append((f"{into} → " if into else "") + f"{round(a['frames'] / FPS, 1):g} s {what}")
     return " · ".join(out)
 
 
@@ -1360,26 +1496,46 @@ class SceneError(Exception):
 class Painter:
     """The real models (render.py). The tests hand in their own."""
 
-    def still(self, prompt, seed, refs, weights, init, step, look=None, figures=None, style=None):
+    def still(self, prompt, seed, refs, weights, init, step, look=None, figures=None, style=None, lora=None):
         import render
         render.release_motion()                        # a memory's video model, never beside SDXL (#333)
         return render.make_still(prompt, seed, refs=refs, weights=weights, init=init, step=step, look=look,
-                                 figures=figures, style=style)
+                                 figures=figures, style=style, **self.lora_file(lora))
 
-    def restyle(self, img, prompt, seed, look, figures, style, step, over=None):
+    def zimage(self, prompt, seed, step, look=None):
+        """#339: a new picture by Z-Image-Turbo (never beside the video model; it raises when it cannot paint)."""
         import render
         render.release_motion()
-        return render.make_restyle(img, prompt, seed, look, figures=figures, style=style, step=step, over=over)
+        return render.make_zimage(prompt, seed, step=step, look=look)
 
-    def face(self, img, box, faces, prompt, look, seed, step):
+    def restyle(self, img, prompt, seed, look, figures, style, step, over=None, control=None, lora=None):
         import render
         render.release_motion()
-        return render.make_face(img, box, faces, prompt, look, seed, step=step)
+        return render.make_restyle(img, prompt, seed, look, figures=figures, style=style, step=step, over=over,
+                                   control=control, **self.lora_file(lora))
 
-    def journey(self, img, prompt, prompt2, u, seed, seed2):
+    def face(self, img, box, faces, prompt, look, seed, step, lora=None):
+        import render
+        render.release_motion()
+        return render.make_face(img, box, faces, prompt, look, seed, step=step, **self.lora_file(lora))
+
+    @staticmethod
+    def lora_file(lora) -> dict:
+        """#338: the style LoRA with its file (downloaded once into the Hugging Face cache). Without it – no network,
+        an own one removed – the picture is painted without: a scene never waits for a style."""
+        if not lora:
+            return {}
+        try:
+            path = styleloras.fetch(lora["key"])
+        except Exception as e:                         # noqa: BLE001 - the download, whatever went wrong
+            print(f"style LoRA {lora['key']}: not available ({type(e).__name__}), painted without", flush=True)
+            return {}
+        return {"lora": {**lora, "path": path}} if path else {}
+
+    def journey(self, img, prompt, prompt2, u, seed, seed2, strength=None):
         """#335: one key picture of a journey (SDXL-Turbo, the video model let go before)."""
         import render
-        return render.journey_key(img, prompt, prompt2, u, seed, seed2)
+        return render.journey_key(img, prompt, prompt2, u, seed, seed2, strength)
 
     def rest(self):
         """#335: after a journey – its picture model goes (a 32 GB Mac never holds it beside SDXL or Wan 2.2)."""
@@ -1427,6 +1583,38 @@ def _keep_act(folder: str, act: str, frames: list) -> None:
             os.remove(os.path.join(folder, f"{act}.ckpt{ext}"))
 
 
+# ---------- #339: the model of a dream's new pictures ----------
+def zimage_planned(scene: dict) -> bool:
+    """Z-Image-Turbo paints this dream's new pictures (its plan says so, the setting allows it)."""
+    return scene.get("v") == 2 and scene.get("model") == "zimage" and settings()["zimage"]
+
+
+def still_steps(scene: dict) -> int:
+    """Steps of one new picture of the dream (for the progress and the estimate)."""
+    return models.ZIMAGE["steps"] if zimage_planned(scene) else 35
+
+
+def paint_new(scene: dict, painter, prompt: str, seed: int, step, look, figures=None, style=None, init=None):
+    """#339: a new picture of the dream – a start picture's variant, a cut's or a crossfade's picture, a journey's goal –
+    in the dream's model. Z-Image-Turbo paints only from words (no reference pictures, no faces, no style picture, no
+    picture to start from): anything else, and anything that goes wrong with it (not in this diffusers, too little free
+    memory, a failed download or load), is painted by SDXL – logged, never a failed dream. A painter that failed once
+    is not asked again in this run."""
+    if (zimage_planned(scene) and not figures and style is None and init is None
+            and getattr(painter, "zimage", None) and not getattr(painter, "zimage_failed", False)):
+        try:
+            img = painter.zimage(prompt, seed, step, look=look)
+            with contextlib.suppress(AttributeError):
+                painter.zimage_used = True
+            return img
+        except Exception as e:                         # noqa: BLE001 – any failure: SDXL paints instead
+            print(f"subconscious: Z-Image-Turbo cannot paint ({type(e).__name__}: {e}"[:300] + ") – SDXL paints instead",
+                  flush=True)
+            with contextlib.suppress(AttributeError):
+                painter.zimage_failed = True
+    return painter.still(prompt, seed, [], [], init, step, look=look, figures=figures, style=style, **lora_kw(scene))
+
+
 def portrait_prompt(arch: dict) -> str:
     return f"portrait of {arch['name']}, {arch['about']}, full figure, plain dark background, character reference"
 
@@ -1442,17 +1630,31 @@ def acts_of(scene: dict) -> list:
     if scene.get("v") == 2:
         return [{"name": f"act{i + 1}", "prompt": a["prompt"], "frames": int(a["frames"]),
                  "look": a.get("look") or scene.get("look", ""), "way": a.get("way") or "motion",
-                 "move": a.get("move") or ""} for i, a in enumerate(scene.get("acts") or [])]
-    return [{"name": act, "prompt": scene[act], "frames": frames, "look": "", "way": "motion", "move": ""}
+                 "move": a.get("move") or "", "into": (a.get("into") if i and a.get("into") in interpreter.INTOS
+                                                       else "flow")} for i, a in enumerate(scene.get("acts") or [])]
+    return [{"name": act, "prompt": scene[act], "frames": frames, "look": "", "way": "motion", "move": "", "into": "flow"}
             for act, frames in ACTS if scene.get(act)]
 
 
 def turns(scene: dict) -> list:
     """#331: the acts at whose beginning the look changes (the last frame before is painted anew in the new look).
-    #335: a journey changes into its look by itself – it dreams its way there."""
+    #335: a journey changes into its look by itself – it dreams its way there; an act that begins on a new picture
+    (a cut or a crossfade) is painted in its look anyway."""
     acts = acts_of(scene)
     return [a["name"] for i, a in enumerate(acts) if i and scene.get("v") == 2 and a["look"] != acts[i - 1]["look"]
-            and a["way"] != "journey"]
+            and a["way"] != "journey" and a["into"] == "flow"]
+
+
+def shots(scene: dict) -> list:
+    """The acts that begin on a new picture of their own: a hard cut or a crossfade (not the first act)."""
+    return [a["name"] for a in acts_of(scene)[1:] if a["into"] in ("cut", "fade")]
+
+
+def shot_prompt(scene: dict, act: dict) -> str:
+    """What the new picture of an act after a cut or a crossfade shows: the act's motif with the dream's symbols."""
+    symbols = [x for x in scene.get("symbols") or [] if x and x.lower() not in act["prompt"].lower()]
+    out = act["prompt"] + (f", {', '.join(symbols[:3])} clearly visible" if symbols else "")
+    return f"{out}, dreamlike, surreal, calm composition"
 
 
 def real_first(scene: dict) -> bool:
@@ -1471,19 +1673,29 @@ def act_prompt(scene: dict, act) -> str:
     k = next(i for i, a in enumerate(acts) if a["name"] == name)
     a = acts[k]
     out = a["prompt"]
+    symbols = [x for x in scene.get("symbols") or [] if x and x.lower() not in out.lower()]
+    if symbols and out:                             # the dream's symbols stay in every act, readable
+        out += f", {', '.join(symbols[:3])} clearly visible"
     if (scene.get("archetype") or scene.get("figures")) and out:     # a fast turn warps a face (Mac run 2026-12-04)
         out += ", the figure moves slowly and calmly, its face stays undistorted"
-    if k == 0:
+    long_ = a["frames"] >= interpreter.ACT_FRAMES[3.5]    # a short act has no time to rest: it moves all through
+    if k == 0 and long_:
         out += ", " + CALM_START
-    if k == len(acts) - 1:
+    if k == len(acts) - 1 and long_:
         out += ", " + CALM_END
     lk = interpreter.look_of(a["look"]) if scene.get("v") == 2 else {}
     if lk:
-        out += f", {lk['motion']}, one slow simple movement"
+        out += f", {lk['motion']}, " + ("one slow simple movement" if long_ else
+                                        "one clear, clearly visible movement from the first frame on")
     if lk.get("grade", {}).get("mono"):
         return f"{out}, black and white"
-    colours = COLOURS.get(scene.get("world", ""))
+    colours = colours_of(scene)
     return f"{out}, colours: {colours}" if colours else out
+
+
+def colours_of(scene: dict) -> str:
+    """#337: a dream's colours – its own palette, else its world's."""
+    return interpreter.palette_words(scene.get("palette", "")) or COLOURS.get(scene.get("world", ""), "")
 
 
 def journey_prompt(scene: dict, k: int) -> str:
@@ -1496,9 +1708,14 @@ def journey_prompt(scene: dict, k: int) -> str:
         text, look = acts[k]["prompt"], acts[k]["look"]
     lk = interpreter.look_of(look)
     out = f"{text}, {lk['words']}, dreamlike, surreal"
+    symbols = [x for x in scene.get("symbols") or [] if x]
+    if symbols:                                    # a journey ends in a clear picture, never in abstraction
+        out += f", one clear picture, {', '.join(symbols)} clearly recognisable"
+    if scene.get("world") in ABSTRACT_WORLDS:
+        out += f", {scene.get('element') or ELEMENTS[scene['world']]} only faintly in the background"
     if lk.get("grade", {}).get("mono"):
         return f"{out}, black and white"
-    colours = COLOURS.get(scene.get("world", ""))
+    colours = colours_of(scene)
     return f"{out}, colours: {colours}" if colours else out
 
 
@@ -1512,13 +1729,19 @@ def start_prompt(scene: dict) -> str:
             continue
         if f["part"] in ("left", "right"):
             out.append(f"{arch['name']} on the {f['part']} side of the picture")
+        out.append(f"{arch['name']}'s face large, turned towards the viewer, calm and clearly lit")   # recognisable
         signs = interpreter.sign_words(arch, scene.get("sign", "hint"))
         if signs:
             out.append(signs)
+    symbols = [x for x in scene.get("symbols") or [] if x]
+    if symbols:                                    # never lost in the world's pattern
+        out.append(f"{', '.join(symbols)} clearly visible and recognisable")
+    if scene.get("world") in ABSTRACT_WORLDS:
+        out.append(f"{scene.get('element') or ELEMENTS[scene['world']]} only faintly in the background")
     if interpreter.look_of(scene.get("look", "")).get("grade", {}).get("mono"):
         out.append("black and white")
-    elif COLOURS.get(scene.get("world", "")):
-        out.append(f"colours: {COLOURS[scene['world']]}")
+    elif colours_of(scene):
+        out.append(f"colours: {colours_of(scene)}")
     return ", ".join(out)
 
 
@@ -1532,9 +1755,9 @@ def memory_prompt(scene: dict) -> str:
 
 
 def close_to_photo(scene: dict) -> bool:
-    """A scene of the new format with a photo, painted over closely (owner 2026-12-05: "close to the original picture,
-    paint it over"): the start picture keeps the photo's outlines and colours and is painted in the look – no memory
-    video first. `plan --memory dream` brings back #327's way (the video model dreams the photo away first)."""
+    """A scene of the new format with a photo re-created closely: the start picture is painted anew along the photo's
+    outlines, as true to its details as possible, never the photo itself – no memory video first. `plan --memory dream`
+    brings back #327's way (the video model dreams the photo away first)."""
     return bool(scene.get("memory")) and scene.get("v") == 2 and settings().get("memory_way", "close") == "close"
 
 
@@ -1570,9 +1793,22 @@ def remembered(scene: dict, folder: str, painter, tell, step):
     return Image.open(kept).convert("RGB")
 
 
-MEMORY_OVER = 0.55      # how much of a photo is painted anew when it is painted over closely (img2img, outlines kept)
+PHOTO_CONTROL = 0.8     # a photo re-created: painted anew from words along its outlines (the canny ControlNet at this
+#                         strength) – no pixel of the photo is painted over, so the photo itself never shows
+PHOTO_START = ("A photo is given: the start picture re-creates it as faithfully as possible, painted anew in the look - "
+               "describe in 'start' its composition, every object, the clothing and jewellery, the colours, the light and "
+               "the expressions in detail (never name a real person, place or text), and add the dream's symbols to it.")
+PHOTO_LOOK = "painted"  # a photographic look would leave the photo as it was: such a scene is painted instead
 TURN = 12               # #331: frames the last picture of an act takes to cross into the same picture in the new look
+FADE = 18               # frames of a crossfade between two acts (the end of one over the beginning of the next)
 ROUNDS = 2              # #331: start pictures are painted at most twice (the interpreter may ask for new ones once)
+
+
+def lora_kw(scene: dict, share: float = 1.0) -> dict:
+    """#338: what a picture of the scene is painted with of its style LoRA (none: nothing); a face's own pass with
+    `styleloras.FACE_SHARE` of its strength, so the person stays recognisable."""
+    spec = styleloras.spec(scene, share)
+    return {"lora": spec} if spec else {}
 
 
 def figures_of(scene: dict) -> list:
@@ -1608,8 +1844,10 @@ def _start_v2(scene: dict, folder: str, painter, tell, init) -> object:
         with contextlib.suppress(OSError, ValueError):
             style = Image.open(style_path(scene["style"])).convert("RGB")
     prompt = start_prompt(scene)
-    n, per = max(1, int(scene.get("variants") or 1)), (70 if rf else 35)
     painted = [{"faces": f["faces"], "part": f["part"], "lora": f["lora"]} for f in figs]
+    n, per = max(1, int(scene.get("variants") or 1)), (70 if rf else 35)
+    if not rf and not close and init is None and not painted and style is None:
+        per = still_steps(scene)                       # #339: Z-Image's few steps
     choice = _read(os.path.join(folder, "pick.json"), {})
     for rnd in range(ROUNDS):
         if choice and choice.get("round") == rnd:      # chosen before a stop: on from there
@@ -1625,21 +1863,24 @@ def _start_v2(scene: dict, folder: str, painter, tell, init) -> object:
                 def step(j, m, i=i):
                     tell("start", i * per + j + 1, n * per)
                 if close:
-                    img = painter.restyle(init, prompt, seed, look, painted, style, step, over=MEMORY_OVER)
-                elif rf:
+                    img = painter.restyle(init, prompt, seed, look, painted, style, step, control=PHOTO_CONTROL,
+                                          **lora_kw(scene))
+                elif rf:                               # the realistic first picture without the style LoRA
                     raw = painter.still(prompt, seed, [], [], init, step, look=real, figures=painted, style=None)
                     img = painter.restyle(raw, prompt, seed, look, painted, style,
-                                          lambda j, m, i=i: tell("start", i * per + 35 + j + 1, n * per))
+                                          lambda j, m, i=i: tell("start", i * per + 35 + j + 1, n * per),
+                                          **lora_kw(scene))
                 else:
-                    img = painter.still(prompt, seed, [], [], init, step, look=look, figures=painted, style=style)
+                    img = paint_new(scene, painter, prompt, seed, step, look, figures=painted, style=style, init=init)
                 _save_png(img, path)
             variants.append(Image.open(path).convert("RGB"))
-        if n == 1:
+        symbols = [x for x in scene.get("symbols") or [] if x]
+        if n == 1 and not symbols:                     # with symbols one variant is looked at too: recognisable?
             choice = {"round": rnd, "pick": 0, "again": False, "faces": {}}
         else:
             tell("pick", 0, 1)
             got = interpreter.pick(scene.get("meaning", ""), [{"who": f["who"], "part": f["part"]} for f in figs],
-                                   variants)
+                                   variants, symbols)
             choice = {"round": rnd, "pick": 0, "again": False, "faces": {}, "why": "no Claude: the first variant"} \
                 if got is None else {"round": rnd, **got, "faces": {str(k): v for k, v in got["faces"].items()}}
             if choice["again"] and rnd == ROUNDS - 1:
@@ -1653,7 +1894,8 @@ def _start_v2(scene: dict, folder: str, painter, tell, init) -> object:
     todo = [(i, f) for i, f in enumerate(figs) if f["crops"] and str(i) in (choice.get("faces") or {})]
     for i, f in todo:                                   # one face at a time, only its own crops
         img = painter.face(img, choice["faces"][str(i)], f["faces"], prompt, look, scene["seed"] + 7 * (i + 1),
-                           lambda j, m, k=k: tell("faces", k * 40 + j + 1, 40 * len(todo)))
+                           lambda j, m, k=k: tell("faces", k * 40 + j + 1, 40 * len(todo)),
+                           **lora_kw(scene, styleloras.FACE_SHARE))
         k += 1
     return img
 
@@ -1665,17 +1907,26 @@ def _continued(scene: dict, painter, step) -> object:
     last = Image.open(diary.last_frame(scene["continues"])).convert("RGB").resize(STILL_SIZE)
     figs = [{"faces": f["faces"], "part": f["part"]} for f in figures_of(scene)]
     return painter.restyle(last, start_prompt(scene), scene["seed"], interpreter.still_words(scene.get("look", "")),
-                           figs, None, step)
+                           figs, None, step, **lora_kw(scene))
 
 
 def _join(scene: dict, made: dict, folder: str) -> list:
     """The acts forward only; #331 a change of look: the last frame of the act before crosses into the same picture
-    painted anew (TURN frames), the next act goes on from there."""
+    painted anew (TURN frames), the next act goes on from there; an act on a new picture of its own follows in a hard
+    cut or crosses in over the last FADE frames."""
     from PIL import Image
     acts, changes = acts_of(scene), turns(scene)
     seq = list(made[acts[0]["name"]])
     for a in acts[1:]:
-        if a["name"] in changes:
+        if a["into"] == "cut":                         # a hard cut: the new picture at once
+            seq += made[a["name"]]
+        elif a["into"] == "fade":                      # a crossfade: the act's end over the next one's beginning
+            nxt = made[a["name"]]
+            f = max(1, min(FADE, len(seq) - 1, len(nxt) - 1))
+            for j in range(f):
+                seq[len(seq) - f + j] = Image.blend(seq[len(seq) - f + j], nxt[j].resize(seq[-1].size), (j + 1) / (f + 1))
+            seq += nxt[f:]
+        elif a["name"] in changes:
             turned = Image.open(os.path.join(folder, f"turn-{a['name']}.png")).convert("RGB").resize(seq[-1].size)
             seq += [Image.blend(seq[-1], turned, j / TURN) for j in range(1, TURN)]
             seq += made[a["name"]]
@@ -1691,10 +1942,11 @@ def finished(scene: dict, seq: list, folder: str, tween=None) -> tuple:
     jpegs = [_jpeg(f) for f in seq]
     if scene.get("v") != 2:
         return jpegs, FPS, {}
-    grade = interpreter.look_of(scene.get("look", ""))["grade"]
+    grade = scene.get("grade") or interpreter.look_of(scene.get("look", ""))["grade"]   # #337: varied per clip
     lut = os.path.join(folder, "grade.cube")
     with open(lut, "w") as f:
-        f.write(finish.lut(scene.get("world", ""), grade))
+        own = interpreter.PALETTES.get(scene.get("palette", ""), {}).get("stops")    # #337: the dream's palette
+        f.write(finish.lut(scene.get("world", ""), grade, own))
     factor = settings()["tween"]
     more = (tween or finish.tween)(jpegs, factor) if factor > 1 else None
     info = {"vf": finish.chain(lut, grade, factor, FPS, rife=more is not None), "tween": factor}
@@ -1708,29 +1960,61 @@ def finished(scene: dict, seq: list, folder: str, tween=None) -> tuple:
 def journey(scene: dict, k: int, src, folder: str, painter, tell) -> list:
     """#335 a journey act (#317's "Traumreise", without hurry): key pictures, each painted from the one before seen a
     little closer and turned, while the prompt and the start noise wander from where the picture comes from to the
-    act's motif; the frames between them blended. Each key picture is kept: a stop loses at most the one under way."""
+    act's motif; the frames between them blended. Each key picture is kept: a stop loses at most the one under way.
+    Its goal – the act's motif painted once by SDXL like a start picture, clear and recognisable – is where it ends:
+    every key is painted from the start and the goal blended (`ways.key_base`), never from the key before, so nothing
+    piles up into a pattern, and the last key is the goal itself, as the camera sees it there."""
     from PIL import Image
     act = acts_of(scene)[k]
-    n, J = ways.journey_keys(act["frames"]), ways.JOURNEY
+    n = ways.journey_keys(act["frames"])
     keep = os.path.join(folder, act["name"] + ".keys")
     os.makedirs(keep, exist_ok=True)
     came, goes = journey_prompt(scene, k - 1), journey_prompt(scene, k)
-    keys = [src]
-    tell(act["name"], 0, n)
-    for i in range(1, n + 1):
-        path = os.path.join(keep, f"{i:04d}.jpg")
+    seed, seed2 = scene["seed"] + 300 + k, scene["seed"] + 301 + k
+
+    def kept(path, paint):
         if os.path.isfile(path):
-            keys.append(Image.open(path).convert("RGB").resize(src.size))
-        else:
-            moved = ways.step_view(keys[-1], J["zoom"], J["rot"])
-            img = painter.journey(moved, came, goes, ways.journey_u(i, n), scene["seed"] + 300 + k,
-                                  scene["seed"] + 301 + k).convert("RGB").resize(src.size)
-            with open(path + ".part", "wb") as f:
-                f.write(_jpeg(img, 95))
-            os.replace(path + ".part", path)
-            keys.append(img)
-        tell(act["name"], i, n)
+            return Image.open(path).convert("RGB").resize(src.size)
+        img = paint().convert("RGB").resize(src.size)
+        with open(path + ".part", "wb") as f:
+            f.write(_jpeg(img, 95))
+        os.replace(path + ".part", path)
+        return img
+    tell(act["name"], 0, n + 1)
+    goal = kept(os.path.join(keep, "goal.jpg"), lambda: paint_new(
+        scene, painter, f"{goes}, one clear recognisable picture, calm composition", seed2, lambda j, m: None,
+        interpreter.still_words(act["look"])))
+    tell(act["name"], 1, n + 1)
+    keys = [src]
+    for i in range(1, n + 1):
+        def paint(i=i):
+            if i == n:                                 # it arrives: the goal itself, never painted over again
+                return ways.seen(goal, src.size, i)
+            return painter.journey(ways.key_base(src, goal, i, n), came, goes, ways.journey_u(i, n), seed, seed2)
+        keys.append(kept(os.path.join(keep, f"{i:04d}.jpg"), paint))
+        tell(act["name"], i + 1, n + 1)
     return ways.journey_frames(keys, act["frames"])
+
+
+def painted_by(scene: dict, painter, folder: str) -> str:
+    """#339: the models of a dream's pictures, for the clip's licence: "sdxl", "zimage" or "zimage+sdxl". Z-Image counts
+    once it painted one of them (in this run, or in an earlier one that stopped – the mark in the scene's folder)."""
+    mark = os.path.join(folder, "zimage.used")
+    if getattr(painter, "zimage_used", False) and not os.path.isfile(mark):
+        open(mark, "w").close()
+    if not os.path.isfile(mark):
+        return "sdxl"
+    sdxl_too = (scene.get("memory") or scene.get("continues") or scene.get("style") or turns(scene)
+                or getattr(painter, "zimage_failed", False))
+    return "zimage+sdxl" if sdxl_too else "zimage"
+
+
+def paint_shot(scene: dict, act: dict, k: int, path: str, painter, tell, figs: list) -> None:
+    """The new picture an act after a cut or a crossfade begins on (#339: in the dream's model), kept at `path`."""
+    part = "shot-" + act["name"]
+    tell(part, 0, still_steps(scene))
+    _save_png(paint_new(scene, painter, shot_prompt(scene, act), scene["seed"] + 700 + k,
+                        lambda i, n: tell(part, i + 1, n), interpreter.still_words(act["look"]), figures=figs), path)
 
 
 def run_scene(scene: dict, painter=None, report=None, until: str = "") -> str:
@@ -1781,13 +2065,19 @@ def run_scene(scene: dict, painter=None, report=None, until: str = "") -> str:
             tell("start", 0, 35)
             img = painter.still(scene["start"], scene["seed"], refs, weights, init, stepper("start"))
         _save_png(img, start_png)
+    painted_by(scene, painter, folder)                 # #339: kept, should the run stop before the clip
     start = Image.open(start_png).convert("RGB")
     if "start" not in done:
         done.append("start")
     if until == "start":
+        if zimage_planned(scene):                      # #339: a Z-Image dream's new act pictures too – the pod never
+            for k, act in enumerate(acts):             # loads Z-Image
+                shot = os.path.join(folder, f"shot-{act['name']}.png")
+                if act["name"] in shots(scene) and not os.path.isfile(shot):
+                    paint_shot(scene, act, k, shot, painter, tell, [])
         return ""
     made: dict = {}
-    changes = turns(scene)
+    changes, new = turns(scene), shots(scene)
     figs = None
     for k, act in enumerate(acts):
         name = act["name"]
@@ -1796,13 +2086,20 @@ def run_scene(scene: dict, painter=None, report=None, until: str = "") -> str:
             made[name] = _frames_of(kept)
             continue
         src = start if k == 0 else made[acts[k - 1]["name"]][-1]
-        if name in changes:                            # #331: the look changes – the last picture painted anew
+        if name in new:                                # a cut or a crossfade: a new picture of the act's own
+            shot = os.path.join(folder, f"shot-{name}.png")
+            if not os.path.isfile(shot):
+                figs = figs if figs is not None else [{"faces": f["faces"], "part": f["part"]} for f in figures_of(scene)]
+                paint_shot(scene, act, k, shot, painter, tell, figs)
+            src = Image.open(shot).convert("RGB").resize(start.size, Image.LANCZOS)
+        elif name in changes:                            # #331: the look changes – the last picture painted anew
             turned = os.path.join(folder, f"turn-{name}.png")
             if not os.path.isfile(turned):
                 figs = figs if figs is not None else [{"faces": f["faces"], "part": f["part"]} for f in figures_of(scene)]
                 tell("turn-" + name, 0, 35)
                 _save_png(painter.restyle(src, act["prompt"], scene["seed"] + 500 + k,
-                                          interpreter.still_words(act["look"]), figs, None, stepper("turn-" + name)),
+                                          interpreter.still_words(act["look"]), figs, None, stepper("turn-" + name),
+                                          **lora_kw(scene)),
                           turned)
             src = Image.open(turned).convert("RGB")
         size = ways.act_size(*start.size)              # #335: every act in the video model's size
@@ -1835,7 +2132,8 @@ def run_scene(scene: dict, painter=None, report=None, until: str = "") -> str:
     import library
     cid = library.new_id(scene["title"], "")
     w, h = seq[0].size
-    info = {"prompt": scene["title"], "style": "", "method": "scene", "model": "sdxl", "seed": scene["seed"], "w": w,
+    info = {"prompt": scene["title"], "style": "", "method": "scene", "model": painted_by(scene, painter, folder),
+            "seed": scene["seed"], "w": w,
             "h": h, "world": scene["world"], "element": scene["element"], "loop": "plain",
             "secs": round(len(seq) / FPS, 1), "acts": {a: scene.get(a, "") for a in ("start", "action", "climax")},
             **extra}
@@ -1843,7 +2141,7 @@ def run_scene(scene: dict, painter=None, report=None, until: str = "") -> str:
         info.update(look=scene.get("look", ""), meaning=scene.get("meaning", ""),
                     acts={"start": scene["start"], **{a["name"]: a["prompt"] for a in acts}},
                     figures=[f["archetype"] for f in scene.get("figures") or []],
-                    ways=[a["way"] for a in acts])
+                    ways=[a["way"] for a in acts], lora=scene.get("lora", ""))
     if scene.get("archetype"):
         info["archetype"] = scene["archetype"]
     library.add(cid, frames, info, fps, thumb=_jpeg(start))
@@ -1954,6 +2252,8 @@ def part_name(part: str) -> str:
         return i18n.t("Act {n}", n=part[3:])
     if re.fullmatch(r"turn-act\d", part):
         return i18n.t("New look for act {n}", n=part[8:])
+    if re.fullmatch(r"shot-act\d", part):
+        return i18n.t("New picture for act {n}", n=part[8:])
     return PART_NAMES["start"]()
 
 
@@ -2212,6 +2512,9 @@ def main(argv=None) -> int:
     a.add_argument("--way", default="", choices=["", *ways.WAYS], help="#335: how every act is made – motion (video "
                    "model), camera (a move over the picture), journey (Dream's morph); default: the interpreter's")
     a.add_argument("--style", default="", help="a style picture (see `style list`)")
+    a.add_argument("--lora", default="", help="#338: a style LoRA (see `loras`), or none (default: the interpreter's)")
+    a.add_argument("--model", default="", choices=["", *models.STILL_MODELS], help="#339: what paints the dream's new "
+                   "pictures – sdxl or zimage (Z-Image-Turbo; not with archetypes or a style picture); default: chance")
     a.add_argument("--variants", type=int, default=None, help="start pictures to choose from (default: the setting)")
     a.add_argument("--influence", default="", help="an experience or a scene to be dreamed (text or its number)")
     a.add_argument("--climax", default="", help="an extra 2.5 s turn after the action")
@@ -2235,6 +2538,7 @@ def main(argv=None) -> int:
                            "first dreamed away by the video model (dream)")
             p.add_argument("--auto-dream", choices=("on", "off"), help="#334: plan dreams from the impressions itself")
             p.add_argument("--gather", type=float, help="#334: hours impressions gather before a dream is planned")
+            p.add_argument("--zimage", choices=("on", "off"), help="#339: Z-Image-Turbo may paint some dreams' pictures")
     for name in ("remove", "retry"):
         sub.add_parser(name).add_argument("id")
     p = sub.add_parser("place", help="a scene to this Mac or to RunPod")
@@ -2243,23 +2547,28 @@ def main(argv=None) -> int:
     sub.add_parser("batch", help="(on the clip pod) make the pod's queue")
     sub.add_parser("cloud", help="scenes on RunPod: plan | run | status | stop | auto | volume (see subconscious_cloud.py)",
                    add_help=False).add_argument("rest", nargs=argparse.REMAINDER)
+    sub.add_parser("lora", help="#342: a style LoRA of one's own: new | add | review | caption | plan | train | status | "
+                   "stop | try | list | remove (see loratrain.py)", add_help=False).add_argument("rest", nargs=argparse.REMAINDER)
     p = sub.add_parser("move")
     p.add_argument("id")
     p.add_argument("pos", type=int)
-    for name in ("start", "pause", "resume", "stop", "worlds", "serve", "menubar", "yield", "install", "uninstall"):
+    for name in ("start", "pause", "resume", "stop", "worlds", "loras", "serve", "menubar", "yield", "install", "uninstall"):
         sub.add_parser(name)
     sub.add_parser("work").add_argument("id")
     p = sub.add_parser("archetype")
     p.add_argument("action", choices=("add", "list", "remove", "picture", "clear", "face", "faces"))
     p.add_argument("name", nargs="?", default="")
     p.add_argument("--about", default="")
-    p.add_argument("--signs", default="", help="its signs, e.g. a staff with a fire ball at each end")
+    p.add_argument("--signs", default="", help="its signs, e.g. a lantern that burns blue")
     p.add_argument("--picture", action="append", default=[], help="a reference picture (again for more)")
     p.add_argument("--box", default="", help="face: where the face is, x0,y0,x1,y1 as fractions (else: the picture is the face)")
     p = sub.add_parser("style", help="style pictures: the look, never the content")
     p.add_argument("action", choices=("add", "list", "remove"))
     p.add_argument("name", nargs="?", default="")
     p.add_argument("--picture", default="")
+    p = sub.add_parser("rules", help="the owner's own rules for the dream interpreter (kept in the config folder)")
+    p.add_argument("action", choices=("show", "set", "clear"))
+    p.add_argument("--file", default="", help="set: read the rules from this file (else from stdin)")
     sub.add_parser("rife", help="install RIFE (in-between frames for the slow motion, ~440 MB)")
     p = sub.add_parser("impression", help="#332: an impression of the day (kept as given, read before the next dream)")
     p.add_argument("action", choices=("add", "list", "remove"))
@@ -2298,10 +2607,10 @@ def main(argv=None) -> int:
     if cmd == "add" and o.write and not (o.story or o.influence or o.start or o.action):
         try:                                           # #332: the day's impressions and the dream memory
             scene, how = dream_of_the_day(True, o.world, o.look, o.secs, o.where, o.variants, o.style, o.archetype,
-                                          o.way)
+                                          o.way, o.lora, o.model)
         except ValueError as e:
             _say("Nothing to dream from yet: give impressions (impression add) or a story."
-                 if str(e) == "nothing" else "Unknown style world, archetype, look or style picture.")
+                 if str(e) == "nothing" else "Unknown style world, archetype, look, style picture or style LoRA.")
             return 2
         if how != "claude":
             _say("Claude could not interpret the dream – planned by rule instead.")
@@ -2323,7 +2632,8 @@ def main(argv=None) -> int:
         try:
             scene, how = new_scene(o.story, o.world, o.element, (o.archetype or [""])[0], infl, o.climax, o.write,
                                    o.title, where=o.where, look=o.look, secs=o.secs, figures=o.archetype[1:],
-                                   style=o.style, variants=o.variants, start=o.start, action=o.action, way=o.way)
+                                   style=o.style, variants=o.variants, start=o.start, action=o.action, way=o.way,
+                                   lora=o.lora, model=o.model)
         except ValueError as e:
             if str(e) == "world":
                 _say("Unknown style world (see: dream-subconscious worlds).")
@@ -2331,6 +2641,8 @@ def main(argv=None) -> int:
                 _say("Unknown archetype (see: dream-subconscious archetype list).")
             elif str(e) == "style":
                 _say("Unknown style picture (see: dream-subconscious style list).")
+            elif str(e) == "lora":
+                _say("Unknown style LoRA (see: dream-subconscious loras).")
             else:
                 _say("What happens? Give the dream as text, or --write.")
             return 2
@@ -2367,11 +2679,12 @@ def main(argv=None) -> int:
             _say("Night window like 01:00-07:00, or off.")
             return 2
         if any(v is not None for v in (o.night, o.idle, o.need_gb, o.freeze_max, o.variants, o.tween, o.memory,
-                                       o.auto_dream, o.gather)):
+                                       o.auto_dream, o.gather, o.zimage)):
             set_settings(night="" if (o.night or "").lower() == "off" else o.night, idle_min=o.idle,
                          need_gb=o.need_gb, freeze_max_min=o.freeze_max, variants=o.variants, tween=o.tween,
                          memory_way=o.memory,
-                         auto_dream=None if o.auto_dream is None else o.auto_dream == "on", gather_h=o.gather)
+                         auto_dream=None if o.auto_dream is None else o.auto_dream == "on", gather_h=o.gather,
+                         zimage=None if o.zimage is None else o.zimage == "on")
         p = plan()
         if o.json:
             print(json.dumps(p, ensure_ascii=False, indent=1))
@@ -2385,6 +2698,10 @@ def main(argv=None) -> int:
             _say("Plans a dream itself once impressions waited {h} h.", h=f"{st['gather_h']:g}")
         else:
             _say("Plans no dream itself (plan --auto-dream on).")
+        if st["zimage"]:
+            _say("Z-Image-Turbo paints some dreams' pictures, SDXL the others (plan --zimage off).")
+        else:
+            _say("Only SDXL paints the dreams' pictures (plan --zimage on).")
         if p["per_night"] is not None:
             _say("About {n} scenes fit into one night window.", n=p["per_night"])
         if p["runpod"]:
@@ -2400,6 +2717,9 @@ def main(argv=None) -> int:
     if cmd == "cloud":
         import subconscious_cloud
         return subconscious_cloud.main(o.rest)
+    if cmd == "lora":
+        import loratrain
+        return loratrain.main(o.rest)
     if cmd in ("remove", "retry", "move"):
         if cmd == "remove":
             ok = remove(o.id)
@@ -2426,6 +2746,10 @@ def main(argv=None) -> int:
     if cmd == "worlds":
         for k, v in ELEMENTS.items():
             print(f"{k:<9} {v}")
+        return 0
+    if cmd == "loras":                                 # #338: the style LoRAs a dream may use
+        for k, v in styleloras.available().items():
+            print(f"{k:<14} {v['strength']:<5} {v['looks']} [{v['licence']}]")
         return 0
     if cmd == "archetype":
         if o.action == "list":
@@ -2573,6 +2897,26 @@ def main(argv=None) -> int:
         ok = remove_style(o.name)
         _say("Done.") if ok else _say("No such style picture.")
         return 0 if ok else 2
+    if cmd == "rules":
+        if o.action == "show":
+            print(interpreter.own_rules() or i18n.t("No rules of your own yet."))
+            return 0
+        if o.action == "clear":
+            interpreter.set_rules("")
+            _say("Done.")
+            return 0
+        try:
+            text = open(o.file, encoding="utf-8").read() if o.file else sys.stdin.read()
+        except OSError:
+            _say("The file does not open.")
+            return 2
+        if not text.strip():
+            _say("No rules given.")
+            return 2
+        interpreter.set_rules(text)
+        _say("Your rules are kept ({n} characters); the interpreter reads them before every dream.",
+             n=len(interpreter.own_rules()))
+        return 0
     if cmd == "rife":
         found = finish.rife_binary()
         if not found:

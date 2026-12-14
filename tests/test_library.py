@@ -296,7 +296,7 @@ def test_no_page_makes_a_clip(lib, server, path):
 
 def test_guests_never_hear_what_the_deck_plays(server):
     """The titles of the owner's clips reach this Mac and Dream Control only (rights.scrub)."""
-    st = {"cmd": "clipdeck", "arg": {"id": "Fern witch.mp4", "title": "Fern witch"}}
+    st = {"cmd": "clipdeck", "arg": {"id": "Lantern keeper.mp4", "title": "Lantern keeper"}}
     assert server.rights.scrub("guest", st) is None and server.rights.scrub("control", st) == st
     m = {"cmd": "media", "arg": {"kind": "vid", "url": "/media/g-1.mp4", "clip": {"title": "x"}}}
     assert server.rights.scrub("guest", m) == {"cmd": "media", "arg": {"kind": "vid", "url": "/media/g-1.mp4"}}

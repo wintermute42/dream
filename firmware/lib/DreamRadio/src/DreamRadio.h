@@ -20,6 +20,11 @@
 //                                                     by the button and not yet taken by Dream
 //                      P <mac> <hex>                  a packet of a paired stick
 //                      B                              its button was pressed: the clutch the other way
+//                      X 1 <unit version> <switch> | X 0   #336: the knob box (DreamKnobs.h) on its Grove port is there
+//                                                     or not – with every H line and at once on a change
+//                      E <knob> <detents>             #336: a knob (1 … 8) turned, signed whole detents
+//                      F <knob> 1|0                   #336: its button pressed / released
+//                      S 1|0                          #336: the box's switch
 //   Dream → receiver   ?                              say H now
 //                      T <mac> <hex>                  a packet for that stick
 //                      L g | b | r                    the LED (green: a wristband there, clutch engaged; blue: there,
@@ -27,6 +32,7 @@
 //                      K <mac>                        that newly paired stick was taken (allowed)
 //                      W                              open the pairing window
 //                      C <channel>                    use this channel (1 … 13)
+//                      V <hex>                        #336: the knob box's 9 LEDs, R G B each (27 bytes, 54 digits)
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
@@ -45,6 +51,7 @@ static const uint8_t FIRST_CHANNEL = 1, LAST_CHANNEL = 13;
 static const uint8_t DEFAULT_CHANNEL = 1;
 static const int MAX_PEERS = 6;                      // ESP-NOW keeps at most 7 encrypted peers; one stays free
 static const uint32_t PAIR_WINDOW_MS = 30000;
+static const size_t BOX_LEDS = 9;                    // #336: the knob box's LEDs (V)
 // ESP-NOW's primary key: every frame between a stick and its receiver is encrypted with that stick's own key (LMK,
 // made at random at the pairing); the primary key only wraps it and is not a secret
 static const uint8_t PMK[KEY] = {'D', 'r', 'e', 'a', 'm', '-', 'w', 'e', 'a', 'r', '-', 'r', 'a', 'd', 'i', 'o'};
@@ -105,7 +112,7 @@ inline bool macParse(const char* s, size_t len, uint8_t mac[6]) {
 
 // ---------- the serial line: Dream's commands, read by the receiver ----------
 struct Command {
-  char what;              // '?', 'T', 'L', 'K', 'W', 'C' – 0: not understood
+  char what;              // '?', 'T', 'L', 'K', 'W', 'C', 'V' – 0: not understood
   uint8_t mac[6];
   uint8_t data[MAX_FRAME];
   size_t len;
@@ -141,6 +148,12 @@ inline bool readCommand(const char* line, size_t n, Command* c) {
     return true;
   }
   if (w == 'K' && macParse(rest, left, c->mac)) { c->what = w; return true; }
+  if (w == 'V' && left == 6 * BOX_LEDS) {        // #336: the box's LEDs, exactly nine colours
+    if (fromHex(rest, left, c->data, MAX_FRAME) != static_cast<int>(3 * BOX_LEDS)) return false;
+    c->len = 3 * BOX_LEDS;
+    c->what = w;
+    return true;
+  }
   if (w == 'T' && left > 13 && rest[12] == ' ' && macParse(rest, 12, c->mac)) {
     int m = fromHex(rest + 13, left - 13, c->data, MAX_FRAME - HEAD);
     if (m <= 0) return false;

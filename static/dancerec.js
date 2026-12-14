@@ -179,6 +179,28 @@
     };
   }
 
+  // #196: playing a session as if it came live – what a detector is fed while a player runs: the frames its position
+  // passed since the call before, each once and in order, as the detector's input (`input`: the camera's points and the
+  // motion sensor's raw values on the session's clock). However fast the page draws and whatever the speed, no frame is
+  // fed twice and none left out. A jump – told by the position, not the frame: a short loop may start again on the frame
+  // it left – feeds at most the second before the new position (the detector starts anew after a jump in time and
+  // warms up on it); a loop that starts again feeds its stretch from its beginning.
+  function feeder(p) {
+    let last = -1, lastPos = 0;
+    return {
+      next() {
+        const s = p.session, here = p.index, pos = p.pos, back = last >= 0 && pos < lastPos - 1e-9;
+        if (!s.frames.length) return [];
+        const loop = p.loop, start = loop && back && pos >= loop[0] - 1e-9 ? loop[0] : -Infinity;
+        const first = i => (i < s.frames.length - 1 && s.frames[i].t < start - 1e-9 ? i + 1 : i);   // the loop's first frame, not the one before it
+        const from = last < 0 ? here : back ? first(p.at(Math.max(pos - 1, start))) : Math.max(last + 1, p.at(s.frames[here].t - 1));
+        const out = []; for (let i = from; i <= here; i++) out.push(input(s.frames[i]));
+        last = here; lastPos = pos; return out;
+      },
+      reset() { last = -1; lastPos = 0; },
+    };
+  }
+
   // The stretches a gesture was recognised in: [{t0, t1, name}] – the band on the time line; #279: a single accent is
   // the quarter of a second it acts fully ({…, once: true})
   function gestures(s) {
@@ -261,7 +283,7 @@
   }
 
   const api = { FORMAT, VERSION, RATE, MAX_SECONDS, RAW_MAX, LIGHTS_MAX, rawPack, lightsPack, BODY, BONES, HAND_BONES, TIPS, WRIST, SRC, pack, unpack, input, body, hand21, wrist, session, good, ring, moment,
-    recorder, player, gestures, review, poses, testFile, check, verdict, clutch, WORDS };
+    recorder, player, feeder, gestures, review, poses, testFile, check, verdict, clutch, WORDS };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DreamDanceRec = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -254,6 +254,15 @@
   .starlamp span { flex: 0 0 auto; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .starlamp small { text-align: right; }
   #huepair.on { background: var(--accent); color: #140b1f; border-color: transparent; }
+  /* #336: the knob box – a tile per knob: number, what it moves, the value as a bar in its LED's colour */
+  .knobtiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin-top: 4px; font-size: 11px; }
+  .knobtiles.gone { opacity: .55; }
+  .knob { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px 6px; padding: 4px 6px;
+    border: 1px solid var(--line); border-radius: 8px; }
+  .knob.off { border-style: dashed; color: var(--muted); }
+  .knob span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .knob i { grid-column: 1 / -1; display: block; height: 4px; border-radius: 2px; background: var(--accent); width: 0; }
+  #panel .knob .btn { grid-row: 1; grid-column: 3; padding: 0 5px; min-height: 0; height: 18px; min-width: 0; line-height: 16px; font-size: 10px; }
   /* #277: the worn devices – a StickS3 on the wrist (wearcard.js) */
   .wearlist { display: grid; gap: 6px; margin-top: 4px; }
   .wearitem { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 2px 8px; padding: 6px 8px;
@@ -773,6 +782,12 @@
     </div>
     <div id="midimap" style="font-size:12px;margin-top:4px"></div>
   </div>
+  <!-- #336: the knob box on the USB receiver – learned with the MIDI list above (knobs.py, knobbox.js) -->
+  <div class="row" id="knobrow">
+    <label>Knob box (8 knobs on the receiver)</label>
+    <div id="knobstate" style="font-size:12px;color:var(--muted)">Knob box: not connected</div>
+    <div id="knobtiles" class="knobtiles"></div>
+  </div>
 
   <div class="row">
     <label>Sensor input (phone on the arm, wristband)</label>
@@ -1017,6 +1032,7 @@
 <script src="/static/reccard.js"></script>
 <script src="/static/recorder.js"></script>
 <script src="/static/wearcard.js"></script>
+<script src="/static/knobbox.js"></script>
 <script src="/static/claudecard.js"></script>
 <script src="/static/clipplay.js"></script>
 <script src="/static/clipdeck.js"></script>
@@ -2039,6 +2055,9 @@
   // #249: the stream is the movement engine's (movement.js): all sources feed it, and the mode in use – mood,
   // flowtrack, dance; one at a time – is only the table that is applied to it. A change of mode fades.
   const danceDet = DreamDance.create(), mover = DreamMove.create({ maps: DreamDanceMap });
+  // #196: the lab's sessions are detected anew by a detector of their own, set like the live one (its tolerances, taught
+  // moves, base movements of one's own): the live one keeps its clock and memory meanwhile
+  const replayDet = DreamDance.create(), dets = [danceDet, replayDet];
   let moveTables = {}, moveRemote = [], danceFrame = null, danceAt = 0, danceOut = {}, danceSens = null, danceSensAt = 0;
   const moveMode = () => $('move_mode').value;
   const moveOpts = () => ({ off: moveOff, cam: $('move_cam').checked });
@@ -2059,7 +2078,7 @@
   }
   // #265: how sure the detection must be of each accent of the set in use (and of a movement being taught: loose)
   function toleranceSync() {
-    danceDet.setTolerance({ ...(danceSlots ? danceSlots.tol : {}), ...(danceProbe ? { [danceProbe]: 'loose' } : {}) });
+    for (const d of dets) d.setTolerance({ ...(danceSlots ? danceSlots.tol : {}), ...(danceProbe ? { [danceProbe]: 'loose' } : {}) });
   }
   const danceOn = () => moveMode() !== 'off';          // the stream runs in every mode
   const moveGain = k => danceOut[k] || 0;              // what a target of the one interface is at
@@ -2153,7 +2172,7 @@
   }
   // what the targets are at, every frame of the stage: without a fresh record everything glides to rest
   // #243: while the dance lab plays a session back, its record stands in for the live one
-  let dancePlay = null, danceInput = null, danceFbSecs = 4;
+  let dancePlay = null, danceInput = null, danceFbSecs = 4, playInput = null;
   const danceNow = () => dancePlay || (danceOn() && danceFrame && performance.now() - danceAt < 500 ? danceFrame : null);
   // the camera's own energy where the stream has none of it yet (someone is there, the hands not found)
   const camEnergy = () => (flowOn() && mo && mo.present && performance.now() - moAt < 500 ? { energy: mspeed(), conf: 0.5 } : null);
@@ -3545,6 +3564,7 @@
     else if (outStages > 1) c.push(['warn', T('⚠ {n} stage windows open – the output shows this one', { n: outStages })]);
     if (+$('master').value < 0.05) c.push(['warn', '■ Blackout']); else if (+$('master').value < 0.98) c.push(['', 'Master ' + Math.round($('master').value * 100) + ' %']);
     if (midiPorts) c.push(['ok', '🎛 MIDI']);   // #179: by the state, not by a (German) text
+    if (knobThere) c.push(['ok', T('🎚 Knob box')]);   // #336
     if (sensLive) c.push(['ok', '📡 Sensor']);
     for (const d of wearNow.devices || []) if (d.kind === 'sticks3' && d.paired) {   // #277: connected, gone, battery low
       c.push(!d.live ? ['warn', T('⌚ {d} gone', { d: d.name })] : d.low ? ['warn', T('⌚ {d}: battery {p} %', { d: d.name, p: d.battery })] : ['ok', '⌚ ' + d.name]);
@@ -3566,13 +3586,20 @@
   // ---------- MIDI controller: status, learning, mappings (the server reads the controller) ----------
   const MIDI_NAMES = Object.fromEntries([...$('miditarget').options].map(o => [o.value, o.textContent.replace(T('Button: '), '')]));
   let midiMap = {};
+  // #336: the knob box – its tiles; the bars follow the sliders' values
+  const knobBox = KnobBox.mount({ line: $('knobstate'), tiles: $('knobtiles'), names: MIDI_NAMES, send: msg => sendCtl(msg),
+    valueOf: t => { const el = $(t); return el && el.max !== '' ? (+el.value - +el.min) / ((+el.max - +el.min) || 1) : null; } });
+  let knobThere = false;
+  setInterval(() => knobBox.tick(), 300);
   function showMidi(m) {
+    if (m.box) { knobBox.show(m.box); knobThere = !!m.box.there; }
     if (m.map) midiMap = m.map;
     if (m.ports) midiPorts = m.error ? 0 : m.ports.length;
     if (m.ports) $('midistate').textContent = m.error || (m.ports.length ? T('Connected: {p}', { p: m.ports.join(', ') }) : T('no MIDI device (plugging it in is enough)'));
     if (m.learned) { $('midilearn').classList.remove('rec'); status(T('MIDI learned: {k} → {t}', { k: m.learned.key, t: MIDI_NAMES[m.learned.target || m.learned.action] })); }
     const box = $('midimap'); box.textContent = '';
     for (const [k, v] of Object.entries(midiMap)) {
+      if (k.startsWith('box:')) continue;                // #336: the knob box has its own tiles
       const row = document.createElement('div'); row.style.cssText = 'display:flex;justify-content:space-between;gap:6px';
       const t = document.createElement('span'); t.textContent = `${MIDI_NAMES[v.target || v.action] || '?'} ← ${k}`;
       const x = document.createElement('button'); x.className = 'btn'; x.textContent = '✕'; x.title = T('Delete the mapping'); x.style.padding = '0 8px';
@@ -3585,7 +3612,7 @@
   $('blackout').onclick = () => sendCtl({ cmd: 'blackout' });   // #241: the server keeps the brightness before, like a MIDI button
   $('midilearn').onclick = () => {
     sendCtl({ midi_learn: $('miditarget').value }); $('midilearn').classList.add('rec');
-    status(T('MIDI: now turn or press on the controller …'));
+    status(T('MIDI: now turn or press on the controller (or a knob of the knob box) …'));
   };
   // ---------- motion sensors (OSC from a phone on the arm, later the wristband) ----------
   const SENS_NAMES = Object.fromEntries([...$('senstarget').options].map(o => [o.value, o.textContent]));
@@ -3887,7 +3914,8 @@
     const key = JSON.stringify([figs.map(f => [f.id, f.period, f.amp]), fitted && fitted.id, danceMoves]);
     if (key === movesKey) return;
     movesKey = key;
-    danceDet.setMoves([...figs, ...danceMoves.map(m => DreamMoves.compile(m.tpl, m.id)).filter(Boolean)]);
+    const compiled = [...figs, ...danceMoves.map(m => DreamMoves.compile(m.tpl, m.id)).filter(Boolean)];
+    for (const d of dets) d.setMoves(compiled);
     DancePanel.setNames([...danceMoves, ...figs.map((f, i) => ({ id: f.id, name: T('Figure {n} of “{p}”', { n: i + 1, p: fitted.name }) }))]); dancePanel.renamed();
   }
   // #253: the performers' profiles (kept by Dream: flowprofiles.py). The one chosen with the setting `flow_profile`
@@ -3913,7 +3941,8 @@
   let danceFaders = [];
   function fadersSet(list) {
     danceFaders = (Array.isArray(list) ? list : []).filter(f => f && typeof f.id === 'string' && typeof f.name === 'string');
-    danceDet.setFaders(danceFaders.map(f => DreamFaders.compile(f.model, f.id)).filter(Boolean));
+    const faders = danceFaders.map(f => DreamFaders.compile(f.model, f.id)).filter(Boolean);
+    for (const d of dets) d.setFaders(faders);
   }
   const fadersLoad = () => fetch('/dance/faders').then(r => (r.ok ? r.json() : null)).then(d => { if (d && Array.isArray(d.faders)) fadersSet(d.faders); }).catch(() => { /* asked again with the next change */ });
   fadersLoad();
@@ -3964,9 +3993,23 @@
       rows: tableRows,                                 // the lab's row to tune: flowtrack's on its page (the dance's are sentences)
       setRows: rows => { const m = tableMode(); if (!m) return; moveTables[m] = rows; dancePanel.map(rows); clearTimeout(danceMapTimer); danceMapTimer = setTimeout(() => { danceMapTimer = 0; sendCtl({ dance_map: moveTables[m], mode: m }); }, 200); },
       // #284: in Flowtrack a session with the spots of the light detection plays the poi back too
-      play: (rec, input) => {
-        dancePlay = rec && input && input.lights && moveMode() === 'flowtrack' ? poiStep(poiPlay, rec, input) : rec;
-        if (!rec) poiPlay.reset();
+      // #196: fed – the frames the playback passed since the last call, as the detector's input: they go through the
+      // detection in use as if they came live (the camera's points, the sensor's raw values – its tolerances, sets and
+      // taught moves act on them; replayDet); what it found stands in for the live record, and goes back to the lab
+      play: (rec, input, fed) => {
+        if (!rec) { dancePlay = playInput = null; replayDet.reset(); poiPlay.reset(); return null; }
+        if (!Array.isArray(fed)) {                     // a lab of an earlier version: the recorded record, as before
+          dancePlay = input && input.lights && moveMode() === 'flowtrack' ? poiStep(poiPlay, rec, input) : rec;
+          return null;
+        }
+        const poi = moveMode() === 'flowtrack';
+        const got = fed.map(inp => { const r = replayDet.step(inp); return poi && inp.lights ? poiStep(poiPlay, r, inp) : r; });
+        if (got.length) {                              // several frames at once (2×, a jump): none of their events is lost
+          const last = got[got.length - 1], events = got.flatMap(r => r.events || []);
+          const accent = last.accent || [...got].reverse().map(r => r.accent).find(Boolean) || null;
+          dancePlay = { ...last, events, accent }; playInput = fed[fed.length - 1];
+        }
+        return got;
       },
       secs: () => danceFbSecs, setSecs: v => { danceFbSecs = v; sendCtl({ set: { dance_fb_secs: v } }); },
       colours: () => ({ l: $('marker_l').value, r: $('marker_r').value }),
@@ -3979,7 +4022,7 @@
   // (after the groups and the budget), what each row asks for, the gesture, whether someone is seen and whether the
   // markers are
   function danceLive() {
-    const r = danceNow(), inp = danceInput, fresh = !!r && performance.now() - danceAt < 500;
+    const r = danceNow(), inp = dancePlay ? playInput : danceInput, fresh = !!r && (!!dancePlay || performance.now() - danceAt < 500);
     const seenOf = h => [].concat((inp && inp.hands && inp.hands[h]) || []).filter(Boolean);   // a hand: what its sources found (a list, maybe empty)
     const hands = fresh && inp ? ['l', 'r'].filter(h => seenOf(h).length > 0) : [];
     return { out: danceOut, held: id => mover.of('dance', id), gesture: fresh ? r.gesture : null, accent: fresh ? r.accent || null : null, hit: r ? r.hit || null : null,
@@ -3988,7 +4031,7 @@
       markers: fresh && inp ? hands.filter(h => seenOf(h).some(c => String(c.src || '').includes('marker'))).length : 0,
       markerWanted: $('dance_kind').value === 'marker' || $('flow_markers').checked, kind: $('dance_kind').value, running: flowOn() && tracker.status.code === 'running' };
   }
-  const labLink = { attach(api) { labApi = api; sendCtl({ dance_lab: labState() }); labBtnsSync(); }, detach() { labApi = null; dancePlay = null; sendCtl({ dance_lab: labState() }); labBtnsSync(); } };
+  const labLink = { attach(api) { labApi = api; sendCtl({ dance_lab: labState() }); labBtnsSync(); }, detach() { labApi = null; dancePlay = playInput = null; replayDet.reset(); sendCtl({ dance_lab: labState() }); labBtnsSync(); } };
   // #241: recording in the dance's part of the card – shown while the lab is open on its page ("good" and "bad" live in
   // the learning assistant there since #265, and on a MIDI button and the wristband)
   function labBtnsSync() {

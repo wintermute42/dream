@@ -81,6 +81,8 @@ def scene(**kw):
     kw.setdefault("variants", 1)
     kw.setdefault("look", "ink")
     kw.setdefault("way", "motion")                  # #335: the rule mixes the ways; these tests are about motion
+    kw.setdefault("secs", 5)                        # without a length the rule picks a rhythm by chance
+    kw.setdefault("model", "sdxl")                  # #339: the rule picks Z-Image now and then
     s, _ = ws.new_scene(story=kw.pop("story", "a whale of glass swims through a library"), world=kw.pop("world", "smoke"), **kw)
     return s
 
@@ -184,21 +186,25 @@ class Painter:
     def __init__(self, fail=None):
         self.calls, self.fail = [], fail
 
-    def still(self, prompt, seed, refs, weights, init, step, look=None, figures=None, style=None):
+    def still(self, prompt, seed, refs, weights, init, step, look=None, figures=None, style=None, lora=None):
+        self.loras = getattr(self, "loras", []) + [("still", lora)]
         self.calls.append(("still", prompt, [r.size for r in refs] or None, weights, init.getpixel((0, 0)) if init else None))
         self.looks = getattr(self, "looks", []) + [(look, [(len(f["faces"]), f["part"]) for f in figures or []], style)]
         for i in range(35):
             step(i, 35)
         return Image.new("RGB", (1344, 768), (200, 10, 10))
 
-    def restyle(self, img, prompt, seed, look, figures, style, step, over=None):
+    def restyle(self, img, prompt, seed, look, figures, style, step, over=None, control=None, lora=None):
+        self.loras = getattr(self, "loras", []) + [("restyle", lora)]
         self.calls.append(("restyle", prompt, look[0], [f["part"] for f in figures], img.getpixel((0, 0))))
         self.over = getattr(self, "over", []) + [over]
+        self.control = getattr(self, "control", []) + [control]
         for i in range(35):
             step(i, 35)
         return Image.new("RGB", img.size, (10, 200, 10 + seed % 7))
 
-    def face(self, img, box, faces, prompt, look, seed, step):
+    def face(self, img, box, faces, prompt, look, seed, step, lora=None):
+        self.loras = getattr(self, "loras", []) + [("face", lora)]
         self.calls.append(("face", box, [f.getpixel((0, 0)) for f in faces], look[0]))
         for i in range(40):
             step(i, 40)
@@ -209,9 +215,9 @@ class Painter:
     def rest(self):
         self.calls.append(("rest",))
 
-    def journey(self, img, prompt, prompt2, u, seed, seed2):
+    def journey(self, img, prompt, prompt2, u, seed, seed2, strength=None):
         """#335: a key picture whose red tells how far the journey is (u), its green what it was painted from."""
-        self.calls.append(("journey", prompt, prompt2, round(u, 3), seed, seed2, img.size))
+        self.calls.append(("journey", prompt, prompt2, round(u, 3), seed, seed2, img.size, strength))
         if self.fail and self.fail[0] == "journey" and len([c for c in self.calls if c[0] == "journey"]) > self.fail[1]:
             raise KeyboardInterrupt
         return Image.new("RGB", img.size, (round(255 * u), img.getpixel((0, 0))[1], 200))
@@ -253,7 +259,8 @@ def acts():
 
 def test_a_scene_plays_forward_only_and_begins_and_ends_calmly(made):
     import library
-    s = scene(**acts())
+    s = {**scene(**acts()), "palette": "",           # the world's colours and the look's own finish (#337 varies
+         "grade": interpreter.look_of("ink")["grade"]}  # both by chance)
     ws.enqueue(s)
     p, told = Painter(), []
     cid = ws.run_scene(s, p, lambda part, i, n, done: told.append((part, i, n)))
@@ -266,9 +273,11 @@ def test_a_scene_plays_forward_only_and_begins_and_ends_calmly(made):
     assert made["loop"] == "plain" and made["fps"] == 24 and len(f) == 121 + 60
     assert near(f[0].getpixel((0, 0)), (30, 0, 0)) and near(f[-1].getpixel((0, 0)), (60, 60, 0))   # no element around it
     assert all("colours: soft greys" in c[1] for c in motions)               # the world's colours in every act
-    assert all("ink painting" in c[1] and "one slow simple movement" in c[1] for c in motions)   # #331: the look
+    assert all("ink painting" in c[1] and ("one slow simple movement" in c[1] or "clearly visible movement" in c[1])
+               for c in motions)                                         # #331: the look; a short act moves at once
     assert ws.CALM_START in motions[0][1] and ws.CALM_END not in motions[0][1]   # calm at its beginning …
-    assert ws.CALM_END in motions[1][1] and ws.CALM_START not in motions[1][1]   # … and at its end
+    assert ws.CALM_END not in motions[1][1] and ws.CALM_START not in motions[1][1]   # a short last act moves on
+    assert "clearly visible movement" in motions[1][1]
     stills = [x[1] for x in p.calls if x[0] == "still"]
     assert len(stills) == 1 and stills[0].startswith("S the opening") and "colours: soft greys" in stills[0]
     assert p.looks[0][0] == interpreter.still_words("ink")                      # painted in the look, not as a film
@@ -302,18 +311,18 @@ def test_a_stop_loses_no_finished_part_and_the_video_goes_on(made):
 
 def test_an_archetype_gets_its_reference_picture_once(made):
     """A scene of #326/#327 still in the queue is made as it was planned."""
-    ws.add_archetype("Fern witch", "a young witch whose hair is made of fern")
-    s = legacy(archetype="fern-witch", **acts())
+    ws.add_archetype("Lantern keeper", "an old keeper whose coat is sewn from maps")
+    s = legacy(archetype="lantern-keeper", **acts())
     ws.enqueue(s)
     assert [p for p, _, _ in ws.parts_of(s)][:2] == ["portrait", "start"]
     assert [p for p, _, _ in ws.parts_of(s)][-3:] == ["action", "climax", "join"]
     p = Painter()
     ws.run_scene(s, p)
-    assert p.calls[0][0] == "still" and "fern" in p.calls[0][1] and p.calls[0][2] is None   # the portrait first, …
+    assert p.calls[0][0] == "still" and "maps" in p.calls[0][1] and p.calls[0][2] is None   # the portrait first, …
     assert p.calls[1][1].startswith("S") and p.calls[1][2] == [(1024, 585)]                # … then the start with it
-    assert len(ws.archetype_pictures("fern-witch")) == 1
+    assert len(ws.archetype_pictures("lantern-keeper")) == 1
     p2 = Painter()
-    ws.enqueue(s2 := legacy(archetype="fern-witch", **acts()))
+    ws.enqueue(s2 := legacy(archetype="lantern-keeper", **acts()))
     ws.run_scene(s2, p2)
     assert [c[0] for c in p2.calls].count("still") == 1 and p2.calls[0][2] == [(1024, 585)]
 
@@ -709,9 +718,9 @@ def test_the_command(capsys):
 def test_an_archetype_with_its_own_picture(tmp_path):
     pic = tmp_path / "ref.png"
     Image.new("RGB", (2000, 1000), (0, 120, 0)).save(pic)
-    assert ws.main(["archetype", "add", "Fern witch", "--about", "hair of fern", "--picture", str(pic)]) == 0
-    assert Image.open(ws.archetype_pictures("fern-witch")[0]).size == (1024, 512)
-    assert ws.parts_of(scene(archetype="fern-witch"))[0][0] == "start"     # no portrait to paint
+    assert ws.main(["archetype", "add", "Lantern keeper", "--about", "a coat of maps", "--picture", str(pic)]) == 0
+    assert Image.open(ws.archetype_pictures("lantern-keeper")[0]).size == (1024, 512)
+    assert ws.parts_of(scene(archetype="lantern-keeper"))[0][0] == "start"     # no portrait to paint
 
 
 def test_the_launchd_agents(monkeypatch):
@@ -744,23 +753,23 @@ def invented(path, colour, size=(2400, 1600)):
 
 
 def test_an_archetype_keeps_several_reference_pictures_privately(tmp_path):
-    ws.add_archetype("Fern witch", "a young witch whose hair is made of fern",
+    ws.add_archetype("Lantern keeper", "an old keeper whose coat is sewn from maps",
                      [invented(tmp_path / f"{i}.jpg", (0, 40 * i, 0)) for i in range(3)])
-    pics = ws.archetype_pictures("fern-witch")
+    pics = ws.archetype_pictures("lantern-keeper")
     assert [os.path.basename(p) for p in pics] == ["01.jpg", "02.jpg", "03.jpg"]
     for p in pics:
         img = Image.open(p)
         assert max(img.size) == 1024 and not img.getexif() and oct(os.stat(p).st_mode & 0o777) == "0o600"
-    assert ws.add_archetype_picture("fern-witch", Image.new("RGB", (64, 64))) == 4
-    ws.clear_archetype_pictures("fern-witch")
-    assert ws.archetype_pictures("fern-witch") == []
+    assert ws.add_archetype_picture("lantern-keeper", Image.new("RGB", (64, 64))) == 4
+    ws.clear_archetype_pictures("lantern-keeper")
+    assert ws.archetype_pictures("lantern-keeper") == []
     with pytest.raises(OSError):                 # a picture that does not open: a new archetype is not kept half
         ws.add_archetype("Moth clerk", "a clerk with moth wings", [str(tmp_path / "missing.jpg")])
     assert "moth-clerk" not in ws.archetypes() and ws.archetype_pictures("moth-clerk") == []
-    old = os.path.join(ws.config_dir(), "archetypes", "fern-witch.jpg")   # #326 kept one picture beside the folder
+    old = os.path.join(ws.config_dir(), "archetypes", "lantern-keeper.jpg")   # #326 kept one picture beside the folder
     Image.new("RGB", (32, 32)).save(old)
-    assert [os.path.basename(p) for p in ws.archetype_pictures("fern-witch")] == ["01.jpg"] and not os.path.exists(old)
-    assert ws.remove_archetype("fern-witch") and not os.path.exists(ws.archetype_folder("fern-witch"))
+    assert [os.path.basename(p) for p in ws.archetype_pictures("lantern-keeper")] == ["01.jpg"] and not os.path.exists(old)
+    assert ws.remove_archetype("lantern-keeper") and not os.path.exists(ws.archetype_folder("lantern-keeper"))
 
 
 def test_the_references_are_mixed_anew_every_scene_and_weaker_than_a_copy(made, tmp_path):
@@ -768,8 +777,8 @@ def test_the_references_are_mixed_anew_every_scene_and_weaker_than_a_copy(made, 
     assert render.STILL["ref_scale"] <= 0.25        # measured on the Mac: 0.3 and more paint the figure over the scene
     w1, w2 = ws.ref_weights(3, 1), ws.ref_weights(3, 2)
     assert w1 != w2 and w1 == ws.ref_weights(3, 1) and all(0.3 <= w <= 1.3 for w in w1 + w2)
-    ws.add_archetype("Fern witch", "hair of fern", [invented(tmp_path / f"{i}.jpg", (0, 9, 0), (800, 600)) for i in range(3)])
-    s = legacy(archetype="fern-witch", **acts())
+    ws.add_archetype("Lantern keeper", "a coat of maps", [invented(tmp_path / f"{i}.jpg", (0, 9, 0), (800, 600)) for i in range(3)])
+    s = legacy(archetype="lantern-keeper", **acts())
     ws.enqueue(s)
     assert [p for p, _, _ in ws.parts_of(s)][0] == "start"
     p = Painter()
@@ -851,8 +860,8 @@ def test_the_memory_becomes_a_dream_and_never_shows_as_it_is(made, tmp_path, mon
 
 
 def test_a_photo_is_painted_over_closely(made, tmp_path, capsys):
-    """Owner 2026-12-05: a start picture from an inspiration photo stays near the photo – painted over, no memory
-    video first; the photo itself still never shows as it is."""
+    """A start picture from an inspiration photo re-creates it closely – painted anew along its outlines, no memory
+    video first; the photo itself never shows."""
     assert ws.settings()["memory_way"] == "close"
     n = ws.add_influence("", invented(tmp_path / "p.jpg", (250, 250, 250), (1200, 1600)))
     s = scene(**acts(), influence=ws.influences()[n - 1], variants=2)
@@ -863,13 +872,21 @@ def test_a_photo_is_painted_over_closely(made, tmp_path, capsys):
     ws.run_scene(s, p)
     assert not [c for c in p.calls if c[0] == "still"]                       # never painted from words alone
     over = [c for c in p.calls if c[0] == "restyle"]
-    assert len(over) == 2 and all(near(c[4], (250, 250, 250)) for c in over)  # every variant over the photo itself
-    assert p.over == [ws.MEMORY_OVER] * 2 and 0 < ws.MEMORY_OVER < 0.75       # nearer than #327's 0.75
+    assert len(over) == 2 and all(near(c[4], (250, 250, 250)) for c in over)  # every variant along the photo's outlines
+    assert p.over == [None] * 2 and p.control == [ws.PHOTO_CONTROL] * 2       # painted anew: no pixel of the photo kept
     assert [c[1][0] for c in p.calls if c[0] == "motion"] == ["A", "C"]
     assert not any(near(f.getpixel((0, 0)), (250, 250, 250), 30) for f in made["frames"])
     assert ws.main(["plan", "--memory", "dream"]) == 0 and ws.settings()["memory_way"] == "dream"
     assert "memory" in [p for p, _, _ in ws.parts_of(s)]
     assert ws.main(["plan", "--memory", "close"]) == 0
+
+
+def test_a_photo_is_never_left_photographic(tmp_path):
+    n = ws.add_influence("", invented(tmp_path / "p.jpg", (90, 90, 90), (800, 600)))
+    s, _ = ws.new_scene("a quiet street", "smoke", influence=ws.influences()[n - 1], look="film", variants=1)
+    assert s["look"] == ws.PHOTO_LOOK and all(a["look"] == ws.PHOTO_LOOK for a in ws.acts_of(s))
+    t, _ = ws.new_scene("a quiet street", "smoke", look="film", variants=1)
+    assert t["look"] == "film"                                                # without a photo the look stays
 
 
 def test_the_command_for_memories_and_references(tmp_path, capsys):
@@ -882,10 +899,10 @@ def test_the_command_for_memories_and_references(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "📷" in out and "scene" in out and str(tmp_path) not in out
     assert ws.main(["add", "", "--world", "ink", "--influence", "1"]) == 0 and ws.queue()[-1]["memory"]
-    assert ws.main(["archetype", "add", "Fern witch", "--about", "hair of fern", "--picture", pic, "--picture", pic]) == 0
-    assert ws.main(["archetype", "picture", "Fern witch", "--picture", pic]) == 0
-    assert len(ws.archetype_pictures("fern-witch")) == 3
-    assert ws.main(["archetype", "clear", "Fern witch"]) == 0 and ws.archetype_pictures("fern-witch") == []
+    assert ws.main(["archetype", "add", "Lantern keeper", "--about", "a coat of maps", "--picture", pic, "--picture", pic]) == 0
+    assert ws.main(["archetype", "picture", "Lantern keeper", "--picture", pic]) == 0
+    assert len(ws.archetype_pictures("lantern-keeper")) == 3
+    assert ws.main(["archetype", "clear", "Lantern keeper"]) == 0 and ws.archetype_pictures("lantern-keeper") == []
     assert ws.main(["archetype", "clear", "Nobody"]) == 2
 
 
@@ -920,7 +937,7 @@ def test_a_long_prompt_is_read_whole(monkeypatch):
 
 def test_a_figure_with_a_face_moves_calmly_and_the_story_is_in_the_start_picture():
     sc = {"action": "she raises her hands", "climax": "spores rise", "element": "ferns",
-          "world": "", "archetype": "fern-witch"}
+          "world": "", "archetype": "lantern-keeper"}
     assert "calmly" in ws.act_prompt(sc, "action") and "calmly" in ws.act_prompt(sc, "climax")
     assert "calmly" not in ws.act_prompt({**sc, "archetype": ""}, "action")
     assert "calm" in ws.acts_by_rule("a witch in a forest", "ferns", who="the witch")["action"]
@@ -935,7 +952,7 @@ def test_the_dream_workshops_folders_move_to_the_subconscious_once(monkeypatch):
     shutil.rmtree(ws.state_dir(), ignore_errors=True)
     shutil.rmtree(ws.config_dir(), ignore_errors=True)
     os.makedirs(old_s)
-    os.makedirs(os.path.join(old_c, "archetypes", "fern-witch"))
+    os.makedirs(os.path.join(old_c, "archetypes", "lantern-keeper"))
     json.dump([{"id": "abc12345", "state": "waiting"}], open(os.path.join(old_s, "queue.json"), "w"))
     json.dump({"pid": 4242}, open(os.path.join(old_s, "status.json"), "w"))
     monkeypatch.setattr(ws, "_old_worker", lambda pid: True)               # a scene of the old version under way
@@ -949,3 +966,13 @@ def test_the_dream_workshops_folders_move_to_the_subconscious_once(monkeypatch):
     assert [s["id"] for s in ws.queue()] == ["abc12345"] and os.path.isdir(os.path.join(ws.config_dir(), "archetypes"))
     os.makedirs(old_s)                                                     # moved once: a later one is left alone
     assert ws.migrate() == [] and os.path.isdir(old_s)
+
+
+def test_claude_is_asked_to_re_create_a_photo_in_detail(claude, tmp_path):
+    claude.fake.reply = {"data": {"title": "t", "meaning": "m", "look": "ink", "start": "s", "acts": [
+        {"prompt": "a", "secs": 2.5, "look": "ink", "way": "motion", "move": "", "into": "flow"}], "figures": [],
+        "sign": "none", "style": "", "symbols": [], "feeling": ""}}
+    n = ws.add_influence("", invented(tmp_path / "p.jpg", (250, 250, 250), (1200, 1600)))
+    ws.new_scene("", "ink", influence=ws.influences()[n - 1], write=True, variants=1)
+    assert ws.PHOTO_START in json.dumps(claude.fake.calls[-1])
+    assert "never describe it as it is" not in json.dumps(claude.fake.calls[-1])

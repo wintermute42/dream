@@ -9,8 +9,10 @@ Wi-Fi. The firmware is `firmware/atoms3-receiver/`, the radio and the serial lin
                                                      by its button, not yet taken by Dream)
                      P <mac> <hex>                   a packet of a paired stick
                      B                               its button: the clutch the other way
+                     X 1 <version> <switch> | X 0    #336: the knob box on its Grove port there or not (knobs.py)
+                     E <knob> <detents>  ·  F <knob> 1|0  ·  S 1|0   #336: a knob turned, its button, the switch
   Dream → receiver   ?  ·  T <mac> <hex>  ·  L g|b|r (the LED, also Dream's sign of life)  ·  K <mac>  ·  W (pairing)  ·
-                     C <channel>
+                     C <channel>  ·  V <hex> (#336: the knob box's nine LEDs, R G B each)
 
 Finding it: every USB serial port of the kind an ESP32-S3 makes (`/dev/cu.usbmodem*` on macOS, `/dev/ttyACM*` on Linux –
 the StickS3 has the same USB ids, so the ids alone cannot tell them apart) is opened once when it appears and only
@@ -41,6 +43,7 @@ import termios
 import threading
 import time
 
+import knobs
 import paths
 import wearables
 
@@ -56,6 +59,13 @@ MAC = re.compile(r"[0-9a-f]{12}")
 HEX = re.compile(r"(?:[0-9a-f]{2}){4,247}")
 FIRMWARE = re.compile(r"[0-9A-Za-z.+-]{1,16}")
 NAME = "AtomS3 receiver"
+LEDS_EVERY = 2.0                 # #336: the knob box's LEDs are said again at least this often (a receiver restarted)
+LEDS_MIN = 1 / 15                # #336: … and at most this often (the glide changes a value every frame)
+MAX_DETENTS = 1000               # #336: more in one line is no knob
+# #336: what the knob box's events go to and where its LEDs come from – inputs.py hangs them in (knobs.handle with the
+# MIDI mapping and the state; knobs.leds); None: the box is only shown
+knob_event = None                # (kind, knob, value, now) -> None
+knob_leds = None                 # () -> 27 bytes
 
 
 def channel() -> int:
@@ -222,6 +232,8 @@ class Receiver:
             self.closed = True
         if links.get(self.path) is self:
             links.pop(self.path)
+        if knobs.box.receiver == self.id:         # #336: its knob box goes with it
+            knobs.box.there = False
         for dev in self.wear.devices.values():      # its sticks: gone from this way (the next packet decides anew)
             if dev.via is self:
                 dev.via, dev.addr = None, None
@@ -260,8 +272,37 @@ class Receiver:
         self.heard = now
         if what == "B" and len(parts) == 1:  # its button: the clutch the other way (inputs.wear_events)
             self.wear.events.append(("clutch", None, f"receiver:{self.id}"))
+        elif what in "XEFS" and len(what) == 1:
+            self.box_line(what, parts[1:], now)
         elif what == "P" and len(parts) == 3 and MAC.fullmatch(parts[1]) and HEX.fullmatch(parts[2]):
             self.packet(parts[1], bytes.fromhex(parts[2]), now, wall)
+
+    def box_line(self, what: str, args: list, now: float) -> None:
+        """#336: the knob box on this receiver's Grove port."""
+        box = knobs.box
+        if what == "X":
+            if args == ["0"]:
+                if box.receiver == self.id:
+                    box.there = False
+            elif len(args) == 3 and args[0] == "1" and args[1].isdigit() and args[2] in ("0", "1"):
+                if not box.there or box.receiver != self.id:
+                    box.leds_said, box.leds_at = None, -1e9   # plugged in (again): its LEDs are said at once
+                box.there, box.version, box.switch, box.receiver = True, int(args[1]), args[2] == "1", self.id
+            return
+        num = [a.lstrip("-").isdigit() and len(a) <= 6 for a in args]
+        if not all(num) or not box.there or box.receiver != self.id:
+            return
+        vals = [int(a) for a in args]
+        if what == "E" and len(vals) == 2 and 1 <= vals[0] <= knobs.KNOBS and 0 < abs(vals[1]) <= MAX_DETENTS:
+            event = ("turn", vals[0], vals[1])
+        elif what == "F" and len(vals) == 2 and 1 <= vals[0] <= knobs.KNOBS and vals[1] in (0, 1):
+            event = ("press", vals[0], vals[1])
+        elif what == "S" and len(vals) == 1 and vals[0] in (0, 1):
+            event = ("switch", 0, vals[0])
+        else:
+            return
+        if knob_event:
+            knob_event(*event, now)
 
     def packet(self, mac: str, data: bytes, now: float, wall: float) -> None:
         if mac not in self.peers:            # only the sticks paired with it (the firmware drops the others too)
@@ -298,7 +339,10 @@ class Receiver:
             self.write(f"T {addr[1]} {data.hex()}")
 
     def alive(self, now: float) -> bool:
-        return self.id is not None and now - self.heard < SILENT
+        alive = self.id is not None and now - self.heard < SILENT
+        if not alive and self.id is not None and knobs.box.receiver == self.id:
+            knobs.box.there = False                  # #336: a silent receiver has no box either
+        return alive
 
     def led_for(self, clutch: bool, now: float) -> str:
         """green: a wristband is there by radio over this receiver and the clutch is engaged; blue: there, released;
@@ -314,6 +358,12 @@ class Receiver:
         if led != self.led or now - self.led_at >= LED_EVERY:
             if self.write(f"L {led}"):
                 self.led, self.led_at = led, now
+        box = knobs.box
+        if box.there and box.receiver == self.id and knob_leds:   # #336: the knob box's LEDs, when they change
+            rgb = knob_leds()
+            if (rgb != box.leds_said and now - box.leds_at >= LEDS_MIN) or now - box.leds_at >= LEDS_EVERY:
+                if self.write(f"V {rgb.hex()}"):
+                    box.leds_said, box.leds_at = rgb, now
         want = channel()
         if self.channel != want and now - self.asked_channel >= 5.0:
             self.asked_channel = now

@@ -8,16 +8,21 @@
 //   Held 10 s: every paired wristband is forgotten (three red flashes).
 //   The LED: green = a wristband is there and the clutch is engaged, blue = there and released, red = no wristband,
 //     yellow = Dream is not listening (not running, or the USB line is not open).
+//   #336: the knob box (M5Stack Unit 8Encoder) on its Grove port – read every 10 ms, plugged in or out at any time;
+//     its knobs, buttons and switch go to Dream (E, F, S, X), Dream lights its LEDs (V). Without it nothing changes.
 //
 // Only paired sticks are heard (its own list, kept in its memory; every frame between them is encrypted with a key of
 // that stick's own). The radio stays on one channel (Dream says which, default 1); a stick follows it by itself.
 #include <Arduino.h>
 #include <Preferences.h>
 #include <WiFi.h>
+#include <Wire.h>
+#include <esp_mac.h>
 #include <esp_now.h>
 #include <esp_random.h>
 #include <esp_wifi.h>
 
+#include "DreamKnobs.h"
 #include "DreamRadio.h"
 
 #ifndef DREAM_FW_VERSION
@@ -52,6 +57,7 @@ uint8_t encryptMac[6];                       // a stick just paired: its frames 
 uint32_t encryptAt = 0;
 uint32_t helloAt = 0, dreamAt = 0;
 bool helloNow = true;
+bool boxNow = false;                         // #336: say the X line at once
 char dreamLed = 'r';
 char line[600];
 size_t lineLen = 0;
@@ -69,7 +75,8 @@ void sign(uint8_t r, uint8_t g, uint8_t b, uint8_t times) {
 volatile uint32_t logIn = 0;
 uint32_t logOsc = 0, logStranger = 0, logCall = 0;
 #endif
-void onReceive(const uint8_t* mac, const uint8_t* data, int len) {
+void onReceive(const esp_now_recv_info_t* info, const uint8_t* data, int len) {   // #303: Arduino core 3's signature
+  const uint8_t* mac = info->src_addr;
 #ifdef DREAM_RADIO_LOG
   logIn++;
 #endif
@@ -113,6 +120,7 @@ void sayHello(uint32_t now) {
   int n = snprintf(out, sizeof(out), "H %d %s %s %u %lu %s\n", PROTO, myId, DREAM_FW_VERSION, channel,
                    static_cast<unsigned long>(left), list);
   if (n > 0 && n < static_cast<int>(sizeof(out))) send(out, n);
+  boxNow = true;                             // #336: the box's X line goes with every H line
 }
 
 // a stick's pair call while the window is open: a key of its own, the answer, then everything encrypted
@@ -146,6 +154,116 @@ void forgetAll() {
   pairUntil = 0;
   sign(BRIGHT, 0, 0, 3);
   helloNow = true;
+}
+
+// ---------- #336: the knob box on the Grove port (DreamKnobs.h) ----------
+namespace box {
+const int SDA_PIN = 2, SCL_PIN = 1;          // AtomS3 Lite: the Grove port (G2 SDA, G1 SCL)
+bool there = false;
+int version = 0;
+bool sw = false;
+bool pressed[dream_knobs::KNOBS] = {false};
+dream_knobs::Detents detents[dream_knobs::KNOBS];
+uint8_t want[3 * dream_knobs::LEDS] = {0};   // what Dream wants the LEDs to show
+uint8_t shown[3 * dream_knobs::LEDS] = {0};  // what they show
+bool ledsStale = true;
+uint32_t pollAt = 0, probeAt = 0;
+
+bool read(uint8_t reg, uint8_t* out, size_t n) {
+  Wire.beginTransmission(dream_knobs::ADDRESS);
+  Wire.write(reg);
+  if (Wire.endTransmission() != 0) return false;   // a stop, then the read – as M5Stack's own library does
+  if (Wire.requestFrom(dream_knobs::ADDRESS, static_cast<uint8_t>(n)) != n) return false;
+  for (size_t k = 0; k < n; k++) out[k] = static_cast<uint8_t>(Wire.read());
+  return true;
+}
+
+bool write(uint8_t reg, const uint8_t* in, size_t n) {
+  Wire.beginTransmission(dream_knobs::ADDRESS);
+  Wire.write(reg);
+  Wire.write(in, n);
+  return Wire.endTransmission() == 0;
+}
+
+void lost() {                                // unplugged (or not answering): forget it, look for it again
+  there = false;
+  for (auto& d : detents) d.reset();
+  for (auto& p : pressed) p = false;
+  memset(shown, 0, sizeof(shown));
+  ledsStale = true;
+  boxNow = true;
+}
+
+void say(const char* text, int n) {
+  if (n > 0) send(text, static_cast<size_t>(n));
+}
+}  // namespace box
+
+bool dreamListens(uint32_t now) { return dreamAt && now - dreamAt < DREAM_SILENT_MS; }
+
+void boxLeds(const uint8_t* rgb) {
+  if (memcmp(box::want, rgb, sizeof(box::want)) != 0) {
+    memcpy(box::want, rgb, sizeof(box::want));
+    box::ledsStale = true;
+  }
+}
+
+void boxLoop(uint32_t now) {
+  using namespace dream_knobs;
+  char out[40];
+  if (!box::there) {
+    if (now - box::probeAt < PROBE_MS && box::probeAt) return;
+    box::probeAt = now;
+    uint8_t v = 0;
+    if (!box::read(REG_VERSION, &v, 1)) return;
+    box::there = true;
+    box::version = v;
+    uint8_t sw = 0;
+    box::sw = box::read(REG_SWITCH, &sw, 1) && sw;
+    box::ledsStale = true;
+    boxNow = true;
+  }
+  if (now - box::pollAt < POLL_MS) return;
+  box::pollAt = now;
+  const bool listens = dreamListens(now);
+  for (int k = 0; k < KNOBS; k++) {
+    uint8_t b[4];
+    if (!box::read(REG_COUNTER + 4 * k, b, 4)) { box::lost(); return; }
+    const int32_t raw = static_cast<int32_t>(static_cast<uint32_t>(b[0]) | (static_cast<uint32_t>(b[1]) << 8) |
+                                             (static_cast<uint32_t>(b[2]) << 16) | (static_cast<uint32_t>(b[3]) << 24));
+    const int d = box::detents[k].step(raw, now);
+    if (d && listens) box::say(out, turnLine(out, sizeof(out), k, d));
+    uint8_t p = 1;
+    if (!box::read(REG_BUTTON + k, &p, 1)) { box::lost(); return; }
+    const bool down = p == 0;
+    if (down != box::pressed[k]) {
+      box::pressed[k] = down;
+      if (listens) box::say(out, pressLine(out, sizeof(out), k, down));
+    }
+  }
+  uint8_t sw = 0;
+  if (!box::read(REG_SWITCH, &sw, 1)) { box::lost(); return; }
+  if ((sw != 0) != box::sw) {
+    box::sw = sw != 0;
+    if (listens) box::say(out, switchLine(out, sizeof(out), box::sw));
+  }
+  // the LEDs: Dream's colours while it listens, dark otherwise (never a stale value)
+  static uint8_t dark[3 * LEDS] = {0};
+  const uint8_t* show = listens ? box::want : dark;
+  if (box::ledsStale || memcmp(show, box::shown, sizeof(box::shown)) != 0) {
+    for (int k = 0; k < LEDS; k++)
+      if (box::ledsStale || memcmp(show + 3 * k, box::shown + 3 * k, 3) != 0) {
+        if (!box::write(REG_RGB + 3 * k, show + 3 * k, 3)) { box::lost(); return; }
+        memcpy(box::shown + 3 * k, show + 3 * k, 3);
+      }
+    box::ledsStale = false;
+  }
+}
+
+void sayBox() {
+  char out[40];
+  boxNow = false;
+  box::say(out, dream_knobs::boxLine(out, sizeof(out), box::there, box::version, box::sw));
 }
 
 void handleFrame(const Frame& f) {
@@ -191,6 +309,7 @@ void handleCommand(const Command& c, uint32_t now) {
         helloNow = true;
       }
       break;
+    case 'V': boxLeds(c.data); break;
     case 'T':
       if (peers.find(c.mac) && c.len + HEAD <= MAX_FRAME) {
         uint8_t frame[MAX_FRAME];
@@ -255,7 +374,7 @@ uint8_t ledR = 255, ledG = 255, ledB = 255;
 void led(uint8_t r, uint8_t g, uint8_t b) {
   if (r == ledR && g == ledG && b == ledB) return;
   ledR = r; ledG = g; ledB = b;
-  neopixelWrite(LED_PIN, r, g, b);
+  rgbLedWrite(LED_PIN, r, g, b);
 }
 
 void showLed(uint32_t now) {
@@ -280,6 +399,8 @@ void setup() {
   Serial.begin(115200);
   Serial.setTxTimeoutMs(0);                  // nobody reading (Dream not running): the lines are dropped, nothing waits
   pinMode(BUTTON_PIN, INPUT_PULLUP);
+  Wire.begin(box::SDA_PIN, box::SCL_PIN, 400000);   // #336: the knob box – at most 400 kHz
+  Wire.setTimeOut(5);                        // a box pulled out mid-read never holds the loop
   led(0, 0, 0);
   inbox = xQueueCreate(32, sizeof(Frame));
   prefs.begin("dream-rx", false);
@@ -289,7 +410,7 @@ void setup() {
   WiFi.mode(WIFI_STA);                       // the radio only: the receiver never joins a Wi-Fi
   WiFi.disconnect();
   uint8_t mac[6];
-  WiFi.macAddress(mac);
+  esp_read_mac(mac, ESP_MAC_WIFI_STA);       // #303: from the eFuse – Arduino core 3's WiFi.macAddress() said zeros here
   macText(mac, myId);
   useChannel(channelOk(ch) ? ch : DEFAULT_CHANNEL);
   esp_now_init();
@@ -321,6 +442,8 @@ void loop() {
   if (pairUntil && now >= pairUntil) { pairUntil = 0; helloNow = true; }
   button(now);
   if (helloNow || now - helloAt >= HELLO_MS) sayHello(now);
+  boxLoop(now);                              // #336
+  if (boxNow) sayBox();
   showLed(now);
   delay(1);
 }
