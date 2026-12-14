@@ -186,9 +186,10 @@ class NoGPU(RuntimeError):
 class Pod:
     """RunPod through cloud_runpod.py (the key from the keychain, never printed)."""
 
-    def __init__(self):
+    def __init__(self, name: str = POD_NAME):
         import cloud_runpod
         self.rp = cloud_runpod
+        self.name = name                            # #342: the training pod has a name of its own
 
     def _do(self, fn, *a, **kw):
         try:
@@ -199,7 +200,7 @@ class Pod:
             raise RuntimeError(f"RunPod: {e.code}") from None
 
     def find(self) -> dict | None:
-        for p in self._do(self.rp.pods, POD_NAME):
+        for p in self._do(self.rp.pods, self.name):
             if p.get("status") == "RUNNING":
                 p = self._do(self.rp.call, "GET", f"/pods/{p['id']}")
             host, port = self.rp.ssh_of(p)
@@ -208,7 +209,7 @@ class Pod:
         return None
 
     def create(self, gpu: str, disk: int, volume: dict | None = None) -> str:
-        return self._do(self.rp.create, gpu, POD_NAME, disk, None, volume)
+        return self._do(self.rp.create, gpu, self.name, disk, None, volume)
 
     def delete(self, pid: str) -> None:
         self._do(self.rp.cmd_delete, pid)

@@ -2547,6 +2547,8 @@ def main(argv=None) -> int:
     sub.add_parser("batch", help="(on the clip pod) make the pod's queue")
     sub.add_parser("cloud", help="scenes on RunPod: plan | run | status | stop | auto | volume (see subconscious_cloud.py)",
                    add_help=False).add_argument("rest", nargs=argparse.REMAINDER)
+    sub.add_parser("lora", help="#342: a style LoRA of one's own: new | add | review | caption | plan | train | status | "
+                   "stop | try | list | remove (see loratrain.py)", add_help=False).add_argument("rest", nargs=argparse.REMAINDER)
     p = sub.add_parser("move")
     p.add_argument("id")
     p.add_argument("pos", type=int)
@@ -2715,6 +2717,9 @@ def main(argv=None) -> int:
     if cmd == "cloud":
         import subconscious_cloud
         return subconscious_cloud.main(o.rest)
+    if cmd == "lora":
+        import loratrain
+        return loratrain.main(o.rest)
     if cmd in ("remove", "retry", "move"):
         if cmd == "remove":
             ok = remove(o.id)

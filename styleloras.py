@@ -127,9 +127,22 @@ def fetch(key: str) -> str:
     return hf_hub_download(entry["repo"], entry["file"])
 
 
+# Kohya's names with the old diffusers suffix ("…_to_k_lora.down.weight" instead of "…_to_k.lora_down.weight"): some
+# LoRAs on the hub are saved so, and diffusers refuses them ("keys have not been correctly renamed").
+MIXED = re.compile(r"_lora\.(down|up)\.weight$")
+
+
+def kohya_names(weights: dict) -> dict | None:
+    """The LoRA's weights under kohya's names when some had the mixed ones (see MIXED), else None (load the file as
+    it is). Without an alpha such a key is read at full scale, as the old format meant."""
+    if not any(MIXED.search(k) for k in weights):
+        return None
+    return {MIXED.sub(r".lora_\1.weight", k): v for k, v in weights.items()}
+
+
 def prompt_with(prompt: str, lora: dict | None) -> str:
-    """The prompt with the LoRA's trigger words after it."""
-    trigger = (lora or {}).get("trigger") or ""
+    """The prompt with the LoRA's trigger words after it (none for a LoRA that could not be loaded)."""
+    trigger = "" if (lora or {}).get("failed") else (lora or {}).get("trigger") or ""
     return f"{prompt}, {trigger}" if trigger else prompt
 
 

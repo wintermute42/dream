@@ -1148,6 +1148,21 @@ def _lora(p, figures) -> bool:
     return True
 
 
+def _style_weights(path: str):
+    """A style LoRA as diffusers can read it: the file, or its weights renamed when it uses mixed names
+    (styleloras.kohya_names)."""
+    try:
+        from safetensors import safe_open
+        with safe_open(path, framework="pt") as f:
+            names = list(f.keys())
+    except Exception:                                  # noqa: BLE001 – not readable here: diffusers says why
+        return path
+    if not any(styleloras.MIXED.search(k) for k in names):
+        return path
+    from safetensors.torch import load_file
+    return styleloras.kohya_names(load_file(path))
+
+
 def _loras(p, figures, lora) -> list:
     """#338: the archetype's own LoRA (#331, at full weight) and the dream's style LoRA side by side, each a named
     adapter on p with its own weight – returns the adapters loaded. lora: {"path", "strength", "trigger"} or None."""
@@ -1156,10 +1171,17 @@ def _loras(p, figures, lora) -> list:
         names.append("figure")
         weights.append(1.0)
     if lora and lora.get("path"):
-        with _load_lock:
-            p.load_lora_weights(lora["path"], adapter_name="style")
-        names.append("style")
-        weights.append(float(lora.get("strength") or 0.8))
+        try:
+            with _load_lock:
+                p.load_lora_weights(_style_weights(lora["path"]), adapter_name="style")
+            names.append("style")
+            weights.append(float(lora.get("strength") or 0.8))
+        except Exception as e:                         # noqa: BLE001 – a style is never worth a lost picture
+            print(f"style LoRA {lora.get('key') or lora['path']}: cannot be loaded ({type(e).__name__}: {e}"[:300]
+                  + ") – painted without", flush=True)
+            with contextlib.suppress(Exception):
+                p.delete_adapters("style")
+            lora["failed"] = True
     if "style" in names:
         p.set_adapters(names, adapter_weights=weights)
     return names
