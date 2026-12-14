@@ -15,7 +15,6 @@ import json
 import os
 import random
 import re
-import urllib.request
 
 import paths
 
@@ -218,18 +217,13 @@ def clean_name(name: str) -> str:
     return "" if name == SURPRISE else name
 
 
-# ---------- AI playlist from a keyword (local model via Ollama) ----------
-def generate(topic: str, ollama: str, model: str, count: int = 8, timeout: int = 90) -> list:
-    """Asks the local language model for image prompts about the topic; raises OSError if it is not reachable."""
-    ask = (f"Write {count} different, vivid prompts for an AI image generator on the theme: {topic}.\n"
-           "Each prompt in English, 8 to 20 words, visual details only (motif, light, colours, material), "
-           "no names of real people or brands. Make them varied: some calm, some wild. "
-           "Answer with one prompt per line, no numbering, no quotes, nothing else.")
-    body = json.dumps({"model": model, "stream": False, "options": {"temperature": 0.9}, "prompt": ask}).encode()
-    req = urllib.request.Request(ollama + "/api/generate", data=body, headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        text = json.load(r).get("response", "")
-    return parse_lines(text, count)
+# ---------- AI playlist from a keyword (#207: Claude first, the local model through Ollama after – words.py) ----------
+def asking(count: int = 8) -> str:
+    """What the language model is asked to do for a playlist (the topic follows as the text)."""
+    return (f"Write {count} different, vivid prompts for an AI image generator on the VJ's theme.\n"
+            "Each prompt in English, 8 to 20 words, visual details only (motif, light, colours, material), "
+            "no names of real people or brands. Make them varied: some calm, some wild. "
+            "Answer with one prompt per line, no numbering, no quotes, nothing else.")
 
 
 def parse_lines(text: str, count: int = 8) -> list:

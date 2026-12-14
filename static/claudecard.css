@@ -5,3 +5,5 @@
 .claudecard.off :is(input[type=range], meter, #claudecheck) { opacity: .55; }
 .claudebars { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: center; margin: 6px 0 2px; font-size: 12px; }
 .claudebars meter { width: 100%; height: 10px; }
+.wordsline { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 12px; }   /* #207 */
+.wordsline .claudelamp { width: 10px; height: 10px; }

@@ -1,7 +1,7 @@
 """Dream – a live AI dream machine. The entry point (`uvicorn server:app`), two roles (environment variable DREAM_ROLE):
 
 - "app" (default, on the Mac): serves the pages (static/), transcribes voice locally (Whisper on MLX), rewrites it into
-  an English prompt with a small local Ollama model, controls the cloud GPU through ./dream-cloud, and renders frames on
+  an English prompt (Claude first, a small local Ollama model after, #207), controls the cloud GPU through ./dream-cloud, and renders frames on
   the Apple GPU when the page chooses "local".
 - "worker" (on the cloud GPU instance): only renders frames on CUDA; reached through an SSH tunnel.
 
@@ -35,6 +35,7 @@ This file only puts the parts together (#189):
                cloud.py        the cloud GPU through ./dream-cloud
                claude.py       Claude: the sign-in, the budget and its ledger, one request (#294)
                wish.py         the Claude field: a wish, a new picture, a problem – one line in words (#296, #307)
+               words.py        the language model: Claude first, the local model (Ollama, started if needed) after (#207)
                diagnose.py     Dream's own numbers for a problem, and the plain rules without Claude (#305)
                troubles.py     what went wrong lately (stage gone, no pictures, Claude, cloud), kept in memory (#307)
                measure.py      measurement runs
@@ -109,6 +110,7 @@ if config.ROLE == "app":
     import windows
     import wish
     import wled
+    import words
 
     app.middleware("http")(rights.guard)               # in front of every request: origin, role, what the role may ask
     render_api.guard = lambda sock: rights.ws_can(sock, "render")   # #148: rendering is for the stage, not for guests
@@ -133,3 +135,4 @@ if config.ROLE == "app":
     _background("recording", recording.keep)           # #276: the time left, the room left, a stage that went away
     app.router.on_shutdown.append(wearables.stop_advert)   # #277: the mDNS announcement of the sensor port ends
     app.router.on_shutdown.append(receiver.stop)          # #278: the USB receivers' ports are let go
+    app.router.on_shutdown.append(words.stop)             # #207: an Ollama that Dream started ends with Dream

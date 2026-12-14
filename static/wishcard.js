@@ -32,7 +32,7 @@
   const WHY = new Map([
     ['off', () => T('Claude is switched off')], ['noauth', () => T('Claude is not signed in')],
     ['offline', () => T('Claude cannot be reached')], ['budget', () => T('the Claude budget is spent')],
-    ['busy', () => T('Claude is busy')]]);
+    ['busy', () => T('Claude is busy')], ['local', () => T('Words only on this Mac')]]);
 
   // the status line: what happened to the last wish (and what words may not change, so it never claims more)
   function say(w) {

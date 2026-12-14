@@ -31,7 +31,7 @@ const SAID = { strength: 0.62, mix: 0.5, zoom: -0.01, rot: 1.5, hue: 7, drift: 0
   motion_sens: 2, auto_level: 0.9, auto: true, auto_media: false, auto_cam: true, auto_flow: true, drift_prompt: false,
   music_patterns: false, music_drop: false, syphon: true, shuffle: true, interval: 90, beat_snap: 'phrase', music_pattern: 'Flow',
   model: 'sdxl-turbo', quality: 3, size: 768, aspect: 'wide', mode: 'img', music: 'mic', backend: 'cloud', cloud_bridge: false,
-  running: false, clutch: true, claude: false, prompt: 'a lighthouse at night', playlist: 'Fire', cam_device: 'Cam B', dance_set: 'mine' };
+  running: false, clutch: true, claude: false, words_local: true, prompt: 'a lighthouse at night', playlist: 'Fire', cam_device: 'Cam B', dance_set: 'mine' };
 
 function remote(role) {
   return new Promise((resolve, reject) => {

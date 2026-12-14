@@ -929,6 +929,18 @@
     "label": "Dream may ask Claude"
    },
    {
+    "key": "words_local",
+    "tag": "input",
+    "type": "checkbox",
+    "id": "words_local",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "Words only on this Mac"
+   },
+   {
     "key": "backend",
     "tag": "button",
     "type": "submit",
@@ -1420,6 +1432,16 @@
     ]
    },
    {
+    "key": "words_local",
+    "id": "words_local",
+    "value": null,
+    "sends": [
+     {
+      "words_local": true
+     }
+    ]
+   },
+   {
     "key": "backend",
     "id": "",
     "value": "local",
@@ -1724,6 +1746,12 @@
     "id": "claude",
     "value": null,
     "shows": false
+   },
+   {
+    "key": "words_local",
+    "id": "words_local",
+    "value": null,
+    "shows": true
    },
    {
     "key": "backend",

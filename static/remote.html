@@ -379,6 +379,9 @@
       <span id="claudelamp" class="claudelamp" data-st="wait" aria-hidden="true"></span>
     </div>
     <div id="claudestat" class="hint" role="status" aria-live="polite"></div>
+    <div data-ui="words_local"></div>
+    <div class="wordsline"><span id="wordslamp" class="claudelamp" data-st="off" aria-hidden="true"></span>
+      <span id="wordsway" class="hint" role="status" aria-live="polite"></span></div>
     <div class="wishline" id="wishcard">
       <input type="text" id="wishtext" maxlength="500" placeholder="slower and bluer · a lighthouse at night · it stutters · how do I record?" aria-label="Tell Claude">
       <button class="btn" id="wishgo">Do it</button>
@@ -510,6 +513,7 @@
     if ('clutch' in st) clutchSync();                  // #251
     if ('clutch' in st || 'move_mode' in st) glowClutch();   // #237: the clutch on the glowing screen
     if ('claude' in st) claudeCard.update();         // #294
+    if ('words_local' in st) claudeCard.words({ local: !!state.words_local });   // #207
     if ('backend' in st || 'cloud_bridge' in st) showComputing();
     if ('running' in st) $('run').textContent = bar.run.textContent = state.running === false ? T('▶ Go on') : '⏸ Pause';
     if ('auto' in st) bar.auto.setAttribute('aria-pressed', String(!!state.auto));
@@ -589,7 +593,7 @@
     try {
       const { ok, r } = await DreamCommon.playlists.generate(topic);
       if (ok) { plState(T('New playlist “{name}” with {n} scenes – running.', { name: r.name, n: r.prompts.length })); setKey('playlist', r.name); send({ cmd: 'next' }); }
-      else plState(r.error === 'ollama' ? T('The language model on the Mac is not running (Ollama).') : T('Too few usable scenes – try again.'));
+      else plState(r.error === 'ollama' ? T('Neither Claude nor the local language model answered.') : T('Too few usable scenes – try again.'));
     } catch (err) { plState(T('Error: {e}', { e: err.message })); }
     $('plgen').disabled = false;
   };
@@ -921,6 +925,7 @@
       if (m.cloud) showCloud(m.cloud);                 // #176: pushed by the server
       if (m.rec) recCard.show(m.rec);                  // #276: recording the output
       if (m.claude) claudeCard.show(m.claude);         // #294
+      if (m.words) claudeCard.words(m.words);          // #207: which way wrote the words
       if (m.wish) wishCard.show(m.wish);               // #296
       if (m.eyes_cfg) tranceSeg(m.eyes_cfg.trance_every);
       if (m.feeds_mine) feedsMine(m.feeds_mine);
@@ -973,7 +978,7 @@
   bar.black.onclick = $('black').onclick = () => send({ cmd: 'blackout' });   // #241: master to 0 and back, the server keeps what it was
   const recCard = RecCard.mount({ el: $, send });      // #276: start/stop; the stage on the Mac records
   // #294: the switch, what Claude does, what it cost (#256: the switch is drawn from the schema – the card reads the setting)
-  const claudeCard = ClaudeCard.mount({ el: id => (id === 'claude' ? { checked: state.claude !== false, addEventListener() {} } : $(id)), send });
+  const claudeCard = ClaudeCard.mount({ el: id => (id === 'claude' ? { checked: state.claude !== false, addEventListener() {} } : id === 'words_local' ? null : $(id)), send });
   const wishCard = WishCard.mount({ el: $, send });   // #296, #307: the Claude field
 
   // live preview: what the stage shows, a few pictures per second (tap: on/off, hold: large)
