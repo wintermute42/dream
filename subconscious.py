@@ -47,6 +47,7 @@ import sys
 import time
 import uuid
 
+import depth
 import diary
 import finish
 import i18n
@@ -1149,6 +1150,11 @@ def plan_due(c: dict, oldest_s: float | None, resting: bool = False) -> bool:
     return c["mode"] == "now" or c["night"] or (idle is not None and idle >= c["idle_min"] * 60)
 
 
+def depth_due(c: dict) -> bool:
+    """#344: may the depth of new clips be worked out now – pure. Light work, so not only while nobody is at the Mac."""
+    return not c["dream"] and c["mains"] is True and c["mode"] not in ("stop", "pause")
+
+
 def oldest_waiting_s(now: float | None = None) -> float | None:
     """How long the oldest impression not yet read has waited (seconds), or None."""
     waiting = diary.pending()
@@ -1234,7 +1240,7 @@ def clip_news(before: int, led: dict) -> str | None:
 class Service:
     """`serve`: one look every TICK_S – starts, freezes, thaws and stops the worker (a process of its own)."""
 
-    def __init__(self, probes: Probes | None = None, spawn=None, kill=None, plan=None):
+    def __init__(self, probes: Probes | None = None, spawn=None, kill=None, plan=None, map_=None):
         self.probes = probes or Probes()
         self.spawn = spawn or self._spawn
         self.kill = kill or os.kill
@@ -1248,6 +1254,8 @@ class Service:
         self.looked, self.pos = None, None          # #326: the last look's time and (scene, part, step), for the ledger
         self.planner, self.plan_rest = None, 0.0     # #334: the process that plans a dream, and when to try again
         self.plan = plan or self._plan
+        self.mapper, self.map_rest = None, 0.0       # #344: the process that works out the depth of new clips
+        self.map = map_ or (lambda: depth.start_ahead(HERE))
 
     def _spawn(self, sid: str):
         proc = subprocess.Popen([sys.executable, os.path.join(HERE, "subconscious.py"), "work", sid], cwd=HERE,
@@ -1324,9 +1332,27 @@ class Service:
         with contextlib.suppress(Exception):           # #333: the batch order starts a RunPod batch by itself
             import subconscious_cloud
             subconscious_cloud.tick()
+        with contextlib.suppress(Exception):           # #344: a clip just made (here or on RunPod) gets its depth at once
+            self.depths(c)
         self.why = why
         self.tell(c)
         return action, why
+
+    def depths(self, c: dict):
+        """#344: the maps of new clips (depth.py: the Neural Engine, seconds per clip) – never beside Dream, which makes
+        them itself, nor on battery. A process of its own at low priority; after a failure it rests ten minutes."""
+        if self.mapper is not None:
+            rc = self.mapper.poll()
+            if rc is not None:
+                self.mapper = None
+                if rc != 0:
+                    self.map_rest = time.time() + 600
+            elif not depth_due(c):
+                self.mapper.terminate()
+            return
+        if time.time() >= self.map_rest and depth_due(c) and depth.available() and depth.wanted() and depth.missing():
+            self.map_rest = time.time() + 10           # (never started twice in a row)
+            self.mapper = self.map()
 
     def start(self):
         s = next_scene()

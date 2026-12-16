@@ -11,6 +11,7 @@
 <script src="/static/morph.js"></script>
 <script src="/static/fx.js"></script>
 <script src="/static/gl-stage.js"></script>
+<script src="/static/depthlight.js"></script>
 <script>
 // #204: every effect and every step of the chain is drawn twice – by the WebGL 2 chain and by the Canvas 2D drawing,
 // put together the way the browser stacks the page's elements – and the two pictures are compared. The page posts
@@ -260,6 +261,31 @@
     const flat = canvas(); { const c = flat.getContext('2d'); c.fillStyle = '#5080c0'; c.fillRect(0, 0, W, H); }
     report.sharp = { changed: differ(await still(null, 0), await still(null, 1)).mean,
       flat: differ(await still(null, 0, flat.toDataURL('image/png')), await still(null, 1, flat.toDataURL('image/png'))).mean };
+    // #344: the depth light – a grey picture, a near square in the middle of a far room, one light beside and one behind it
+    {
+      const W2 = 96, H2 = 54, map = canvas(W2, H2), m = map.getContext('2d');
+      m.fillStyle = 'rgb(20,128,128)'; m.fillRect(0, 0, W2, H2); m.fillStyle = 'rgb(240,128,128)'; m.fillRect(36, 17, 24, 20);
+      const bmp = await createImageBitmap(map), grey = canvas(); { const c = grey.getContext('2d'); c.fillStyle = '#606060'; c.fillRect(0, 0, W, H); }
+      const lamps = { k: 1, a: [0.5, 0.5, 0.35, 1], b: [0.9, 0.5, 0.35, 0.8], ca: [1, 0.8, 0.6], cb: [0.6, 0.7, 1], haze: [0.7, 0.7, 1, 0.3], wave: [0, 0.16, 0, 0] };
+      const shown = async (url, light, depth, secs = 3, fx = null) => {
+        gl.view.draw({ front: gl.a, now: 1000, dt: 1, tau: 0, fx: null, k: 0, sc: 1, br: 1, sat: 1, master: 1 });   // the light off: nothing of the case before
+        await loaded(gl.a, url); gl.view.show(gl.a, { now: 0 }); gl.view.depth(gl.a, depth);
+        for (let t = 0; t < secs; t += 1 / 30) gl.view.draw({ front: gl.a, now: 1300 + t * 1000, dt: 1 / 30, tau: 0, fx, k: fx ? 1 : 0, sc: 1, br: 1, sat: 1, master: 1, light });
+        return pixels(await shot(gl.view));
+      };
+      const at = (px, x, y) => { const i = (Math.round(y * H) * W + Math.round(x * W)) * 4; return [px[i], px[i + 1], px[i + 2]]; }, sum = c => c[0] + c[1] + c[2];
+      const flat = grey.toDataURL('image/png'), off = await shown(flat, null, bmp), on = await shown(flat, lamps, bmp), none = await shown(flat, lamps, null);
+      // where the edges of a picture are, with and without the light: the same places (nothing is moved)
+      const edges = canvas(); { const c = edges.getContext('2d'); for (let x = 0; x < W; x += 16) { c.fillStyle = (x / 16) % 2 ? '#404040' : '#909090'; c.fillRect(x, 0, 16, H); } }
+      const lines = px => { const out = []; for (let x = 1; x < W; x++) if (Math.abs(sum(at(px, (x + 0.01) / W, 0.2)) - sum(at(px, (x - 0.99) / W, 0.2))) > 40) out.push(x); return out; };
+      const e = edges.toDataURL('image/png'), eOff = lines(await shown(e, null, null)), eOn = lines(await shown(e, lamps, bmp));
+      const drawnAt = gl.view.drawn; gl.view.draw({ front: gl.a, now: 9000, dt: 1 / 30, tau: 0, fx: null, k: 0, sc: 1, br: 1, sat: 1, master: 1, light: lamps });
+      const still = gl.view.drawn - drawnAt;             // before the pictures below are drawn
+      report.depth = { off: at(off, 0.5, 0.5), figure: at(on, 0.5, 0.5), around: at(on, 0.5, 0.25), blue: at(on, 0.9, 0.5), far: at(on, 0.05, 0.9), without: differ(off, none).mean,
+        folded: differ(await shown(flat, null, null, 1, { amts: { mirror: 1 }, seed: 0 }), await shown(flat, lamps, bmp, 3, { amts: { mirror: 1 }, seed: 0 })).mean, lit: differ(off, on).mean,
+        edges: eOff.length, same: JSON.stringify(eOff) === JSON.stringify(eOn), still };
+      gl.view.draw({ front: gl.a, now: 9100, dt: 1, tau: 0, fx: null, k: 0, sc: 1, br: 1, sat: 1, master: 1 });
+    }
     // #205 (Pf-4 of #187): the smoothing arrives. At the strongest smoothing (1.6 s) a new picture is all there after
     // half a minute – no shadow of the old one stays.
     const arrive = async s => {

@@ -197,6 +197,7 @@ CONTROL_ONLY = [("POST", r"/cloud/(start|stop)"), ("GET", r"/cloud"), ("POST", r
 # #291: the new panel (a prototype) is this Mac's too
 LOCAL_ONLY = [("POST", r"/gallery"), ("GET", r"/dance"), ("GET", r"/flowtrack"), ("GET", r"/stages"), ("GET", r"/console"),
               ("POST", r"/rec/(start|reveal)"), ("POST", r"/rec/(chunk|end)/[^/]+"),
+              ("POST", r"/depth"), ("GET", r"/depth/ahead(/[0-9a-f]+/\d+)?"),       # #344: the depth of a picture, for the stage's light
               ("POST", r"/library/(reveal|folder)")]          # #316, #329: a library clip, the library's folder in the Finder
 
 
@@ -278,7 +279,7 @@ class _QuietKeys(logging.Filter):
     """#175: no key in the log (it may end up in an issue or a shared file), and none of the polling every second."""
     def filter(self, record):
         if isinstance(record.args, tuple):
-            if record.name == "uvicorn.access" and len(record.args) >= 3 and re.match(r"/(stats|cloud|health)\b", str(record.args[2])):
+            if record.name == "uvicorn.access" and len(record.args) >= 3 and re.match(r"/(stats|cloud|health|depth)\b", str(record.args[2])):
                 return False
             record.args = tuple(re.sub(r"([?&]k=)[^&\s\"]+", r"\1…", a) if isinstance(a, str) else a for a in record.args)
         if isinstance(record.msg, str):

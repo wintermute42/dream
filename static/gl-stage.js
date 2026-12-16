@@ -213,8 +213,10 @@ void main() {
     // #282: the movement bends all of it at once (tWarp: the motion field of motionfield.js, warpK how much of it) –
     // what lay at u is shown where the body pushed it; the touch layers are drawn where the hands are, unbent.
     final: `${HEAD}${MORPH}
-uniform sampler2D tS, tF, tL0, tL1, tL2, tWarp, tP;
-uniform vec4 rect, tint;
+uniform sampler2D tS, tF, tL0, tL1, tL2, tWarp, tP, tD;
+uniform vec4 rect, tint, lampA, lampB, haze, wave;
+uniform vec3 colA, colB;
+uniform float lightK;
 uniform vec3 lay;
 uniform vec2 pxS;
 uniform float smoothOn, k, inv, br, master, warpK, paintK;
@@ -234,6 +236,31 @@ vec3 setLum(vec3 c, float l) {
   if (x > 1.) c = l + (c - l) * (1. - l) / (x - l);
   return c;
 }
+// #344: the depth light. tD holds how near every place is (r) and which way it faces (gb, depth.py); a lamp has a place
+// in that room (x, y as shares of the picture, z: 0 behind everything, 1 in front) and its strength. It brightens what
+// faces it, throws a soft shadow of what stands between, and glows in the air – where nothing nearer hides it. Only
+// brightness and colour change, never the place of a pixel: a face stays the face it is.
+void lamp(vec2 u, vec2 ud, float z, vec3 n, vec4 L, vec3 c, inout vec3 g, inout vec3 air) {
+  vec2 asp = vec2(box.x / box.y, 1.), way = L.xy - u; vec3 l = vec3(way * asp, (L.z - z) * .55);
+  float d2 = dot(l, l), lit = max(0., dot(n, l * inversesqrt(d2 + 1e-4)) * .7 + .3), shade = 0.;
+  for (int i = 1; i <= 14; i++) {
+    float t = float(i) * .045;
+    shade = max(shade, smoothstep(.05, .35, texture(tD, ud + way * t).r - mix(z, L.z, t)) * (1. - t));
+  }
+  g += c * L.w * lit * (1. - .75 * shade) / (1. + 5. * d2);
+  air += c * L.w * 1.4 * haze.a * exp(-dot(way * asp, way * asp) * 14.) * smoothstep(-.15, .15, L.z - z) * (1. - .7 * smoothstep(.9, 1.4, L.z));
+}
+vec3 lighted(vec3 col, vec2 u, vec2 ud, float a) {
+  vec3 D = texture(tD, ud).rgb, air = vec3(0.), g = vec3(0.);
+  vec2 nn = D.gb * 2. - 1.; vec3 n = normalize(vec3(nn, sqrt(max(.05, 1. - dot(nn, nn)))));
+  lamp(u, ud, D.r, n, lampA, colA, g, air); lamp(u, ud, D.r, n, lampB, colB, g, air);
+  float q = (D.r - wave.x) / wave.y;                   // the wave of light on its way through the room, from far to near
+  g = mix(vec3(1.), .5 + 2.4 * g + haze.rgb * wave.z * exp(-q * q), a);
+  // darker: less of it; brighter: the dark is lifted, nothing burns out
+  col = mix(1. - pow(max(1. - col, 1e-4), g), col * g, step(g, vec3(1.)));
+  col += (air + haze.rgb * haze.a * .12 * (1. - D.r) * (1. - D.r)) * a * (1. - col);
+  return col + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;   // no steps in the soft light
+}
 void main() {
   vec2 u = (v - rect.xy) / rect.zw;                    // the picture's place on the canvas; a moving picture may reach past it
   vec2 uw = warpK > 0. && inside(u) > .5 ? clamp(u - texture(tWarp, u).xy * warpK, 0., 1.) : u;
@@ -242,6 +269,7 @@ void main() {
   if (smoothOn > .5) col = mix(col, pic(tS, uf, pxS), inF);
   col = layer(layer(layer(col, tL0, u, lay.x), tL1, u, lay.y), tL2, u, lay.z);
   if (k > 0.) { vec3 f = clamp(hue * texture(tF, uf).rgb, 0., 1.); col = mix(col, f * (1. - 2. * inv) + inv, k * inF); }
+  if (lightK > 0.) col = lighted(col, uw, clamp(uf, 0., 1.), lightK * inF);
   if (tint.a > 0.) col = mix(col, setLum(tint.rgb, lum(col)), tint.a * inside(u));  // the poi's colour, "color"
   if (paintK > 0.) col += texture(tP, u).rgb * inside(u) * paintK * (1. - col);   // the light painting over it, "screen"
   o = vec4(clamp(sat * clamp(col * br, 0., 1.), 0., 1.) * master, 1.);
@@ -381,6 +409,59 @@ void main() {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, wp.cols, wp.rows, 0, gl.RG, gl.FLOAT, wp.data);
       warpOf = wp.n;
     }
+    // #344: the depth of the two pictures (the maps of depth.py, one texture per picture element) and the room the light
+    // reads: the maps on the same way into each other as their pictures, and steadied in time like the smoothing. All of
+    // it exists only while the light is on.
+    const maps = new Map(), room = target(gl.LINEAR, precise || BYTES), room2 = target(gl.LINEAR, precise || BYTES);
+    const roomTurn = () => { [room.tex, room2.tex, room.fbo, room2.fbo] = [room2.tex, room.tex, room2.fbo, room.fbo]; };
+    let roomReady = false, roomOf = '', roomRest = 1, roomK = 0, roomAge = 0;
+    function mapOf(el, bmp) {
+      if (!bmp || !bmp.width) return null;
+      let m = maps.get(el);
+      if (!m) maps.set(el, m = { tex: texture(gl.LINEAR), of: null, w: 0, h: 0, n: 0 });
+      if (m.of !== bmp) {
+        gl.bindTexture(gl.TEXTURE_2D, m.tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bmp);
+        m.of = bmp; m.w = bmp.width; m.h = bmp.height; m.n++;
+      }
+      return m;
+    }
+    // how much of the light shows (0: no depth yet, or none came for a while); brings the room up to date
+    function roomStep(f, front, back, p) {
+      if (!f.light || !(f.light.k > 0)) {
+        if (room.w > 1) { fit(room, 1, 1); fit(room2, 1, 1); for (const m of maps.values()) gl.deleteTexture(m.tex); maps.clear(); }
+        roomReady = false; roomK = 0; roomAge = 0;
+        return 0;
+      }
+      const isA = f.front === f.a, F = mapOf(f.front, isA ? f.depthA : f.depthB), O = mapOf(isA ? f.b : f.a, isA ? f.depthB : f.depthA);
+      const [sw, sh] = Fx.fit(f.fxSize[0], f.fxSize[1], 384);
+      if ([fit(room, sw, sh), fit(room2, sw, sh)].some(Boolean)) roomReady = false;
+      // a map covers its picture (a clip's own may have another shape), the picture its box
+      const laid = (m, q) => { const a = cover(q.w, q.h, sw, sh), b = cover(m.w, m.h, q.w, q.h); return [a[0] * b[0], a[1] * b[1], a[2] * b[0] + b[2], a[3] * b[1] + b[3]]; };
+      if (roomReady && f.rebase) {                       // a new picture took over: the room stays where it is shown
+        draw('rebase', { cNew: F ? laid(F, front) : FULL, mOld: f.rebase, box: [sw, sh] }, { tOld: room.tex, tNew: F ? F.tex : room.tex }, room2);
+        roomTurn();
+      }
+      roomAge = F ? 0 : roomAge + f.dt;
+      if (F) {
+        const of = `${F.tex === (maps.get(f.a) || {}).tex}${F.n}`, fading = p.vals.hasOld > 0 && !!O;
+        if (of !== roomOf || fading || !roomReady) roomRest = 1;
+        roomOf = of;
+        if (roomRest > SETTLED) {
+          const share = roomReady ? 1 - Math.exp(-f.dt / 0.16) : 1;
+          const alike = m => Math.abs(m.w / m.h - front.w / front.h) < 0.05 * front.w / front.h;   // the field is the picture's, not the clip's
+          draw('cover', { ...p.vals, cNew: laid(F, front), cOld: O ? laid(O, back.w ? back : front) : FULL, box: [sw, sh], hasOld: fading ? 1 : 0,
+            mixv: fading ? p.vals.mixv : 1, flowK: fading && alike(F) && alike(O) ? p.vals.flowK : 0, sharp: 0, share },
+          { tOld: O ? O.tex : F.tex, tNew: F.tex, tFlow: flowTex, acc: room.tex }, room2);
+          roomTurn(); roomReady = true; roomRest *= 1 - share; shown = '';
+        }
+      }
+      // it comes softly with the first depth, and leaves softly when none has come for a while
+      roomK = Math.max(0, Math.min(1, roomK + (roomReady && roomAge < 3 ? f.dt : -f.dt) / 1.2));
+      // effects that fold the picture fold it away from its depth: the light steps back
+      const am = (f.fx && f.fx.amts) || {}, folded = Math.max(am.mirror || 0, am.kaleido || 0, am.mandala || 0, am.tunnel || 0) * (f.fx ? f.k : 0);
+      return Math.min(1, f.light.k) * roomK * roomK * (3 - 2 * roomK) * (1 - 0.8 * Math.min(1, folded));
+    }
     // small copies of what is shown, read back without making the graphics card wait (snapshot below) – one per reader
     // (the movement detection, #212 the room light): each keeps its own size and its own copy on the way
     const shots = {};
@@ -454,7 +535,9 @@ void main() {
       //     picture took over – how the one before lies against it, or null), tau, dt, fx, k, br, sat, master,
       //     layers: [{el, screen} or null], view (the canvas in CSS pixels), dpr (device pixels per CSS pixel),
       //     rect (the picture's place on the canvas, as shares), fxSize, smoothSize (the buffers at their largest),
-      //     warp (#282: the motion field, {cols, rows, data: Float32Array of dx, dy, k, energy, n}, or null), sharp (0…1)}
+      //     warp (#282: the motion field, {cols, rows, data: Float32Array of dx, dy, k, energy, n}, or null), sharp (0…1),
+      //     light (#344: {k, a, b (lamps: x, y, z, strength), ca, cb (their colours), haze (colour, how much), wave (where,
+      //     how wide, how strong, 0)} or null), depthA, depthB (the depth maps of the two pictures, or null)}
       draw(f) {
         for (const el of [f.a, f.b]) { if (!pics.has(el)) pics.set(el, pic()); load(pics.get(el), el); }
         const A = pics.get(f.a), B = pics.get(f.b), front = pics.get(f.front), back = front === A ? B : A;
@@ -502,6 +585,7 @@ void main() {
             }
           }
         } else { smoothReady = false; smoothWait = 0; }
+        const lightK = roomStep(f, front, back, pair(8, 8, false)), li = f.light;   // #344
         let result = null;
         if (k > 0) result = effects({ ...f, smoothing }, (pw, ph) => pair(pw, ph, false)); else prevAt = -1;
         const paintTex = paint ? painted(paint, f.fxSize[0], f.fxSize[1], f.dt) : null;
@@ -520,12 +604,13 @@ void main() {
         const sharp = Math.max(0, Math.min(1, +f.sharp || 0)), px = q => (q.w ? [1 / q.w, 1 / q.h] : [0, 0]);
         const vals = { ...lying.vals, rect: f.rect, smoothOn: smoothing ? 1 : 0, k, inv, br: f.br, master: f.master, lay,
           hue: hueMatrix(hue), sat: satMatrix(f.sat), warpK: wp ? wp.k : 0, warpN: wp ? wp.n : 0, sharp,
-          pxNew: px(front), pxOld: px(back), pxS: [1 / smooth.w, 1 / smooth.h], paintK: paintTex ? paint.k : 0, tint: tint || NO_TINT };
+          pxNew: px(front), pxOld: px(back), pxS: [1 / smooth.w, 1 / smooth.h], paintK: paintTex ? paint.k : 0, tint: tint || NO_TINT,
+          lightK, ...(lightK > 0 ? { lampA: li.a, lampB: li.b, colA: li.ca, colB: li.cb, haze: li.haze, wave: li.wave } : {}) };
         // a still picture (no motion or fade, the smoothing caught up, no effect, layer or light painting at work) is not drawn again
         const still = (!smoothing || rest <= SETTLED) && !result && !lay.some(Boolean) && !paintTex ? JSON.stringify(vals) : '';
         if (still && still === shown) return;
         shown = still; drawn++;
-        last = { vals, texs: { ...lying.texs, tS: smooth.tex, tF: (result || smooth).tex, tL0: layerTex[0], tL1: layerTex[1], tL2: layerTex[2], tWarp: warpTex, tP: paintTex || smooth.tex } };
+        last = { vals, texs: { ...lying.texs, tS: smooth.tex, tF: (result || smooth).tex, tL0: layerTex[0], tL1: layerTex[1], tL2: layerTex[2], tWarp: warpTex, tP: paintTex || smooth.tex, tD: room.tex } };
         present();
       },
       // #205 (Pf-6 of #187): what the audience sees, small (w × h), as a canvas – without holding up the graphics card.
@@ -591,6 +676,7 @@ void main() {
     let rebase = null;                                 // #215: a new picture took over: how the one before lies against it (Fx.morph.rel)
     // #205: the picture now coming – since when, over how long, and the flow field it comes along
     const coming = { at: 0, ms: 0, flow: null };
+    const depths = new Map();                          // #344: picture element → the depth map of the picture in it
     const mixAt = now => coming.ms > 0 ? Math.max(0, Math.min(1, (now - coming.at) / coming.ms)) : 1;
     // the picture's place in the window when it is shown letterboxed ("contain"); written only when it changes
     let placedFor = '', laidFor = '', sizes = null;
@@ -668,7 +754,8 @@ void main() {
       const laid = layout();
       chain.draw({ a, b, front, mix: mixAt(f.now), flow: coming.flow, mA: motion(a), mB: motion(b),
         rebase: rebase && [rebase.px, rebase.py, rebase.r * Math.PI / 180, rebase.s],
-        tau: f.tau, dt: f.dt, fx: f.fx, k: fxK, br: f.br, sat: f.sat, master, layers: layers.map(l => l.on() ? l : null), warp: f.warp || null, sharp: f.sharp || 0, poi: f.poi,
+        tau: f.tau, dt: f.dt, fx: f.fx, k: fxK, br: f.br, sat: f.sat, master, layers: layers.map(l => l.on() ? l : null), warp: f.warp || null, sharp: f.sharp || 0, poi: f.poi, light: f.light || null,
+        depthA: depths.get(a) || null, depthB: depths.get(b) || null,
         dpr: devicePixelRatio || 1, rect, ...laid });
     }
     return {
@@ -676,6 +763,7 @@ void main() {
       // flow: the field between the two ({cols, rows, data: Int8Array of dx, dy per vector, k: how much of it, 0…1})
       // – then the two morph into each other (#205); without one they cross-fade. The view counts the fade itself.
       show(el, { fade = 0, flow = null, now = performance.now() } = {}) {
+        depths.delete(el);                               // #344: the map of the picture that was there before
         coming.at = now; coming.ms = Math.max(0, fade);
         coming.flow = flow && flow.k > 0 && flow.data && flow.data.length === flow.cols * flow.rows * 2 ? flow : null;
         // the Canvas 2D drawing: the upper picture (b) fades in over the lower one or away from it, the lower one is
@@ -684,11 +772,14 @@ void main() {
         b.style.transition = `opacity ${coming.ms}ms linear`; b.style.opacity = up ? 1 : 0;
         a.style.transition = up ? `opacity 0s linear ${coming.ms}ms` : 'none'; a.style.opacity = up ? 0 : 1;
       },
+      // #344: the depth map of the picture now in el (an ImageBitmap of depth.py's JPEG) – may come later than the picture
+      depth(el, map) { if (map) depths.set(el, map); else depths.delete(el); },
       // one screen frame. f: {front (the picture element now shown), now (ms), dt (s), tau (smoothing, s), fx (the
       // effects' numbers as fx.js takes them, or null), k (how much of the effects shows, 0…1), sc (zoom of the whole
       // box), br, sat (brightness and saturation, 1 = unchanged), master (0…1), fps (#210: the WebGL chain draws at
       // most this often – a preview beside the real output; 0 or missing: every frame), warp (#282: the movement's
       // field, see the chain's draw – only the WebGL chain bends the picture), sharp (#282: sharpening, 0…1 – WebGL only),
+      // light (#344: the depth light's numbers of depthlight.js, or null – WebGL only),
       // poi (#284: {tint: [r, g, b (0 … 1), how much] | null – the dream takes on that colour; paint: {strips (poi.js, the
       // ones new since the last frame), k (how bright), life (seconds a strip lasts)} | null – the light painting} | null)}
       draw(f) {

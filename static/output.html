@@ -39,6 +39,7 @@
 <script src="/static/fx.js"></script>
 <script src="/static/motionfield.js"></script>
 <script src="/static/gl-stage.js"></script>
+<script src="/static/depthlight.js"></script>
 <script>
   const T = I18N.t;   // #132
   I18N.apply();
@@ -69,6 +70,15 @@
   }
   let fx = null, fxAt = 0, smoothTau = 0, master = 1, drawnAt = performance.now();
   let warp = null, warpAt = 0, sharp = 0;            // #282: the movement's field as the stage sends it, and the sharpening
+  let light = null, lightAt = 0, backN = -1, early = null;   // #344: the depth light, and a depth map that came before its picture
+  function depthIn(m) {
+    if (!m || typeof m.d !== 'string' || m.d.length > 120000) return;
+    let bytes; try { bytes = Uint8Array.from(atob(m.d), c => c.charCodeAt(0)); } catch (e) { return; }
+    createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }), { colorSpaceConversion: 'none' }).then(map => {
+      const n = +m.n || 0;
+      if (n === shownN) view.depth(front, map); else if (n === backN) view.depth(back, map); else if (n > shownN) early = { n, map };
+    }).catch(() => { /* not a picture: the light goes on with the map before */ });
+  }
   (function frame() {
     const now = performance.now(), dt = Math.min(0.1, (now - drawnAt) / 1000), f = fx && now - fxAt <= 1000 ? fx : null;
     const k = f ? Math.max(0, Math.min(1, +f.k || 0)) : 0;
@@ -78,7 +88,7 @@
     const poi = f ? poiOf(f.poi) : null;
     if (poi && poi.paint) poi.paint.strips = strips.splice(0);   // every strip that came since the frame before, once
     else strips.length = 0;
-    view.draw({ front, now, dt, tau: smoothTau, fx: k > 0.005 ? f : null, k, sc: f ? +f.sc || 1 : 1, br: f ? +f.br || 1 : 1, sat: 1, master, warp: wp, sharp, poi });
+    view.draw({ front, now, dt, tau: smoothTau, fx: k > 0.005 ? f : null, k, sc: f ? +f.sc || 1 : 1, br: f ? +f.br || 1 : 1, sat: 1, master, warp: wp, sharp, poi, light: light && now - lightAt < 1000 ? light : null });
     requestAnimationFrame(frame);
   })();
   // #205: the flow field as the stage passes it on ({cols, rows, k, data: the vectors' bytes as base64}); null if it is not one
@@ -119,6 +129,8 @@
         if ('smooth' in m) smoothTau = +m.smooth || 0;         // smoothing as on the stage (seconds)
         if ('sharp' in m) sharp = Math.max(0, Math.min(1, +m.sharp || 0));   // #282
         if ('warp' in m) { warp = DreamMotionField.unpack(m.warp); warpAt = performance.now(); }   // #282: null when it settled
+        if ('light' in m) { light = DreamDepthLight.unpack(m.light); lightAt = performance.now(); }   // #344
+        if (m.depth) depthIn(m.depth);
         if ('calib' in m) showCalib(m.calib);
         return;
       }
@@ -133,7 +145,9 @@
         // #205: the field leads from the picture before to this one – only if this window showed that one (the line
         // may leave a picture out), otherwise the two cross-fade
         view.show(front, { fade, flow: n === shownN + 1 ? flow : null });
-        shownN = n;
+        backN = shownN; shownN = n;
+        if (early && early.n === n) view.depth(front, early.map);
+        if (early && early.n <= n) early = null;
         DreamFx.morph.show(front, back, nextMorph, performance.now());   // #194, #215: it joins the motion like on the stage
         setTimeout(() => { if (back.src.startsWith('blob:')) URL.revokeObjectURL(back.src); }, 1500);
         document.body.classList.add('live');

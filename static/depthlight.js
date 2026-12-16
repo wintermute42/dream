@@ -1,0 +1,133 @@
+// #344: the depth light – two soft lights that wander around and behind what the dream shows, haze they glow in, and now
+// and then a wave of light through the room. This file says where the lights are and what they look like; the picture
+// chain (gl-stage.js) draws them with the depth of the picture, which Dream works out (depth.py) and `feed` fetches.
+//
+//   const light = DreamDepthLight.create();
+//   light.step({ dt, k, world, beat, near })   the numbers for the chain, or null while it is off
+//   const feed = DreamDepthLight.feed({ put, fetch });   the depth map for every picture the stage shows
+//
+// Everything here is pure but `feed` (which asks Dream over http): tests/js/depthlight.test.mjs.
+(function (root) {
+  'use strict';
+  const STEP = 1 / 30;                                  // the lights move thirty times a second: nothing more is drawn for them
+  // what the lights look like in each style world: the two lights, the haze (its colour and how thick), how fast they
+  // wander, how strong the wave is. Light in a room, not paint: never a pure colour.
+  const LOOKS = {
+    classic:   { a: [1.00, 0.80, 0.58], b: [0.56, 0.70, 1.00], haze: [0.70, 0.74, 1.00, 0.34], pace: 1.0, wave: 0.55 },
+    deepsea:   { a: [0.45, 0.95, 0.90], b: [0.40, 0.58, 1.00], haze: [0.30, 0.72, 0.86, 0.50], pace: 0.7, wave: 0.80 },
+    ink:       { a: [1.00, 0.95, 0.86], b: [0.66, 0.74, 0.86], haze: [0.82, 0.84, 0.88, 0.26], pace: 0.7, wave: 0.35 },
+    etching:   { a: [1.00, 0.90, 0.72], b: [0.80, 0.76, 0.70], haze: [0.90, 0.82, 0.68, 0.20], pace: 0.8, wave: 0.35 },
+    aurora:    { a: [0.52, 1.00, 0.72], b: [0.72, 0.56, 1.00], haze: [0.44, 0.92, 0.76, 0.46], pace: 0.8, wave: 0.85 },
+    smoke:     { a: [1.00, 0.84, 0.66], b: [0.72, 0.80, 0.80], haze: [0.80, 0.80, 0.78, 0.56], pace: 0.6, wave: 0.40 },
+    fractal:   { a: [1.00, 0.66, 0.86], b: [0.50, 0.86, 1.00], haze: [0.78, 0.66, 1.00, 0.32], pace: 1.3, wave: 0.80 },
+    yantra:    { a: [1.00, 0.80, 0.46], b: [1.00, 0.60, 0.56], haze: [1.00, 0.78, 0.50, 0.34], pace: 0.8, wave: 0.70 },
+    geometry:  { a: [0.92, 0.94, 1.00], b: [0.60, 0.76, 1.00], haze: [0.74, 0.80, 1.00, 0.22], pace: 1.0, wave: 0.50 },
+    mushroom:  { a: [1.00, 0.70, 0.60], b: [0.62, 0.90, 0.66], haze: [0.84, 0.72, 0.92, 0.42], pace: 1.0, wave: 0.65 },
+    organic:   { a: [1.00, 0.82, 0.56], b: [0.66, 0.92, 0.66], haze: [0.84, 0.88, 0.62, 0.38], pace: 0.8, wave: 0.50 },
+  };
+  const WAVE_EVERY = 11, WAVE_S = 4.2;                  // seconds from wave to wave, and for its way from far to near
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r3 = v => Math.round(v * 1000) / 1000 + 0;
+  const lookOf = world => LOOKS[world] || LOOKS.classic;
+  // the round a light makes around the middle of what is near: phi 0 beside it, a quarter on in front of it, three
+  // quarters on behind it – between it and what is far: the figure hides the light, its glow shows around the edges
+  function place(phi, near, wide, lift) {
+    const s = Math.sin(phi);                            // in front it keeps its distance: no glare on a face
+    return [near[0] + wide * Math.cos(phi), near[1] - lift + 0.2 * Math.sin(phi * 0.61 + 1), 0.6 + (s > 0 ? 0.95 : 0.48) * s];
+  }
+  function create() {
+    let k = 0, phi = 0.6, owed = 0, clock = 3, out = null, shown = null;
+    const near = [0.5, 0.5];
+    const glide = (list, goal, s) => list.forEach((v, i) => { list[i] = v + (goal[i] - v) * s; });
+    return {
+      // dt (s), k (the slider, 0…1), world (the style world), beat (0…1), near ([x, y]: where the near things are)
+      step({ dt, k: want = 0, world = 'classic', beat = 0, near: at = null }) {
+        want = clamp(+want || 0, 0, 1);
+        if (want <= 0 && k < 0.004) { k = 0; out = null; shown = null; return null; }
+        owed += clamp(dt, 0, 0.25);
+        if (out && owed < STEP - 0.002) return out;
+        const d = owed, look = lookOf(world); owed = 0;
+        k += (want - k) * (1 - Math.exp(-d / 0.35));
+        if (!shown) shown = { a: [...look.a], b: [...look.b], haze: [...look.haze], pace: [look.pace], wave: [look.wave] };
+        const s = 1 - Math.exp(-d / 2);                 // another world: its light comes over a few seconds
+        glide(shown.a, look.a, s); glide(shown.b, look.b, s); glide(shown.haze, look.haze, s); glide(shown.pace, [look.pace], s); glide(shown.wave, [look.wave], s);
+        if (at && at.every(Number.isFinite)) glide(near, [clamp(at[0], 0.2, 0.8), clamp(at[1], 0.25, 0.75)], 1 - Math.exp(-d / 2.5));
+        phi += d * 0.42 * shown.pace[0]; clock += d;
+        const more = 1 + 0.35 * clamp(beat, 0, 1), w = (clock % WAVE_EVERY) / WAVE_S;
+        const a = place(phi, near, 0.4, 0.14), b = place(-phi * 0.73 + 2.4, near, 0.46, 0.02);
+        out = { k: r3(k), a: [...a.map(r3), r3(1.0 * more)], b: [...b.map(r3), r3(0.72 * more)], ca: shown.a.map(r3), cb: shown.b.map(r3),
+          haze: shown.haze.map(r3), wave: w < 1 ? [r3(-0.3 + 1.6 * w), 0.16, r3(shown.wave[0] * Math.sin(Math.PI * w) * more), 0] : [0, 0.16, 0, 0] };
+        return out;
+      },
+    };
+  }
+  // the numbers as an output window takes them from a message: anything else is no light
+  const SHAPE = { a: 4, b: 4, ca: 3, cb: 3, haze: 4, wave: 4 };
+  function unpack(m) {
+    if (!m || typeof m !== 'object' || !Number.isFinite(m.k) || m.k <= 0) return null;
+    const out = { k: Math.min(1, m.k) };
+    for (const [n, len] of Object.entries(SHAPE)) {
+      if (!Array.isArray(m[n]) || m[n].length !== len || !m[n].every(Number.isFinite)) return null;
+      out[n] = m[n].map(v => clamp(v, -4, 4));
+    }
+    out.wave[1] = Math.max(0.01, out.wave[1]);
+    return out;
+  }
+
+  // ---------- which depth a picture gets ----------
+  // A clip or picture of Dream's own has its depth worked out ahead. It fits the dream as long as the dream keeps its
+  // shapes: up to these settings (measured with the real model, README "Depth light"); beyond them the dream's own
+  // picture is asked live.
+  const KEEPS = { strength: 0.6, mix: 0.5 };
+  const keeps = (strength, mix) => strength <= KEEPS.strength && mix <= KEEPS.mix;
+  // which map of a clip belongs to a moment: n maps, fps a second (0: a still picture)
+  const indexAt = (info, t) => (info.fps > 0 ? clamp(Math.round((+t || 0) * info.fps), 0, info.n - 1) : 0);
+
+  // o: {put(id, blob, near): the map for the picture `id`, fetch, now}
+  function feed({ put, fetch = root.fetch && root.fetch.bind(root), now = () => performance.now() }) {
+    const src = { url: '', info: null, at: -1e9, asking: false };
+    let busy = false, waitUntil = 0, from = '', gotAt = -1e9, newest = 0;
+    const nearOf = r => { const v = (r.headers.get('X-Near') || '').split(',').map(Number); return v.length === 2 && v.every(Number.isFinite) ? v : null; };
+    async function take(id, kind, ask) {
+      const r = await ask();
+      if (!r.ok) return r.status;
+      const blob = await r.blob();
+      if (id < newest) return 200;                      // a later picture has its map already
+      newest = id; from = kind; gotAt = now();
+      put(id, blob, nearOf(r));
+      return 200;
+    }
+    return {
+      // the clip or picture that is the input now ('' for none); asked for again every few seconds until its maps are there
+      source(url) {
+        if (url !== src.url) Object.assign(src, { url, info: null, at: -1e9 });
+        if (!url || src.info || src.asking || now() - src.at < 4000) return;
+        src.asking = true; src.at = now();
+        fetch('/depth/ahead?src=' + encodeURIComponent(url)).then(r => (r.ok ? r.json() : null))
+          .then(info => { if (src.url === url && info && info.n > 0) src.info = info; })
+          .catch(() => {}).finally(() => { src.asking = false; });
+      },
+      // the map that belongs to the source at this moment (s), or null
+      at(t) { return src.info ? { key: src.info.key, i: indexAt(src.info, t) } : null; },
+      // the stage shows the picture `id` (counted up): ref – the source's own map, or null: ask live
+      async picture(id, blob, ref) {
+        try {
+          if (ref) {
+            const s = await take(id, 'own', () => fetch(`/depth/ahead/${ref.key}/${ref.i}`));
+            if (s === 200) return;
+            src.info = null;                            // gone meanwhile: the live depth
+          }
+          if (busy || now() < waitUntil) return;
+          busy = true;
+          try {
+            const s = await take(id, 'live', () => fetch('/depth', { method: 'POST', body: blob, headers: { 'Content-Type': 'application/octet-stream' } }));
+            if (s === 503) waitUntil = now() + 5000;
+          } finally { busy = false; }
+        } catch (e) { waitUntil = now() + 5000; }       // Dream is gone for a moment
+      },
+      // where the depth comes from right now: 'own', 'live' or '' (none for a while)
+      get from() { return now() - gotAt < 3000 ? from : ''; },
+    };
+  }
+  const api = { STEP, LOOKS, WAVE_EVERY, WAVE_S, KEEPS, place, create, unpack, keeps, indexAt, feed };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DreamDepthLight = api;
+})(typeof window !== 'undefined' ? window : globalThis);

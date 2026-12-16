@@ -41,6 +41,7 @@ This file only puts the parts together (#189):
                measure.py      measurement runs
                media.py        uploads, the gallery, style reference pictures
                library.py      the clip library: the one list of the input Video (#316, #329)
+               depthfeed.py    depth for the stage's light: live and ahead of time (depth.py: the model and the maps, #344)
                voice.py        voice to prompt, energy words
                mpfiles.py      the MediaPipe files of the movement detection
                net.py          this Mac's addresses and links, the https listener
@@ -81,6 +82,7 @@ if config.ROLE == "app":
     import dancelab
     import dancefaders
     import dancemoves
+    import depthfeed
     import diagnose
     import eyes
     import flowprofiles
@@ -132,6 +134,8 @@ if config.ROLE == "app":
     app.router.on_shutdown.append(hue.stop)            # #272: the Hue lamps get their previous state back
     _background("stars", stars.keep)                   # #271
     app.router.on_shutdown.append(stars.stop)          # #271: the star projectors get their previous state back
+    _background("depth", depthfeed.keep)               # #344: maps ahead of time, the live model let go when idle
+    app.router.on_shutdown.append(depthfeed.shutdown)
     _background("recording", recording.keep)           # #276: the time left, the room left, a stage that went away
     app.router.on_shutdown.append(wearables.stop_advert)   # #277: the mDNS announcement of the sensor port ends
     app.router.on_shutdown.append(receiver.stop)          # #278: the USB receivers' ports are let go
