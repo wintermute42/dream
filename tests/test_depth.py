@@ -101,6 +101,18 @@ def test_live_the_range_follows_slowly_but_a_new_scene_takes_its_own():
         live.map(b"no picture")
 
 
+def test_live_the_range_is_followed_alike_at_three_and_at_thirty_pictures_a_second():
+    """#343: a camera sends many more pictures than the AI paints: the space must not breathe faster for it."""
+    def after(rate):
+        live = depth.Live(bright)
+        live.map(jpeg(disc(fore=200)), at=10.0)
+        for i in range(1, rate + 1):
+            live.map(jpeg(disc(fore=240)), at=10.0 + i / rate)
+        return live.ends[1]
+    assert abs(after(3) - after(30)) < 0.01
+    assert 0.8 < after(30) < 0.93
+
+
 def test_the_maps_of_a_shot_do_not_flicker_but_follow_a_movement():
     rng = np.random.default_rng(3)
     base = np.asarray(disc(96, 54).convert("L"), np.float32) / 255

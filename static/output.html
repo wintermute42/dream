@@ -140,7 +140,8 @@
         const t = performance.now(), dt = lastT ? t - lastT : 400; lastT = t;
         // cross-fade over most of the time until the next picture: smooth even at 2–3 pictures per second
         const fxk = fx && performance.now() - fxAt < 1000 ? +fx.k || 0 : 0;    // stage effects on: snappier, like the stage
-        const fade = nextFade || Math.round(Math.min(900, dt * 0.9) * (1 - 0.9 * fxk)); nextFade = 0;
+        // (#343: a live camera with its depth: every picture at once – two over each other would double a face)
+        const live = light && light.mat && light.mat[2] && t - lightAt < 1000, fade = live ? 0 : nextFade || Math.round(Math.min(900, dt * 0.9) * (1 - 0.9 * fxk)); nextFade = 0;
         const old = front; front = img; back = old;
         // #205: the field leads from the picture before to this one – only if this window showed that one (the line
         // may leave a picture out), otherwise the two cross-fade

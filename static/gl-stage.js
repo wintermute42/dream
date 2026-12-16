@@ -98,10 +98,11 @@ vec3 morphed(vec2 u) {
     // new one under its edges. With share below 1 only that much of it is mixed into what the buffer `acc` held: the
     // smoothing, a moving average in time.
     cover: `${HEAD}${MORPH}
-uniform sampler2D acc; uniform float share;
+uniform sampler2D acc; uniform float share, quick;
 void main() {
-  vec3 c = morphed(v);
-  o = vec4(share < 1. ? mix(texture(acc, v).rgb, c, share) : c, 1.);
+  vec3 c = morphed(v), was = texture(acc, v).rgb;
+  // quick (#343): what really moves is followed at once, only small unrest is smoothed
+  o = vec4(share < 1. ? mix(was, c, clamp(share + quick * smoothstep(.03, .12, abs(c.r - was.r)), 0., 1.)) : c, 1.);
 }`,
     // #215: the smoothed picture laid out anew when a new picture takes over (see smoother.rebase in fx.js)
     rebase: `${HEAD}${MOVED}
@@ -250,7 +251,7 @@ void main() {
     // what lay at u is shown where the body pushed it; the touch layers are drawn where the hands are, unbent.
     final: `${HEAD}${MORPH}
 uniform sampler2D tS, tF, tL0, tL1, tL2, tWarp, tP, tD, tR;
-uniform vec4 rect, tint, lampA, lampB, haze, wave, pat, pat2;
+uniform vec4 rect, tint, lampA, lampB, haze, wave, pat, pat2, mat;
 uniform vec3 colA, colB;
 uniform float lightK, lineK;
 uniform vec3 lay;
@@ -291,6 +292,8 @@ void lamp(vec2 u, vec2 ud, float z, vec3 n, vec4 L, vec3 c, inout vec3 g, inout 
 // not like paint. Every style world has a motif of its own (depthlight.js MOTIFS).
 // pat: how many lines, how broad (0…1), how far they have wandered, how much they waver; pat2: how fine the motif is (cells
 // per height of the picture, petals around), which motif, the middle of what is near
+// mat (#343): what the motif is made of where it lies on something near (0 light, 1 gold, 2 henna, 3 ink, 4 glass), how
+// much of that, and (w) how dark the room behind gets
 #define TAU 6.2832
 float rnd(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
 float waver(vec2 p) {
@@ -327,6 +330,16 @@ float facets(vec2 P, vec2 ud, vec2 asp) {
   #define CORNER(q) texture(tR, ud + (vec2((q).x - (q).y * .5, (q).y * .86603) / N - P) / asp).r
   float b = CORNER(i + vec2(1., 0.)), c = CORNER(i + vec2(0., 1.));
   return f.x + f.y < 1. ? mix(0., b, f.x) + c * f.y + CORNER(i) * (1. - f.x - f.y) : b * (1. - f.y) + c * (1. - f.x) + CORNER(i + 1.) * (f.x + f.y - 1.);
+}
+// #343: how much a place belongs to somebody standing there: near, and nearer than the same height of the picture has it
+// elsewhere – so the floor does not count, however near it is
+float bodily(vec2 ud) {
+  float z = texture(tD, ud).r, low = 1., next = 1.;
+  for (int i = 0; i < 9; i++) {
+    float s = texture(tD, vec2(.03 + .1175 * float(i), ud.y)).r;
+    if (s < low) { next = low; low = s; } else next = min(next, s);
+  }
+  return smoothstep(.14, .4, z) * smoothstep(.05, .16, z - next);
 }
 vec3 contours(vec3 col, vec2 u, vec2 ud, vec3 g, float a) {
   int motif = int(pat2.y + .5);
@@ -365,17 +378,34 @@ vec3 contours(vec3 col, vec2 u, vec2 ud, vec3 g, float a) {
   }
   float q = (texture(tD, ud).r - wave.x) / wave.y, light = min(1.3, .3 + 1.4 * max(g.r, max(g.g, g.b)) + .9 * wave.z * exp(-q * q));
   float steep = length(F.ba - .5) * 16. * n / 540.;    // lines of the form itself per pixel of a small screen
-  float k = a * F.g * light;
-  if (motif != 1 && motif != 5 && motif != 9) k *= smoothstep(.3, .1, step1) * smoothstep(.002, .009, steep);   // too close lines would flicker, on a flat place be blots
+  float clear = 1.;
+  if (motif != 1 && motif != 5 && motif != 9) clear = smoothstep(.3, .1, step1) * smoothstep(.002, .009, steep);   // too close lines would flicker, on a flat place be blots
   vec3 hueOf = g / max(1e-3, max(g.r, max(g.g, g.b)));
+  float k = a * F.g * light * clear * (mat.x < .5 ? mix(1., 3. * smoothstep(.1, .5, F.g), mat.y) : 1.);   // (#343: a person bears more light, their face less)
+  vec3 bare = col;
   col *= 1. - min(1., k) * max(.25 * (1. - max(line, glow)), .8 * dark);
-  return col + hueOf * (line * .7 + glow * .3) * k * (.26 + 1.5 * l) * (1. - col);
+  col += hueOf * (line * .7 + glow * .3) * k * (.26 + 1.5 * l) * (1. - col);
+  // #343: a material lies on the body, shaded and lit like it – a face keeps clear twice over
+  float on = mat.y * bodily(ud);
+  if (mat.x > .5 && on > 0.) {
+    float s = clamp(max(motif == 2 ? dark : line, glow * .55), 0., 1.), km = min(1., 1.7 * a * F.g * F.g * clear) * s, lit = .5 + .6 * light, deep = 1. - smoothstep(.04, .3, l);
+    vec2 way = vec2(dFdx(x), dFdy(x)) / step1;           // raised: the edge towards the light from above is bright, the other dark
+    float rim = 4. * s * (1. - s) * (fract(x) < .5 ? 1. : -1.) * (way.x * .5 - way.y * .85), up = max(rim, 0.), low = max(-rim, 0.);
+    vec3 m = bare;
+    if (mat.x < 1.5) m = mix(m, vec3(1., .74, .3) * (.2 + .9 * l) * lit, km) + vec3(1., .86, .55) * up * .4 * km - m * low * .5 * km;
+    else if (mat.x < 2.5) m = m * mix(vec3(1.), vec3(.46, .2, .1), km * .92) + vec3(.5, .2, .09) * deep * km * .5;
+    else if (mat.x < 3.5) m = m * mix(vec3(1.), vec3(.1, .11, .16), km * .9) + (hueOf * .5 + .5) * deep * km * .3;   // on black cloth the ink is pale
+    else m = m * (1. + .3 * km) + (hueOf * .5 + .5) * (up * .5 + low * .2 + .1) * km * (1. - m);
+    col = mix(col, m, min(1., on));
+  }
+  return col;
 }
 vec3 lighted(vec3 col, vec2 u, vec2 ud, float a) {
   vec3 D = texture(tD, ud).rgb, air = vec3(0.), g = vec3(0.);
   vec2 nn = D.gb * 2. - 1.; vec3 n = normalize(vec3(nn, sqrt(max(.05, 1. - dot(nn, nn)))));
   lamp(u, ud, D.r, n, lampA, colA, g, air); lamp(u, ud, D.r, n, lampB, colB, g, air);
   vec3 fall = g;
+  col *= 1. - mat.w * (1. - (mat.x < .5 ? .6 : 1.) * smoothstep(.05, .45, D.r));  // #343: the room behind a person gets dark – and the person a little, where light is all that lies on them
   float q = (D.r - wave.x) / wave.y;                   // the wave of light on its way through the room, from far to near
   g = mix(vec3(1.), .5 + 2.4 * g + haze.rgb * wave.z * exp(-q * q), a);
   // darker: less of it; brighter: the dark is lifted, nothing burns out
@@ -580,7 +610,7 @@ void main() {
           const share = roomReady ? 1 - Math.exp(-f.dt / 0.16) : 1;
           const alike = m => Math.abs(m.w / m.h - front.w / front.h) < 0.05 * front.w / front.h;   // the field is the picture's, not the clip's
           draw('cover', { ...p.vals, cNew: laid(F, front), cOld: O ? laid(O, back.w ? back : front) : FULL, box: [sw, sh], hasOld: fading ? 1 : 0,
-            mixv: fading ? p.vals.mixv : 1, flowK: fading && alike(F) && alike(O) ? p.vals.flowK : 0, sharp: 0, share },
+            mixv: fading ? p.vals.mixv : 1, flowK: fading && alike(F) && alike(O) ? p.vals.flowK : 0, sharp: 0, share, quick: f.light.mat ? f.light.mat[2] : 0 },
           { tOld: O ? O.tex : F.tex, tNew: F.tex, tFlow: flowTex, acc: room.tex }, room2);
           roomTurn(); roomReady = true; roomRest *= 1 - share; shown = ''; fresh = true;
         }
@@ -589,7 +619,7 @@ void main() {
         const bw = Math.max(8, Math.round(sw / 4)), bh = Math.max(8, Math.round(sh / 4));
         fit(hill, bw, bh); fit(hill2, bw, bh);
         draw('broad', { dir: [1 / bw, 0], first: 1 }, { src: room.tex }, hill); draw('broad', { dir: [0, 1 / bh], first: 0 }, { src: hill.tex }, hill2);
-        draw('relief', { box: [sw, sh], cNew: cover(front.w, front.h, sw, sh), share: formReady ? 1 - Math.exp(-f.dt / 0.4) : 1, 'faces[0]': new Float32Array(f.light.faces || 16) }, { tD: room.tex, tB: hill2.tex, tN: front.tex, acc: form.tex }, form2);
+        draw('relief', { box: [sw, sh], cNew: cover(front.w, front.h, sw, sh), share: formReady ? 1 - Math.exp(-f.dt / (f.light.mat && f.light.mat[2] ? 0.1 : 0.4)) : 1, 'faces[0]': new Float32Array(f.light.faces || 16) }, { tD: room.tex, tB: hill2.tex, tN: front.tex, acc: form.tex }, form2);
         swapped(form, form2); formReady = true; shown = '';
       }
       // it comes softly with the first depth, and leaves softly when none has come for a while
@@ -717,7 +747,7 @@ void main() {
             // without a precise buffer a tiny share would be rounded away: it waits until it has grown to a tenth
             if (precise || share >= 0.1) {
               const from = pair(sw, sh, false); from.vals.share = share; from.texs.acc = smooth.tex;
-              draw('cover', from.vals, from.texs, relaid); turn();
+              draw('cover', { ...from.vals, quick: 0 }, from.texs, relaid); turn();
               smoothReady = true; smoothWait = 0; rest *= 1 - share; shown = '';
             }
           }
@@ -743,7 +773,7 @@ void main() {
         const vals = { ...lying.vals, rect: f.rect, smoothOn: smoothing ? 1 : 0, k, inv, br: f.br, master: f.master, lay,
           hue: hueMatrix(hue), sat: satMatrix(f.sat), warpK: wp ? wp.k : 0, warpN: wp ? wp.n : 0, sharp,
           pxNew: px(front), pxOld: px(back), pxS: [1 / smooth.w, 1 / smooth.h], paintK: paintTex ? paint.k : 0, tint: tint || NO_TINT,
-          lightK, lineK, ...(lineK > 0 ? { pat: li.pat, pat2: li.pat2 } : {}), ...(lightK + lineK > 0 ? { lampA: li.a, lampB: li.b, colA: li.ca, colB: li.cb, haze: li.haze, wave: li.wave } : {}) };
+          lightK, lineK, ...(lineK > 0 ? { pat: li.pat, pat2: li.pat2 } : {}), mat: li && li.mat ? [li.mat[0], li.mat[1], 0, li.mat[3] * roomNow] : NO_TINT, ...(lightK + lineK > 0 ? { lampA: li.a, lampB: li.b, colA: li.ca, colB: li.cb, haze: li.haze, wave: li.wave } : {}) };
         // a still picture (no motion or fade, the smoothing caught up, no effect, layer or light painting at work) is not drawn again
         const still = (!smoothing || rest <= SETTLED) && !result && !lay.some(Boolean) && !paintTex ? JSON.stringify(vals) : '';
         if (still && still === shown) return;

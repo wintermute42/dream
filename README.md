@@ -33,6 +33,7 @@ The whole interface is available in English and German (switch **DE | EN** at th
 
 - [Using Dream](#using-dream)
   - [Depth light (light in the room of the picture)](#depth-light-light-in-the-room-of-the-picture)
+  - [Transform the motif (people before the camera, pictures, clips)](#transform-the-motif-people-before-the-camera-pictures-clips)
   - [The new panel (prototype)](#the-new-panel-prototype)
   - [Autopilot](#autopilot)
   - [Pictures and clips on request](#pictures-and-clips-on-request)
@@ -550,6 +551,41 @@ that is turned far away, half hidden or strongly painted over may not be recogni
 **If no light comes:** read the line in the card. “Not on this computer” – no Apple chip, or `DREAM_DEPTH=off` is set. “No
 depth right now” – usually the model could not be fetched; Dream tries again by itself after half a minute. The maps lie in
 `~/.local/state/dream/depth/`; you may delete that folder at any time, they are made anew.
+
+### Transform the motif (people before the camera, pictures, clips)
+
+The people before the camera stand on the stage themselves, changed live: rings follow the form of the body, a
+material lies on it, light wanders around it and the room behind gets darker (#343). Every camera picture gets its own
+depth and is shown together with it, so nothing trails behind a movement.
+
+- **On everything the dream shows:** card **Transform the motif**; the slider works with every input: picture, clip, light trails
+  and the dream itself. Material lies on whatever is nearer than its background: people, animals, things. In flat,
+  graphic pictures there is little to hold on to.
+- **People before the camera:** button **📷 Transform people live**. The camera goes on the stage as it is,
+  the AI rests, and the slider starts at 70 %. Press the button again and Dream goes back to the input, the
+  transformation and the slider it had before. Which camera it is (also a phone's): **Input & prompt → Camera**.
+- **More or less transformation of the motif** is the one slider (`body_amt`, a MIDI and sensor target): light, rings and
+  material together. At 0 the picture stays as it is.
+- **Material** (picture cards, `body_material`): light, gold, henna, ink, glass. On black cloth henna and ink are drawn
+  pale so that they can be seen. **Contour style** (picture cards, `body_lines`): the eleven motifs of the style worlds
+  (see “Depth light”). **As the style world** lets the world decide: ink and engraving take ink, yantra gold, organic henna,
+  fractal and geometry glass, all others light. The colours always come from the world.
+- **Faces stay as they are:** nothing is moved or bent, the rings and the material step back on a face almost
+  completely. Close to the camera, where a face fills the picture, you therefore see little more than the light.
+- **With the AI:** raise **Transformation** and the AI paints from the camera again; rings and material then lie on the
+  figure it painted.
+- **Pictures and clips without the AI** (transformation 0) are shown together with their own depth, too, so material sits
+  exactly on a moving clip. Over pictures the AI paints it uses the depth described under “Depth light”.
+- **The floor stays free:** material lies only on what is nearer than the rest of the same height in the picture.
+- **Privacy:** the pictures stay on this Mac; for the depth none is kept.
+- **Measured** (MacBook Pro M2 Max, 896×512): 23 camera pictures/s with their depth while the AI rests, the stage at
+  60 frames/s. With the AI painting (SD-Turbo): from the camera 3.17 and 3.08 pictures/s without, 3.16 and 3.08 with the
+  transformation; in “Dream only” about 3.0 without and 2.8 with it.
+
+**Limits:** it needs WebGL 2 and a Mac with Apple chip. Only human faces are recognised: on an animal's face patterns and
+material can lie. The first time the camera runs without rings until the depth model
+is loaded. People far back among others who stand nearer get little material. Several people work; more than four
+faces are not protected one by one.
 
 ### The new panel (prototype)
 

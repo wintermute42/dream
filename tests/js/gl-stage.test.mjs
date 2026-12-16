@@ -99,6 +99,14 @@ test('WebGL 2 chain against the Canvas 2D drawing', { skip: !chrome && !process.
     assert.ok(l.face < 0.6 * l.mean, 'a face gets hardly any');
     assert.ok(l.kept, 'every edge of the picture is still where it was');
   });
+  await t.test('a material lies on who stands there, not on the floor, hardly on a face (#343)', st => {
+    st.diagnostic(JSON.stringify(report.body));
+    const b = report.body;
+    assert.ok(b && b.gold > 1 && b.apart > 0.2, 'the materials are seen, and no two are alike');
+    assert.ok(b.floor < 0.1, 'a floor as near as the figure gets none');
+    assert.ok(b.face < 0.25 * b.gold, 'a face gets hardly any');
+    assert.ok(b.wall > 40 && Math.abs(b.front) < 6, 'the room behind gets dark, the figure does not');
+  });
   await t.test('the room light reads the picture without the master (#212)', st => {
     st.diagnostic(JSON.stringify(report.light));
     const l = report.light;
