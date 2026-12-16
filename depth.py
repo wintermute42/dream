@@ -318,6 +318,14 @@ def ahead_path(key: str) -> str:
     return os.path.join(ahead_dir(), key + ".dpt")
 
 
+def kept() -> list:
+    """The keys of all files of maps."""
+    try:
+        return [n[:-4] for n in os.listdir(ahead_dir()) if n.endswith(".dpt")]
+    except OSError:
+        return []
+
+
 class Writer:
     """One file: MAGIC, length of the description (4 bytes), description (JSON), then the maps one after the other.
     Appears under its name only when it is complete."""

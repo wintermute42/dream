@@ -145,7 +145,8 @@ def depth_ahead(src: str = ""):
 
 @app.get("/depth/ahead/{key}/{i}")
 def depth_ahead_map(key: str, i: int):
-    h = _head(key) if re.fullmatch(r"[0-9a-f]{16}", key) else None
+    key = next((k for k in depth.kept() if k == key), "")       # a name of the folder, never the request's string
+    h = _head(key) if key else None
     data = depth.read_map(key, i, h) if h else None
     return _map(data, h["centres"][i]) if data else JSONResponse({"error": "gone"}, status_code=404)
 

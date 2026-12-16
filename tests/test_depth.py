@@ -149,7 +149,7 @@ def test_pictures_get_their_map_and_it_goes_with_them(places):
 
 
 def test_a_broken_source_is_marked_once_and_holds_nothing_up(places):
-    for name in ("broken.mp4", "fine.png"):
+    for name in ("broken.png", "fine.png"):
         path = os.path.join(places[1], name)
         disc().save(path) if name == "fine.png" else open(path, "wb").write(b"nothing")
         old(path)
@@ -290,6 +290,7 @@ def test_the_maps_of_a_clip_by_its_address(server, feed, places, monkeypatch):
     r = c.get(f"/depth/ahead/{got['key']}/0")
     assert r.status_code == 200 and r.headers["x-near"].startswith("0.6") or r.headers["x-near"].startswith("0.7")
     assert c.get(f"/depth/ahead/{got['key']}/1").status_code == 404
+    assert c.get("/depth/ahead/0123456789abcdef/0").status_code == 404
     for bad in ("", "/media/../state.json", "/media/..%2Fstate.json", "http://elsewhere/media/a.jpg", "/library/file/none.mp4", "/etc/passwd"):
         assert feed.source_path(bad) is None, bad
 
