@@ -28,6 +28,7 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
 **Spielen**
 
 - [Bedienung](#bedienung)
+  - [Tiefenlicht (Licht im Raum des Bildes)](#tiefenlicht-licht-im-raum-des-bildes)
   - [Das neue Bedienfeld (Prototyp)](#das-neue-bedienfeld-prototyp)
   - [Autopilot](#autopilot)
   - [Bilder und Clips per Prompt](#bilder-und-clips-per-prompt)
@@ -525,6 +526,53 @@ Tempo lokal (M2 Max, 512 px): etwa 4 bis 5 Bilder pro Sekunde mit 1 Schritt, etw
 - Läuft gleichzeitig ein zweites Dream oder ein anderes GPU-Programm, wird alles deutlich langsamer.
 
 <sub>[↑ Inhalt](#inhalt)</sub>
+
+### Tiefenlicht (Licht im Raum des Bildes)
+
+Dream schätzt, wie nah jede Stelle des Bildes ist (#344, #347), und setzt zwei weiche Lichter in diesen Raum. Sie wandern
+langsam um das Motiv herum und dahinter vorbei: Vorn beleuchten sie, was ihnen zugewandt ist, dahinter steht die Figur
+dunkel vor dem Schein, Näheres wirft einen weichen Schatten, und ab und zu läuft eine Lichtwelle von hinten nach vorn.
+Nur Helligkeit und Farbe ändern sich – **im Bild verschiebt und verbiegt sich nichts, ein Gesicht bleibt, wie es ist**.
+
+- **Einschalten:** Karte **Tiefenlicht**, Regler **Licht um das Motiv und dahinter** (0 = aus, der Standard; 60 % ist ein guter
+  Wert zum Probieren). Er ist auch Ziel für MIDI und Sensoren (`depth_light`). Das kleine Bild darunter zeigt die Tiefe, die Dream
+  sieht (Nahes ist hell), mit den zwei Lichtern auf ihrem Weg; die Zeile daneben sagt, woher die Tiefe kommt oder warum es
+  keine gibt.
+- **Lichtmuster entlang der Konturen** (der zweite Regler, `depth_lines`, 0 = aus): Linien aus Licht liegen auf den Formen des
+  Bildes, folgen einem Körper, laufen um ihn herum und wandern langsam. Sie entstehen im Schein der zwei Lichter und auf der
+  Helligkeit des Bildes selbst, kommen und gehen also mit dem Licht, statt wie Farbe darauf zu liegen. Beide Regler
+  wirken einzeln oder zusammen.
+- **Jede Stilwelt hat ihr eigenes Motiv:** Klassisch – ruhige Linien; Tiefsee – glimmende Punkte wie Ketten aus Plankton;
+  Tusche – Pinselstriche als Schatten mit hellem Rand; Kupferstich – feine Linien, im Schatten gekreuzt; Aurora – Vorhänge
+  mit Strahlen; Rauch – Fäden, die sich teilen und auflösen; Fraktal – Linien, die sich kleiner wiederholen; Yantra –
+  Ringe aus Lotusblättern um das Motiv; Geometrie – gerade Linien mit klaren Winkeln; Pilze – runde Sporen, manche mit
+  Ring; Organisch – Ranken mit Blättern. Wechselt die Welt, verschwindet erst das alte Motiv, dann kommt das neue.
+- **Gesichter bleiben fast frei:** Dream sucht Gesichter mit Apples Vision, nur auf diesem Mac, und nimmt die Muster dort auf
+  ein Fünftel zurück. Es merkt sich nur ihren Platz im Bild (bis zu vier). Auch wo das Bild feine Einzelheiten hat, etwa
+  Augen und Haare, treten die Muster zurück.
+- **Die Farben** folgen der Stilwelt; ein Beat macht die Lichter etwas heller.
+- **Clips und Bilder bekommen ihre Tiefe sofort:** Sobald ein Clip in der Library liegt (vom Unterbewusstsein, von RunPod
+  oder von dir) oder ein Bild im Medienordner, wird seine Tiefe im Hintergrund berechnet – von Dream, solange es läuft,
+  sonst vom Dienst des Unterbewusstseins (am Netzteil). Beim ersten Mal geht Dream alles Vorhandene durch. Der Schalter
+  **Tiefe von Clips und Bildern gleich mitberechnen** stellt das ab. Ein Clip von 20 s braucht etwa 9 s und 3,4 MB
+  (MacBook Pro M2 Max). Clips über 10 Minuten bleiben außen vor; sie werden live beleuchtet.
+- **Während der Traum läuft:** Solange der Traum die Formen seines Clips oder Bildes behält (Verwandlung bis 60 %, Traumanteil bis 50 %), gilt
+  die vorab berechnete Tiefe. Sonst schätzt Dream die Tiefe jedes KI-Bildes, das es gerade gemalt hat, auf der Neural
+  Engine neben dem Traum: etwa 26 ms pro Bild. Gemessen mit SD-Turbo bei 896×512: 2,80 Bilder/s ohne Licht, 2,72 mit;
+  in späteren Läufen 3,20 ohne und 3,10 mit Licht und Mustern. Die Bühne bleibt bei 60 Bildern/s.
+- **Was es braucht:** einen Mac mit Apple-Chip und einmal Internet (das Modell Depth Anything V2 Small, etwa 50 MB). Ist das
+  Licht aus, liegt nichts davon im Speicher; eine Minute nach dem letzten Bild wird es freigegeben.
+
+**Grenzen:** Das Licht braucht WebGL 2; Canvas 2D, Traumfenster und die Syphon-Quelle zeigen das Bild ohne. Unter Spiegel,
+Kaleidoskop, Mandala und Tunnel tritt es zurück, denn sie falten das Bild von seiner Tiefe weg. Tiefe ist geschätzt: In
+flachen, grafischen Bildern gibt es wenig davon, und feines Haar oder Nebel kann falsch eingeordnet werden.
+Ein Gesicht, das weit weggedreht, halb verdeckt oder stark übermalt ist, wird vielleicht nicht erkannt; dann können
+schwache Muster darüberlaufen.
+
+**Wenn kein Licht kommt:** Lies die Zeile in der Karte. „Nicht auf diesem Rechner“ – kein Apple-Chip, oder `DREAM_DEPTH=off` ist
+gesetzt. „Gerade keine Tiefe“ – meist konnte das Modell nicht geladen werden; Dream versucht es nach einer halben Minute von
+selbst wieder. Die Karten liegen in `~/.local/state/dream/depth/`; den Ordner kannst du jederzeit löschen, sie werden neu
+gerechnet.
 
 ### Das neue Bedienfeld (Prototyp)
 
@@ -1324,7 +1372,7 @@ Schalter „Syphon-Ausgabe „Dream“ für Resolume“ (Bühne oder Handy). Dan
 **Sources → Syphon** die Quelle **„Python – Dream“**. Dream schickt sie mit 30 Bildern pro Sekunde und blendet
 weich zwischen den KI-Bildern über – mit „Formen wandern zwischen den Bildern“ (#205) morpht es sie entlang des
 Flussfelds, wie die Bühne –, damit es auch bei 2–5 KI-Bildern pro Sekunde flüssig wirkt. „Bewegung sofort im
-Bild“ und das Schärfen (#282) gibt es nur auf der Bühne und in den Ausgabefenstern: Syphon bekommt die KI-Bilder
+Bild“, das Schärfen (#282) und das Tiefenlicht (#344) gibt es nur auf der Bühne und in den Ausgabefenstern: Syphon bekommt die KI-Bilder
 unverbogen. Die Bühne muss
 dafür offen sein (sie liefert die Bilder). Ohne Resolume einfach aus lassen.
 
@@ -4178,7 +4226,8 @@ willkommen, siehe `CONTRIBUTING.md`; wer einen schickt, unterschreibt einmal die
 ## Platz und Entfernen
 
 Lokal: Python-Umgebung `.venv` im Dream-Ordner (etwa 1,2 GB) und die Modelle im Hugging-Face-Cache (SD-Turbo etwa 2,6 GB,
-SDXL-Turbo etwa 7 GB, falls lokal benutzt). Gespeicherte
+SDXL-Turbo etwa 7 GB, falls lokal benutzt, das Tiefenmodell etwa 50 MB). Die Tiefe von Clips und Bildern (#344) liegt in
+`~/.local/state/dream/depth/`, etwa 10 MB pro Minute Clip. Gespeicherte
 Bilder und Clips liegen in `~/Pictures/Dream/`, die Clip-Library in `~/Pictures/Dream/Library/`. Entfernen:
 
 ```bash
@@ -4304,7 +4353,7 @@ ein neues Bild übernimmt), dazu den Rückfall, wenn der Grafik-Kontext verloren
 dass die Kette sparsam zeichnet (#210: nichts, solange sich nichts bewegt, die Zeichenfläche nicht feiner als das
 Bild), und #205: dass der Morph entlang eines Flussfelds auf halbem Weg ein verschobenes Bild zeigt, wo die
 Überblendung es doppelt zeigt – auch innerhalb der Bewegung der Kamera –, und dass die stärkste Glättung beim neuen
-Bild ankommt; #282: dass das Feld der Bewegung das Bild dorthin verschoben zeigt, wohin es schiebt, in Ruhe nichts verbiegt und beim selben Feld nichts neu zeichnet, und dass das Schärfen ein Bild verändert, ein glattes aber genau so lässt. `node --test tests/js/motionfield.test.mjs` (#282) spielt simulierte Bewegungen Bild für Bild in das Bewegungsfeld (eine Kamera mit 30, ein Bildschirm mit 60 Bildern pro Sekunde): Eine Hand schiebt das Bild um sich herum in ihre Richtung und nichts weit weg, keine Verschiebung länger als die Grenze, da schon in den ersten Kamerabildern und nach einem kurzen Nachlauf wieder genau nichts, das Zittern eines ruhigen Körpers bewegt nichts, ein springender Punkt ist ein neuer, Punkte ohne Namen werden verfolgt, zwei Gelenke eines Arms addieren sich nicht, das Raster nimmt das Bildformat an, und das gepackte Feld für die Ausgabefenster passt durch die Weiterleitung und kommt gleich wieder heraus; mit `KEEP=1` bleibt die Seite offen und zeigt beide Bilder nebeneinander. `node --test tests/js/window.test.mjs` (#214)
+Bild ankommt; #282: dass das Feld der Bewegung das Bild dorthin verschoben zeigt, wohin es schiebt, in Ruhe nichts verbiegt und beim selben Feld nichts neu zeichnet, und dass das Schärfen ein Bild verändert, ein glattes aber genau so lässt. `uv run pytest tests/test_depth.py` und `node --test tests/js/depthlight.test.mjs` (#344) prüfen das Tiefenlicht ohne Modell (Helligkeit steht für Nähe): die Karten und ihre Dateien, Schnitte, Flackern, was vorab gerechnet und was aufgeräumt wird, die Live-Route, den Weg der Lichter und welche Tiefe ein Bild bekommt; `gl-stage.test.mjs` prüft im echten Shader, dass das Licht um eine Figur scheint, die Figur dunkel davor steht und jede Kante im Bild bleibt, wo sie ist, und dass die Muster einer runden Form folgen, wandern und ohne Tiefe fehlen. `node --test tests/js/motionfield.test.mjs` (#282) spielt simulierte Bewegungen Bild für Bild in das Bewegungsfeld (eine Kamera mit 30, ein Bildschirm mit 60 Bildern pro Sekunde): Eine Hand schiebt das Bild um sich herum in ihre Richtung und nichts weit weg, keine Verschiebung länger als die Grenze, da schon in den ersten Kamerabildern und nach einem kurzen Nachlauf wieder genau nichts, das Zittern eines ruhigen Körpers bewegt nichts, ein springender Punkt ist ein neuer, Punkte ohne Namen werden verfolgt, zwei Gelenke eines Arms addieren sich nicht, das Raster nimmt das Bildformat an, und das gepackte Feld für die Ausgabefenster passt durch die Weiterleitung und kommt gleich wieder heraus; mit `KEEP=1` bleibt die Seite offen und zeigt beide Bilder nebeneinander. `node --test tests/js/window.test.mjs` (#214)
 öffnet vier Traum-Fenster verschiedener Größe im selben Browser und ist selbst ihr Dream (es spricht ihren Bilderstrom):
 je ein großes Motiv, der Traum als Wolken mit Dunkel dazwischen, das Augenpaar, das gemeinsam schaut, ein gemaltes
 Gesicht, das sich über seine Punkte bewegt, und eines ohne Punkte, das still bleibt, ein Motiv, das von einem Fenster ins
@@ -4600,10 +4649,11 @@ Gebrauch herunter, und jedes hat seine eigene Lizenz:
 | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MLX) | Sprache | MIT | ja |
 | [Llama 3.2 3B](https://www.llama.com/llama3_2/license/) über Ollama (optional) | Prompt-Ideen, Playlists | Llama 3.2 Community License | ja (unter 700 Mio. Nutzern im Monat; „Built with Llama“) |
 | [Claude](https://www.anthropic.com/legal/commercial-terms) über die Anthropic-API (optional, kein Download) | das Claude-Feld: Wünsche, neue Motive, Warum ruckelt es, Fragen | Anthropics Commercial Terms (bezahlter Dienst, pro Anfrage) | ja (das Ergebnis gehört dir; Anthropics Nutzungsrichtlinien gelten) |
+| [Depth Anything V2 Small](https://huggingface.co/apple/coreml-depth-anything-v2-small) (Apples Core-ML-Paket) | das Tiefenlicht: wie nah jede Stelle eines Bildes ist (die größeren Varianten sind nicht kommerziell und werden nicht benutzt) | Apache 2.0 | ja |
 | [MediaPipe](https://ai.google.dev/edge/mediapipe)-Modelle (Pose, Hände, Gesicht, Freistellen) | Bewegung, Dreamy Eyes | Apache 2.0 | ja |
 
 Die Python-Bibliotheken (PyTorch, diffusers, transformers, FastAPI, uvicorn, Pillow, NumPy, cryptography, qrcode,
-python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, anthropic, tinytuya, …) stehen unter freizügigen Lizenzen (BSD, MIT,
+python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, anthropic, tinytuya, pyobjc, …) stehen unter freizügigen Lizenzen (BSD, MIT,
 Apache 2.0, MIT-CMU, Unlicense). Die Firmware der getragenen Geräte (`firmware/`, AGPL wie der Rest) baut auf dem
 Arduino-Kern für den ESP32 (LGPL 2.1) und den Bibliotheken M5Unified, M5GFX und WiFiManager (alle drei unter der MIT-Lizenz).
 Mit den Sternprojektoren (#271) spricht Dream über [tinytuya](https://github.com/jasonacox/tinytuya) (MIT-Lizenz,

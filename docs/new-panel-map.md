@@ -67,6 +67,8 @@ new panel (owner's decision), still in the old panel.
 | Effects | the twelve effect tiles | S 3 Effects: five groups (at most three at once) · F effects: single effects |
 | | Effect strength | S main slider “Effects” |
 | | Pulse on the beat, 🎲 Roll, All off | F effects |
+| Depth light (#344) | Light around and behind the motif, patterns of light along the contours, the small picture of the depth | ⚙ (the light shows in the new panel's picture, too) |
+| | Work out the depth of clips and pictures right away | ⚙ |
 | Scenes & playlists | Playlist, ⏭ Next, interval, random | F looks |
 | | Edit, New, AI playlist, Keep | ⚙ |
 | | Scenes as such | S looks (a look is the new scene: tap = play, hold = keep) |

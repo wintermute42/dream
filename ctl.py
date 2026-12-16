@@ -15,6 +15,7 @@ import cloud
 import config
 import dance
 import danceprofiles
+import depthfeed
 import eyes
 import hub
 import hue
@@ -108,6 +109,7 @@ async def ctl(sock: WebSocket):
             outbox.post(sock, json.dumps(wled.msg()))
             outbox.post(sock, json.dumps(hue.msg(), ensure_ascii=False))   # #272: the Hue lamps' (never the bridge's key)
             outbox.post(sock, json.dumps(stars.msg(), ensure_ascii=False))   # #271: the star projectors' (never a Local Key)
+            outbox.post(sock, json.dumps(depthfeed.msg()))        # #344: whether the depth of pictures is there
             recording.greet(sock)                      # #276: whether the output is recorded, the room left
             outbox.post(sock, json.dumps(inputs.wear_msg()))   # #277: the worn devices (never a token)
             outbox.post(sock, json.dumps(looks.msg(), ensure_ascii=False))   # #291: the looks of the new panel

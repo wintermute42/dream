@@ -109,11 +109,6 @@ def title_of(name: str) -> str:
 
 
 # ---------- what Dream works out of a video itself: its length and its picture (cached by name, size and time) ----------
-def _key(path: str) -> str:
-    st = os.stat(path)
-    return hashlib.sha1(f"{os.path.basename(path)}|{st.st_size}|{int(st.st_mtime)}".encode()).hexdigest()[:16]
-
-
 def _probe_secs(path: str) -> float | None:
     if not shutil.which("ffprobe"):
         return None
@@ -145,7 +140,7 @@ def _save_durations(d: dict):
 def thumb_of(name: str) -> str | None:
     """The tile picture of a clip without its own: one frame near its start, small, made once (ffmpeg)."""
     path = _inside(name)
-    out = os.path.join(_thumbs(), _key(path) + ".jpg")
+    out = os.path.join(_thumbs(), paths.file_key(path) + ".jpg")
     if os.path.isfile(out):
         return out
     if not shutil.which("ffmpeg"):
@@ -214,7 +209,7 @@ def clips() -> list:
         except (OSError, ValueError):
             continue
         m = _sidecar(n)
-        key = _key(path)
+        key = paths.file_key(path)
         s = m.get("secs") if isinstance(m.get("secs"), (int, float)) else secs.get(key)
         if s is None:
             s = _probe_secs(path)

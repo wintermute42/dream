@@ -32,6 +32,7 @@ The whole interface is available in English and German (switch **DE | EN** at th
 **Play**
 
 - [Using Dream](#using-dream)
+  - [Depth light (light in the room of the picture)](#depth-light-light-in-the-room-of-the-picture)
   - [The new panel (prototype)](#the-new-panel-prototype)
   - [Autopilot](#autopilot)
   - [Pictures and clips on request](#pictures-and-clips-on-request)
@@ -505,6 +506,50 @@ Speed locally (M2 Max, 512 px): about 4 to 5 pictures per second with 1 step, ab
 - If a second Dream or another GPU program runs at the same time, everything gets much slower.
 
 <sub>[↑ Contents](#contents)</sub>
+
+### Depth light (light in the room of the picture)
+
+Dream estimates how near every place of the picture is (#344, #347) and puts two soft lights into that room. They wander
+slowly around the motif and behind it: in front they light what faces them, behind it the figure stands dark before the
+glow, nearer things throw a soft shadow, and now and then a wave of light runs from far to near. Only brightness and
+colour change – **nothing in the picture moves or bends, so a face stays the face it is**.
+
+- **Switch it on:** card **Depth light**, slider **Light around and behind the motif** (0 = off, the default; 60 % is a
+  good value to try). It is a MIDI and sensor target (`depth_light`). The small picture below shows the depth Dream sees (near is
+  bright) with the two lights on their way; the line beside it says where the depth comes from or why there is none.
+- **Patterns of light along the contours** (the second slider, `depth_lines`, 0 = off): lines of light lie on the forms of
+  the picture, follow a body and run around it, and wander slowly. They are drawn with the light of the two lights and on
+  the picture's own brightness, so they come and go with the lights instead of lying on it like paint. Both
+  sliders work alone or together.
+- **Every style world has its own motif:** classic – calm lines; deep sea – glimmering points like strings of plankton;
+  ink – brush strokes as a shadow with a bright edge; engraving – fine lines, crossed in the shadow; aurora – curtains with
+  rays; smoke – threads that part and dissolve; fractal – lines that repeat themselves smaller; yantra – rings of lotus
+  leaves around the motif; geometry – straight lines with clear corners; mushrooms – round spores, some with a ring;
+  organic – tendrils with leaves. When the world changes, the old motif fades out before the new one comes.
+- **Faces stay nearly free:** Dream looks for faces with Apple's Vision, on this Mac only, and takes the patterns back to a
+  fifth there. It keeps nothing but their place in the picture (up to four). Where the picture has fine detail, such as
+  eyes and hair, the patterns step back as well.
+- **The colours** follow the style world; a beat makes the lights a little brighter.
+- **Clips and pictures get their depth right away:** as soon as a clip is in the library (made by the subconscious, on
+  RunPod, or put there by you) or a picture in the media folder, its depth is worked out in the background – by Dream
+  while it runs, by the subconscious service otherwise (on mains power). The first time Dream goes through all that is
+  there. The switch **Work out the depth of clips and pictures right away** turns that off. A 20 s clip takes about 9 s and
+  3.4 MB (MacBook Pro M2 Max). Clips longer than 10 minutes are left out; they are lit live.
+- **While the dream plays:** as long as the dream keeps the shapes of its clip or picture (transformation up to 60 %, dream share up to 50 %),
+  the depth worked out beforehand is used. Otherwise Dream estimates the depth of every AI picture it has just painted,
+  on the Neural Engine, beside the dream: about 26 ms per picture. Measured with SD-Turbo at 896×512: 2.80 pictures/s
+  without the light, 2.72 with it; in later runs 3.20 without and 3.10 with light and patterns. The stage stays at 60 frames/s.
+- **What it needs:** a Mac with Apple chip and, once, the internet (the model Depth Anything V2 Small, about 50 MB). With
+  the light off nothing of it is in memory; it is let go a minute after the last picture.
+
+**Limits:** the light needs WebGL 2; Canvas 2D, dream windows and the Syphon source show the picture without it. Under
+mirror, kaleidoscope, mandala and tunnel it steps back, because they fold the picture away from its depth. Depth is an
+estimate: in flat, graphic pictures there is little of it, and fine hair or mist can be judged wrongly. A face
+that is turned far away, half hidden or strongly painted over may not be recognised; then faint patterns can run over it.
+
+**If no light comes:** read the line in the card. “Not on this computer” – no Apple chip, or `DREAM_DEPTH=off` is set. “No
+depth right now” – usually the model could not be fetched; Dream tries again by itself after half a minute. The maps lie in
+`~/.local/state/dream/depth/`; you may delete that folder at any time, they are made anew.
 
 ### The new panel (prototype)
 
@@ -1256,7 +1301,7 @@ RunPod's Secure Cloud as of December 2026: RTX 4090 0.89 $/h, H100 2.89 $/h):
 Switch “Syphon output “Dream” for Resolume” (stage or phone). Then the source **“Python – Dream”** appears in Resolume
 under **Sources → Syphon**. Dream sends it at 30 pictures per second and blends softly between the AI pictures – with
 “Shapes travel between the pictures” on (#205) it morphs them along the flow field, like the stage –, so it
-looks fluid even at 2–5 AI pictures per second. “Movement at once in the picture” and the sharpening (#282) are the
+looks fluid even at 2–5 AI pictures per second. “Movement at once in the picture” and the sharpening (#282) and the depth light (#344) are the
 stage's and the output windows' only: Syphon gets the AI pictures unbent. The stage must be open for it (it delivers the pictures). Without
 Resolume just leave it off.
 
@@ -3904,7 +3949,7 @@ asks for.
 
 Locally: the Python environment `.venv` in the Dream folder (about 1.2 GB) and the models in the Hugging Face cache
 (SD-Turbo about 2.6 GB, SDXL-Turbo about 7 GB if used locally, style models 10–320 MB each, the reference adapter about
-3 GB). Saved pictures and clips lie in `~/Pictures/Dream/`,
+3 GB, the depth model about 50 MB). The depth of clips and pictures (#344) lies in `~/.local/state/dream/depth/`, about 10 MB per minute of clip. Saved pictures and clips lie in `~/Pictures/Dream/`,
 the clip library in `~/Pictures/Dream/Library/`. To remove:
 
 ```bash
@@ -4015,7 +4060,7 @@ and every step of the chain (cross-fade, motion, smoothing, touch layers, colour
 picture keeps its place when a new picture takes over), plus the fallback when the
 graphics context is lost, that the chain draws sparingly (#210: nothing while nothing moves, the canvas no finer
 than the picture), and #205: that the morph along a flow field shows a moved picture half-way where the cross-fade
-shows it twice – also within the camera's motion – and that the strongest smoothing arrives at the new picture; #282: that the movement's field shows the picture moved where it pushes, bends nothing at rest and draws nothing new for the same field, and that the sharpening changes a picture but leaves a flat one exactly as it is. `node --test tests/js/motionfield.test.mjs` (#282) plays simulated movements into the motion field frame by frame (a camera at 30, a screen at 60 frames per second): a hand pushes the picture around it its way and nothing far away, no shift longer than the limit, there within the first camera frames and settled back to exactly nothing after a short wake, a still body's jitter moves nothing, a jumping point is a new one, points without a name are followed, two joints of one arm do not add up, the grid takes the picture's format, and the packed field for the output windows fits the relay and comes out the same; with `KEEP=1` the page stays open and shows both pictures side by side. `node --test tests/js/window.test.mjs` (#214) opens four dream windows of different sizes in the same browser and is
+shows it twice – also within the camera's motion – and that the strongest smoothing arrives at the new picture; #282: that the movement's field shows the picture moved where it pushes, bends nothing at rest and draws nothing new for the same field, and that the sharpening changes a picture but leaves a flat one exactly as it is. `uv run pytest tests/test_depth.py` and `node --test tests/js/depthlight.test.mjs` (#344) test the depth light without a model (brightness stands in for nearness): the maps and their files, cuts, flicker, what is made ahead and what is cleared away, the live route, the lights' way and which depth a picture gets; `gl-stage.test.mjs` checks in the real shader that the light shines around a figure, that the figure stands dark before it, and that every edge of the picture stays where it is, and that the patterns follow a round form, wander, and are not there without depth. `node --test tests/js/motionfield.test.mjs` (#282) plays simulated movements into the motion field frame by frame (a camera at 30, a screen at 60 frames per second): a hand pushes the picture around it its way and nothing far away, no shift longer than the limit, there within the first camera frames and settled back to exactly nothing after a short wake, a still body's jitter moves nothing, a jumping point is a new one, points without a name are followed, two joints of one arm do not add up, the grid takes the picture's format, and the packed field for the output windows fits the relay and comes out the same; with `KEEP=1` the page stays open and shows both pictures side by side. `node --test tests/js/window.test.mjs` (#214) opens four dream windows of different sizes in the same browser and is
 their Dream itself (it speaks their picture stream): one large motif each, the dream as clouds with darkness between,
 the pair of eyes looking together, a painted face that moves by its points and one without points that stays still, a
 motif wandering from one window to another, wave, blush and trance, and a weak device drawing fewer pixels; with
@@ -4300,10 +4345,11 @@ use, and each comes with its own licence:
 | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MLX) | speech | MIT | yes |
 | [Llama 3.2 3B](https://www.llama.com/llama3_2/license/) via Ollama (optional) | prompt ideas, playlists | Llama 3.2 Community License | yes (below 700 million monthly users; “Built with Llama”) |
 | [Claude](https://www.anthropic.com/legal/commercial-terms) via Anthropic's API (optional, nothing downloaded) | the Claude field: wishes, new motifs, why it stutters, questions | Anthropic's Commercial Terms (a paid service, per request) | yes (the output is yours; Anthropic's usage policies apply) |
+| [Depth Anything V2 Small](https://huggingface.co/apple/coreml-depth-anything-v2-small) (Apple's Core ML package) | the depth light: how near every place of a picture is (the larger sizes are non-commercial and not used) | Apache 2.0 | yes |
 | [MediaPipe](https://ai.google.dev/edge/mediapipe) models (pose, hands, face, segmentation) | movement, Dreamy Eyes | Apache 2.0 | yes |
 
 The Python libraries (PyTorch, diffusers, transformers, FastAPI, uvicorn, Pillow, NumPy, cryptography, qrcode,
-python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, anthropic, tinytuya, …) are under permissive licences (BSD, MIT,
+python-osc, mido, python-rtmidi, syphon-python, mlx-whisper, psutil, anthropic, tinytuya, pyobjc, …) are under permissive licences (BSD, MIT,
 Apache 2.0, MIT-CMU, Unlicense). The firmware of the worn devices (`firmware/`, AGPL like the rest) builds on the
 Arduino core for the ESP32 (LGPL 2.1) and the libraries M5Unified, M5GFX and WiFiManager (all three under the MIT licence).
 The star projectors (#271) are spoken to with [tinytuya](https://github.com/jasonacox/tinytuya) (MIT licence, commercial

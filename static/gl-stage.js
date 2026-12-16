@@ -110,6 +110,42 @@ void main() {
   vec2 u = moved(v, mOld);
   o = vec4(mix(texture(tNew, v * cNew.xy + cNew.zw).rgb, texture(tOld, u).rgb, inside(u)), 1.);
 }`,
+    // #344: the form of what the picture shows, for the patterns along its contours. `broad` blurs the nearness small, once
+    // across and once down: r a little, g widely
+    broad: `${HEAD}
+uniform sampler2D src; uniform vec2 dir; uniform float first;
+void main() {
+  vec2 sum = vec2(0.), w = vec2(0.);
+  for (int i = -18; i <= 18; i++) {
+    float d = float(i); vec2 g = exp(-d * d / vec2(8., 128.)), z = texture(src, v + dir * d).rg;
+    sum += (first > .5 ? z.rr : z) * g; w += g;
+  }
+  o = vec4(sum / w, 0., 1.);
+}`,
+    // r: the form as a smooth hill – the thing itself and, wider and wider, what is around it: lines of equal height hug
+    // the body and run around it. g: how much pattern a place bears: less on what lies behind, little where the picture is
+    // rich in small detail (eyes, a mouth, hair) and hardly any on a face (faces: middle and half size, found with the
+    // depth), so it stays readable. ba: which way and how steeply the form rises (per height of the picture)
+    relief: `${HEAD}
+uniform sampler2D tD, tB, tN, acc; uniform vec4 cNew; uniform vec2 box; uniform float share; uniform vec4 faces[4];
+float grey(vec2 d) { return dot(texture(tN, (v + d) * cNew.xy + cNew.zw).rgb, vec3(.3, .59, .11)); }
+void main() {
+  vec2 px = 1. / box; float fine = 0., sum = 0., rich = 0.; vec2 wide = vec2(0.);
+  for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {       // the eight bits of the map read as a smooth surface
+    vec2 d = vec2(x, y); float g = exp(-dot(d, d) * .22); sum += g;
+    fine += texture(tD, v + d * px * 1.8).r * g; wide += texture(tB, v + d * px * 2.5).rg * g;
+  }
+  fine /= sum; wide /= sum;
+  for (int i = 0; i < 12; i++) {
+    float t = float(i) * 2.39996; vec2 d = vec2(cos(t), sin(t)) * sqrt((float(i) + .5) / 12.) * 6. * px;
+    rich += abs(grey(d + vec2(px.x, 0.)) - grey(d - vec2(px.x, 0.))) + abs(grey(d + vec2(0., px.y)) - grey(d - vec2(0., px.y)));
+  }
+  float bears = (1. - .85 * smoothstep(.1, .3, rich / 12.)) * mix(.3, 1., smoothstep(0., .12, fine - wide.y));
+  for (int i = 0; i < 4; i++) if (faces[i].z > 0.) bears *= mix(.2, 1., smoothstep(.8, 1.35, length((v - faces[i].xy) / faces[i].zw)));
+  float form = .35 * fine + .3 * wide.x + .35 * wide.y;
+  vec2 up = vec2(dFdx(form) / dFdx(v.x) * box.y / box.x, dFdy(form) / dFdy(v.y));
+  o = vec4(form, share < 1. ? mix(texture(acc, v).g, bears, share) : bears, clamp(up / 16. + .5, 0., 1.));
+}`,
     // the picture as a few coarse cells (mosaic, print raster): each cell takes the picture at its middle, as fx.js does
     down: `${HEAD}
 uniform sampler2D src;
@@ -213,8 +249,10 @@ void main() {
     // #282: the movement bends all of it at once (tWarp: the motion field of motionfield.js, warpK how much of it) –
     // what lay at u is shown where the body pushed it; the touch layers are drawn where the hands are, unbent.
     final: `${HEAD}${MORPH}
-uniform sampler2D tS, tF, tL0, tL1, tL2, tWarp, tP;
-uniform vec4 rect, tint;
+uniform sampler2D tS, tF, tL0, tL1, tL2, tWarp, tP, tD, tR;
+uniform vec4 rect, tint, lampA, lampB, haze, wave, pat, pat2;
+uniform vec3 colA, colB;
+uniform float lightK, lineK;
 uniform vec3 lay;
 uniform vec2 pxS;
 uniform float smoothOn, k, inv, br, master, warpK, paintK;
@@ -234,6 +272,118 @@ vec3 setLum(vec3 c, float l) {
   if (x > 1.) c = l + (c - l) * (1. - l) / (x - l);
   return c;
 }
+// #344: the depth light. tD holds how near every place is (r) and which way it faces (gb, depth.py); a lamp has a place
+// in that room (x, y as shares of the picture, z: 0 behind everything, 1 in front) and its strength. It brightens what
+// faces it, throws a soft shadow of what stands between, and glows in the air – where nothing nearer hides it. Only
+// brightness and colour change, never the place of a pixel: a face stays the face it is.
+void lamp(vec2 u, vec2 ud, float z, vec3 n, vec4 L, vec3 c, inout vec3 g, inout vec3 air) {
+  vec2 asp = vec2(box.x / box.y, 1.), way = L.xy - u; vec3 l = vec3(way * asp, (L.z - z) * .55);
+  float d2 = dot(l, l), lit = max(0., dot(n, l * inversesqrt(d2 + 1e-4)) * .7 + .3), shade = 0.;
+  for (int i = 1; i <= 14; i++) {
+    float t = float(i) * .045;
+    shade = max(shade, smoothstep(.05, .35, texture(tD, ud + way * t).r - mix(z, L.z, t)) * (1. - t));
+  }
+  g += c * L.w * lit * (1. - .75 * shade) / (1. + 5. * d2);
+  air += c * L.w * 1.4 * haze.a * exp(-dot(way * asp, way * asp) * 14.) * smoothstep(-.15, .15, L.z - z) * (1. - .7 * smoothstep(.9, 1.4, L.z));
+}
+// the patterns along the contours: they follow the lines of equal height of the form (tR), wander over it and are drawn in
+// the lamps' light on the picture's own brightness – so they come and go with the light and lie on the body like light,
+// not like paint. Every style world has a motif of its own (depthlight.js MOTIFS).
+// pat: how many lines, how broad (0…1), how far they have wandered, how much they waver; pat2: how fine the motif is (cells
+// per height of the picture, petals around), which motif, the middle of what is near
+#define TAU 6.2832
+float rnd(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+float waver(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(rnd(i), rnd(i + vec2(1., 0.)), f.x), mix(rnd(i + vec2(0., 1.)), rnd(i + vec2(1.)), f.x), f.y);
+}
+// small things that sit on the lines like beads on a thread, each turned the way the form rises there
+vec2 strung(vec2 P, vec2 ud, vec2 asp, float n, float px, int motif) {
+  float N = pat2.x, line = 0., glow = 0.; vec2 cell = floor(P * N);
+  for (int y = -1; y <= 1; y++) for (int i = -1; i <= 1; i++) {
+    vec2 id = cell + vec2(i, y); float r1 = rnd(id), r2 = rnd(id + 17.3);
+    vec2 C = (id + .5 + (vec2(r1, r2) - .5) * .5) / N; vec4 F = texture(tR, ud + (C - P) / asp);
+    vec2 up = (F.ba - .5) * 16. * n; float steep = length(up) + 1e-4, off = fract(F.r * n - pat.z) - .5, far = abs(off) / steep * N;
+    float there = smoothstep(.5, .36, abs(off)) * smoothstep(.75, .4, far);   // between two lines, and where the form is flat: none
+    if (there <= 0.) continue;
+    vec2 d = (P - C + up * off / (steep * steep)) * N, q = vec2(dot(d, vec2(up.y, -up.x)), dot(d, up)) / steep; float r = length(q), aa = px * N;
+    if (motif == 1) {                                  // lights of the deep sea: a small core, a wide glow, some flare up
+      float s = .06 + .1 * r1 * r1, on = .35 + .65 * pow(.5 + .5 * sin(TAU * (pat.z + r2)), 3.);
+      line = max(line, there * on * smoothstep(s + aa, s - aa, r)); glow += there * on * exp(-r * r / (s * s * 10.)) * 1.6;
+    } else if (motif == 9) {                           // spores: round, of many sizes, the large ones with a ring
+      float s = .07 + .17 * r1 * r1, ring = r1 > .45 ? smoothstep(.035 + aa, .035 - aa, abs(r - s * 1.75)) * .6 : 0.;
+      line = max(line, there * max(smoothstep(s + aa, s - aa, r), ring)); glow += there * exp(-r * r / (s * s * 5.)) * .5;
+    } else {                                           // leaves to both sides of the line, with a rib
+      float t = r2 > .5 ? .8 : 2.34; vec2 l = vec2(cos(t) * q.x + sin(t) * q.y, cos(t) * q.y - sin(t) * q.x) / (.45 + .25 * r1);
+      float w = .34 * sqrt(max(0., l.x)) * (1. - l.x) * 1.5, in1 = l.x > 0. && l.x < 1. ? smoothstep(w + aa, w - aa, abs(l.y)) : 0.;
+      line = max(line, there * in1 * (.55 + .45 * smoothstep(.02, .02 + 2. * aa, abs(l.y))));
+    }
+  }
+  return vec2(line, min(2., glow)) * 1.35;
+}
+// the form seen as a net of flat triangles: its lines run straight and turn in clear corners
+float facets(vec2 P, vec2 ud, vec2 asp) {
+  float N = pat2.x; vec2 s = vec2(P.x + P.y * .57735, P.y * 1.1547) * N, i = floor(s), f = s - i;
+  #define CORNER(q) texture(tR, ud + (vec2((q).x - (q).y * .5, (q).y * .86603) / N - P) / asp).r
+  float b = CORNER(i + vec2(1., 0.)), c = CORNER(i + vec2(0., 1.));
+  return f.x + f.y < 1. ? mix(0., b, f.x) + c * f.y + CORNER(i) * (1. - f.x - f.y) : b * (1. - f.y) + c * (1. - f.x) + CORNER(i + 1.) * (f.x + f.y - 1.);
+}
+vec3 contours(vec3 col, vec2 u, vec2 ud, vec3 g, float a) {
+  int motif = int(pat2.y + .5);
+  vec2 asp = vec2(box.x / box.y, 1.), P = u * asp, c = (u - pat2.zw) * asp; vec4 F = texture(tR, ud);
+  float n = pat.x * 2.2, px = length(vec2(dFdx(P.x), dFdy(P.y))) * .75, l = lum(col);
+  float x = (motif == 8 ? facets(P, ud, asp) : F.r) * n + pat.w * (waver(P * 5.) + .5 * waver(P * 11.)) - pat.z;
+  if (motif == 6) {                                    // the same turn again and again, each time smaller
+    vec2 q = c; float s = .5, sum = 0.;
+    for (int i = 0; i < 5; i++) { q = abs(q) - s * .42; q = mat2(.8, .6, -.6, .8) * q; sum += s * abs(q.x); s *= .56; }
+    x += sum * pat2.x;
+  }
+  float step1 = length(vec2(dFdx(x), dFdy(x))) + 1e-5, d = abs(fract(x) - .5), e = .5 * pat.y, dark = 0.;
+  float line = 1. - smoothstep(e - step1, e + step1, d), glow = exp(-d * d / (e * e * 3. + .004));
+  if (motif == 1 || motif == 9 || motif == 10) {
+    vec2 s = strung(P, ud, asp, n, px, motif); float thread = motif == 10 ? line : 0.;
+    line = max(s.x, thread * .7); glow = max(s.y, glow * (motif == 1 ? .3 : .1));
+  } else if (motif == 2) {                             // a brush: it swells, runs dry and lifts off; a shadow with a bright edge
+    float w = e * (.5 + 1.7 * waver(P * 4. + 9.)), dry = smoothstep(.2, .5, waver(vec2(fract(x) * 26., (P.x + P.y) * 5.)) + .45 * waver(P * 3.));
+    dark = (1. - smoothstep(w - step1 - .02, w + step1 + .02, d)) * dry; line = exp(-pow((d - w) / (.03 + step1), 2.)) * .6 * dry; glow = 0.;
+  } else if (motif == 3) {                             // a graver: the darker the place the broader the line, crossed in the shadow
+    float w = mix(.3, .08, smoothstep(.05, .6, l)), y = dot(P, vec2(.64, .77)) * pat2.x + F.r * 4., s2 = length(vec2(dFdx(y), dFdy(y)));
+    line = max(1. - smoothstep(w - step1, w + step1, d), (1. - smoothstep(.12 - s2, .12 + s2, abs(fract(y) - .5))) * smoothstep(.3, .12, l) * .8); glow = 0.;
+  } else if (motif == 4) {                             // curtains: a bright hem, rays that fade away from the body
+    float f = 1. - fract(x), ray = waver(vec2(P.x * pat2.x + 5. * waver(P * 4.), P.y * 2.));
+    line = smoothstep(0., .05 + step1, f) * exp(-f * 8.) * (.5 + .8 * ray); glow = smoothstep(0., .08 + step1, f) * exp(-f * 2.2) * 3.6 * smoothstep(.25, .8, ray) * smoothstep(1., .8, f);
+  } else if (motif == 5) {                             // smoke: threads that part and dissolve, no edge anywhere
+    float t = waver(P * 3. + 7.), s = waver(P * 7. + t * 3.), r = 1. - abs(2. * fract(x + t * 1.6 + s * .5) - 1.);   // (wound about itself)
+    line = 0.; glow = (2.2 * pow(r, 7.) + .9 * r * r * s) * smoothstep(.2, .6, waver(P * 2.6 - 3.));
+  } else if (motif == 6) {                             // between two lines the same once more, finer
+    float d3 = abs(fract(x * 3.) - .5); line = max(line, (1. - smoothstep(.1 - step1 * 3., .1 + step1 * 3., d3)) * .4 * smoothstep(.16, .08, step1));
+  } else if (motif == 7) {                             // rings of lotus leaves around the motif, each ring set between the leaves of the last
+    float turn = atan(c.y, c.x) / TAU * pat2.x + .5 * floor(x), t = abs(fract(turn) - .5) * 2., f = fract(x), far = px * pat2.x / (3.14 * length(c) + .02);
+    float h = sqrt(max(0., 1. - t)), soft = step1 + far * .6, w = e * .5;
+    line = max(1. - smoothstep(w, w + soft * 1.5, abs(f - h * .94)), .55 * (1. - smoothstep(w * .7, w * .7 + soft * 1.5, abs(f - h * .55))));
+    line *= 1.3 * smoothstep(.5, .2, far); glow = .3 * smoothstep(h, h * .3, f) * smoothstep(0., .2, f);
+  }
+  float q = (texture(tD, ud).r - wave.x) / wave.y, light = min(1.3, .3 + 1.4 * max(g.r, max(g.g, g.b)) + .9 * wave.z * exp(-q * q));
+  float steep = length(F.ba - .5) * 16. * n / 540.;    // lines of the form itself per pixel of a small screen
+  float k = a * F.g * light;
+  if (motif != 1 && motif != 5 && motif != 9) k *= smoothstep(.3, .1, step1) * smoothstep(.002, .009, steep);   // too close lines would flicker, on a flat place be blots
+  vec3 hueOf = g / max(1e-3, max(g.r, max(g.g, g.b)));
+  col *= 1. - min(1., k) * max(.25 * (1. - max(line, glow)), .8 * dark);
+  return col + hueOf * (line * .7 + glow * .3) * k * (.26 + 1.5 * l) * (1. - col);
+}
+vec3 lighted(vec3 col, vec2 u, vec2 ud, float a) {
+  vec3 D = texture(tD, ud).rgb, air = vec3(0.), g = vec3(0.);
+  vec2 nn = D.gb * 2. - 1.; vec3 n = normalize(vec3(nn, sqrt(max(.05, 1. - dot(nn, nn)))));
+  lamp(u, ud, D.r, n, lampA, colA, g, air); lamp(u, ud, D.r, n, lampB, colB, g, air);
+  vec3 fall = g;
+  float q = (D.r - wave.x) / wave.y;                   // the wave of light on its way through the room, from far to near
+  g = mix(vec3(1.), .5 + 2.4 * g + haze.rgb * wave.z * exp(-q * q), a);
+  // darker: less of it; brighter: the dark is lifted, nothing burns out
+  col = mix(1. - pow(max(1. - col, 1e-4), g), col * g, step(g, vec3(1.)));
+  col += (air + haze.rgb * haze.a * .12 * (1. - D.r) * (1. - D.r)) * a * (1. - col);
+  if (lineK > 0.) col = contours(col, u, ud, fall, lineK * inside(ud));
+  return col + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;   // no steps in the soft light
+}
 void main() {
   vec2 u = (v - rect.xy) / rect.zw;                    // the picture's place on the canvas; a moving picture may reach past it
   vec2 uw = warpK > 0. && inside(u) > .5 ? clamp(u - texture(tWarp, u).xy * warpK, 0., 1.) : u;
@@ -242,6 +392,7 @@ void main() {
   if (smoothOn > .5) col = mix(col, pic(tS, uf, pxS), inF);
   col = layer(layer(layer(col, tL0, u, lay.x), tL1, u, lay.y), tL2, u, lay.z);
   if (k > 0.) { vec3 f = clamp(hue * texture(tF, uf).rgb, 0., 1.); col = mix(col, f * (1. - 2. * inv) + inv, k * inF); }
+  if (lightK + lineK > 0.) col = lighted(col, uw, clamp(uf, 0., 1.), lightK * inF);
   if (tint.a > 0.) col = mix(col, setLum(tint.rgb, lum(col)), tint.a * inside(u));  // the poi's colour, "color"
   if (paintK > 0.) col += texture(tP, u).rgb * inside(u) * paintK * (1. - col);   // the light painting over it, "screen"
   o = vec4(clamp(sat * clamp(col * br, 0., 1.), 0., 1.) * master, 1.);
@@ -381,6 +532,72 @@ void main() {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, wp.cols, wp.rows, 0, gl.RG, gl.FLOAT, wp.data);
       warpOf = wp.n;
     }
+    // #344: the depth of the two pictures (the maps of depth.py, one texture per picture element) and the room the light
+    // reads: the maps on the same way into each other as their pictures, and steadied in time like the smoothing. All of
+    // it exists only while the light is on.
+    const maps = new Map(), room = target(gl.LINEAR, precise || BYTES), room2 = target(gl.LINEAR, precise || BYTES);
+    const form = target(gl.LINEAR, precise || BYTES), form2 = target(gl.LINEAR, precise || BYTES), hill = target(gl.LINEAR, precise || BYTES), hill2 = target(gl.LINEAR, precise || BYTES);   // the relief, only while the patterns show
+    const swapped = (p, q) => { [p.tex, q.tex, p.fbo, q.fbo] = [q.tex, p.tex, q.fbo, p.fbo]; }, roomTurn = () => swapped(room, room2);
+    let formReady = false, roomReady = false, roomOf = '', roomRest = 1, roomK = 0, roomAge = 0;
+    function mapOf(el, bmp) {
+      if (!bmp || !bmp.width) return null;
+      let m = maps.get(el);
+      if (!m) maps.set(el, m = { tex: texture(gl.LINEAR), of: null, w: 0, h: 0, n: 0 });
+      if (m.of !== bmp) {
+        gl.bindTexture(gl.TEXTURE_2D, m.tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bmp);
+        m.of = bmp; m.w = bmp.width; m.h = bmp.height; m.n++;
+      }
+      return m;
+    }
+    // how much of the light may show (0: no depth yet, or none came for a while); brings the room up to date
+    function roomStep(f, front, back, p) {
+      const lines = !!f.light && f.light.p > 0;
+      if (!lines && form.w > 1) for (const t of [form, form2, hill, hill2]) fit(t, 1, 1);
+      if (!lines) formReady = false;
+      if (!f.light || !(f.light.k > 0 || lines)) {
+        if (room.w > 1) { fit(room, 1, 1); fit(room2, 1, 1); for (const m of maps.values()) gl.deleteTexture(m.tex); maps.clear(); }
+        roomReady = false; roomK = 0; roomAge = 0;
+        return 0;
+      }
+      const isA = f.front === f.a, F = mapOf(f.front, isA ? f.depthA : f.depthB), O = mapOf(isA ? f.b : f.a, isA ? f.depthB : f.depthA);
+      const [sw, sh] = Fx.fit(f.fxSize[0], f.fxSize[1], 384);
+      if ([fit(room, sw, sh), fit(room2, sw, sh)].some(Boolean)) roomReady = false;
+      if (lines && [fit(form, sw, sh), fit(form2, sw, sh)].some(Boolean)) formReady = false;
+      let fresh = !formReady;
+      // a map covers its picture (a clip's own may have another shape), the picture its box
+      const laid = (m, q) => { const a = cover(q.w, q.h, sw, sh), b = cover(m.w, m.h, q.w, q.h); return [a[0] * b[0], a[1] * b[1], a[2] * b[0] + b[2], a[3] * b[1] + b[3]]; };
+      if (roomReady && f.rebase) {                       // a new picture took over: the room stays where it is shown
+        draw('rebase', { cNew: F ? laid(F, front) : FULL, mOld: f.rebase, box: [sw, sh] }, { tOld: room.tex, tNew: F ? F.tex : room.tex }, room2);
+        roomTurn(); fresh = true;
+      }
+      roomAge = F ? 0 : roomAge + f.dt;
+      if (F) {
+        const of = `${F.tex === (maps.get(f.a) || {}).tex}${F.n}`, fading = p.vals.hasOld > 0 && !!O;
+        if (of !== roomOf || fading || !roomReady) roomRest = 1;
+        roomOf = of;
+        if (roomRest > SETTLED) {
+          const share = roomReady ? 1 - Math.exp(-f.dt / 0.16) : 1;
+          const alike = m => Math.abs(m.w / m.h - front.w / front.h) < 0.05 * front.w / front.h;   // the field is the picture's, not the clip's
+          draw('cover', { ...p.vals, cNew: laid(F, front), cOld: O ? laid(O, back.w ? back : front) : FULL, box: [sw, sh], hasOld: fading ? 1 : 0,
+            mixv: fading ? p.vals.mixv : 1, flowK: fading && alike(F) && alike(O) ? p.vals.flowK : 0, sharp: 0, share },
+          { tOld: O ? O.tex : F.tex, tNew: F.tex, tFlow: flowTex, acc: room.tex }, room2);
+          roomTurn(); roomReady = true; roomRest *= 1 - share; shown = ''; fresh = true;
+        }
+      }
+      if (lines && fresh && roomReady) {
+        const bw = Math.max(8, Math.round(sw / 4)), bh = Math.max(8, Math.round(sh / 4));
+        fit(hill, bw, bh); fit(hill2, bw, bh);
+        draw('broad', { dir: [1 / bw, 0], first: 1 }, { src: room.tex }, hill); draw('broad', { dir: [0, 1 / bh], first: 0 }, { src: hill.tex }, hill2);
+        draw('relief', { box: [sw, sh], cNew: cover(front.w, front.h, sw, sh), share: formReady ? 1 - Math.exp(-f.dt / 0.4) : 1, 'faces[0]': new Float32Array(f.light.faces || 16) }, { tD: room.tex, tB: hill2.tex, tN: front.tex, acc: form.tex }, form2);
+        swapped(form, form2); formReady = true; shown = '';
+      }
+      // it comes softly with the first depth, and leaves softly when none has come for a while
+      roomK = Math.max(0, Math.min(1, roomK + (roomReady && roomAge < 3 ? f.dt : -f.dt) / 1.2));
+      // effects that fold the picture fold it away from its depth: the light steps back
+      const am = (f.fx && f.fx.amts) || {}, folded = Math.max(am.mirror || 0, am.kaleido || 0, am.mandala || 0, am.tunnel || 0) * (f.fx ? f.k : 0);
+      return roomK * roomK * (3 - 2 * roomK) * (1 - 0.8 * Math.min(1, folded));
+    }
     // small copies of what is shown, read back without making the graphics card wait (snapshot below) – one per reader
     // (the movement detection, #212 the room light): each keeps its own size and its own copy on the way
     const shots = {};
@@ -454,7 +671,10 @@ void main() {
       //     picture took over – how the one before lies against it, or null), tau, dt, fx, k, br, sat, master,
       //     layers: [{el, screen} or null], view (the canvas in CSS pixels), dpr (device pixels per CSS pixel),
       //     rect (the picture's place on the canvas, as shares), fxSize, smoothSize (the buffers at their largest),
-      //     warp (#282: the motion field, {cols, rows, data: Float32Array of dx, dy, k, energy, n}, or null), sharp (0…1)}
+      //     warp (#282: the motion field, {cols, rows, data: Float32Array of dx, dy, k, energy, n}, or null), sharp (0…1),
+      //     light (#344: {k, a, b (lamps: x, y, z, strength), ca, cb (their colours), haze (colour, how much), wave (where,
+      //     how wide, how strong, 0),
+      //     p, pat, pat2 (the patterns along the contours: how much, and their numbers – see the shader)} or null), depthA, depthB (the depth maps of the two pictures, or null)}
       draw(f) {
         for (const el of [f.a, f.b]) { if (!pics.has(el)) pics.set(el, pic()); load(pics.get(el), el); }
         const A = pics.get(f.a), B = pics.get(f.b), front = pics.get(f.front), back = front === A ? B : A;
@@ -502,6 +722,8 @@ void main() {
             }
           }
         } else { smoothReady = false; smoothWait = 0; }
+        const li = f.light, roomNow = roomStep(f, front, back, pair(8, 8, false));   // #344
+        const lightK = roomNow && Math.min(1, li.k) * roomNow, lineK = roomNow && li.p > 0 ? Math.min(1, li.p) * roomNow : 0;
         let result = null;
         if (k > 0) result = effects({ ...f, smoothing }, (pw, ph) => pair(pw, ph, false)); else prevAt = -1;
         const paintTex = paint ? painted(paint, f.fxSize[0], f.fxSize[1], f.dt) : null;
@@ -520,12 +742,13 @@ void main() {
         const sharp = Math.max(0, Math.min(1, +f.sharp || 0)), px = q => (q.w ? [1 / q.w, 1 / q.h] : [0, 0]);
         const vals = { ...lying.vals, rect: f.rect, smoothOn: smoothing ? 1 : 0, k, inv, br: f.br, master: f.master, lay,
           hue: hueMatrix(hue), sat: satMatrix(f.sat), warpK: wp ? wp.k : 0, warpN: wp ? wp.n : 0, sharp,
-          pxNew: px(front), pxOld: px(back), pxS: [1 / smooth.w, 1 / smooth.h], paintK: paintTex ? paint.k : 0, tint: tint || NO_TINT };
+          pxNew: px(front), pxOld: px(back), pxS: [1 / smooth.w, 1 / smooth.h], paintK: paintTex ? paint.k : 0, tint: tint || NO_TINT,
+          lightK, lineK, ...(lineK > 0 ? { pat: li.pat, pat2: li.pat2 } : {}), ...(lightK + lineK > 0 ? { lampA: li.a, lampB: li.b, colA: li.ca, colB: li.cb, haze: li.haze, wave: li.wave } : {}) };
         // a still picture (no motion or fade, the smoothing caught up, no effect, layer or light painting at work) is not drawn again
         const still = (!smoothing || rest <= SETTLED) && !result && !lay.some(Boolean) && !paintTex ? JSON.stringify(vals) : '';
         if (still && still === shown) return;
         shown = still; drawn++;
-        last = { vals, texs: { ...lying.texs, tS: smooth.tex, tF: (result || smooth).tex, tL0: layerTex[0], tL1: layerTex[1], tL2: layerTex[2], tWarp: warpTex, tP: paintTex || smooth.tex } };
+        last = { vals, texs: { ...lying.texs, tS: smooth.tex, tF: (result || smooth).tex, tL0: layerTex[0], tL1: layerTex[1], tL2: layerTex[2], tWarp: warpTex, tP: paintTex || smooth.tex, tD: room.tex, tR: form.tex } };
         present();
       },
       // #205 (Pf-6 of #187): what the audience sees, small (w × h), as a canvas – without holding up the graphics card.
@@ -591,6 +814,7 @@ void main() {
     let rebase = null;                                 // #215: a new picture took over: how the one before lies against it (Fx.morph.rel)
     // #205: the picture now coming – since when, over how long, and the flow field it comes along
     const coming = { at: 0, ms: 0, flow: null };
+    const depths = new Map();                          // #344: picture element → the depth map of the picture in it
     const mixAt = now => coming.ms > 0 ? Math.max(0, Math.min(1, (now - coming.at) / coming.ms)) : 1;
     // the picture's place in the window when it is shown letterboxed ("contain"); written only when it changes
     let placedFor = '', laidFor = '', sizes = null;
@@ -668,7 +892,8 @@ void main() {
       const laid = layout();
       chain.draw({ a, b, front, mix: mixAt(f.now), flow: coming.flow, mA: motion(a), mB: motion(b),
         rebase: rebase && [rebase.px, rebase.py, rebase.r * Math.PI / 180, rebase.s],
-        tau: f.tau, dt: f.dt, fx: f.fx, k: fxK, br: f.br, sat: f.sat, master, layers: layers.map(l => l.on() ? l : null), warp: f.warp || null, sharp: f.sharp || 0, poi: f.poi,
+        tau: f.tau, dt: f.dt, fx: f.fx, k: fxK, br: f.br, sat: f.sat, master, layers: layers.map(l => l.on() ? l : null), warp: f.warp || null, sharp: f.sharp || 0, poi: f.poi, light: f.light || null,
+        depthA: depths.get(a) || null, depthB: depths.get(b) || null,
         dpr: devicePixelRatio || 1, rect, ...laid });
     }
     return {
@@ -676,6 +901,7 @@ void main() {
       // flow: the field between the two ({cols, rows, data: Int8Array of dx, dy per vector, k: how much of it, 0…1})
       // – then the two morph into each other (#205); without one they cross-fade. The view counts the fade itself.
       show(el, { fade = 0, flow = null, now = performance.now() } = {}) {
+        depths.delete(el);                               // #344: the map of the picture that was there before
         coming.at = now; coming.ms = Math.max(0, fade);
         coming.flow = flow && flow.k > 0 && flow.data && flow.data.length === flow.cols * flow.rows * 2 ? flow : null;
         // the Canvas 2D drawing: the upper picture (b) fades in over the lower one or away from it, the lower one is
@@ -684,11 +910,14 @@ void main() {
         b.style.transition = `opacity ${coming.ms}ms linear`; b.style.opacity = up ? 1 : 0;
         a.style.transition = up ? `opacity 0s linear ${coming.ms}ms` : 'none'; a.style.opacity = up ? 0 : 1;
       },
+      // #344: the depth map of the picture now in el (an ImageBitmap of depth.py's JPEG) – may come later than the picture
+      depth(el, map) { if (map) depths.set(el, map); else depths.delete(el); },
       // one screen frame. f: {front (the picture element now shown), now (ms), dt (s), tau (smoothing, s), fx (the
       // effects' numbers as fx.js takes them, or null), k (how much of the effects shows, 0…1), sc (zoom of the whole
       // box), br, sat (brightness and saturation, 1 = unchanged), master (0…1), fps (#210: the WebGL chain draws at
       // most this often – a preview beside the real output; 0 or missing: every frame), warp (#282: the movement's
       // field, see the chain's draw – only the WebGL chain bends the picture), sharp (#282: sharpening, 0…1 – WebGL only),
+      // light (#344: the depth light's numbers of depthlight.js, or null – WebGL only),
       // poi (#284: {tint: [r, g, b (0 … 1), how much] | null – the dream takes on that colour; paint: {strips (poi.js, the
       // ones new since the last frame), k (how bright), life (seconds a strip lasts)} | null – the light painting} | null)}
       draw(f) {

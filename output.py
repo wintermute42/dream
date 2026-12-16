@@ -39,6 +39,7 @@ shown = {"frame": None}     # the last picture the stage showed (JPEG)
 # focus ({"lead": true}); a stage that connects while another one feeds waits; when the feeding stage leaves, the
 # next one that sends takes over. Every stage hears whether it feeds ({"feeds": true|false}).
 feed = {"sock": None}
+DEPTH_TEXT = 150_000        # characters: a depth map (a small JPEG) as the stage passes it on
 stages: set = set()         # the stages connected to /out
 
 
@@ -237,6 +238,12 @@ async def out(sock: WebSocket):
                 feed_set(sock)
             if msg.get("text"):                    # {"fade": …} at a model switch, {"fx": …} the autopilot's effects
                 text = msg["text"]
+                if text.startswith(('{"depth"', '{"light"')):      # #344: the depth light – for output windows, not dream windows
+                    if feed["sock"] is sock and len(text) <= DEPTH_TEXT:
+                        for v in list(hub.viewers):
+                            if v not in hub.windows:
+                                outbox.post(v, text)
+                    continue
                 if len(text) > 6000:               # far more than these ever are (the largest carries a flow field): not passed on
                     continue
                 if text == '{"lead":true}':        # #306: the owner works in this stage window: it feeds the outputs

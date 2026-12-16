@@ -166,6 +166,9 @@
     padding: 2px; border-radius: 50%; background: var(--panelsolid); pointer-events: none; }
   .apchip { font-size: .8em; padding: 0 6px; border-radius: 999px; background: var(--ap); box-shadow: inset 0 0 0 1px var(--apline); font-weight: 600; }
   /* effects by hand: twelve tiles, lit when on (also when the autopilot chose them) */
+  .depthrow { display: flex; gap: 8px; align-items: flex-start; margin-top: 6px; height: 64px; }
+  #depthview { flex: none; width: 112px; height: 63px; border-radius: 6px; background: #000; }
+  #depthline { flex: 1; min-width: 0; font-size: 11px; line-height: 1.3em; color: var(--muted); max-height: 5.2em; overflow: hidden; }   /* a fixed height: nothing below it moves */
   .fxtiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(6.6em, calc(50% - 2px)), 1fr)); gap: 4px; margin-top: 6px; }
   .fxtiles .btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 5px 4px;
     font-size: .86em; line-height: 1.15; transition: transform .12s ease-out; }
@@ -615,6 +618,21 @@
     </div>
   </div>
   </details>
+  <!-- #344: the depth light – lights in the room of the picture, by its depth (depthlight.js, depthcard.js, depthfeed.py) -->
+  <details class="sec" data-sec="depth" open>
+    <summary>Depth light</summary>
+  <div class="row">
+    <label for="depth_light" title="Soft lights wander around and behind what the dream shows, as if they were in the room: Dream estimates the depth of every picture. Nothing in the picture moves or bends">Light around and behind the motif <span class="val" id="v-depth_light"></span></label>
+    <input type="range" id="depth_light" min="0" max="1" step="0.05" value="0">
+    <label for="depth_lines" title="Lines of light lie on the forms of the picture, follow a body and run around it. They wander and come and go with the lights; the style world gives them their motif. On faces they step back">Patterns of light along the contours <span class="val" id="v-depth_lines"></span></label>
+    <input type="range" id="depth_lines" min="0" max="1" step="0.05" value="0">
+    <div class="depthrow">
+      <canvas id="depthview" width="112" height="63" role="img" aria-label="The depth Dream sees: near is bright; the two lights on their way"></canvas>
+      <div id="depthline" role="status" aria-live="polite"></div>
+    </div>
+    <label style="display:flex;align-items:center;gap:6px;margin:6px 0 0" title="As soon as a clip or picture exists, its depth is worked out in the background – then the light fits it at once"><input type="checkbox" id="depth_ahead" checked> Work out the depth of clips and pictures right away</label>
+  </div>
+  </details>
   <details class="sec" data-sec="scenes">
     <summary>Scenes &amp; playlists</summary>
   <div class="row">
@@ -1011,6 +1029,8 @@
 <script src="/static/fx.js"></script>
 <script src="/static/gl-stage.js"></script>
 <script src="/static/motionfield.js"></script>
+<script src="/static/depthlight.js"></script>
+<script src="/static/depthcard.js"></script>
 <script src="/static/calib.js"></script>
 <script src="/static/dancemoves.js"></script>
 <script src="/static/dancefaders.js"></script>
@@ -1057,7 +1077,7 @@
   let inflight = 0, sentAt = [], wayMs = 0, switchShownUntil = 0;
   // #215: the motion phase (morph.js) each frame on its way will have as a picture – that of the picture its input was
   // built from plus the step feedback() painted in; null: built on no picture. In step with sentAt.
-  let sentPhase = [], builtPhase = null, camera = null;
+  let sentPhase = [], sentNear = [], builtPhase = null, camera = null;
   // as many as fill the way there and back: a fast cloud GPU (30 ms) behind a 40 ms way wants three, the Mac two
   const depth = () => (mode === 'cam' || mode === 'vid' || mode === 'flow')
     ? Math.min(3, Math.max(2, Math.ceil((lastMs + wayMs + 10) / Math.max(lastMs, 10)))) : 1;
@@ -1100,10 +1120,11 @@
     $('v-morph').textContent = +$('morph').value ? Math.round($('morph').value * 100) + ' %' : T('off');
     $('v-flow').textContent = +$('flow').value ? Math.round($('flow').value * 100) + ' %' : T('off');
     $('v-sharpen').textContent = +$('sharpen').value ? Math.round($('sharpen').value * 100) + ' %' : T('off');
+    for (const id of ['depth_light', 'depth_lines']) $('v-' + id).textContent = +$(id).value ? Math.round($(id).value * 100) + ' %' : T('off');
     $('v-movenow').textContent = +$('move_now').value ? Math.round($('move_now').value * 100) + ' %' : T('off');
     sliders.paint();
   };
-  Object.values(ui).forEach(el => el.addEventListener('input', show)); $('sens').addEventListener('input', show); $('motion_sens').addEventListener('input', show); $('pose_scale').addEventListener('input', show); $('edges_scale').addEventListener('input', show); $('edges').addEventListener('change', show); $('style').addEventListener('change', show); $('style_amt').addEventListener('input', show); $('style_ref_amt').addEventListener('input', show); $('drift').addEventListener('input', show); $('smooth').addEventListener('input', show); $('morph').addEventListener('input', show); $('flow').addEventListener('input', show); $('sharpen').addEventListener('input', show); $('move_now').addEventListener('input', show); show();
+  Object.values(ui).forEach(el => el.addEventListener('input', show)); $('sens').addEventListener('input', show); $('motion_sens').addEventListener('input', show); $('pose_scale').addEventListener('input', show); $('edges_scale').addEventListener('input', show); $('edges').addEventListener('change', show); $('style').addEventListener('change', show); $('style_amt').addEventListener('input', show); $('style_ref_amt').addEventListener('input', show); $('drift').addEventListener('input', show); $('smooth').addEventListener('input', show); $('morph').addEventListener('input', show); $('flow').addEventListener('input', show); $('sharpen').addEventListener('input', show); $('depth_light').addEventListener('input', show); $('depth_lines').addEventListener('input', show); $('move_now').addEventListener('input', show); show();
   // #108: to the cloud the line is the limit – WebP both ways (where the browser can write it), and live sources go
   // up at 5/8 of the size; the cloud scales them back before dreaming. A dream or picture that builds on its last
   // result keeps the full size, so it never gets softer from round to round. On this Mac nothing changes.
@@ -1219,9 +1240,9 @@
     if (!painting) { status(T('The cloud GPU is not ready – start it or switch to “Local”.')); return; }   // showComputing connects once somebody paints
     const sock = ws = new WebSocket(wsUrl());
     ws.binaryType = 'arraybuffer';
-    ws.onopen = () => { sentKey = ''; nextFlow = null; lastFromAi = false; inflight = 0; sentAt = []; sentPhase = []; answers = 0; answerAt = performance.now(); status(T('Connected.')); refSent = ''; refSend(); tick(); };
+    ws.onopen = () => { sentKey = ''; nextFlow = null; lastFromAi = false; inflight = 0; sentAt = []; sentPhase = []; sentNear = []; answers = 0; answerAt = performance.now(); status(T('Connected.')); refSent = ''; refSend(); tick(); };
     ws.onclose = () => {
-      busy = false; inflight = 0; sentAt = []; sentPhase = [];
+      busy = false; inflight = 0; sentAt = []; sentPhase = []; sentNear = [];
       if (sock._switching || sock !== ws) return;           // a deliberate switch reconnects itself
       status(T('Connection lost – trying again …')); connectSoon(1500);
     };
@@ -1230,7 +1251,7 @@
       if (typeof ev.data === 'string') {
         const m = JSON.parse(ev.data);
         if (m.skipped) {                               // #177: no picture for this frame (broken, or the AI failed): send on
-          sentAt.shift(); sentPhase.shift(); inflight = Math.max(0, inflight - 1);
+          sentAt.shift(); sentPhase.shift(); sentNear.shift(); inflight = Math.max(0, inflight - 1);
           if (m.render_error) { status(m.render_error); notice = '⚠ ' + m.render_error; noticeUntil = performance.now() + 8000; chips(); setTimeout(tick, 2000); }
           else tick();
           return;
@@ -1249,7 +1270,7 @@
       const t0 = sentAt.shift();                       // the way there and back, without the server's own time
       if (t0) wayMs = wayMs * 0.8 + Math.max(0, performance.now() - t0 - serverMs) * 0.2;
       answers++;
-      showFrame(new Blob([ev.data]), () => { inflight = Math.max(0, inflight - 1); tick(); }, sentPhase.shift(), field);
+      showFrame(new Blob([ev.data]), () => { inflight = Math.max(0, inflight - 1); tick(); }, sentPhase.shift(), field, sentNear.shift());
     };
   }
   // #177: a watchman – frames out but no answer for a while: the line hangs; open it anew (the first picture of a
@@ -1277,7 +1298,7 @@
     return cols >= 2 && rows >= 2 && buf.byteLength === 8 + cols * rows * 2 ? { cols, rows, data: new Int8Array(buf, 8) } : null;
   }
   // field: the flow field from the picture before (null: none came; undefined: the picture is not the AI's)
-  function showFrame(blob, after, phase = null, field) {
+  function showFrame(blob, after, phase = null, field, near = null) {
     {
       const url = URL.createObjectURL(blob), img = new Image();
       img.onload = () => {
@@ -1309,6 +1330,7 @@
         if ($('syphon').checked || outViewers || outPreviews) sendOut(blob);
         driftWatch(img, dt);
         view.show(front, { fade: passThrough() ? Math.min(fade, 60) : fade, flow });
+        depthFor(front, blob, near);                     // #344
         if (passThrough()) status(T('AI off – picture direct · {fps} pictures/s', { fps: fps.toFixed(0) }));
         else if (performance.now() > switchShownUntil || fade < 2500)   // #179: the switch notice stays a moment (any language)
           status(T('{fps} pictures/s · GPU {gpu} ms · way {way} ms', { fps: fps.toFixed(1), gpu: lastMs, way: Math.round(wayMs) }) + (inflight > 1 || depth() > 1 ? T(' · overlapping') : '') +
@@ -1317,6 +1339,45 @@
       };
       img.src = url;
     }
+  }
+  // ---------- #344: the depth light – for every picture shown its depth map, while the light is on: the source's own (worked
+  // out ahead) as long as the dream keeps its shapes, else the depth of the picture just painted, asked of Dream beside
+  // the dream and never waited for (a picture without a map is lit with the one before)
+  const depthWanted = () => +$('depth_light').value > 0 || +$('depth_lines').value > 0;
+  const depthOn = () => depthWanted() && view.renderer === 'webgl2';
+  const depthSource = () => (mode === 'vid' || mode === 'img' ? srcUrl : '');
+  const depthLight = DreamDepthLight.create(), depthEls = new Map();      // picture element → {id, n: its number for the outputs}
+  let depthN = 0, depthNear = null, depthFaces = [], lightSent = null;
+  const depthFeed = DreamDepthLight.feed({ put: async (id, blob, at, faces) => {
+    const map = await createImageBitmap(blob, { colorSpaceConversion: 'none' }).catch(() => null);
+    const hit = [...depthEls].find(([, d]) => d.id === id);
+    if (!map || !hit) return;                          // that picture is gone already
+    if (at) depthNear = at;
+    depthFaces = faces;
+    view.depth(hit[0], map); depthCard.map(map);
+    if (outViewers && outWs && outWs.readyState === 1 && outWs.bufferedAmount < 2e6) {
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      outWs.send(`{"depth": ${JSON.stringify({ n: hit[1].n, d: btoa(Array.from(bytes, b => String.fromCharCode(b)).join('')) })}}`);
+    }
+  } });
+  const depthCard = DreamDepthCard.create({ canvas: $('depthview'), line: $('depthline'), on: depthWanted,
+    webgl: () => view.renderer === 'webgl2', from: () => depthFeed.from });
+  function depthAt() {
+    if (!depthOn()) return null;
+    depthFeed.source(depthSource());
+    if (!depthSource() || soft.on || !(passThrough() || DreamDepthLight.keeps(mod.strength(), mod.mix()))) return null;
+    return depthFeed.at(mode === 'vid' ? $('vid').currentTime : 0);
+  }
+  function depthFor(el, blob, near) {
+    depthEls.set(el, { id: ++depthN, n: shownN });
+    if (depthOn()) depthFeed.picture(depthN, blob, near);
+  }
+  // the lights of this frame, and to the output windows (numbers only, thirty times a second while it is on)
+  function depthStep(dt) {
+    const light = depthLight.step({ dt, k: view.renderer === 'webgl2' ? +$('depth_light').value : 0, p: view.renderer === 'webgl2' ? +$('depth_lines').value : 0, world: shownWorld, beat: mu.beatEnv * (1 - 0.7 * apCalmF()), near: depthNear, faces: depthFaces });
+    depthCard.draw(light);
+    if (outViewers && outWs && outWs.readyState === 1 && light !== lightSent) { outWs.send(`{"light": ${JSON.stringify(light)}}`); lightSent = light; }
+    return light;
   }
   const status = t => { $('status').textContent = t; };
   // #194: what the picture just shown is told about the motion of the dream (as feedback() applies it to the next
@@ -1536,13 +1597,13 @@
     driftAdvance();
     builtPhase = null;
     if (!buildFrame()) { setTimeout(tick, 200); return; }
-    const phase = builtPhase;
+    const phase = builtPhase, near = depthAt();        // #344: the source's own depth at this moment, if it fits the dream
     document.body.classList.toggle('pure', pure());
     if (!pure()) paintInto(wctx, work.width, work.height);
     if (pass) {                                        // AI off: the built frame is the picture (~30 per second)
       busy = true;
       work.toBlob(b => { if (!b) { busy = false; setTimeout(tick, 100); return; }
-        showFrame(b, () => { busy = false; setTimeout(tick, 30); }); }, 'image/jpeg', 0.92);
+        showFrame(b, () => { busy = false; setTimeout(tick, 30); }, null, undefined, near); }, 'image/jpeg', 0.92);
       return;
     }
     const s = settings(), key = JSON.stringify(s);
@@ -1563,7 +1624,7 @@
       if (!b) { inflight = Math.max(0, inflight - 1); setTimeout(tick, 200); return; }   // #177: no picture – never send "null"
       if (b) upKB = upKB * 0.8 + b.size / 1024 * 0.2;
       if (ws.readyState !== 1) { inflight = Math.max(0, inflight - 1); return; }
-      sentAt.push(performance.now()); sentPhase.push(phase);
+      sentAt.push(performance.now()); sentPhase.push(phase); sentNear.push(near);
       if (!withPose) ws.send(b);
       else {                                           // b"DRM2" + length of the frame + frame JPEG + skeleton JPEG
         const head = new Uint8Array(8); head.set([68, 82, 77, 50]); new DataView(head.buffer).setUint32(4, b.size);
@@ -2360,7 +2421,7 @@
     if (info.paints === painting) return;
     painting = info.paints;
     if (ws) { ws._switching = true; try { ws.close(); } catch (e) {} }
-    busy = false; inflight = 0; sentAt = []; sentPhase = []; sentKey = '';
+    busy = false; inflight = 0; sentAt = []; sentPhase = []; sentNear = []; sentKey = '';
     connectSoon(200);
   }
   $('cloud_bridge').addEventListener('change', showComputing);
@@ -2437,7 +2498,7 @@
   if (params.get('stage') === '1') document.body.classList.add('hide', 'stage-only');
   const BIND = { prompt: 'prompt', strength: 'strength', mix: 'mix', zoom: 'zoom', rot: 'rot', hue: 'hue', sens: 'sens',
     quality: 'quality', size: 'size', seed: 'seed', model: 'model', rewrite: 'rewrite', playlist: 'playlist',
-    motion_sens: 'motion_sens', move_mode: 'move_mode', move_cam: 'move_cam', flow_kind: 'flow_kind', dance_kind: 'dance_kind', master: 'master', drift: 'drift', smooth: 'smooth', morph: 'morph', flow: 'flow', sharpen: 'sharpen', drift_prompt: 'drift_prompt', touch_amt: 'touch_amt', move_now: 'move_now', touch_mirror: 'touch_mirror', ap_words: 'ap_words', music_patterns: 'music_patterns', music_drop: 'music_drop', beat_snap: 'beat_snap', aspect: 'aspect', syphon: 'syphon', pose: 'pose', pose_scale: 'pose_scale',
+    motion_sens: 'motion_sens', move_mode: 'move_mode', move_cam: 'move_cam', flow_kind: 'flow_kind', dance_kind: 'dance_kind', master: 'master', drift: 'drift', smooth: 'smooth', morph: 'morph', flow: 'flow', sharpen: 'sharpen', depth_light: 'depth_light', depth_lines: 'depth_lines', depth_ahead: 'depth_ahead', drift_prompt: 'drift_prompt', touch_amt: 'touch_amt', move_now: 'move_now', touch_mirror: 'touch_mirror', ap_words: 'ap_words', music_patterns: 'music_patterns', music_drop: 'music_drop', beat_snap: 'beat_snap', aspect: 'aspect', syphon: 'syphon', pose: 'pose', pose_scale: 'pose_scale',
     interval: 'interval', shuffle: 'shuffle',
     music_pattern: 'music_pattern', auto: 'auto', auto_level: 'auto_level', auto_media: 'auto_media', auto_cam: 'auto_cam', auto_flow: 'auto_flow',
     cloud_bridge: 'cloud_bridge', fx: 'fx', fx_amt: 'fx_amt', fx_beat: 'fx_beat', cam_device: 'cam_device', flow_device: 'flow_device', flow_unproject: 'flow_unproject', fast: 'fast', edges: 'edges', edges_scale: 'edges_scale', flow_color: 'flow_color', flow_short: 'flow_short', clutch: 'clutch', dance_set: 'dance_set', dance_profile: 'dance_profile', flow_auto: 'flow_auto', flow_profile: 'flow_profile', flow_markers: 'flow_markers', marker_l: 'marker_l', marker_r: 'marker_r', style: 'style', style_amt: 'style_amt', style_ref: 'style_ref', style_ref_amt: 'style_ref_amt',
@@ -2448,7 +2509,7 @@
     stars: 'stars', stars_amt: 'stars_amt', star_laser: 'star_laser' };   // #271 (the projectors: starcard.js)
   // #224: the style worlds of Dreamy Eyes and the dream windows – the band of worlds asks, Dream says what is
   const worldBand = WorldBand.mount($('worldband'), { send: set => sendCtl({ set }) });
-  const NUM = new Set(['strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'seed', 'interval', 'motion_sens', 'pose_scale', 'drift', 'smooth', 'morph', 'flow', 'sharpen', 'touch_amt', 'move_now', 'master', 'auto_level', 'fx_amt', 'edges_scale', 'style_amt', 'style_ref_amt', 'wled_amt', 'hue_lamps_amt', 'stars_amt', 'claude_month', 'claude_day']);
+  const NUM = new Set(['strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'seed', 'interval', 'motion_sens', 'pose_scale', 'drift', 'smooth', 'morph', 'flow', 'sharpen', 'depth_light', 'depth_lines', 'touch_amt', 'move_now', 'master', 'auto_level', 'fx_amt', 'edges_scale', 'style_amt', 'style_ref_amt', 'wled_amt', 'hue_lamps_amt', 'stars_amt', 'claude_month', 'claude_day']);
   let ctl = null, applying = false;
   const sendCtl = m => { if (ctl && ctl.readyState === 1) ctl.send(JSON.stringify(m)); };
   // ---------- #212: the room light – the stage tells Dream the colour of what the audience sees (roomlight.js) ----------
@@ -3494,7 +3555,7 @@
 
   // cards that have no effect right now look inactive (see CSS details.sec.idle)
   const IDLE = { auto: () => !apOn(), motion: () => moveMode() === 'off', music: () => $('music').value === 'off',
-    fx: () => !fxShown().length };
+    fx: () => !fxShown().length, depth: () => !depthWanted() };
   function markIdle() {
     for (const [k, off] of Object.entries(IDLE)) {
       const d = document.querySelector(`details.sec[data-sec="${k}"]`); if (!d) continue;
@@ -4400,7 +4461,7 @@
     const drawnBefore = view.drawn, warp = instantStep(now);   // #282: the movement bends the picture at once
     const poiNow = poiShow(dt0);                          // #284: the poi's colour and light painting
     view.draw({ front, now, dt: dt0, tau: plain ? 0 : tau, fx: on ? p : null, k, sc: plain ? 1 : look.sc, br: plain ? 1 : look.br, sat: plain ? 1 : look.sat, master: look.master, fps: previewFps(),
-      warp, sharp: plain ? 0 : +$('sharpen').value, poi: poiNow });
+      warp, sharp: plain ? 0 : +$('sharpen').value, poi: poiNow, light: depthStep(dt0) });
     instantOut(warp, now);
     roomLight.dance(dn, danceNow(), now);              // #270: the dance's flash, running pulse and brightness for the LEDs
     recFrame(now, plain ? 1 : look.sc, view.drawn !== drawnBefore);   // #276: the same frame into the recording
@@ -4660,6 +4721,7 @@
       if (m.wled) { ledShow(m.wled); if (m.wled.found) ledFound(m.wled.found); }   // #212
       if (m.hue) { hueCard.show(m.hue); if (m.hue.found) hueCard.found(m.hue.found); }   // #272
       if (m.stars) starCard.show(m.stars);                                                 // #271
+      if (m.depth) depthCard.show(m.depth);            // #344
       if (m.rec) recCard.show(m.rec);                  // #276
       if (m.claude) claudeCard.show(m.claude);         // #294
       if (m.words) claudeCard.words(m.words);          // #207: which way wrote the words

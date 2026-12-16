@@ -76,6 +76,29 @@ test('WebGL 2 chain against the Canvas 2D drawing', { skip: !chrome && !process.
     assert.ok(report.sharp.changed > 0.3, `sharpened, the picture changes (${report.sharp.changed})`);
     assert.ok(report.sharp.flat <= 0.01, `a flat picture stays as it is – no halos, no shift (${report.sharp.flat})`);
   });
+  await t.test('the depth light lies in the room of the picture (#344)', st => {
+    st.diagnostic(JSON.stringify(report.depth));
+    const d = report.depth, sum = c => c[0] + c[1] + c[2];
+    assert.ok(d, 'no report on the depth light');
+    assert.ok(sum(d.around) > sum(d.off) + 60, 'a light behind the figure shines around it');
+    assert.ok(sum(d.figure) < sum(d.off), 'and the figure stands before it, darker');
+    assert.ok(d.around[0] > d.around[2] && d.blue[2] > d.blue[0], 'each light has its colour');
+    assert.ok(sum(d.far) < sum(d.around) - 60, 'it fades with the distance');
+    assert.ok(d.without <= 0.6, `without a depth map nothing is lit (${d.without})`);
+    assert.ok(d.folded < d.lit * 0.5, `under an effect that folds the picture it steps back (${d.folded} against ${d.lit})`);
+    assert.ok(d.edges >= 10 && d.same, 'nothing in the picture moves: every edge stays where it is');
+    assert.equal(d.still, 0, 'lights at rest over a still picture are not drawn again');
+  });
+  await t.test('the patterns follow the contours of the form (#344)', st => {
+    st.diagnostic(JSON.stringify(report.lines));
+    const l = report.lines;
+    assert.ok(l && l.turns >= 4, 'several lines from the middle of a round form outwards');
+    assert.ok(l.mean > 1.5 && l.moved > 1, 'they are seen, and they wander');
+    assert.ok(l.bare <= 0.6, 'without depth there are none');
+    assert.ok(l.seen > 0.3 && l.apart > 0.3, 'every motif is drawn, and no two are alike');
+    assert.ok(l.face < 0.6 * l.mean, 'a face gets hardly any');
+    assert.ok(l.kept, 'every edge of the picture is still where it was');
+  });
   await t.test('the room light reads the picture without the master (#212)', st => {
     st.diagnostic(JSON.stringify(report.light));
     const l = report.light;
