@@ -541,7 +541,7 @@ Nur Helligkeit und Farbe ändern sich – **im Bild verschiebt und verbiegt sich
 - **Lichtmuster entlang der Konturen** (der zweite Regler, `depth_lines`, 0 = aus): Linien aus Licht liegen auf den Formen des
   Bildes, folgen einem Körper, laufen um ihn herum und wandern langsam. Sie entstehen im Schein der zwei Lichter und auf der
   Helligkeit des Bildes selbst, kommen und gehen also mit dem Licht, statt wie Farbe darauf zu liegen. Jede Stilwelt hat
-  ihre eigenen: breite, schwankende Bänder (Tiefsee, Aurora, Rauch), feine Schraffur (Radierung), Blütenblätter (Yantra),
+  ihre eigenen: breite, schwankende Bänder (Tiefsee, Aurora, Rauch), feine Schraffur (Kupferstich), Blütenblätter (Yantra),
   Perlen (Pilze). Wo das Bild feine Einzelheiten hat, etwa Augen und Haare, treten sie zurück. Beide Regler wirken
   einzeln oder zusammen.
 - **Die Farben** folgen der Stilwelt; ein Beat macht die Lichter etwas heller.

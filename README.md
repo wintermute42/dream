@@ -520,7 +520,7 @@ colour change – **nothing in the picture moves or bends, so a face stays the f
 - **Patterns of light along the contours** (the second slider, `depth_lines`, 0 = off): lines of light lie on the forms of
   the picture, follow a body and run around it, and wander slowly. They are drawn with the light of the two lights and on
   the picture's own brightness, so they come and go with the lights instead of lying on it like paint. Each style world has its own:
-  broad wavering bands (deep sea, aurora, smoke), fine hatching (etching), petals (yantra), beads (mushroom). Where the
+  broad wavering bands (deep sea, aurora, smoke), fine hatching (engraving), petals (yantra), beads (mushrooms). Where the
   picture has fine detail, such as eyes and hair, they step back. Both sliders work alone or together.
 - **The colours** follow the style world; a beat makes the lights a little brighter.
 - **Clips and pictures get their depth right away:** as soon as a clip is in the library (made by the subconscious, on
