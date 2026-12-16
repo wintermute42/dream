@@ -307,6 +307,17 @@
       report.body = { apart: Math.min(...made.flatMap((a, i) => made.slice(i + 1).map(b => differ(a, b).mean))), gold: differ(part(made[1], 0, 0.7), part(plain, 0, 0.7)).mean,
         floor: differ(part(made[1], 0.9, 1), part(plain, 0.9, 1)).mean, face: differ(part(guarded, 0, 0.7), part(bareFace, 0, 0.7)).mean,
         wall: sum(at(plain, 0.03, 0.3)) - sum(at(dark, 0.03, 0.3)), front: sum(at(plain, 0.5, 0.37)) - sum(at(dark, 0.5, 0.37)) };
+      // #345: a picture of the dream (all red) as the material
+      {
+        const red = canvas(64, 36); { const c = red.getContext('2d'); c.fillStyle = '#e02010'; c.fillRect(0, 0, 64, 36); }
+        const dream = async (m, o = {}) => { await shown(flat, { ...drawnLines, mat: [m, 1, 0, 0], ...o }, stood); return again({ ...drawnLines, mat: [m, 1, 0, 0], ...o }); };
+        const none = await dream(5); gl.view.stuff(await createImageBitmap(red));
+        const painted = await dream(5), light = await dream(6), less = await dream(5, { grown: [0] }), half = await dream(5, { grown: [0.7] });
+        const faces = [0.5, 0.37, 0.5, 0.5, ...Array(12).fill(0)], guarded = await dream(5, { faces }), clear = await dream(5, { faces, grown: [0] });
+        const reds = (px, x, y) => { const c = at(px, x, y); return c[0] - (c[1] + c[2]) / 2; }, up = p => part(p, 0, 0.7);
+        report.dream = { painted: reds(painted, 0.5, 0.37), light: reds(light, 0.5, 0.37), none: reds(none, 0.5, 0.37), less: reds(less, 0.5, 0.37), apart: differ(up(painted), up(light)).mean,
+          all: differ(up(painted), up(less)).mean, half: differ(up(half), up(less)).mean, floor: differ(part(painted, 0.9, 1), part(less, 0.9, 1)).mean, face: differ(up(guarded), up(clear)).mean };
+      }
       await shown(e, lamps, bmp);
       const drawnAt = gl.view.drawn; gl.view.draw({ front: gl.a, now: 9000, dt: 1 / 30, tau: 0, fx: null, k: 0, sc: 1, br: 1, sat: 1, master: 1, light: lamps });
       const still = gl.view.drawn - drawnAt;             // before the pictures below are drawn

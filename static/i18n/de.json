@@ -2976,5 +2976,17 @@
  "Rings, light and material lie on the forms of what the dream shows and follow them – a person before the camera, a picture, a clip, the dream itself. A face stays as it is": "Ringe, Licht und Material liegen auf den Formen dessen, was der Traum zeigt, und folgen ihnen – auf einem Menschen vor der Kamera, einem Bild, einem Clip, dem Traum selbst. Ein Gesicht bleibt, wie es ist",
  "The stage draws without the graphics card here (WebGL 2) – the motif stays as it is.": "Die Bühne zeichnet hier ohne Grafikkarte (WebGL 2) – das Motiv bleibt, wie es ist.",
  "Off – the slider transforms what is on the stage, the button brings the camera there.": "Aus – der Regler verwandelt, was auf der Bühne ist, der Knopf holt die Kamera.",
- "On – over what the dream shows right now.": "An – auf dem, was der Traum gerade zeigt."
+ "On – over what the dream shows right now.": "An – auf dem, was der Traum gerade zeigt.",
+  "Dream, painted": "Traum gemalt",
+  "Dream as light": "Traum als Licht",
+  "How far the material has grown": "Wie weit das Material gewachsen ist",
+  "Grows and recedes by itself": "Wächst und geht von selbst",
+  "The material and the patterns on the motif begin at its contours and grow over it: far left nothing yet, far right all of it": "Material und Muster beginnen an den Konturen des Motivs und wachsen darüber: ganz links noch nichts, ganz rechts alles",
+  "The material comes from the contours, stays a while and goes again – as far as the slider says": "Das Material kommt von den Konturen her, bleibt eine Weile und geht wieder – so weit, wie der Regler sagt",
+  "The dream as material needs an input to lie on: camera, picture or video. Until then: the material of the style world.": "Der Traum als Material braucht einen Eingang, auf dem er liegt: Kamera, Bild oder Video. Bis dahin gilt das Material der Stilwelt.",
+  "The AI paints the first dream picture for the material …": "Die KI malt das erste Traumbild für das Material …",
+  "On – the dream grows over the motif; the input itself stays as it is.": "An – der Traum wächst über das Motiv, der Eingang selbst bleibt, wie er ist.",
+  "The dream as material · input {fps} pictures/s · dream {d} pictures/s": "Traum als Material · Eingang {fps} Bilder/s · Traum {d} Bilder/s",
+  "The AI paints the material; the input goes through unchanged": "Die KI malt das Material, der Eingang läuft unverändert durch",
+  "the dream lies on it as material: “{p}”": "der Traum liegt als Material darauf: „{p}“"
 }

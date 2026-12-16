@@ -593,6 +593,16 @@ eigene Tiefe und erscheint zusammen mit ihr, also hinkt nichts einer Bewegung hi
   hell gezeichnet, damit man sie sieht. **Konturstil** (Bildkarten, `body_lines`): die elf Motive der Stilwelten (siehe
   „Tiefenlicht“). **Wie die Stilwelt** überlässt der Welt die Wahl: Tusche und Kupferstich nehmen Tusche, Yantra Gold,
   Organisch Henna, Fraktal und Geometrie Glas, alle anderen Licht. Die Farben kommen immer aus der Welt.
+- **Der Traum als Material** (#345): die Karten **Traum gemalt** und **Traum als Licht**. Kamera, Bild oder Clip kommen so,
+  wie sie sind, auf die Bühne, und daneben malt die KI den Traum zu deinem Prompt; seine Bilder liegen auf dem Motiv, darüber
+  gemalt oder wie Licht darauf geworfen, mit den Schatten seiner Falten und Formen. Änderst du Prompt, Szene oder Stil,
+  ändert sich das Material mit; von selbst wandert es langsam weiter. **Verwandlung** wirkt dabei nicht, und der Traum braucht
+  einen Eingang, auf dem er liegt: Bei „Nur Traum“ und Leuchtspuren gilt das Material der Stilwelt. Reiche Muster und klare
+  Farben wirken am besten; ein sehr dunkler Traum gibt ein dunkles Material.
+- **Wie weit das Material gewachsen ist** (`body_grow`, auch Ziel für MIDI und Sensoren): Material und Muster beginnen an den
+  Konturen und wachsen über das Motiv; ganz links noch nichts, ganz rechts alles. **Wächst und geht von selbst**
+  (`body_grow_auto`): Es kommt in 9 Sekunden, bleibt und geht wieder, jede halbe Minute, so weit, wie der Regler sagt. Beides
+  wirkt mit jedem Material.
 - **Gesichter bleiben, wie sie sind:** Nichts wird verschoben oder verbogen, Ringe und Material treten auf einem Gesicht fast
   ganz zurück. Dicht vor der Kamera, wo ein Gesicht das Bild füllt, siehst du deshalb kaum mehr als das Licht.
 - **Mit der KI:** Zieh **Verwandlung** hoch, dann malt die KI wieder aus der Kamera; Ringe und Material liegen dann auf der
@@ -603,7 +613,8 @@ eigene Tiefe und erscheint zusammen mit ihr, also hinkt nichts einer Bewegung hi
 - **Privatsphäre:** Die Bilder bleiben auf diesem Mac; für die Tiefe wird keines aufgehoben.
 - **Gemessen** (MacBook Pro M2 Max, 896×512): 23 Kamerabilder/s mit ihrer Tiefe, solange die KI ruht, die Bühne bei
   60 Bildern/s. Malt die KI mit (SD-Turbo): aus der Kamera 3,17 und 3,08 Bilder/s ohne, 3,16 und 3,08 mit
-  Verwandlung; bei „Nur Traum“ etwa 3,0 ohne und 2,8 mit.
+  Verwandlung; bei „Nur Traum“ etwa 3,0 ohne und 2,8 mit. Mit dem Traum als Material:
+  23 Bilder/s vom Eingang, daneben 2,4 bis 2,5 Traumbilder/s, die Bühne bei 60 Bildern/s.
 
 **Grenzen:** Es braucht WebGL 2 und einen Mac mit Apple-Chip. Nur menschliche Gesichter werden erkannt: Auf dem Gesicht
 eines Tieres können Muster und Material liegen. Beim ersten Mal läuft die Kamera ohne Ringe, bis das

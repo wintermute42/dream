@@ -32,6 +32,25 @@ test('the style world chooses motif and material, a card takes over; two are nev
   const odd = run(DL.create(), 2, { body: 1, world: 'yantra', material: 'velvet', lines: 'toString' }).at(-1);
   assert.deepEqual([DL.MATERIALS[odd.mat[0]], DL.MOTIFS[odd.pat2[1]]], ['gold', 'lotus'], 'an unknown name: the world decides');
   assert.deepEqual(DL.unpack(JSON.parse(JSON.stringify(odd))).mat, odd.mat, 'the output windows get it');
+  for (const material of DL.MATERIALS) { const m = run(DL.create(), 2, { body: 1, material }).at(-1); assert.deepEqual(DL.unpack(JSON.parse(JSON.stringify(m))), m, material); }
+});
+
+test('the material grows as far as the slider says, or comes and goes by itself (#345)', () => {
+  const grown = o => run(DL.create(), 3, { body: 1, ...o }).at(-1).grown[0];
+  assert.deepEqual([grown({}), grown({ grow: 0 }), grown({ grow: 0.4 }), grown({ grow: 'x' })], [1, 0, 0.4, 1]);
+  const l = DL.create(), all = run(l, 2 * DL.GROWS[3], { body: 1, grow: 0.8, self: true }).map(s => s.grown[0]);
+  assert.ok(all[5] < 0.02 && Math.max(...all) === 0.8 && all.slice(60 * DL.GROWS[2]).some(v => v === 0), 'from nothing as far as the slider, and back');
+  for (let i = 1; i < all.length; i++) assert.ok(Math.abs(all[i] - all[i - 1]) < 0.02, 'never a jump');
+  run(l, 0.1, { body: 1, grow: 0.8 }); const back = run(l, 3, { body: 1, grow: 0.8 }).map(s => s.grown[0]);
+  assert.equal(back.at(-1), 0.8, 'switched off: where the slider stands');
+});
+
+test('the dream as material: the input goes through, the AI paints beside it and never into it (#345)', () => {
+  const part = page.slice(page.indexOf('const layer = {'), page.indexOf('  function tick() {'));
+  assert.match(part, /mode === 'cam' \|\| \(mode === 'img' && !!srcImage\) \|\| \(mode === 'vid' && !!\$\('vid'\)\.src\)/, 'only with an input to lie on');
+  assert.match(page, /const passThrough = \(\) => \+ui\.strength\.value <= 0\.001 \|\| layered\(\);/);
+  assert.match(page, /if \(sentNear\[0\] === layer\.SENT \|\| layered\(\)\)/, 'a picture for the material is never shown as the stage');
+  assert.ok(!/drawImage\((?!bmp)/.test(part), 'nothing of the input goes into the dream');
 });
 
 test('a camera picture gets its own map; one at a time, and a Dream without depth is left alone', async () => {
@@ -61,8 +80,9 @@ test('the button: to the live camera, and back to what was before', () => {
 
 test('one line for every state, with its German', () => {
   const de = JSON.parse(readFileSync(at('static/i18n/de.json'), 'utf8')), s = { cam: true, rests: true, amt: 0.5, webgl: true };
-  const lines = [s, { ...s, webgl: false }, { ...s, cam: false, rests: false }, { ...s, amt: 0 }, { ...s, rests: false }].map(Card.lineOf);
-  assert.equal(new Set(lines).size, 5);
+  const lines = [s, { ...s, webgl: false }, { ...s, cam: false, rests: false }, { ...s, amt: 0 }, { ...s, rests: false },
+    ...['none', 'wait', 'on'].map(dream => ({ ...s, dream }))].map(Card.lineOf);
+  assert.equal(new Set(lines).size, 8);
   assert.match(page, /const bodyAmt = \(\) => \+\$\('body_amt'\)\.value;/, 'the slider acts on every input');
   for (const t of lines) assert.ok(de[t], t);
 });

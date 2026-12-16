@@ -3,14 +3,18 @@
 // The settings are the panel's own (index.html: body_amt, body_material, body_lines); here is only what the card does.
 //
 //   const card = DreamBodyCard.create({ button, line, choices: [{ box, select, names, folder }], state, live, back })
-//   card.show()   everything as it is now;   state() → {cam, rests, amt, webgl}
+//   card.show()   everything as it is now;   state() → {cam, rests, amt, webgl, dream}   dream (#345): the dream as material – '' not chosen, 'none' no input,
+//   'wait' no picture of it yet, 'on'
 (function (root) {
   'use strict';
   const T = (t, v) => (root.T ? root.T(t, v) : t);
   // the one line under the button
-  function lineOf({ cam, rests, amt, webgl }) {
+  function lineOf({ cam, rests, amt, webgl, dream = '' }) {
     if (!webgl) return 'The stage draws without the graphics card here (WebGL 2) – the motif stays as it is.';
     if (!(amt > 0)) return 'Off – the slider transforms what is on the stage, the button brings the camera there.';
+    if (dream === 'none') return 'The dream as material needs an input to lie on: camera, picture or video. Until then: the material of the style world.';
+    if (dream === 'wait') return 'The AI paints the first dream picture for the material …';
+    if (dream) return 'On – the dream grows over the motif; the input itself stays as it is.';
     if (!cam) return 'On – over what the dream shows right now.';
     return rests ? 'On – the person is changed live, the AI rests.' : 'On – over the picture the AI paints from the camera.';
   }

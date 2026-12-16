@@ -107,6 +107,15 @@ test('WebGL 2 chain against the Canvas 2D drawing', { skip: !chrome && !process.
     assert.ok(b.face < 0.25 * b.gold, 'a face gets hardly any');
     assert.ok(b.wall > 40 && Math.abs(b.front) < 6, 'the room behind gets dark, the figure does not');
   });
+  await t.test('a picture of the dream is the material: on the figure alone, grown as far as it says, never on a face (#345)', st => {
+    st.diagnostic(JSON.stringify(report.dream));
+    const d = report.dream;
+    assert.ok(d && d.painted > 40 && d.light > 20 && d.apart > 0.5, 'painted and as light, and the two differ');
+    assert.ok(Math.abs(d.none) < 12 && Math.abs(d.less) < 12, 'nothing before the dream has painted, nothing before it has grown');
+    assert.ok(d.half > 0.1 * d.all && d.half < 0.9 * d.all, 'half grown: a part of it');
+    assert.ok(d.floor < 0.2, 'the floor gets none');
+    assert.ok(d.face < 0.1 * d.all, 'a face stays as it is');
+  });
   await t.test('the room light reads the picture without the master (#212)', st => {
     st.diagnostic(JSON.stringify(report.light));
     const l = report.light;
