@@ -273,6 +273,10 @@
         for (let t = 0; t < secs; t += 1 / 30) gl.view.draw({ front: gl.a, now: 1300 + t * 1000, dt: 1 / 30, tau: 0, fx, k: fx ? 1 : 0, sc: 1, br: 1, sat: 1, master: 1, light });
         return pixels(await shot(gl.view));
       };
+      const again = async light => {                    // another light on the same settled room: two frames are enough
+        for (let i = 0; i < 2; i++) gl.view.draw({ front: gl.a, now: 5000 + i * 33, dt: 1 / 30, tau: 0, fx: null, k: 0, sc: 1, br: 1, sat: 1, master: 1, light });
+        return pixels(await shot(gl.view));
+      };
       const at = (px, x, y) => { const i = (Math.round(y * H) * W + Math.round(x * W)) * 4; return [px[i], px[i + 1], px[i + 2]]; }, sum = c => c[0] + c[1] + c[2];
       const flat = grey.toDataURL('image/png'), off = await shown(flat, null, bmp), on = await shown(flat, lamps, bmp), none = await shown(flat, lamps, null);
       // where the edges of a picture are, with and without the light: the same places (nothing is moved)
@@ -282,11 +286,11 @@
       // the patterns alone, on a figure with a round form: lines in the picture, the same edges, nothing without depth
       const round = canvas(W2, H2); { const c = round.getContext('2d'), g = c.createRadialGradient(48, 27, 0, 48, 27, 26); g.addColorStop(0, 'rgb(250,128,128)'); g.addColorStop(1, 'rgb(10,128,128)'); c.fillStyle = g; c.fillRect(0, 0, W2, H2); }
       const ball = await createImageBitmap(round), drawnLines = { ...lamps, k: 0, p: 1, a: [0.5, 0.5, 1.3, 1], b: [0.5, 0.5, 1.3, 0.8], pat: [9, 0.24, 0.2, 0], pat2: [1, 0, 0.5, 0.5] };
-      const lined = await shown(flat, drawnLines, ball), bare = await shown(flat, drawnLines, null), later = await shown(flat, { ...drawnLines, pat: [9, 0.24, 0.7, 0] }, ball);
+      const bare = await shown(flat, drawnLines, null), lined = await shown(flat, drawnLines, ball), later = await again({ ...drawnLines, pat: [9, 0.24, 0.7, 0] });
       let turns = 0, way = 0, was = sum(at(lined, 0.5, 0.5));
       for (let x = 0.5; x < 0.95; x += 1 / W) { const s = sum(at(lined, x, 0.5)); if (Math.abs(s - was) > 24) { if (way && Math.sign(s - was) !== way) turns++; way = Math.sign(s - was); was = s; } }
       const motifs = [];
-      for (let m = 0; m < 11; m++) motifs.push(await shown(flat, { ...drawnLines, pat2: [9, m, 0.5, 0.5] }, ball));
+      for (let m = 0; m < 11; m++) motifs.push(await again({ ...drawnLines, pat2: [9, m, 0.5, 0.5] }));
       const faced = await shown(flat, { ...drawnLines, faces: [0.5, 0.5, 0.5, 0.5, ...Array(12).fill(0)] }, ball);
       const eLined = lines(await shown(e, { ...drawnLines, p: 0.3 }, bmp));
       report.lines = { turns, mean: differ(off, lined).mean, bare: differ(off, bare).mean, moved: differ(lined, later).mean, face: differ(off, faced).mean,
