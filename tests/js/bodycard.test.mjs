@@ -74,20 +74,24 @@ test('a camera picture gets its own map; one at a time, and a Dream without dept
   assert.equal(await DL.feed({ put: () => {}, fetch: async () => { throw new Error('gone'); } }).pair('x'), null);
 });
 
-test('the button: to the live camera, and back to what was before', () => {
-  const now = { mode: 'vid', cam: false, rests: false, strength: 0.6, amt: 0, webgl: true }, go = Card.press(now, null);
-  assert.deepEqual(go.set, { mode: 'cam', strength: 0, body_amt: 0.7 });
-  const back = Card.press({ mode: 'cam', cam: true, rests: true, strength: 0, amt: 0.4, webgl: true }, go.before);
-  assert.deepEqual(back, { set: { mode: 'vid', strength: 0.6, body_amt: 0 }, before: null });
-  assert.equal(Card.press({ ...now, amt: 0.3 }, null).set.body_amt, 0.3, 'the amount chosen before stays');
-  assert.deepEqual(Card.press({ mode: 'cam', cam: true, rests: true, strength: 0, amt: 0.4 }, null).set, { mode: 'dream', strength: 0.45, body_amt: 0 });
-  const pure = Card.press({ ...now, strength: 0 }, null);
-  assert.equal(pure.before.strength, 0, 'a clip shown without the AI comes back without it');
+test('the button: on and off, and never another input', () => {
+  const clip = { input: true, rests: false, strength: 0.6, amt: 0 }, on = Card.press(clip, null);
+  assert.deepEqual(on.set, { body_amt: 0.7, strength: 0 });
+  const off = Card.press({ input: true, rests: true, strength: 0, amt: 0.4 }, on.before);
+  assert.deepEqual(off.set, { body_amt: 0, strength: 0.6 }, 'the AI as strong as before');
+  assert.equal(Card.press(clip, off.before).set.body_amt, 0.4, 'on again: as much as last time');
+  assert.equal(Card.press({ ...clip, amt: 0.3 }, null).set.body_amt, 0.3, 'the amount chosen before stays');
+  const dream = { input: false, rests: false, strength: 0.45, amt: 0 }, d = Card.press(dream, null);
+  assert.deepEqual(d.set, { body_amt: 0.7 }, 'the dream itself needs the AI');
+  assert.deepEqual(Card.press({ ...dream, amt: 0.7 }, d.before).set, { body_amt: 0 });
+  assert.deepEqual(Card.press({ input: true, rests: true, strength: 0, amt: 0.4 }, null).set, { body_amt: 0 }, 'the AI was off already: it stays off');
+  const set = page.match(/apply: set => \{.*/)[0];
+  assert.ok(!/mode/i.test(set), 'the page changes no input either');
 });
 
 test('one line for every state, with its German', () => {
-  const de = JSON.parse(readFileSync(at('static/i18n/de.json'), 'utf8')), s = { cam: true, rests: true, amt: 0.5, webgl: true };
-  const lines = [s, { ...s, webgl: false }, { ...s, cam: false, rests: false }, { ...s, amt: 0 }, { ...s, rests: false },
+  const de = JSON.parse(readFileSync(at('static/i18n/de.json'), 'utf8')), s = { cam: true, input: true, rests: true, amt: 0.5, webgl: true };
+  const lines = [s, { ...s, webgl: false }, { ...s, cam: false, input: false, rests: false }, { ...s, amt: 0 }, { ...s, rests: false },
     ...['none', 'wait', 'on'].map(dream => ({ ...s, dream }))].map(Card.lineOf);
   assert.equal(new Set(lines).size, 8);
   assert.match(page, /const bodyAmt = \(\) => \+\$\('body_amt'\)\.value;/, 'the slider acts on every input');

@@ -1,29 +1,29 @@
-// #343: the card "Transform the motif" of the panel (the settings act on every input): one button that puts the camera on the stage as it is, changed only by
-// light, rings and material on the person (the AI rests), and the choice of looks as small pictures.
+// #343: the card "Transform the motif" of the panel (the settings act on every input): one button that changes what is on the stage live, the input
+// (camera, picture, clip) as it is with light, rings and material on it (the AI rests) – it never changes the input –, and the choice of looks as small pictures.
 // The settings are the panel's own (index.html: body_amt, body_look); here is only what the card does.
 //
 //   const card = DreamBodyCard.create({ button, line, box, select, names, state, apply })
-//   card.show()   everything as it is now;   state() → {cam, rests, amt, webgl, dream}   dream (#345): the dream as material – '' not chosen, 'none' no input,
+//   card.show()   everything as it is now;   state() → {input, rests, strength, amt, webgl, dream}   input: a camera, picture or clip is on the stage;   dream (#345): the dream as material – '' not chosen, 'none' no input,
 //   'wait' no picture of it yet, 'on'
 (function (root) {
   'use strict';
   const T = (t, v) => (root.T ? root.T(t, v) : t);
   // the one line under the button
-  function lineOf({ cam, rests, amt, webgl, dream = '' }) {
+  function lineOf({ cam, input, rests, amt, webgl, dream = '' }) {
     if (!webgl) return 'The stage draws without the graphics card here (WebGL 2) – the motif stays as it is.';
-    if (!(amt > 0)) return 'Off – the slider transforms what is on the stage, the button brings the camera there.';
+    if (!(amt > 0)) return 'Off – the button or the slider transforms what is on the stage.';
     if (dream === 'none') return 'The dream as material needs an input to lie on: camera, picture or video. Until then: the material of the style world.';
     if (dream === 'wait') return 'The AI paints the first dream picture for the material …';
     if (dream) return 'On – the dream grows over the motif; the input itself stays as it is.';
-    if (!cam) return 'On – over what the dream shows right now.';
-    return rests ? 'On – the person is changed live, the AI rests.' : 'On – over the picture the AI paints from the camera.';
+    if (input && rests) return 'On – the motif is changed live, the AI rests.';
+    return !cam ? 'On – over what the dream shows right now.' : 'On – over the picture the AI paints from the camera.';
   }
-  // what the button does: from here to the live camera, and from there back to what was before (the slider, too)
+  // what the button does: the transformation on and off again. With an input the AI rests meanwhile (its strength comes back
+  // afterwards); the dream itself needs the AI and keeps it. The input is the user's choice and never touched here
+  const isOn = s => s.amt > 0 && (s.rests || !s.input);
   function press(now, before) {
-    const on = now.cam && now.rests && now.amt > 0;
-    if (on) return { set: before || { mode: 'dream', strength: 0.45, body_amt: 0 }, before: null };
-    return { set: { mode: 'cam', strength: 0, body_amt: now.amt > 0 ? now.amt : 0.7 },
-      before: { mode: now.mode === 'cam' && now.rests ? 'dream' : now.mode, strength: now.strength > 0 || !now.cam ? now.strength : 0.45, body_amt: now.amt } };
+    if (isOn(now)) return { set: { body_amt: 0, ...(before && before.strength > 0 ? { strength: before.strength } : {}) }, before: { strength: 0, amt: now.amt } };
+    return { set: { body_amt: now.amt || (before && before.amt) || 0.7, ...(now.input ? { strength: 0 } : {}) }, before: { strength: now.input ? now.strength : 0, amt: 0 } };
   }
   function create({ button, line, box, select, names, state, apply }) {
     let before = null, said = '';
@@ -38,7 +38,7 @@
       const o = document.createElement('option'); o.value = key; o.textContent = T(name); select.append(o);
     }
     function show() {
-      const s = state(), on = s.cam && s.rests && s.amt > 0, t = T(lineOf(s));
+      const s = state(), on = isOn(s), t = T(lineOf(s));
       button.classList.toggle('on', on); button.setAttribute('aria-pressed', on);
       if (t !== said) line.textContent = said = t;
       for (const b of box.children) {

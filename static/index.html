@@ -639,11 +639,11 @@
     <label style="display:flex;align-items:center;gap:6px;margin:6px 0 0" title="As soon as a clip or picture exists, its depth is worked out in the background – then the light fits it at once"><input type="checkbox" id="depth_ahead" checked> Work out the depth of clips and pictures right away</label>
   </div>
   </details>
-  <!-- #343: the motif transformed by light, rings and material, whatever the input; the button: a person before the camera, live (bodycard.js, drawn like the depth light) -->
+  <!-- #343: the motif transformed by light, rings and material, whatever the input; the button: live, the AI rests; it never changes the input (bodycard.js, drawn like the depth light) -->
   <details class="sec" data-sec="body" open>
     <summary>Transform the motif</summary>
   <div class="row">
-    <button class="btn" id="bodygo" style="width:100%" title="The camera goes on the stage as it is and the AI rests; light, rings and material follow the person. Pressed again: back to what was before">📷 Transform people live</button>
+    <button class="btn" id="bodygo" style="width:100%" title="Camera, picture or clip stays on the stage as it is and the AI rests; light, rings and material follow the person. The input stays the one you chose. Pressed again: off">Transform people live</button>
     <div id="bodyline" role="status" aria-live="polite"></div>
     <label for="body_amt" title="Rings, light and material lie on the forms of what the dream shows and follow them – a person before the camera, a picture, a clip, the dream itself. A face stays as it is">More or less transformation of the motif <span class="val" id="v-body_amt"></span></label>
     <input type="range" id="body_amt" min="0" max="1" step="0.05" value="0">
@@ -1399,9 +1399,9 @@
     box: $('bodylooks'), select: $('body_look'),
     names: [['', 'As the style world'], ['rings', 'Rings of light'], ['deepsea', 'Deep sea'], ['aurora', 'Aurora'], ['gold', 'Gold lotus'],
       ['henna', 'Henna leaves'], ['ink', 'Ink brush'], ['dream', 'Dream, painted'], ['dreamlight', 'Dream as light']],
-    state: () => ({ mode, cam: mode === 'cam', rests: passThrough(), strength: +ui.strength.value, amt: +$('body_amt').value, webgl: view.renderer === 'webgl2',
+    state: () => ({ cam: mode === 'cam', input: hasInput(), rests: passThrough(), strength: +ui.strength.value, amt: +$('body_amt').value, webgl: view.renderer === 'webgl2',
       dream: !asDream() ? '' : !layered() ? 'none' : layer.n ? 'on' : 'wait' }),
-    apply: set => { for (const k of ['strength', 'mode', 'body_amt']) apManual(k); srcBy = 'hand'; const { mode: m, ...rest } = set; applyState(rest); sendCtl({ set: rest }); setMode(m); } });
+    apply: set => { for (const k of Object.keys(set)) apManual(k); applyState(set); sendCtl({ set }); } });
   function depthAt() {
     if (!depthOn()) return null;
     depthFeed.source(depthSource());
@@ -1651,7 +1651,8 @@
   const layer = { cv: document.createElement('canvas'), n: 0, busy: false, at: 0, fps: 0, walk: 0, asked: 0, SENT: {} };   // SENT: marks its frames among those on their way
   const WALK_S = 7;                                    // from one seed to the next
   const asDream = () => bodyAmt() > 0 && $('body_look').value.startsWith('dream');
-  const layered = () => asDream() && view.renderer === 'webgl2' && (mode === 'cam' || (mode === 'img' && !!srcImage) || (mode === 'vid' && !!$('vid').src));
+  const hasInput = () => mode === 'cam' || (mode === 'img' && !!srcImage) || (mode === 'vid' && !!$('vid').src);
+  const layered = () => asDream() && view.renderer === 'webgl2' && hasInput();
   function layerTick() {
     if (!running || !layered() || layer.busy || inflight > 0 || !ws || ws.readyState !== 1) return;
     const { w, h } = dims(), c = layer.cv, now = performance.now();

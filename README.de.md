@@ -584,9 +584,10 @@ eigene Tiefe und erscheint zusammen mit ihr, also hinkt nichts einer Bewegung hi
 - **Auf allem, was der Traum zeigt:** Karte **Motiv verwandeln**; der Regler wirkt bei jedem Eingang: Bild, Clip, Leuchtspuren
   und der Traum selbst. Material liegt auf allem, was näher ist als sein Hintergrund: Menschen, Tiere, Dinge. In flachen,
   grafischen Bildern findet es wenig Halt.
-- **Menschen vor der Kamera:** Knopf **📷 Menschen live verwandeln**. Die Kamera kommt so, wie sie ist, auf die
-  Bühne, die KI ruht, und der Regler beginnt bei 70 %. Drückst du den Knopf noch einmal, kehrt Dream zu Eingang,
-  Verwandlung und Regler von vorher zurück. Welche Kamera es ist (auch die eines Handys): **Eingang & Prompt → Kamera**.
+- **Menschen live:** Knopf **Menschen live verwandeln**. Der gewählte Eingang bleibt (Kamera, Bild oder Clip) und ist zu
+  sehen, wie er ist, die KI ruht, und der Regler beginnt bei 70 %. Drückst du den Knopf noch einmal, ist die Verwandlung
+  aus, und die KI arbeitet so stark wie vorher. Bei „Nur Traum“ malt die KI weiter. Für Menschen vor der Kamera wählst
+  du vorher **Eingang & Prompt → Kamera** (auch die eines Handys).
 - **Mehr oder weniger Verwandlung des Motivs** ist der eine Regler (`body_amt`, auch Ziel für MIDI und Sensoren): Licht,
   Ringe und Material zusammen. Bei 0 bleibt das Bild, wie es ist.
 - **Look** (Bildkarten, `body_look`): eine Auswahl für Material, Muster und Licht zusammen. **Lichtringe**, **Tiefsee**

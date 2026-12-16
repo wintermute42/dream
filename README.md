@@ -561,9 +561,10 @@ depth and is shown together with it, so nothing trails behind a movement.
 - **On everything the dream shows:** card **Transform the motif**; the slider works with every input: picture, clip, light trails
   and the dream itself. Material lies on whatever is nearer than its background: people, animals, things. In flat,
   graphic pictures there is little to hold on to.
-- **People before the camera:** button **📷 Transform people live**. The camera goes on the stage as it is,
-  the AI rests, and the slider starts at 70 %. Press the button again and Dream goes back to the input, the
-  transformation and the slider it had before. Which camera it is (also a phone's): **Input & prompt → Camera**.
+- **People, live:** button **Transform people live**. The input you chose stays (camera, picture or clip) and is shown as it
+  is, the AI rests, and the slider starts at 70 %. Press the button again: the transformation is off and the AI works as
+  strongly as before. In “Dream only” the AI goes on painting. For people before the camera choose **Input & prompt →
+  Camera** first (also a phone's).
 - **More or less transformation of the motif** is the one slider (`body_amt`, a MIDI and sensor target): light, rings and
   material together. At 0 the picture stays as it is.
 - **Look** (picture cards, `body_look`): one choice for material, pattern and light together. **Rings of light**, **Deep sea**
