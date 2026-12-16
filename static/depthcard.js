@@ -11,10 +11,10 @@
   // the one line: st is Dream's word, on: the slider is above 0, webgl: the stage can draw it, from: where the last map came from
   function lineOf({ st = {}, on, webgl, from }) {
     if (st.model === 'none') return 'Not on this computer: the depth needs a Mac with Apple chip.';
-    if (!webgl) return 'The stage draws without the graphics card here (WebGL 2) – the light stays off.';
-    if (!on) return 'Off – push the slider up and the light comes.';
-    if (from === 'own') return 'Light in the room – with the depth of the clip or picture, worked out beforehand.';
-    if (from === 'live') return 'Light in the room – with the depth of what the dream just painted.';
+    if (!webgl) return 'The stage draws without the graphics card here (WebGL 2) – light and patterns stay off.';
+    if (!on) return 'Off – push one of the two sliders up.';
+    if (from === 'own') return 'On – with the depth of the clip or picture, worked out beforehand.';
+    if (from === 'live') return 'On – with the depth of what the dream just painted.';
     if (st.model === 'failed') return 'No depth right now – Dream tries again in a moment (the first time it needs the internet).';
     return 'The depth is being prepared – the first time its model is fetched (about 50 MB).';
   }

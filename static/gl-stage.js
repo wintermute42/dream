@@ -110,6 +110,38 @@ void main() {
   vec2 u = moved(v, mOld);
   o = vec4(mix(texture(tNew, v * cNew.xy + cNew.zw).rgb, texture(tOld, u).rgb, inside(u)), 1.);
 }`,
+    // #344: the form of what the picture shows, for the patterns along its contours. `broad` blurs the nearness small, once
+    // across and once down: r a little, g widely
+    broad: `${HEAD}
+uniform sampler2D src; uniform vec2 dir; uniform float first;
+void main() {
+  vec2 sum = vec2(0.), w = vec2(0.);
+  for (int i = -18; i <= 18; i++) {
+    float d = float(i); vec2 g = exp(-d * d / vec2(8., 128.)), z = texture(src, v + dir * d).rg;
+    sum += (first > .5 ? z.rr : z) * g; w += g;
+  }
+  o = vec4(sum / w, 0., 1.);
+}`,
+    // r: the form as a smooth hill – the thing itself and, wider and wider, what is around it: lines of equal height hug
+    // the body and run around it. g: how much pattern a place bears: less on what lies behind, little where the picture is
+    // rich in small detail (eyes, a mouth, hair), so a face stays readable
+    relief: `${HEAD}
+uniform sampler2D tD, tB, tN, acc; uniform vec4 cNew; uniform vec2 box; uniform float share;
+float grey(vec2 d) { return dot(texture(tN, (v + d) * cNew.xy + cNew.zw).rgb, vec3(.3, .59, .11)); }
+void main() {
+  vec2 px = 1. / box; float fine = 0., sum = 0., rich = 0.; vec2 wide = vec2(0.);
+  for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {       // the eight bits of the map read as a smooth surface
+    vec2 d = vec2(x, y); float g = exp(-dot(d, d) * .22); sum += g;
+    fine += texture(tD, v + d * px * 1.8).r * g; wide += texture(tB, v + d * px * 2.5).rg * g;
+  }
+  fine /= sum; wide /= sum;
+  for (int i = 0; i < 12; i++) {
+    float t = float(i) * 2.39996; vec2 d = vec2(cos(t), sin(t)) * sqrt((float(i) + .5) / 12.) * 6. * px;
+    rich += abs(grey(d + vec2(px.x, 0.)) - grey(d - vec2(px.x, 0.))) + abs(grey(d + vec2(0., px.y)) - grey(d - vec2(0., px.y)));
+  }
+  float bears = (1. - .85 * smoothstep(.1, .3, rich / 12.)) * mix(.3, 1., smoothstep(0., .12, fine - wide.y));
+  o = vec4(.35 * fine + .3 * wide.x + .35 * wide.y, share < 1. ? mix(texture(acc, v).g, bears, share) : bears, 0., 1.);
+}`,
     // the picture as a few coarse cells (mosaic, print raster): each cell takes the picture at its middle, as fx.js does
     down: `${HEAD}
 uniform sampler2D src;
@@ -213,10 +245,10 @@ void main() {
     // #282: the movement bends all of it at once (tWarp: the motion field of motionfield.js, warpK how much of it) –
     // what lay at u is shown where the body pushed it; the touch layers are drawn where the hands are, unbent.
     final: `${HEAD}${MORPH}
-uniform sampler2D tS, tF, tL0, tL1, tL2, tWarp, tP, tD;
-uniform vec4 rect, tint, lampA, lampB, haze, wave;
+uniform sampler2D tS, tF, tL0, tL1, tL2, tWarp, tP, tD, tR;
+uniform vec4 rect, tint, lampA, lampB, haze, wave, pat, pat2;
 uniform vec3 colA, colB;
-uniform float lightK;
+uniform float lightK, lineK;
 uniform vec3 lay;
 uniform vec2 pxS;
 uniform float smoothOn, k, inv, br, master, warpK, paintK;
@@ -250,15 +282,39 @@ void lamp(vec2 u, vec2 ud, float z, vec3 n, vec4 L, vec3 c, inout vec3 g, inout 
   g += c * L.w * lit * (1. - .75 * shade) / (1. + 5. * d2);
   air += c * L.w * 1.4 * haze.a * exp(-dot(way * asp, way * asp) * 14.) * smoothstep(-.15, .15, L.z - z) * (1. - .7 * smoothstep(.9, 1.4, L.z));
 }
+// the patterns along the contours: lines of equal height of the form (tR), wandering over it, drawn in the lamps' light on
+// the picture's own brightness – so they come and go with the light and lie on the body like light, not like paint.
+// pat: how many lines, how broad (0…1), how far they have wandered, how much they waver; pat2: petals, beads, their middle
+float waver(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  #define RND(q) fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453)
+  return mix(mix(RND(i), RND(i + vec2(1., 0.)), f.x), mix(RND(i + vec2(0., 1.)), RND(i + vec2(1.)), f.x), f.y);
+}
+vec3 contours(vec3 col, vec2 u, vec2 ud, vec3 g, float a) {
+  vec2 asp = vec2(box.x / box.y, 1.), P = u * asp, c = (u - pat2.zw) * asp; vec4 F = texture(tR, ud);
+  float along = abs(sin(atan(c.y, c.x) * 4.)), hill = F.r * pat.x * 2.2, x = hill + pat.w * (waver(P * 5.) + .5 * waver(P * 11.)) + pat2.x * along * smoothstep(0., .25, length(c)) - pat.z;
+  float step1 = length(vec2(dFdx(x), dFdy(x))) + 1e-5, d = abs(fract(x) - .5), e = .5 * pat.y;
+  float line = 1. - smoothstep(e - step1, e + step1, d), glow = exp(-d * d / (e * e * 3. + .004));
+  float bead = .5 + .5 * cos(6.2832 * 9. * (P.x * .8 + P.y * 1.3)); line *= mix(1., smoothstep(.25, .6, bead), pat2.y);
+  float q = (texture(tD, ud).r - wave.x) / wave.y, light = min(1.3, .3 + 1.4 * max(g.r, max(g.g, g.b)) + .9 * wave.z * exp(-q * q));
+  vec2 t = 1.5 / vec2(textureSize(tR, 0)), s = vec2(texture(tR, ud + vec2(t.x, 0.)).r - texture(tR, ud - vec2(t.x, 0.)).r, texture(tR, ud + vec2(0., t.y)).r - texture(tR, ud - vec2(0., t.y)).r);
+  float close = length(s / (2. * t * asp)) * pat.x * 2.2 / 540.;   // lines of the form itself per pixel of a small screen
+  float k = a * F.g * smoothstep(.3, .1, step1) * smoothstep(.002, .009, close) * light;   // too close they would flicker, on a flat place be blots
+  vec3 hueOf = g / max(1e-3, max(g.r, max(g.g, g.b)));
+  col *= 1. - .3 * min(1., k) * (1. - line);
+  return col + hueOf * (line * .7 + glow * .3) * k * (.26 + 1.5 * lum(col)) * (1. - col);
+}
 vec3 lighted(vec3 col, vec2 u, vec2 ud, float a) {
   vec3 D = texture(tD, ud).rgb, air = vec3(0.), g = vec3(0.);
   vec2 nn = D.gb * 2. - 1.; vec3 n = normalize(vec3(nn, sqrt(max(.05, 1. - dot(nn, nn)))));
   lamp(u, ud, D.r, n, lampA, colA, g, air); lamp(u, ud, D.r, n, lampB, colB, g, air);
+  vec3 fall = g;
   float q = (D.r - wave.x) / wave.y;                   // the wave of light on its way through the room, from far to near
   g = mix(vec3(1.), .5 + 2.4 * g + haze.rgb * wave.z * exp(-q * q), a);
   // darker: less of it; brighter: the dark is lifted, nothing burns out
   col = mix(1. - pow(max(1. - col, 1e-4), g), col * g, step(g, vec3(1.)));
   col += (air + haze.rgb * haze.a * .12 * (1. - D.r) * (1. - D.r)) * a * (1. - col);
+  if (lineK > 0.) col = contours(col, u, ud, fall, lineK * inside(ud));
   return col + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;   // no steps in the soft light
 }
 void main() {
@@ -269,7 +325,7 @@ void main() {
   if (smoothOn > .5) col = mix(col, pic(tS, uf, pxS), inF);
   col = layer(layer(layer(col, tL0, u, lay.x), tL1, u, lay.y), tL2, u, lay.z);
   if (k > 0.) { vec3 f = clamp(hue * texture(tF, uf).rgb, 0., 1.); col = mix(col, f * (1. - 2. * inv) + inv, k * inF); }
-  if (lightK > 0.) col = lighted(col, uw, clamp(uf, 0., 1.), lightK * inF);
+  if (lightK + lineK > 0.) col = lighted(col, uw, clamp(uf, 0., 1.), lightK * inF);
   if (tint.a > 0.) col = mix(col, setLum(tint.rgb, lum(col)), tint.a * inside(u));  // the poi's colour, "color"
   if (paintK > 0.) col += texture(tP, u).rgb * inside(u) * paintK * (1. - col);   // the light painting over it, "screen"
   o = vec4(clamp(sat * clamp(col * br, 0., 1.), 0., 1.) * master, 1.);
@@ -413,8 +469,9 @@ void main() {
     // reads: the maps on the same way into each other as their pictures, and steadied in time like the smoothing. All of
     // it exists only while the light is on.
     const maps = new Map(), room = target(gl.LINEAR, precise || BYTES), room2 = target(gl.LINEAR, precise || BYTES);
-    const roomTurn = () => { [room.tex, room2.tex, room.fbo, room2.fbo] = [room2.tex, room.tex, room2.fbo, room.fbo]; };
-    let roomReady = false, roomOf = '', roomRest = 1, roomK = 0, roomAge = 0;
+    const form = target(gl.LINEAR, precise || BYTES), form2 = target(gl.LINEAR, precise || BYTES), hill = target(gl.LINEAR, precise || BYTES), hill2 = target(gl.LINEAR, precise || BYTES);   // the relief, only while the patterns show
+    const swapped = (p, q) => { [p.tex, q.tex, p.fbo, q.fbo] = [q.tex, p.tex, q.fbo, p.fbo]; }, roomTurn = () => swapped(room, room2);
+    let formReady = false, roomReady = false, roomOf = '', roomRest = 1, roomK = 0, roomAge = 0;
     function mapOf(el, bmp) {
       if (!bmp || !bmp.width) return null;
       let m = maps.get(el);
@@ -426,9 +483,12 @@ void main() {
       }
       return m;
     }
-    // how much of the light shows (0: no depth yet, or none came for a while); brings the room up to date
+    // how much of the light may show (0: no depth yet, or none came for a while); brings the room up to date
     function roomStep(f, front, back, p) {
-      if (!f.light || !(f.light.k > 0)) {
+      const lines = !!f.light && f.light.p > 0;
+      if (!lines && form.w > 1) for (const t of [form, form2, hill, hill2]) fit(t, 1, 1);
+      if (!lines) formReady = false;
+      if (!f.light || !(f.light.k > 0 || lines)) {
         if (room.w > 1) { fit(room, 1, 1); fit(room2, 1, 1); for (const m of maps.values()) gl.deleteTexture(m.tex); maps.clear(); }
         roomReady = false; roomK = 0; roomAge = 0;
         return 0;
@@ -436,11 +496,13 @@ void main() {
       const isA = f.front === f.a, F = mapOf(f.front, isA ? f.depthA : f.depthB), O = mapOf(isA ? f.b : f.a, isA ? f.depthB : f.depthA);
       const [sw, sh] = Fx.fit(f.fxSize[0], f.fxSize[1], 384);
       if ([fit(room, sw, sh), fit(room2, sw, sh)].some(Boolean)) roomReady = false;
+      if (lines && [fit(form, sw, sh), fit(form2, sw, sh)].some(Boolean)) formReady = false;
+      let fresh = !formReady;
       // a map covers its picture (a clip's own may have another shape), the picture its box
       const laid = (m, q) => { const a = cover(q.w, q.h, sw, sh), b = cover(m.w, m.h, q.w, q.h); return [a[0] * b[0], a[1] * b[1], a[2] * b[0] + b[2], a[3] * b[1] + b[3]]; };
       if (roomReady && f.rebase) {                       // a new picture took over: the room stays where it is shown
         draw('rebase', { cNew: F ? laid(F, front) : FULL, mOld: f.rebase, box: [sw, sh] }, { tOld: room.tex, tNew: F ? F.tex : room.tex }, room2);
-        roomTurn();
+        roomTurn(); fresh = true;
       }
       roomAge = F ? 0 : roomAge + f.dt;
       if (F) {
@@ -453,14 +515,21 @@ void main() {
           draw('cover', { ...p.vals, cNew: laid(F, front), cOld: O ? laid(O, back.w ? back : front) : FULL, box: [sw, sh], hasOld: fading ? 1 : 0,
             mixv: fading ? p.vals.mixv : 1, flowK: fading && alike(F) && alike(O) ? p.vals.flowK : 0, sharp: 0, share },
           { tOld: O ? O.tex : F.tex, tNew: F.tex, tFlow: flowTex, acc: room.tex }, room2);
-          roomTurn(); roomReady = true; roomRest *= 1 - share; shown = '';
+          roomTurn(); roomReady = true; roomRest *= 1 - share; shown = ''; fresh = true;
         }
+      }
+      if (lines && fresh && roomReady) {
+        const bw = Math.max(8, Math.round(sw / 4)), bh = Math.max(8, Math.round(sh / 4));
+        fit(hill, bw, bh); fit(hill2, bw, bh);
+        draw('broad', { dir: [1 / bw, 0], first: 1 }, { src: room.tex }, hill); draw('broad', { dir: [0, 1 / bh], first: 0 }, { src: hill.tex }, hill2);
+        draw('relief', { box: [sw, sh], cNew: cover(front.w, front.h, sw, sh), share: formReady ? 1 - Math.exp(-f.dt / 0.4) : 1 }, { tD: room.tex, tB: hill2.tex, tN: front.tex, acc: form.tex }, form2);
+        swapped(form, form2); formReady = true; shown = '';
       }
       // it comes softly with the first depth, and leaves softly when none has come for a while
       roomK = Math.max(0, Math.min(1, roomK + (roomReady && roomAge < 3 ? f.dt : -f.dt) / 1.2));
       // effects that fold the picture fold it away from its depth: the light steps back
       const am = (f.fx && f.fx.amts) || {}, folded = Math.max(am.mirror || 0, am.kaleido || 0, am.mandala || 0, am.tunnel || 0) * (f.fx ? f.k : 0);
-      return Math.min(1, f.light.k) * roomK * roomK * (3 - 2 * roomK) * (1 - 0.8 * Math.min(1, folded));
+      return roomK * roomK * (3 - 2 * roomK) * (1 - 0.8 * Math.min(1, folded));
     }
     // small copies of what is shown, read back without making the graphics card wait (snapshot below) – one per reader
     // (the movement detection, #212 the room light): each keeps its own size and its own copy on the way
@@ -537,7 +606,8 @@ void main() {
       //     rect (the picture's place on the canvas, as shares), fxSize, smoothSize (the buffers at their largest),
       //     warp (#282: the motion field, {cols, rows, data: Float32Array of dx, dy, k, energy, n}, or null), sharp (0…1),
       //     light (#344: {k, a, b (lamps: x, y, z, strength), ca, cb (their colours), haze (colour, how much), wave (where,
-      //     how wide, how strong, 0)} or null), depthA, depthB (the depth maps of the two pictures, or null)}
+      //     how wide, how strong, 0),
+      //     p, pat, pat2 (the patterns along the contours: how much, and their numbers – see the shader)} or null), depthA, depthB (the depth maps of the two pictures, or null)}
       draw(f) {
         for (const el of [f.a, f.b]) { if (!pics.has(el)) pics.set(el, pic()); load(pics.get(el), el); }
         const A = pics.get(f.a), B = pics.get(f.b), front = pics.get(f.front), back = front === A ? B : A;
@@ -585,7 +655,8 @@ void main() {
             }
           }
         } else { smoothReady = false; smoothWait = 0; }
-        const lightK = roomStep(f, front, back, pair(8, 8, false)), li = f.light;   // #344
+        const li = f.light, roomNow = roomStep(f, front, back, pair(8, 8, false));   // #344
+        const lightK = roomNow && Math.min(1, li.k) * roomNow, lineK = roomNow && li.p > 0 ? Math.min(1, li.p) * roomNow : 0;
         let result = null;
         if (k > 0) result = effects({ ...f, smoothing }, (pw, ph) => pair(pw, ph, false)); else prevAt = -1;
         const paintTex = paint ? painted(paint, f.fxSize[0], f.fxSize[1], f.dt) : null;
@@ -605,12 +676,12 @@ void main() {
         const vals = { ...lying.vals, rect: f.rect, smoothOn: smoothing ? 1 : 0, k, inv, br: f.br, master: f.master, lay,
           hue: hueMatrix(hue), sat: satMatrix(f.sat), warpK: wp ? wp.k : 0, warpN: wp ? wp.n : 0, sharp,
           pxNew: px(front), pxOld: px(back), pxS: [1 / smooth.w, 1 / smooth.h], paintK: paintTex ? paint.k : 0, tint: tint || NO_TINT,
-          lightK, ...(lightK > 0 ? { lampA: li.a, lampB: li.b, colA: li.ca, colB: li.cb, haze: li.haze, wave: li.wave } : {}) };
+          lightK, lineK, ...(lineK > 0 ? { pat: li.pat, pat2: li.pat2 } : {}), ...(lightK + lineK > 0 ? { lampA: li.a, lampB: li.b, colA: li.ca, colB: li.cb, haze: li.haze, wave: li.wave } : {}) };
         // a still picture (no motion or fade, the smoothing caught up, no effect, layer or light painting at work) is not drawn again
         const still = (!smoothing || rest <= SETTLED) && !result && !lay.some(Boolean) && !paintTex ? JSON.stringify(vals) : '';
         if (still && still === shown) return;
         shown = still; drawn++;
-        last = { vals, texs: { ...lying.texs, tS: smooth.tex, tF: (result || smooth).tex, tL0: layerTex[0], tL1: layerTex[1], tL2: layerTex[2], tWarp: warpTex, tP: paintTex || smooth.tex, tD: room.tex } };
+        last = { vals, texs: { ...lying.texs, tS: smooth.tex, tF: (result || smooth).tex, tL0: layerTex[0], tL1: layerTex[1], tL2: layerTex[2], tWarp: warpTex, tP: paintTex || smooth.tex, tD: room.tex, tR: form.tex } };
         present();
       },
       // #205 (Pf-6 of #187): what the audience sees, small (w × h), as a canvas – without holding up the graphics card.

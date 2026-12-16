@@ -2941,12 +2941,14 @@
  "The depth Dream sees: near is bright; the two lights on their way": "Die Tiefe, die Dream sieht: Nahes ist hell; dazu die zwei Lichter auf ihrem Weg",
  "As soon as a clip or picture exists, its depth is worked out in the background – then the light fits it at once": "Sobald es einen Clip oder ein Bild gibt, wird seine Tiefe im Hintergrund berechnet – dann passt das Licht sofort dazu",
  "Not on this computer: the depth needs a Mac with Apple chip.": "Nicht auf diesem Rechner: Die Tiefe braucht einen Mac mit Apple-Chip.",
- "The stage draws without the graphics card here (WebGL 2) – the light stays off.": "Die Bühne zeichnet hier ohne Grafikkarte (WebGL 2) – das Licht bleibt aus.",
- "Off – push the slider up and the light comes.": "Aus – schieb den Regler hoch, dann kommt das Licht.",
- "Light in the room – with the depth of the clip or picture, worked out beforehand.": "Licht im Raum – mit der vorab berechneten Tiefe des Clips oder Bildes.",
- "Light in the room – with the depth of what the dream just painted.": "Licht im Raum – mit der Tiefe dessen, was der Traum gerade gemalt hat.",
  "No depth right now – Dream tries again in a moment (the first time it needs the internet).": "Gerade keine Tiefe – Dream versucht es gleich wieder (beim ersten Mal braucht es Internet).",
  "The depth is being prepared – the first time its model is fetched (about 50 MB).": "Die Tiefe wird vorbereitet – beim ersten Mal wird ihr Modell geladen (etwa 50 MB).",
  "{n} clip or picture still gets its depth.": "{n} Clip oder Bild bekommt noch seine Tiefe.",
- "{n} clips and pictures still get their depth.": "{n} Clips und Bilder bekommen noch ihre Tiefe."
+ "{n} clips and pictures still get their depth.": "{n} Clips und Bilder bekommen noch ihre Tiefe.",
+ "Off – push one of the two sliders up.": "Aus – schieb einen der beiden Regler hoch.",
+ "On – with the depth of the clip or picture, worked out beforehand.": "An – mit der vorab berechneten Tiefe des Clips oder Bildes.",
+ "On – with the depth of what the dream just painted.": "An – mit der Tiefe dessen, was der Traum gerade gemalt hat.",
+ "The stage draws without the graphics card here (WebGL 2) – light and patterns stay off.": "Die Bühne zeichnet hier ohne Grafikkarte (WebGL 2) – Licht und Muster bleiben aus.",
+ "Patterns of light along the contours": "Lichtmuster entlang der Konturen",
+ "Lines of light lie on the forms of the picture, follow a body and run around it. They wander and come and go with the lights; the style world gives them their character. Where the picture has fine detail, such as eyes, they step back": "Linien aus Licht liegen auf den Formen des Bildes, folgen einem Körper und laufen um ihn herum. Sie wandern und kommen und gehen mit den Lichtern; die Stilwelt gibt ihnen ihren Charakter. Wo das Bild feine Einzelheiten hat, etwa Augen, treten sie zurück"
 }

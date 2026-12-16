@@ -538,6 +538,12 @@ Nur Helligkeit und Farbe ändern sich – **im Bild verschiebt und verbiegt sich
   Wert zum Probieren). Er ist auch Ziel für MIDI und Sensoren (`depth_light`). Das kleine Bild darunter zeigt die Tiefe, die Dream
   sieht (Nahes ist hell), mit den zwei Lichtern auf ihrem Weg; die Zeile daneben sagt, woher die Tiefe kommt oder warum es
   keine gibt.
+- **Lichtmuster entlang der Konturen** (der zweite Regler, `depth_lines`, 0 = aus): Linien aus Licht liegen auf den Formen des
+  Bildes, folgen einem Körper, laufen um ihn herum und wandern langsam. Sie entstehen im Schein der zwei Lichter und auf der
+  Helligkeit des Bildes selbst, kommen und gehen also mit dem Licht, statt wie Farbe darauf zu liegen. Jede Stilwelt hat
+  ihre eigenen: breite, schwankende Bänder (Tiefsee, Aurora, Rauch), feine Schraffur (Radierung), Blütenblätter (Yantra),
+  Perlen (Pilze). Wo das Bild feine Einzelheiten hat, etwa Augen und Haare, treten sie zurück. Beide Regler wirken
+  einzeln oder zusammen.
 - **Die Farben** folgen der Stilwelt; ein Beat macht die Lichter etwas heller.
 - **Clips und Bilder bekommen ihre Tiefe sofort:** Sobald ein Clip in der Library liegt (vom Unterbewusstsein, von RunPod
   oder von dir) oder ein Bild im Medienordner, wird seine Tiefe im Hintergrund berechnet – von Dream, solange es läuft,
@@ -546,13 +552,16 @@ Nur Helligkeit und Farbe ändern sich – **im Bild verschiebt und verbiegt sich
   (MacBook Pro M2 Max). Clips über 10 Minuten bleiben außen vor; sie werden live beleuchtet.
 - **Während der Traum läuft:** Solange der Traum die Formen seines Clips oder Bildes behält (Verwandlung bis 60 %, Traumanteil bis 50 %), gilt
   die vorab berechnete Tiefe. Sonst schätzt Dream die Tiefe jedes KI-Bildes, das es gerade gemalt hat, auf der Neural
-  Engine neben dem Traum: etwa 26 ms pro Bild. Gemessen mit SD-Turbo bei 896×512: 2,80 Bilder/s ohne Licht, 2,72 mit.
+  Engine neben dem Traum: etwa 26 ms pro Bild. Gemessen mit SD-Turbo bei 896×512: 2,80 Bilder/s ohne Licht, 2,72 mit;
+  in einem zweiten Lauf 3,18 ohne und 3,09 mit Licht und Mustern. Die Bühne bleibt bei 60 Bildern/s.
 - **Was es braucht:** einen Mac mit Apple-Chip und einmal Internet (das Modell Depth Anything V2 Small, etwa 50 MB). Ist das
   Licht aus, liegt nichts davon im Speicher; eine Minute nach dem letzten Bild wird es freigegeben.
 
 **Grenzen:** Das Licht braucht WebGL 2; Canvas 2D, Traumfenster und die Syphon-Quelle zeigen das Bild ohne. Unter Spiegel,
 Kaleidoskop, Mandala und Tunnel tritt es zurück, denn sie falten das Bild von seiner Tiefe weg. Tiefe ist geschätzt: In
 flachen, grafischen Bildern gibt es wenig davon, und feines Haar oder Nebel kann falsch eingeordnet werden.
+Die Muster kennen keine Gesichter, nur feine Einzelheiten: Auf einem großen, glatten Gesicht können schwache Linien auch
+über den Mund laufen.
 
 **Wenn kein Licht kommt:** Lies die Zeile in der Karte. „Nicht auf diesem Rechner“ – kein Apple-Chip, oder `DREAM_DEPTH=off` ist
 gesetzt. „Gerade keine Tiefe“ – meist konnte das Modell nicht geladen werden; Dream versucht es nach einer halben Minute von
@@ -4338,7 +4347,7 @@ ein neues Bild übernimmt), dazu den Rückfall, wenn der Grafik-Kontext verloren
 dass die Kette sparsam zeichnet (#210: nichts, solange sich nichts bewegt, die Zeichenfläche nicht feiner als das
 Bild), und #205: dass der Morph entlang eines Flussfelds auf halbem Weg ein verschobenes Bild zeigt, wo die
 Überblendung es doppelt zeigt – auch innerhalb der Bewegung der Kamera –, und dass die stärkste Glättung beim neuen
-Bild ankommt; #282: dass das Feld der Bewegung das Bild dorthin verschoben zeigt, wohin es schiebt, in Ruhe nichts verbiegt und beim selben Feld nichts neu zeichnet, und dass das Schärfen ein Bild verändert, ein glattes aber genau so lässt. `uv run pytest tests/test_depth.py` und `node --test tests/js/depthlight.test.mjs` (#344) prüfen das Tiefenlicht ohne Modell (Helligkeit steht für Nähe): die Karten und ihre Dateien, Schnitte, Flackern, was vorab gerechnet und was aufgeräumt wird, die Live-Route, den Weg der Lichter und welche Tiefe ein Bild bekommt; `gl-stage.test.mjs` prüft im echten Shader, dass das Licht um eine Figur scheint, die Figur dunkel davor steht und jede Kante im Bild bleibt, wo sie ist. `node --test tests/js/motionfield.test.mjs` (#282) spielt simulierte Bewegungen Bild für Bild in das Bewegungsfeld (eine Kamera mit 30, ein Bildschirm mit 60 Bildern pro Sekunde): Eine Hand schiebt das Bild um sich herum in ihre Richtung und nichts weit weg, keine Verschiebung länger als die Grenze, da schon in den ersten Kamerabildern und nach einem kurzen Nachlauf wieder genau nichts, das Zittern eines ruhigen Körpers bewegt nichts, ein springender Punkt ist ein neuer, Punkte ohne Namen werden verfolgt, zwei Gelenke eines Arms addieren sich nicht, das Raster nimmt das Bildformat an, und das gepackte Feld für die Ausgabefenster passt durch die Weiterleitung und kommt gleich wieder heraus; mit `KEEP=1` bleibt die Seite offen und zeigt beide Bilder nebeneinander. `node --test tests/js/window.test.mjs` (#214)
+Bild ankommt; #282: dass das Feld der Bewegung das Bild dorthin verschoben zeigt, wohin es schiebt, in Ruhe nichts verbiegt und beim selben Feld nichts neu zeichnet, und dass das Schärfen ein Bild verändert, ein glattes aber genau so lässt. `uv run pytest tests/test_depth.py` und `node --test tests/js/depthlight.test.mjs` (#344) prüfen das Tiefenlicht ohne Modell (Helligkeit steht für Nähe): die Karten und ihre Dateien, Schnitte, Flackern, was vorab gerechnet und was aufgeräumt wird, die Live-Route, den Weg der Lichter und welche Tiefe ein Bild bekommt; `gl-stage.test.mjs` prüft im echten Shader, dass das Licht um eine Figur scheint, die Figur dunkel davor steht und jede Kante im Bild bleibt, wo sie ist, und dass die Muster einer runden Form folgen, wandern und ohne Tiefe fehlen. `node --test tests/js/motionfield.test.mjs` (#282) spielt simulierte Bewegungen Bild für Bild in das Bewegungsfeld (eine Kamera mit 30, ein Bildschirm mit 60 Bildern pro Sekunde): Eine Hand schiebt das Bild um sich herum in ihre Richtung und nichts weit weg, keine Verschiebung länger als die Grenze, da schon in den ersten Kamerabildern und nach einem kurzen Nachlauf wieder genau nichts, das Zittern eines ruhigen Körpers bewegt nichts, ein springender Punkt ist ein neuer, Punkte ohne Namen werden verfolgt, zwei Gelenke eines Arms addieren sich nicht, das Raster nimmt das Bildformat an, und das gepackte Feld für die Ausgabefenster passt durch die Weiterleitung und kommt gleich wieder heraus; mit `KEEP=1` bleibt die Seite offen und zeigt beide Bilder nebeneinander. `node --test tests/js/window.test.mjs` (#214)
 öffnet vier Traum-Fenster verschiedener Größe im selben Browser und ist selbst ihr Dream (es spricht ihren Bilderstrom):
 je ein großes Motiv, der Traum als Wolken mit Dunkel dazwischen, das Augenpaar, das gemeinsam schaut, ein gemaltes
 Gesicht, das sich über seine Punkte bewegt, und eines ohne Punkte, das still bleibt, ein Motiv, das von einem Fenster ins

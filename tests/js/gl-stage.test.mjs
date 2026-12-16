@@ -89,6 +89,14 @@ test('WebGL 2 chain against the Canvas 2D drawing', { skip: !chrome && !process.
     assert.ok(d.edges >= 10 && d.same, 'nothing in the picture moves: every edge stays where it is');
     assert.equal(d.still, 0, 'lights at rest over a still picture are not drawn again');
   });
+  await t.test('the patterns follow the contours of the form (#344)', st => {
+    st.diagnostic(JSON.stringify(report.lines));
+    const l = report.lines;
+    assert.ok(l && l.turns >= 4, 'several lines from the middle of a round form outwards');
+    assert.ok(l.mean > 1.5 && l.moved > 1, 'they are seen, and they wander');
+    assert.ok(l.bare <= 0.6, 'without depth there are none');
+    assert.ok(l.kept, 'every edge of the picture is still where it was');
+  });
   await t.test('the room light reads the picture without the master (#212)', st => {
     st.diagnostic(JSON.stringify(report.light));
     const l = report.light;

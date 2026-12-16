@@ -517,6 +517,11 @@ colour change – **nothing in the picture moves or bends, so a face stays the f
 - **Switch it on:** card **Depth light**, slider **Light around and behind the motif** (0 = off, the default; 60 % is a
   good value to try). It is a MIDI and sensor target (`depth_light`). The small picture below shows the depth Dream sees (near is
   bright) with the two lights on their way; the line beside it says where the depth comes from or why there is none.
+- **Patterns of light along the contours** (the second slider, `depth_lines`, 0 = off): lines of light lie on the forms of
+  the picture, follow a body and run around it, and wander slowly. They are drawn with the light of the two lights and on
+  the picture's own brightness, so they come and go with the lights instead of lying on it like paint. Each style world has its own:
+  broad wavering bands (deep sea, aurora, smoke), fine hatching (etching), petals (yantra), beads (mushroom). Where the
+  picture has fine detail, such as eyes and hair, they step back. Both sliders work alone or together.
 - **The colours** follow the style world; a beat makes the lights a little brighter.
 - **Clips and pictures get their depth right away:** as soon as a clip is in the library (made by the subconscious, on
   RunPod, or put there by you) or a picture in the media folder, its depth is worked out in the background – by Dream
@@ -526,13 +531,14 @@ colour change – **nothing in the picture moves or bends, so a face stays the f
 - **While the dream plays:** as long as the dream keeps the shapes of its clip or picture (transformation up to 60 %, dream share up to 50 %),
   the depth worked out beforehand is used. Otherwise Dream estimates the depth of every AI picture it has just painted,
   on the Neural Engine, beside the dream: about 26 ms per picture. Measured with SD-Turbo at 896×512: 2.80 pictures/s
-  without the light, 2.72 with it.
+  without the light, 2.72 with it; in a second run 3.18 without and 3.09 with light and patterns. The stage stays at 60 frames/s.
 - **What it needs:** a Mac with Apple chip and, once, the internet (the model Depth Anything V2 Small, about 50 MB). With
   the light off nothing of it is in memory; it is let go a minute after the last picture.
 
 **Limits:** the light needs WebGL 2; Canvas 2D, dream windows and the Syphon source show the picture without it. Under
 mirror, kaleidoscope, mandala and tunnel it steps back, because they fold the picture away from its depth. Depth is an
-estimate: in flat, graphic pictures there is little of it, and fine hair or mist can be judged wrongly.
+estimate: in flat, graphic pictures there is little of it, and fine hair or mist can be judged wrongly. The patterns know
+no faces, only fine detail: on a large, smooth face faint lines can also run over the mouth.
 
 **If no light comes:** read the line in the card. “Not on this computer” – no Apple chip, or `DREAM_DEPTH=off` is set. “No
 depth right now” – usually the model could not be fetched; Dream tries again by itself after half a minute. The maps lie in
@@ -4047,7 +4053,7 @@ and every step of the chain (cross-fade, motion, smoothing, touch layers, colour
 picture keeps its place when a new picture takes over), plus the fallback when the
 graphics context is lost, that the chain draws sparingly (#210: nothing while nothing moves, the canvas no finer
 than the picture), and #205: that the morph along a flow field shows a moved picture half-way where the cross-fade
-shows it twice – also within the camera's motion – and that the strongest smoothing arrives at the new picture; #282: that the movement's field shows the picture moved where it pushes, bends nothing at rest and draws nothing new for the same field, and that the sharpening changes a picture but leaves a flat one exactly as it is. `uv run pytest tests/test_depth.py` and `node --test tests/js/depthlight.test.mjs` (#344) test the depth light without a model (brightness stands in for nearness): the maps and their files, cuts, flicker, what is made ahead and what is cleared away, the live route, the lights' way and which depth a picture gets; `gl-stage.test.mjs` checks in the real shader that the light shines around a figure, that the figure stands dark before it, and that every edge of the picture stays where it is. `node --test tests/js/motionfield.test.mjs` (#282) plays simulated movements into the motion field frame by frame (a camera at 30, a screen at 60 frames per second): a hand pushes the picture around it its way and nothing far away, no shift longer than the limit, there within the first camera frames and settled back to exactly nothing after a short wake, a still body's jitter moves nothing, a jumping point is a new one, points without a name are followed, two joints of one arm do not add up, the grid takes the picture's format, and the packed field for the output windows fits the relay and comes out the same; with `KEEP=1` the page stays open and shows both pictures side by side. `node --test tests/js/window.test.mjs` (#214) opens four dream windows of different sizes in the same browser and is
+shows it twice – also within the camera's motion – and that the strongest smoothing arrives at the new picture; #282: that the movement's field shows the picture moved where it pushes, bends nothing at rest and draws nothing new for the same field, and that the sharpening changes a picture but leaves a flat one exactly as it is. `uv run pytest tests/test_depth.py` and `node --test tests/js/depthlight.test.mjs` (#344) test the depth light without a model (brightness stands in for nearness): the maps and their files, cuts, flicker, what is made ahead and what is cleared away, the live route, the lights' way and which depth a picture gets; `gl-stage.test.mjs` checks in the real shader that the light shines around a figure, that the figure stands dark before it, and that every edge of the picture stays where it is, and that the patterns follow a round form, wander, and are not there without depth. `node --test tests/js/motionfield.test.mjs` (#282) plays simulated movements into the motion field frame by frame (a camera at 30, a screen at 60 frames per second): a hand pushes the picture around it its way and nothing far away, no shift longer than the limit, there within the first camera frames and settled back to exactly nothing after a short wake, a still body's jitter moves nothing, a jumping point is a new one, points without a name are followed, two joints of one arm do not add up, the grid takes the picture's format, and the packed field for the output windows fits the relay and comes out the same; with `KEEP=1` the page stays open and shows both pictures side by side. `node --test tests/js/window.test.mjs` (#214) opens four dream windows of different sizes in the same browser and is
 their Dream itself (it speaks their picture stream): one large motif each, the dream as clouds with darkness between,
 the pair of eyes looking together, a painted face that moves by its points and one without points that stays still, a
 motif wandering from one window to another, wave, blush and trance, and a weak device drawing fewer pixels; with

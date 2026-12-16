@@ -58,10 +58,24 @@ test('every style world has its light, and a change of the world glides', () => 
   assert.ok(DL.create().step({ dt: 1, k: 1, world: 'nonsense' }));
 });
 
+test('the patterns have a slider of their own, wander without a jump and differ from world to world', () => {
+  const l = DL.create(), seq = run(l, 30, { k: 0, p: 1 });
+  assert.equal(seq.at(-1).k, 0); assert.ok(seq.at(-1).p > 0.99);
+  for (let i = 1; i < seq.length; i++) {
+    const d = (seq[i].pat[2] - seq[i - 1].pat[2] + 1) % 1;
+    assert.ok(d < 0.05, 'forward, and over the end of the pattern unseen');
+  }
+  assert.ok(new Set(seq.map(x => x.pat[2])).size > 100, 'they move');
+  const off = run(l, 4, { k: 0, p: 0 });
+  assert.equal(off.at(-1), null);
+  assert.equal(new Set(Object.values(DL.LOOKS).map(x => x.lines.join())).size, Object.keys(DL.LOOKS).length);
+  assert.ok(DL.unpack(JSON.parse(JSON.stringify(seq.at(-1)))), 'an output window takes them without the light');
+});
+
 test('an output window takes only a whole, sound message', () => {
   const m = JSON.parse(JSON.stringify(run(DL.create(), 1).at(-1)));
   assert.deepEqual(DL.unpack(m), m);
-  for (const bad of [null, 3, {}, { ...m, k: 0 }, { ...m, k: 'x' }, { ...m, a: [1, 2] }, { ...m, haze: [1, 2, 3, null] }, { ...m, wave: 'x' }]) assert.equal(DL.unpack(bad), null);
+  for (const bad of [null, 3, {}, { ...m, k: 0, p: 0 }, { ...m, p: undefined }, { ...m, pat: [1] }, { ...m, k: 'x' }, { ...m, a: [1, 2] }, { ...m, haze: [1, 2, 3, null] }, { ...m, wave: 'x' }]) assert.equal(DL.unpack(bad), null);
   assert.equal(DL.unpack({ ...m, k: 9 }).k, 1);
   assert.equal(DL.unpack({ ...m, a: [1e9, 0, 0, 1] }).a[0], 4);
 });
