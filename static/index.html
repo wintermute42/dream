@@ -640,13 +640,13 @@
     <label style="display:flex;align-items:center;gap:6px;margin:6px 0 0" title="As soon as a clip or picture exists, its depth is worked out in the background – then the light fits it at once"><input type="checkbox" id="depth_ahead" checked> Work out the depth of clips and pictures right away</label>
   </div>
   </details>
-  <!-- #343: the camera as the motif – a person changed live by light, rings and material (bodycard.js, drawn like the depth light) -->
+  <!-- #343: the motif transformed by light, rings and material, whatever the input; the button: a person before the camera, live (bodycard.js, drawn like the depth light) -->
   <details class="sec" data-sec="body" open>
-    <summary>Camera as motif</summary>
+    <summary>Transform the motif</summary>
   <div class="row">
     <button class="btn" id="bodygo" style="width:100%" title="The camera goes on the stage as it is and the AI rests; light, rings and material follow the person. Pressed again: back to what was before">📷 Transform people live</button>
     <div id="bodyline" role="status" aria-live="polite"></div>
-    <label for="body_amt" title="Rings, light and material lie on the person before the camera and follow the body. The face stays as it is. Works with the input Camera">More or less transformation of the person <span class="val" id="v-body_amt"></span></label>
+    <label for="body_amt" title="Rings, light and material lie on the forms of what the dream shows and follow them – a person before the camera, a picture, a clip, the dream itself. A face stays as it is">More or less transformation of the motif <span class="val" id="v-body_amt"></span></label>
     <input type="range" id="body_amt" min="0" max="1" step="0.05" value="0">
     <label id="l-body_material">Material</label>
     <div class="cards" id="bodymaterials" role="group" aria-labelledby="l-body_material"></div><select id="body_material" hidden></select>
@@ -1365,7 +1365,7 @@
   // ---------- #344: the depth light – for every picture shown its depth map, while the light is on: the source's own (worked
   // out ahead) as long as the dream keeps its shapes, else the depth of the picture just painted, asked of Dream beside
   // the dream and never waited for (a picture without a map is lit with the one before)
-  const bodyAmt = () => (mode === 'cam' ? +$('body_amt').value : 0);      // #343: the person before the camera
+  const bodyAmt = () => +$('body_amt').value;      // #343: the motif transformed, whatever the input
   const depthWanted = () => +$('depth_light').value > 0 || +$('depth_lines').value > 0 || bodyAmt() > 0;
   const depthOn = () => depthWanted() && view.renderer === 'webgl2';
   const depthSource = () => (mode === 'vid' || mode === 'img' ? srcUrl : '');
@@ -1393,10 +1393,11 @@
       names: [['', 'As the style world'], ['lines', 'Rings'], ['glimmer', 'Glimmer'], ['brush', 'Brush'], ['graver', 'Engraving lines'], ['curtain', 'Curtains'],
         ['smoke', 'Smoke threads'], ['nested', 'Fractal lines'], ['lotus', 'Lotus'], ['facets', 'Facets'], ['spores', 'Spores'], ['leaves', 'Leaves']] }],
     state: () => ({ mode, cam: mode === 'cam', rests: passThrough(), strength: +ui.strength.value, amt: +$('body_amt').value, webgl: view.renderer === 'webgl2' }),
-    apply: set => { for (const k of ['strength', 'mode']) apManual(k); srcBy = 'hand'; const { mode: m, ...rest } = set; applyState(rest); sendCtl({ set: rest }); setMode(m); } });
+    apply: set => { for (const k of ['strength', 'mode', 'body_amt']) apManual(k); srcBy = 'hand'; const { mode: m, ...rest } = set; applyState(rest); sendCtl({ set: rest }); setMode(m); } });
   function depthAt() {
     if (!depthOn()) return null;
     depthFeed.source(depthSource());
+    if (passThrough() && bodyAmt() > 0) return null;       // #343: twelve maps a second trail a quick movement, and the AI rests: the depth of this very picture
     if (!depthSource() || soft.on || !(passThrough() || DreamDepthLight.keeps(mod.strength(), mod.mix()))) return null;
     return depthFeed.at(mode === 'vid' ? $('vid').currentTime : 0);
   }
@@ -1408,7 +1409,7 @@
   // the lights of this frame, and to the output windows (numbers only, thirty times a second while it is on)
   function depthStep(dt) {
     const light = depthLight.step({ dt, k: view.renderer === 'webgl2' ? +$('depth_light').value : 0, p: view.renderer === 'webgl2' ? +$('depth_lines').value : 0, world: shownWorld, beat: mu.beatEnv * (1 - 0.7 * apCalmF()), near: depthNear, faces: depthFaces,
-      body: view.renderer === 'webgl2' ? bodyAmt() : 0, lines: bodyAmt() ? $('body_lines').value : '', material: $('body_material').value, quick: passThrough() && mode === 'cam' });
+      body: view.renderer === 'webgl2' ? bodyAmt() : 0, lines: bodyAmt() ? $('body_lines').value : '', material: $('body_material').value, quick: passThrough() });
     depthCard.draw(light);
     if (outViewers && outWs && outWs.readyState === 1 && light !== lightSent) { outWs.send(`{"light": ${JSON.stringify(light)}}`); lightSent = light; }
     return light;
@@ -1624,15 +1625,15 @@
     return false;
   }
 
-  // #343: the live camera is shown together with the depth of the very same picture – rings and light never trail behind a
+  // #343: with the AI off the input (camera, clip, picture) is shown together with the depth of the very same picture – rings and light never trail behind a
   // movement. The next picture is taken while this one's depth is worked out (liveMs: how long that takes); where none
-  // comes in time (the model is being loaded) the camera goes on without
+  // comes in time (the model is being loaded) the picture goes on without
   let liveTurn = Promise.resolve(), liveMs = 40;
-  async function liveShow(b) {
-    const t = performance.now(), got = await Promise.race([depthFeed.pair(b), new Promise(r => setTimeout(r, 250, null))]);
-    if (got) liveMs += (performance.now() - t - liveMs) * 0.1;
-    else await new Promise(r => setTimeout(r, 30));
-    if (mode === 'cam' && passThrough() && running) showFrame(b, () => {}, null, undefined, null, got);
+  async function liveShow(b, near) {
+    const m = mode, t = performance.now(), got = await Promise.race([depthFeed.pair(b, near), new Promise(r => setTimeout(r, 250, null))]);
+    if (got && !near) liveMs += (performance.now() - t - liveMs) * 0.1;
+    if (!got) await new Promise(r => setTimeout(r, 30));
+    if (mode === m && passThrough() && running) showFrame(b, () => {}, null, undefined, null, got);
   }
   function tick() {
     if (!running || busy || inflight >= depth()) return;
@@ -1647,7 +1648,7 @@
     if (pass) {                                        // AI off: the built frame is the picture (~30 per second)
       busy = true;
       work.toBlob(async b => { if (!b) { busy = false; setTimeout(tick, 100); return; }
-        if (mode === 'cam' && depthOn()) { await liveTurn; liveTurn = liveShow(b); busy = false; setTimeout(tick, Math.max(0, liveMs - 25)); return; }
+        if (depthOn()) { await liveTurn; liveTurn = liveShow(b, near); busy = false; setTimeout(tick, near ? 25 : Math.max(0, liveMs - 25)); return; }
         showFrame(b, () => { busy = false; setTimeout(tick, 30); }, null, undefined, near); }, 'image/jpeg', 0.92);
       return;
     }

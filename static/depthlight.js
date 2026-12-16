@@ -148,8 +148,16 @@
           } finally { busy = false; }
         } catch (e) { waitUntil = now() + 5000; }       // Dream is gone for a moment
       },
-      // #343: the map of this very picture, waited for ({blob, near, faces}; null: none) – a camera is shown together with it
-      async pair(blob) {
+      // #343: the map of this very picture, waited for ({blob, near, faces}; null: none) – with the AI off the input is
+      // shown together with it. ref: the source's own map, as in `picture`
+      async pair(blob, ref = null) {
+        if (ref) {
+          try {
+            const r = await fetch(`/depth/ahead/${ref.key}/${ref.i}`);
+            if (r.ok) { const got = { blob: await r.blob(), near: nearOf(r), faces: facesOf(r) }; from = 'own'; gotAt = now(); return got; }
+          } catch (e) { /* the live depth below */ }
+          src.info = null;
+        }
         if (busy || now() < waitUntil) return null;
         busy = true;
         try {

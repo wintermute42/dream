@@ -43,6 +43,8 @@ test('a camera picture gets its own map; one at a time, and a Dream without dept
   assert.equal(f.from, 'live');
   status = 503; assert.equal(await f.pair('c'), null); assert.equal(await f.pair('d'), null); assert.equal(asked.length, 2);
   now = 6000; status = 200; assert.ok(await f.pair('e'));
+  asked.length = 0; assert.ok(await f.pair('f', { key: 'k', i: 7 }));
+  assert.deepEqual([asked, f.from], [['/depth/ahead/k/7'], 'own'], 'a clip with its depth ready: its own map');
   assert.equal(await DL.feed({ put: () => {}, fetch: async () => { throw new Error('gone'); } }).pair('x'), null);
 });
 
@@ -50,15 +52,18 @@ test('the button: to the live camera, and back to what was before', () => {
   const now = { mode: 'vid', cam: false, rests: false, strength: 0.6, amt: 0, webgl: true }, go = Card.press(now, null);
   assert.deepEqual(go.set, { mode: 'cam', strength: 0, body_amt: 0.7 });
   const back = Card.press({ mode: 'cam', cam: true, rests: true, strength: 0, amt: 0.4, webgl: true }, go.before);
-  assert.deepEqual(back, { set: { mode: 'vid', strength: 0.6 }, before: null });
+  assert.deepEqual(back, { set: { mode: 'vid', strength: 0.6, body_amt: 0 }, before: null });
   assert.equal(Card.press({ ...now, amt: 0.3 }, null).set.body_amt, 0.3, 'the amount chosen before stays');
-  assert.deepEqual(Card.press({ mode: 'cam', cam: true, rests: true, strength: 0, amt: 0.4 }, null).set, { mode: 'dream', strength: 0.45 });
+  assert.deepEqual(Card.press({ mode: 'cam', cam: true, rests: true, strength: 0, amt: 0.4 }, null).set, { mode: 'dream', strength: 0.45, body_amt: 0 });
+  const pure = Card.press({ ...now, strength: 0 }, null);
+  assert.equal(pure.before.strength, 0, 'a clip shown without the AI comes back without it');
 });
 
 test('one line for every state, with its German', () => {
   const de = JSON.parse(readFileSync(at('static/i18n/de.json'), 'utf8')), s = { cam: true, rests: true, amt: 0.5, webgl: true };
-  const lines = [s, { ...s, webgl: false }, { ...s, cam: false }, { ...s, amt: 0 }, { ...s, rests: false }].map(Card.lineOf);
+  const lines = [s, { ...s, webgl: false }, { ...s, cam: false, rests: false }, { ...s, amt: 0 }, { ...s, rests: false }].map(Card.lineOf);
   assert.equal(new Set(lines).size, 5);
+  assert.match(page, /const bodyAmt = \(\) => \+\$\('body_amt'\)\.value;/, 'the slider acts on every input');
   for (const t of lines) assert.ok(de[t], t);
 });
 

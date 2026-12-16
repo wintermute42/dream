@@ -110,7 +110,7 @@ def _fx(v: str) -> str:
 # that registers itself with the style layer (static/dreamstyle.js); the first is today's look. A test compares.
 WORLDS = ("classic", "deepsea", "ink", "etching", "aurora", "smoke", "fractal", "yantra", "geometry", "mushroom", "organic")
 
-# #343: the materials and motifs on a person before the camera (static/depthlight.js: MATERIALS, MOTIFS)
+# #343: the materials and motifs on what the dream shows (static/depthlight.js: MATERIALS, MOTIFS)
 BODY_MATERIALS = ("light", "gold", "henna", "ink", "glass")
 BODY_LINES = ("lines", "glimmer", "brush", "graver", "curtain", "smoke", "nested", "lotus", "facets", "spores", "leaves")
 
@@ -326,10 +326,10 @@ SETTINGS: dict[str, Setting] = {
                        help="Soft lights wander around and behind what the dream shows, as if they were in the room: Dream estimates the depth of every picture. Nothing in the picture moves or bends"),
     "depth_lines": num(0.0, 0.0, 1.0, target=True, weight=0.6, step=0.05, label="Patterns of light along the contours", fmt="pct", off="off",
                        help="Lines of light lie on the forms of the picture, follow a body and run around it. They wander and come and go with the lights; the style world gives them their motif. On faces they step back"),
-    # #343: the camera as the motif – how much the person before it is changed, what the motif on them is made of and
-    # which motif it is ("": as the style world has it). They act while the input is the camera.
-    "body_amt": num(0.0, 0.0, 1.0, target=True, weight=0.6, step=0.05, label="More or less transformation of the person", fmt="pct", off="off",
-                    help="Rings, light and material lie on the person before the camera and follow the body. The face stays as it is. Works with the input Camera"),
+    # #343: the motif transformed – how much (a person before the camera, a picture, a clip, the dream), what the pattern
+    # on it is made of and which pattern it is ("": as the style world has it).
+    "body_amt": num(0.0, 0.0, 1.0, target=True, weight=0.6, step=0.05, label="More or less transformation of the motif", fmt="pct", off="off",
+                    help="Rings, light and material lie on the forms of what the dream shows and follow them – a person before the camera, a picture, a clip, the dream itself. A face stays as it is"),
     "body_material": text("", choices=("", *BODY_MATERIALS), label="Material",
                           names=(("", "As the style world"), ("light", "Light"), ("gold", "Gold"), ("henna", "Henna"), ("ink", "Ink"), ("glass", "Glass"))),
     "body_lines": text("", choices=("", *BODY_LINES), label="Contour style",
