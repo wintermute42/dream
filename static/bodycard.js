@@ -1,8 +1,8 @@
 // #343: the card "Transform the motif" of the panel (the settings act on every input): one button that puts the camera on the stage as it is, changed only by
-// light, rings and material on the person (the AI rests), and the choice of material and contour style as small pictures.
-// The settings are the panel's own (index.html: body_amt, body_material, body_lines); here is only what the card does.
+// light, rings and material on the person (the AI rests), and the choice of looks as small pictures.
+// The settings are the panel's own (index.html: body_amt, body_look); here is only what the card does.
 //
-//   const card = DreamBodyCard.create({ button, line, choices: [{ box, select, names, folder }], state, live, back })
+//   const card = DreamBodyCard.create({ button, line, box, select, names, state, apply })
 //   card.show()   everything as it is now;   state() → {cam, rests, amt, webgl, dream}   dream (#345): the dream as material – '' not chosen, 'none' no input,
 //   'wait' no picture of it yet, 'on'
 (function (root) {
@@ -25,26 +25,24 @@
     return { set: { mode: 'cam', strength: 0, body_amt: now.amt > 0 ? now.amt : 0.7 },
       before: { mode: now.mode === 'cam' && now.rests ? 'dream' : now.mode, strength: now.strength > 0 || !now.cam ? now.strength : 0.45, body_amt: now.amt } };
   }
-  function create({ button, line, choices, state, apply }) {
+  function create({ button, line, box, select, names, state, apply }) {
     let before = null, said = '';
     button.onclick = () => { const p = press(state(), before); before = p.before; apply(p.set); };
-    for (const c of choices) {
-      for (const [key, name] of c.names) {
-        const b = document.createElement('button'), img = document.createElement('img'), cap = document.createElement('span');
-        b.type = 'button'; b.dataset.key = key; b.title = T(name);
-        img.alt = ''; img.loading = 'lazy'; img.src = `/static/body/${c.folder}-${key || 'world'}.webp`;
-        cap.textContent = T(name); b.append(img, cap);
-        b.onclick = () => { c.select.value = key; c.select.dispatchEvent(new Event('change')); show(); };
-        c.box.append(b);
-        const o = document.createElement('option'); o.value = key; o.textContent = T(name); c.select.append(o);
-      }
+    for (const [key, name] of names) {
+      const b = document.createElement('button'), img = document.createElement('img'), cap = document.createElement('span');
+      b.type = 'button'; b.dataset.key = key; b.title = T(name);
+      img.alt = ''; img.loading = 'lazy'; img.src = `/static/body/${key || 'world'}.webp`;
+      cap.textContent = T(name); b.append(img, cap);
+      b.onclick = () => { select.value = key; select.dispatchEvent(new Event('change')); show(); };
+      box.append(b);
+      const o = document.createElement('option'); o.value = key; o.textContent = T(name); select.append(o);
     }
     function show() {
       const s = state(), on = s.cam && s.rests && s.amt > 0, t = T(lineOf(s));
       button.classList.toggle('on', on); button.setAttribute('aria-pressed', on);
       if (t !== said) line.textContent = said = t;
-      for (const c of choices) for (const b of c.box.children) {
-        const own = b.dataset.key === c.select.value;
+      for (const b of box.children) {
+        const own = b.dataset.key === select.value;
         b.classList.toggle('on', own); b.setAttribute('aria-pressed', own);
       }
     }

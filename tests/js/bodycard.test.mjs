@@ -26,13 +26,20 @@ test('the style world chooses motif and material, a card takes over; two are nev
     assert.equal(DL.MATERIALS[m.mat[0]], DL.MADE_OF[world] || 'light');
   }
   const l = DL.create(); run(l, 2, { body: 1, world: 'yantra' });
-  const seq = run(l, 3, { body: 1, world: 'yantra', material: 'ink', lines: 'leaves' }), turn = seq.findIndex(s => DL.MATERIALS[s.mat[0]] === 'ink');
+  const seq = run(l, 3, { body: 1, world: 'yantra', dress: 'henna' }), turn = seq.findIndex(s => DL.MATERIALS[s.mat[0]] === 'henna');
   assert.ok(turn > 0 && seq[turn].p < 0.01, 'changed while nothing shows');
   assert.equal(DL.MOTIFS[seq.at(-1).pat2[1]], 'leaves');
-  const odd = run(DL.create(), 2, { body: 1, world: 'yantra', material: 'velvet', lines: 'toString' }).at(-1);
+  const odd = run(DL.create(), 2, { body: 1, world: 'yantra', dress: 'toString' }).at(-1);
   assert.deepEqual([DL.MATERIALS[odd.mat[0]], DL.MOTIFS[odd.pat2[1]]], ['gold', 'lotus'], 'an unknown name: the world decides');
   assert.deepEqual(DL.unpack(JSON.parse(JSON.stringify(odd))).mat, odd.mat, 'the output windows get it');
-  for (const material of DL.MATERIALS) { const m = run(DL.create(), 2, { body: 1, material }).at(-1); assert.deepEqual(DL.unpack(JSON.parse(JSON.stringify(m))), m, material); }
+  const seen = new Set();
+  for (const [dress, d] of Object.entries(DL.BODIES)) {
+    const m = run(DL.create(), 2, { body: 1, world: 'smoke', dress }).at(-1), light = JSON.stringify(m.ca);
+    assert.deepEqual([DL.MATERIALS[m.mat[0]], DL.MOTIFS[m.pat2[1]], light], [d.stuff, d.motif, JSON.stringify(DL.LOOKS[d.world || 'smoke'].a)], dress);
+    assert.deepEqual(DL.unpack(JSON.parse(JSON.stringify(m))), m, dress); seen.add(m.mat[0] + ' ' + m.pat2[1]);
+  }
+  assert.equal(seen.size, Object.keys(DL.BODIES).length, 'no two looks alike');
+  assert.equal(run(DL.create(), 2, { p: 1, world: 'yantra', dress: 'ink' }).at(-1).pat2[1], DL.MOTIFS.indexOf('lotus'), 'the depth light alone keeps its world');
 });
 
 test('the material grows as far as the slider says, or comes and goes by itself (#345)', () => {
@@ -89,8 +96,7 @@ test('one line for every state, with its German', () => {
 
 test('the choices are the same in the settings, the stage and the cards, each with its picture', () => {
   const listed = name => [...settings.match(new RegExp(name + ' = \\(([^)]*)\\)'))[1].matchAll(/"(\w+)"/g)].map(m => m[1]);
-  const cards = folder => [...page.match(new RegExp(`folder: '${folder}',\\s*names: (\\[\\[[\\s\\S]*?\\]\\])`))[1].matchAll(/\['(\w*)'/g)].map(m => m[1]);
-  assert.deepEqual(listed('BODY_MATERIALS'), DL.MATERIALS); assert.deepEqual(listed('BODY_LINES'), DL.MOTIFS);
-  assert.deepEqual(cards('material'), ['', ...DL.MATERIALS]); assert.deepEqual(cards('lines'), ['', ...DL.MOTIFS]);
-  for (const [kind, names] of [['material', DL.MATERIALS], ['lines', DL.MOTIFS]]) for (const n of ['world', ...names]) assert.ok(existsSync(at(`static/body/${kind}-${n}.webp`)), kind + ' ' + n);
+  const cards = [...page.match(/box: \$\('bodylooks'\)[\s\S]*?names: (\[\[[\s\S]*?\]\])/)[1].matchAll(/\['(\w*)'/g)].map(m => m[1]);
+  assert.deepEqual(listed('BODY_LOOKS'), Object.keys(DL.BODIES)); assert.deepEqual(cards, ['', ...Object.keys(DL.BODIES)]);
+  for (const n of ['world', ...Object.keys(DL.BODIES)]) assert.ok(existsSync(at(`static/body/${n}.webp`)), n);
 });

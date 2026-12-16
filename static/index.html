@@ -167,7 +167,7 @@
   .apchip { font-size: .8em; padding: 0 6px; border-radius: 999px; background: var(--ap); box-shadow: inset 0 0 0 1px var(--apline); font-weight: 600; }
   /* effects by hand: twelve tiles, lit when on (also when the autopilot chose them) */
   #bodyline { font-size: 11px; color: var(--muted); height: 2.6em; line-height: 1.3em; margin-top: 4px; overflow: hidden; }
-  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
   #panel .cards button { display: block; min-height: 0; padding: 0; border: 2px solid var(--line); border-radius: 8px; overflow: hidden; background: #000; color: var(--text); cursor: pointer; }
   #panel .cards button.on { border-color: var(--accent); }
   .cards img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
@@ -647,13 +647,11 @@
     <div id="bodyline" role="status" aria-live="polite"></div>
     <label for="body_amt" title="Rings, light and material lie on the forms of what the dream shows and follow them – a person before the camera, a picture, a clip, the dream itself. A face stays as it is">More or less transformation of the motif <span class="val" id="v-body_amt"></span></label>
     <input type="range" id="body_amt" min="0" max="1" step="0.05" value="0">
-    <label id="l-body_material">Material</label>
-    <div class="cards" id="bodymaterials" role="group" aria-labelledby="l-body_material"></div><select id="body_material" hidden></select>
+    <label id="l-body_look">Look</label>
+    <div class="cards" id="bodylooks" role="group" aria-labelledby="l-body_look"></div><select id="body_look" hidden></select>
     <label for="body_grow" title="The material and the patterns on the motif begin at its contours and grow over it: far left nothing yet, far right all of it">How far the material has grown <span class="val" id="v-body_grow"></span></label>
     <input type="range" id="body_grow" min="0" max="1" step="0.05" value="1">
     <label style="display:flex;align-items:center;gap:6px;margin:6px 0 0" title="The material comes from the contours, stays a while and goes again – as far as the slider says"><input type="checkbox" id="body_grow_auto"> Grows and recedes by itself</label>
-    <label id="l-body_lines">Contour style</label>
-    <div class="cards" id="bodylines" role="group" aria-labelledby="l-body_lines"></div><select id="body_lines" hidden></select>
   </div>
   </details>
   <details class="sec" data-sec="scenes">
@@ -1398,12 +1396,9 @@
   const depthCard = DreamDepthCard.create({ canvas: $('depthview'), line: $('depthline'), on: depthWanted,
     webgl: () => view.renderer === 'webgl2', from: () => depthFeed.from });
   const bodyCard = DreamBodyCard.create({ button: $('bodygo'), line: $('bodyline'),
-    choices: [{ box: $('bodymaterials'), select: $('body_material'), folder: 'material',
-      names: [['', 'As the style world'], ['light', 'Light'], ['gold', 'Gold'], ['henna', 'Henna'], ['ink', 'Ink'], ['glass', 'Glass'],
-        ['dream', 'Dream, painted'], ['dreamlight', 'Dream as light']] },
-    { box: $('bodylines'), select: $('body_lines'), folder: 'lines',
-      names: [['', 'As the style world'], ['lines', 'Rings'], ['glimmer', 'Glimmer'], ['brush', 'Brush'], ['graver', 'Engraving lines'], ['curtain', 'Curtains'],
-        ['smoke', 'Smoke threads'], ['nested', 'Fractal lines'], ['lotus', 'Lotus'], ['facets', 'Facets'], ['spores', 'Spores'], ['leaves', 'Leaves']] }],
+    box: $('bodylooks'), select: $('body_look'),
+    names: [['', 'As the style world'], ['rings', 'Rings of light'], ['deepsea', 'Deep sea'], ['aurora', 'Aurora'], ['gold', 'Gold lotus'],
+      ['henna', 'Henna leaves'], ['ink', 'Ink brush'], ['dream', 'Dream, painted'], ['dreamlight', 'Dream as light']],
     state: () => ({ mode, cam: mode === 'cam', rests: passThrough(), strength: +ui.strength.value, amt: +$('body_amt').value, webgl: view.renderer === 'webgl2',
       dream: !asDream() ? '' : !layered() ? 'none' : layer.n ? 'on' : 'wait' }),
     apply: set => { for (const k of ['strength', 'mode', 'body_amt']) apManual(k); srcBy = 'hand'; const { mode: m, ...rest } = set; applyState(rest); sendCtl({ set: rest }); setMode(m); } });
@@ -1422,7 +1417,7 @@
   // the lights of this frame, and to the output windows (numbers only, thirty times a second while it is on)
   function depthStep(dt) {
     const light = depthLight.step({ dt, k: view.renderer === 'webgl2' ? +$('depth_light').value : 0, p: view.renderer === 'webgl2' ? +$('depth_lines').value : 0, world: shownWorld, beat: mu.beatEnv * (1 - 0.7 * apCalmF()), near: depthNear, faces: depthFaces,
-      body: view.renderer === 'webgl2' ? bodyAmt() : 0, lines: bodyAmt() ? $('body_lines').value : '', material: asDream() && !layered() ? '' : $('body_material').value, quick: passThrough(),
+      body: view.renderer === 'webgl2' ? bodyAmt() : 0, dress: asDream() && !layered() ? '' : $('body_look').value, quick: passThrough(),
       grow: +$('body_grow').value, self: $('body_grow_auto').checked });
     depthCard.draw(light);
     if (outViewers && outWs && outWs.readyState === 1 && light !== lightSent) { outWs.send(`{"light": ${JSON.stringify(light)}}`); lightSent = light; }
@@ -1655,7 +1650,7 @@
   // the input "Dream only" would run into flat, glaring colours within seconds – on a person that is paint, not a dream
   const layer = { cv: document.createElement('canvas'), n: 0, busy: false, at: 0, fps: 0, walk: 0, asked: 0, SENT: {} };   // SENT: marks its frames among those on their way
   const WALK_S = 7;                                    // from one seed to the next
-  const asDream = () => bodyAmt() > 0 && $('body_material').value.startsWith('dream');
+  const asDream = () => bodyAmt() > 0 && $('body_look').value.startsWith('dream');
   const layered = () => asDream() && view.renderer === 'webgl2' && (mode === 'cam' || (mode === 'img' && !!srcImage) || (mode === 'vid' && !!$('vid').src));
   function layerTick() {
     if (!running || !layered() || layer.busy || inflight > 0 || !ws || ws.readyState !== 1) return;
@@ -2597,7 +2592,7 @@
   if (params.get('stage') === '1') document.body.classList.add('hide', 'stage-only');
   const BIND = { prompt: 'prompt', strength: 'strength', mix: 'mix', zoom: 'zoom', rot: 'rot', hue: 'hue', sens: 'sens',
     quality: 'quality', size: 'size', seed: 'seed', model: 'model', rewrite: 'rewrite', playlist: 'playlist',
-    motion_sens: 'motion_sens', move_mode: 'move_mode', move_cam: 'move_cam', flow_kind: 'flow_kind', dance_kind: 'dance_kind', master: 'master', drift: 'drift', smooth: 'smooth', morph: 'morph', flow: 'flow', sharpen: 'sharpen', depth_light: 'depth_light', depth_lines: 'depth_lines', body_amt: 'body_amt', body_material: 'body_material', body_lines: 'body_lines', body_grow: 'body_grow', body_grow_auto: 'body_grow_auto', depth_ahead: 'depth_ahead', drift_prompt: 'drift_prompt', touch_amt: 'touch_amt', move_now: 'move_now', touch_mirror: 'touch_mirror', ap_words: 'ap_words', music_patterns: 'music_patterns', music_drop: 'music_drop', beat_snap: 'beat_snap', aspect: 'aspect', syphon: 'syphon', pose: 'pose', pose_scale: 'pose_scale',
+    motion_sens: 'motion_sens', move_mode: 'move_mode', move_cam: 'move_cam', flow_kind: 'flow_kind', dance_kind: 'dance_kind', master: 'master', drift: 'drift', smooth: 'smooth', morph: 'morph', flow: 'flow', sharpen: 'sharpen', depth_light: 'depth_light', depth_lines: 'depth_lines', body_amt: 'body_amt', body_look: 'body_look', body_grow: 'body_grow', body_grow_auto: 'body_grow_auto', depth_ahead: 'depth_ahead', drift_prompt: 'drift_prompt', touch_amt: 'touch_amt', move_now: 'move_now', touch_mirror: 'touch_mirror', ap_words: 'ap_words', music_patterns: 'music_patterns', music_drop: 'music_drop', beat_snap: 'beat_snap', aspect: 'aspect', syphon: 'syphon', pose: 'pose', pose_scale: 'pose_scale',
     interval: 'interval', shuffle: 'shuffle',
     music_pattern: 'music_pattern', auto: 'auto', auto_level: 'auto_level', auto_media: 'auto_media', auto_cam: 'auto_cam', auto_flow: 'auto_flow',
     cloud_bridge: 'cloud_bridge', fx: 'fx', fx_amt: 'fx_amt', fx_beat: 'fx_beat', cam_device: 'cam_device', flow_device: 'flow_device', flow_unproject: 'flow_unproject', fast: 'fast', edges: 'edges', edges_scale: 'edges_scale', flow_color: 'flow_color', flow_short: 'flow_short', clutch: 'clutch', dance_set: 'dance_set', dance_profile: 'dance_profile', flow_auto: 'flow_auto', flow_profile: 'flow_profile', flow_markers: 'flow_markers', marker_l: 'marker_l', marker_r: 'marker_r', style: 'style', style_amt: 'style_amt', style_ref: 'style_ref', style_ref_amt: 'style_ref_amt',

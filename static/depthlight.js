@@ -3,7 +3,7 @@
 // chain (gl-stage.js) draws them with the depth of the picture, which Dream works out (depth.py) and `feed` fetches.
 //
 //   const light = DreamDepthLight.create();
-//   light.step({ dt, k, p, world, beat, near, faces, body, lines, material })   the numbers for the chain, or null while it is off
+//   light.step({ dt, k, p, world, beat, near, faces, body, dress, grow, self })   the numbers for the chain, or null while it is off
 //   const feed = DreamDepthLight.feed({ put, fetch });   the depth map for every picture the stage shows
 //
 // Everything here is pure but `feed` (which asks Dream over http): tests/js/depthlight.test.mjs.
@@ -31,6 +31,18 @@
   // #343: what the motifs are made of on a body (their numbers in the shader); which one a style world takes by itself
   const MATERIALS = ['light', 'gold', 'henna', 'ink', 'glass', 'dream', 'dreamlight'];   // (#345: the last two are a picture of the dream, painted or as light)
   const MADE_OF = { ink: 'ink', etching: 'ink', yantra: 'gold', organic: 'henna', fractal: 'glass', geometry: 'glass' };
+  // the looks to choose from instead of the world's own: what it is made of, which motif, and the world whose light it
+  // has (none: the one that is on) – few, and no two alike
+  const BODIES = {
+    rings:      { stuff: 'light',      motif: 'lines',   world: 'classic' },
+    deepsea:    { stuff: 'light',      motif: 'glimmer', world: 'deepsea' },
+    aurora:     { stuff: 'light',      motif: 'curtain', world: 'aurora' },
+    gold:       { stuff: 'gold',       motif: 'lotus',   world: 'yantra' },
+    henna:      { stuff: 'henna',      motif: 'leaves',  world: 'organic' },
+    ink:        { stuff: 'ink',        motif: 'brush',   world: 'ink' },
+    dream:      { stuff: 'dream',      motif: 'smoke',   world: '' },
+    dreamlight: { stuff: 'dreamlight', motif: 'glimmer', world: '' },
+  };
   // #345: the material grows over the motif from its contours and recedes again by itself: the seconds until it is all
   // there, until it goes, until it has gone, until it comes again
   const GROWS = [9, 20, 27, 31];
@@ -57,13 +69,14 @@
       // dt (s), k and p (the sliders of the light and of the patterns, 0…1), world (the style world), beat (0…1), near ([x, y]: where the near things are),
       // faces ([x, y, half width, half height], the largest first: hardly any pattern there);
       // #343, the camera as the motif: body (0…1, how much a person is changed: light, patterns and material together),
-      // lines (a motif of MOTIFS, else the world's), material (of MATERIALS, else the world's), quick (pictures come fast);
+      // dress (one of BODIES, else as the world has it), quick (pictures come fast);
       // #345: grow (0…1, how far the material has grown over the motif), self (it grows and recedes by itself, that far)
-      step({ dt, k: want = 0, p: wantP = 0, world = 'classic', beat = 0, near: at = null, faces = [], body = 0, lines: own = '', material = '', quick = false, grow = 1, self = false }) {
+      step({ dt, k: want = 0, p: wantP = 0, world = 'classic', beat = 0, near: at = null, faces = [], body = 0, dress = '', quick = false, grow = 1, self = false }) {
         want = clamp(+want || 0, 0, 1); wantP = clamp(+wantP || 0, 0, 1);
         body = clamp(+body || 0, 0, 1); want = Math.max(want, 0.6 * body); wantP = Math.max(wantP, body);
-        const line = LOOKS[worldOf(own)] ? LOOKS[worldOf(own)].lines : lookOf(world).lines;
-        const made = body > 0 ? Math.max(0, MATERIALS.indexOf(MATERIALS.includes(material) ? material : MADE_OF[world])) : 0;
+        const own = body > 0 && Object.hasOwn(BODIES, dress) ? BODIES[dress] : null; world = own && own.world || world;
+        const line = own ? LOOKS[worldOf(own.motif)].lines : lookOf(world).lines;
+        const made = body > 0 ? Math.max(0, MATERIALS.indexOf(own ? own.stuff : MADE_OF[world])) : 0;
         if (want <= 0 && k < 0.004 && wantP <= 0 && p < 0.004) { k = p = deep = grew = 0; grown = null; out = shown = lines = null; return null; }
         owed += clamp(dt, 0, 0.25);
         if (out && owed < STEP - 0.002) return out;
@@ -185,6 +198,6 @@
       get from() { return now() - gotAt < 3000 ? from : ''; },
     };
   }
-  const api = { STEP, LOOKS, MOTIFS, MATERIALS, MADE_OF, GROWS, grownAt, WAVE_EVERY, WAVE_S, KEEPS, place, create, unpack, keeps, indexAt, feed };
+  const api = { STEP, LOOKS, MOTIFS, MATERIALS, MADE_OF, BODIES, GROWS, grownAt, WAVE_EVERY, WAVE_S, KEEPS, place, create, unpack, keeps, indexAt, feed };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DreamDepthLight = api;
 })(typeof window !== 'undefined' ? window : globalThis);

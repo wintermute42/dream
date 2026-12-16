@@ -566,10 +566,11 @@ depth and is shown together with it, so nothing trails behind a movement.
   transformation and the slider it had before. Which camera it is (also a phone's): **Input & prompt → Camera**.
 - **More or less transformation of the motif** is the one slider (`body_amt`, a MIDI and sensor target): light, rings and
   material together. At 0 the picture stays as it is.
-- **Material** (picture cards, `body_material`): light, gold, henna, ink, glass. On black cloth henna and ink are drawn
-  pale so that they can be seen. **Contour style** (picture cards, `body_lines`): the eleven motifs of the style worlds
-  (see “Depth light”). **As the style world** lets the world decide: ink and engraving take ink, yantra gold, organic henna,
-  fractal and geometry glass, all others light. The colours always come from the world.
+- **Look** (picture cards, `body_look`): one choice for material, pattern and light together. **Rings of light**, **Deep sea**
+  (glimmering points), **Aurora** (curtains of light), **Gold lotus**, **Henna leaves**, **Ink brush**, **Dream, painted** and
+  **Dream as light**. On black cloth henna and ink are drawn pale so that they can be seen. **As the style world** lets the
+  world decide: its own pattern (see “Depth light”), in ink for ink and engraving, gold for yantra, henna for organic, glass
+  for fractal and geometry, light for all others. The first six looks bring their own light, the two dream looks take the world's.
 - **The dream as material** (#345): the cards **Dream, painted** and **Dream as light**. The camera, picture or clip goes on
   the stage as it is, and beside it the AI paints the dream of your prompt; its pictures lie on the motif, painted over it or
   thrown on it like light, shaded by its folds and forms. Change the prompt, the scene or the style and the material changes
