@@ -16,11 +16,13 @@ Two ways lead to a map:
   (`depth/ahead-<version>/<key>.dpt`), never beside the owner's video; smoothed in time both ways, so nothing flickers.
 
 Without a Mac, without the package or with DREAM_DEPTH=off there is no depth and everything else works as before."""
+import concurrent.futures
 import contextlib
 import fcntl
 import importlib.util
 import io
 import json
+import math
 import os
 import shutil
 import struct
@@ -52,6 +54,7 @@ FACES = 4                        # at most this many faces, the largest first
 FACE_GAP = 3                     # so many pictures of a clip a face may be missed and still counts as there
 PICTURES = (".jpg", ".jpeg", ".png", ".webp", ".gif")
 VIDEOS = (".mp4", ".m4v", ".mov", ".webm")
+SETTLES_S = 1.1                  # live: how slowly the range of a running dream or a camera is followed
 SETTLE_S = 2.0                   # a file that is still being written is left alone
 
 
@@ -333,18 +336,22 @@ class Live:
     space does not breathe; a new scene takes its own at once."""
 
     def __init__(self, model=None):
-        self.model, self.ends, self.grey = model, None, None
+        self.model, self.ends, self.grey, self.at = model, None, None, 0.0
+        self.eyes = concurrent.futures.ThreadPoolExecutor(1)                  # the faces are looked for beside the depth
 
-    def map(self, jpeg: bytes) -> tuple:
+    def map(self, jpeg: bytes, at: float | None = None) -> tuple:
+        at = time.monotonic() if at is None else at
         img = Image.open(io.BytesIO(jpeg))
         model, rgb = self.model or engine(), fitted(img)
+        faces = self.eyes.submit(model.faces, rgb)
         raw = unfitted(model(rgb), *img.size)
         grey, ends = small_grey(img, (32, 18)), reach(raw)
         fresh = self.ends is None or is_cut(self.grey, grey)
-        self.ends = ends if fresh else tuple(a + (b - a) * 0.25 for a, b in zip(self.ends, ends))
+        share = 1 - math.exp(-max(0.0, at - self.at) / SETTLES_S)
+        self.ends, self.at = ends if fresh else tuple(a + (b - a) * share for a, b in zip(self.ends, ends)), at
         self.grey = grey
         z = near(raw, *self.ends)
-        return pack_map(z), centre(z), placed(model.faces(rgb), *img.size)
+        return pack_map(z), centre(z), placed(faces.result(), *img.size)
 
 
 _live: dict = {"it": None}

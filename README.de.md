@@ -29,6 +29,7 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
 
 - [Bedienung](#bedienung)
   - [Tiefenlicht (Licht im Raum des Bildes)](#tiefenlicht-licht-im-raum-des-bildes)
+  - [Kamera als Motiv (Menschen live verwandeln)](#kamera-als-motiv-menschen-live-verwandeln)
   - [Das neue Bedienfeld (Prototyp)](#das-neue-bedienfeld-prototyp)
   - [Autopilot](#autopilot)
   - [Bilder und Clips per Prompt](#bilder-und-clips-per-prompt)
@@ -573,6 +574,34 @@ schwache Muster darüberlaufen.
 gesetzt. „Gerade keine Tiefe“ – meist konnte das Modell nicht geladen werden; Dream versucht es nach einer halben Minute von
 selbst wieder. Die Karten liegen in `~/.local/state/dream/depth/`; den Ordner kannst du jederzeit löschen, sie werden neu
 gerechnet.
+
+### Kamera als Motiv (Menschen live verwandeln)
+
+Die Menschen vor der Kamera stehen selbst auf der Bühne, live verwandelt: Ringe folgen der Form des Körpers, ein Material
+liegt darauf, Licht wandert um ihn herum, und der Raum dahinter wird dunkler (#343). Jedes Kamerabild bekommt seine
+eigene Tiefe und erscheint zusammen mit ihr, also hinkt nichts einer Bewegung hinterher.
+
+- **Einschalten:** Karte **Kamera als Motiv**, Knopf **📷 Menschen live verwandeln**. Die Kamera kommt so, wie sie ist, auf die
+  Bühne, die KI ruht, und der Regler beginnt bei 70 %. Drückst du den Knopf noch einmal, kehrt Dream zu Eingang und
+  Verwandlung von vorher zurück. Welche Kamera es ist (auch die eines Handys): **Eingang & Prompt → Kamera**.
+- **Mehr oder weniger Verwandlung des Menschen** ist der eine Regler (`body_amt`, auch Ziel für MIDI und Sensoren): Licht,
+  Ringe und Material zusammen. Bei 0 siehst du die reine Kamera.
+- **Material** (Bildkarten, `body_material`): Licht, Gold, Henna, Tusche, Glas. Auf schwarzem Stoff werden Henna und Tusche
+  hell gezeichnet, damit man sie sieht. **Konturstil** (Bildkarten, `body_lines`): die elf Motive der Stilwelten (siehe
+  „Tiefenlicht“). **Wie die Stilwelt** überlässt der Welt die Wahl: Tusche und Kupferstich nehmen Tusche, Yantra Gold,
+  Organisch Henna, Fraktal und Geometrie Glas, alle anderen Licht. Die Farben kommen immer aus der Welt.
+- **Gesichter bleiben, wie sie sind:** Nichts wird verschoben oder verbogen, Ringe und Material treten auf einem Gesicht fast
+  ganz zurück. Dicht vor der Kamera, wo ein Gesicht das Bild füllt, siehst du deshalb kaum mehr als das Licht.
+- **Mit der KI:** Zieh **Verwandlung** hoch, dann malt die KI wieder aus der Kamera; Ringe und Material liegen dann auf der
+  gemalten Figur.
+- **Der Boden bleibt frei:** Material liegt nur auf dem, was näher ist als der Rest derselben Bildhöhe.
+- **Privatsphäre:** Die Bilder bleiben auf diesem Mac; für die Tiefe wird keines aufgehoben.
+- **Gemessen** (MacBook Pro M2 Max, 896×512): 23 Kamerabilder/s mit ihrer Tiefe, solange die KI ruht, die Bühne bei
+  60 Bildern/s. Malt die KI mit (SD-Turbo): 3,17 und 3,08 Bilder/s ohne, 3,16 und 3,08 mit Verwandlung.
+
+**Grenzen:** Es braucht WebGL 2 und einen Mac mit Apple-Chip. Beim ersten Mal läuft die Kamera ohne Ringe, bis das
+Tiefenmodell geladen ist. Wer weit hinten zwischen Näheren steht, bekommt wenig Material. Mehrere Menschen gehen;
+mehr als vier Gesichter werden nicht einzeln geschützt.
 
 ### Das neue Bedienfeld (Prototyp)
 

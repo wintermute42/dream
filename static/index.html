@@ -166,6 +166,13 @@
     padding: 2px; border-radius: 50%; background: var(--panelsolid); pointer-events: none; }
   .apchip { font-size: .8em; padding: 0 6px; border-radius: 999px; background: var(--ap); box-shadow: inset 0 0 0 1px var(--apline); font-weight: 600; }
   /* effects by hand: twelve tiles, lit when on (also when the autopilot chose them) */
+  #bodyline { font-size: 11px; color: var(--muted); height: 2.6em; line-height: 1.3em; margin-top: 4px; overflow: hidden; }
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  #bodymaterials { grid-template-columns: repeat(3, 1fr); }
+  #panel .cards button { display: block; min-height: 0; padding: 0; border: 2px solid var(--line); border-radius: 8px; overflow: hidden; background: #000; color: var(--text); cursor: pointer; }
+  #panel .cards button.on { border-color: var(--accent); }
+  .cards img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+  .cards span { display: block; font-size: 10px; line-height: 1.25; height: 2.5em; padding: 2px 3px; overflow: hidden; }
   .depthrow { display: flex; gap: 8px; align-items: flex-start; margin-top: 6px; height: 64px; }
   #depthview { flex: none; width: 112px; height: 63px; border-radius: 6px; background: #000; }
   #depthline { flex: 1; min-width: 0; font-size: 11px; line-height: 1.3em; color: var(--muted); max-height: 5.2em; overflow: hidden; }   /* a fixed height: nothing below it moves */
@@ -633,6 +640,20 @@
     <label style="display:flex;align-items:center;gap:6px;margin:6px 0 0" title="As soon as a clip or picture exists, its depth is worked out in the background – then the light fits it at once"><input type="checkbox" id="depth_ahead" checked> Work out the depth of clips and pictures right away</label>
   </div>
   </details>
+  <!-- #343: the camera as the motif – a person changed live by light, rings and material (bodycard.js, drawn like the depth light) -->
+  <details class="sec" data-sec="body" open>
+    <summary>Camera as motif</summary>
+  <div class="row">
+    <button class="btn" id="bodygo" style="width:100%" title="The camera goes on the stage as it is and the AI rests; light, rings and material follow the person. Pressed again: back to what was before">📷 Transform people live</button>
+    <div id="bodyline" role="status" aria-live="polite"></div>
+    <label for="body_amt" title="Rings, light and material lie on the person before the camera and follow the body. The face stays as it is. Works with the input Camera">More or less transformation of the person <span class="val" id="v-body_amt"></span></label>
+    <input type="range" id="body_amt" min="0" max="1" step="0.05" value="0">
+    <label id="l-body_material">Material</label>
+    <div class="cards" id="bodymaterials" role="group" aria-labelledby="l-body_material"></div><select id="body_material" hidden></select>
+    <label id="l-body_lines">Contour style</label>
+    <div class="cards" id="bodylines" role="group" aria-labelledby="l-body_lines"></div><select id="body_lines" hidden></select>
+  </div>
+  </details>
   <details class="sec" data-sec="scenes">
     <summary>Scenes &amp; playlists</summary>
   <div class="row">
@@ -1031,6 +1052,7 @@
 <script src="/static/motionfield.js"></script>
 <script src="/static/depthlight.js"></script>
 <script src="/static/depthcard.js"></script>
+<script src="/static/bodycard.js"></script>
 <script src="/static/calib.js"></script>
 <script src="/static/dancemoves.js"></script>
 <script src="/static/dancefaders.js"></script>
@@ -1120,11 +1142,11 @@
     $('v-morph').textContent = +$('morph').value ? Math.round($('morph').value * 100) + ' %' : T('off');
     $('v-flow').textContent = +$('flow').value ? Math.round($('flow').value * 100) + ' %' : T('off');
     $('v-sharpen').textContent = +$('sharpen').value ? Math.round($('sharpen').value * 100) + ' %' : T('off');
-    for (const id of ['depth_light', 'depth_lines']) $('v-' + id).textContent = +$(id).value ? Math.round($(id).value * 100) + ' %' : T('off');
+    for (const id of ['depth_light', 'depth_lines', 'body_amt']) $('v-' + id).textContent = +$(id).value ? Math.round($(id).value * 100) + ' %' : T('off');
     $('v-movenow').textContent = +$('move_now').value ? Math.round($('move_now').value * 100) + ' %' : T('off');
     sliders.paint();
   };
-  Object.values(ui).forEach(el => el.addEventListener('input', show)); $('sens').addEventListener('input', show); $('motion_sens').addEventListener('input', show); $('pose_scale').addEventListener('input', show); $('edges_scale').addEventListener('input', show); $('edges').addEventListener('change', show); $('style').addEventListener('change', show); $('style_amt').addEventListener('input', show); $('style_ref_amt').addEventListener('input', show); $('drift').addEventListener('input', show); $('smooth').addEventListener('input', show); $('morph').addEventListener('input', show); $('flow').addEventListener('input', show); $('sharpen').addEventListener('input', show); $('depth_light').addEventListener('input', show); $('depth_lines').addEventListener('input', show); $('move_now').addEventListener('input', show); show();
+  Object.values(ui).forEach(el => el.addEventListener('input', show)); $('sens').addEventListener('input', show); $('motion_sens').addEventListener('input', show); $('pose_scale').addEventListener('input', show); $('edges_scale').addEventListener('input', show); $('edges').addEventListener('change', show); $('style').addEventListener('change', show); $('style_amt').addEventListener('input', show); $('style_ref_amt').addEventListener('input', show); $('drift').addEventListener('input', show); $('smooth').addEventListener('input', show); $('morph').addEventListener('input', show); $('flow').addEventListener('input', show); $('sharpen').addEventListener('input', show); $('depth_light').addEventListener('input', show); $('depth_lines').addEventListener('input', show); $('body_amt').addEventListener('input', show); $('move_now').addEventListener('input', show); show();
   // #108: to the cloud the line is the limit – WebP both ways (where the browser can write it), and live sources go
   // up at 5/8 of the size; the cloud scales them back before dreaming. A dream or picture that builds on its last
   // result keeps the full size, so it never gets softer from round to round. On this Mac nothing changes.
@@ -1298,7 +1320,7 @@
     return cols >= 2 && rows >= 2 && buf.byteLength === 8 + cols * rows * 2 ? { cols, rows, data: new Int8Array(buf, 8) } : null;
   }
   // field: the flow field from the picture before (null: none came; undefined: the picture is not the AI's)
-  function showFrame(blob, after, phase = null, field, near = null) {
+  function showFrame(blob, after, phase = null, field, near = null, got = null) {
     {
       const url = URL.createObjectURL(blob), img = new Image();
       img.onload = () => {
@@ -1329,8 +1351,8 @@
         slowFade = false;
         if ($('syphon').checked || outViewers || outPreviews) sendOut(blob);
         driftWatch(img, dt);
-        view.show(front, { fade: passThrough() ? Math.min(fade, 60) : fade, flow });
-        depthFor(front, blob, near);                     // #344
+        view.show(front, { fade: got ? 0 : passThrough() ? Math.min(fade, 60) : fade, flow });   // (#343: live – two pictures over each other would double a face)
+        depthFor(front, blob, near, got);                     // #344
         if (passThrough()) status(T('AI off – picture direct · {fps} pictures/s', { fps: fps.toFixed(0) }));
         else if (performance.now() > switchShownUntil || fade < 2500)   // #179: the switch notice stays a moment (any language)
           status(T('{fps} pictures/s · GPU {gpu} ms · way {way} ms', { fps: fps.toFixed(1), gpu: lastMs, way: Math.round(wayMs) }) + (inflight > 1 || depth() > 1 ? T(' · overlapping') : '') +
@@ -1343,12 +1365,13 @@
   // ---------- #344: the depth light – for every picture shown its depth map, while the light is on: the source's own (worked
   // out ahead) as long as the dream keeps its shapes, else the depth of the picture just painted, asked of Dream beside
   // the dream and never waited for (a picture without a map is lit with the one before)
-  const depthWanted = () => +$('depth_light').value > 0 || +$('depth_lines').value > 0;
+  const bodyAmt = () => (mode === 'cam' ? +$('body_amt').value : 0);      // #343: the person before the camera
+  const depthWanted = () => +$('depth_light').value > 0 || +$('depth_lines').value > 0 || bodyAmt() > 0;
   const depthOn = () => depthWanted() && view.renderer === 'webgl2';
   const depthSource = () => (mode === 'vid' || mode === 'img' ? srcUrl : '');
   const depthLight = DreamDepthLight.create(), depthEls = new Map();      // picture element → {id, n: its number for the outputs}
   let depthN = 0, depthNear = null, depthFaces = [], lightSent = null;
-  const depthFeed = DreamDepthLight.feed({ put: async (id, blob, at, faces) => {
+  async function depthPut(id, blob, at, faces) {
     const map = await createImageBitmap(blob, { colorSpaceConversion: 'none' }).catch(() => null);
     const hit = [...depthEls].find(([, d]) => d.id === id);
     if (!map || !hit) return;                          // that picture is gone already
@@ -1359,22 +1382,33 @@
       const bytes = new Uint8Array(await blob.arrayBuffer());
       outWs.send(`{"depth": ${JSON.stringify({ n: hit[1].n, d: btoa(Array.from(bytes, b => String.fromCharCode(b)).join('')) })}}`);
     }
-  } });
+  }
+  const depthFeed = DreamDepthLight.feed({ put: depthPut });
   const depthCard = DreamDepthCard.create({ canvas: $('depthview'), line: $('depthline'), on: depthWanted,
     webgl: () => view.renderer === 'webgl2', from: () => depthFeed.from });
+  const bodyCard = DreamBodyCard.create({ button: $('bodygo'), line: $('bodyline'),
+    choices: [{ box: $('bodymaterials'), select: $('body_material'), folder: 'material',
+      names: [['', 'As the style world'], ['light', 'Light'], ['gold', 'Gold'], ['henna', 'Henna'], ['ink', 'Ink'], ['glass', 'Glass']] },
+    { box: $('bodylines'), select: $('body_lines'), folder: 'lines',
+      names: [['', 'As the style world'], ['lines', 'Rings'], ['glimmer', 'Glimmer'], ['brush', 'Brush'], ['graver', 'Engraving lines'], ['curtain', 'Curtains'],
+        ['smoke', 'Smoke threads'], ['nested', 'Fractal lines'], ['lotus', 'Lotus'], ['facets', 'Facets'], ['spores', 'Spores'], ['leaves', 'Leaves']] }],
+    state: () => ({ mode, cam: mode === 'cam', rests: passThrough(), strength: +ui.strength.value, amt: +$('body_amt').value, webgl: view.renderer === 'webgl2' }),
+    apply: set => { for (const k of ['strength', 'mode']) apManual(k); srcBy = 'hand'; const { mode: m, ...rest } = set; applyState(rest); sendCtl({ set: rest }); setMode(m); } });
   function depthAt() {
     if (!depthOn()) return null;
     depthFeed.source(depthSource());
     if (!depthSource() || soft.on || !(passThrough() || DreamDepthLight.keeps(mod.strength(), mod.mix()))) return null;
     return depthFeed.at(mode === 'vid' ? $('vid').currentTime : 0);
   }
-  function depthFor(el, blob, near) {
+  function depthFor(el, blob, near, got) {
     depthEls.set(el, { id: ++depthN, n: shownN });
-    if (depthOn()) depthFeed.picture(depthN, blob, near);
+    if (got) depthPut(depthN, got.blob, got.near, got.faces);               // #343: it came with its map
+    else if (depthOn()) depthFeed.picture(depthN, blob, near);
   }
   // the lights of this frame, and to the output windows (numbers only, thirty times a second while it is on)
   function depthStep(dt) {
-    const light = depthLight.step({ dt, k: view.renderer === 'webgl2' ? +$('depth_light').value : 0, p: view.renderer === 'webgl2' ? +$('depth_lines').value : 0, world: shownWorld, beat: mu.beatEnv * (1 - 0.7 * apCalmF()), near: depthNear, faces: depthFaces });
+    const light = depthLight.step({ dt, k: view.renderer === 'webgl2' ? +$('depth_light').value : 0, p: view.renderer === 'webgl2' ? +$('depth_lines').value : 0, world: shownWorld, beat: mu.beatEnv * (1 - 0.7 * apCalmF()), near: depthNear, faces: depthFaces,
+      body: view.renderer === 'webgl2' ? bodyAmt() : 0, lines: bodyAmt() ? $('body_lines').value : '', material: $('body_material').value, quick: passThrough() && mode === 'cam' });
     depthCard.draw(light);
     if (outViewers && outWs && outWs.readyState === 1 && light !== lightSent) { outWs.send(`{"light": ${JSON.stringify(light)}}`); lightSent = light; }
     return light;
@@ -1590,6 +1624,16 @@
     return false;
   }
 
+  // #343: the live camera is shown together with the depth of the very same picture – rings and light never trail behind a
+  // movement. The next picture is taken while this one's depth is worked out (liveMs: how long that takes); where none
+  // comes in time (the model is being loaded) the camera goes on without
+  let liveTurn = Promise.resolve(), liveMs = 40;
+  async function liveShow(b) {
+    const t = performance.now(), got = await Promise.race([depthFeed.pair(b), new Promise(r => setTimeout(r, 250, null))]);
+    if (got) liveMs += (performance.now() - t - liveMs) * 0.1;
+    else await new Promise(r => setTimeout(r, 30));
+    if (mode === 'cam' && passThrough() && running) showFrame(b, () => {}, null, undefined, null, got);
+  }
   function tick() {
     if (!running || busy || inflight >= depth()) return;
     const pass = passThrough();
@@ -1602,7 +1646,8 @@
     if (!pure()) paintInto(wctx, work.width, work.height);
     if (pass) {                                        // AI off: the built frame is the picture (~30 per second)
       busy = true;
-      work.toBlob(b => { if (!b) { busy = false; setTimeout(tick, 100); return; }
+      work.toBlob(async b => { if (!b) { busy = false; setTimeout(tick, 100); return; }
+        if (mode === 'cam' && depthOn()) { await liveTurn; liveTurn = liveShow(b); busy = false; setTimeout(tick, Math.max(0, liveMs - 25)); return; }
         showFrame(b, () => { busy = false; setTimeout(tick, 30); }, null, undefined, near); }, 'image/jpeg', 0.92);
       return;
     }
@@ -2498,7 +2543,7 @@
   if (params.get('stage') === '1') document.body.classList.add('hide', 'stage-only');
   const BIND = { prompt: 'prompt', strength: 'strength', mix: 'mix', zoom: 'zoom', rot: 'rot', hue: 'hue', sens: 'sens',
     quality: 'quality', size: 'size', seed: 'seed', model: 'model', rewrite: 'rewrite', playlist: 'playlist',
-    motion_sens: 'motion_sens', move_mode: 'move_mode', move_cam: 'move_cam', flow_kind: 'flow_kind', dance_kind: 'dance_kind', master: 'master', drift: 'drift', smooth: 'smooth', morph: 'morph', flow: 'flow', sharpen: 'sharpen', depth_light: 'depth_light', depth_lines: 'depth_lines', depth_ahead: 'depth_ahead', drift_prompt: 'drift_prompt', touch_amt: 'touch_amt', move_now: 'move_now', touch_mirror: 'touch_mirror', ap_words: 'ap_words', music_patterns: 'music_patterns', music_drop: 'music_drop', beat_snap: 'beat_snap', aspect: 'aspect', syphon: 'syphon', pose: 'pose', pose_scale: 'pose_scale',
+    motion_sens: 'motion_sens', move_mode: 'move_mode', move_cam: 'move_cam', flow_kind: 'flow_kind', dance_kind: 'dance_kind', master: 'master', drift: 'drift', smooth: 'smooth', morph: 'morph', flow: 'flow', sharpen: 'sharpen', depth_light: 'depth_light', depth_lines: 'depth_lines', body_amt: 'body_amt', body_material: 'body_material', body_lines: 'body_lines', depth_ahead: 'depth_ahead', drift_prompt: 'drift_prompt', touch_amt: 'touch_amt', move_now: 'move_now', touch_mirror: 'touch_mirror', ap_words: 'ap_words', music_patterns: 'music_patterns', music_drop: 'music_drop', beat_snap: 'beat_snap', aspect: 'aspect', syphon: 'syphon', pose: 'pose', pose_scale: 'pose_scale',
     interval: 'interval', shuffle: 'shuffle',
     music_pattern: 'music_pattern', auto: 'auto', auto_level: 'auto_level', auto_media: 'auto_media', auto_cam: 'auto_cam', auto_flow: 'auto_flow',
     cloud_bridge: 'cloud_bridge', fx: 'fx', fx_amt: 'fx_amt', fx_beat: 'fx_beat', cam_device: 'cam_device', flow_device: 'flow_device', flow_unproject: 'flow_unproject', fast: 'fast', edges: 'edges', edges_scale: 'edges_scale', flow_color: 'flow_color', flow_short: 'flow_short', clutch: 'clutch', dance_set: 'dance_set', dance_profile: 'dance_profile', flow_auto: 'flow_auto', flow_profile: 'flow_profile', flow_markers: 'flow_markers', marker_l: 'marker_l', marker_r: 'marker_r', style: 'style', style_amt: 'style_amt', style_ref: 'style_ref', style_ref_amt: 'style_ref_amt',
@@ -2509,7 +2554,7 @@
     stars: 'stars', stars_amt: 'stars_amt', star_laser: 'star_laser' };   // #271 (the projectors: starcard.js)
   // #224: the style worlds of Dreamy Eyes and the dream windows – the band of worlds asks, Dream says what is
   const worldBand = WorldBand.mount($('worldband'), { send: set => sendCtl({ set }) });
-  const NUM = new Set(['strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'seed', 'interval', 'motion_sens', 'pose_scale', 'drift', 'smooth', 'morph', 'flow', 'sharpen', 'depth_light', 'depth_lines', 'touch_amt', 'move_now', 'master', 'auto_level', 'fx_amt', 'edges_scale', 'style_amt', 'style_ref_amt', 'wled_amt', 'hue_lamps_amt', 'stars_amt', 'claude_month', 'claude_day']);
+  const NUM = new Set(['strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'seed', 'interval', 'motion_sens', 'pose_scale', 'drift', 'smooth', 'morph', 'flow', 'sharpen', 'depth_light', 'depth_lines', 'body_amt', 'touch_amt', 'move_now', 'master', 'auto_level', 'fx_amt', 'edges_scale', 'style_amt', 'style_ref_amt', 'wled_amt', 'hue_lamps_amt', 'stars_amt', 'claude_month', 'claude_day']);
   let ctl = null, applying = false;
   const sendCtl = m => { if (ctl && ctl.readyState === 1) ctl.send(JSON.stringify(m)); };
   // ---------- #212: the room light – the stage tells Dream the colour of what the audience sees (roomlight.js) ----------
@@ -3555,7 +3600,7 @@
 
   // cards that have no effect right now look inactive (see CSS details.sec.idle)
   const IDLE = { auto: () => !apOn(), motion: () => moveMode() === 'off', music: () => $('music').value === 'off',
-    fx: () => !fxShown().length, depth: () => !depthWanted() };
+    fx: () => !fxShown().length, depth: () => !(+$('depth_light').value > 0 || +$('depth_lines').value > 0), body: () => !bodyAmt() };
   function markIdle() {
     for (const [k, off] of Object.entries(IDLE)) {
       const d = document.querySelector(`details.sec[data-sec="${k}"]`); if (!d) continue;
@@ -3597,7 +3642,7 @@
       : ['warn', T('{t} · glows {c} – no hand has this marker colour', { t: text, c: name(feed.glow) })];
   }
   function chips() {
-    markIdle(); markAp();
+    markIdle(); markAp(); bodyCard.show();
     const c = [];
     if (performance.now() < noticeUntil) c.push(['ok', notice]);
     if (apOn()) c.push(['ok', ap.said || '🤖 Autopilot']);
@@ -4467,7 +4512,7 @@
     recFrame(now, plain ? 1 : look.sc, view.drawn !== drawnBefore);   // #276: the same frame into the recording
     roomLight.tick(now);                               // #212: a dozen times a second, the colour for the room light
     if ((outViewers || $('syphon').checked) && outWs && outWs.readyState === 1 && now - smoothSentAt > 1000) {
-      outWs.send(JSON.stringify({ smooth: +tau.toFixed(3), sharp: plain ? 0 : +$('sharpen').value })); smoothSentAt = now;
+      outWs.send(JSON.stringify({ smooth: plain ? 0 : +tau.toFixed(3), sharp: plain ? 0 : +$('sharpen').value })); smoothSentAt = now;
     }
     const outOn = (outViewers || $('syphon').checked) && outWs && outWs.readyState === 1;
     if (!outOn || !poiNow || !poiNow.paint) poiOutStrips.length = 0;   // #284: nobody to send the strips to, or no painting
