@@ -561,15 +561,26 @@ depth and is shown together with it, so nothing trails behind a movement.
 - **On everything the dream shows:** card **Transform the motif**; the slider works with every input: picture, clip, light trails
   and the dream itself. Material lies on whatever is nearer than its background: people, animals, things. In flat,
   graphic pictures there is little to hold on to.
-- **People before the camera:** button **📷 Transform people live**. The camera goes on the stage as it is,
-  the AI rests, and the slider starts at 70 %. Press the button again and Dream goes back to the input, the
-  transformation and the slider it had before. Which camera it is (also a phone's): **Input & prompt → Camera**.
+- **People, live:** button **Transform people live**. The input you chose stays (camera, picture or clip) and is shown as it
+  is, the AI rests, and the slider starts at 70 %. Press the button again: the transformation is off and the AI works as
+  strongly as before. In “Dream only” the AI goes on painting. For people before the camera choose **Input & prompt →
+  Camera** first (also a phone's).
 - **More or less transformation of the motif** is the one slider (`body_amt`, a MIDI and sensor target): light, rings and
   material together. At 0 the picture stays as it is.
-- **Material** (picture cards, `body_material`): light, gold, henna, ink, glass. On black cloth henna and ink are drawn
-  pale so that they can be seen. **Contour style** (picture cards, `body_lines`): the eleven motifs of the style worlds
-  (see “Depth light”). **As the style world** lets the world decide: ink and engraving take ink, yantra gold, organic henna,
-  fractal and geometry glass, all others light. The colours always come from the world.
+- **Look** (picture cards, `body_look`): one choice for material, pattern and light together. **Rings of light**, **Deep sea**
+  (glimmering points), **Aurora** (curtains of light), **Gold lotus**, **Henna leaves**, **Ink brush**, **Dream, painted** and
+  **Dream as light**. On black cloth henna and ink are drawn pale so that they can be seen. **As the style world** lets the
+  world decide: its own pattern (see “Depth light”), in ink for ink and engraving, gold for yantra, henna for organic, glass
+  for fractal and geometry, light for all others. The first six looks bring their own light, the two dream looks take the world's.
+- **The dream as material** (#345): the cards **Dream, painted** and **Dream as light**. The camera, picture or clip goes on
+  the stage as it is, and beside it the AI paints the dream of your prompt; its pictures lie on the motif, painted over it or
+  thrown on it like light, shaded by its folds and forms. Change the prompt, the scene or the style and the material changes
+  with it; it wanders on slowly by itself. **Transformation** has no effect meanwhile, and the dream needs an input to lie on:
+  in “Dream only” and with light trails the material of the style world takes its place. Rich patterns and clear colours
+  work best; a very dark dream gives a dark material.
+- **How far the material has grown** (`body_grow`, a MIDI and sensor target): material and patterns begin at the contours and
+  grow over the motif; far left nothing yet, far right all of it. **Grows and recedes by itself** (`body_grow_auto`): it comes
+  within 9 seconds, stays, and goes again, every half minute, as far as the slider says. Both work with every material.
 - **Faces stay as they are:** nothing is moved or bent, the rings and the material step back on a face almost
   completely. Close to the camera, where a face fills the picture, you therefore see little more than the light.
 - **With the AI:** raise **Transformation** and the AI paints from the camera again; rings and material then lie on the
@@ -581,6 +592,7 @@ depth and is shown together with it, so nothing trails behind a movement.
 - **Measured** (MacBook Pro M2 Max, 896×512): 23 camera pictures/s with their depth while the AI rests, the stage at
   60 frames/s. With the AI painting (SD-Turbo): from the camera 3.17 and 3.08 pictures/s without, 3.16 and 3.08 with the
   transformation; in “Dream only” about 3.0 without and 2.8 with it.
+  With the dream as material: 23 pictures/s of the input, 2.4–2.5 dream pictures/s beside it, the stage at 60 frames/s.
 
 **Limits:** it needs WebGL 2 and a Mac with Apple chip. Only human faces are recognised: on an animal's face patterns and
 material can lie. The first time the camera runs without rings until the depth model

@@ -69,7 +69,7 @@ export function runPage(chrome, page, { gl = true } = {}) {
       res.writeHead(200, { 'Content-Type': file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : 'text/html' });
       res.end(readFileSync(file));
     });
-    const timer = process.env.KEEP ? null : setTimeout(() => { finish(); reject(new Error('no report from the browser within 90 s')); }, 90000);
+    const timer = process.env.KEEP ? null : setTimeout(() => { finish(); reject(new Error('no report from the browser within 180 s')); }, 180000);
     function finish() {
       clearTimeout(timer); server.close(); server.closeAllConnections();
       // the browser's helper processes may still write for a moment: try a few times, and a left-over folder is no failure

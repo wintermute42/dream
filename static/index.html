@@ -167,8 +167,7 @@
   .apchip { font-size: .8em; padding: 0 6px; border-radius: 999px; background: var(--ap); box-shadow: inset 0 0 0 1px var(--apline); font-weight: 600; }
   /* effects by hand: twelve tiles, lit when on (also when the autopilot chose them) */
   #bodyline { font-size: 11px; color: var(--muted); height: 2.6em; line-height: 1.3em; margin-top: 4px; overflow: hidden; }
-  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-  #bodymaterials { grid-template-columns: repeat(3, 1fr); }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
   #panel .cards button { display: block; min-height: 0; padding: 0; border: 2px solid var(--line); border-radius: 8px; overflow: hidden; background: #000; color: var(--text); cursor: pointer; }
   #panel .cards button.on { border-color: var(--accent); }
   .cards img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
@@ -640,18 +639,19 @@
     <label style="display:flex;align-items:center;gap:6px;margin:6px 0 0" title="As soon as a clip or picture exists, its depth is worked out in the background – then the light fits it at once"><input type="checkbox" id="depth_ahead" checked> Work out the depth of clips and pictures right away</label>
   </div>
   </details>
-  <!-- #343: the motif transformed by light, rings and material, whatever the input; the button: a person before the camera, live (bodycard.js, drawn like the depth light) -->
+  <!-- #343: the motif transformed by light, rings and material, whatever the input; the button: live, the AI rests; it never changes the input (bodycard.js, drawn like the depth light) -->
   <details class="sec" data-sec="body" open>
     <summary>Transform the motif</summary>
   <div class="row">
-    <button class="btn" id="bodygo" style="width:100%" title="The camera goes on the stage as it is and the AI rests; light, rings and material follow the person. Pressed again: back to what was before">📷 Transform people live</button>
+    <button class="btn" id="bodygo" style="width:100%" title="Camera, picture or clip stays on the stage as it is and the AI rests; light, rings and material follow the person. The input stays the one you chose. Pressed again: off">Transform people live</button>
     <div id="bodyline" role="status" aria-live="polite"></div>
     <label for="body_amt" title="Rings, light and material lie on the forms of what the dream shows and follow them – a person before the camera, a picture, a clip, the dream itself. A face stays as it is">More or less transformation of the motif <span class="val" id="v-body_amt"></span></label>
     <input type="range" id="body_amt" min="0" max="1" step="0.05" value="0">
-    <label id="l-body_material">Material</label>
-    <div class="cards" id="bodymaterials" role="group" aria-labelledby="l-body_material"></div><select id="body_material" hidden></select>
-    <label id="l-body_lines">Contour style</label>
-    <div class="cards" id="bodylines" role="group" aria-labelledby="l-body_lines"></div><select id="body_lines" hidden></select>
+    <label id="l-body_look">Look</label>
+    <div class="cards" id="bodylooks" role="group" aria-labelledby="l-body_look"></div><select id="body_look" hidden></select>
+    <label for="body_grow" title="The material and the patterns on the motif begin at its contours and grow over it: far left nothing yet, far right all of it">How far the material has grown <span class="val" id="v-body_grow"></span></label>
+    <input type="range" id="body_grow" min="0" max="1" step="0.05" value="1">
+    <label style="display:flex;align-items:center;gap:6px;margin:6px 0 0" title="The material comes from the contours, stays a while and goes again – as far as the slider says"><input type="checkbox" id="body_grow_auto"> Grows and recedes by itself</label>
   </div>
   </details>
   <details class="sec" data-sec="scenes">
@@ -1142,6 +1142,7 @@
     $('v-morph').textContent = +$('morph').value ? Math.round($('morph').value * 100) + ' %' : T('off');
     $('v-flow').textContent = +$('flow').value ? Math.round($('flow').value * 100) + ' %' : T('off');
     $('v-sharpen').textContent = +$('sharpen').value ? Math.round($('sharpen').value * 100) + ' %' : T('off');
+    $('v-body_grow').textContent = Math.round($('body_grow').value * 100) + ' %';
     for (const id of ['depth_light', 'depth_lines', 'body_amt']) $('v-' + id).textContent = +$(id).value ? Math.round($(id).value * 100) + ' %' : T('off');
     $('v-movenow').textContent = +$('move_now').value ? Math.round($('move_now').value * 100) + ' %' : T('off');
     sliders.paint();
@@ -1292,6 +1293,11 @@
       const t0 = sentAt.shift();                       // the way there and back, without the server's own time
       if (t0) wayMs = wayMs * 0.8 + Math.max(0, performance.now() - t0 - serverMs) * 0.2;
       answers++;
+      if (sentNear[0] === layer.SENT || layered()) {   // #345: the dream for the material – or a last picture of the input, painted before: not shown any more
+        sentPhase.shift(); inflight = Math.max(0, inflight - 1);
+        if (sentNear.shift() === layer.SENT) layerIn(new Blob([ev.data])).then(layered() ? layerTick : tick);
+        return;
+      }
       showFrame(new Blob([ev.data]), () => { inflight = Math.max(0, inflight - 1); tick(); }, sentPhase.shift(), field, sentNear.shift());
     };
   }
@@ -1304,7 +1310,9 @@
     if (quiet > (answers ? 10000 : 180000) && !modelLoading) { status(T('No answer from the AI for a while – reconnecting …')); ws.close(); }
   }, 2000);
   // shows one picture (from the AI, or the input itself when the AI is off) on the stage and in the outputs
-  const passThrough = () => +ui.strength.value <= 0.001;   // Verwandlung 0: the AI is off, the picture goes straight through
+  // the input goes straight to the stage: transformation 0 (the AI is off) – or #345: the AI paints the material instead
+  const aiOff = () => +ui.strength.value <= 0.001 && !layered();
+  const passThrough = () => +ui.strength.value <= 0.001 || layered();
   // #111 "camera pure": at transformation 0 an input (camera, video, picture, light trails) goes through unchanged – no
   // dream share, swirl, colour drift, painting, stirring, light circle, smoothing or music pulse on the stage; only
   // the effects chosen in the Effekte card stay. (A pure dream has no input to show, it dreams on as before.)
@@ -1350,10 +1358,11 @@
         if (slowFade && outWs && outWs.readyState === 1) outWs.send(JSON.stringify({ fade }));
         slowFade = false;
         if ($('syphon').checked || outViewers || outPreviews) sendOut(blob);
-        driftWatch(img, dt);
+        if (!layered()) driftWatch(img, dt);          // (#345: there the dream's own pictures are watched)
         view.show(front, { fade: got ? 0 : passThrough() ? Math.min(fade, 60) : fade, flow });   // (#343: live – two pictures over each other would double a face)
         depthFor(front, blob, near, got);                     // #344
-        if (passThrough()) status(T('AI off – picture direct · {fps} pictures/s', { fps: fps.toFixed(0) }));
+        if (layered()) status(T('The dream as material · input {fps} pictures/s · dream {d} pictures/s', { fps: fps.toFixed(0), d: layer.fps.toFixed(1) }));
+        else if (passThrough()) status(T('AI off – picture direct · {fps} pictures/s', { fps: fps.toFixed(0) }));
         else if (performance.now() > switchShownUntil || fade < 2500)   // #179: the switch notice stays a moment (any language)
           status(T('{fps} pictures/s · GPU {gpu} ms · way {way} ms', { fps: fps.toFixed(1), gpu: lastMs, way: Math.round(wayMs) }) + (inflight > 1 || depth() > 1 ? T(' · overlapping') : '') +
             (lean() ? ` · ↑ ${Math.round(upKB)} KB ↓ ${Math.round(blob.size / 1024)} KB` : ''));
@@ -1387,13 +1396,12 @@
   const depthCard = DreamDepthCard.create({ canvas: $('depthview'), line: $('depthline'), on: depthWanted,
     webgl: () => view.renderer === 'webgl2', from: () => depthFeed.from });
   const bodyCard = DreamBodyCard.create({ button: $('bodygo'), line: $('bodyline'),
-    choices: [{ box: $('bodymaterials'), select: $('body_material'), folder: 'material',
-      names: [['', 'As the style world'], ['light', 'Light'], ['gold', 'Gold'], ['henna', 'Henna'], ['ink', 'Ink'], ['glass', 'Glass']] },
-    { box: $('bodylines'), select: $('body_lines'), folder: 'lines',
-      names: [['', 'As the style world'], ['lines', 'Rings'], ['glimmer', 'Glimmer'], ['brush', 'Brush'], ['graver', 'Engraving lines'], ['curtain', 'Curtains'],
-        ['smoke', 'Smoke threads'], ['nested', 'Fractal lines'], ['lotus', 'Lotus'], ['facets', 'Facets'], ['spores', 'Spores'], ['leaves', 'Leaves']] }],
-    state: () => ({ mode, cam: mode === 'cam', rests: passThrough(), strength: +ui.strength.value, amt: +$('body_amt').value, webgl: view.renderer === 'webgl2' }),
-    apply: set => { for (const k of ['strength', 'mode', 'body_amt']) apManual(k); srcBy = 'hand'; const { mode: m, ...rest } = set; applyState(rest); sendCtl({ set: rest }); setMode(m); } });
+    box: $('bodylooks'), select: $('body_look'),
+    names: [['', 'As the style world'], ['rings', 'Rings of light'], ['deepsea', 'Deep sea'], ['aurora', 'Aurora'], ['gold', 'Gold lotus'],
+      ['henna', 'Henna leaves'], ['ink', 'Ink brush'], ['dream', 'Dream, painted'], ['dreamlight', 'Dream as light']],
+    state: () => ({ cam: mode === 'cam', input: hasInput(), rests: passThrough(), strength: +ui.strength.value, amt: +$('body_amt').value, webgl: view.renderer === 'webgl2',
+      dream: !asDream() ? '' : !layered() ? 'none' : layer.n ? 'on' : 'wait' }),
+    apply: set => { for (const k of Object.keys(set)) apManual(k); applyState(set); sendCtl({ set }); } });
   function depthAt() {
     if (!depthOn()) return null;
     depthFeed.source(depthSource());
@@ -1409,7 +1417,8 @@
   // the lights of this frame, and to the output windows (numbers only, thirty times a second while it is on)
   function depthStep(dt) {
     const light = depthLight.step({ dt, k: view.renderer === 'webgl2' ? +$('depth_light').value : 0, p: view.renderer === 'webgl2' ? +$('depth_lines').value : 0, world: shownWorld, beat: mu.beatEnv * (1 - 0.7 * apCalmF()), near: depthNear, faces: depthFaces,
-      body: view.renderer === 'webgl2' ? bodyAmt() : 0, lines: bodyAmt() ? $('body_lines').value : '', material: $('body_material').value, quick: passThrough() });
+      body: view.renderer === 'webgl2' ? bodyAmt() : 0, dress: asDream() && !layered() ? '' : $('body_look').value, quick: passThrough(),
+      grow: +$('body_grow').value, self: $('body_grow_auto').checked });
     depthCard.draw(light);
     if (outViewers && outWs && outWs.readyState === 1 && light !== lightSent) { outWs.send(`{"light": ${JSON.stringify(light)}}`); lightSent = light; }
     return light;
@@ -1558,7 +1567,7 @@
   // again right after it was cleared (the restart got lost)
   let freshStart = false, notice = '', noticeUntil = 0;   // notice: a short message as a chip (the status line is overwritten with every picture)
   function restartDream() {
-    freshStart = true; last = null; slowFade = true;     // the fresh start blends in slowly, visibly
+    freshStart = true; last = null; layer.walk = Math.floor(layer.walk) + 7; slowFade = true;     // the fresh start blends in slowly, visibly
     wake = Math.max(wake, 0.5);                          // a short light pulse on the stage
     $('restart').classList.add('pulse'); setTimeout(() => $('restart').classList.remove('pulse'), 600);
     notice = mode === 'dream' || (mode === 'img' && !srcImage) || (mode === 'vid' && !$('vid').src)
@@ -1635,8 +1644,48 @@
     if (!got) await new Promise(r => setTimeout(r, 30));
     if (mode === m && passThrough() && running) showFrame(b, () => {}, null, undefined, null, got);
   }
+  // ---------- #345: the dream as material – the input goes straight to the stage, and beside it the AI paints the dream of the
+  // prompt; its pictures never replace the input, they lie on the motif (gl-stage.js, `stuff`). Every picture is painted
+  // from the prompt alone while its start noise wanders slowly from seed to seed, so one flows into the next: the loop of
+  // the input "Dream only" would run into flat, glaring colours within seconds – on a person that is paint, not a dream
+  const layer = { cv: document.createElement('canvas'), n: 0, busy: false, at: 0, fps: 0, walk: 0, asked: 0, SENT: {} };   // SENT: marks its frames among those on their way
+  const WALK_S = 7;                                    // from one seed to the next
+  const asDream = () => bodyAmt() > 0 && $('body_look').value.startsWith('dream');
+  const hasInput = () => mode === 'cam' || (mode === 'img' && !!srcImage) || (mode === 'vid' && !!$('vid').src);
+  const layered = () => asDream() && view.renderer === 'webgl2' && hasInput();
+  function layerTick() {
+    if (!running || !layered() || layer.busy || inflight > 0 || !ws || ws.readyState !== 1) return;
+    const { w, h } = dims(), c = layer.cv, now = performance.now();
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#777'; g.fillRect(0, 0, w, h); }
+    layer.walk += Math.min(1, (now - layer.asked) / 1000) / WALK_S; layer.asked = now;
+    const s = settings(), k = Math.floor(layer.walk), seed = (+ui.seed.value || 1) + mu.seedOff + k;
+    // the slider of the transformation, the input's outlines and the field to the picture before are not for this dream
+    const key = JSON.stringify({ ...s, strength: 1, steps: 1, seed, seed2: seed + 1, st: +smooth(layer.walk - k).toFixed(3), edges: 0, flow: false });
+    if (key !== sentKey) { ws.send(key); sentKey = key; }
+    layer.busy = true; inflight++;
+    const sock = ws;
+    c.toBlob(b => {
+      layer.busy = false;
+      if (sock !== ws) return;                         // another line meanwhile: its count starts anew
+      if (!b || sock.readyState !== 1) { inflight = Math.max(0, inflight - 1); return; }
+      sentAt.push(performance.now()); sentPhase.push(null); sentNear.push(layer.SENT); sock.send(b);
+    }, 'image/jpeg', 0.8);
+  }
+  // starts it (from then on every picture calls for the next) – and the input beside it, should it have waited for the AI
+  setInterval(() => { layerTick(); if (layered() && !busy && performance.now() - lastT > 1000) tick(); }, 100);
+  async function layerIn(blob) {
+    const bmp = await createImageBitmap(blob).catch(() => null);
+    if (!bmp) return;
+    if (!layered()) { bmp.close(); return; }
+    const t = performance.now(), dt = t - layer.at; layer.at = t; layer.fps = dt < 5000 ? (layer.fps || 1000 / dt) * 0.8 + 200 / dt : 0; layer.n++;
+    if (outViewers && outWs && outWs.readyState === 1 && outWs.bufferedAmount < 2e6) {
+      const c = document.createElement('canvas'), s = Math.min(1, 640 / bmp.width); c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); outWs.send(`{"stuff": "${c.toDataURL('image/jpeg', 0.8).split(',')[1]}"}`);
+    }
+    view.stuff(bmp);
+  }
   function tick() {
-    if (!running || busy || inflight >= depth()) return;
+    if (!running || busy || (!layered() && inflight >= depth())) return;
     const pass = passThrough();
     if (!pass && (!ws || ws.readyState !== 1)) return;
     driftAdvance();
@@ -2544,7 +2593,7 @@
   if (params.get('stage') === '1') document.body.classList.add('hide', 'stage-only');
   const BIND = { prompt: 'prompt', strength: 'strength', mix: 'mix', zoom: 'zoom', rot: 'rot', hue: 'hue', sens: 'sens',
     quality: 'quality', size: 'size', seed: 'seed', model: 'model', rewrite: 'rewrite', playlist: 'playlist',
-    motion_sens: 'motion_sens', move_mode: 'move_mode', move_cam: 'move_cam', flow_kind: 'flow_kind', dance_kind: 'dance_kind', master: 'master', drift: 'drift', smooth: 'smooth', morph: 'morph', flow: 'flow', sharpen: 'sharpen', depth_light: 'depth_light', depth_lines: 'depth_lines', body_amt: 'body_amt', body_material: 'body_material', body_lines: 'body_lines', depth_ahead: 'depth_ahead', drift_prompt: 'drift_prompt', touch_amt: 'touch_amt', move_now: 'move_now', touch_mirror: 'touch_mirror', ap_words: 'ap_words', music_patterns: 'music_patterns', music_drop: 'music_drop', beat_snap: 'beat_snap', aspect: 'aspect', syphon: 'syphon', pose: 'pose', pose_scale: 'pose_scale',
+    motion_sens: 'motion_sens', move_mode: 'move_mode', move_cam: 'move_cam', flow_kind: 'flow_kind', dance_kind: 'dance_kind', master: 'master', drift: 'drift', smooth: 'smooth', morph: 'morph', flow: 'flow', sharpen: 'sharpen', depth_light: 'depth_light', depth_lines: 'depth_lines', body_amt: 'body_amt', body_look: 'body_look', body_grow: 'body_grow', body_grow_auto: 'body_grow_auto', depth_ahead: 'depth_ahead', drift_prompt: 'drift_prompt', touch_amt: 'touch_amt', move_now: 'move_now', touch_mirror: 'touch_mirror', ap_words: 'ap_words', music_patterns: 'music_patterns', music_drop: 'music_drop', beat_snap: 'beat_snap', aspect: 'aspect', syphon: 'syphon', pose: 'pose', pose_scale: 'pose_scale',
     interval: 'interval', shuffle: 'shuffle',
     music_pattern: 'music_pattern', auto: 'auto', auto_level: 'auto_level', auto_media: 'auto_media', auto_cam: 'auto_cam', auto_flow: 'auto_flow',
     cloud_bridge: 'cloud_bridge', fx: 'fx', fx_amt: 'fx_amt', fx_beat: 'fx_beat', cam_device: 'cam_device', flow_device: 'flow_device', flow_unproject: 'flow_unproject', fast: 'fast', edges: 'edges', edges_scale: 'edges_scale', flow_color: 'flow_color', flow_short: 'flow_short', clutch: 'clutch', dance_set: 'dance_set', dance_profile: 'dance_profile', flow_auto: 'flow_auto', flow_profile: 'flow_profile', flow_markers: 'flow_markers', marker_l: 'marker_l', marker_r: 'marker_r', style: 'style', style_amt: 'style_amt', style_ref: 'style_ref', style_ref_amt: 'style_ref_amt',
@@ -2555,7 +2604,7 @@
     stars: 'stars', stars_amt: 'stars_amt', star_laser: 'star_laser' };   // #271 (the projectors: starcard.js)
   // #224: the style worlds of Dreamy Eyes and the dream windows – the band of worlds asks, Dream says what is
   const worldBand = WorldBand.mount($('worldband'), { send: set => sendCtl({ set }) });
-  const NUM = new Set(['strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'seed', 'interval', 'motion_sens', 'pose_scale', 'drift', 'smooth', 'morph', 'flow', 'sharpen', 'depth_light', 'depth_lines', 'body_amt', 'touch_amt', 'move_now', 'master', 'auto_level', 'fx_amt', 'edges_scale', 'style_amt', 'style_ref_amt', 'wled_amt', 'hue_lamps_amt', 'stars_amt', 'claude_month', 'claude_day']);
+  const NUM = new Set(['strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'seed', 'interval', 'motion_sens', 'pose_scale', 'drift', 'smooth', 'morph', 'flow', 'sharpen', 'depth_light', 'depth_lines', 'body_amt', 'body_grow', 'touch_amt', 'move_now', 'master', 'auto_level', 'fx_amt', 'edges_scale', 'style_amt', 'style_ref_amt', 'wled_amt', 'hue_lamps_amt', 'stars_amt', 'claude_month', 'claude_day']);
   let ctl = null, applying = false;
   const sendCtl = m => { if (ctl && ctl.readyState === 1) ctl.send(JSON.stringify(m)); };
   // ---------- #212: the room light – the stage tells Dream the colour of what the audience sees (roomlight.js) ----------
@@ -3018,7 +3067,8 @@
   // "acts 0.52 = slider 0.03 · music +0.21 · movement +0.13 · minimum" (empty while the slider alone acts)
   setInterval(() => {
     let t = '';
-    if (passThrough()) t = T('AI off – the picture goes through unchanged');
+    if (layered()) t = T('The AI paints the material; the input goes through unchanged');
+    else if (passThrough()) t = T('AI off – the picture goes through unchanged');
     else {
       const p = strengthParts(), f = v => num(v, 2), add = [];
       if (p.music > 0.02) add.push(T('music +{v}', { v: f(p.music) }));
@@ -4699,11 +4749,12 @@
     const g = (mode === 'img' || mode === 'vid') && srcFrom === 'gallery' ? galleryNow.find(x => x.url === srcUrl) : null;
     if (g && g.prompt) src += ' ' + T('“{t}”', { t: g.prompt.slice(0, 40) + (g.prompt.length > 40 ? '…' : '') });
     const p = $('prompt').value.trim();
-    const what = passThrough() ? T('AI off – the input is shown directly')
+    const what = layered() ? T('the dream lies on it as material: “{p}”', { p: p.slice(0, 70) + (p.length > 70 ? '…' : '') })
+      : passThrough() ? T('AI off – the input is shown directly')
       : T('AI paints: “{p}” · transformation {s}', { p: p.slice(0, 70) + (p.length > 70 ? '…' : ''), s: num(+ui.strength.value, 2) });
     const t = T('Input: {src}', { src: src + (srcBy === 'auto' && apOn() ? ' (Autopilot)' : '') }) + ' · ' + what;
-    $('prompt').classList.toggle('resting', passThrough());   // transformation 0: the prompt rests (pale, see "Now running")
-    $('prompt').title = passThrough() ? T('AI off (transformation 0) – the input is shown directly, the prompt rests') : '';
+    $('prompt').classList.toggle('resting', aiOff());   // transformation 0: the prompt rests (pale, see "Now running")
+    $('prompt').title = aiOff() ? T('AI off (transformation 0) – the input is shown directly, the prompt rests') : '';
     if (t !== nowSaid) { nowSaid = t; nowSentAt = 0; $('nowtext').textContent = t; $('nowtext').title = t; }
     if (performance.now() - nowSentAt > 3000) { nowSentAt = performance.now(); sendCtl({ cmd: 'now', arg: { text: t } }); }   // a phone that just connected gets it too
     // the input picture itself, small: what goes into the AI (or straight to the screen when it is off)

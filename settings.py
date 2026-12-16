@@ -110,9 +110,8 @@ def _fx(v: str) -> str:
 # that registers itself with the style layer (static/dreamstyle.js); the first is today's look. A test compares.
 WORLDS = ("classic", "deepsea", "ink", "etching", "aurora", "smoke", "fractal", "yantra", "geometry", "mushroom", "organic")
 
-# #343: the materials and motifs on what the dream shows (static/depthlight.js: MATERIALS, MOTIFS)
-BODY_MATERIALS = ("light", "gold", "henna", "ink", "glass")
-BODY_LINES = ("lines", "glimmer", "brush", "graver", "curtain", "smoke", "nested", "lotus", "facets", "spores", "leaves")
+# #343, #345: the looks for the motif, each a material with a motif and its light (static/depthlight.js: BODIES)
+BODY_LOOKS = ("rings", "deepsea", "aurora", "gold", "henna", "ink", "dream", "dreamlight")
 
 
 # #249: movement is one engine with one mode at a time – a mode is a preset of the mapping table (dance.py: which
@@ -326,16 +325,17 @@ SETTINGS: dict[str, Setting] = {
                        help="Soft lights wander around and behind what the dream shows, as if they were in the room: Dream estimates the depth of every picture. Nothing in the picture moves or bends"),
     "depth_lines": num(0.0, 0.0, 1.0, target=True, weight=0.6, step=0.05, label="Patterns of light along the contours", fmt="pct", off="off",
                        help="Lines of light lie on the forms of the picture, follow a body and run around it. They wander and come and go with the lights; the style world gives them their motif. On faces they step back"),
-    # #343: the motif transformed – how much (a person before the camera, a picture, a clip, the dream), what the pattern
-    # on it is made of and which pattern it is ("": as the style world has it).
+    # #343: the motif transformed – how much (a person before the camera, a picture, a clip, the dream), in which look
+    # ("": as the style world has it).
     "body_amt": num(0.0, 0.0, 1.0, target=True, weight=0.6, step=0.05, label="More or less transformation of the motif", fmt="pct", off="off",
                     help="Rings, light and material lie on the forms of what the dream shows and follow them – a person before the camera, a picture, a clip, the dream itself. A face stays as it is"),
-    "body_material": text("", choices=("", *BODY_MATERIALS), label="Material",
-                          names=(("", "As the style world"), ("light", "Light"), ("gold", "Gold"), ("henna", "Henna"), ("ink", "Ink"), ("glass", "Glass"))),
-    "body_lines": text("", choices=("", *BODY_LINES), label="Contour style",
-                       names=(("", "As the style world"), ("lines", "Rings"), ("glimmer", "Glimmer"), ("brush", "Brush"), ("graver", "Engraving lines"),
-                              ("curtain", "Curtains"), ("smoke", "Smoke threads"), ("nested", "Fractal lines"), ("lotus", "Lotus"),
-                              ("facets", "Facets"), ("spores", "Spores"), ("leaves", "Leaves"))),
+    "body_look": text("", choices=("", *BODY_LOOKS), label="Look",
+                      names=(("", "As the style world"), ("rings", "Rings of light"), ("deepsea", "Deep sea"), ("aurora", "Aurora"), ("gold", "Gold lotus"),
+                             ("henna", "Henna leaves"), ("ink", "Ink brush"), ("dream", "Dream, painted"), ("dreamlight", "Dream as light"))),
+    # #345: how far the material has grown over the motif from its contours, and whether it grows and recedes by itself
+    "body_grow": num(1.0, 0.0, 1.0, target=True, weight=0.4, step=0.05, label="How far the material has grown", fmt="pct",
+                     help="The material and the patterns on the motif begin at its contours and grow over it: far left nothing yet, far right all of it"),
+    "body_grow_auto": flag(False, label="Grows and recedes by itself"),
     "depth_ahead": flag(True, label="Work out the depth of clips and pictures right away"),
     # auto, or a fixed pattern (Pulse, Jolt, Jump, Flow; #133: old German names too)
     "music_pattern": text("auto", choices=("auto", *playlists.PATTERNS), guest=True,

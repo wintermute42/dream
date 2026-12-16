@@ -26,12 +26,38 @@ test('the style world chooses motif and material, a card takes over; two are nev
     assert.equal(DL.MATERIALS[m.mat[0]], DL.MADE_OF[world] || 'light');
   }
   const l = DL.create(); run(l, 2, { body: 1, world: 'yantra' });
-  const seq = run(l, 3, { body: 1, world: 'yantra', material: 'ink', lines: 'leaves' }), turn = seq.findIndex(s => DL.MATERIALS[s.mat[0]] === 'ink');
+  const seq = run(l, 3, { body: 1, world: 'yantra', dress: 'henna' }), turn = seq.findIndex(s => DL.MATERIALS[s.mat[0]] === 'henna');
   assert.ok(turn > 0 && seq[turn].p < 0.01, 'changed while nothing shows');
   assert.equal(DL.MOTIFS[seq.at(-1).pat2[1]], 'leaves');
-  const odd = run(DL.create(), 2, { body: 1, world: 'yantra', material: 'velvet', lines: 'toString' }).at(-1);
+  const odd = run(DL.create(), 2, { body: 1, world: 'yantra', dress: 'toString' }).at(-1);
   assert.deepEqual([DL.MATERIALS[odd.mat[0]], DL.MOTIFS[odd.pat2[1]]], ['gold', 'lotus'], 'an unknown name: the world decides');
   assert.deepEqual(DL.unpack(JSON.parse(JSON.stringify(odd))).mat, odd.mat, 'the output windows get it');
+  const seen = new Set();
+  for (const [dress, d] of Object.entries(DL.BODIES)) {
+    const m = run(DL.create(), 2, { body: 1, world: 'smoke', dress }).at(-1), light = JSON.stringify(m.ca);
+    assert.deepEqual([DL.MATERIALS[m.mat[0]], DL.MOTIFS[m.pat2[1]], light], [d.stuff, d.motif, JSON.stringify(DL.LOOKS[d.world || 'smoke'].a)], dress);
+    assert.deepEqual(DL.unpack(JSON.parse(JSON.stringify(m))), m, dress); seen.add(m.mat[0] + ' ' + m.pat2[1]);
+  }
+  assert.equal(seen.size, Object.keys(DL.BODIES).length, 'no two looks alike');
+  assert.equal(run(DL.create(), 2, { p: 1, world: 'yantra', dress: 'ink' }).at(-1).pat2[1], DL.MOTIFS.indexOf('lotus'), 'the depth light alone keeps its world');
+});
+
+test('the material grows as far as the slider says, or comes and goes by itself (#345)', () => {
+  const grown = o => run(DL.create(), 3, { body: 1, ...o }).at(-1).grown[0];
+  assert.deepEqual([grown({}), grown({ grow: 0 }), grown({ grow: 0.4 }), grown({ grow: 'x' })], [1, 0, 0.4, 1]);
+  const l = DL.create(), all = run(l, 2 * DL.GROWS[3], { body: 1, grow: 0.8, self: true }).map(s => s.grown[0]);
+  assert.ok(all[5] < 0.02 && Math.max(...all) === 0.8 && all.slice(60 * DL.GROWS[2]).some(v => v === 0), 'from nothing as far as the slider, and back');
+  for (let i = 1; i < all.length; i++) assert.ok(Math.abs(all[i] - all[i - 1]) < 0.02, 'never a jump');
+  run(l, 0.1, { body: 1, grow: 0.8 }); const back = run(l, 3, { body: 1, grow: 0.8 }).map(s => s.grown[0]);
+  assert.equal(back.at(-1), 0.8, 'switched off: where the slider stands');
+});
+
+test('the dream as material: the input goes through, the AI paints beside it and never into it (#345)', () => {
+  const part = page.slice(page.indexOf('const layer = {'), page.indexOf('  function tick() {'));
+  assert.match(part, /mode === 'cam' \|\| \(mode === 'img' && !!srcImage\) \|\| \(mode === 'vid' && !!\$\('vid'\)\.src\)/, 'only with an input to lie on');
+  assert.match(page, /const passThrough = \(\) => \+ui\.strength\.value <= 0\.001 \|\| layered\(\);/);
+  assert.match(page, /if \(sentNear\[0\] === layer\.SENT \|\| layered\(\)\)/, 'a picture for the material is never shown as the stage');
+  assert.ok(!/drawImage\((?!bmp)/.test(part), 'nothing of the input goes into the dream');
 });
 
 test('a camera picture gets its own map; one at a time, and a Dream without depth is left alone', async () => {
@@ -48,29 +74,33 @@ test('a camera picture gets its own map; one at a time, and a Dream without dept
   assert.equal(await DL.feed({ put: () => {}, fetch: async () => { throw new Error('gone'); } }).pair('x'), null);
 });
 
-test('the button: to the live camera, and back to what was before', () => {
-  const now = { mode: 'vid', cam: false, rests: false, strength: 0.6, amt: 0, webgl: true }, go = Card.press(now, null);
-  assert.deepEqual(go.set, { mode: 'cam', strength: 0, body_amt: 0.7 });
-  const back = Card.press({ mode: 'cam', cam: true, rests: true, strength: 0, amt: 0.4, webgl: true }, go.before);
-  assert.deepEqual(back, { set: { mode: 'vid', strength: 0.6, body_amt: 0 }, before: null });
-  assert.equal(Card.press({ ...now, amt: 0.3 }, null).set.body_amt, 0.3, 'the amount chosen before stays');
-  assert.deepEqual(Card.press({ mode: 'cam', cam: true, rests: true, strength: 0, amt: 0.4 }, null).set, { mode: 'dream', strength: 0.45, body_amt: 0 });
-  const pure = Card.press({ ...now, strength: 0 }, null);
-  assert.equal(pure.before.strength, 0, 'a clip shown without the AI comes back without it');
+test('the button: on and off, and never another input', () => {
+  const clip = { input: true, rests: false, strength: 0.6, amt: 0 }, on = Card.press(clip, null);
+  assert.deepEqual(on.set, { body_amt: 0.7, strength: 0 });
+  const off = Card.press({ input: true, rests: true, strength: 0, amt: 0.4 }, on.before);
+  assert.deepEqual(off.set, { body_amt: 0, strength: 0.6 }, 'the AI as strong as before');
+  assert.equal(Card.press(clip, off.before).set.body_amt, 0.4, 'on again: as much as last time');
+  assert.equal(Card.press({ ...clip, amt: 0.3 }, null).set.body_amt, 0.3, 'the amount chosen before stays');
+  const dream = { input: false, rests: false, strength: 0.45, amt: 0 }, d = Card.press(dream, null);
+  assert.deepEqual(d.set, { body_amt: 0.7 }, 'the dream itself needs the AI');
+  assert.deepEqual(Card.press({ ...dream, amt: 0.7 }, d.before).set, { body_amt: 0 });
+  assert.deepEqual(Card.press({ input: true, rests: true, strength: 0, amt: 0.4 }, null).set, { body_amt: 0 }, 'the AI was off already: it stays off');
+  const set = page.match(/apply: set => \{.*/)[0];
+  assert.ok(!/mode/i.test(set), 'the page changes no input either');
 });
 
 test('one line for every state, with its German', () => {
-  const de = JSON.parse(readFileSync(at('static/i18n/de.json'), 'utf8')), s = { cam: true, rests: true, amt: 0.5, webgl: true };
-  const lines = [s, { ...s, webgl: false }, { ...s, cam: false, rests: false }, { ...s, amt: 0 }, { ...s, rests: false }].map(Card.lineOf);
-  assert.equal(new Set(lines).size, 5);
+  const de = JSON.parse(readFileSync(at('static/i18n/de.json'), 'utf8')), s = { cam: true, input: true, rests: true, amt: 0.5, webgl: true };
+  const lines = [s, { ...s, webgl: false }, { ...s, cam: false, input: false, rests: false }, { ...s, amt: 0 }, { ...s, rests: false },
+    ...['none', 'wait', 'on'].map(dream => ({ ...s, dream }))].map(Card.lineOf);
+  assert.equal(new Set(lines).size, 8);
   assert.match(page, /const bodyAmt = \(\) => \+\$\('body_amt'\)\.value;/, 'the slider acts on every input');
   for (const t of lines) assert.ok(de[t], t);
 });
 
 test('the choices are the same in the settings, the stage and the cards, each with its picture', () => {
   const listed = name => [...settings.match(new RegExp(name + ' = \\(([^)]*)\\)'))[1].matchAll(/"(\w+)"/g)].map(m => m[1]);
-  const cards = folder => [...page.match(new RegExp(`folder: '${folder}',\\s*names: (\\[\\[[\\s\\S]*?\\]\\])`))[1].matchAll(/\['(\w*)'/g)].map(m => m[1]);
-  assert.deepEqual(listed('BODY_MATERIALS'), DL.MATERIALS); assert.deepEqual(listed('BODY_LINES'), DL.MOTIFS);
-  assert.deepEqual(cards('material'), ['', ...DL.MATERIALS]); assert.deepEqual(cards('lines'), ['', ...DL.MOTIFS]);
-  for (const [kind, names] of [['material', DL.MATERIALS], ['lines', DL.MOTIFS]]) for (const n of ['world', ...names]) assert.ok(existsSync(at(`static/body/${kind}-${n}.webp`)), kind + ' ' + n);
+  const cards = [...page.match(/box: \$\('bodylooks'\)[\s\S]*?names: (\[\[[\s\S]*?\]\])/)[1].matchAll(/\['(\w*)'/g)].map(m => m[1]);
+  assert.deepEqual(listed('BODY_LOOKS'), Object.keys(DL.BODIES)); assert.deepEqual(cards, ['', ...Object.keys(DL.BODIES)]);
+  for (const n of ['world', ...Object.keys(DL.BODIES)]) assert.ok(existsSync(at(`static/body/${n}.webp`)), n);
 });

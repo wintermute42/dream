@@ -113,6 +113,10 @@ void main() {
 }`,
     // #344: the form of what the picture shows, for the patterns along its contours. `broad` blurs the nearness small, once
     // across and once down: r a little, g widely
+    // #345: a new picture of the dream soaks into the material: softly, never a cut
+    soak: `${HEAD}
+uniform sampler2D acc, tNew; uniform float share;
+void main() { o = vec4(mix(texture(acc, v).rgb, texture(tNew, v).rgb, share), 1.); }`,
     broad: `${HEAD}
 uniform sampler2D src; uniform vec2 dir; uniform float first;
 void main() {
@@ -250,7 +254,8 @@ void main() {
     // #282: the movement bends all of it at once (tWarp: the motion field of motionfield.js, warpK how much of it) –
     // what lay at u is shown where the body pushed it; the touch layers are drawn where the hands are, unbent.
     final: `${HEAD}${MORPH}
-uniform sampler2D tS, tF, tL0, tL1, tL2, tWarp, tP, tD, tR;
+uniform sampler2D tS, tF, tL0, tL1, tL2, tWarp, tP, tD, tR, tM;
+uniform vec4 faces[4]; uniform float grown;
 uniform vec4 rect, tint, lampA, lampB, haze, wave, pat, pat2, mat;
 uniform vec3 colA, colB;
 uniform float lightK, lineK;
@@ -292,8 +297,8 @@ void lamp(vec2 u, vec2 ud, float z, vec3 n, vec4 L, vec3 c, inout vec3 g, inout 
 // not like paint. Every style world has a motif of its own (depthlight.js MOTIFS).
 // pat: how many lines, how broad (0…1), how far they have wandered, how much they waver; pat2: how fine the motif is (cells
 // per height of the picture, petals around), which motif, the middle of what is near
-// mat (#343): what the motif is made of where it lies on something near (0 light, 1 gold, 2 henna, 3 ink, 4 glass), how
-// much of that, and (w) how dark the room behind gets
+// mat (#343): what the motif is made of where it lies on something near (0 light, 1 gold, 2 henna, 3 ink, 4 glass,
+// #345: 5 a picture of the dream painted on it, 6 the same as light), how much of that, and (w) how dark the room behind gets
 #define TAU 6.2832
 float rnd(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
 float waver(vec2 p) {
@@ -341,6 +346,20 @@ float bodily(vec2 ud) {
   }
   return smoothstep(.14, .4, z) * smoothstep(.05, .16, z - next);
 }
+// #345: how far the material has grown here (x) and the bright edge it grows with (y): it begins at the contours, where the
+// form falls away, and closes over the middle last, wavering like something alive
+vec2 growth(vec2 P, float z, float form) {
+  if (grown > .999) return vec2(1., 0.);
+  float late = .5 * smoothstep(.45, 1., form / max(z, .05)) + .36 * waver(P * 5.) + .14 * waver(P * 17.), m = smoothstep(late, late + .1, .26 + .84 * grown) * smoothstep(0., .06, grown);
+  return vec2(m, 4. * m * (1. - m));
+}
+// #345: the dream lies on the body: hung up where the motif stands, drawn around its forms, mirrored at its edges
+vec3 dreamt(vec2 u, vec2 nn) { vec2 q = .5 + (u - pat2.zw) * 1.25 + nn * .07; return texture(tM, 1. - abs(1. - mod(q, 2.))).rgb; }
+float unfaced(vec2 ud) {
+  float f = 1.;
+  for (int i = 0; i < 4; i++) if (faces[i].z > 0.) f = min(f, smoothstep(1.5, 2.4, mix(1., 1.5, smoothstep(.1, .4, faces[i].z)) * length((ud - faces[i].xy - vec2(0., faces[i].w * .15)) / faces[i].zw)));
+  return f;
+}
 vec3 contours(vec3 col, vec2 u, vec2 ud, vec3 g, float a) {
   int motif = int(pat2.y + .5);
   vec2 asp = vec2(box.x / box.y, 1.), P = u * asp, c = (u - pat2.zw) * asp; vec4 F = texture(tR, ud);
@@ -381,13 +400,21 @@ vec3 contours(vec3 col, vec2 u, vec2 ud, vec3 g, float a) {
   float clear = 1.;
   if (motif != 1 && motif != 5 && motif != 9) clear = smoothstep(.3, .1, step1) * smoothstep(.002, .009, steep);   // too close lines would flicker, on a flat place be blots
   vec3 hueOf = g / max(1e-3, max(g.r, max(g.g, g.b)));
-  float k = a * F.g * light * clear * (mat.x < .5 ? mix(1., 3. * smoothstep(.1, .5, F.g), mat.y) : 1.);   // (#343: a person bears more light, their face less)
+  vec3 D = texture(tD, ud).rgb; float on = mat.y > 0. ? mat.y * bodily(ud) : 0.; vec2 gw = growth(P, D.r, F.r);
+  float k = a * F.g * light * clear * (mat.x < .5 ? mix(1., 3. * smoothstep(.1, .5, F.g), mat.y) : 1.) * mix(1., gw.x, on) * (mat.x > 4.5 ? 1. - .6 * on : 1.);   // (#343: a person bears more light, their face less)
   vec3 bare = col;
   col *= 1. - min(1., k) * max(.25 * (1. - max(line, glow)), .8 * dark);
   col += hueOf * (line * .7 + glow * .3) * k * (.26 + 1.5 * l) * (1. - col);
   // #343: a material lies on the body, shaded and lit like it – a face keeps clear twice over
-  float on = mat.y * bodily(ud);
-  if (mat.x > .5 && on > 0.) {
+  if (mat.x > 4.5 && on > 0.) {
+    vec2 nn = D.gb * 2. - 1.; vec3 c = dreamt(u, nn);
+    float own = on * unfaced(ud) * mix(.2, 1., smoothstep(.03, .3, F.g)) * min(1., 1.5 * a), l0 = lum(bare), lit = .55 + .5 * light;
+    vec3 glowing = c * smoothstep(.03, .4, lum(c)) * 1.35;
+    vec3 m = mat.x < 5.5 ? c * (.16 + 1.25 * l0) * lit + c * .12 : bare * .45 + glowing * (.25 + 1.4 * l0) * lit * (1. - bare * .45);   // as light: the body in the dark, the bright parts of the dream thrown on it
+    col = mix(col, m, own * gw.x * (mat.x < 5.5 ? .92 : 1.));
+    col += (c * .6 + .4) * gw.y * own * .45 * (1. - col);
+  } else if (mat.x > .5 && on > 0.) {
+    on *= gw.x;
     float s = clamp(max(motif == 2 ? dark : line, glow * .55), 0., 1.), km = min(1., 1.7 * a * F.g * F.g * clear) * s, lit = .5 + .6 * light, deep = 1. - smoothstep(.04, .3, l);
     vec2 way = vec2(dFdx(x), dFdy(x)) / step1;           // raised: the edge towards the light from above is bright, the other dark
     float rim = 4. * s * (1. - s) * (fract(x) < .5 ? 1. : -1.) * (way.x * .5 - way.y * .85), up = max(rim, 0.), low = max(-rim, 0.);
@@ -567,6 +594,8 @@ void main() {
     // it exists only while the light is on.
     const maps = new Map(), room = target(gl.LINEAR, precise || BYTES), room2 = target(gl.LINEAR, precise || BYTES);
     const form = target(gl.LINEAR, precise || BYTES), form2 = target(gl.LINEAR, precise || BYTES), hill = target(gl.LINEAR, precise || BYTES), hill2 = target(gl.LINEAR, precise || BYTES);   // the relief, only while the patterns show
+    // #345: the picture of the dream that lies on the motif, and a second buffer to let the next one soak in
+    const dreamTex = texture(gl.LINEAR); let cloth = null, cloth2 = null, clothOf = null, clothRest = 0, clothK = 0;
     const swapped = (p, q) => { [p.tex, q.tex, p.fbo, q.fbo] = [q.tex, p.tex, q.fbo, p.fbo]; }, roomTurn = () => swapped(room, room2);
     let formReady = false, roomReady = false, roomOf = '', roomRest = 1, roomK = 0, roomAge = 0;
     function mapOf(el, bmp) {
@@ -579,6 +608,29 @@ void main() {
         m.of = bmp; m.w = bmp.width; m.h = bmp.height; m.n++;
       }
       return m;
+    }
+    // #345: how much of the dream's material may show (0: the dream has painted nothing yet)
+    function clothStep(f) {
+      const want = f.light && f.light.mat && f.light.mat[0] > 4, bmp = want ? f.stuff : null;
+      if (!want || !bmp || !bmp.width) {
+        if (!want && cloth) { for (const t of [cloth, cloth2]) { gl.deleteFramebuffer(t.fbo); gl.deleteTexture(t.tex); } cloth = cloth2 = null; }
+        clothOf = null; clothK = 0;
+        return 0;
+      }
+      if (bmp !== clothOf) {
+        gl.bindTexture(gl.TEXTURE_2D, dreamTex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bmp);
+        clothOf = bmp; clothRest = 1;
+      }
+      if (!cloth) { cloth = target(gl.LINEAR, precise || BYTES); cloth2 = target(gl.LINEAR, precise || BYTES); }
+      const fresh = [fit(cloth, bmp.width, bmp.height), fit(cloth2, bmp.width, bmp.height)].some(Boolean);
+      if (fresh || clothRest > SETTLED) {
+        const share = fresh ? 1 : 1 - Math.exp(-f.dt / 0.5);
+        draw('soak', { share }, { acc: cloth.tex, tNew: dreamTex }, cloth2); swapped(cloth, cloth2);
+        clothRest *= 1 - share; shown = '';
+      }
+      clothK += (1 - clothK) * (1 - Math.exp(-f.dt / 0.6)); if (clothK > 0.996) clothK = 1;
+      return clothK;
     }
     // how much of the light may show (0: no depth yet, or none came for a while); brings the room up to date
     function roomStep(f, front, back, p) {
@@ -754,6 +806,7 @@ void main() {
         } else { smoothReady = false; smoothWait = 0; }
         const li = f.light, roomNow = roomStep(f, front, back, pair(8, 8, false));   // #344
         const lightK = roomNow && Math.min(1, li.k) * roomNow, lineK = roomNow && li.p > 0 ? Math.min(1, li.p) * roomNow : 0;
+        const clothNow = clothStep(f);                   // #345
         let result = null;
         if (k > 0) result = effects({ ...f, smoothing }, (pw, ph) => pair(pw, ph, false)); else prevAt = -1;
         const paintTex = paint ? painted(paint, f.fxSize[0], f.fxSize[1], f.dt) : null;
@@ -773,12 +826,13 @@ void main() {
         const vals = { ...lying.vals, rect: f.rect, smoothOn: smoothing ? 1 : 0, k, inv, br: f.br, master: f.master, lay,
           hue: hueMatrix(hue), sat: satMatrix(f.sat), warpK: wp ? wp.k : 0, warpN: wp ? wp.n : 0, sharp,
           pxNew: px(front), pxOld: px(back), pxS: [1 / smooth.w, 1 / smooth.h], paintK: paintTex ? paint.k : 0, tint: tint || NO_TINT,
-          lightK, lineK, ...(lineK > 0 ? { pat: li.pat, pat2: li.pat2 } : {}), mat: li && li.mat ? [li.mat[0], li.mat[1], 0, li.mat[3] * roomNow] : NO_TINT, ...(lightK + lineK > 0 ? { lampA: li.a, lampB: li.b, colA: li.ca, colB: li.cb, haze: li.haze, wave: li.wave } : {}) };
+          lightK, lineK, ...(lineK > 0 ? { pat: li.pat, pat2: li.pat2 } : {}), mat: li && li.mat ? [li.mat[0], li.mat[1] * (li.mat[0] > 4 ? clothNow : 1), 0, li.mat[3] * roomNow] : NO_TINT,
+          grown: li && li.grown ? li.grown[0] : 1, ...(li && li.mat && li.mat[0] > 4 ? { 'faces[0]': new Float32Array(li.faces || 16) } : {}), ...(lightK + lineK > 0 ? { lampA: li.a, lampB: li.b, colA: li.ca, colB: li.cb, haze: li.haze, wave: li.wave } : {}) };
         // a still picture (no motion or fade, the smoothing caught up, no effect, layer or light painting at work) is not drawn again
         const still = (!smoothing || rest <= SETTLED) && !result && !lay.some(Boolean) && !paintTex ? JSON.stringify(vals) : '';
         if (still && still === shown) return;
         shown = still; drawn++;
-        last = { vals, texs: { ...lying.texs, tS: smooth.tex, tF: (result || smooth).tex, tL0: layerTex[0], tL1: layerTex[1], tL2: layerTex[2], tWarp: warpTex, tP: paintTex || smooth.tex, tD: room.tex, tR: form.tex } };
+        last = { vals, texs: { ...lying.texs, tS: smooth.tex, tF: (result || smooth).tex, tL0: layerTex[0], tL1: layerTex[1], tL2: layerTex[2], tWarp: warpTex, tP: paintTex || smooth.tex, tD: room.tex, tR: form.tex, tM: cloth ? cloth.tex : room.tex } };
         present();
       },
       // #205 (Pf-6 of #187): what the audience sees, small (w × h), as a canvas – without holding up the graphics card.
@@ -844,6 +898,7 @@ void main() {
     let rebase = null;                                 // #215: a new picture took over: how the one before lies against it (Fx.morph.rel)
     // #205: the picture now coming – since when, over how long, and the flow field it comes along
     const coming = { at: 0, ms: 0, flow: null };
+    let stuff = null;                                  // #345: the picture of the dream that is the material
     const depths = new Map();                          // #344: picture element → the depth map of the picture in it
     const mixAt = now => coming.ms > 0 ? Math.max(0, Math.min(1, (now - coming.at) / coming.ms)) : 1;
     // the picture's place in the window when it is shown letterboxed ("contain"); written only when it changes
@@ -923,7 +978,7 @@ void main() {
       chain.draw({ a, b, front, mix: mixAt(f.now), flow: coming.flow, mA: motion(a), mB: motion(b),
         rebase: rebase && [rebase.px, rebase.py, rebase.r * Math.PI / 180, rebase.s],
         tau: f.tau, dt: f.dt, fx: f.fx, k: fxK, br: f.br, sat: f.sat, master, layers: layers.map(l => l.on() ? l : null), warp: f.warp || null, sharp: f.sharp || 0, poi: f.poi, light: f.light || null,
-        depthA: depths.get(a) || null, depthB: depths.get(b) || null,
+        depthA: depths.get(a) || null, depthB: depths.get(b) || null, stuff,
         dpr: devicePixelRatio || 1, rect, ...laid });
     }
     return {
@@ -942,6 +997,8 @@ void main() {
       },
       // #344: the depth map of the picture now in el (an ImageBitmap of depth.py's JPEG) – may come later than the picture
       depth(el, map) { if (map) depths.set(el, map); else depths.delete(el); },
+      // #345: the picture of the dream (an ImageBitmap) that lies on the motif as its material; null: none
+      stuff(bmp) { if (stuff && stuff !== bmp && stuff.close) stuff.close(); stuff = bmp; },
       // one screen frame. f: {front (the picture element now shown), now (ms), dt (s), tau (smoothing, s), fx (the
       // effects' numbers as fx.js takes them, or null), k (how much of the effects shows, 0…1), sc (zoom of the whole
       // box), br, sat (brightness and saturation, 1 = unchanged), master (0…1), fps (#210: the WebGL chain draws at

@@ -238,7 +238,7 @@ async def out(sock: WebSocket):
                 feed_set(sock)
             if msg.get("text"):                    # {"fade": …} at a model switch, {"fx": …} the autopilot's effects
                 text = msg["text"]
-                if text.startswith(('{"depth"', '{"light"')):      # #344: the depth light – for output windows, not dream windows
+                if text.startswith(('{"depth"', '{"light"', '{"stuff"')):      # #344: the depth light, #345: the dream as material – for output windows, not dream windows
                     if feed["sock"] is sock and len(text) <= DEPTH_TEXT:
                         for v in list(hub.viewers):
                             if v not in hub.windows:
