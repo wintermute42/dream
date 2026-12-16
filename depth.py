@@ -267,6 +267,11 @@ class Engine:
             NSURL.fileURLWithPath_(fetch_model()), conf, None)
         if self.model is None:
             raise ModelError(f"the depth model could not be loaded: {err}")
+        # everything once, here: the frameworks' names are looked up at their first use, and two threads doing that at the
+        # same moment (`Live`: the depth and the faces) can fail with a KeyError
+        blank = np.zeros((H, W, 3), np.uint8)
+        self(blank)
+        self._look(blank)
 
     def _buffer(self, rgb: np.ndarray):
         q = self.q
