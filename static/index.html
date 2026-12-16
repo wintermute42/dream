@@ -1811,7 +1811,8 @@
     onLib: () => clipPlay.libraryChanged(null),
     onKept: kept => clipPlay.libraryChanged(kept)
   });
-  let clipSent = '', shownWorld = 'classic';          // the style world shown now (the autopilot's clips of it)
+  let clipSent = '', shownWorld = 'classic';          // the style world shown now
+  const worldNow = { world: 'classic', world_to: '', world_mix: 0 };   // the band's state: the autopilot's clips come from DreamClipPlay.worldOf(worldNow)
   setInterval(() => {                                  // what plays, for the mini player and Dream Control (4 times a second)
     const st = clipPlay.state(), key = JSON.stringify(st);
     if (key === clipSent) return;
@@ -2673,6 +2674,7 @@
         if (BIND[k]) { const el = $(BIND[k]); if (el.type === 'checkbox') el.checked = !!v; else el.value = v; }
         if (k.startsWith('world')) worldBand.set({ [k]: v });
         if (k === 'world') shownWorld = String(v);
+        if (k === 'world' || k === 'world_to' || k === 'world_mix') worldNow[k] = v;
         if (k === 'clip_fade' || k === 'clip_speed' || k === 'clip_order') { clipPlay.settings({ [k]: v }); clipDeck.settings({ [k]: v }); }   // #329
         if (k === 'mode' && v !== mode) origSetMode(v);
         if (k === 'backend') switchBackend(v);
@@ -4598,10 +4600,11 @@
     ap.mediaAt = performance.now() + (240000 + r() * 240000) * (1.4 - L);   // the next in ~3–9 minutes
     ap.busy = true;
     try {
-      const worldClip = DreamClipPlay.pickWorld(clipDeck.lib(), shownWorld, r);   // #329: now and then a clip of the shown world
+      const world = DreamClipPlay.worldOf(worldNow);   // during a crossfade the world it is nearer to
+      const worldClip = DreamClipPlay.pickWorld(clipDeck.lib(), world, r);   // #329: now and then a clip of the shown world
       if (worldClip && r() < 0.4) {
         apSay(T('plays a clip of the style world'));
-        srcBy = 'auto'; clipPlay.play(worldClip, 'world:' + shownWorld);
+        srcBy = 'auto'; clipPlay.play(worldClip, 'world:' + world);
       } else if (galleryNow.length && r() < 0.3) {
         const g = galleryNow[Math.floor(r() * galleryNow.length)];
         apSay(g.kind === 'clip' ? T('plays a clip from the gallery') : T('takes a picture from the gallery'));

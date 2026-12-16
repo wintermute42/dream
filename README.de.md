@@ -847,7 +847,8 @@ siehe unten), **🎞 Library …**, **✨ Clip aus dem Traum** und **☾** zurü
   (ffmpeg; abgelegt in `~/.local/state/dream/library-thumbs/`). Im Browser läuft ein Video nur in einem Format, das
   Chrome abspielt (H.264 oder VP9; HEVC-`.mov` eventuell nicht).
 - **Autopilot:** spielt ab und zu einen Clip der gezeigten Stilwelt ein (die Clips des Unterbewusstseins kennen ihre),
-  Favoriten dreimal so oft, und macht mit den Clips dieser Welt weiter.
+  Favoriten dreimal so oft, und macht mit den Clips dieser Welt weiter. Während zwei Welten ineinander überblenden, nimmt
+  er die Welt, der das Bild näher ist.
 - **Dateien:** `~/Pictures/Dream/Library/` (der Speicherordner, `DREAM_SAVE_DIR`). Neben einem Clip können zwei
   gleichnamige Dateien liegen: `.jpg` (sein Bild) und `.json` (Titel, Prompt, Welt, die Akte einer Szene, Modell,
   Lizenz, Datum). Favoriten und Collections stehen nach Dateinamen in `~/.config/dream/library.json`. Kein DXV:

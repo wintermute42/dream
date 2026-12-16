@@ -56,6 +56,14 @@ test('the autopilot takes a clip of the shown world, a favourite three times as 
   assert.equal(fav, 300);
 });
 
+test('during a crossfade of worlds the autopilot takes the clips of the world the picture is nearer to', () => {
+  assert.equal(P.worldOf({ world: 'ink' }), 'ink');
+  assert.equal(P.worldOf({ world: 'ink', world_to: 'smoke', world_mix: 0.3 }), 'ink');
+  assert.equal(P.worldOf({ world: 'ink', world_to: 'smoke', world_mix: 0.5 }), 'smoke');
+  assert.equal(P.worldOf({ world: 'ink', world_to: '', world_mix: 0.9 }), 'ink');
+  assert.equal(P.worldOf({}), 'classic');
+});
+
 test('seconds as shown', () => {
   assert.equal(P.fmt(7.56), '7.5 s');
   assert.equal(P.fmt(7.5, true), '7,5 s');

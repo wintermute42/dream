@@ -56,6 +56,12 @@
     return neighbour(list, id, 1, order, rnd);
   }
 
+  /** the world the autopilot's clips come from: while two worlds are crossfaded, the one the picture is nearer to */
+  function worldOf(st) {
+    const s = st || {};
+    return String((+s.world_mix >= 0.5 && s.world_to) ? s.world_to : (s.world || 'classic'));
+  }
+
   /** one clip of the shown world, favourites three times as likely (the autopilot); null when there is none */
   function pickWorld(lib, world, rnd = Math.random) {
     const list = members(lib, 'world:' + world);
@@ -234,7 +240,7 @@
       next: () => go(1), prev: () => go(-1), get current() { return cur; } };
   }
 
-  const api = { ORDERS, members, search, neighbour, after, pickWorld, fmt, speedAt, posOf, speedText, MIN_RATE, sameOrigin, create };
+  const api = { ORDERS, members, search, neighbour, after, worldOf, pickWorld, fmt, speedAt, posOf, speedText, MIN_RATE, sameOrigin, create };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DreamClipPlay = api;
 })(typeof window !== 'undefined' ? window : globalThis);
