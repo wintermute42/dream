@@ -62,14 +62,29 @@ test('the patterns have a slider of their own, wander without a jump and differ 
   const l = DL.create(), seq = run(l, 30, { k: 0, p: 1 });
   assert.equal(seq.at(-1).k, 0); assert.ok(seq.at(-1).p > 0.99);
   for (let i = 1; i < seq.length; i++) {
-    const d = (seq[i].pat[2] - seq[i - 1].pat[2] + 1) % 1;
+    const d = (seq[i].pat[2] - seq[i - 1].pat[2] + 2) % 2;
     assert.ok(d < 0.05, 'forward, and over the end of the pattern unseen');
   }
   assert.ok(new Set(seq.map(x => x.pat[2])).size > 100, 'they move');
   const off = run(l, 4, { k: 0, p: 0 });
   assert.equal(off.at(-1), null);
-  assert.equal(new Set(Object.values(DL.LOOKS).map(x => x.lines.join())).size, Object.keys(DL.LOOKS).length);
+  assert.deepEqual(Object.values(DL.LOOKS).map(x => x.lines[5]).sort(), [...DL.MOTIFS].sort(), 'every world has a motif of its own');
   assert.ok(DL.unpack(JSON.parse(JSON.stringify(seq.at(-1)))), 'an output window takes them without the light');
+});
+
+test('another world: the patterns fade out, then its own motif comes – never two, never a cut', () => {
+  const l = DL.create(); run(l, 3, { p: 1 });
+  const seq = run(l, 4, { p: 1, world: 'yantra' }), at = seq.findIndex(x => x.pat2[1] === DL.MOTIFS.indexOf('lotus'));
+  assert.ok(at > 0 && seq[at].p < 0.02 && seq[at - 1].p < 0.02, 'it changes unseen');
+  assert.ok(seq.at(-1).p > 0.99 && seq.slice(1).every((x, i) => Math.abs(x.p - seq[i].p) < 0.1));
+  assert.deepEqual(seq.at(-1).pat.slice(0, 2), DL.LOOKS.yantra.lines.slice(0, 2));
+});
+
+test('where faces are goes along, at most four, and only as sound numbers', () => {
+  const f = [0.5, 0.4, 0.1, 0.2], x = run(DL.create(), 1, { p: 1, faces: [f, [NaN, 1, 1, 1]] }).at(-1);
+  assert.deepEqual(x.faces.slice(0, 5), [...f, 0]); assert.equal(x.faces.length, 16);
+  assert.ok(run(DL.create(), 1, { p: 1, faces: Array(9).fill(f) }).at(-1).faces.every((v, i) => v === f[i % 4]));
+  assert.ok(DL.unpack(JSON.parse(JSON.stringify(x))));
 });
 
 test('an output window takes only a whole, sound message', () => {
@@ -94,14 +109,14 @@ function dream(answers) {
   const fetch = async (url, o) => {
     asked.push((o && o.method || 'GET') + ' ' + url);
     const a = await answers(url, o);
-    return { ok: a.status === undefined || a.status === 200, status: a.status || 200, json: async () => a.json, blob: async () => a.blob || 'map', headers: { get: () => a.near || '' } };
+    return { ok: a.status === undefined || a.status === 200, status: a.status || 200, json: async () => a.json, blob: async () => a.blob || 'map', headers: { get: n => (n === 'X-Faces' ? a.faces : a.near) || '' } };
   };
   return { fetch, asked };
 }
 const settle = () => new Promise(r => setTimeout(r, 5));
 
 test('a clip with its depth ready is lit with it; without, the picture is asked live', async () => {
-  const put = [], d = dream(url => (url.startsWith('/depth/ahead?') ? { json: { key: 'k', fps: 12, n: 24 } } : { near: '0.3,0.6' }));
+  const put = [], d = dream(url => (url.startsWith('/depth/ahead?') ? { json: { key: 'k', fps: 12, n: 24 } } : { near: '0.3,0.6', faces: '0.5,0.4,0.1,0.2;x,1' }));
   const f = DL.feed({ put: (...a) => put.push(a), fetch: d.fetch });
   assert.equal(f.at(1), null);
   f.source('/library/file/a b.mp4'); f.source('/library/file/a b.mp4'); await settle();
@@ -111,7 +126,7 @@ test('a clip with its depth ready is lit with it; without, the picture is asked 
   assert.equal(d.asked.at(-1), 'GET /depth/ahead/k/12'); assert.equal(f.from, 'own');
   await f.picture(2, 'jpeg', null);
   assert.equal(d.asked.at(-1), 'POST /depth'); assert.equal(f.from, 'live');
-  assert.deepEqual(put, [[1, 'map', [0.3, 0.6]], [2, 'map', [0.3, 0.6]]]);
+  assert.deepEqual(put, [[1, 'map', [0.3, 0.6], [[0.5, 0.4, 0.1, 0.2]]], [2, 'map', [0.3, 0.6], [[0.5, 0.4, 0.1, 0.2]]]]);
   f.source(''); assert.equal(f.at(1), null);
 });
 

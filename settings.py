@@ -321,7 +321,7 @@ SETTINGS: dict[str, Setting] = {
     "depth_light": num(0.0, 0.0, 1.0, target=True, weight=0.6, step=0.05, label="Depth light", fmt="pct", off="off",
                        help="Soft lights wander around and behind what the dream shows, as if they were in the room: Dream estimates the depth of every picture. Nothing in the picture moves or bends"),
     "depth_lines": num(0.0, 0.0, 1.0, target=True, weight=0.6, step=0.05, label="Patterns of light along the contours", fmt="pct", off="off",
-                       help="Lines of light lie on the forms of the picture, follow a body and run around it. They wander and come and go with the lights; the style world gives them their character. Where the picture has fine detail, such as eyes, they step back"),
+                       help="Lines of light lie on the forms of the picture, follow a body and run around it. They wander and come and go with the lights; the style world gives them their motif. On faces they step back"),
     "depth_ahead": flag(True, label="Work out the depth of clips and pictures right away"),
     # auto, or a fixed pattern (Pulse, Jolt, Jump, Flow; #133: old German names too)
     "music_pattern": text("auto", choices=("auto", *playlists.PATTERNS), guest=True,

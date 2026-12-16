@@ -29,6 +29,7 @@ dependencies = [
     "tinytuya==1.20.0",
     "pyobjc-framework-coreml>=12 ; sys_platform == 'darwin'",
     "pyobjc-framework-quartz>=12 ; sys_platform == 'darwin'",
+    "pyobjc-framework-vision>=12 ; sys_platform == 'darwin'",
 ]
 
 [dependency-groups]

@@ -624,7 +624,7 @@
   <div class="row">
     <label for="depth_light" title="Soft lights wander around and behind what the dream shows, as if they were in the room: Dream estimates the depth of every picture. Nothing in the picture moves or bends">Light around and behind the motif <span class="val" id="v-depth_light"></span></label>
     <input type="range" id="depth_light" min="0" max="1" step="0.05" value="0">
-    <label for="depth_lines" title="Lines of light lie on the forms of the picture, follow a body and run around it. They wander and come and go with the lights; the style world gives them their character. Where the picture has fine detail, such as eyes, they step back">Patterns of light along the contours <span class="val" id="v-depth_lines"></span></label>
+    <label for="depth_lines" title="Lines of light lie on the forms of the picture, follow a body and run around it. They wander and come and go with the lights; the style world gives them their motif. On faces they step back">Patterns of light along the contours <span class="val" id="v-depth_lines"></span></label>
     <input type="range" id="depth_lines" min="0" max="1" step="0.05" value="0">
     <div class="depthrow">
       <canvas id="depthview" width="112" height="63" role="img" aria-label="The depth Dream sees: near is bright; the two lights on their way"></canvas>
@@ -1347,12 +1347,13 @@
   const depthOn = () => depthWanted() && view.renderer === 'webgl2';
   const depthSource = () => (mode === 'vid' || mode === 'img' ? srcUrl : '');
   const depthLight = DreamDepthLight.create(), depthEls = new Map();      // picture element → {id, n: its number for the outputs}
-  let depthN = 0, depthNear = null, lightSent = null;
-  const depthFeed = DreamDepthLight.feed({ put: async (id, blob, at) => {
+  let depthN = 0, depthNear = null, depthFaces = [], lightSent = null;
+  const depthFeed = DreamDepthLight.feed({ put: async (id, blob, at, faces) => {
     const map = await createImageBitmap(blob, { colorSpaceConversion: 'none' }).catch(() => null);
     const hit = [...depthEls].find(([, d]) => d.id === id);
     if (!map || !hit) return;                          // that picture is gone already
     if (at) depthNear = at;
+    depthFaces = faces;
     view.depth(hit[0], map); depthCard.map(map);
     if (outViewers && outWs && outWs.readyState === 1 && outWs.bufferedAmount < 2e6) {
       const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -1373,7 +1374,7 @@
   }
   // the lights of this frame, and to the output windows (numbers only, thirty times a second while it is on)
   function depthStep(dt) {
-    const light = depthLight.step({ dt, k: view.renderer === 'webgl2' ? +$('depth_light').value : 0, p: view.renderer === 'webgl2' ? +$('depth_lines').value : 0, world: shownWorld, beat: mu.beatEnv * (1 - 0.7 * apCalmF()), near: depthNear });
+    const light = depthLight.step({ dt, k: view.renderer === 'webgl2' ? +$('depth_light').value : 0, p: view.renderer === 'webgl2' ? +$('depth_lines').value : 0, world: shownWorld, beat: mu.beatEnv * (1 - 0.7 * apCalmF()), near: depthNear, faces: depthFaces });
     depthCard.draw(light);
     if (outViewers && outWs && outWs.readyState === 1 && light !== lightSent) { outWs.send(`{"light": ${JSON.stringify(light)}}`); lightSent = light; }
     return light;

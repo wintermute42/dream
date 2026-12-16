@@ -20,6 +20,9 @@ def bright(rgb):
     return rgb.mean(axis=2).astype(np.float32) / 255.0
 
 
+bright.faces = lambda rgb: [(0.1, 0.5, 0.2, 0.3)] if (rgb > 243).mean() > 0.03 else []      # (a very bright picture has one)
+
+
 def disc(w=320, h=180, x=0.5, y=0.5, r=0.2, fore=230, back=20):
     yy, xx = np.mgrid[0:h, 0:w]
     inside = (xx / w - x) ** 2 * (w / h) ** 2 + (yy / h - y) ** 2 < r * r
@@ -46,7 +49,7 @@ def old(path):
 @pytest.mark.parametrize("size", [(896, 512), (512, 512), (360, 640)])
 def test_a_map_has_the_shape_of_its_picture_and_near_is_bright(size):
     img = disc(*size)
-    data, (x, y) = depth.Live(bright).map(jpeg(img))
+    data, (x, y), _ = depth.Live(bright).map(jpeg(img))
     m = opened(data)
     assert (m.shape[1], m.shape[0]) == depth.map_size(*size) and max(m.shape) == depth.SIDE
     h, w = m.shape[:2]
@@ -119,6 +122,16 @@ def test_a_cut_is_a_cut_and_a_movement_or_a_flash_is_none():
     assert not depth.is_cut(g(), np.clip(g() + 0.1, 0, 1))
 
 
+def test_faces_are_told_as_places_of_the_picture():
+    (x, y, w, h), small = depth.placed([(0.8, 0.8, 0.05, 0.05), (0.1, 0.5, 0.2, 0.3)], 320, 180)
+    assert abs(x - 0.2) < 1e-6 and 0.3 < y < 0.36 and w >= 0.1 and h >= 0.15 and small[2] < w          # y from above, the largest first
+    tall = depth.placed([(0.45, 0.5, 0.1, 0.2)], 180, 320)[0]
+    assert abs(tall[0] - 0.5) < 1e-3 and tall[2] > 0.1                     # without the bars of an upright picture
+    assert len(depth.placed([(0.1, 0.1, 0.1, 0.1)] * 9, 320, 180)) == depth.FACES
+    a = [[0.5, 0.5, 0.1, 0.1]]
+    assert depth.bridged([a, [], [], a, *[[]] * 8]) == [a] * 7 + [[]] * 5  # missed for a moment: still there
+
+
 # ---------- files made ahead ----------
 @pytest.fixture
 def places(sandbox):
@@ -141,7 +154,7 @@ def test_pictures_get_their_map_and_it_goes_with_them(places):
     key = paths.file_key(path)
     head = depth.read_head(key)
     assert (head["n"], head["fps"], head["w"], head["h"]) == (1, 0, 384, 216)
-    assert opened(depth.read_map(key, 0)).shape == (216, 384, 3)
+    assert opened(depth.read_map(key, 0)).shape == (216, 384, 3) and head["faces"] == [[]]
     assert depth.read_map(key, 1) is None and depth.read_map(key, -1) is None
     assert oct(os.stat(depth.ahead_path(key)).st_mode & 0o777) == "0o600"
     os.remove(path)
@@ -210,6 +223,7 @@ def test_a_clip_gets_twelve_maps_a_second_in_order_also_across_chunks_and_cuts(p
     for i in (3, 14, 19, 25, 37):
         assert abs(head["centres"][i][0] - (0.2 + 0.6 * i / 39)) < 0.05, i
     assert abs(head["centres"][50][0] - 0.23) < 0.08
+    assert not head["faces"][10] and head["faces"][50][0][0] == 0.2          # the faces belong to their picture
     monkeypatch.setattr(depth, "MAX_S", 2)
     longer = os.path.join(places[0], "long.mp4")
     shutil.copy(path, longer)
@@ -255,7 +269,8 @@ def test_the_stage_gets_the_map_of_its_picture(server, feed, monkeypatch):
     c = local(server)
     r = c.post("/depth", content=jpeg(disc()))
     assert r.status_code == 200 and opened(r.content).shape == (216, 384, 3) and r.headers["x-near"].startswith("0.")
-    assert r.headers["cache-control"] == "no-store"
+    assert r.headers["cache-control"] == "no-store" and r.headers["x-faces"] == ""
+    assert c.post("/depth", content=jpeg(disc(fore=255))).headers["x-faces"].startswith("0.2,0.3")
     assert c.post("/depth", content=b"nothing").status_code == 415 and feed.state_now()["model"] == "ready"
     monkeypatch.setattr(feed, "MAX_PICTURE", 10)
     assert c.post("/depth", content=jpeg(disc())).status_code == 413

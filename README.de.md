@@ -540,10 +540,16 @@ Nur Helligkeit und Farbe ändern sich – **im Bild verschiebt und verbiegt sich
   keine gibt.
 - **Lichtmuster entlang der Konturen** (der zweite Regler, `depth_lines`, 0 = aus): Linien aus Licht liegen auf den Formen des
   Bildes, folgen einem Körper, laufen um ihn herum und wandern langsam. Sie entstehen im Schein der zwei Lichter und auf der
-  Helligkeit des Bildes selbst, kommen und gehen also mit dem Licht, statt wie Farbe darauf zu liegen. Jede Stilwelt hat
-  ihre eigenen: breite, schwankende Bänder (Tiefsee, Aurora, Rauch), feine Schraffur (Kupferstich), Blütenblätter (Yantra),
-  Perlen (Pilze). Wo das Bild feine Einzelheiten hat, etwa Augen und Haare, treten sie zurück. Beide Regler wirken
-  einzeln oder zusammen.
+  Helligkeit des Bildes selbst, kommen und gehen also mit dem Licht, statt wie Farbe darauf zu liegen. Beide Regler
+  wirken einzeln oder zusammen.
+- **Jede Stilwelt hat ihr eigenes Motiv:** Klassisch – ruhige Linien; Tiefsee – glimmende Punkte wie Ketten aus Plankton;
+  Tusche – Pinselstriche als Schatten mit hellem Rand; Kupferstich – feine Linien, im Schatten gekreuzt; Aurora – Vorhänge
+  mit Strahlen; Rauch – Fäden, die sich teilen und auflösen; Fraktal – Linien, die sich kleiner wiederholen; Yantra –
+  Ringe aus Lotusblättern um das Motiv; Geometrie – gerade Linien mit klaren Winkeln; Pilze – runde Sporen, manche mit
+  Ring; Organisch – Ranken mit Blättern. Wechselt die Welt, verschwindet erst das alte Motiv, dann kommt das neue.
+- **Gesichter bleiben fast frei:** Dream sucht Gesichter mit Apples Vision, nur auf diesem Mac, und nimmt die Muster dort auf
+  ein Fünftel zurück. Es merkt sich nur ihren Platz im Bild (bis zu vier). Auch wo das Bild feine Einzelheiten hat, etwa
+  Augen und Haare, treten die Muster zurück.
 - **Die Farben** folgen der Stilwelt; ein Beat macht die Lichter etwas heller.
 - **Clips und Bilder bekommen ihre Tiefe sofort:** Sobald ein Clip in der Library liegt (vom Unterbewusstsein, von RunPod
   oder von dir) oder ein Bild im Medienordner, wird seine Tiefe im Hintergrund berechnet – von Dream, solange es läuft,
@@ -553,15 +559,15 @@ Nur Helligkeit und Farbe ändern sich – **im Bild verschiebt und verbiegt sich
 - **Während der Traum läuft:** Solange der Traum die Formen seines Clips oder Bildes behält (Verwandlung bis 60 %, Traumanteil bis 50 %), gilt
   die vorab berechnete Tiefe. Sonst schätzt Dream die Tiefe jedes KI-Bildes, das es gerade gemalt hat, auf der Neural
   Engine neben dem Traum: etwa 26 ms pro Bild. Gemessen mit SD-Turbo bei 896×512: 2,80 Bilder/s ohne Licht, 2,72 mit;
-  in einem zweiten Lauf 3,18 ohne und 3,09 mit Licht und Mustern. Die Bühne bleibt bei 60 Bildern/s.
+  in späteren Läufen 3,20 ohne und 3,10 mit Licht und Mustern. Die Bühne bleibt bei 60 Bildern/s.
 - **Was es braucht:** einen Mac mit Apple-Chip und einmal Internet (das Modell Depth Anything V2 Small, etwa 50 MB). Ist das
   Licht aus, liegt nichts davon im Speicher; eine Minute nach dem letzten Bild wird es freigegeben.
 
 **Grenzen:** Das Licht braucht WebGL 2; Canvas 2D, Traumfenster und die Syphon-Quelle zeigen das Bild ohne. Unter Spiegel,
 Kaleidoskop, Mandala und Tunnel tritt es zurück, denn sie falten das Bild von seiner Tiefe weg. Tiefe ist geschätzt: In
 flachen, grafischen Bildern gibt es wenig davon, und feines Haar oder Nebel kann falsch eingeordnet werden.
-Die Muster kennen keine Gesichter, nur feine Einzelheiten: Auf einem großen, glatten Gesicht können schwache Linien auch
-über den Mund laufen.
+Ein Gesicht, das weit weggedreht, halb verdeckt oder stark übermalt ist, wird vielleicht nicht erkannt; dann können
+schwache Muster darüberlaufen.
 
 **Wenn kein Licht kommt:** Lies die Zeile in der Karte. „Nicht auf diesem Rechner“ – kein Apple-Chip, oder `DREAM_DEPTH=off` ist
 gesetzt. „Gerade keine Tiefe“ – meist konnte das Modell nicht geladen werden; Dream versucht es nach einer halben Minute von

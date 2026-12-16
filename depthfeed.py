@@ -77,8 +77,9 @@ async def _ask(fn, *args):
     return await loop.run_in_executor(live["pool"], fn, *args)
 
 
-def _map(data: bytes, centre) -> Response:
-    return Response(data, media_type="image/jpeg", headers={"X-Near": f"{centre[0]},{centre[1]}", "Cache-Control": "no-store"})
+def _map(data: bytes, centre, faces) -> Response:
+    return Response(data, media_type="image/jpeg", headers={"X-Near": f"{centre[0]},{centre[1]}", "Cache-Control": "no-store",
+                                                            "X-Faces": ";".join(",".join(map(str, f)) for f in faces)})
 
 
 @app.post("/depth")
@@ -148,7 +149,7 @@ def depth_ahead_map(key: str, i: int):
     key = next((k for k in depth.kept() if k == key), "")       # a name of the folder, never the request's string
     h = _head(key) if key else None
     data = depth.read_map(key, i, h) if h else None
-    return _map(data, h["centres"][i]) if data else JSONResponse({"error": "gone"}, status_code=404)
+    return _map(data, h["centres"][i], h["faces"][i]) if data else JSONResponse({"error": "gone"}, status_code=404)
 
 
 def ahead_step() -> None:

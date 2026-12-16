@@ -3,7 +3,7 @@
 // chain (gl-stage.js) draws them with the depth of the picture, which Dream works out (depth.py) and `feed` fetches.
 //
 //   const light = DreamDepthLight.create();
-//   light.step({ dt, k, p, world, beat, near })   the numbers for the chain, or null while it is off
+//   light.step({ dt, k, p, world, beat, near, faces })   the numbers for the chain, or null while it is off
 //   const feed = DreamDepthLight.feed({ put, fetch });   the depth map for every picture the stage shows
 //
 // Everything here is pure but `feed` (which asks Dream over http): tests/js/depthlight.test.mjs.
@@ -12,20 +12,22 @@
   const STEP = 1 / 30;                                  // the lights move thirty times a second: nothing more is drawn for them
   // what the lights look like in each style world: the two lights, the haze (its colour and how thick), how fast they
   // wander, how strong the wave is. Light in a room, not paint: never a pure colour. lines: the patterns along the
-  // contours – how many, how broad, how fast they wander, how much they waver, petals, beads.
+  // contours – how many, how broad, how fast they wander, how much they waver, how fine the motif is, and the motif.
+  const MOTIFS = ['lines', 'glimmer', 'brush', 'graver', 'curtain', 'smoke', 'nested', 'lotus', 'facets', 'spores', 'leaves'];   // their numbers in the shader
   const LOOKS = {
-    classic:   { a: [1.00, 0.80, 0.58], b: [0.56, 0.70, 1.00], haze: [0.70, 0.74, 1.00, 0.34], pace: 1.0, wave: 0.55, lines: [9, 0.22, 0.1, 0.35, 0, 0] },
-    deepsea:   { a: [0.45, 0.95, 0.90], b: [0.40, 0.58, 1.00], haze: [0.30, 0.72, 0.86, 0.50], pace: 0.7, wave: 0.80, lines: [7, 0.3, 0.12, 1.3, 0, 0] },
-    ink:       { a: [1.00, 0.95, 0.86], b: [0.66, 0.74, 0.86], haze: [0.82, 0.84, 0.88, 0.26], pace: 0.7, wave: 0.35, lines: [6, 0.34, 0.05, 1.0, 0, 0] },
-    etching:   { a: [1.00, 0.90, 0.72], b: [0.80, 0.76, 0.70], haze: [0.90, 0.82, 0.68, 0.20], pace: 0.8, wave: 0.35, lines: [20, 0.3, 0.06, 0.15, 0, 0] },
-    aurora:    { a: [0.52, 1.00, 0.72], b: [0.72, 0.56, 1.00], haze: [0.44, 0.92, 0.76, 0.46], pace: 0.8, wave: 0.85, lines: [5, 0.38, 0.12, 1.5, 0, 0] },
-    smoke:     { a: [1.00, 0.84, 0.66], b: [0.72, 0.80, 0.80], haze: [0.80, 0.80, 0.78, 0.56], pace: 0.6, wave: 0.40, lines: [5, 0.38, 0.07, 1.9, 0, 0] },
-    fractal:   { a: [1.00, 0.66, 0.86], b: [0.50, 0.86, 1.00], haze: [0.78, 0.66, 1.00, 0.32], pace: 1.3, wave: 0.80, lines: [13, 0.26, 0.16, 0.9, 0.5, 0] },
-    yantra:    { a: [1.00, 0.80, 0.46], b: [1.00, 0.60, 0.56], haze: [1.00, 0.78, 0.50, 0.34], pace: 0.8, wave: 0.70, lines: [10, 0.24, 0.1, 0, 1.4, 0] },
-    geometry:  { a: [0.92, 0.94, 1.00], b: [0.60, 0.76, 1.00], haze: [0.74, 0.80, 1.00, 0.22], pace: 1.0, wave: 0.50, lines: [11, 0.16, 0.1, 0, 0.6, 0] },
-    mushroom:  { a: [1.00, 0.70, 0.60], b: [0.62, 0.90, 0.66], haze: [0.84, 0.72, 0.92, 0.42], pace: 1.0, wave: 0.65, lines: [8, 0.34, 0.1, 0.7, 0.5, 1] },
-    organic:   { a: [1.00, 0.82, 0.56], b: [0.66, 0.92, 0.66], haze: [0.84, 0.88, 0.62, 0.38], pace: 0.8, wave: 0.50, lines: [8, 0.36, 0.08, 0.8, 0, 0.6] },
+    classic:   { a: [1.00, 0.80, 0.58], b: [0.56, 0.70, 1.00], haze: [0.70, 0.74, 1.00, 0.34], pace: 1.0, wave: 0.55, lines: [9, 0.22, 0.1, 0.35, 1, 'lines'] },
+    deepsea:   { a: [0.45, 0.95, 0.90], b: [0.40, 0.58, 1.00], haze: [0.30, 0.72, 0.86, 0.50], pace: 0.7, wave: 0.80, lines: [9, 0.2, 0.07, 0.6, 12, 'glimmer'] },
+    ink:       { a: [1.00, 0.95, 0.86], b: [0.66, 0.74, 0.86], haze: [0.82, 0.84, 0.88, 0.26], pace: 0.7, wave: 0.35, lines: [6, 0.34, 0.05, 0.9, 1, 'brush'] },
+    etching:   { a: [1.00, 0.90, 0.72], b: [0.80, 0.76, 0.70], haze: [0.90, 0.82, 0.68, 0.20], pace: 0.8, wave: 0.35, lines: [18, 0.3, 0.06, 0.12, 46, 'graver'] },
+    aurora:    { a: [0.52, 1.00, 0.72], b: [0.72, 0.56, 1.00], haze: [0.44, 0.92, 0.76, 0.46], pace: 0.8, wave: 0.85, lines: [5, 0.3, 0.12, 0.7, 34, 'curtain'] },
+    smoke:     { a: [1.00, 0.84, 0.66], b: [0.72, 0.80, 0.80], haze: [0.80, 0.80, 0.78, 0.56], pace: 0.6, wave: 0.40, lines: [5, 0.3, 0.07, 0.3, 1, 'smoke'] },
+    fractal:   { a: [1.00, 0.66, 0.86], b: [0.50, 0.86, 1.00], haze: [0.78, 0.66, 1.00, 0.32], pace: 1.3, wave: 0.80, lines: [7, 0.2, 0.12, 0.1, 5, 'nested'] },
+    yantra:    { a: [1.00, 0.80, 0.46], b: [1.00, 0.60, 0.56], haze: [1.00, 0.78, 0.50, 0.34], pace: 0.8, wave: 0.70, lines: [6, 0.16, 0.1, 0, 12, 'lotus'] },
+    geometry:  { a: [0.92, 0.94, 1.00], b: [0.60, 0.76, 1.00], haze: [0.74, 0.80, 1.00, 0.22], pace: 1.0, wave: 0.50, lines: [7, 0.14, 0.08, 0, 6, 'facets'] },
+    mushroom:  { a: [1.00, 0.70, 0.60], b: [0.62, 0.90, 0.66], haze: [0.84, 0.72, 0.92, 0.42], pace: 1.0, wave: 0.65, lines: [7, 0.1, 0.07, 0.4, 11, 'spores'] },
+    organic:   { a: [1.00, 0.82, 0.56], b: [0.66, 0.92, 0.66], haze: [0.84, 0.88, 0.62, 0.38], pace: 0.8, wave: 0.50, lines: [6, 0.09, 0.06, 0.4, 9, 'leaves'] },
   };
+  const TURN = 0.7;                                     // another world: its patterns come when the last ones have faded (s each)
   const WAVE_EVERY = 11, WAVE_S = 4.2;                  // seconds from wave to wave, and for its way from far to near
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r3 = v => Math.round(v * 1000) / 1000 + 0;
   const lookOf = world => LOOKS[world] || LOOKS.classic;
@@ -36,44 +38,49 @@
     return [near[0] + wide * Math.cos(phi), near[1] - lift + 0.2 * Math.sin(phi * 0.61 + 1), 0.6 + (s > 0 ? 0.95 : 0.48) * s];
   }
   function create() {
-    let k = 0, p = 0, went = 0, phi = 0.6, owed = 0, clock = 3, out = null, shown = null;
+    let k = 0, p = 0, went = 0, phi = 0.6, owed = 0, clock = 3, out = null, shown = null, lines = null, there = 1;
     const near = [0.5, 0.5];
     const glide = (list, goal, s) => list.forEach((v, i) => { list[i] = v + (goal[i] - v) * s; });
     return {
-      // dt (s), k and p (the sliders of the light and of the patterns, 0…1), world (the style world), beat (0…1), near ([x, y]: where the near things are)
-      step({ dt, k: want = 0, p: wantP = 0, world = 'classic', beat = 0, near: at = null }) {
+      // dt (s), k and p (the sliders of the light and of the patterns, 0…1), world (the style world), beat (0…1), near ([x, y]: where the near things are),
+      // faces ([x, y, half width, half height], the largest first: hardly any pattern there)
+      step({ dt, k: want = 0, p: wantP = 0, world = 'classic', beat = 0, near: at = null, faces = [] }) {
         want = clamp(+want || 0, 0, 1); wantP = clamp(+wantP || 0, 0, 1);
-        if (want <= 0 && k < 0.004 && wantP <= 0 && p < 0.004) { k = p = 0; out = null; shown = null; return null; }
+        if (want <= 0 && k < 0.004 && wantP <= 0 && p < 0.004) { k = p = 0; out = shown = lines = null; return null; }
         owed += clamp(dt, 0, 0.25);
         if (out && owed < STEP - 0.002) return out;
         const d = owed, look = lookOf(world); owed = 0;
         const soft = 1 - Math.exp(-d / 0.35); k += (want - k) * soft; p += (wantP - p) * soft;
         if (want <= 0 && k < 0.004) k = 0;
         if (wantP <= 0 && p < 0.004) p = 0;
-        if (!shown) shown = { a: [...look.a], b: [...look.b], haze: [...look.haze], pace: [look.pace], wave: [look.wave], lines: [...look.lines] };
+        if (!shown) shown = { a: [...look.a], b: [...look.b], haze: [...look.haze], pace: [look.pace], wave: [look.wave] };
         const s = 1 - Math.exp(-d / 2);                 // another world: its light comes over a few seconds
-        glide(shown.a, look.a, s); glide(shown.b, look.b, s); glide(shown.haze, look.haze, s); glide(shown.pace, [look.pace], s); glide(shown.wave, [look.wave], s); glide(shown.lines, look.lines, s);
+        glide(shown.a, look.a, s); glide(shown.b, look.b, s); glide(shown.haze, look.haze, s); glide(shown.pace, [look.pace], s); glide(shown.wave, [look.wave], s);
         if (at && at.every(Number.isFinite)) glide(near, [clamp(at[0], 0.2, 0.8), clamp(at[1], 0.25, 0.75)], 1 - Math.exp(-d / 2.5));
         phi += d * 0.42 * shown.pace[0]; clock += d;
-        const [n, broad, flow, waver, petals, beads] = shown.lines;
-        went = (went + d * flow * n / 4) % 1;           // the pattern repeats: its way starts over unseen
+        if (!lines) { lines = look.lines; there = 1; }
+        there = clamp(there + (lines === look.lines ? d : -d) / TURN, 0, 1);      // two motifs are never mixed
+        if (there <= 0) lines = look.lines;
+        const [n, broad, flow, waver, fine, motif] = lines;
+        went = (went + d * flow * n / 4) % 2;           // the pattern repeats (the lotus every second ring): its way starts over unseen
         const more = 1 + 0.35 * clamp(beat, 0, 1), w = (clock % WAVE_EVERY) / WAVE_S;
         const a = place(phi, near, 0.4, 0.14), b = place(-phi * 0.73 + 2.4, near, 0.46, 0.02);
         out = { k: r3(k), a: [...a.map(r3), r3(1.0 * more)], b: [...b.map(r3), r3(0.72 * more)], ca: shown.a.map(r3), cb: shown.b.map(r3),
           haze: shown.haze.map(r3), wave: w < 1 ? [r3(-0.3 + 1.6 * w), 0.16, r3(shown.wave[0] * Math.sin(Math.PI * w) * more), 0] : [0, 0.16, 0, 0],
-          p: r3(p), pat: [r3(n), r3(broad), r3(went), r3(waver)], pat2: [r3(petals), r3(beads), r3(near[0]), r3(near[1])] };
+          p: r3(p * there * there * (3 - 2 * there)), pat: [r3(n), r3(broad), r3(went), r3(waver)], pat2: [fine, MOTIFS.indexOf(motif), r3(near[0]), r3(near[1])],
+          faces: Array.from({ length: 16 }, (_, i) => r3(+(faces[i >> 2] || [])[i % 4] || 0)) };
         return out;
       },
     };
   }
   // the numbers as an output window takes them from a message: anything else is no light
-  const SHAPE = { a: 4, b: 4, ca: 3, cb: 3, haze: 4, wave: 4, pat: 4, pat2: 4 };
+  const SHAPE = { a: 4, b: 4, ca: 3, cb: 3, haze: 4, wave: 4, pat: 4, pat2: 4, faces: 16 };
   function unpack(m) {
     if (!m || typeof m !== 'object' || !(m.k >= 0) || !(m.p >= 0) || !(m.k + m.p > 0)) return null;
     const out = { k: Math.min(1, m.k), p: Math.min(1, m.p) };
     for (const [n, len] of Object.entries(SHAPE)) {
       if (!Array.isArray(m[n]) || m[n].length !== len || !m[n].every(Number.isFinite)) return null;
-      out[n] = m[n].map(v => clamp(v, n === 'pat' ? -40 : -4, n === 'pat' ? 40 : 4));
+      out[n] = m[n].map(v => clamp(v, n.startsWith('pat') ? -99 : -4, n.startsWith('pat') ? 99 : 4));
     }
     out.wave[1] = Math.max(0.01, out.wave[1]);
     return out;
@@ -88,18 +95,19 @@
   // which map of a clip belongs to a moment: n maps, fps a second (0: a still picture)
   const indexAt = (info, t) => (info.fps > 0 ? clamp(Math.round((+t || 0) * info.fps), 0, info.n - 1) : 0);
 
-  // o: {put(id, blob, near): the map for the picture `id`, fetch, now}
+  // o: {put(id, blob, near, faces): the map for the picture `id`, fetch, now}
   function feed({ put, fetch = root.fetch && root.fetch.bind(root), now = () => performance.now() }) {
     const src = { url: '', info: null, at: -1e9, asking: false };
     let busy = false, waitUntil = 0, from = '', gotAt = -1e9, newest = 0;
     const nearOf = r => { const v = (r.headers.get('X-Near') || '').split(',').map(Number); return v.length === 2 && v.every(Number.isFinite) ? v : null; };
+    const facesOf = r => (r.headers.get('X-Faces') || '').split(';').map(f => f.split(',').map(Number)).filter(f => f.length === 4 && f.every(Number.isFinite)).slice(0, 4);
     async function take(id, kind, ask) {
       const r = await ask();
       if (!r.ok) return r.status;
       const blob = await r.blob();
       if (id < newest) return 200;                      // a later picture has its map already
       newest = id; from = kind; gotAt = now();
-      put(id, blob, nearOf(r));
+      put(id, blob, nearOf(r), facesOf(r));
       return 200;
     }
     return {
@@ -134,6 +142,6 @@
       get from() { return now() - gotAt < 3000 ? from : ''; },
     };
   }
-  const api = { STEP, LOOKS, WAVE_EVERY, WAVE_S, KEEPS, place, create, unpack, keeps, indexAt, feed };
+  const api = { STEP, LOOKS, MOTIFS, WAVE_EVERY, WAVE_S, KEEPS, place, create, unpack, keeps, indexAt, feed };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DreamDepthLight = api;
 })(typeof window !== 'undefined' ? window : globalThis);

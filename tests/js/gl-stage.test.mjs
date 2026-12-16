@@ -95,6 +95,8 @@ test('WebGL 2 chain against the Canvas 2D drawing', { skip: !chrome && !process.
     assert.ok(l && l.turns >= 4, 'several lines from the middle of a round form outwards');
     assert.ok(l.mean > 1.5 && l.moved > 1, 'they are seen, and they wander');
     assert.ok(l.bare <= 0.6, 'without depth there are none');
+    assert.ok(l.seen > 0.3 && l.apart > 0.3, 'every motif is drawn, and no two are alike');
+    assert.ok(l.face < 0.6 * l.mean, 'a face gets hardly any');
     assert.ok(l.kept, 'every edge of the picture is still where it was');
   });
   await t.test('the room light reads the picture without the master (#212)', st => {

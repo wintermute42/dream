@@ -6,13 +6,14 @@ PyTorch. It is fetched once, at a fixed revision, and kept compiled in the state
 
 A map is a small JPEG of its picture: red is how near a place is (bright = near), green and blue are which way its
 surface faces (128 = towards the viewer) – worked out here from the fine numbers, because eight bits of nearness alone
-would show steps.
+would show steps. Beside it goes where faces are (Apple's Vision, on this Mac like the model; only their place, at most
+four, never who it is), so that the stage keeps its patterns off them.
 
 Two ways lead to a map:
 - live (`live_map`, in a process of its own that depthfeed.py keeps): the picture the dream has just painted.
 - ahead (`uv run python depth.py ahead`): every clip of the library and every picture or clip in the media folder gets its
   maps as soon as it exists – started by Dream and by the subconscious. One file per source in the state folder
-  (`depth/ahead/<key>.dpt`), never beside the owner's video; smoothed in time both ways, so nothing flickers.
+  (`depth/ahead-<version>/<key>.dpt`), never beside the owner's video; smoothed in time both ways, so nothing flickers.
 
 Without a Mac, without the package or with DREAM_DEPTH=off there is no depth and everything else works as before."""
 import contextlib
@@ -46,7 +47,9 @@ FPS = 12                         # maps per second of a clip
 MAX_S = 600                      # a longer video gets none (it would take minutes and much room)
 CHUNK, LAP = 240, 24             # maps smoothed together, and how many of them the next chunk looks at again
 MAGIC = b"DRMZ"
-VERSION = 1
+VERSION = 2                      # (2: with the faces) – part of the folder's name, so all maps are made anew
+FACES = 4                        # at most this many faces, the largest first
+FACE_GAP = 3                     # so many pictures of a clip a face may be missed and still counts as there
 PICTURES = (".jpg", ".jpeg", ".png", ".webp", ".gif")
 VIDEOS = (".mp4", ".m4v", ".mov", ".webm")
 SETTLE_S = 2.0                   # a file that is still being written is left alone
@@ -137,6 +140,27 @@ def centre(z: np.ndarray) -> tuple:
             round(float((w.sum(1) * (np.arange(h) + 0.5)).sum() / total / h), 3))
 
 
+def placed(boxes: list, w: int, h: int) -> list:
+    """Faces as the model's picture holds them (x, y, width, height as shares, y from below, as Vision counts) → their
+    middle and half size as shares of the picture of w × h, the largest first."""
+    out = []
+    for x, y, bw, bh in boxes:
+        if w < h:                                        # the bars of an upright picture taken off
+            inner = upright(w, h) / W
+            x, bw = (x - (1 - inner) / 2) / inner, bw / inner
+        out.append([round(v, 3) for v in (x + bw / 2, 1 - y - bh * 0.55, bw * 0.55, bh * 0.6)])   # (the box ends at the brows)
+    return sorted(out, key=lambda f: -f[2] * f[3])[:FACES]
+
+
+def bridged(faces: list) -> list:
+    """The faces of a shot's pictures, picture by picture; where one has none it takes those of a close neighbour."""
+    out = []
+    for i, f in enumerate(faces):
+        near_by = (faces[j] for n in range(1, FACE_GAP + 1) for j in (i - n, i + n) if 0 <= j < len(faces) and faces[j])
+        out.append(f or next(near_by, []))
+    return out
+
+
 def small_grey(img: Image.Image, size: tuple) -> np.ndarray:
     return np.asarray(img.convert("L").resize(size, Image.BOX), np.float32) / 255.0
 
@@ -191,7 +215,7 @@ def folder() -> str:
 
 def available() -> bool:
     return (sys.platform == "darwin" and os.environ.get("DREAM_DEPTH") != "off"
-            and all(importlib.util.find_spec(m) is not None for m in ("CoreML", "Quartz")))
+            and all(importlib.util.find_spec(m) is not None for m in ("CoreML", "Quartz", "Vision")))
 
 
 def model_path() -> str:
@@ -224,14 +248,16 @@ def fetch_model() -> str:
 
 
 class Engine:
-    """The model, loaded: a picture of W × H in, how near every place is out (bigger = nearer, its own scale)."""
+    """The model, loaded: a picture of W × H in, how near every place is out (bigger = nearer, its own scale); `faces`:
+    where faces are in it."""
 
     def __init__(self):
         import CoreML
         import objc
         import Quartz
+        import Vision
         from Foundation import NSURL
-        self.ml, self.q, self.pool = CoreML, Quartz, objc.autorelease_pool
+        self.ml, self.q, self.vision, self.pool = CoreML, Quartz, Vision, objc.autorelease_pool
         conf = CoreML.MLModelConfiguration.alloc().init()
         conf.setComputeUnits_(CoreML.MLComputeUnitsCPUAndNeuralEngine)    # never the graphics card: the dream needs it
         self.model, err = CoreML.MLModel.modelWithContentsOfURL_configuration_error_(
@@ -239,18 +265,45 @@ class Engine:
         if self.model is None:
             raise ModelError(f"the depth model could not be loaded: {err}")
 
+    def _buffer(self, rgb: np.ndarray):
+        q = self.q
+        _, pb = q.CVPixelBufferCreate(None, W, H, q.kCVPixelFormatType_32BGRA, None, None)
+        q.CVPixelBufferLockBaseAddress(pb, 0)
+        row = q.CVPixelBufferGetBytesPerRow(pb)
+        px = np.frombuffer(q.CVPixelBufferGetBaseAddress(pb).as_buffer(row * H), np.uint8).reshape(H, row)
+        bgra = np.full((H, W, 4), 255, np.uint8)
+        bgra[..., :3] = rgb[..., ::-1]
+        px[:, :W * 4] = bgra.reshape(H, W * 4)
+        del px
+        q.CVPixelBufferUnlockBaseAddress(pb, 0)
+        return pb
+
+    def faces(self, rgb: np.ndarray) -> list:
+        """[(x, y, width, height)] as shares, y from below. A face that fills the picture is only found with room around
+        it: where none is found the picture is looked at once more, half as large on grey."""
+        got = self._look(rgb)
+        if not got:
+            small = np.full_like(rgb, 110)
+            small[H // 4:H // 4 + H // 2, W // 4:W // 4 + W // 2] = np.asarray(
+                Image.fromarray(rgb).resize((W // 2, H // 2), Image.BOX))
+            x0, y0 = W // 4 / W, 1 - (H // 4 + H // 2) / H
+            got = [((x - x0) * 2, (y - y0) * 2, w * 2, h * 2) for x, y, w, h in self._look(small)]
+        return got
+
+    def _look(self, rgb: np.ndarray) -> list:
+        """A picture Vision cannot read has no faces: the map counts."""
+        with self.pool():
+            ask = self.vision.VNDetectFaceRectanglesRequest.alloc().init()
+            hand = self.vision.VNImageRequestHandler.alloc().initWithCVPixelBuffer_options_(self._buffer(rgb), None)
+            if not hand.performRequests_error_([ask], None)[0]:
+                return []
+            boxes = [f.boundingBox() for f in ask.results() or []]
+            return [(b.origin.x, b.origin.y, b.size.width, b.size.height) for b in boxes]
+
     def __call__(self, rgb: np.ndarray) -> np.ndarray:
         q, ml = self.q, self.ml
         with self.pool():
-            _, pb = q.CVPixelBufferCreate(None, W, H, q.kCVPixelFormatType_32BGRA, None, None)
-            q.CVPixelBufferLockBaseAddress(pb, 0)
-            row = q.CVPixelBufferGetBytesPerRow(pb)
-            px = np.frombuffer(q.CVPixelBufferGetBaseAddress(pb).as_buffer(row * H), np.uint8).reshape(H, row)
-            bgra = np.full((H, W, 4), 255, np.uint8)
-            bgra[..., :3] = rgb[..., ::-1]
-            px[:, :W * 4] = bgra.reshape(H, W * 4)
-            del px
-            q.CVPixelBufferUnlockBaseAddress(pb, 0)
+            pb = self._buffer(rgb)
             given, _ = ml.MLDictionaryFeatureProvider.alloc().initWithDictionary_error_(
                 {"image": ml.MLFeatureValue.featureValueWithPixelBuffer_(pb)}, None)
             got, err = self.model.predictionFromFeatures_error_(given, None)
@@ -284,20 +337,21 @@ class Live:
 
     def map(self, jpeg: bytes) -> tuple:
         img = Image.open(io.BytesIO(jpeg))
-        raw = unfitted((self.model or engine())(fitted(img)), *img.size)
+        model, rgb = self.model or engine(), fitted(img)
+        raw = unfitted(model(rgb), *img.size)
         grey, ends = small_grey(img, (32, 18)), reach(raw)
         fresh = self.ends is None or is_cut(self.grey, grey)
         self.ends = ends if fresh else tuple(a + (b - a) * 0.25 for a, b in zip(self.ends, ends))
         self.grey = grey
         z = near(raw, *self.ends)
-        return pack_map(z), centre(z)
+        return pack_map(z), centre(z), placed(model.faces(rgb), *img.size)
 
 
 _live: dict = {"it": None}
 
 
 def live_map(jpeg: bytes) -> tuple:
-    """(map, centre of the near things) – asked of the live process."""
+    """(map, centre of the near things, faces) – asked of the live process."""
     if _live["it"] is None:
         _live["it"] = Live()
     return _live["it"].map(jpeg)
@@ -311,7 +365,7 @@ def live_ready() -> bool:
 
 # ---------- ahead: files with the maps of a clip or a picture ----------
 def ahead_dir() -> str:
-    return os.path.join(folder(), "ahead")
+    return os.path.join(folder(), f"ahead-{VERSION}")
 
 
 def ahead_path(key: str) -> str:
@@ -331,19 +385,20 @@ class Writer:
     Appears under its name only when it is complete."""
 
     def __init__(self, path: str):
-        self.path, self.sizes, self.centres = path, [], []
+        self.path, self.sizes, self.centres, self.faces = path, [], [], []
         os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
         self.body = tempfile.TemporaryFile(dir=os.path.dirname(path))
 
-    def add(self, z: np.ndarray):
+    def add(self, z: np.ndarray, faces: list):
         data = pack_map(z)
         self.body.write(data)
         self.sizes.append(len(data))
         self.centres.append(centre(z))
+        self.faces.append(faces)
 
     def close(self, fps: float, w: int, h: int):
         head = json.dumps({"v": VERSION, "fps": fps, "n": len(self.sizes), "w": w, "h": h, "sizes": self.sizes,
-                           "centres": self.centres}, separators=(",", ":")).encode()
+                           "centres": self.centres, "faces": self.faces}, separators=(",", ":")).encode()
         tmp = f"{self.path}.{os.getpid()}.part"
         self.body.seek(0)
         with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "wb") as f:
@@ -361,7 +416,7 @@ def read_head(key: str) -> dict | None:
                 return None
             n = struct.unpack(">I", start[4:])[0]
             head = json.loads(f.read(n))
-        if not isinstance(head, dict) or head.get("v") != VERSION or head["n"] != len(head["sizes"]) or head["n"] < 1:
+        if not isinstance(head, dict) or head.get("v") != VERSION or not head["n"] == len(head["sizes"]) == len(head["faces"]) or head["n"] < 1:
             return None
         head["at"] = (np.cumsum([0, *head["sizes"]]) + 8 + n).tolist()
         return head
@@ -497,9 +552,10 @@ def make_ahead(key: str, path: str, model) -> int:
     """The maps of one clip or picture; how many."""
     if os.path.splitext(path)[1].lower() in PICTURES:
         img = Image.open(path)
-        z = near(raw := unfitted(model(fitted(img)), *img.size), *reach(raw))
+        rgb = fitted(img)
+        z = near(raw := unfitted(model(rgb), *img.size), *reach(raw))
         out = Writer(ahead_path(key))
-        out.add(z)
+        out.add(z, placed(model.faces(rgb), *img.size))
         out.close(0, *map_size(*img.size))
         return 1
     secs = video_secs(path)
@@ -507,16 +563,16 @@ def make_ahead(key: str, path: str, model) -> int:
         raise TooLong(f"longer than {MAX_S // 60} minutes")
     w, h = video_size(path)
     size, out = map_size(w, h), Writer(ahead_path(key))
-    raws, greys, lap = [], [], 0                         # lap: how many at the front were written with the chunk before
+    raws, greys, seen, lap = [], [], [], 0                         # lap: how many at the front were written with the chunk before
 
     def write(last: bool):
         """Smooths what is there and writes it; keeps the end for the next chunk unless the shot is over."""
-        nonlocal raws, greys, lap
-        done = calm(raws, greys)
+        nonlocal raws, greys, seen, lap
+        done, where = calm(raws, greys), bridged(seen)
         upto = len(done) if last else len(done) - LAP // 2
-        for z in done[lap:upto]:
-            out.add(z)
-        raws, greys, lap = ([], [], 0) if last else (raws[-LAP:], greys[-LAP:], LAP - LAP // 2)
+        for z, faces in zip(done[lap:upto], where[lap:upto]):
+            out.add(z, faces)
+        raws, greys, seen, lap = ([], [], [], 0) if last else (raws[-LAP:], greys[-LAP:], seen[-LAP:], LAP - LAP // 2)
 
     for rgb in pictures_of(path, w, h):
         grey = unfitted(np.asarray(Image.fromarray(rgb).convert("L"), np.float32) / 255.0, w, h)
@@ -524,6 +580,7 @@ def make_ahead(key: str, path: str, model) -> int:
             write(True)
         raws.append(unfitted(model(rgb), w, h))
         greys.append(grey)
+        seen.append(placed(model.faces(rgb), w, h))
         if len(raws) >= CHUNK:
             write(False)
     write(True)

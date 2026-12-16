@@ -519,9 +519,16 @@ colour change – **nothing in the picture moves or bends, so a face stays the f
   bright) with the two lights on their way; the line beside it says where the depth comes from or why there is none.
 - **Patterns of light along the contours** (the second slider, `depth_lines`, 0 = off): lines of light lie on the forms of
   the picture, follow a body and run around it, and wander slowly. They are drawn with the light of the two lights and on
-  the picture's own brightness, so they come and go with the lights instead of lying on it like paint. Each style world has its own:
-  broad wavering bands (deep sea, aurora, smoke), fine hatching (engraving), petals (yantra), beads (mushrooms). Where the
-  picture has fine detail, such as eyes and hair, they step back. Both sliders work alone or together.
+  the picture's own brightness, so they come and go with the lights instead of lying on it like paint. Both
+  sliders work alone or together.
+- **Every style world has its own motif:** classic – calm lines; deep sea – glimmering points like strings of plankton;
+  ink – brush strokes as a shadow with a bright edge; engraving – fine lines, crossed in the shadow; aurora – curtains with
+  rays; smoke – threads that part and dissolve; fractal – lines that repeat themselves smaller; yantra – rings of lotus
+  leaves around the motif; geometry – straight lines with clear corners; mushrooms – round spores, some with a ring;
+  organic – tendrils with leaves. When the world changes, the old motif fades out before the new one comes.
+- **Faces stay nearly free:** Dream looks for faces with Apple's Vision, on this Mac only, and takes the patterns back to a
+  fifth there. It keeps nothing but their place in the picture (up to four). Where the picture has fine detail, such as
+  eyes and hair, the patterns step back as well.
 - **The colours** follow the style world; a beat makes the lights a little brighter.
 - **Clips and pictures get their depth right away:** as soon as a clip is in the library (made by the subconscious, on
   RunPod, or put there by you) or a picture in the media folder, its depth is worked out in the background – by Dream
@@ -531,14 +538,14 @@ colour change – **nothing in the picture moves or bends, so a face stays the f
 - **While the dream plays:** as long as the dream keeps the shapes of its clip or picture (transformation up to 60 %, dream share up to 50 %),
   the depth worked out beforehand is used. Otherwise Dream estimates the depth of every AI picture it has just painted,
   on the Neural Engine, beside the dream: about 26 ms per picture. Measured with SD-Turbo at 896×512: 2.80 pictures/s
-  without the light, 2.72 with it; in a second run 3.18 without and 3.09 with light and patterns. The stage stays at 60 frames/s.
+  without the light, 2.72 with it; in later runs 3.20 without and 3.10 with light and patterns. The stage stays at 60 frames/s.
 - **What it needs:** a Mac with Apple chip and, once, the internet (the model Depth Anything V2 Small, about 50 MB). With
   the light off nothing of it is in memory; it is let go a minute after the last picture.
 
 **Limits:** the light needs WebGL 2; Canvas 2D, dream windows and the Syphon source show the picture without it. Under
 mirror, kaleidoscope, mandala and tunnel it steps back, because they fold the picture away from its depth. Depth is an
-estimate: in flat, graphic pictures there is little of it, and fine hair or mist can be judged wrongly. The patterns know
-no faces, only fine detail: on a large, smooth face faint lines can also run over the mouth.
+estimate: in flat, graphic pictures there is little of it, and fine hair or mist can be judged wrongly. A face
+that is turned far away, half hidden or strongly painted over may not be recognised; then faint patterns can run over it.
 
 **If no light comes:** read the line in the card. “Not on this computer” – no Apple chip, or `DREAM_DEPTH=off` is set. “No
 depth right now” – usually the model could not be fetched; Dream tries again by itself after half a minute. The maps lie in
