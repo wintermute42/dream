@@ -165,6 +165,23 @@ void main() {
   vec2 up = vec2(dFdx(form) / dFdx(v.x) * box.y / box.x, dFdy(form) / dFdy(v.y));
   o = vec4(form, share < 1. ? mix(texture(acc, v).g, bears, share) : bears, clamp(up / 16. + .5, 0., 1.));
 }`,
+    // for every place the outline of the motif close by, where things grow out of it or swim along it: there the depth
+    // jumps, on the way uphill. rg: how far away it is, ba: which way is uphill (the middle: there is none)
+    edge: `${HEAD}
+uniform sampler2D tD, tR; uniform vec2 box;
+${BODILY}
+void main() {
+  vec2 asp = vec2(box.x / box.y, 1.), up = texture(tR, v).ba - .5; o = vec4(.5);
+  if (length(up) < .004) return;
+  up = normalize(up); float was = texture(tD, v - up * .09 / asp).r, jump = .07, at = 9.;
+  for (int k = 1; k <= 9; k++) {
+    float s = float(k) * .02 - .09, z = texture(tD, v + up * s / asp).r;
+    if (z - was > jump) { jump = z - was; at = s - .01; }
+    was = z;
+  }
+  if (at > 1. || bodily(v + up * (at + .02) / asp) < .3) return;   // (a floor is no motif)
+  o = vec4(up * (at - .006) * 4. + .5, up * .5 + .5);
+}`,
     // the picture as a few coarse cells (mosaic, print raster): each cell takes the picture at its middle, as fx.js does
     down: `${HEAD}
 uniform sampler2D src;
@@ -268,7 +285,7 @@ void main() {
     // #282: the movement bends all of it at once (tWarp: the motion field of motionfield.js, warpK how much of it) –
     // what lay at u is shown where the body pushed it; the touch layers are drawn where the hands are, unbent.
     final: `${HEAD}${MORPH}
-uniform sampler2D tS, tF, tL0, tL1, tL2, tWarp, tP, tD, tR, tM;
+uniform sampler2D tS, tF, tL0, tL1, tL2, tWarp, tP, tD, tR, tE, tM;
 uniform vec4 faces[4]; uniform float grown;
 uniform vec4 rect, tint, lampA, lampB, haze, wave, pat, pat2, mat;
 uniform vec3 colA, colB;
@@ -363,18 +380,12 @@ float dust(vec2 P, vec4 F, float n, float px) {
   return sum * smoothstep(.35, .7, waver(P * 6. + 3.) * .6 + waver(P * 15.) * .4);
 }
 ${BODILY}
-// where the outline of the motif runs through a cell of 1 / N around C: there the depth jumps, on the way uphill
-bool outline(vec2 C, vec2 asp, float N, out vec2 root, out vec2 up) {
-  up = texture(tR, C / asp).ba - .5; root = C;
-  if (length(up) < .004) return false;
-  up = normalize(up); float was = texture(tD, (C - up * .5 / N) / asp).r, jump = .07, at = 9.;
-  for (int k = 1; k <= 6; k++) {
-    float s = float(k) / 6. - .5, z = texture(tD, (C + up * s / N) / asp).r;
-    if (z - was > jump) { jump = z - was; at = s - .083; }
-    was = z;
-  }
-  if (at > 1. || bodily((C + up * (at + .12) / N) / asp) < .3) return false;   // (a floor is no motif)
-  root = C + up * (at - .05) / N; return true;
+// the outline of the motif near C, worked out once for every depth (the program edge): the place and which way it goes uphill
+bool outline(vec2 C, vec2 asp, out vec2 root, out vec2 up) {
+  vec2 at = C / asp; vec4 E = texelFetch(tE, ivec2(clamp(at, 0., .9999) * vec2(textureSize(tE, 0))), 0);
+  up = E.ba * 2. - 1.; root = C + (E.rg - .5) * .25;
+  if (length(up) < .5 || any(notEqual(at, clamp(at, 0., 1.)))) return false;
+  up = normalize(up); return true;
 }
 // jellyfish: they swim along the outline, all the same way round, the bell ahead, the threads streaming behind
 vec2 jellies(vec2 P, vec2 asp, float px) {
@@ -384,12 +395,12 @@ vec2 jellies(vec2 P, vec2 asp, float px) {
     for (int y = -1; y <= 1; y++) for (int i = -1; i <= 1; i++) {
       vec2 id = cell + vec2(i, y); float r1 = rnd(id + float(l) * 37.), r2 = rnd(id + 17.3);
       vec2 C = (id + .5 + (vec2(r1, r2) - .5) * .3) / N, at, up;
-      if (length(C - P) * N > 1.6 || !outline(C, asp, N, at, up)) continue;
+      if (length(C - P) * N > 1.6 || !outline(C, asp, at, up)) continue;
       float f = fract(pat.z + r1), beat = sin(TAU * (pat.z * 3. + r2)), way = (f - .5) * 1.3 + .03 * beat;
       at -= up * (.1 + .16 * r2) / N; vec2 go = vec2(up.y, -up.x);
-      for (int k = 0; k < 5; k++) {                    // along the line of equal height it is on, so it follows every bend
+      for (int k = 0; k < 3; k++) {                    // along the line of equal height it is on, so it follows every bend
         vec2 w = texture(tR, at / asp).ba - .5; if (length(w) > .004) go = normalize(vec2(w.y, -w.x));
-        at += go * way * .2 / N;
+        at += go * way * .333 / N;
       }
       go = normalize(go + vec2(go.y, -go.x) * .25 * sin(TAU * (pat.z + r1)));
       float s = .42 + .2 * r2, b = px * N / s * 1.4, there = smoothstep(0., .18, f) * smoothstep(1., .82, f);
@@ -413,7 +424,7 @@ vec2 boughs(vec2 P, vec2 asp, float px) {
     for (int y = -1; y <= 1; y++) for (int i = -1; i <= 1; i++) {
       vec2 id = cell + vec2(i, y); float r1 = rnd(id + float(l) * 37.), r2 = rnd(id + 17.3);
       vec2 C = (id + .5 + (vec2(r1, r2) - .5) * .4) / N, root, up;
-      if (length(C - P) * N > 1.5 || !outline(C, asp, N, root, up)) continue;
+      if (length(C - P) * N > 1.5 || !outline(C, asp, root, up)) continue;
       vec2 out1 = -normalize(texture(tR, root / asp).ba - .5 + up * .02), d = (P - root) * N;
       float size = .62 + .4 * r2, life = .5 - .5 * cos(TAU * (pat.z + r1)), g = smoothstep(.0, .75, life) * 7.;
       if (dot(d, d) > size * size * 1.35) continue;
@@ -686,7 +697,7 @@ void main() {
     // reads: the maps on the same way into each other as their pictures, and steadied in time like the smoothing. All of
     // it exists only while the light is on.
     const maps = new Map(), room = target(gl.LINEAR, precise || BYTES), room2 = target(gl.LINEAR, precise || BYTES);
-    const form = target(gl.LINEAR, precise || BYTES), form2 = target(gl.LINEAR, precise || BYTES), hill = target(gl.LINEAR, precise || BYTES), hill2 = target(gl.LINEAR, precise || BYTES);   // the relief, only while the patterns show
+    const form = target(gl.LINEAR, precise || BYTES), form2 = target(gl.LINEAR, precise || BYTES), hill = target(gl.LINEAR, precise || BYTES), hill2 = target(gl.LINEAR, precise || BYTES), edge = target(gl.NEAREST, precise || BYTES);   // the relief, only while the patterns show
     // #345: the picture of the dream that lies on the motif, and a second buffer to let the next one soak in
     const dreamTex = texture(gl.LINEAR); let cloth = null, cloth2 = null, clothOf = null, clothRest = 0, clothK = 0;
     const swapped = (p, q) => { [p.tex, q.tex, p.fbo, q.fbo] = [q.tex, p.tex, q.fbo, p.fbo]; }, roomTurn = () => swapped(room, room2);
@@ -728,7 +739,7 @@ void main() {
     // how much of the light may show (0: no depth yet, or none came for a while); brings the room up to date
     function roomStep(f, front, back, p) {
       const lines = !!f.light && f.light.p > 0;
-      if (!lines && form.w > 1) for (const t of [form, form2, hill, hill2]) fit(t, 1, 1);
+      if (!lines && form.w > 1) for (const t of [form, form2, hill, hill2, edge]) fit(t, 1, 1);
       if (!lines) formReady = false;
       if (!f.light || !(f.light.k > 0 || lines)) {
         if (room.w > 1) { fit(room, 1, 1); fit(room2, 1, 1); for (const m of maps.values()) gl.deleteTexture(m.tex); maps.clear(); }
@@ -766,6 +777,7 @@ void main() {
         draw('broad', { dir: [1 / bw, 0], first: 1 }, { src: room.tex }, hill); draw('broad', { dir: [0, 1 / bh], first: 0 }, { src: hill.tex }, hill2);
         draw('relief', { box: [sw, sh], cNew: cover(front.w, front.h, sw, sh), share: formReady ? 1 - Math.exp(-f.dt / (f.light.mat && f.light.mat[2] ? 0.1 : 0.4)) : 1, 'faces[0]': new Float32Array(f.light.faces || 16) }, { tD: room.tex, tB: hill2.tex, tN: front.tex, acc: form.tex }, form2);
         swapped(form, form2); formReady = true; shown = '';
+        fit(edge, bw * 2, bh * 2); draw('edge', { box: [sw, sh] }, { tD: room.tex, tR: form.tex }, edge);
       }
       // it comes softly with the first depth, and leaves softly when none has come for a while
       roomK = Math.max(0, Math.min(1, roomK + (roomReady && roomAge < 3 ? f.dt : -f.dt) / 1.2));
@@ -925,7 +937,7 @@ void main() {
         const still = (!smoothing || rest <= SETTLED) && !result && !lay.some(Boolean) && !paintTex ? JSON.stringify(vals) : '';
         if (still && still === shown) return;
         shown = still; drawn++;
-        last = { vals, texs: { ...lying.texs, tS: smooth.tex, tF: (result || smooth).tex, tL0: layerTex[0], tL1: layerTex[1], tL2: layerTex[2], tWarp: warpTex, tP: paintTex || smooth.tex, tD: room.tex, tR: form.tex, tM: cloth ? cloth.tex : room.tex } };
+        last = { vals, texs: { ...lying.texs, tS: smooth.tex, tF: (result || smooth).tex, tL0: layerTex[0], tL1: layerTex[1], tL2: layerTex[2], tWarp: warpTex, tP: paintTex || smooth.tex, tD: room.tex, tR: form.tex, tE: edge.tex, tM: cloth ? cloth.tex : room.tex } };
         present();
       },
       // #205 (Pf-6 of #187): what the audience sees, small (w × h), as a canvas – without holding up the graphics card.
