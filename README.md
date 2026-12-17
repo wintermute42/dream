@@ -570,6 +570,8 @@ depth and is shown together with it, so nothing trails behind a movement.
   is, the AI rests, and the slider starts at 70 %. Press the button again: the transformation is off and the AI works as
   strongly as before. In “Dream only” the AI goes on painting. For people before the camera choose **Input & prompt →
   Camera** first (also a phone's).
+- **At 100 %** the whole body changes: it takes on the colour of the look, and the pattern is clear on dark clothes, too. A
+  face still stays as it is. Small values stay gentle.
 - **More or less transformation of the motif** is the one slider (`body_amt`, a MIDI and sensor target): light, rings and
   material together. At 0 the picture stays as it is.
 - **Look** (picture cards, `body_look`): one choice for material, pattern and light together. **Rings of light**, **Deep sea**

@@ -592,6 +592,8 @@ eigene Tiefe und erscheint zusammen mit ihr, also hinkt nichts einer Bewegung hi
   sehen, wie er ist, die KI ruht, und der Regler beginnt bei 70 %. Drückst du den Knopf noch einmal, ist die Verwandlung
   aus, und die KI arbeitet so stark wie vorher. Bei „Nur Traum“ malt die KI weiter. Für Menschen vor der Kamera wählst
   du vorher **Eingang & Prompt → Kamera** (auch die eines Handys).
+- **Bei 100 %** verwandelt sich der ganze Körper: Er nimmt die Farbe des Looks an, und das Muster ist auch auf dunkler
+  Kleidung deutlich. Ein Gesicht bleibt weiter, wie es ist. Kleine Werte bleiben sanft.
 - **Mehr oder weniger Verwandlung des Motivs** ist der eine Regler (`body_amt`, auch Ziel für MIDI und Sensoren): Licht,
   Ringe und Material zusammen. Bei 0 bleibt das Bild, wie es ist.
 - **Look** (Bildkarten, `body_look`): eine Auswahl für Material, Muster und Licht zusammen. **Lichtringe**, **Tiefsee**

@@ -104,6 +104,7 @@ test('WebGL 2 chain against the Canvas 2D drawing', { skip: !chrome && !process.
     st.diagnostic(JSON.stringify(report.body));
     const b = report.body;
     assert.ok(b && b.gold > 1 && b.apart > 0.2, 'the materials are seen, and no two are alike');
+    assert.ok(b.full > 1.4 * b.some, `the slider at its end transforms the whole body, dark cloth as well (${b.full} against ${b.some})`);
     assert.ok(b.floor < 0.1, 'a floor as near as the figure gets none');
     assert.ok(b.face < 0.25 * b.gold, 'a face gets hardly any');
     assert.ok(b.wall > 40 && Math.abs(b.front) < 6, 'the room behind gets dark, the figure does not');

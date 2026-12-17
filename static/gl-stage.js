@@ -427,6 +427,7 @@ vec2 boughs(vec2 P, vec2 asp, float px) {
       if (length(C - P) * N > 1.5 || !outline(C, asp, root, up)) continue;
       vec2 out1 = -normalize(texture(tR, root / asp).ba - .5 + up * .02), d = (P - root) * N;
       float size = .62 + .4 * r2, life = .5 - .5 * cos(TAU * (pat.z + r1)), g = smoothstep(.0, .75, life) * 7.;
+      if (fract(r1 * 7.) < .55 * mat.w / .6) out1 = -out1;   // on a motif that is transformed some grow inwards, over the body
       if (dot(d, d) > size * size * 1.35) continue;
       vec2 q = vec2(d.x * out1.y - d.y * out1.x, dot(d, out1)) / size; float scale = 1., aa = px * N / size;
       float turn = .42 + .2 * r1 + .06 * sin(TAU * (pat.z + r2)), lean = (r2 - .5) * .5, len = .3;
@@ -499,33 +500,39 @@ vec3 contours(vec3 col, vec2 u, vec2 ud, vec3 g, float a) {
     line = max(1. - smoothstep(w, w + soft * 1.5, abs(f - h * .94)), .55 * (1. - smoothstep(w * .7, w * .7 + soft * 1.5, abs(f - h * .55))));
     line *= 1.3 * smoothstep(.5, .2, far); glow = .3 * smoothstep(h, h * .3, f) * smoothstep(0., .2, f);
   }
-  float q = (texture(tD, ud).r - wave.x) / wave.y, light = min(1.3, .3 + 1.4 * max(g.r, max(g.g, g.b)) + .9 * wave.z * exp(-q * q));
+  float q = (texture(tD, ud).r - wave.x) / wave.y, much = clamp(mat.w / .6, 0., 1.), light = min(1.3 + .3 * much, .3 + .35 * much + 1.4 * max(g.r, max(g.g, g.b)) + .9 * wave.z * exp(-q * q));   // (much: how far the motif is transformed)
   float steep = length(F.ba - .5) * 16. * n / 540.;    // lines of the form itself per pixel of a small screen
   float clear = 1.;
   if (motif != 1 && motif != 5 && motif != 6 && motif != 9) clear = smoothstep(.3, .1, step1) * smoothstep(.002, .009, steep);   // too close lines would flicker, on a flat place be blots
   vec3 hueOf = g / max(1e-3, max(g.r, max(g.g, g.b)));
   vec3 D = texture(tD, ud).rgb; float on = mat.y > 0. ? mat.y * bodily(ud) : 0.; vec2 gw = growth(P, D.r, F.r);
-  float k = a * F.g * light * clear * (mat.x < .5 ? mix(1., 3. * smoothstep(.1, .5, F.g), mat.y) : 1.) * mix(1., gw.x, on) * (mat.x > 4.5 ? 1. - .6 * on : 1.);   // (#343: a person bears more light, their face less)
+  // the further the motif is transformed, the more its whole body bears, not its edges alone, and on dark cloth as well
+  float bears = mix(F.g, max(F.g, .95), much * on * unfaced(ud));
+  float k = a * bears * light * clear * (mat.x < .5 ? mix(1., 3. * smoothstep(.1, .5, bears), mat.y) : 1.) * mix(1., gw.x, on) * (mat.x > 4.5 ? 1. - .6 * on : 1.) * mix(1., mix(.3, 1., unfaced(ud)), much * on) * (motif == 5 ? 1. - .55 * much : 1.);   // (#343: a person bears more light, their face less)
+  if (mat.x < 4.5 && much * on > 0.) {                 // and it takes on the colour of what it turns into
+    vec3 wash = mat.x < .5 || mat.x > 3.5 ? hueOf : mat.x < 1.5 ? vec3(1., .76, .36) : mat.x < 2.5 ? vec3(1., .62, .42) : vec3(.92, .95, 1.);
+    float lw = .04 + 1.15 * l; col = mix(col, wash * lw / max(.35, lum(wash)) * .8, .6 * much * much * on * gw.x * unfaced(ud));
+  }
   vec3 bare = col;
   col *= 1. - min(1., k) * max(.25 * (1. - max(line, glow)), .8 * dark);
-  col += hueOf * (line * .7 + glow * .3) * k * (.26 + 1.5 * l) * (1. - col);
+  col += hueOf * (line * .7 + glow * .3) * min(k, 1.6) * (.26 + (motif == 6 || motif == 8 ? .75 : .4) * much + 1.5 * l) * (1. - col);
   // #343: a material lies on the body, shaded and lit like it – a face keeps clear twice over
   if (mat.x > 4.5 && on > 0.) {
     vec2 nn = D.gb * 2. - 1.; vec3 c = dreamt(u, nn);
-    float own = on * unfaced(ud) * mix(.2, 1., smoothstep(.03, .3, F.g)) * min(1., 1.5 * a), l0 = lum(bare), lit = .55 + .5 * light;
+    float own = on * unfaced(ud) * mix(.2, 1., smoothstep(.03, .3, bears)) * min(1., 1.5 * a), l0 = lum(bare), lit = .55 + .5 * light;
     vec3 glowing = c * smoothstep(.03, .4, lum(c)) * 1.35;
-    vec3 m = mat.x < 5.5 ? c * (.16 + 1.25 * l0) * lit + c * .12 : bare * .45 + glowing * (.25 + 1.4 * l0) * lit * (1. - bare * .45);   // as light: the body in the dark, the bright parts of the dream thrown on it
+    vec3 m = mat.x < 5.5 ? c * (.16 + .3 * much + 1.25 * l0) * lit + c * .12 : bare * .45 + glowing * (.25 + .35 * much + 1.4 * l0) * lit * (1. - bare * .45);   // as light: the body in the dark, the bright parts of the dream thrown on it
     col = mix(col, m, own * gw.x * (mat.x < 5.5 ? .92 : 1.));
     col += (c * .6 + .4) * gw.y * own * .45 * (1. - col);
   } else if (mat.x > .5 && on > 0.) {
     on *= gw.x;
-    float s = clamp(max(motif == 2 ? dark : line, glow * .55), 0., 1.), km = min(1., 1.7 * a * F.g * F.g * clear) * s, lit = .5 + .6 * light, deep = 1. - smoothstep(.04, .3, l);
+    float s = clamp(max(motif == 2 ? dark : line, glow * .55), 0., 1.), km = min(1., 1.7 * a * bears * bears * clear) * s, lit = .5 + .6 * light, deep = 1. - smoothstep(.04, .3, l);
     vec2 way = vec2(dFdx(x), dFdy(x)) / step1;           // raised: the edge towards the light from above is bright, the other dark
     float rim = 4. * s * (1. - s) * (fract(x) < .5 ? 1. : -1.) * (way.x * .5 - way.y * .85), up = max(rim, 0.), low = max(-rim, 0.);
     vec3 m = bare;
     if (mat.x < 1.5) m = mix(m, vec3(1., .74, .3) * (.2 + .9 * l) * lit, km) + vec3(1., .86, .55) * up * .4 * km - m * low * .5 * km;
-    else if (mat.x < 2.5) m = m * mix(vec3(1.), vec3(.46, .2, .1), km * .92) + vec3(.5, .2, .09) * deep * km * .5;
-    else if (mat.x < 3.5) m = m * mix(vec3(1.), vec3(.1, .11, .16), km * .9) + (hueOf * .5 + .5) * deep * km * .3;   // on black cloth the ink is pale
+    else if (mat.x < 2.5) m = m * mix(vec3(1.), vec3(.46, .2, .1), km * .92) + vec3(.5, .2, .09) * deep * km * (.5 + .5 * much);
+    else if (mat.x < 3.5) m = m * mix(vec3(1.), vec3(.1, .11, .16), km * .9) + (hueOf * .5 + .5) * deep * km * (.3 + .45 * much);   // on black cloth the ink is pale
     else m = m * (1. + .3 * km) + (hueOf * .5 + .5) * (up * .5 + low * .2 + .1) * km * (1. - m);
     col = mix(col, m, min(1., on));
   }
@@ -932,7 +939,7 @@ void main() {
           hue: hueMatrix(hue), sat: satMatrix(f.sat), warpK: wp ? wp.k : 0, warpN: wp ? wp.n : 0, sharp,
           pxNew: px(front), pxOld: px(back), pxS: [1 / smooth.w, 1 / smooth.h], paintK: paintTex ? paint.k : 0, tint: tint || NO_TINT,
           lightK, lineK, ...(lineK > 0 ? { pat: li.pat, pat2: li.pat2 } : {}), mat: li && li.mat ? [li.mat[0], li.mat[1] * (li.mat[0] > 4 ? clothNow : 1), 0, li.mat[3] * roomNow] : NO_TINT,
-          grown: li && li.grown ? li.grown[0] : 1, ...(li && li.mat && li.mat[0] > 4 ? { 'faces[0]': new Float32Array(li.faces || 16) } : {}), ...(lightK + lineK > 0 ? { lampA: li.a, lampB: li.b, colA: li.ca, colB: li.cb, haze: li.haze, wave: li.wave } : {}) };
+          grown: li && li.grown ? li.grown[0] : 1, ...(li && li.mat ? { 'faces[0]': new Float32Array(li.faces || 16) } : {}), ...(lightK + lineK > 0 ? { lampA: li.a, lampB: li.b, colA: li.ca, colB: li.cb, haze: li.haze, wave: li.wave } : {}) };
         // a still picture (no motion or fade, the smoothing caught up, no effect, layer or light painting at work) is not drawn again
         const still = (!smoothing || rest <= SETTLED) && !result && !lay.some(Boolean) && !paintTex ? JSON.stringify(vals) : '';
         if (still && still === shown) return;

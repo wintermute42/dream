@@ -305,9 +305,12 @@
       const made = []; for (let m = 0; m < 5; m++) made.push(await again({ ...drawnLines, mat: [m, 1, 0, 0] }));
       const plain = await again({ ...drawnLines, mat: [1, 0, 0, 0] });
       const dark = await again({ ...drawnLines, mat: [1, 0, 0, 0.6] });
+      const cloth = canvas(); { const c = cloth.getContext('2d'); c.fillStyle = '#141414'; c.fillRect(0, 0, W, H); }   // dark cloth
+      const full = await shown(cloth.toDataURL('image/png'), { ...drawnLines, mat: [0, 1, 0, 0.6] }, stood), some = await again({ ...drawnLines, mat: [0, 1, 0, 0] });
       const guarded = await shown(flat, { ...drawnLines, mat: [1, 1, 0, 0], faces: [0.5, 0.37, 0.5, 0.5, ...Array(12).fill(0)] }, stood);
       const bareFace = await again({ ...drawnLines, mat: [1, 0, 0, 0], faces: [0.5, 0.37, 0.5, 0.5, ...Array(12).fill(0)] });
-      report.body = { apart: Math.min(...made.flatMap((a, i) => made.slice(i + 1).map(b => differ(a, b).mean))), gold: differ(part(made[1], 0, 0.7), part(plain, 0, 0.7)).mean,
+      const mid = p => { let s = 0, n = 0; for (let y = 0.25; y < 0.5; y += 0.01) for (let x = 0.42; x < 0.58; x += 0.01, n++) s += sum(at(p, x, y)); return s / n; };
+      report.body = { full: mid(full), some: mid(some), apart: Math.min(...made.flatMap((a, i) => made.slice(i + 1).map(b => differ(a, b).mean))), gold: differ(part(made[1], 0, 0.7), part(plain, 0, 0.7)).mean,
         floor: differ(part(made[1], 0.9, 1), part(plain, 0.9, 1)).mean, face: differ(part(guarded, 0, 0.7), part(bareFace, 0, 0.7)).mean,
         wall: sum(at(plain, 0.03, 0.3)) - sum(at(dark, 0.03, 0.3)), front: sum(at(plain, 0.5, 0.37)) - sum(at(dark, 0.5, 0.37)) };
       // #345: a picture of the dream (all red) as the material
