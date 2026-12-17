@@ -64,6 +64,7 @@ The whole interface is available in English and German (switch **DE | EN** at th
   - [Dreaming light trails (input “Light trails”)](#dreaming-light-trails-input-light-trails)
   - [Keep outlines (ControlNet)](#keep-outlines-controlnet)
   - [Pose shapes the figure (ControlNet)](#pose-shapes-the-figure-controlnet)
+  - [Depth shapes the figure (ControlNet)](#depth-shapes-the-figure-controlnet)
 - [Flowtrack](#flowtrack)
   - [Performers: a profile per person](#performers-a-profile-per-person)
   - [Glowing poi (LED poi)](#glowing-poi-led-poi)
@@ -2609,6 +2610,29 @@ strictly the posture is kept (0.8–1.2 good).
   dream; with a gentle one the picture stays as it is. For a clear figure: transformation 0.6+ and pose strength
   0.8–1.2.
 
+### Depth shapes the figure (ControlNet)
+
+In the card “Input & prompt” (with camera, picture, video): **Depth shapes the figure (posture and place stay)**. Dream
+works out how near every place of the input is and gives that to the AI as guidance: people, animals and things keep
+their place, posture and size, while surface, clothes and background are dreamed anew – freer than with the outlines,
+which also keep every fold and every pattern of the room. It needs no skeleton and works with any motif.
+
+- **Put “Transformation” at 1.00.** The slider goes that far for this: the AI then takes nothing of the input picture but
+  its depth. Below about 0.70 so much of the picture stays that the depth hardly shows; the line below the switch says so.
+  (Music and movement still lift the transformation to 0.95 at most – the last step is only made by hand.)
+- **Depth strength** 0.35–0.8 is a good range, 0.5 the start. Low: a wolf may become a dragon with wings; high: it keeps
+  the wolf's shape.
+- Combines with “Keep outlines” and “Pose shapes the figure”; the outlines then hold the details too.
+- **The depth** is the one of the [depth light](#depth-light-light-in-the-room-of-the-picture): clips and pictures bring
+  theirs along, the camera's is worked out live on the Neural Engine, not on the graphics card. So it needs a Mac with
+  Apple chip, also when the cloud paints – the small map (about 10 KB) then travels there with the picture. Nothing of
+  it is stored. Without depth the dream goes on as before, and the line below the switch says why.
+- **The model** comes in the background at the first use, and the dream goes on meanwhile: SD-Turbo
+  `thibaud/controlnet-sd21-depth-diffusers` (~0.7 GB), SDXL-Turbo `xinsir/controlnet-depth-sdxl-1.0` (~2.5 GB, Apache 2.0).
+- **What it costs** (M2 Max, SD-Turbo, 16:9 at 512, one step): 290–300 → about 385–395 ms on the graphics card per
+  picture; with the camera 3.0 → 2.3 pictures per second, a still picture 2.7 → 2.1; with the outlines on top about 490 ms.
+- With SDXL-Turbo it is built in but not tried yet: how it looks and what it costs there is still open.
+
 ## Flowtrack
 
 **Flowtrack** is the movement mode for the performance of **one person** – flow, fire, poi, dance: the effects sit at
@@ -3947,7 +3971,7 @@ it – the field uses its ways without (above), and the card says why. Nothing w
   to hunt for the cause. The face on the button is the load right now – 😌 plenty of power, 🔮 dreams smoothly, 😬 getting
   tight, 🥵 overloaded, 🤯 far overloaded, 😴 paused (smooth means about 3 AI pictures a second on the Mac, 4 in the
   cloud). A tap takes back, one step after the other, what costs most: diagnostics → style model and style reference
-  picture (only with SDXL, faded out first – the style goes early) → quality “Fluid” → outlines and pose (their strength
+  picture (only with SDXL, faded out first – the style goes early) → quality “Fluid” → outlines, depth and pose (their strength
   slides to zero first, then they switch off) → resolution 512 px. The model is never
   switched and the movement detection never changed – those stay your choice. After every step it waits a few seconds and measures; as soon as Dream
   runs smoothly it stops, the rest stays as it was. While it works the face exhales (😮‍💨) and the button counts the
@@ -4373,8 +4397,8 @@ use, and each comes with its own licence:
 |---|---|---|---|
 | [SD-Turbo](https://huggingface.co/stabilityai/sd-turbo), [SDXL-Turbo](https://huggingface.co/stabilityai/sdxl-turbo) | the dream | [Stability AI Community License](https://stability.ai/community-license-agreement) | free below USD 1 million annual revenue, after [registering](https://stability.ai/community-license); above that, an enterprise licence from Stability AI |
 | [TAESD](https://huggingface.co/madebyollin/taesd), [TAESDXL](https://huggingface.co/madebyollin/taesdxl) | fast decoder | MIT | yes |
-| [ControlNet SD 2.1 openpose/canny](https://huggingface.co/thibaud/controlnet-sd21-openpose-diffusers) (local) | pose, outlines | “other” – the card refers to the preprocessors' licences (OpenPose: non-commercial) | check yourself; for commercial work use the SDXL ones |
-| [ControlNet SDXL openpose/canny](https://huggingface.co/xinsir/controlnet-openpose-sdxl-1.0) (cloud) | pose, outlines | Apache 2.0 | yes |
+| [ControlNet SD 2.1 openpose/canny/depth](https://huggingface.co/thibaud/controlnet-sd21-openpose-diffusers) (local) | pose, outlines, depth | “other” – the card refers to the preprocessors' licences (OpenPose: non-commercial) | check yourself; for commercial work use the SDXL ones |
+| [ControlNet SDXL openpose/canny/depth](https://huggingface.co/xinsir/controlnet-openpose-sdxl-1.0) (cloud) | pose, outlines, depth | Apache 2.0 | yes |
 | [IP-Adapter](https://huggingface.co/h94/IP-Adapter) | style reference picture; an archetype in the subconscious (IP-Adapter plus, Plus Face for faces) | Apache 2.0 | yes |
 | [ControlNet SDXL canny](https://huggingface.co/xinsir/controlnet-canny-sdxl-1.0) (xinsir) | the subconscious: restyling a realistic picture or a look change, edges kept | Apache 2.0 | yes |
 | [RIFE](https://github.com/hzwer/ECCV2022-RIFE) / [rife-ncnn-vulkan](https://github.com/nihui/rife-ncnn-vulkan) | the subconscious: in-between frames for the slow motion (installed on request) | MIT | yes |

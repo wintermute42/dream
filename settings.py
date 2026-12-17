@@ -223,7 +223,7 @@ SETTINGS: dict[str, Setting] = {
     "model": text("sd-turbo", choices=models.MODELS, label="Model",
                   names=(("sd-turbo", "SD-Turbo (fast)"), ("sdxl-turbo", "SDXL-Turbo (nicer)"))),
     "running": flag(True, label="Running", help="Pause stops the dream; the picture stays"),
-    "strength": num(0.45, 0.0, 0.95, guest=True, target=True, weight=1.0, step=0.01, label="Transformation", fmt="n2",
+    "strength": num(0.45, 0.0, 1.0, guest=True, target=True, weight=1.0, step=0.01, label="Transformation", fmt="n2",
                     off="off (picture direct)", help="How far each new picture moves away from the one before"),
     "mix": num(0.35, 0.0, 0.9, guest=True, target=True, weight=0.6, step=0.01, label="Dream share", fmt="pct"),
     "zoom": num(0.008, -0.04, 0.06, guest=True, target=True, weight=1.0, step=0.002, label="Zoom pull", fmt="n3"),
@@ -369,6 +369,9 @@ SETTINGS: dict[str, Setting] = {
     "fast_prev": text("", own=True, label="Before the fast mode"),
     "edges": flag(False, label="Outlines keep the shapes"),
     "edges_scale": num(0.8, 0.2, 1.5, weight=0.5, needs="edges", step=0.05, label="Outlines: strength", fmt="n2"),
+    # #348: the input's depth leads the AI (a depth ControlNet), and how strongly
+    "depth_shape": flag(False, label="Depth shapes the figure"),
+    "depth_shape_scale": num(0.5, 0.2, 1.5, weight=0.5, needs="depth_shape", step=0.05, label="Depth shapes the figure: strength", fmt="n2"),
     "flow_color": text("", own=True, label="Colour of the light trails"),
     "flow_short": flag(True, label="Short light trails"),
     # #123: a style model (SDXL-Turbo) and its strength (0–2)

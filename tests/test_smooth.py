@@ -5,6 +5,7 @@ import asyncio
 import contextlib
 import io
 import json
+import sys
 import threading
 import types
 
@@ -404,3 +405,78 @@ def test_preview_is_small_and_the_output_window_gets_the_full_picture(server, no
         assert binary(window) == next_frame
     with local().websocket_connect("ws://127.0.0.1:7860/view?preview=1&as=eyes") as eyes:   # a late one: the last picture, small
         assert size_of(binary(eyes)) == (320, 180)
+
+
+# ---------- #348: the input's depth shapes the figure ----------
+def test_depth_leads_with_outlines_and_pose(server, painting, monkeypatch):
+    from PIL import Image
+    r, img = server.render, Image.new("RGB", (64, 32), (9, 9, 9))
+    near = Image.merge("RGB", [Image.new("L", (16, 8), v) for v in (200, 10, 90)])
+    grey = r.depth_image(near, img.size)
+    assert grey.size == (64, 32) and grey.getpixel((5, 5)) == (200, 200, 200)            # near is bright; the facing stays out
+    monkeypatch.setattr(r, "edge_map", lambda i: "edges")
+    one, all_three = Pipe(), Pipe()
+    r._ctl_pipes.update({("sd-turbo", ("depth",)): one, ("sd-turbo", ("pose", "edges", "depth")): all_three})
+    go = lambda **kw: r._render_now("sd-turbo", img, "a calm sea", 1.0, 1, 1, kw.pop("pose", None), 0.8, None, 0.0, None, 0.0, **kw)
+    go(near=near, near_scale=0.4)
+    assert one.calls[0]["controlnet_conditioning_scale"] == 0.4 and one.calls[0]["control_image"].getpixel((0, 0)) == (200,) * 3
+    go(near=near, near_scale=0.4, edges=0.6, pose=Image.new("RGB", (8, 8)))
+    assert all_three.calls[0]["controlnet_conditioning_scale"] == [0.8, 0.6, 0.4] and len(all_three.calls[0]["control_image"]) == 3
+
+
+def test_the_dream_goes_on_while_the_depth_model_loads_or_fails(server, painting, monkeypatch):
+    r, started = server.render, []
+    monkeypatch.setattr(r, "_guide", {})
+    monkeypatch.setattr(r, "_guide_rest", {})
+    monkeypatch.setattr(r, "_render", lambda key, *a, **k: k["near"])
+    monkeypatch.setattr(r, "use_model", lambda key: key)
+    monkeypatch.setattr(r, "threading", types.SimpleNamespace(
+        Thread=lambda target, args, daemon: types.SimpleNamespace(start=lambda: started.append((target, args)))))
+    go = lambda: r.dream("sd-turbo", "img", "a calm sea", 1.0, 1, 1, near="map")[0]
+    assert go() is None and go() is None and len(started) == 1 and r._guide == {"sd-turbo": "loading"}
+
+    def gone(*a, **k):
+        raise OSError("no network")
+    monkeypatch.setitem(sys.modules, "huggingface_hub", types.SimpleNamespace(snapshot_download=gone))
+    started[0][0](*started[0][1])
+    assert r._guide == {"sd-turbo": "failed"} and go() is None and len(started) == 1            # it rests
+    r._guide_rest.clear()
+    assert go() is None and len(started) == 2
+    r._cn_models[("sd-turbo", "depth")] = "net"
+    r._ctl_pipes[("sd-turbo", ("depth",))] = Pipe()
+    assert go() == "map" and r._guide == {"sd-turbo": "ready"}
+
+
+def test_a_frame_brings_its_skeleton_and_its_depth_map(server, monkeypatch):
+    import io
+    import json
+
+    from PIL import Image
+    from test_rights import client, ws_url
+
+    def jpg(v):
+        buf = io.BytesIO()
+        Image.new("RGB", (32, 16), (v, v, v)).save(buf, "JPEG")
+        return buf.getvalue()
+    got = []
+
+    def dream(key, img, prompt, strength, steps, seed, pose, *a, near=None, near_scale=None, **k):
+        got.append([i and i.getpixel((3, 3))[0] for i in (img, pose, near)] + [near_scale])
+        return img, key
+    monkeypatch.setattr(server.render, "dream", dream)
+    monkeypatch.setattr(server.render, "_guide", {"sd-turbo": "ready"})
+    size = lambda b: len(b).to_bytes(4, "big")
+    frame, pose, near = jpg(50), jpg(100), jpg(200)
+    with client(server, "local").websocket_connect(ws_url(server, "/ws", "local")) as ws:
+        ws.send_text(json.dumps({"model": "sd-turbo", "depth_scale": 0.7}))
+        said = []
+        for data in (b"DRM3" + size(frame) + size(b"") + frame + near, b"DRM3" + size(frame) + size(pose) + frame + pose + near,
+                     b"DRM2" + size(frame) + frame + pose, frame, b"DRM3" + size(frame) + size(b"") + frame, frame):
+            ws.send_bytes(data)
+            while True:
+                m = ws.receive()
+                if m.get("text"):
+                    said.append(json.loads(m["text"]))
+                    break
+    assert got == [[50, None, 200, 0.7], [50, 100, 200, 0.7], [50, 100, None, 0.7], [50, None, None, 0.7], [50, None, None, 0.7]]
+    assert [s.get("guide") for s in said] == ["ready", "ready", None, None, None, None] and said[4].get("skipped")

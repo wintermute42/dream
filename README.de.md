@@ -60,6 +60,7 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
   - [Lichtspuren träumen (Quelle „Leuchtspuren“)](#lichtspuren-träumen-quelle-leuchtspuren)
   - [Umrisse erhalten (ControlNet, #113)](#umrisse-erhalten-controlnet-113)
   - [Pose formt die Figur (ControlNet)](#pose-formt-die-figur-controlnet)
+  - [Tiefe formt die Figur (ControlNet)](#tiefe-formt-die-figur-controlnet)
 - [Flowtrack](#flowtrack)
   - [Personen: ein Profil je Person](#personen-ein-profil-je-person)
   - [Leuchtende Poi (LED-Poi)](#leuchtende-poi-led-poi)
@@ -2779,6 +2780,30 @@ glowing fire ribbons“). „Pose-Stärke“ regelt, wie streng die Haltung eing
   Verwandlung zieht die Bühne das Ausgangsbild etwas Richtung Grau, damit die Figur gegen den bunten Traum ankommt;
   bei sanfter bleibt das Bild, wie es ist. Für eine deutliche Figur: Verwandlung 0,6+ und Pose-Stärke 0,8–1,2.
 
+### Tiefe formt die Figur (ControlNet)
+
+In der Karte „Eingang & Prompt“ (bei Kamera, Bild, Video): **Tiefe formt die Figur (Haltung und Platz bleiben)**. Dream
+berechnet, wie nah jede Stelle des Eingangs ist, und gibt das der KI als Führung mit: Menschen, Tiere und Dinge behalten
+Platz, Haltung und Größe, Oberfläche, Kleidung und Hintergrund werden neu geträumt – freier als mit den Umrissen, die
+auch jede Falte und jedes Muster im Raum festhalten. Es braucht kein Skelett und geht mit jedem Motiv.
+
+- **„Verwandlung“ auf 1.00 stellen.** Dafür geht der Regler jetzt so weit: Die KI übernimmt dann vom Eingangsbild nur
+  noch die Tiefe. Unter etwa 0,70 bleibt so viel vom Bild stehen, dass man die Tiefe kaum sieht; die Zeile unter dem
+  Schalter sagt es. (Musik und Bewegung heben die Verwandlung weiter höchstens auf 0,95 – den letzten Schritt macht nur
+  die Hand.)
+- **Stärke der Tiefe** 0,35–0,8 ist ein guter Bereich, 0,5 der Start. Niedrig: Aus einem Wolf darf ein Drache mit Flügeln
+  werden; hoch: Er behält die Form des Wolfs.
+- Lässt sich mit „Umrisse erhalten“ und „Pose formt die Figur“ kombinieren; die Umrisse halten dann auch Einzelheiten.
+- **Die Tiefe** ist die des [Tiefenlichts](#tiefenlicht-licht-im-raum-des-bildes): Clips und Bilder bringen ihre mit, die
+  der Kamera wird live auf der Neural Engine berechnet, nicht auf der Grafikkarte. Es braucht also einen Mac mit
+  Apple-Chip, auch wenn die Cloud malt – die kleine Karte (etwa 10 KB) reist dann mit dem Bild dorthin. Gespeichert wird
+  davon nichts. Ohne Tiefe läuft der Traum wie vorher, und die Zeile unter dem Schalter sagt, warum.
+- **Das Modell** kommt beim ersten Einschalten im Hintergrund, der Traum läuft solange weiter: SD-Turbo
+  `thibaud/controlnet-sd21-depth-diffusers` (~0,7 GB), SDXL-Turbo `xinsir/controlnet-depth-sdxl-1.0` (~2,5 GB, Apache 2.0).
+- **Was es kostet** (M2 Max, SD-Turbo, 16:9 bei 512, ein Schritt): 290–300 → etwa 385–395 ms auf der Grafikkarte pro Bild;
+  mit der Kamera 3,0 → 2,3 Bilder pro Sekunde, ein stehendes Bild 2,7 → 2,1; mit den Umrissen dazu etwa 490 ms.
+- Mit SDXL-Turbo ist es eingebaut, aber noch nicht ausprobiert: Wie es dort aussieht und was es kostet, ist offen.
+
 ## Flowtrack
 
 **Flowtrack** ist der Bewegungs-Modus für die Performance **einer Person** – Flow, Feuer, Poi, Tanz: Die Effekte
@@ -4222,7 +4247,7 @@ wartet nichts auf Claude.
   nicht nach der Ursache suchen willst. Das Gesicht auf dem Knopf ist die Auslastung gerade – 😌 viel Luft, 🔮 träumt
   flüssig, 😬 wird eng, 🥵 überlastet, 🤯 stark überlastet, 😴 pausiert (flüssig heißt etwa 3 KI-Bilder pro Sekunde auf
   dem Mac, 4 in der Cloud). Ein Tipp nimmt Schritt für Schritt zurück, was am meisten kostet: Diagnose → Stil-Modell und
-  Stil-Referenzbild (nur bei SDXL, erst ausgeblendet – der Stil geht früh) → Qualität „Flüssig“ → Umrisse und Pose (die
+  Stil-Referenzbild (nur bei SDXL, erst ausgeblendet – der Stil geht früh) → Qualität „Flüssig“ → Umrisse, Tiefe und Pose (die
   Stärke gleitet erst auf null, dann gehen sie aus) → Auflösung 512 px. Das
   Modell wechselt es nie und die Bewegungserkennung ändert es nie – das bleibt deine Wahl. Nach jedem Schritt wartet es ein paar Sekunden und misst;
   sobald Dream flüssig läuft, hört es auf, der Rest bleibt, wie er war. Während es arbeitet, atmet das Gesicht aus (😮‍💨),
@@ -4679,8 +4704,8 @@ Gebrauch herunter, und jedes hat seine eigene Lizenz:
 |---|---|---|---|
 | [SD-Turbo](https://huggingface.co/stabilityai/sd-turbo), [SDXL-Turbo](https://huggingface.co/stabilityai/sdxl-turbo) | der Traum | [Stability AI Community License](https://stability.ai/community-license-agreement) | frei unter 1 Mio. US-Dollar Jahresumsatz, nach [Registrierung](https://stability.ai/community-license); darüber eine Enterprise-Lizenz von Stability AI |
 | [TAESD](https://huggingface.co/madebyollin/taesd), [TAESDXL](https://huggingface.co/madebyollin/taesdxl) | schneller Decoder | MIT | ja |
-| [ControlNet SD 2.1 openpose/canny](https://huggingface.co/thibaud/controlnet-sd21-openpose-diffusers) (lokal) | Pose, Umrisse | „other“ – die Karte verweist auf die Lizenzen der Vorverarbeitung (OpenPose: nicht gewerblich) | selbst prüfen; für Gewerbliches die SDXL-Varianten |
-| [ControlNet SDXL openpose/canny](https://huggingface.co/xinsir/controlnet-openpose-sdxl-1.0) (Cloud) | Pose, Umrisse | Apache 2.0 | ja |
+| [ControlNet SD 2.1 openpose/canny/depth](https://huggingface.co/thibaud/controlnet-sd21-openpose-diffusers) (lokal) | Pose, Umrisse, Tiefe | „other“ – die Karte verweist auf die Lizenzen der Vorverarbeitung (OpenPose: nicht gewerblich) | selbst prüfen; für Gewerbliches die SDXL-Varianten |
+| [ControlNet SDXL openpose/canny/depth](https://huggingface.co/xinsir/controlnet-openpose-sdxl-1.0) (Cloud) | Pose, Umrisse, Tiefe | Apache 2.0 | ja |
 | [IP-Adapter](https://huggingface.co/h94/IP-Adapter) | Stil-Referenzbild; ein Archetyp im Unterbewusstsein (IP-Adapter plus, Plus Face für Gesichter) | Apache 2.0 | ja |
 | [ControlNet SDXL canny](https://huggingface.co/xinsir/controlnet-canny-sdxl-1.0) (xinsir) | Unterbewusstsein: ein realistisches Bild übermalen oder den Look wechseln, Kanten bleiben | Apache 2.0 | ja |
 | [RIFE](https://github.com/hzwer/ECCV2022-RIFE) / [rife-ncnn-vulkan](https://github.com/nihui/rife-ncnn-vulkan) | Unterbewusstsein: Zwischenbilder für die Zeitlupe (auf Wunsch installiert) | MIT | ja |

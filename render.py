@@ -324,6 +324,40 @@ def control_pipeline(key: str, kinds: tuple):
     return _ctl_pipes[(key, kinds)]
 
 
+# #348: the depth ControlNet comes in the background – the stage paints on without it until it is there
+_guide: dict = {}                   # model -> "loading", "ready" or "failed"
+_guide_rest: dict = {}              # model -> no new try before then (no network, no room, …)
+GUIDE_REST_S = 60.0
+
+
+def guide_ready(key: str) -> bool:
+    """Is the depth ControlNet of this model there? The first time it is asked for, its load starts."""
+    if (key, "depth") in _cn_models:
+        _guide[key] = "ready"
+        return True
+    if _guide.get(key) != "loading" and time.monotonic() >= _guide_rest.get(key, 0.0):
+        _guide[key] = "loading"
+        threading.Thread(target=_load_guide, args=(key,), daemon=True).start()
+    return False
+
+
+def _load_guide(key: str):
+    try:
+        from huggingface_hub import snapshot_download
+        name = "diffusion_pytorch_model"                 # downloaded before any lock is taken: outlines and pose go on meanwhile
+        snapshot_download(models.CONTROLNETS["depth"][key], allow_patterns=["config.json", f"{name}.safetensors", f"{name}.bin"])
+        control_pipeline(key, ("depth",))
+        _guide[key] = "ready"
+    except Exception as e:                               # never worth a picture: it is painted without
+        print(f"depth ControlNet for {key} failed: {e!r}"[:300], flush=True)
+        _guide[key], _guide_rest[key] = "failed", time.monotonic() + GUIDE_REST_S
+
+
+def depth_image(near, size):
+    """The depth map as the ControlNets learned it: grey, near is bright – the red channel of a map (depth.pack_map)."""
+    return Image.merge("RGB", [near.getchannel("R").resize(size, Image.BICUBIC)] * 3)
+
+
 def edge_map(img):
     """#113: the outlines of a picture, white on black (as the canny ControlNets learned them): a light blur against
     camera noise, the gradient strength (Sobel), the strongest ~10 % kept and thinned to the local maxima across the
@@ -407,15 +441,17 @@ def _gpu_turn():
 
 
 def _render(key, img, prompt, strength, steps, seed, pose=None, pose_scale=0.8, seed2=None, st=0.0, prompt2=None, pt=0.0,
-            edges=0.0, look=None):
+            edges=0.0, look=None, near=None, near_scale=0.5):
     """seed2/st: start noise blended from seed towards seed2; prompt2/pt: prompt blended towards prompt2 (drift);
-    edges: how strongly the input's outlines lead (0 = off, #113); look: the real style for SDXL (#123):
+    edges: how strongly the input's outlines lead (0 = off, #113); near/near_scale: its depth map and how strongly that
+    leads (#348); look: the real style for SDXL (#123):
     {"style": key, "sa": amount, "ref": reference hash, "ra": amount}."""
     t0 = time.time()
     _perf_frame.cur = {} if _perf["on"] else None     # #180
     _busy.update(key=key, since=t0)
     try:
-        return _render_now(key, img, prompt, strength, steps, seed, pose, pose_scale, seed2, st, prompt2, pt, edges, look)
+        return _render_now(key, img, prompt, strength, steps, seed, pose, pose_scale, seed2, st, prompt2, pt, edges, look,
+                           near, near_scale)
     finally:
         _busy.update(key=None, since=None)
         _busy["t"] += time.time() - t0
@@ -428,7 +464,8 @@ def _render(key, img, prompt, strength, steps, seed, pose=None, pose_scale=0.8, 
             perf_add("render", (time.time() - t0) * 1000)
 
 
-def _render_now(key, img, prompt, strength, steps, seed, pose, pose_scale, seed2, st, prompt2, pt, edges=0.0, look=None):
+def _render_now(key, img, prompt, strength, steps, seed, pose, pose_scale, seed2, st, prompt2, pt, edges=0.0, look=None,
+                near=None, near_scale=0.5):
     p = _pipes[key]
     # SD/SDXL-Turbo denoise int(steps * strength) times; keep at least one.
     if steps * strength < 1:
@@ -454,12 +491,14 @@ def _render_now(key, img, prompt, strength, steps, seed, pose, pose_scale, seed2
             args.update(styles.ip_args(p, look.get("ref"), look.get("ra", 0)))
         with _perf_part("prompt"):                            # #187: encoded once per prompt, for every way to paint
             args.update(_prompt_args(p, key, prompt, prompt2, pt))
-        if pose is not None or edges > 0:                     # skeleton and/or outlines shape the picture
+        if pose is not None or edges > 0 or near is not None:  # skeleton, outlines and/or depth shape the picture
             kinds, imgs, scales = [], [], []
             if pose is not None:
                 kinds.append("pose"); imgs.append(pose.resize(img.size)); scales.append(float(pose_scale))
             if edges > 0:
                 kinds.append("edges"); imgs.append(edge_map(img)); scales.append(float(edges))
+            if near is not None:
+                kinds.append("depth"); imgs.append(depth_image(near, img.size)); scales.append(float(near_scale))
             pp = _ctl_pipes[(key, tuple(kinds))]
             _note_shape(key, img, True, "ip_adapter_image_embeds" in args)
             if _perf["on"]:
@@ -639,12 +678,15 @@ def use_model(key) -> str:
     return key
 
 
-def dream(key, img, prompt, strength, steps, seed, pose=None, pose_scale=0.8, edges=0.0, look=None, **drift):
+def dream(key, img, prompt, strength, steps, seed, pose=None, pose_scale=0.8, edges=0.0, look=None, near=None, near_scale=0.5, **drift):
     key = use_model(key)
-    kinds = tuple(k for k, on in (("pose", pose is not None), ("edges", edges > 0)) if on)
+    if near is not None and not guide_ready(key):
+        near = None
+    kinds = tuple(k for k, on in (("pose", pose is not None), ("edges", edges > 0), ("depth", near is not None)) if on)
     if kinds:
         control_pipeline(key, kinds)
-    return _render(key, img, prompt, strength, steps, seed, pose, pose_scale, edges=edges, look=look, **drift), key
+    return _render(key, img, prompt, strength, steps, seed, pose, pose_scale, edges=edges, look=look, near=near,
+                   near_scale=near_scale, **drift), key
 
 
 # ---------- pictures and clips on request (picture generator, #56) ----------

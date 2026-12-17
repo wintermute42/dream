@@ -131,7 +131,7 @@
   const indexAt = (info, t) => (info.fps > 0 ? clamp(Math.round((+t || 0) * info.fps), 0, info.n - 1) : 0);
 
   // o: {put(id, blob, near, faces): the map for the picture `id`, fetch, now}
-  function feed({ put, fetch = root.fetch && root.fetch.bind(root), now = () => performance.now() }) {
+  function feed({ put, to = '/depth', fetch = root.fetch && root.fetch.bind(root), now = () => performance.now() }) {
     const src = { url: '', info: null, at: -1e9, asking: false };
     let busy = false, waitUntil = 0, from = '', gotAt = -1e9, newest = 0;
     const nearOf = r => { const v = (r.headers.get('X-Near') || '').split(',').map(Number); return v.length === 2 && v.every(Number.isFinite) ? v : null; };
@@ -168,25 +168,25 @@
           if (busy || now() < waitUntil) return;
           busy = true;
           try {
-            const s = await take(id, 'live', () => fetch('/depth', { method: 'POST', body: blob, headers: { 'Content-Type': 'application/octet-stream' } }));
+            const s = await take(id, 'live', () => fetch(to, { method: 'POST', body: blob, headers: { 'Content-Type': 'application/octet-stream' } }));
             if (s === 503) waitUntil = now() + 5000;
           } finally { busy = false; }
         } catch (e) { waitUntil = now() + 5000; }       // Dream is gone for a moment
       },
       // #343: the map of this very picture, waited for ({blob, near, faces}; null: none) – with the AI off the input is
-      // shown together with it. ref: the source's own map, as in `picture`
+      // shown together with it. ref: the source's own map, as in `picture`; blob may be a function that makes it when it is needed
       async pair(blob, ref = null) {
         if (ref) {
           try {
             const r = await fetch(`/depth/ahead/${ref.key}/${ref.i}`);
-            if (r.ok) { const got = { blob: await r.blob(), near: nearOf(r), faces: facesOf(r) }; from = 'own'; gotAt = now(); return got; }
+            if (r.ok) { const got = { blob: await r.blob(), near: nearOf(r), faces: facesOf(r), own: true }; from = 'own'; gotAt = now(); return got; }
           } catch (e) { /* the live depth below */ }
           src.info = null;
         }
         if (busy || now() < waitUntil) return null;
         busy = true;
         try {
-          const r = await fetch('/depth', { method: 'POST', body: blob, headers: { 'Content-Type': 'application/octet-stream' } });
+          const r = await fetch(to, { method: 'POST', body: typeof blob === 'function' ? await blob() : blob, headers: { 'Content-Type': 'application/octet-stream' } });
           if (r.status === 503) waitUntil = now() + 5000;
           if (!r.ok) return null;
           const got = { blob: await r.blob(), near: nearOf(r), faces: facesOf(r) };

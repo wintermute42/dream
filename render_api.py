@@ -101,6 +101,8 @@ def stats():
 async def ws(sock: WebSocket):
     """Protocol: a JSON text message with the settings, then a binary JPEG frame; answer: JPEG + timing JSON.
     With a pose, the binary message is b"DRM2" + 4-byte length of the frame JPEG + frame JPEG + skeleton JPEG.
+    #348: with a depth map it is b"DRM3" + 4-byte length of the frame + 4-byte length of the skeleton (0: none) + frame +
+    skeleton + depth map (depth.pack_map).
     #205: when the settings ask for it ("flow": true), a picture that follows from the one before is preceded by a
     binary message with the flow field between the two (flow.pack: it starts with b"DRMF")."""
     if guard and not guard(sock):                 # #148: rendering is for the stage, not for guests
@@ -116,13 +118,19 @@ async def ws(sock: WebSocket):
     frames: asyncio.Queue = asyncio.Queue(maxsize=3)
 
     def decode(data):
-        pose = None
-        if data[:4] == b"DRM2":
+        pose = near = None
+        if data[:4] == b"DRM3":
+            n, k = int.from_bytes(data[4:8], "big"), int.from_bytes(data[8:12], "big")
+            data, pose_bytes, map_bytes = data[12:12 + n], data[12 + n:12 + n + k], data[12 + n + k:]
+            if pose_bytes:
+                pose = Image.open(io.BytesIO(pose_bytes)).convert("RGB")
+            near = Image.open(io.BytesIO(map_bytes)).convert("RGB")
+        elif data[:4] == b"DRM2":
             n = int.from_bytes(data[4:8], "big")
             data, pose_bytes = data[8:8 + n], data[8 + n:]
             if pose_bytes:
                 pose = Image.open(io.BytesIO(pose_bytes)).convert("RGB")
-        return Image.open(io.BytesIO(data)).convert("RGB"), pose
+        return Image.open(io.BytesIO(data)).convert("RGB"), pose, near
 
     def encode(img, fmt):
         buf = io.BytesIO()
@@ -174,9 +182,9 @@ async def ws(sock: WebSocket):
                         continue
                     if msg.get("bytes"):
                         t_dec = time.perf_counter()
-                        img, pose = await loop.run_in_executor(None, decode, msg["bytes"])
+                        img, pose, near = await loop.run_in_executor(None, decode, msg["bytes"])
                         render.perf_add("decode_in", (time.perf_counter() - t_dec) * 1000)   # #180
-                        await frames.put((img, pose, dict(s), time.time()))   # the settings as they were for this frame
+                        await frames.put((img, pose, near, dict(s), time.time()))   # the settings as they were for this frame
                 except (ValueError, TypeError, OSError, KeyError, binascii.Error) as e:
                     print("render line: skipped a broken message:", repr(e)[:200], flush=True)
                     await frames.put(("skip", str(e)[:200]))
@@ -200,7 +208,7 @@ async def ws(sock: WebSocket):
                     sending = None
                 await sock.send_text(json.dumps({"skipped": True}))
                 continue
-            img, pose, fs, t_in = item
+            img, pose, near, fs, t_in = item
             want = (int(fs.get("w") or 0), int(fs.get("h") or 0))
             if all(want) and img.size != want:            # #108: sent small to save the line, dreamed at full size
                 img = await loop.run_in_executor(None, lambda im=img: im.resize(want, Image.BICUBIC))
@@ -214,7 +222,8 @@ async def ws(sock: WebSocket):
                     str(fs["model"]), img, str(fs["prompt"])[:500], float(fs["strength"]), int(fs["steps"]), int(fs["seed"]),
                     pose, float(fs.get("pose_scale", 0.8)), float(fs.get("edges") or 0),
                     {"style": str(fs.get("style") or ""), "sa": float(fs.get("sa") or 0),
-                     "ref": str(fs.get("ref") or ""), "ra": float(fs.get("ra") or 0)}, **drift))
+                     "ref": str(fs.get("ref") or ""), "ra": float(fs.get("ra") or 0)},
+                    near=near, near_scale=float(fs.get("depth_scale") or 0.5), **drift))
             except Exception as e:                     # #177: never swallowed – logged, and the stage is told what to do
                 print("render error:", repr(e)[:300], flush=True)
                 oom = "out of memory" in str(e).lower()
@@ -228,6 +237,7 @@ async def ws(sock: WebSocket):
                     else i18n.t("The picture failed: {e}", e=str(e)[:160])}))
                 continue
             gpu_ms = int((time.time() - t0) * 1000)
+            guide = {} if near is None else {"guide": render._guide.get(used)}        # #348
             switch = used if painted_with and used != painted_with else None   # first picture of a new model: slow blend
             painted_with = used
             if fs.get("flow"):
@@ -238,7 +248,7 @@ async def ws(sock: WebSocket):
                 flowing = None
             seeds = (int(fs["seed"]), drift["seed2"] if drift["st"] > 0 else None)
 
-            async def send(prev, out=out, gpu_ms=gpu_ms, switch=switch, t_in=t_in, used=used, fmt=fs.get("fmt"), flowing=flowing):
+            async def send(prev, out=out, gpu_ms=gpu_ms, switch=switch, t_in=t_in, used=used, fmt=fs.get("fmt"), flowing=flowing, guide=guide):
                 t_enc = time.perf_counter()
                 jpg = await loop.run_in_executor(None, encode, out, fmt)
                 render.perf_add("encode_out", (time.perf_counter() - t_enc) * 1000)   # #180
@@ -254,7 +264,7 @@ async def ws(sock: WebSocket):
                 render.perf_add("send", (time.perf_counter() - t_send) * 1000)
                 render.perf_add("server", (time.time() - t_in) * 1000)
                 await sock.send_text(json.dumps({"ms": gpu_ms, "server_ms": int((time.time() - t_in) * 1000), "device": render.device,
-                                                 **({} if flow_ms is None else {"flow_ms": round(flow_ms, 1)}),
+                                                 **({} if flow_ms is None else {"flow_ms": round(flow_ms, 1)}), **guide,
                                                  "model": used, "loading": render.model_state["loading"], "error": render.model_state["error"],
                                                  "style_loading": styles.state["loading"],
                                                  "style_error": i18n.msg(styles.state["error"])}))

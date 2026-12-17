@@ -43,6 +43,7 @@ new panel (owner's decision), still in the old panel.
 | Input & prompt | Dream only, Camera, Picture, Video | S 1 Source |
 | | Light trails (input) | — |
 | | Keep outlines, outline strength | F source |
+| | Depth shapes the figure, depth strength (#348) | F source |
 | | Camera | F source |
 | | End a lent live camera | ⚙ |
 | | Own picture or video file | ⚙ |

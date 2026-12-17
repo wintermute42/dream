@@ -42,6 +42,7 @@ assert all(k in settings.SETTINGS for k in LOOK_KEYS)
 
 # the fixed looks: how much of the room and of the person the AI transforms, and how much aura (all 0 … 1); "room" is
 # the share of the slider "Transform the room" (strength)
+ROOM_MOST = 0.95      # that slider's share 1 here: something of the room stays (#348: the hand can go on to 1)
 FIXED = (
     {"id": "mirror", "icon": "🪞", "name": "Mirror", "room": 0.0, "me": 0.0, "aura": 0.0},
     {"id": "aura", "icon": "✨", "name": "Aura", "room": 0.12, "me": 0.0, "aura": 0.75},
@@ -182,7 +183,7 @@ def save() -> None:
 
 def fixed_goal(look: dict) -> dict:
     """What a fixed look sets: the slider of the room and the camera as the input – nothing else."""
-    return {"strength": round(look["room"] * settings.SETTINGS["strength"].hi, 3), "mode": "cam"}
+    return {"strength": round(look["room"] * ROOM_MOST, 3), "mode": "cam"}
 
 
 def find(look_id) -> tuple[dict, dict] | None:

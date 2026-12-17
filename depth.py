@@ -359,14 +359,15 @@ class Live:
         return pack_map(z), centre(z), placed(faces.result(), *img.size)
 
 
-_live: dict = {"it": None}
+_live: dict = {}
 
 
-def live_map(jpeg: bytes) -> tuple:
-    """(map, centre of the near things, faces) – asked of the live process."""
-    if _live["it"] is None:
-        _live["it"] = Live()
-    return _live["it"].map(jpeg)
+def live_map(jpeg: bytes, of: str = "shown") -> tuple:
+    """(map, centre of the near things, faces) – asked of the live process. `of`: which row of pictures this one belongs to
+    (the ones shown, or the input's, #348) – each keeps its own range."""
+    if of not in _live:
+        _live[of] = Live()
+    return _live[of].map(jpeg)
 
 
 def live_ready() -> bool:

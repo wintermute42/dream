@@ -22,15 +22,15 @@ def test_key_of():
 
 def test_scale():
     assert midi.scale(0, "strength") == 0.0
-    assert midi.scale(127, "strength") == 0.95
+    assert midi.scale(127, "strength") == 1.0
     assert midi.scale(500, "zoom") == 0.06            # clamped to 0..127
     assert midi.scale(-3, "zoom") == -0.04
 
 
 def test_nudge():
-    assert midi.nudge(0.5, 1, "strength") == round(0.5 + 0.0095, 4)
-    assert midi.nudge(0.5, 127, "strength") == round(0.5 - 0.0095, 4)
-    assert midi.nudge(0.95, 3, "strength") == 0.95    # stays in the range
+    assert midi.nudge(0.5, 1, "strength") == round(0.5 + 0.01, 4)
+    assert midi.nudge(0.5, 127, "strength") == round(0.5 - 0.01, 4)
+    assert midi.nudge(1.0, 3, "strength") == 1.0    # stays in the range
     assert midi.nudge(0.0, 65, "strength") == 0.0
 
 
@@ -90,7 +90,7 @@ def test_button_fires_once_per_press():
 
 def test_fader_moves_its_target():
     thr = run({"c1:cc7": {"target": "strength"}}, cc(7, 64), cc(7, 127))
-    assert thr.take()[0] == {"strength": 0.95}
+    assert thr.take()[0] == {"strength": 1.0}
 
 
 def test_unknown_target_is_ignored():

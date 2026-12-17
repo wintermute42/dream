@@ -5,6 +5,8 @@
   of its own, started with the first picture that asks and ended a minute after the last one – with the light off Dream
   holds nothing of it. One picture at a time: while one is on its way the next is simply told "busy" (429); the stage
   never waits for a map, and no picture is kept.
+- The input (#348, "Depth shapes the figure"): the same for the picture that goes to the AI (POST /depth?of=input), beside
+  the shown one – each may have one picture on its way. The map then travels with that picture to the renderer.
 - Ahead: whenever a clip of the library or a picture of the media folder has no maps yet, a process of low priority makes them
   (`depth.py ahead`; the subconscious does the same for what it makes while Dream is off). The setting `depth_ahead`.
 
@@ -34,7 +36,7 @@ REST_S = 30.0                    # after a failure the live process rests that l
 AHEAD_REST_S = 600.0             # the same for the maps ahead
 TICK_S = 5.0
 MAX_PICTURE = 8 * 1024 * 1024
-live: dict = {"pool": None, "ready": False, "busy": False, "used": 0.0, "rest": 0.0, "error": ""}
+live: dict = {"pool": None, "ready": False, "busy": False, "guiding": False, "used": 0.0, "rest": 0.0, "error": ""}
 ahead: dict = {"proc": None, "rest": 0.0, "waiting": 0}
 status: dict = {}
 head: dict = {"key": None, "it": None}                      # the description of the file asked for last
@@ -64,17 +66,24 @@ def _let_go() -> None:
 
 
 async def _ask(fn, *args):
-    """Asks the live process (started if needed). Raises when the model cannot be had."""
+    """Asks the live process (started if needed). Raises when the model cannot be had – also when the process was let go
+    because the other picture on its way failed (then its future is cancelled, not this request)."""
     loop = asyncio.get_running_loop()
     if live["pool"] is None:
         live["pool"] = concurrent.futures.ProcessPoolExecutor(
             1, mp_context=multiprocessing.get_context("spawn"), initializer=flow.leave_with_parent)
         tell()
-    if not live["ready"]:
-        await loop.run_in_executor(live["pool"], depth.live_ready)       # the first time: fetched and compiled
-        live.update(ready=True, error="")
-        tell()
-    return await loop.run_in_executor(live["pool"], fn, *args)
+    pool = live["pool"]
+    try:
+        if not live["ready"]:
+            await loop.run_in_executor(pool, depth.live_ready)       # the first time: fetched and compiled
+            live.update(ready=True, error="")
+            tell()
+        return await loop.run_in_executor(pool, fn, *args)
+    except asyncio.CancelledError:
+        if asyncio.current_task().cancelling():
+            raise
+        raise OSError("the depth process was let go") from None
 
 
 def _map(data: bytes, centre, faces) -> Response:
@@ -86,9 +95,10 @@ def _map(data: bytes, centre, faces) -> Response:
 async def depth_live(request: Request):
     if not depth.available() or time.monotonic() < live["rest"]:
         return JSONResponse({"error": "no depth"}, status_code=503)
-    if live["busy"]:
+    of, mine = ("input", "guiding") if request.query_params.get("of") == "input" else ("shown", "busy")
+    if live[mine]:
         return JSONResponse({"error": "busy"}, status_code=429)
-    live["busy"] = True
+    live[mine] = True
     try:
         data = bytearray()
         async for part in request.stream():
@@ -97,7 +107,7 @@ async def depth_live(request: Request):
                 return JSONResponse({"error": "too large"}, status_code=413)
         live["used"] = time.monotonic()
         try:
-            return _map(*await _ask(depth.live_map, bytes(data)))
+            return _map(*await _ask(depth.live_map, bytes(data), of))
         except (OSError, ValueError) as e:
             if live["ready"]:                             # the picture was none; the model is fine
                 return JSONResponse({"error": "not a picture"}, status_code=415)
@@ -109,7 +119,7 @@ async def depth_live(request: Request):
         tell()
         return JSONResponse({"error": "no depth"}, status_code=503)
     finally:
-        live.update(busy=False, used=time.monotonic())
+        live.update({mine: False, "used": time.monotonic()})
 
 
 # ---------- ahead ----------
@@ -186,7 +196,7 @@ async def keep() -> None:
     while True:
         await asyncio.sleep(TICK_S)
         try:
-            if live["pool"] is not None and not live["busy"] and time.monotonic() - live["used"] > IDLE_S:
+            if live["pool"] is not None and not (live["busy"] or live["guiding"]) and time.monotonic() - live["used"] > IDLE_S:
                 _let_go()
             await asyncio.get_running_loop().run_in_executor(None, ahead_step)
             tell()

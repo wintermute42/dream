@@ -2979,5 +2979,20 @@
  "Deep sea": "Tiefsee",
  "Gold lotus": "Goldlotus",
  "Henna leaves": "Hennablätter",
- "Ink brush": "Tuschepinsel"
+ "Ink brush": "Tuschepinsel",
+ "Depth shapes the figure (posture and place stay)": "Tiefe formt die Figur (Haltung und Platz bleiben)",
+ "Depth shapes the figure": "Tiefe formt die Figur",
+ "Depth shapes the figure: strength": "Tiefe formt die Figur: Stärke",
+ "Depth strength": "Stärke der Tiefe",
+ "depth": "Tiefe",
+ "The depth of the input picture leads the AI: who stands where, in which posture, and what is in front stays; surface and background are dreamed freely. Best with the transformation at 1.00 (loads an extra model the first time, about 0.7 GB; each picture takes about a third longer)": "Die Tiefe des Eingangsbilds führt die KI: Wer wo steht, in welcher Haltung und was vorn ist, bleibt; Oberfläche und Hintergrund werden frei geträumt. Am besten mit Verwandlung auf 1.00 (lädt beim ersten Mal ein zusätzliches Modell, etwa 0,7 GB; jedes Bild dauert etwa ein Drittel länger)",
+ "Works with camera, picture and video.": "Wirkt bei Kamera, Bild und Video.",
+ "The AI rests – it has nothing to shape.": "Die KI ruht – es gibt nichts zu formen.",
+ "No depth here: it needs a Mac with Apple silicon.": "Hier gibt es keine Tiefe: Sie braucht einen Mac mit Apple-Chip.",
+ "The model for it could not be loaded – Dream tries again in a minute.": "Das Modell dafür ließ sich nicht laden – Dream versucht es in einer Minute noch einmal.",
+ "The model for it is being loaded – until then the dream goes on without.": "Das Modell dafür wird geladen – bis dahin träumt Dream ohne weiter.",
+ "The depth model is not available right now – the dream goes on without.": "Das Tiefenmodell ist gerade nicht verfügbar – der Traum läuft ohne weiter.",
+ "Waiting for the first depth …": "Wartet auf die erste Tiefe …",
+ "Hardly shows at this transformation: from about {v} on, best at 1.00.": "Bei dieser Verwandlung kaum zu sehen: ab etwa {v}, am besten bei 1.00.",
+ "The depth leads: posture and place stay.": "Die Tiefe führt: Haltung und Platz bleiben."
 }
