@@ -2804,7 +2804,9 @@ auch jede Falte und jedes Muster im Raum festhalten. Es braucht kein Skelett und
   `thibaud/controlnet-sd21-depth-diffusers` (~0,7 GB), SDXL-Turbo `xinsir/controlnet-depth-sdxl-1.0` (~2,5 GB, Apache 2.0).
 - **Was es kostet** (M2 Max, SD-Turbo, 16:9 bei 512, ein Schritt): 290–300 → etwa 385–395 ms auf der Grafikkarte pro Bild;
   mit der Kamera 3,0 → 2,3 Bilder pro Sekunde, ein stehendes Bild 2,7 → 2,1; mit den Umrissen dazu etwa 490 ms.
-- Mit SDXL-Turbo ist es eingebaut, aber noch nicht ausprobiert: Wie es dort aussieht und was es kostet, ist offen.
+- **Mit SDXL-Turbo** sieht es feiner aus und folgt genauso gut; dort ist 0,35–0,6 der gute Bereich, ab 0,8 werden die
+  Farben hart. Auf dem Mac ausprobiert: etwa 490 → 690–720 ms pro Bild, mit der Kamera 2,0 → 1,4 Bilder pro Sekunde,
+  etwa 10 GB Grafikspeicher. Wie schnell es auf einer Cloud-GPU ist, ist noch nicht gemessen.
 
 ## Flowtrack
 

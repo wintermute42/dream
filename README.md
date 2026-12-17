@@ -2631,7 +2631,9 @@ which also keep every fold and every pattern of the room. It needs no skeleton a
   `thibaud/controlnet-sd21-depth-diffusers` (~0.7 GB), SDXL-Turbo `xinsir/controlnet-depth-sdxl-1.0` (~2.5 GB, Apache 2.0).
 - **What it costs** (M2 Max, SD-Turbo, 16:9 at 512, one step): 290–300 → about 385–395 ms on the graphics card per
   picture; with the camera 3.0 → 2.3 pictures per second, a still picture 2.7 → 2.1; with the outlines on top about 490 ms.
-- With SDXL-Turbo it is built in but not tried yet: how it looks and what it costs there is still open.
+- **With SDXL-Turbo** it looks finer and follows just as well; 0.35–0.6 is the good range there, from 0.8 the colours get
+  hard. Tried on the Mac: about 490 → 690–720 ms per picture, with the camera 2.0 → 1.4 pictures per second, about 10 GB
+  of graphics memory. How fast it is on a cloud GPU is not measured yet.
 
 ## Flowtrack
 
