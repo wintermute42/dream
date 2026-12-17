@@ -1628,6 +1628,18 @@
     soft.cv.width = work.width; soft.cv.height = work.height;
     soft.cv.getContext('2d').drawImage(work, 0, 0);
   }
+  // the AI goes to rest or wakes (the live transformation, transformation 0): nothing jumps. To rest: its last picture
+  // leaves over the live input. Awake: the transformation rises from the least, at which its picture is almost the input
+  const WAKE_S = 2.5;
+  let passed = null, wokeAt = -1e9;                    // passed: whether the last picture went straight through (null: none yet)
+  function softWake(rests) {
+    if (!rests) { wokeAt = performance.now(); return; }
+    if (!lastFromAi || !front.naturalWidth || !pure()) return;
+    soft.secs = WAKE_S; soft.start = 0; soft.on = true;
+    soft.cv.width = work.width; soft.cv.height = work.height;
+    const s = Math.max(work.width / front.naturalWidth, work.height / front.naturalHeight), w = front.naturalWidth * s, h = front.naturalHeight * s;
+    soft.cv.getContext('2d').drawImage(front, (work.width - w) / 2, (work.height - h) / 2, w, h);
+  }
   function buildFrame() {
     if (!buildSource()) return false;                  // the new source is not there yet: the blend waits for it
     soft.built = true;
@@ -1729,6 +1741,7 @@
   function tick() {
     if (!running || busy || (!layered() && inflight >= depth())) return;
     const pass = passThrough();
+    if (pass !== passed) { if (passed !== null) softWake(pass); passed = pass; }
     if (!pass && (!ws || ws.readyState !== 1)) return;
     driftAdvance();
     builtPhase = null;
@@ -2425,7 +2438,8 @@
   function strengthParts() {
     // a still room calms it – but not out of the range where depth and pose show (#348)
     const led = +ui.strength.value >= DreamDepthGuide.ACTS_FROM && ($('depth_shape').checked || $('pose').checked);
-    const slider = +ui.strength.value * (led ? 1 : damp(0.8)), hg = handGate('strength');
+    const set = +ui.strength.value * (led ? 1 : damp(0.8)), asleep = DreamSoft.oldShare(performance.now() - wokeAt, WAKE_S);   // (softWake)
+    const slider = set > 0.15 ? set + (0.15 - set) * asleep : set, hg = handGate('strength');
     const music = hg * (sens() * mu.intensity * (0.22 * musicPattern().push * mu.beatEnv + 0.06 * band.mid) + 0.3 * sens() * mu.drop);
     const parts = { slider, music, motion: hg * (msens() * 0.25 * mspeed() + 0.3 * danceAi('strength')), wake: 0.25 * wake, drift: 0.25 * drift.kick };
     const raw = slider + parts.music + parts.motion + parts.wake + parts.drift;

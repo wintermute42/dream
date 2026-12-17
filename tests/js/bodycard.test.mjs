@@ -10,6 +10,19 @@ const DL = require('../../static/depthlight.js'), Card = require('../../static/b
 const at = p => new URL('../../' + p, import.meta.url), page = readFileSync(at('static/index.html'), 'utf8'), settings = readFileSync(at('settings.py'), 'utf8');
 const run = (light, s, o = {}) => { const out = []; for (let t = 0; t < s; t += 1 / 60) out.push(light.step({ dt: 1 / 60, ...o })); return out; };
 
+test('switched on it grows out of the contours in three seconds, switched off it goes back there – no jump, also when pressed in between', () => {
+  const l = DL.create(), o = { world: 'smoke', dress: 'gold' }, seen = [];
+  for (const [body, s] of [[0.7, 4], [0, 1.5], [0.7, 1], [0, 4]]) seen.push(run(l, s, { ...o, body }));
+  const [on, off, again, gone] = seen;
+  assert.ok(on[30].grown[0] < 0.15 && on[30].p < 0.12, 'it begins gently');
+  assert.ok(on[90].grown[0] > 0.4 && on[90].grown[0] < 0.6); assert.equal(on.at(-1).grown[0], 1);
+  assert.ok(off.every(x => x.mat[0] === DL.MATERIALS.indexOf('gold')), 'while it goes it stays what it was');
+  const all = [...on, ...off, ...again, ...gone].map(x => (x ? [x.k, x.p, x.mat[3], x.grown[0]] : [0, 0, 0, 0]));
+  for (let i = 1; i < all.length; i++) all[i].forEach((v, n) => {
+    if (n < 3 || all[i][2] > 0) assert.ok(Math.abs(v - all[i - 1][n]) < 0.03, `${['light', 'pattern', 'material', 'grown'][n]} jumps at ${i}: ${all[i - 1][n]} → ${v}`); });
+  assert.equal(gone.at(-1), null);
+});
+
 test('one slider brings light, patterns and material together, and takes them away softly', () => {
   const l = DL.create(), full = run(l, 4, { body: 1 }).at(-1), half = run(DL.create(), 4, { body: 0.3 }).at(-1);
   assert.ok(full.p > 0.99 && full.k > 0.55 && full.mat[1] === 1 && full.mat[3] > 0.55);

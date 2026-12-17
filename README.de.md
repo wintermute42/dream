@@ -592,7 +592,9 @@ eigene Tiefe und erscheint zusammen mit ihr, also hinkt nichts einer Bewegung hi
   grafischen Bildern findet es wenig Halt.
 - **Menschen live:** Knopf **Menschen live verwandeln**. Der gewählte Eingang bleibt (Kamera, Bild oder Clip) und ist zu
   sehen, wie er ist, die KI ruht, und der Regler beginnt bei 70 %. Drückst du den Knopf noch einmal, ist die Verwandlung
-  aus, und die KI arbeitet so stark wie vorher. Bei „Nur Traum“ malt die KI weiter. Für Menschen vor der Kamera wählst
+  aus, und die KI arbeitet so stark wie vorher. Beides geht weich, in etwa drei Sekunden: Das KI-Bild blendet in das
+  Live-Bild über, während Muster und Material aus den Konturen herauswachsen; beim Ausschalten ziehen sie sich dorthin
+  zurück, und die KI kommt sanft dazu. Bei „Nur Traum“ malt die KI weiter. Für Menschen vor der Kamera wählst
   du vorher **Eingang & Prompt → Kamera** (auch die eines Handys).
 - **Bei 100 %** verwandelt sich der ganze Körper: Er nimmt die Farbe des Looks an, und das Muster ist auch auf dunkler
   Kleidung deutlich. Ein Gesicht bleibt weiter, wie es ist. Kleine Werte bleiben sanft.

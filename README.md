@@ -570,7 +570,8 @@ depth and is shown together with it, so nothing trails behind a movement.
   graphic pictures there is little to hold on to.
 - **People, live:** button **Transform people live**. The input you chose stays (camera, picture or clip) and is shown as it
   is, the AI rests, and the slider starts at 70 %. Press the button again: the transformation is off and the AI works as
-  strongly as before. In “Dream only” the AI goes on painting. For people before the camera choose **Input & prompt →
+  strongly as before. Both ways it changes over softly in about three seconds: the AI's picture leaves over the live one while
+  the pattern and the material grow out of the contours; switched off they go back there and the AI comes in gently. In “Dream only” the AI goes on painting. For people before the camera choose **Input & prompt →
   Camera** first (also a phone's).
 - **At 100 %** the whole body changes: it takes on the colour of the look, and the pattern is clear on dark clothes, too. A
   face still stays as it is. Small values stay gentle.
