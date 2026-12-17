@@ -448,7 +448,9 @@ together with the GPU, which makes the run itself a little slower than usual. On
   picture effects acts either – no dream share, no swirl from movement or music, no colour drift or rotation, no
   painting, touching or light circle, no smoothing, no music pulse. Only the effects you chose in the **Effects** card
   stay on top. It goes to the projector, Wi-Fi output and Syphon as usual. From about 0.15 the AI paints again (below
-  that it does not even make a whole computing step).
+  that it does not even make a whole computing step). **What has no effect meanwhile is greyed**, with the reason beside
+  it (“AI rests”); the same while the AI only paints the material of a motif (“no effect”). You can still move
+  these controls – they act as soon as the AI paints again.
 - **Motion between the pictures** (Dream card, #194): the AI makes a few pictures a second; in between, each picture
   goes on moving the way the dream moves – zoomed and turned around the same point, as the next input will be – at the
   full frame rate, and the next picture takes over exactly where the motion has got to. It is one continuous motion

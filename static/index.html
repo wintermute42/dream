@@ -67,7 +67,12 @@
   /* locked layout: a folded card keeps its place as a dashed outline, so the cards below it stay where they are */
   #secs details.sec.held { border-style: dashed; background: transparent; }
   /* #123: style model and reference picture – greyed while the model is not SDXL-Turbo; a picture can be dropped on it */
-  .lookrow.dim > label, .lookrow.dim > .btns { opacity: .5; }
+  .lookrow.dim > label, .lookrow.dim > .btns { opacity: .5; filter: grayscale(1); }
+  /* a single control without effect right now (resting.js): grey, the reason beside its name */
+  .rest { filter: grayscale(1); opacity: .42; transition: opacity .3s; }
+  label.rest { opacity: .74; }
+  .rest[data-why]::after, .rest [data-why]::after, .modepart.off [data-why]::after { content: attr(data-why); margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--line); color: var(--text); font-size: .8em; white-space: nowrap; }
+  .rest .val[data-why], .modepart.off .val[data-why] { font-size: 0; } .rest .val[data-why]::after, .modepart.off .val[data-why]::after { font-size: 10px; margin: 0; padding: 1px 4px; }
   #refthumb { width: 40px; height: 40px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); flex: none; }
   #refrow.drop { outline: 2px dashed var(--accent); outline-offset: 4px; border-radius: 10px; }
   #secs details.sec { display: block; border: 1px solid var(--line); border-radius: 12px; padding: 2px 12px 8px;
@@ -1050,6 +1055,7 @@
 <script src="/static/measure.js"></script>
 <script src="/static/qrbox.js"></script>
 <script src="/static/sliders.js"></script>
+<script src="/static/resting.js"></script>
 <script src="/static/worldband.js"></script>
 <script src="/static/signs.js"></script>
 <script src="/static/compute.js"></script>
@@ -1780,6 +1786,7 @@
   function markModeParts() {
     document.querySelectorAll('.modepart').forEach(r => {
       const modes = r.dataset.for.split(' '), on = modes.includes(mode);
+      r.querySelectorAll('.val').forEach(v => { if (on) delete v.dataset.why; else v.dataset.why = T('not with {m}', { m: PART_NAMES[mode] }); });
       r.classList.toggle('off', !on); r.title = on ? '' : T('works with the input {m}', { m: modes.map(x => PART_NAMES[x]).join(', ') });
     });
     $('srchint').textContent = (mode === 'cam' && $('cam_device').value === 'device' ? T('The live picture of a phone or tablet (Dream Control or Dreamy Eyes).') : SRC_HINTS[mode]) || '';
@@ -3118,7 +3125,7 @@
   setInterval(() => {
     let t = '';
     if (layered()) t = T('The AI paints the material; the input goes through unchanged');
-    else if (passThrough()) t = T('AI off – the picture goes through unchanged');
+    else if (passThrough()) t = T('The AI rests: what is grey has no effect. Raise this slider and it paints again.');
     else {
       const p = strengthParts(), f = v => num(v, 2), add = [];
       if (p.music > 0.02) add.push(T('music +{v}', { v: f(p.music) }));
@@ -3133,6 +3140,8 @@
         t = T('acts {v} = slider {s}', { v: f(p.total), s: f(+ui.strength.value) }) + (add.length ? ' · ' + add.join(' · ') : '');
       if (mixEff - mixBase > 0.04) t += (t ? ' · ' : '') + T('dream share {p} %', { p: Math.round(mixEff * 100) });
     }
+    DreamResting.mark(document, DreamResting.reasons({ ai: layered() ? 'material' : passThrough() ? 'off' : 'paints', input: pure(),
+      edges: $('edges').checked, pose: $('pose').checked, depth: $('depth_shape').checked, style: !!$('style').value, ref: !!$('style_ref').value }));
     if ($('streff').textContent !== t) { $('streff').textContent = t; $('streff').title = t; }
   }, 400);
   requestAnimationFrame(touchLoop);

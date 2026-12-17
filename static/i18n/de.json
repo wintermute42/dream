@@ -2993,6 +2993,13 @@
  "The model for it is being loaded – until then the dream goes on without.": "Das Modell dafür wird geladen – bis dahin träumt Dream ohne weiter.",
  "The depth model is not available right now – the dream goes on without.": "Das Tiefenmodell ist gerade nicht verfügbar – der Traum läuft ohne weiter.",
  "Waiting for the first depth …": "Wartet auf die erste Tiefe …",
+ "not with {m}": "nicht bei {m}",
+ "AI rests": "KI ruht",
+ "No effect while the AI rests. Raise “Transformation” and it paints again.": "Ohne Wirkung, solange die KI ruht. Schieb „Verwandlung“ hoch, dann malt sie wieder.",
+ "no effect": "wirkt nicht",
+ "No effect while the AI paints the material: the input goes through unchanged.": "Ohne Wirkung, solange die KI das Material malt: Der Eingang geht unverändert durch.",
+ "No effect: what it belongs to is switched off.": "Ohne Wirkung: Das, wozu er gehört, ist ausgeschaltet.",
+ "The AI rests: what is grey has no effect. Raise this slider and it paints again.": "Die KI ruht: Was grau ist, wirkt nicht. Schieb diesen Regler hoch, dann malt sie wieder.",
  "stays as you set it: {names}": "bleibt, wie du es gestellt hast: {names}",
  "Hardly shows at this transformation – put it at 0.8 or more.": "Bei dieser Verwandlung kaum zu sehen – stell sie auf 0.8 oder mehr.",
  "The depth leads: posture and place stay.": "Die Tiefe führt: Haltung und Platz bleiben."
