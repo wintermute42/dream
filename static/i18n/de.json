@@ -2993,6 +2993,7 @@
  "The model for it is being loaded – until then the dream goes on without.": "Das Modell dafür wird geladen – bis dahin träumt Dream ohne weiter.",
  "The depth model is not available right now – the dream goes on without.": "Das Tiefenmodell ist gerade nicht verfügbar – der Traum läuft ohne weiter.",
  "Waiting for the first depth …": "Wartet auf die erste Tiefe …",
+ "stays as you set it: {names}": "bleibt, wie du es gestellt hast: {names}",
  "Hardly shows at this transformation – put it at 0.8 or more.": "Bei dieser Verwandlung kaum zu sehen – stell sie auf 0.8 oder mehr.",
  "The depth leads: posture and place stay.": "Die Tiefe führt: Haltung und Platz bleiben."
 }

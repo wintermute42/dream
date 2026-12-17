@@ -2016,6 +2016,11 @@
 
   // ---------- playlists: edit and save (in the owner's own file), AI playlist from a keyword ----------
   const plState = t => { $('plstate').textContent = t; };
+  let sceneLine = '', heldNames = [];       // which scene plays, and the sliders a hand keeps from it
+  function sceneSync() {
+    if (!sceneLine && !heldNames.length) return;
+    plState([sceneLine, heldNames.length ? T('stays as you set it: {names}', { names: heldNames.map(n => T(n)).join(', ') }) : ''].filter(Boolean).join(' · '));
+  }
   async function plOpen(name) {
     $('plaibox').style.display = 'none'; $('pleditor').style.display = 'block';
     $('plname').value = name || ''; $('pltext').value = '';
@@ -4906,8 +4911,10 @@
         const sc = m.scene;
         if (sc.from) softPrompt(sc.fade, sc.from);     // the playlist's own fade time
         if (sc.pattern && fixedPattern() < 0) { const i = MUSIC_PATTERNS.findIndex(p => p.name === sc.pattern); if (i >= 0) { mu.pattern = i; mu.nextSwitch = mu.beats + 64; } }
-        $('plstate').textContent = (sc.count ? T('Scene {i}/{n}', { i: sc.index + 1, n: sc.count }) : T('Surprise')) + ` · ${I18N.name(sc.playlist)}` + (sc.journey ? T(' · journey') : '');
+        sceneLine = (sc.count ? T('Scene {i}/{n}', { i: sc.index + 1, n: sc.count }) : T('Surprise')) + ` · ${I18N.name(sc.playlist)}` + (sc.journey ? T(' · journey') : '');
+        sceneSync();
       }
+      if (Array.isArray(m.held)) { heldNames = m.held; sceneSync(); }   // what a hand has set: the scenes leave it alone
       if (m.guest_renewed) {                          // #148: the new guests' code on the stage and in the panel
         if (document.body.classList.contains('show-qr')) guestCode(true);
         if (QrBox.showing === 'output') QrBox.refresh();

@@ -1354,6 +1354,9 @@ der RunPod Secure Cloud, Stand Dezember 2026: RTX 4090 0,89 $/h, H100 2,89 $/h):
   Mitgeliefert: Psychedelisch, Feuer, Wasser, Kosmos, Ruhe, Natur, Stadt, Mythen, Tiefsee, Kristall, Retro,
   Organisch, Figuren und Abstrakt (je 8 Szenen), **Mix** (28 Szenen quer durch alle Stimmungen) und drei
   **Traumreisen** (siehe unten). Ein Drop in der Musik springt mit „Drop → nächste Szene“ ebenfalls weiter.
+  Eine Szene kann eigene Werte mitbringen (Verwandlung, Drift, Zoom, Farbdrift …; die Reisen tun das). **Was du
+  währenddessen selbst einstellst, bleibt stehen:** Die Szenen lassen diesen Regler in Ruhe, bis du eine andere
+  Playlist wählst oder „Zurücksetzen“ drückst; die Zeile unter der Playlist nennt die Regler, die du hältst.
 - **✨ Überraschung:** eigene Playlist-Auswahl – nimmt bei jedem Wechsel eine zufällige Szene aus allen Playlists und
   hängt ein bis zwei zufällige Stile an (z. B. Aquarell, Tusche, Buntglas, Neon, Bauhaus).
 - **Traumreisen** („Reise: Ozean“, „Reise: Feuer“, „Reise: Kosmos“): feste Reihenfolge als Bogen – ruhiger Anfang,

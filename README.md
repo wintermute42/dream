@@ -1284,7 +1284,9 @@ RunPod's Secure Cloud as of December 2026: RTX 4090 0.89 $/h, H100 2.89 $/h):
   optionally random), “Next” jumps at once. Every scene change blends the prompt softly from the old to the new one.
   Built in: Psychedelic, Fire, Water, Cosmos, Calm, Nature, City, Myths, Deep sea, Crystal, Retro, Organic, Figures and
   Abstract (8 scenes each), **Mix** (28 scenes across all moods) and three **dream journeys** (see below). A drop in
-  the music jumps on too with “Drop → next scene”.
+  the music jumps on too with “Drop → next scene”. A scene may bring its own values along (transformation, drift, zoom,
+  colour drift …; the journeys do). **What you set yourself meanwhile stays:** the scenes leave that slider alone until you
+  choose another playlist or press “Reset”; the line below the playlist names the sliders you hold.
 - **✨ Surprise:** a playlist choice of its own – takes a random scene from all playlists on every change and adds one
   or two random styles (e.g. watercolour, ink, stained glass, neon, Bauhaus).
 - **Dream journeys** (“Journey: Ocean”, “Journey: Fire”, “Journey: Cosmos”): a fixed order as an arc – calm start,
