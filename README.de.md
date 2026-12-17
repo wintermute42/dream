@@ -545,8 +545,8 @@ Nur Helligkeit und Farbe ändern sich – **im Bild verschiebt und verbiegt sich
   Helligkeit des Bildes selbst, kommen und gehen also mit dem Licht, statt wie Farbe darauf zu liegen. Sie
   gehören zum Motiv: deutlich auf ihm und dicht um seinen Umriss, fast nichts auf Wand oder Himmel dahinter. Beide Regler
   wirken einzeln oder zusammen.
-- **Jede Stilwelt hat ihr eigenes Motiv:** Klassisch – ruhige Linien; Tiefsee – Quallen mit wehenden Fäden zwischen glimmendem
-  Plankton;
+- **Jede Stilwelt hat ihr eigenes Motiv:** Klassisch – ruhige Linien; Tiefsee – Quallen, die den Umriss entlangschwimmen, die Fäden
+  wehen hinterher, zwischen glimmendem Plankton;
   Tusche – Pinselstriche als Schatten mit hellem Rand; Kupferstich – feine Linien, im Schatten gekreuzt; Aurora – Vorhänge
   mit Strahlen; Rauch – Schwaden, die aufsteigen und sich auflösen; Fraktal – Verästelungen, die aus dem Umriss wachsen,
   jede Gabel eine kleinere Kopie des Ganzen, und sich wieder zurückziehen; Yantra –

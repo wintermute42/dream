@@ -329,14 +329,7 @@ vec2 strung(vec2 P, vec2 ud, vec2 asp, float n, float px, int motif) {
     float there = smoothstep(.5, .36, abs(off)) * smoothstep(.75, .4, far);   // between two lines, and where the form is flat: none
     if (there <= 0.) continue;
     vec2 d = (P - C + up * off / (steep * steep)) * N, q = vec2(dot(d, vec2(up.y, -up.x)), dot(d, up)) / steep; float r = length(q), aa = px * N;
-    if (motif == 1 && r2 > .5) {                       // a jellyfish: it swims away from the body, its threads trail behind
-      float s = .5 + .25 * r1, beat = sin(TAU * (pat.z + r1)); vec2 m = vec2(q.x, -q.y) / s; float b = aa / s * 1.4;
-      vec2 h = vec2(m.x / (.36 - .05 * beat), (m.y - .12) / (.42 + .05 * beat)); float rr = length(h), up1 = smoothstep(-b, b, m.y - .12 + .04 * cos(m.x * 34.));
-      float bell = smoothstep(1. + b * 2.5, 1. - b * 2.5, rr) * up1, hem = bell * smoothstep(.72, 1., rr), way = .12 - m.y, threads = 0.;
-      for (int k = -2; k <= 2; k++) threads = max(threads, smoothstep(.022 + b, .022 - b, abs(m.x - float(k) * .12 * (1. - .25 * way) - .06 * way * sin(way * 11. - TAU * pat.z * 2. + float(k) + r2 * 9.))));
-      threads *= step(0., way) * smoothstep(.85, .1, way);
-      line = max(line, there * max(bell * .42 + hem * .6, threads * .75)); glow += there * exp(-dot(m, m) * 5.) * .8;
-    } else if (motif == 1) {                           // lights of the deep sea: a small core, a wide glow, some flare up
+    if (motif == 1) {                                  // lights of the deep sea: a small core, a wide glow, some flare up
       float s = .06 + .1 * r1 * r1, on = .35 + .65 * pow(.5 + .5 * sin(TAU * (pat.z + r2)), 3.);
       line = max(line, there * on * smoothstep(s + aa, s - aa, r)); glow += there * on * exp(-r * r / (s * s * 10.)) * 1.6;
     } else if (motif == 9) {                           // a mushroom: it stands on the line and grows away from the body
@@ -370,6 +363,47 @@ float dust(vec2 P, vec4 F, float n, float px) {
   return sum * smoothstep(.35, .7, waver(P * 6. + 3.) * .6 + waver(P * 15.) * .4);
 }
 ${BODILY}
+// where the outline of the motif runs through a cell of 1 / N around C: there the depth jumps, on the way uphill
+bool outline(vec2 C, vec2 asp, float N, out vec2 root, out vec2 up) {
+  up = texture(tR, C / asp).ba - .5; root = C;
+  if (length(up) < .004) return false;
+  up = normalize(up); float was = texture(tD, (C - up * .5 / N) / asp).r, jump = .07, at = 9.;
+  for (int k = 1; k <= 6; k++) {
+    float s = float(k) / 6. - .5, z = texture(tD, (C + up * s / N) / asp).r;
+    if (z - was > jump) { jump = z - was; at = s - .083; }
+    was = z;
+  }
+  if (at > 1. || bodily((C + up * (at + .12) / N) / asp) < .3) return false;   // (a floor is no motif)
+  root = C + up * (at - .05) / N; return true;
+}
+// jellyfish: they swim along the outline, all the same way round, the bell ahead, the threads streaming behind
+vec2 jellies(vec2 P, vec2 asp, float px) {
+  float line = 0., glow = 0.;
+  for (int l = 0; l < 2; l++) {
+    float N = pat2.x * (l < 1 ? .62 : 1.1); vec2 cell = floor(P * N);
+    for (int y = -1; y <= 1; y++) for (int i = -1; i <= 1; i++) {
+      vec2 id = cell + vec2(i, y); float r1 = rnd(id + float(l) * 37.), r2 = rnd(id + 17.3);
+      vec2 C = (id + .5 + (vec2(r1, r2) - .5) * .3) / N, at, up;
+      if (length(C - P) * N > 1.6 || !outline(C, asp, N, at, up)) continue;
+      float f = fract(pat.z + r1), beat = sin(TAU * (pat.z * 3. + r2)), way = (f - .5) * 1.3 + .03 * beat;
+      at -= up * (.1 + .16 * r2) / N; vec2 go = vec2(up.y, -up.x);
+      for (int k = 0; k < 5; k++) {                    // along the line of equal height it is on, so it follows every bend
+        vec2 w = texture(tR, at / asp).ba - .5; if (length(w) > .004) go = normalize(vec2(w.y, -w.x));
+        at += go * way * .2 / N;
+      }
+      go = normalize(go + vec2(go.y, -go.x) * .25 * sin(TAU * (pat.z + r1)));
+      float s = .42 + .2 * r2, b = px * N / s * 1.4, there = smoothstep(0., .18, f) * smoothstep(1., .82, f);
+      vec2 d = (P - at) * N / s, m = vec2(d.x * go.y - d.y * go.x, dot(d, go));
+      if (dot(m, m) > 1.4) continue;
+      vec2 h = vec2(m.x / (.34 - .05 * beat), (m.y - .1) / (.4 + .06 * beat)); float rr = length(h), hemline = smoothstep(-b, b, m.y - .1 + .035 * cos(m.x * 34.));
+      float bell = smoothstep(1. + b * 2.5, 1. - b * 2.5, rr) * hemline, rim = bell * smoothstep(.7, 1., rr), back = .1 - m.y, threads = 0.;
+      for (int k = -2; k <= 2; k++) threads = max(threads, smoothstep(.02 + b, .02 - b, abs(m.x - float(k) * .11 * (1. - .45 * back) - .11 * back * sin(back * 8. - TAU * (pat.z * 2. + r2) + float(k) * .5))));
+      threads *= step(0., back) * smoothstep(1.1, .2, back);
+      line = max(line, there * max(bell * .42 + rim * .6, threads * .75)); glow = max(glow, there * exp(-dot(m, m) * 5.) * .9);
+    }
+  }
+  return vec2(line, glow) * 1.35;
+}
 // fractal branches that grow out of the motif: each has its root on the outline (found where the depth jumps, on the way
 // uphill through its cell), forks again and again, every fork a smaller copy of the whole, and grows and withdraws
 vec2 boughs(vec2 P, vec2 asp, float px) {
@@ -378,16 +412,9 @@ vec2 boughs(vec2 P, vec2 asp, float px) {
     float N = pat2.x * (l < 1 ? 1. : 1.7); vec2 cell = floor(P * N);
     for (int y = -1; y <= 1; y++) for (int i = -1; i <= 1; i++) {
       vec2 id = cell + vec2(i, y); float r1 = rnd(id + float(l) * 37.), r2 = rnd(id + 17.3);
-      vec2 C = (id + .5 + (vec2(r1, r2) - .5) * .4) / N, up = texture(tR, C / asp).ba - .5;
-      if (length(C - P) * N > 1.5 || length(up) < .004) continue;
-      up = normalize(up); float was = texture(tD, (C - up * .5 / N) / asp).r, jump = .07, at = 9.;
-      for (int k = 1; k <= 6; k++) {
-        float s = float(k) / 6. - .5, z = texture(tD, (C + up * s / N) / asp).r;
-        if (z - was > jump) { jump = z - was; at = s - .083; }
-        was = z;
-      }
-      if (at > 1. || bodily((C + up * (at + .12) / N) / asp) < .3) continue;   // (nothing grows out of the floor)
-      vec2 root = C + up * (at - .05) / N, out1 = -normalize(texture(tR, root / asp).ba - .5 + up * .02), d = (P - root) * N;
+      vec2 C = (id + .5 + (vec2(r1, r2) - .5) * .4) / N, root, up;
+      if (length(C - P) * N > 1.5 || !outline(C, asp, N, root, up)) continue;
+      vec2 out1 = -normalize(texture(tR, root / asp).ba - .5 + up * .02), d = (P - root) * N;
       float size = .62 + .4 * r2, life = .5 - .5 * cos(TAU * (pat.z + r1)), g = smoothstep(.0, .75, life) * 7.;
       if (dot(d, d) > size * size * 1.35) continue;
       vec2 q = vec2(d.x * out1.y - d.y * out1.x, dot(d, out1)) / size; float scale = 1., aa = px * N / size;
@@ -440,6 +467,7 @@ vec3 contours(vec3 col, vec2 u, vec2 ud, vec3 g, float a) {
   float line = 1. - smoothstep(e - step1, e + step1, d), glow = exp(-d * d / (e * e * 3. + .004));
   if (motif == 1 || motif == 6 || motif == 9 || motif == 10) {
     vec2 s = motif == 6 ? (F.g > .05 ? boughs(P, asp, px) : vec2(0.)) : strung(P, ud, asp, n, px, motif); float thread = motif == 10 ? line : motif == 6 ? .35 * line : 0.;
+    if (motif == 1 && F.g > .05) { vec2 j = jellies(P, asp, px); s = vec2(max(s.x * .8, j.x), max(s.y * .8, j.y)); }
     if (motif == 9) s.x = max(s.x, 1.1 * dust(P, F, n, px));
     line = max(s.x, thread * .7); glow = max(s.y, glow * (motif == 1 ? .3 : .1));
   } else if (motif == 2) {                             // a brush: it swells, runs dry and lifts off; a shadow with a bright edge

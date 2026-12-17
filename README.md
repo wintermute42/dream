@@ -524,8 +524,8 @@ colour change – **nothing in the picture moves or bends, so a face stays the f
   the picture's own brightness, so they come and go with the lights instead of lying on it like paint. They
   belong to the motif: clear on it and close around its outline, next to nothing on the wall or sky behind it. Both sliders
   work alone or together.
-- **Every style world has its own motif:** classic – calm lines; deep sea – jellyfish with waving threads among
-  glimmering plankton;
+- **Every style world has its own motif:** classic – calm lines; deep sea – jellyfish that swim along the outline,
+  their threads streaming behind, among glimmering plankton;
   ink – brush strokes as a shadow with a bright edge; engraving – fine lines, crossed in the shadow; aurora – curtains with
   rays; smoke – wisps that rise and dissolve; fractal – branches that grow out of
   the outline, every fork a smaller copy of the whole, and withdraw again; yantra – rings of lotus
