@@ -548,8 +548,8 @@ Nur Helligkeit und Farbe ändern sich – **im Bild verschiebt und verbiegt sich
 - **Jede Stilwelt hat ihr eigenes Motiv:** Klassisch – ruhige Linien; Tiefsee – Quallen mit wehenden Fäden zwischen glimmendem
   Plankton;
   Tusche – Pinselstriche als Schatten mit hellem Rand; Kupferstich – feine Linien, im Schatten gekreuzt; Aurora – Vorhänge
-  mit Strahlen; Rauch – Schwaden, die aufsteigen und sich auflösen; Fraktal – kleine Apfelmännchen, an jeder Knospe wieder dieselben
-  Knospen; Yantra –
+  mit Strahlen; Rauch – Schwaden, die aufsteigen und sich auflösen; Fraktal – Verästelungen, die aus dem Umriss wachsen,
+  jede Gabel eine kleinere Kopie des Ganzen, und sich wieder zurückziehen; Yantra –
   Ringe aus Lotusblättern um das Motiv; Geometrie – gerade Linien mit klaren Winkeln; Pilze – kleine Pilze, die auf dem
   Umriss stehen und Sporen als feinen Staub abgeben; Organisch – Ranken mit Blättern. Wechselt die Welt, verschwindet erst das alte Motiv, dann kommt das neue.
 - **Gesichter bleiben fast frei:** Dream sucht Gesichter mit Apples Vision, nur auf diesem Mac, und nimmt die Muster dort auf

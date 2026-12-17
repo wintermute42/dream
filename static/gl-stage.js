@@ -336,13 +336,6 @@ vec2 strung(vec2 P, vec2 ud, vec2 asp, float n, float px, int motif) {
       for (int k = -2; k <= 2; k++) threads = max(threads, smoothstep(.022 + b, .022 - b, abs(m.x - float(k) * .12 * (1. - .25 * way) - .06 * way * sin(way * 11. - TAU * pat.z * 2. + float(k) + r2 * 9.))));
       threads *= step(0., way) * smoothstep(.85, .1, way);
       line = max(line, there * max(bell * .42 + hem * .6, threads * .75)); glow += there * exp(-dot(m, m) * 5.) * .8;
-    } else if (motif == 6) {                           // the little apple man, his cusp on the line: the same buds on every bud
-      float s = .62 + .3 * r1; vec2 m = vec2(q.x, -q.y) / s, c = vec2(.42 - 2.5 * m.y, 2.5 * m.x);
-      if (length(c + vec2(.6, 0.)) > 1.9) continue;
-      vec2 z = vec2(0.); float it = 0.;
-      for (int k = 0; k < 28; k++) { z = vec2(z.x * z.x - z.y * z.y, 2. * z.x * z.y) + c; if (dot(z, z) > 16.) break; it += 1.; }
-      float soft = it > 27.5 ? 28. : it + 1. - log2(log2(dot(z, z)) * .5);
-      line = max(line, there * (it > 27.5 ? .4 : .95 * smoothstep(3.5, 9., soft) + .25 * smoothstep(1.5, 3.5, soft))); glow += there * exp(-dot(c + vec2(.6, 0.), c + vec2(.6, 0.)) * 1.2) * .4;
     } else if (motif == 1) {                           // lights of the deep sea: a small core, a wide glow, some flare up
       float s = .06 + .1 * r1 * r1, on = .35 + .65 * pow(.5 + .5 * sin(TAU * (pat.z + r2)), 3.);
       line = max(line, there * on * smoothstep(s + aa, s - aa, r)); glow += there * on * exp(-r * r / (s * s * 10.)) * 1.6;
@@ -376,6 +369,41 @@ float dust(vec2 P, vec4 F, float n, float px) {
   }
   return sum * smoothstep(.35, .7, waver(P * 6. + 3.) * .6 + waver(P * 15.) * .4);
 }
+${BODILY}
+// fractal branches that grow out of the motif: each has its root on the outline (found where the depth jumps, on the way
+// uphill through its cell), forks again and again, every fork a smaller copy of the whole, and grows and withdraws
+vec2 boughs(vec2 P, vec2 asp, float px) {
+  float line = 0., glow = 0.;
+  for (int l = 0; l < 2; l++) {
+    float N = pat2.x * (l < 1 ? 1. : 1.7); vec2 cell = floor(P * N);
+    for (int y = -1; y <= 1; y++) for (int i = -1; i <= 1; i++) {
+      vec2 id = cell + vec2(i, y); float r1 = rnd(id + float(l) * 37.), r2 = rnd(id + 17.3);
+      vec2 C = (id + .5 + (vec2(r1, r2) - .5) * .4) / N, up = texture(tR, C / asp).ba - .5;
+      if (length(C - P) * N > 1.5 || length(up) < .004) continue;
+      up = normalize(up); float was = texture(tD, (C - up * .5 / N) / asp).r, jump = .07, at = 9.;
+      for (int k = 1; k <= 6; k++) {
+        float s = float(k) / 6. - .5, z = texture(tD, (C + up * s / N) / asp).r;
+        if (z - was > jump) { jump = z - was; at = s - .083; }
+        was = z;
+      }
+      if (at > 1. || bodily((C + up * (at + .12) / N) / asp) < .3) continue;   // (nothing grows out of the floor)
+      vec2 root = C + up * (at - .05) / N, out1 = -normalize(texture(tR, root / asp).ba - .5 + up * .02), d = (P - root) * N;
+      float size = .62 + .4 * r2, life = .5 - .5 * cos(TAU * (pat.z + r1)), g = smoothstep(.0, .75, life) * 7.;
+      if (dot(d, d) > size * size * 1.35) continue;
+      vec2 q = vec2(d.x * out1.y - d.y * out1.x, dot(d, out1)) / size; float scale = 1., aa = px * N / size;
+      float turn = .42 + .2 * r1 + .06 * sin(TAU * (pat.z + r2)), lean = (r2 - .5) * .5, len = .3;
+      for (int k = 0; k < 7; k++) {
+        float grown1 = clamp(g - float(k), 0., 1.); if (grown1 <= 0.) break;
+        float h = clamp(q.y, 0., len * grown1), w = .02 * (1. - .4 * h / len), far = length(q - vec2(0., h)) * scale, thick = max(w * scale, aa * .6);
+        line = max(line, smoothstep(thick + aa, thick - aa, far) * (1. - .07 * float(k)));
+        glow = max(glow, exp(-far * far * 900.) * .8);
+        q.y -= len; float a = turn + lean * (q.x > 0. ? 1. : -1.); q.x = abs(q.x);       // both sides at once: the fork
+        q = mat2(cos(a), sin(a), -sin(a), cos(a)) * q / .74; scale *= .74;
+      }
+    }
+  }
+  return vec2(line, glow) * 1.3;
+}
 // smoke: wisps wound about themselves
 float wisp(vec2 p) {
   p += 1.9 * vec2(waver(p * .9 + 3.), waver(p * .9 + 11.)); p.x += .8 * waver(p * 2.3);
@@ -389,7 +417,6 @@ float facets(vec2 P, vec2 ud, vec2 asp) {
   float b = CORNER(i + vec2(1., 0.)), c = CORNER(i + vec2(0., 1.));
   return f.x + f.y < 1. ? mix(0., b, f.x) + c * f.y + CORNER(i) * (1. - f.x - f.y) : b * (1. - f.y) + c * (1. - f.x) + CORNER(i + 1.) * (f.x + f.y - 1.);
 }
-${BODILY}
 // #345: how far the material has grown here (x) and the bright edge it grows with (y): it begins at the contours, where the
 // form falls away, and closes over the middle last, wavering like something alive
 vec2 growth(vec2 P, float z, float form) {
@@ -412,7 +439,7 @@ vec3 contours(vec3 col, vec2 u, vec2 ud, vec3 g, float a) {
   float step1 = length(vec2(dFdx(x), dFdy(x))) + 1e-5, d = abs(fract(x) - .5), e = .5 * pat.y, dark = 0.;
   float line = 1. - smoothstep(e - step1, e + step1, d), glow = exp(-d * d / (e * e * 3. + .004));
   if (motif == 1 || motif == 6 || motif == 9 || motif == 10) {
-    vec2 s = strung(P, ud, asp, n, px, motif); float thread = motif == 10 ? line : motif == 6 ? .6 * line : 0.;
+    vec2 s = motif == 6 ? (F.g > .05 ? boughs(P, asp, px) : vec2(0.)) : strung(P, ud, asp, n, px, motif); float thread = motif == 10 ? line : motif == 6 ? .35 * line : 0.;
     if (motif == 9) s.x = max(s.x, 1.1 * dust(P, F, n, px));
     line = max(s.x, thread * .7); glow = max(s.y, glow * (motif == 1 ? .3 : .1));
   } else if (motif == 2) {                             // a brush: it swells, runs dry and lifts off; a shadow with a bright edge

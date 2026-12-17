@@ -527,7 +527,8 @@ colour change – **nothing in the picture moves or bends, so a face stays the f
 - **Every style world has its own motif:** classic – calm lines; deep sea – jellyfish with waving threads among
   glimmering plankton;
   ink – brush strokes as a shadow with a bright edge; engraving – fine lines, crossed in the shadow; aurora – curtains with
-  rays; smoke – wisps that rise and dissolve; fractal – little Mandelbrot figures, the same buds on every bud; yantra – rings of lotus
+  rays; smoke – wisps that rise and dissolve; fractal – branches that grow out of
+  the outline, every fork a smaller copy of the whole, and withdraw again; yantra – rings of lotus
   leaves around the motif; geometry – straight lines with clear corners; mushrooms – small mushrooms that stand on
   the outline and give off spores as fine dust;
   organic – tendrils with leaves. When the world changes, the old motif fades out before the new one comes.
