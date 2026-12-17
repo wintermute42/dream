@@ -599,11 +599,11 @@ eigene Tiefe und erscheint zusammen mit ihr, also hinkt nichts einer Bewegung hi
 - **Mehr oder weniger Verwandlung des Motivs** ist der eine Regler (`body_amt`, auch Ziel für MIDI und Sensoren): Licht,
   Ringe und Material zusammen. Bei 0 bleibt das Bild, wie es ist.
 - **Look** (Bildkarten, `body_look`): eine Auswahl für Material, Muster und Licht zusammen. **Lichtringe**, **Tiefsee**
-  (glimmende Punkte), **Aurora** (Vorhänge aus Licht), **Goldlotus**, **Hennablätter**, **Tuschepinsel**, **Traum gemalt** und
+  (Quallen entlang der Konturen), **Aurora** (Vorhänge aus Licht), **Goldlotus**, **Hennablätter**, **Tuschepinsel**, **Traum gemalt** und
   **Traum als Licht**. Auf schwarzem Stoff werden Henna und Tusche hell gezeichnet, damit man sie sieht. **Wie die Stilwelt**
   überlässt der Welt die Wahl: ihr eigenes Muster (siehe „Tiefenlicht“), bei Tusche und Kupferstich in Tusche, bei Yantra in
   Gold, bei Organisch in Henna, bei Fraktal und Geometrie in Glas, sonst aus Licht. Die ersten sechs Looks bringen ihr
-  eigenes Licht mit, die beiden Traum-Looks nehmen das der Welt.
+  eigenes Licht mit, die beiden Traum-Looks nehmen Licht und Muster der Stilwelt (Quallen also nur in der Tiefsee).
 - **Der Traum als Material** (#345): die Karten **Traum gemalt** und **Traum als Licht**. Kamera, Bild oder Clip kommen so,
   wie sie sind, auf die Bühne, und daneben malt die KI den Traum zu deinem Prompt; seine Bilder liegen auf dem Motiv, darüber
   gemalt oder wie Licht darauf geworfen, mit den Schatten seiner Falten und Formen. Änderst du Prompt, Szene oder Stil,

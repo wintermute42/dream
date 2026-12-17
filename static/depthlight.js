@@ -32,7 +32,7 @@
   const MATERIALS = ['light', 'gold', 'henna', 'ink', 'glass', 'dream', 'dreamlight'];   // (#345: the last two are a picture of the dream, painted or as light)
   const MADE_OF = { ink: 'ink', etching: 'ink', yantra: 'gold', organic: 'henna', fractal: 'glass', geometry: 'glass' };
   // the looks to choose from instead of the world's own: what it is made of, which motif, and the world whose light it
-  // has (none: the one that is on) – few, and no two alike
+  // has (none: those of the world that is on) – few, and no two alike
   const BODIES = {
     rings:      { stuff: 'light',      motif: 'lines',   world: 'classic' },
     deepsea:    { stuff: 'light',      motif: 'glimmer', world: 'deepsea' },
@@ -40,8 +40,8 @@
     gold:       { stuff: 'gold',       motif: 'lotus',   world: 'yantra' },
     henna:      { stuff: 'henna',      motif: 'leaves',  world: 'organic' },
     ink:        { stuff: 'ink',        motif: 'brush',   world: 'ink' },
-    dream:      { stuff: 'dream',      motif: 'smoke',   world: '' },
-    dreamlight: { stuff: 'dreamlight', motif: 'glimmer', world: '' },
+    dream:      { stuff: 'dream',      motif: '',        world: '' },
+    dreamlight: { stuff: 'dreamlight', motif: '',        world: '' },    // (the dream itself is what one sees: around it the world's own pattern)
   };
   // #345: the material grows over the motif from its contours and recedes again by itself: the seconds until it is all
   // there, until it goes, until it has gone, until it comes again
@@ -75,7 +75,7 @@
         want = clamp(+want || 0, 0, 1); wantP = clamp(+wantP || 0, 0, 1);
         body = clamp(+body || 0, 0, 1); want = Math.max(want, 0.6 * body); wantP = Math.max(wantP, body);
         const own = body > 0 && Object.hasOwn(BODIES, dress) ? BODIES[dress] : null; world = own && own.world || world;
-        const line = own ? LOOKS[worldOf(own.motif)].lines : lookOf(world).lines;
+        const line = own && own.motif ? LOOKS[worldOf(own.motif)].lines : lookOf(world).lines;
         const made = body > 0 ? Math.max(0, MATERIALS.indexOf(own ? own.stuff : MADE_OF[world])) : 0;
         if (want <= 0 && k < 0.004 && wantP <= 0 && p < 0.004) { k = p = deep = grew = 0; grown = null; out = shown = lines = null; return null; }
         owed += clamp(dt, 0, 0.25);

@@ -35,7 +35,7 @@ test('the style world chooses motif and material, a card takes over; two are nev
   const seen = new Set();
   for (const [dress, d] of Object.entries(DL.BODIES)) {
     const m = run(DL.create(), 2, { body: 1, world: 'smoke', dress }).at(-1), light = JSON.stringify(m.ca);
-    assert.deepEqual([DL.MATERIALS[m.mat[0]], DL.MOTIFS[m.pat2[1]], light], [d.stuff, d.motif, JSON.stringify(DL.LOOKS[d.world || 'smoke'].a)], dress);
+    assert.deepEqual([DL.MATERIALS[m.mat[0]], DL.MOTIFS[m.pat2[1]], light], [d.stuff, d.motif || DL.LOOKS.smoke.lines[5], JSON.stringify(DL.LOOKS[d.world || 'smoke'].a)], dress);
     assert.deepEqual(DL.unpack(JSON.parse(JSON.stringify(m))), m, dress); seen.add(m.mat[0] + ' ' + m.pat2[1]);
   }
   assert.equal(seen.size, Object.keys(DL.BODIES).length, 'no two looks alike');
