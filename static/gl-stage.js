@@ -44,6 +44,17 @@ vec4 wedge(vec2 P, float n, float sp, float scale) {
   return vec4(texture(src, u).rgb, 1.) * inside(u);
 }`;
   // where a point comes from in a picture turned and scaled around m.xy (m: pivot, angle, scale; box: its size in pixels)
+  const BODILY = `
+// #343: how much a place belongs to somebody standing there: near, and nearer than the same height of the picture has it
+// elsewhere – so the floor does not count, however near it is
+float bodily(vec2 ud) {
+  float z = texture(tD, ud).r, low = 1., next = 1.;
+  for (int i = 0; i < 9; i++) {
+    float s = texture(tD, vec2(.03 + .1175 * float(i), ud.y)).r;
+    if (s < low) { next = low; low = s; } else next = min(next, s);
+  }
+  return smoothstep(.14, .4, z) * smoothstep(.05, .16, z - next);
+}`;
   const MOVED = `
 uniform vec2 box;
 vec2 moved(vec2 u, vec4 m) {
@@ -112,7 +123,7 @@ void main() {
   o = vec4(mix(texture(tNew, v * cNew.xy + cNew.zw).rgb, texture(tOld, u).rgb, inside(u)), 1.);
 }`,
     // #344: the form of what the picture shows, for the patterns along its contours. `broad` blurs the nearness small, once
-    // across and once down: r a little, g widely
+    // across and once down: r a little, g widely (the weights run out to nothing: cut off, they would show as a grid)
     // #345: a new picture of the dream soaks into the material: softly, never a cut
     soak: `${HEAD}
 uniform sampler2D acc, tNew; uniform float share;
@@ -122,7 +133,7 @@ uniform sampler2D src; uniform vec2 dir; uniform float first;
 void main() {
   vec2 sum = vec2(0.), w = vec2(0.);
   for (int i = -18; i <= 18; i++) {
-    float d = float(i); vec2 g = exp(-d * d / vec2(8., 128.)), z = texture(src, v + dir * d).rg;
+    float d = float(i); vec2 g = exp(-d * d / vec2(8., 160.)) * (1. - d * d / 361.), z = texture(src, v + dir * d).rg;
     sum += (first > .5 ? z.rr : z) * g; w += g;
   }
   o = vec4(sum / w, 0., 1.);
@@ -133,6 +144,7 @@ void main() {
     // depth), so it stays readable. ba: which way and how steeply the form rises (per height of the picture)
     relief: `${HEAD}
 uniform sampler2D tD, tB, tN, acc; uniform vec4 cNew; uniform vec2 box; uniform float share; uniform vec4 faces[4];
+${BODILY}
 float grey(vec2 d) { return dot(texture(tN, (v + d) * cNew.xy + cNew.zw).rgb, vec3(.3, .59, .11)); }
 void main() {
   vec2 px = 1. / box; float fine = 0., sum = 0., rich = 0.; vec2 wide = vec2(0.);
@@ -145,7 +157,9 @@ void main() {
     float t = float(i) * 2.39996; vec2 d = vec2(cos(t), sin(t)) * sqrt((float(i) + .5) / 12.) * 6. * px;
     rich += abs(grey(d + vec2(px.x, 0.)) - grey(d - vec2(px.x, 0.))) + abs(grey(d + vec2(0., px.y)) - grey(d - vec2(0., px.y)));
   }
-  float bears = (1. - .85 * smoothstep(.1, .3, rich / 12.)) * mix(.3, 1., smoothstep(0., .12, fine - wide.y));
+  // the patterns belong to the motif: strong on it and close around its outline, next to nothing on the room behind it
+  float off = fine - wide.y, own = bodily(v), hugs = max(smoothstep(0., .12, off) * mix(.3, 1., own), .85 * smoothstep(.015, .13, -off));   // (a floor is near, too, but nobody)
+  float bears = (1. - .85 * smoothstep(.1, .3, rich / 12.)) * mix(mix(.03, .3, own), 1., hugs);
   for (int i = 0; i < 4; i++) if (faces[i].z > 0.) bears *= mix(.2, 1., smoothstep(.8, 1.35, length((v - faces[i].xy) / faces[i].zw)));
   float form = .35 * fine + .3 * wide.x + .35 * wide.y;
   vec2 up = vec2(dFdx(form) / dFdx(v.x) * box.y / box.x, dFdy(form) / dFdy(v.y));
@@ -315,12 +329,32 @@ vec2 strung(vec2 P, vec2 ud, vec2 asp, float n, float px, int motif) {
     float there = smoothstep(.5, .36, abs(off)) * smoothstep(.75, .4, far);   // between two lines, and where the form is flat: none
     if (there <= 0.) continue;
     vec2 d = (P - C + up * off / (steep * steep)) * N, q = vec2(dot(d, vec2(up.y, -up.x)), dot(d, up)) / steep; float r = length(q), aa = px * N;
-    if (motif == 1) {                                  // lights of the deep sea: a small core, a wide glow, some flare up
+    if (motif == 1 && r2 > .5) {                       // a jellyfish: it swims away from the body, its threads trail behind
+      float s = .5 + .25 * r1, beat = sin(TAU * (pat.z + r1)); vec2 m = vec2(q.x, -q.y) / s; float b = aa / s * 1.4;
+      vec2 h = vec2(m.x / (.36 - .05 * beat), (m.y - .12) / (.42 + .05 * beat)); float rr = length(h), up1 = smoothstep(-b, b, m.y - .12 + .04 * cos(m.x * 34.));
+      float bell = smoothstep(1. + b * 2.5, 1. - b * 2.5, rr) * up1, hem = bell * smoothstep(.72, 1., rr), way = .12 - m.y, threads = 0.;
+      for (int k = -2; k <= 2; k++) threads = max(threads, smoothstep(.022 + b, .022 - b, abs(m.x - float(k) * .12 * (1. - .25 * way) - .06 * way * sin(way * 11. - TAU * pat.z * 2. + float(k) + r2 * 9.))));
+      threads *= step(0., way) * smoothstep(.85, .1, way);
+      line = max(line, there * max(bell * .42 + hem * .6, threads * .75)); glow += there * exp(-dot(m, m) * 5.) * .8;
+    } else if (motif == 6) {                           // the little apple man, his cusp on the line: the same buds on every bud
+      float s = .62 + .3 * r1; vec2 m = vec2(q.x, -q.y) / s, c = vec2(.42 - 2.5 * m.y, 2.5 * m.x);
+      if (length(c + vec2(.6, 0.)) > 1.9) continue;
+      vec2 z = vec2(0.); float it = 0.;
+      for (int k = 0; k < 28; k++) { z = vec2(z.x * z.x - z.y * z.y, 2. * z.x * z.y) + c; if (dot(z, z) > 16.) break; it += 1.; }
+      float soft = it > 27.5 ? 28. : it + 1. - log2(log2(dot(z, z)) * .5);
+      line = max(line, there * (it > 27.5 ? .4 : .95 * smoothstep(3.5, 9., soft) + .25 * smoothstep(1.5, 3.5, soft))); glow += there * exp(-dot(c + vec2(.6, 0.), c + vec2(.6, 0.)) * 1.2) * .4;
+    } else if (motif == 1) {                           // lights of the deep sea: a small core, a wide glow, some flare up
       float s = .06 + .1 * r1 * r1, on = .35 + .65 * pow(.5 + .5 * sin(TAU * (pat.z + r2)), 3.);
       line = max(line, there * on * smoothstep(s + aa, s - aa, r)); glow += there * on * exp(-r * r / (s * s * 10.)) * 1.6;
-    } else if (motif == 9) {                           // spores: round, of many sizes, the large ones with a ring
-      float s = .07 + .17 * r1 * r1, ring = r1 > .45 ? smoothstep(.035 + aa, .035 - aa, abs(r - s * 1.75)) * .6 : 0.;
-      line = max(line, there * max(smoothstep(s + aa, s - aa, r), ring)); glow += there * exp(-r * r / (s * s * 5.)) * .5;
+    } else if (motif == 9) {                           // a mushroom: it stands on the line and grows away from the body
+      if (r2 < .3) continue;
+      float s = .34 + .3 * r1, bow = (r1 - .5) * .5; vec2 m = vec2(q.x, -q.y) / s + vec2(0., .5); float b = aa / s * 1.4;
+      float at = m.x - bow * m.y * m.y, stem = smoothstep(b, -b, abs(at) - mix(.1, .06, m.y)) * step(0., m.y) * step(m.y, .95);
+      vec2 h = vec2(m.x - bow, m.y - .82); float wide = .46 + .16 * r2, tall = .34 + .3 * fract(r1 * 7.), rim = .07 * cos(h.x / wide * 1.57);
+      float cap = smoothstep(b, -b, (length(vec2(h.x / wide, max(0., h.y + rim) / tall)) - 1.) * tall) * smoothstep(-b, b, h.y + rim);
+      float spots = smoothstep(.1 + b, .1 - b, length(h - vec2(-.16, .2))) + smoothstep(.08 + b, .08 - b, length(h - vec2(.17, .13))) + smoothstep(.055 + b, .055 - b, length(h - vec2(.03, .33)));
+      line = max(line, there * max(stem * .62, cap * mix(.8, .25, min(1., spots)) + cap * .5 * smoothstep(.12, .0, h.y + rim)));
+      glow += there * exp(-dot(h, h) * 3.) * .55;
     } else {                                           // leaves to both sides of the line, with a rib
       float t = r2 > .5 ? .8 : 2.34; vec2 l = vec2(cos(t) * q.x + sin(t) * q.y, cos(t) * q.y - sin(t) * q.x) / (.45 + .25 * r1);
       float w = .34 * sqrt(max(0., l.x)) * (1. - l.x) * 1.5, in1 = l.x > 0. && l.x < 1. ? smoothstep(w + aa, w - aa, abs(l.y)) : 0.;
@@ -329,6 +363,25 @@ vec2 strung(vec2 P, vec2 ud, vec2 asp, float n, float px, int motif) {
   }
   return vec2(line, min(2., glow)) * 1.35;
 }
+// spores: fine dust that comes off the forms in clouds, drifts away from them and fades (pat.z: its way, it repeats)
+float dust(vec2 P, vec4 F, float n, float px) {
+  vec2 away = -normalize((F.ba - .5) + 1e-5); float sum = 0.;
+  for (int l = 0; l < 2; l++) {
+    float N = l < 1 ? 34. : 58.; vec2 cell = floor(P * N);
+    for (int y = -1; y <= 1; y++) for (int i = -1; i <= 1; i++) {
+      vec2 id = cell + vec2(i, y) + float(l) * 71.; float r1 = rnd(id), r2 = rnd(id + 31.7), f = fract(pat.z + r1);
+      vec2 C = cell + vec2(i, y) + .5 + (vec2(r2, rnd(id + 5.1)) - .5) * .7 + away * (f - .5) * .9; float s = (.09 + .16 * r2 * r2);
+      sum += smoothstep(s + px * N, s - px * N, length(P * N - C)) * sin(3.14159 * f) * (.4 + .6 * r1);
+    }
+  }
+  return sum * smoothstep(.35, .7, waver(P * 6. + 3.) * .6 + waver(P * 15.) * .4);
+}
+// smoke: wisps wound about themselves
+float wisp(vec2 p) {
+  p += 1.9 * vec2(waver(p * .9 + 3.), waver(p * .9 + 11.)); p.x += .8 * waver(p * 2.3);
+  float a = .6 * waver(p) + .28 * waver(p * 2.2 + 5.) + .12 * waver(p * 5.1);
+  return .55 * smoothstep(.4, .75, a) + pow(1. - abs(2. * fract(a * 2.6) - 1.), 5.) * smoothstep(.25, .5, a);
+}
 // the form seen as a net of flat triangles: its lines run straight and turn in clear corners
 float facets(vec2 P, vec2 ud, vec2 asp) {
   float N = pat2.x; vec2 s = vec2(P.x + P.y * .57735, P.y * 1.1547) * N, i = floor(s), f = s - i;
@@ -336,16 +389,7 @@ float facets(vec2 P, vec2 ud, vec2 asp) {
   float b = CORNER(i + vec2(1., 0.)), c = CORNER(i + vec2(0., 1.));
   return f.x + f.y < 1. ? mix(0., b, f.x) + c * f.y + CORNER(i) * (1. - f.x - f.y) : b * (1. - f.y) + c * (1. - f.x) + CORNER(i + 1.) * (f.x + f.y - 1.);
 }
-// #343: how much a place belongs to somebody standing there: near, and nearer than the same height of the picture has it
-// elsewhere – so the floor does not count, however near it is
-float bodily(vec2 ud) {
-  float z = texture(tD, ud).r, low = 1., next = 1.;
-  for (int i = 0; i < 9; i++) {
-    float s = texture(tD, vec2(.03 + .1175 * float(i), ud.y)).r;
-    if (s < low) { next = low; low = s; } else next = min(next, s);
-  }
-  return smoothstep(.14, .4, z) * smoothstep(.05, .16, z - next);
-}
+${BODILY}
 // #345: how far the material has grown here (x) and the bright edge it grows with (y): it begins at the contours, where the
 // form falls away, and closes over the middle last, wavering like something alive
 vec2 growth(vec2 P, float z, float form) {
@@ -365,15 +409,11 @@ vec3 contours(vec3 col, vec2 u, vec2 ud, vec3 g, float a) {
   vec2 asp = vec2(box.x / box.y, 1.), P = u * asp, c = (u - pat2.zw) * asp; vec4 F = texture(tR, ud);
   float n = pat.x * 2.2, px = length(vec2(dFdx(P.x), dFdy(P.y))) * .75, l = lum(col);
   float x = (motif == 8 ? facets(P, ud, asp) : F.r) * n + pat.w * (waver(P * 5.) + .5 * waver(P * 11.)) - pat.z;
-  if (motif == 6) {                                    // the same turn again and again, each time smaller
-    vec2 q = c; float s = .5, sum = 0.;
-    for (int i = 0; i < 5; i++) { q = abs(q) - s * .42; q = mat2(.8, .6, -.6, .8) * q; sum += s * abs(q.x); s *= .56; }
-    x += sum * pat2.x;
-  }
   float step1 = length(vec2(dFdx(x), dFdy(x))) + 1e-5, d = abs(fract(x) - .5), e = .5 * pat.y, dark = 0.;
   float line = 1. - smoothstep(e - step1, e + step1, d), glow = exp(-d * d / (e * e * 3. + .004));
-  if (motif == 1 || motif == 9 || motif == 10) {
-    vec2 s = strung(P, ud, asp, n, px, motif); float thread = motif == 10 ? line : 0.;
+  if (motif == 1 || motif == 6 || motif == 9 || motif == 10) {
+    vec2 s = strung(P, ud, asp, n, px, motif); float thread = motif == 10 ? line : motif == 6 ? .6 * line : 0.;
+    if (motif == 9) s.x = max(s.x, 1.1 * dust(P, F, n, px));
     line = max(s.x, thread * .7); glow = max(s.y, glow * (motif == 1 ? .3 : .1));
   } else if (motif == 2) {                             // a brush: it swells, runs dry and lifts off; a shadow with a bright edge
     float w = e * (.5 + 1.7 * waver(P * 4. + 9.)), dry = smoothstep(.2, .5, waver(vec2(fract(x) * 26., (P.x + P.y) * 5.)) + .45 * waver(P * 3.));
@@ -384,11 +424,9 @@ vec3 contours(vec3 col, vec2 u, vec2 ud, vec3 g, float a) {
   } else if (motif == 4) {                             // curtains: a bright hem, rays that fade away from the body
     float f = 1. - fract(x), ray = waver(vec2(P.x * pat2.x + 5. * waver(P * 4.), P.y * 2.));
     line = smoothstep(0., .05 + step1, f) * exp(-f * 8.) * (.5 + .8 * ray); glow = smoothstep(0., .08 + step1, f) * exp(-f * 2.2) * 3.6 * smoothstep(.25, .8, ray) * smoothstep(1., .8, f);
-  } else if (motif == 5) {                             // smoke: threads that part and dissolve, no edge anywhere
-    float t = waver(P * 3. + 7.), s = waver(P * 7. + t * 3.), r = 1. - abs(2. * fract(x + t * 1.6 + s * .5) - 1.);   // (wound about itself)
-    line = 0.; glow = (2.2 * pow(r, 7.) + .9 * r * r * s) * smoothstep(.2, .6, waver(P * 2.6 - 3.));
-  } else if (motif == 6) {                             // between two lines the same once more, finer
-    float d3 = abs(fract(x * 3.) - .5); line = max(line, (1. - smoothstep(.1 - step1 * 3., .1 + step1 * 3., d3)) * .4 * smoothstep(.16, .08, step1));
+  } else if (motif == 5) {                             // smoke: it rises off the forms in wisps that part and dissolve (two, each faded out where its way starts over)
+    vec2 p = vec2(P.x * 5.5 + F.r * 2., P.y * 3.2); float f = fract(pat.z), f2 = fract(pat.z + .5);
+    line = 0.; glow = 3.4 * mix(wisp(p + vec2(0., f * 2.4)), wisp(p + vec2(7.3, f2 * 2.4)), abs(2. * f - 1.)) + .25 * glow;
   } else if (motif == 7) {                             // rings of lotus leaves around the motif, each ring set between the leaves of the last
     float turn = atan(c.y, c.x) / TAU * pat2.x + .5 * floor(x), t = abs(fract(turn) - .5) * 2., f = fract(x), far = px * pat2.x / (3.14 * length(c) + .02);
     float h = sqrt(max(0., 1. - t)), soft = step1 + far * .6, w = e * .5;
@@ -398,7 +436,7 @@ vec3 contours(vec3 col, vec2 u, vec2 ud, vec3 g, float a) {
   float q = (texture(tD, ud).r - wave.x) / wave.y, light = min(1.3, .3 + 1.4 * max(g.r, max(g.g, g.b)) + .9 * wave.z * exp(-q * q));
   float steep = length(F.ba - .5) * 16. * n / 540.;    // lines of the form itself per pixel of a small screen
   float clear = 1.;
-  if (motif != 1 && motif != 5 && motif != 9) clear = smoothstep(.3, .1, step1) * smoothstep(.002, .009, steep);   // too close lines would flicker, on a flat place be blots
+  if (motif != 1 && motif != 5 && motif != 6 && motif != 9) clear = smoothstep(.3, .1, step1) * smoothstep(.002, .009, steep);   // too close lines would flicker, on a flat place be blots
   vec3 hueOf = g / max(1e-3, max(g.r, max(g.g, g.b)));
   vec3 D = texture(tD, ud).rgb; float on = mat.y > 0. ? mat.y * bodily(ud) : 0.; vec2 gw = growth(P, D.r, F.r);
   float k = a * F.g * light * clear * (mat.x < .5 ? mix(1., 3. * smoothstep(.1, .5, F.g), mat.y) : 1.) * mix(1., gw.x, on) * (mat.x > 4.5 ? 1. - .6 * on : 1.);   // (#343: a person bears more light, their face less)

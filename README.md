@@ -521,12 +521,15 @@ colour change – **nothing in the picture moves or bends, so a face stays the f
   bright) with the two lights on their way; the line beside it says where the depth comes from or why there is none.
 - **Patterns of light along the contours** (the second slider, `depth_lines`, 0 = off): lines of light lie on the forms of
   the picture, follow a body and run around it, and wander slowly. They are drawn with the light of the two lights and on
-  the picture's own brightness, so they come and go with the lights instead of lying on it like paint. Both
-  sliders work alone or together.
-- **Every style world has its own motif:** classic – calm lines; deep sea – glimmering points like strings of plankton;
+  the picture's own brightness, so they come and go with the lights instead of lying on it like paint. They
+  belong to the motif: clear on it and close around its outline, next to nothing on the wall or sky behind it. Both sliders
+  work alone or together.
+- **Every style world has its own motif:** classic – calm lines; deep sea – jellyfish with waving threads among
+  glimmering plankton;
   ink – brush strokes as a shadow with a bright edge; engraving – fine lines, crossed in the shadow; aurora – curtains with
-  rays; smoke – threads that part and dissolve; fractal – lines that repeat themselves smaller; yantra – rings of lotus
-  leaves around the motif; geometry – straight lines with clear corners; mushrooms – round spores, some with a ring;
+  rays; smoke – wisps that rise and dissolve; fractal – little Mandelbrot figures, the same buds on every bud; yantra – rings of lotus
+  leaves around the motif; geometry – straight lines with clear corners; mushrooms – small mushrooms that stand on
+  the outline and give off spores as fine dust;
   organic – tendrils with leaves. When the world changes, the old motif fades out before the new one comes.
 - **Faces stay nearly free:** Dream looks for faces with Apple's Vision, on this Mac only, and takes the patterns back to a
   fifth there. It keeps nothing but their place in the picture (up to four). Where the picture has fine detail, such as

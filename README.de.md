@@ -542,13 +542,16 @@ Nur Helligkeit und Farbe ändern sich – **im Bild verschiebt und verbiegt sich
   keine gibt.
 - **Lichtmuster entlang der Konturen** (der zweite Regler, `depth_lines`, 0 = aus): Linien aus Licht liegen auf den Formen des
   Bildes, folgen einem Körper, laufen um ihn herum und wandern langsam. Sie entstehen im Schein der zwei Lichter und auf der
-  Helligkeit des Bildes selbst, kommen und gehen also mit dem Licht, statt wie Farbe darauf zu liegen. Beide Regler
+  Helligkeit des Bildes selbst, kommen und gehen also mit dem Licht, statt wie Farbe darauf zu liegen. Sie
+  gehören zum Motiv: deutlich auf ihm und dicht um seinen Umriss, fast nichts auf Wand oder Himmel dahinter. Beide Regler
   wirken einzeln oder zusammen.
-- **Jede Stilwelt hat ihr eigenes Motiv:** Klassisch – ruhige Linien; Tiefsee – glimmende Punkte wie Ketten aus Plankton;
+- **Jede Stilwelt hat ihr eigenes Motiv:** Klassisch – ruhige Linien; Tiefsee – Quallen mit wehenden Fäden zwischen glimmendem
+  Plankton;
   Tusche – Pinselstriche als Schatten mit hellem Rand; Kupferstich – feine Linien, im Schatten gekreuzt; Aurora – Vorhänge
-  mit Strahlen; Rauch – Fäden, die sich teilen und auflösen; Fraktal – Linien, die sich kleiner wiederholen; Yantra –
-  Ringe aus Lotusblättern um das Motiv; Geometrie – gerade Linien mit klaren Winkeln; Pilze – runde Sporen, manche mit
-  Ring; Organisch – Ranken mit Blättern. Wechselt die Welt, verschwindet erst das alte Motiv, dann kommt das neue.
+  mit Strahlen; Rauch – Schwaden, die aufsteigen und sich auflösen; Fraktal – kleine Apfelmännchen, an jeder Knospe wieder dieselben
+  Knospen; Yantra –
+  Ringe aus Lotusblättern um das Motiv; Geometrie – gerade Linien mit klaren Winkeln; Pilze – kleine Pilze, die auf dem
+  Umriss stehen und Sporen als feinen Staub abgeben; Organisch – Ranken mit Blättern. Wechselt die Welt, verschwindet erst das alte Motiv, dann kommt das neue.
 - **Gesichter bleiben fast frei:** Dream sucht Gesichter mit Apples Vision, nur auf diesem Mac, und nimmt die Muster dort auf
   ein Fünftel zurück. Es merkt sich nur ihren Platz im Bild (bis zu vier). Auch wo das Bild feine Einzelheiten hat, etwa
   Augen und Haare, treten die Muster zurück.

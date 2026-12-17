@@ -97,6 +97,7 @@ test('WebGL 2 chain against the Canvas 2D drawing', { skip: !chrome && !process.
     assert.ok(l.bare <= 0.6, 'without depth there are none');
     assert.ok(l.seen > 0.3 && l.apart > 0.3, 'every motif is drawn, and no two are alike');
     assert.ok(l.face < 0.6 * l.mean, 'a face gets hardly any');
+    assert.ok(l.wall < 0.2, `the room behind stays nearly free of every motif (${l.wall})`);
     assert.ok(l.kept, 'every edge of the picture is still where it was');
   });
   await t.test('a material lies on who stands there, not on the floor, hardly on a face (#343)', st => {

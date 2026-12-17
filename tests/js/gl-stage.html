@@ -291,9 +291,12 @@
       for (let x = 0.5; x < 0.95; x += 1 / W) { const s = sum(at(lined, x, 0.5)); if (Math.abs(s - was) > 24) { if (way && Math.sign(s - was) !== way) turns++; way = Math.sign(s - was); was = s; } }
       const motifs = [];
       for (let m = 0; m < 11; m++) motifs.push(await again({ ...drawnLines, pat2: [9, m, 0.5, 0.5] }));
+      // on the flat wall far from the figure, and on and around it: how much each motif changes there
+      const strip = (px, x0, x1) => { let s = 0, n = 0; for (let y = 0; y < H; y++) for (let x = Math.round(x0 * W); x < x1 * W; x++, n++) { const i = (y * W + x) * 4; s += Math.abs(px[i] - off[i]); } return s / n; };
+      const wall = Math.max(...motifs.map(m => strip(m, 0, 0.07) / strip(m, 0.2, 0.8)));
       const faced = await shown(flat, { ...drawnLines, faces: [0.5, 0.5, 0.5, 0.5, ...Array(12).fill(0)] }, ball);
       const eLined = lines(await shown(e, { ...drawnLines, p: 0.3 }, bmp));
-      report.lines = { turns, mean: differ(off, lined).mean, bare: differ(off, bare).mean, moved: differ(lined, later).mean, face: differ(off, faced).mean,
+      report.lines = { turns, mean: differ(off, lined).mean, bare: differ(off, bare).mean, moved: differ(lined, later).mean, face: differ(off, faced).mean, wall,
         seen: Math.min(...motifs.map(m => differ(off, m).mean)), apart: Math.min(...motifs.flatMap((a, i) => motifs.slice(i + 1).map(b => differ(a, b).mean))), kept: eOff.every(x => eLined.includes(x)) };
       // #343: a figure before a floor that is as near as it is: the materials lie on the figure, never on the floor, hardly on a face
       const room = canvas(W2, H2); { const c = room.getContext('2d'), g = c.createRadialGradient(48, 20, 0, 48, 20, 22); g.addColorStop(0, 'rgb(250,128,128)'); g.addColorStop(1, 'rgb(10,128,128)'); c.fillStyle = g; c.fillRect(0, 0, W2, H2); c.fillStyle = 'rgb(220,128,128)'; c.fillRect(0, 44, W2, 10); }
