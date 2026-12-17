@@ -2778,7 +2778,9 @@ glowing fire ribbons“). „Pose-Stärke“ regelt, wie streng die Haltung eing
   schöner (noch ungetestet, kommt mit dem Cloud-Test).
 - Pose hebt die Verwandlung nicht mehr an (#115): Die Figur kommt allein über die Pose-Stärke. Bei kräftiger
   Verwandlung zieht die Bühne das Ausgangsbild etwas Richtung Grau, damit die Figur gegen den bunten Traum ankommt;
-  bei sanfter bleibt das Bild, wie es ist. Für eine deutliche Figur: Verwandlung 0,6+ und Pose-Stärke 0,8–1,2.
+  bei sanfter bleibt das Bild, wie es ist. **Die Figur zeigt sich erst bei Verwandlung 1.00** (mit
+  SD-Turbo gemessen: Bei 0,95 hält sich die KI noch ans Eingangsbild); Pose-Stärke 0,8–1,2. Die Zeile unter dem Regler
+  sagt es.
 
 ### Tiefe formt die Figur (ControlNet)
 
@@ -2788,7 +2790,7 @@ Platz, Haltung und Größe, Oberfläche, Kleidung und Hintergrund werden neu get
 auch jede Falte und jedes Muster im Raum festhalten. Es braucht kein Skelett und geht mit jedem Motiv.
 
 - **„Verwandlung“ auf 1.00 stellen.** Dafür geht der Regler jetzt so weit: Die KI übernimmt dann vom Eingangsbild nur
-  noch die Tiefe. Unter etwa 0,70 bleibt so viel vom Bild stehen, dass man die Tiefe kaum sieht; die Zeile unter dem
+  noch die Tiefe. Schon bei 0,95 hält sich die KI ans Eingangsbild, und man sieht die Tiefe kaum; die Zeile unter dem
   Schalter sagt es. (Musik und Bewegung heben die Verwandlung weiter höchstens auf 0,95 – den letzten Schritt macht nur
   die Hand.)
 - **Stärke der Tiefe** 0,35–0,8 ist ein guter Bereich, 0,5 der Start. Niedrig: Aus einem Wolf darf ein Drache mit Flügeln

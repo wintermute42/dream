@@ -2607,8 +2607,8 @@ strictly the posture is kept (0.8–1.2 good).
 - In the cloud with SDXL-Turbo: `xinsir/controlnet-openpose-sdxl-1.0` (~2.5 GB, Apache 2.0) – more fluid and nicer.
 - Pose does not raise the transformation: the figure comes only from the pose strength. With a strong transformation
   the stage pulls the starting picture a little towards grey so that the figure stands out against the colourful
-  dream; with a gentle one the picture stays as it is. For a clear figure: transformation 0.6+ and pose strength
-  0.8–1.2.
+  dream; with a gentle one the picture stays as it is. **The figure only shows with the transformation at 1.00** (measured with
+  SD-Turbo: at 0.95 the AI still keeps to the input picture); pose strength 0.8–1.2. The line below the slider says so.
 
 ### Depth shapes the figure (ControlNet)
 
@@ -2618,7 +2618,7 @@ their place, posture and size, while surface, clothes and background are dreamed
 which also keep every fold and every pattern of the room. It needs no skeleton and works with any motif.
 
 - **Put “Transformation” at 1.00.** The slider goes that far for this: the AI then takes nothing of the input picture but
-  its depth. Below about 0.70 so much of the picture stays that the depth hardly shows; the line below the switch says so.
+  its depth. Already at 0.95 the AI keeps to the input picture and the depth hardly shows; the line below the switch says so.
   (Music and movement still lift the transformation to 0.95 at most – the last step is only made by hand.)
 - **Depth strength** 0.35–0.8 is a good range, 0.5 the start. Low: a wolf may become a dragon with wings; high: it keeps
   the wolf's shape.

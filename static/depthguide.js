@@ -7,7 +7,7 @@
 (function (root) {
   const WAIT = 250, HOLD = 1000;           // ms: a picture waits that long for its map; the map before counts that long
   const WIDE = 640;                        // the input is handed in that wide: more than the depth model looks at
-  const ACTS_FROM = 0.7;                   // below this transformation too much of the input stays for the depth to show
+  const ACTS_FROM = 1;                     // below this transformation the AI keeps to the input picture, and neither depth nor pose shows (measured)
   const MAGIC = [68, 82, 77, 51];          // "DRM3"
   // where a picture of sw × sh lies so that it fills w × h (as the stage lays its input)
   function cover(sw, sh, w, h) {

@@ -58,7 +58,7 @@ test('the line says what is missing, the most basic thing first', () => {
   assert.equal(says({ model: 'none', shape: 'loading' }), 'none');
   assert.equal(says({ shape: 'failed' }), 'failed'); assert.equal(says({ shape: 'loading' }), 'loading');
   assert.equal(says({ has: false }), 'wait'); assert.equal(says({ has: false, model: 'failed' }), 'nodepth');
-  assert.equal(says({ strength: 0.5 }), 'weak'); assert.equal(says({ strength: 0.7 }), 'works');
+  assert.equal(says({ strength: 0.5 }), 'weak'); assert.equal(says({ strength: 0.99 }), 'weak');
 });
 
 test('the stage: never for the material, the line and its count stay in order, only the hand goes to 1', () => {
@@ -66,4 +66,5 @@ test('the stage: never for the material, the line and its count stay in order, o
   assert.ok(!/guideMap/.test(layer));
   assert.match(page, /const map = mapped && b \? await mapped : null;\s+busy = false;/, 'the next picture waits until this one is sent');
   assert.match(page, /Math\.max\(STRENGTH_MOST, slider\)/);
+  assert.match(page, /\(led \? 1 : damp\(0\.8\)\)/, 'who stands still keeps the figure');
 });
