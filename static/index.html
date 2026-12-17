@@ -2648,7 +2648,7 @@
     words_local: 'words_local',                                                // #207
     stars: 'stars', stars_amt: 'stars_amt', star_laser: 'star_laser' };   // #271 (the projectors: starcard.js)
   // #224: the style worlds of Dreamy Eyes and the dream windows – the band of worlds asks, Dream says what is
-  const worldBand = WorldBand.mount($('worldband'), { send: set => sendCtl({ set }) });
+  const worldBand = WorldBand.mount($('worldband'), { send: set => sendCtl({ set }), own: set => { if ('world' in set) shownWorld = String(set.world); } });   // Dream does not echo a choice to the page it was made on
   const NUM = new Set(['strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'seed', 'interval', 'motion_sens', 'pose_scale', 'drift', 'smooth', 'morph', 'flow', 'sharpen', 'depth_light', 'depth_lines', 'body_amt', 'body_grow', 'touch_amt', 'move_now', 'master', 'auto_level', 'fx_amt', 'edges_scale', 'depth_shape_scale', 'style_amt', 'style_ref_amt', 'wled_amt', 'hue_lamps_amt', 'stars_amt', 'claude_month', 'claude_day']);
   let ctl = null, applying = false;
   const sendCtl = m => { if (ctl && ctl.readyState === 1) ctl.send(JSON.stringify(m)); };
