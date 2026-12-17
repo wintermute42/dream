@@ -2594,7 +2594,10 @@ In the card “Input & prompt” (with camera, picture, video, light trails): **
 recognisable)**. Dream takes the outlines (thin edge lines) from the input picture and gives them to the AI as
 guidance: body, arms, furniture, stage stay recognisable even with a strong transformation, only surface and content
 are dreamed – the most direct link between your movement and the picture. **Outline strength** 0.6–1.0 is a good range
-(more = closer to the camera picture, less freedom for the dream). Combines with “Pose shapes the figure”.
+(more = closer to the camera picture, less freedom for the dream; from about 1.2 even a face stays line for line). **For a
+lot of dream in clear shapes: Transformation 0.8–1.00, outline strength 0.6–0.8.** The transformation acts evenly over its
+whole range: the AI starts from exactly as much of the input picture as the slider says, also with a single step per
+picture (before, everything from 0.5 to 0.99 looked the same). Combines with “Pose shapes the figure”.
 
 Drawbacks: the first time Dream loads an extra model (SD-Turbo ~0.7 GB, SDXL-Turbo in the cloud ~2.5 GB); every picture
 needs a little more computing time (measured on the Mac 275 → 296–318 ms) and memory; the outlines come from the whole
@@ -2613,8 +2616,8 @@ strictly the posture is kept (0.8–1.2 good).
 - In the cloud with SDXL-Turbo: `xinsir/controlnet-openpose-sdxl-1.0` (~2.5 GB, Apache 2.0) – more fluid and nicer.
 - Pose does not raise the transformation: the figure comes only from the pose strength. With a strong transformation
   the stage pulls the starting picture a little towards grey so that the figure stands out against the colourful
-  dream; with a gentle one the picture stays as it is. **The figure only shows with the transformation at 1.00** (measured with
-  SD-Turbo: at 0.95 the AI still keeps to the input picture); pose strength 0.8–1.2. The line below the slider says so.
+  dream; with a gentle one the picture stays as it is. **The figure shows from a transformation of about
+  0.7** (measured with SD-Turbo), fully from 0.9; pose strength 0.8–1.2. The line below the slider says so.
 
 ### Depth shapes the figure (ControlNet)
 
@@ -2623,9 +2626,9 @@ works out how near every place of the input is and gives that to the AI as guida
 their place, posture and size, while surface, clothes and background are dreamed anew – freer than with the outlines,
 which also keep every fold and every pattern of the room. It needs no skeleton and works with any motif.
 
-- **Put “Transformation” at 1.00.** The slider goes that far for this: the AI then takes nothing of the input picture but
-  its depth. Already at 0.95 the AI keeps to the input picture and the depth hardly shows; the line below the switch says so.
-  (Music and movement still lift the transformation to 0.95 at most – the last step is only made by hand.)
+- **Put “Transformation” at 0.8 or more.** The depth shapes the picture from about 0.7; at 1.00 the AI takes nothing of the
+  input picture but its depth. Below, the AI keeps to the input picture and the line below the switch says so.
+  (Music and movement lift the transformation to 0.95 at most – the last step is only made by hand.)
 - **Depth strength** 0.35–0.8 is a good range, 0.5 the start. Low: a wolf may become a dragon with wings; high: it keeps
   the wolf's shape.
 - Combines with “Keep outlines” and “Pose shapes the figure”; the outlines then hold the details too.

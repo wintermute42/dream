@@ -509,7 +509,7 @@
     </div>
     <!-- #348: the depth of the input leads the AI (depthguide.js; the map comes from depthfeed.py) -->
     <div class="modepart" data-for="cam img vid" style="margin-top:6px">
-      <label style="display:flex;align-items:center;gap:6px;margin:0" title="The depth of the input picture leads the AI: who stands where, in which posture, and what is in front stays; surface and background are dreamed freely. Best with the transformation at 1.00 (loads an extra model the first time, about 0.7 GB; each picture takes about a third longer)"><input type="checkbox" id="depth_shape"> Depth shapes the figure (posture and place stay)</label>
+      <label style="display:flex;align-items:center;gap:6px;margin:0" title="The depth of the input picture leads the AI: who stands where, in which posture, and what is in front stays; surface and background are dreamed freely. Best with the transformation at 0.8 or more (loads an extra model the first time, about 0.7 GB; each picture takes about a third longer)"><input type="checkbox" id="depth_shape"> Depth shapes the figure (posture and place stay)</label>
       <label for="depth_shape_scale">Depth strength <span class="val" id="v-depth_shape_scale"></span></label>
       <input type="range" id="depth_shape_scale" min="0.2" max="1.5" step="0.05" value="0.5">
       <div id="guideline" role="status" aria-live="polite" style="font-size:12px;color:var(--muted);height:2.6em;line-height:1.3;overflow:hidden"></div>
@@ -1425,7 +1425,7 @@
     const text = { '': '', input: T('Works with camera, picture and video.'), rests: T('The AI rests – it has nothing to shape.'),
       none: T('No depth here: it needs a Mac with Apple silicon.'), failed: T('The model for it could not be loaded – Dream tries again in a minute.'),
       loading: T('The model for it is being loaded – until then the dream goes on without.'), nodepth: T('The depth model is not available right now – the dream goes on without.'),
-      wait: T('Waiting for the first depth …'), weak: T('Hardly shows at this transformation – put it at 1.00.'),
+      wait: T('Waiting for the first depth …'), weak: T('Hardly shows at this transformation – put it at 0.8 or more.'),
       works: T('The depth leads: posture and place stay.') }[key];
     if ($('guideline').textContent !== text) $('guideline').textContent = text;
   }, 500);
@@ -1918,7 +1918,7 @@
       if (!flowOn() || tracker.kind !== 'hand') { $('posestate').textContent = T('Pose needs “Hands (AI)” as movement detection.'); return; }
       poseCv.width = work.width || 512; poseCv.height = work.height || 512;
       if (!tracker.skeleton(poseCv)) { $('posestate').textContent = T('No skeleton – nobody in the picture.'); return; }
-      poseCv.toBlob(b => { if (b) { poseBlob = b; poseAt = performance.now(); $('posestate').textContent = T('Skeleton is detected.') + (passThrough() || mod.strength() >= DreamDepthGuide.ACTS_FROM ? '' : ' ' + T('Hardly shows at this transformation – put it at 1.00.')); } }, 'image/jpeg', 0.8);
+      poseCv.toBlob(b => { if (b) { poseBlob = b; poseAt = performance.now(); $('posestate').textContent = T('Skeleton is detected.') + (passThrough() || mod.strength() >= DreamDepthGuide.ACTS_FROM ? '' : ' ' + T('Hardly shows at this transformation – put it at 0.8 or more.')); } }, 'image/jpeg', 0.8);
     }, 100);
   }
   $('pose').addEventListener('change', () => poseFeed($('pose').checked));
@@ -2408,10 +2408,10 @@
   // hand holds it and come back within a second after (the panel tells it through `DreamBridge.console.hand`)
   const handAt = {};
   const handGate = k => (handAt[k] ? clamp((performance.now() - handAt[k] - 1500) / 1000, 0, 1) : 1);
-  // #348: only the hand takes it all the way to 1 (nothing of the input picture is left then); music and movement stop before
+  // only the hand takes it all the way to 1 (nothing of the input picture is left then); music and movement stop before
   const STRENGTH_MOST = 0.95;
   function strengthParts() {
-    // a still room calms it – but not out of the one place where depth and pose show (#348)
+    // a still room calms it – but not out of the range where depth and pose show (#348)
     const led = +ui.strength.value >= DreamDepthGuide.ACTS_FROM && ($('depth_shape').checked || $('pose').checked);
     const slider = +ui.strength.value * (led ? 1 : damp(0.8)), hg = handGate('strength');
     const music = hg * (sens() * mu.intensity * (0.22 * musicPattern().push * mu.beatEnv + 0.06 * band.mid) + 0.3 * sens() * mu.drop);

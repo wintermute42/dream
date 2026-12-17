@@ -58,7 +58,7 @@ test('the line says what is missing, the most basic thing first', () => {
   assert.equal(says({ model: 'none', shape: 'loading' }), 'none');
   assert.equal(says({ shape: 'failed' }), 'failed'); assert.equal(says({ shape: 'loading' }), 'loading');
   assert.equal(says({ has: false }), 'wait'); assert.equal(says({ has: false, model: 'failed' }), 'nodepth');
-  assert.equal(says({ strength: 0.5 }), 'weak'); assert.equal(says({ strength: 0.99 }), 'weak');
+  assert.equal(says({ strength: 0.5 }), 'weak'); assert.equal(says({ strength: 0.69 }), 'weak');
 });
 
 test('the stage: never for the material, the line and its count stay in order, only the hand goes to 1', () => {

@@ -2763,7 +2763,10 @@ In der Karte „Eingang & Prompt“ (bei Kamera, Bild, Video, Leuchtspuren): **U
 Dream zieht aus dem Eingangsbild die Umrisse (dünne Kantenlinien) und gibt sie der KI als Führung mit: Körper, Arme,
 Möbel, Bühne bleiben auch bei kräftiger Verwandlung erkennbar, nur Oberfläche und Inhalt werden geträumt – der
 direkteste Bezug zwischen deiner Bewegung und dem Bild. **Umriss-Stärke** 0,6–1,0 ist ein guter Bereich (mehr = näher
-am Kamerabild, weniger Freiheit für den Traum). Lässt sich mit „Pose formt die Figur“ kombinieren.
+am Kamerabild, weniger Freiheit für den Traum; ab etwa 1,2 bleibt selbst ein Gesicht Linie für Linie stehen). **Für viel
+Traum in klaren Formen: Verwandlung 0,8–1,00, Umriss-Stärke 0,6–0,8.** Die Verwandlung wirkt über den ganzen Regler
+gleichmäßig: Die KI geht von genau so viel Eingangsbild aus, wie der Regler sagt, auch mit nur einem Schritt pro Bild
+(früher sah alles von 0,5 bis 0,99 gleich aus). Lässt sich mit „Pose formt die Figur“ kombinieren.
 
 Nachteile: Beim ersten Einschalten lädt Dream ein Zusatzmodell (SD-Turbo ~0,7 GB, SDXL-Turbo in der Cloud ~2,5 GB);
 jedes Bild braucht etwas mehr Rechenzeit (auf dem Mac gemessen 275 → 296–318 ms) und Speicher; die Umrisse kommen
@@ -2783,8 +2786,8 @@ glowing fire ribbons“). „Pose-Stärke“ regelt, wie streng die Haltung eing
   schöner (noch ungetestet, kommt mit dem Cloud-Test).
 - Pose hebt die Verwandlung nicht mehr an (#115): Die Figur kommt allein über die Pose-Stärke. Bei kräftiger
   Verwandlung zieht die Bühne das Ausgangsbild etwas Richtung Grau, damit die Figur gegen den bunten Traum ankommt;
-  bei sanfter bleibt das Bild, wie es ist. **Die Figur zeigt sich erst bei Verwandlung 1.00** (mit
-  SD-Turbo gemessen: Bei 0,95 hält sich die KI noch ans Eingangsbild); Pose-Stärke 0,8–1,2. Die Zeile unter dem Regler
+  bei sanfter bleibt das Bild, wie es ist. **Die Figur zeigt sich ab einer Verwandlung von etwa
+  0,7** (mit SD-Turbo gemessen), ganz ab 0,9; Pose-Stärke 0,8–1,2. Die Zeile unter dem Regler
   sagt es.
 
 ### Tiefe formt die Figur (ControlNet)
@@ -2794,9 +2797,9 @@ berechnet, wie nah jede Stelle des Eingangs ist, und gibt das der KI als Führun
 Platz, Haltung und Größe, Oberfläche, Kleidung und Hintergrund werden neu geträumt – freier als mit den Umrissen, die
 auch jede Falte und jedes Muster im Raum festhalten. Es braucht kein Skelett und geht mit jedem Motiv.
 
-- **„Verwandlung“ auf 1.00 stellen.** Dafür geht der Regler jetzt so weit: Die KI übernimmt dann vom Eingangsbild nur
-  noch die Tiefe. Schon bei 0,95 hält sich die KI ans Eingangsbild, und man sieht die Tiefe kaum; die Zeile unter dem
-  Schalter sagt es. (Musik und Bewegung heben die Verwandlung weiter höchstens auf 0,95 – den letzten Schritt macht nur
+- **„Verwandlung“ auf 0,8 oder mehr stellen.** Die Tiefe formt das Bild ab etwa 0,7; bei 1.00 übernimmt die KI vom
+  Eingangsbild nur noch die Tiefe. Darunter hält sich die KI ans Eingangsbild, und die Zeile unter dem Schalter sagt
+  es. (Musik und Bewegung heben die Verwandlung höchstens auf 0,95 – den letzten Schritt macht nur
   die Hand.)
 - **Stärke der Tiefe** 0,35–0,8 ist ein guter Bereich, 0,5 der Start. Niedrig: Aus einem Wolf darf ein Drache mit Flügeln
   werden; hoch: Er behält die Form des Wolfs.

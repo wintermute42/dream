@@ -2985,7 +2985,7 @@
  "Depth shapes the figure: strength": "Tiefe formt die Figur: Stärke",
  "Depth strength": "Stärke der Tiefe",
  "depth": "Tiefe",
- "The depth of the input picture leads the AI: who stands where, in which posture, and what is in front stays; surface and background are dreamed freely. Best with the transformation at 1.00 (loads an extra model the first time, about 0.7 GB; each picture takes about a third longer)": "Die Tiefe des Eingangsbilds führt die KI: Wer wo steht, in welcher Haltung und was vorn ist, bleibt; Oberfläche und Hintergrund werden frei geträumt. Am besten mit Verwandlung auf 1.00 (lädt beim ersten Mal ein zusätzliches Modell, etwa 0,7 GB; jedes Bild dauert etwa ein Drittel länger)",
+ "The depth of the input picture leads the AI: who stands where, in which posture, and what is in front stays; surface and background are dreamed freely. Best with the transformation at 0.8 or more (loads an extra model the first time, about 0.7 GB; each picture takes about a third longer)": "Die Tiefe des Eingangsbilds führt die KI: Wer wo steht, in welcher Haltung und was vorn ist, bleibt; Oberfläche und Hintergrund werden frei geträumt. Am besten mit Verwandlung auf 0.8 oder mehr (lädt beim ersten Mal ein zusätzliches Modell, etwa 0,7 GB; jedes Bild dauert etwa ein Drittel länger)",
  "Works with camera, picture and video.": "Wirkt bei Kamera, Bild und Video.",
  "The AI rests – it has nothing to shape.": "Die KI ruht – es gibt nichts zu formen.",
  "No depth here: it needs a Mac with Apple silicon.": "Hier gibt es keine Tiefe: Sie braucht einen Mac mit Apple-Chip.",
@@ -2993,6 +2993,6 @@
  "The model for it is being loaded – until then the dream goes on without.": "Das Modell dafür wird geladen – bis dahin träumt Dream ohne weiter.",
  "The depth model is not available right now – the dream goes on without.": "Das Tiefenmodell ist gerade nicht verfügbar – der Traum läuft ohne weiter.",
  "Waiting for the first depth …": "Wartet auf die erste Tiefe …",
- "Hardly shows at this transformation – put it at 1.00.": "Bei dieser Verwandlung kaum zu sehen – stell sie auf 1.00.",
+ "Hardly shows at this transformation – put it at 0.8 or more.": "Bei dieser Verwandlung kaum zu sehen – stell sie auf 0.8 oder mehr.",
  "The depth leads: posture and place stay.": "Die Tiefe führt: Haltung und Platz bleiben."
 }

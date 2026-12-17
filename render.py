@@ -104,6 +104,45 @@ def _blended_noise(pipe, seed, seed2, t):
         mod.randn_tensor = orig
 
 
+def noise_start(strength: float) -> float:
+    """How deep into the noise the input picture is put for this transformation (0..1 of the model's training range).
+    Up to the middle as it is, above it gently at first and without a jump up to 1, where nothing of the input is left."""
+    s = min(max(float(strength), 0.0), 1.0)
+    return s if s <= 0.5 else 0.5 + 0.5 * ((s - 0.5) / 0.5) ** 1.5
+
+
+def _noise_steps(kept, share: float, n: int) -> tuple[list, list]:
+    """n steps from this share of the noise down: their places in the training range, and how much noise each has
+    (one more: none at the end). kept: how much of a picture is left at every place (the scheduler's alphas_cumprod)."""
+    top = len(kept) - 1
+    at = [max(1.0, share * top * (n - k) / n) for k in range(n)]
+    return at, [*(float(x) for x in np.interp(at, np.arange(len(kept)), np.sqrt((1 - kept) / kept))), 0.0]
+
+
+@contextlib.contextmanager
+def _started_at(pipe, share):
+    """Paint from exactly this much noise on. diffusers only starts at one of the whole steps: a turbo model with one step
+    took every transformation from 0.5 to 0.99 for the same 0.5 and jumped at 1. The steps asked for are spread evenly
+    from there down. Only to be used with the pipeline's own strength at 1 (it then takes every step it is given)."""
+    s = getattr(pipe, "scheduler", None)
+    if s is None or not hasattr(s, "alphas_cumprod"):
+        yield
+        return
+    plain = s.set_timesteps
+
+    def placed(n, device=None, **kw):
+        plain(n, device=device, **kw)                     # (also forgets the step the last picture ended with)
+        at, sigmas = _noise_steps(s.alphas_cumprod.cpu().double().numpy(), share, n)
+        s.timesteps = torch.tensor(at, dtype=s.timesteps.dtype, device=device)
+        s.sigmas = torch.tensor(sigmas, dtype=torch.float32)
+
+    s.set_timesteps = placed
+    try:
+        yield
+    finally:
+        del s.set_timesteps
+
+
 def _prompt_embeds(p, key, prompt):
     """The encoded prompt, as the pipelines take it: {"prompt_embeds"} for SD, with {"pooled_prompt_embeds"} for SDXL
     (#187: SDXL ran its two text encoders for every picture). Encoding costs time: a few are kept. A style model
@@ -467,11 +506,10 @@ def _render(key, img, prompt, strength, steps, seed, pose=None, pose_scale=0.8, 
 def _render_now(key, img, prompt, strength, steps, seed, pose, pose_scale, seed2, st, prompt2, pt, edges=0.0, look=None,
                 near=None, near_scale=0.5):
     p = _pipes[key]
-    # SD/SDXL-Turbo denoise int(steps * strength) times; keep at least one.
-    if steps * strength < 1:
-        steps = int(1 / max(strength, 0.05)) + 1
+    # SD/SDXL-Turbo denoise int(steps * strength) times, at least once, from the noise of this transformation on
+    steps, start = max(1, int(steps * strength)), noise_start(strength)
     gen = torch.Generator(device="cpu").manual_seed(seed)    # same noise every frame = calmer motion
-    args = dict(image=img, strength=strength, num_inference_steps=steps, guidance_scale=0.0,
+    args = dict(image=img, strength=1.0, num_inference_steps=steps, guidance_scale=0.0,
                 generator=gen, output_type="pil")
     if _perf["on"]:                                            # #180: time the parts of the picture
         _perf_wrap(p.unet, "forward", "unet")
@@ -504,12 +542,12 @@ def _render_now(key, img, prompt, strength, steps, seed, pose, pose_scale, seed2
             if _perf["on"]:
                 _perf_wrap(pp.controlnet, "forward", "controlnet")
             one = len(kinds) == 1
-            with _blended_noise(pp, seed, seed2, st):
+            with _started_at(pp, start), _blended_noise(pp, seed, seed2, st):
                 out = pp(control_image=imgs[0] if one else imgs,
                          controlnet_conditioning_scale=scales[0] if one else scales, **args)
         else:
             _note_shape(key, img, False, "ip_adapter_image_embeds" in args)
-            with _blended_noise(p, seed, seed2, st):
+            with _started_at(p, start), _blended_noise(p, seed, seed2, st):
                 out = p(**args)
     return out.images[0]
 
