@@ -570,6 +570,30 @@ Nur Helligkeit und Farbe ändern sich – **im Bild verschiebt und verbiegt sich
   Violett in der Tiefsee, Weiß mit einem Siegelrot in Tusche, Grün, Türkis und Violett in Aurora, Magenta, Cyan und
   Gelb in der Fraktalwelt, Gold und Zinnober in Yantra. Wo das Traumbild selbst eine kräftige Farbe hat, nimmt das
   Muster etwas davon an (am meisten in Klassisch, Rauch und Organisch), dazu ein wenig von den beiden Lichtern.
+- **Bewegung des Lichts** (#350, die Auswahl unter den Reglern, `depth_move`; kein eigener Regler – die zwei Regler oben
+  sagen, wie stark):
+  - **◯ Kreisen** (Standard, wie bisher): Die zwei Lichter kreisen um das Motiv, ab und zu läuft eine Welle von hinten nach vorn.
+  - **◎ Konzentrisch, im Beat:** Lichtringe laufen vom Motiv aus durch die Tiefe des Raums nach außen – bei jedem Beat
+    einer; ohne Musik in einem ruhigen eigenen Takt (alle 1,8 s), höchstens vier zugleich.
+  - **◉ Atmen:** Die zwei Lichter bleiben stehen und schwellen im Beat an und ab (ein Atemzug auf zwei Beats; ohne Musik
+    alle 4,5 s).
+  - **◠ Schwenk:** Ein Lichtfächer kommt von oberhalb des Bildes und streicht von einer Seite zur anderen und zurück
+    (7 s je Richtung, bei lauter Musik etwas schneller).
+  - **Farben:** Ringe und Fächer nehmen die drei Farben der Stilwelt (die der Muster); bei einem Drop der Musik springen
+    sie eine weiter. **Schatten:** Ihr Licht kommt von vor dem Motiv (beim Fächer von dort, wohin er zeigt), also wirft
+    das Motiv einen weichen Schatten nach hinten – er blitzt auf, wenn ein Ring durchläuft, und wandert mit dem Fächer;
+    nie eine harte Kante. **Muster:** Mit Ringen oder Fächer leuchten die Muster entlang der Konturen nur dort auf, wo das
+    Licht gerade durchläuft.
+  - Eine andere Wahl blendet erst aus, dann die neue ein; die Lichter gleiten, sie springen nie. Auch hier ändern sich
+    nur Helligkeit und Farbe – ein Gesicht bleibt, wie es ist, und die Ausgabefenster zeigen dasselbe.
+  - **MIDI und Drehregler-Box:** Tasten „Taste: Licht – Kreisen / Konzentrisch / Atmen / Schwenk“, „nächste Bewegung des
+    Lichts“ und „vorige …“ (Aktionen `light_circle`, `light_rings`, `light_breathe`, `light_sweep`, `light_next`,
+    `light_prev`); der Schalter der Drehregler-Box kann jede davon übernehmen, und ein **Knopf** kann „nächste Bewegung des
+    Lichts“ nehmen: nach rechts die nächste, nach links die vorige (Schritt für Schritt), Drücken: Kreisen; sein Licht ist
+    umso heller, je weiter hinten die Bewegung in der Liste steht.
+  - **Autopilot** (mit „Tiefeneffekte einbeziehen“): Alle zwei bis vier Phrasen wählt er eine Bewegung, die zur Stimmung
+    passt – ruhig: Atmen oder Kreisen, lebhaft: Ringe oder Fächer –, und ein Drop lässt die Ringe laufen. Eine von Hand
+    gewählte Bewegung bleibt eine Weile.
 - **Gesichter bleiben fast frei:** Dream sucht Gesichter mit Apples Vision, nur auf diesem Mac, und nimmt die Muster dort auf
   ein Fünftel zurück. Es merkt sich nur ihren Platz im Bild (bis zu vier). Auch wo das Bild feine Einzelheiten hat, etwa
   Augen und Haare, treten die Muster zurück.
@@ -3629,6 +3653,8 @@ Licht jedes Knopfs leuchtet.
 - **Drehen:** jede Raststufe ist ein Schritt – 1/50 des Reglerbereichs bei langsamem Drehen, bis zum Fünffachen bei
   schnellem. Der Regler gleitet hin und bewegt sich im Bedienfeld und auf dem Handy mit.
 - **Drücken** eines Knopfs setzt seinen Regler auf den Standardwert (wie „Zurücksetzen“ für einen Regler).
+- **Eine Auswahl auf einem Knopf** (#350): Ein Knopf kann auch „Taste: nächste Bewegung des Lichts“ nehmen – dann schaltet
+  er durch die Bewegungen des Tiefenlichts, rechts die nächste, links die vorige, Schritt für Schritt; Drücken bringt Kreisen.
 - **Das Licht** jedes Knopfs zeigt den Wert seines Reglers als Helligkeit, in einer eigenen Farbe pro Ziel (die Kacheln
   im Bedienfeld zeigen dieselbe Farbe); unbelegt: aus. Nichts blinkt. Solange Dream nicht zuhört (nicht läuft), sind die
   Lichter aus.
@@ -4485,7 +4511,7 @@ ein neues Bild übernimmt), dazu den Rückfall, wenn der Grafik-Kontext verloren
 dass die Kette sparsam zeichnet (#210: nichts, solange sich nichts bewegt, die Zeichenfläche nicht feiner als das
 Bild), und #205: dass der Morph entlang eines Flussfelds auf halbem Weg ein verschobenes Bild zeigt, wo die
 Überblendung es doppelt zeigt – auch innerhalb der Bewegung der Kamera –, und dass die stärkste Glättung beim neuen
-Bild ankommt; #282: dass das Feld der Bewegung das Bild dorthin verschoben zeigt, wohin es schiebt, in Ruhe nichts verbiegt und beim selben Feld nichts neu zeichnet, und dass das Schärfen ein Bild verändert, ein glattes aber genau so lässt. `uv run pytest tests/test_depth.py` und `node --test tests/js/depthlight.test.mjs` (#344) prüfen das Tiefenlicht ohne Modell (Helligkeit steht für Nähe): die Karten und ihre Dateien, Schnitte, Flackern, was vorab gerechnet und was aufgeräumt wird, die Live-Route, den Weg der Lichter und welche Tiefe ein Bild bekommt; `gl-stage.test.mjs` prüft im echten Shader, dass das Licht um eine Figur scheint, die Figur dunkel davor steht und jede Kante im Bild bleibt, wo sie ist, und dass die Muster einer runden Form folgen, wandern und ohne Tiefe fehlen. `node --test tests/js/motionfield.test.mjs` (#282) spielt simulierte Bewegungen Bild für Bild in das Bewegungsfeld (eine Kamera mit 30, ein Bildschirm mit 60 Bildern pro Sekunde): Eine Hand schiebt das Bild um sich herum in ihre Richtung und nichts weit weg, keine Verschiebung länger als die Grenze, da schon in den ersten Kamerabildern und nach einem kurzen Nachlauf wieder genau nichts, das Zittern eines ruhigen Körpers bewegt nichts, ein springender Punkt ist ein neuer, Punkte ohne Namen werden verfolgt, zwei Gelenke eines Arms addieren sich nicht, das Raster nimmt das Bildformat an, und das gepackte Feld für die Ausgabefenster passt durch die Weiterleitung und kommt gleich wieder heraus; mit `KEEP=1` bleibt die Seite offen und zeigt beide Bilder nebeneinander. `node --test tests/js/window.test.mjs` (#214)
+Bild ankommt; #282: dass das Feld der Bewegung das Bild dorthin verschoben zeigt, wohin es schiebt, in Ruhe nichts verbiegt und beim selben Feld nichts neu zeichnet, und dass das Schärfen ein Bild verändert, ein glattes aber genau so lässt. `uv run pytest tests/test_depth.py` und `node --test tests/js/depthlight.test.mjs` (#344) prüfen das Tiefenlicht ohne Modell (Helligkeit steht für Nähe): die Karten und ihre Dateien, Schnitte, Flackern, was vorab gerechnet und was aufgeräumt wird, die Live-Route, den Weg der Lichter und welche Tiefe ein Bild bekommt; `gl-stage.test.mjs` prüft im echten Shader, dass das Licht um eine Figur scheint, die Figur dunkel davor steht und jede Kante im Bild bleibt, wo sie ist, und dass die Muster einer runden Form folgen, wandern und ohne Tiefe fehlen; #350: die vier Bewegungen des Lichts (ein Ring bei jedem Beat und in eigenem ruhigem Takt, der Atem, der anschwillt und stehen bleibt, der Fächer von Seite zu Seite, die vom Drop weitergeschalteten Farben, kein Sprung beim Wechsel – `depthlight.test.mjs`), und im Shader, dass ein Ring den Raum in seiner Farbe beleuchtet, der Schatten der nahen Figur ihn dahinter abdunkelt, der Fächer die Seite beleuchtet, zu der er zeigt, keine Kante wandert und die Muster aufleuchten, wo ein Ring durchläuft. `node --test tests/js/motionfield.test.mjs` (#282) spielt simulierte Bewegungen Bild für Bild in das Bewegungsfeld (eine Kamera mit 30, ein Bildschirm mit 60 Bildern pro Sekunde): Eine Hand schiebt das Bild um sich herum in ihre Richtung und nichts weit weg, keine Verschiebung länger als die Grenze, da schon in den ersten Kamerabildern und nach einem kurzen Nachlauf wieder genau nichts, das Zittern eines ruhigen Körpers bewegt nichts, ein springender Punkt ist ein neuer, Punkte ohne Namen werden verfolgt, zwei Gelenke eines Arms addieren sich nicht, das Raster nimmt das Bildformat an, und das gepackte Feld für die Ausgabefenster passt durch die Weiterleitung und kommt gleich wieder heraus; mit `KEEP=1` bleibt die Seite offen und zeigt beide Bilder nebeneinander. `node --test tests/js/window.test.mjs` (#214)
 öffnet vier Traum-Fenster verschiedener Größe im selben Browser und ist selbst ihr Dream (es spricht ihren Bilderstrom):
 je ein großes Motiv, der Traum als Wolken mit Dunkel dazwischen, das Augenpaar, das gemeinsam schaut, ein gemaltes
 Gesicht, das sich über seine Punkte bewegt, und eines ohne Punkte, das still bleibt, ein Motiv, das von einem Fenster ins

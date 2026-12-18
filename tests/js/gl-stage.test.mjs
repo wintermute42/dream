@@ -110,6 +110,17 @@ test('WebGL 2 chain against the Canvas 2D drawing', { skip: !chrome && !process.
     assert.ok(c && c.red > 3 && c.blue < -3, 'a red pattern is red, a blue one blue');
     assert.ok(Math.min(c.reds, c.greens, c.blues) > 20, 'three colours along the depth: each is seen');
   });
+  await t.test('the light moves in rings or a fan, with a soft shadow, and the patterns light up where it passes (#350)', st => {
+    st.diagnostic(JSON.stringify(report.ways));
+    const w = report.ways;
+    assert.ok(w, 'no report on the ways of the light');
+    assert.ok(w.ring > 2 && w.green > 15, `a ring lights the room in its colour (${w.ring}, green +${w.green})`);
+    assert.ok(w.on > 1, 'further out it lights other places');
+    assert.ok(w.above > w.below + 20, `behind the near square its shadow – the ring is darker there (${w.above} against ${w.below})`);
+    assert.ok(w.left > 10 && w.right > 10, 'the fan lights the side it turns to');
+    assert.ok(w.kept, 'nothing in the picture moves: every edge stays where it is');
+    assert.ok(w.passing > w.dark * 1.3, `the patterns light up where a ring passes (${w.passing} against ${w.dark})`);
+  });
   await t.test('a material lies on who stands there, not on the floor, hardly on a face (#343)', st => {
     st.diagnostic(JSON.stringify(report.body));
     const b = report.body;

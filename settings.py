@@ -111,6 +111,7 @@ def _fx(v: str) -> str:
 WORLDS = ("classic", "deepsea", "ink", "etching", "aurora", "smoke", "fractal", "yantra", "geometry", "mushroom", "organic")
 
 # #343, #345: the looks for the motif, each a material with a motif and its light (static/depthlight.js: BODIES)
+LIGHT_WAYS = ("circle", "rings", "breathe", "sweep")   # #350: how the depth light moves (static/depthlight.js WAYS)
 BODY_LOOKS = ("rings", "deepsea", "aurora", "gold", "henna", "ink", "dream", "dreamlight")
 
 
@@ -325,6 +326,11 @@ SETTINGS: dict[str, Setting] = {
                        help="Soft lights wander around and behind what the dream shows, as if they were in the room: Dream estimates the depth of every picture. Nothing in the picture moves or bends"),
     "depth_lines": num(0.0, 0.0, 1.0, target=True, weight=0.6, step=0.05, label="Patterns of light along the contours", fmt="pct", off="off",
                        help="Lines of light lie on the forms of the picture, follow a body and run around it. They wander and come and go with the lights; the style world gives them their motif. On faces they step back"),
+    # #350: how the depth light moves – one of LIGHT_WAYS (static/depthlight.js WAYS); MIDI buttons and the knob box
+    # choose it with the actions light_<way>, light_next and light_prev (midi.ACTIONS)
+    "depth_move": text("circle", choices=LIGHT_WAYS, label="Movement of the light",
+                       names=(("circle", "◯ Circling"), ("rings", "◎ Concentric, on the beat"), ("breathe", "◉ Breathing"), ("sweep", "◠ Sweep")),
+                       help="How the light moves through the room: the two lights circle the motif; rings run from the motif outwards, one at every beat; the light swells and ebbs with the beat; a fan of light sweeps from side to side. Rings and fan take the style world's colours, a drop turns them on; the patterns light up where the light passes"),
     # #343: the motif transformed – how much (a person before the camera, a picture, a clip, the dream), in which look
     # ("": as the style world has it).
     "body_amt": num(0.0, 0.0, 1.0, target=True, weight=0.6, step=0.05, label="More or less transformation of the motif", fmt="pct", off="off",

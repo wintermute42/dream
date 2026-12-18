@@ -270,3 +270,45 @@ def test_the_second_layer_in_the_lights_the_view_and_forgetting():
     assert view["box:k2+"] is None and view["box:k3+"] is None and view["box:k1"]["target"] == "strength"
     knobs.forget(mapping, "box:k1+")
     assert "box:k1+" not in mapping and knobs.entry(mapping, "box:k1+") == {"target": "strength"}
+
+
+# #350: how the depth light moves – a choice, for MIDI buttons, the switch and a knob that steps through it
+def test_the_way_of_the_light_has_a_button_for_each_way_and_next_and_back():
+    assert settings.SETTINGS["depth_move"].default == "circle" and settings.SETTINGS["depth_move"].choices == settings.LIGHT_WAYS
+    assert {"light_" + w for w in (*settings.LIGHT_WAYS, "next", "prev")} <= set(midi.ACTIONS)
+    assert midi.light_for("light_sweep", "circle") == "sweep"
+    assert midi.light_for("light_next", "sweep") == "circle" and midi.light_for("light_prev", "circle") == "sweep"
+    assert midi.light_for("light_next", "nonsense") == "rings"
+    assert "depth_move" not in midi.TARGETS and "depth_move" not in settings.GUEST_KEYS
+
+
+def test_a_knob_steps_through_the_ways_one_at_a_time_and_a_press_brings_the_circle(thr, sandbox):
+    mapping, learn = {}, {"target": "light_next"}
+    turn(mapping, thr, {}, 4, 1, now=1.0, learn=learn)          # a knob may take a choice to step through
+    assert mapping["box:k4"] == {"action": "light_next"} and learn == {}
+    thr.take()
+    turn(mapping, thr, {}, 4, 3, now=2.0)
+    turn(mapping, thr, {}, 4, 2, now=2.1)                       # turned fast: still one step
+    turn(mapping, thr, {}, 4, -1, now=2.5)
+    knobs.handle(mapping, thr, {}, {}, "press", 4, 1, 3.0)
+    knobs.handle(mapping, thr, {}, {}, "press", 4, 0, 3.1)
+    assert thr.take()[1] == ["light_next", "light_prev", "light_circle"]
+    lit = [knobs.leds(mapping, {"depth_move": w}, False)[9:12] for w in settings.LIGHT_WAYS]
+    assert all(sum(a) < sum(b) for a, b in zip(lit, lit[1:])), "the further on, the brighter"
+
+
+def test_a_button_for_the_way_of_the_light_changes_it(server, saved_state):
+    saved_state["depth_move"] = "circle"
+
+    async def run(action, want):
+        server.inputs.midi_thr.act(action)
+        task = asyncio.create_task(server.real_loops["midi_loop"]())
+        for _ in range(100):
+            await asyncio.sleep(0.02)
+            if server.hub.state["depth_move"] == want:
+                break
+        task.cancel()
+    asyncio.run(run("light_rings", "rings"))
+    assert server.hub.state["depth_move"] == "rings"
+    asyncio.run(run("light_next", "breathe"))
+    assert server.hub.state["depth_move"] == "breathe"

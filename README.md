@@ -548,6 +548,29 @@ colour change – **nothing in the picture moves or bends, so a face stays the f
   the deep sea, white with a seal red in ink, green, turquoise and violet in the aurora, magenta, cyan and yellow in
   the fractal world, gold and vermilion in yantra. Where the dream's own picture has a strong colour, the pattern takes
   some of it (most in classic, smoke and organic), and a little of the two lights.
+- **Movement of the light** (#350, the choice below the sliders, `depth_move`; no slider of its own – the two above set
+  how strong):
+  - **◯ Circling** (the default, as before): the two lights go round the motif, now and then a wave runs from far to near.
+  - **◎ Concentric, on the beat:** rings of light run from the motif outwards through the depth of the room – one at
+    every beat; without music in a calm time of their own (one every 1.8 s), at most four at once.
+  - **◉ Breathing:** the two lights stay where they are and swell and ebb with the beat (one breath every two beats;
+    without music one every 4.5 s).
+  - **◠ Sweep:** a fan of light comes from above the picture and sweeps from one side to the other and back (7 s each
+    way, a little faster when the music is loud).
+  - **Colours:** rings and fan take the three colours of the style world (those of the patterns); at a drop of the music
+    they turn on by one. **Shadow:** their light comes from in front of the motif (the fan's from where it points), so
+    the motif throws a soft shadow behind it – it flashes up when a ring runs through and wanders with the fan; never a
+    hard edge. **Patterns:** with rings or fan the patterns along the contours light up only where the light passes.
+  - Another choice fades out first, then the new one fades in; the lights glide, they never jump. Only brightness and
+    colour change here too – a face stays as it is, and the output windows show the same.
+  - **MIDI and knob box:** buttons “Button: light – circling / concentric / breathing / sweep”, “next movement of the
+    light” and “… before” (actions `light_circle`, `light_rings`, `light_breathe`, `light_sweep`, `light_next`,
+    `light_prev`); the knob box's switch can take any of them, and a **knob** can take “next movement of the light”: turned
+    right the next way, left the one before (one step at a time), pressed: circling; its light is brighter the further on
+    the way is.
+  - **Autopilot** (with “Include the depth effects”): every two to four phrases it chooses a way that fits the mood –
+    calm: breathing or circling, lively: rings or the fan –, and a drop sets the rings running. A way you choose by hand
+    stays for a while.
 - **Faces stay nearly free:** Dream looks for faces with Apple's Vision, on this Mac only, and takes the patterns back to a
   fifth there. It keeps nothing but their place in the picture (up to four). Where the picture has fine detail, such as
   eyes and hair, the patterns step back as well.
@@ -3403,6 +3426,8 @@ sensors)” the line under “Knob box” says “connected”, the chip line sh
 - **Turning:** every detent is one step – 1/50 of the slider's range when you turn slowly, up to five times that when
   you turn fast. The slider glides there and moves along in the panel and on the phone.
 - **Pressing** a knob brings its slider home (its default value, as “Reset” does for one slider).
+- **A choice on a knob** (#350): a knob can also take “Button: next movement of the light” – then it steps through the
+  ways of the depth light, right the next, left the one before, one step at a time; a press brings circling.
 - **The light** of each knob shows its slider's value as brightness, in a colour of its own per target (the tiles in the
   panel show the same colour); unassigned: dark. Nothing blinks. While Dream does not listen (not running), the lights
   are off.
@@ -4184,7 +4209,7 @@ and every step of the chain (cross-fade, motion, smoothing, touch layers, colour
 picture keeps its place when a new picture takes over), plus the fallback when the
 graphics context is lost, that the chain draws sparingly (#210: nothing while nothing moves, the canvas no finer
 than the picture), and #205: that the morph along a flow field shows a moved picture half-way where the cross-fade
-shows it twice – also within the camera's motion – and that the strongest smoothing arrives at the new picture; #282: that the movement's field shows the picture moved where it pushes, bends nothing at rest and draws nothing new for the same field, and that the sharpening changes a picture but leaves a flat one exactly as it is. `uv run pytest tests/test_depth.py` and `node --test tests/js/depthlight.test.mjs` (#344) test the depth light without a model (brightness stands in for nearness): the maps and their files, cuts, flicker, what is made ahead and what is cleared away, the live route, the lights' way and which depth a picture gets; `gl-stage.test.mjs` checks in the real shader that the light shines around a figure, that the figure stands dark before it, and that every edge of the picture stays where it is, and that the patterns follow a round form, wander, and are not there without depth. `node --test tests/js/motionfield.test.mjs` (#282) plays simulated movements into the motion field frame by frame (a camera at 30, a screen at 60 frames per second): a hand pushes the picture around it its way and nothing far away, no shift longer than the limit, there within the first camera frames and settled back to exactly nothing after a short wake, a still body's jitter moves nothing, a jumping point is a new one, points without a name are followed, two joints of one arm do not add up, the grid takes the picture's format, and the packed field for the output windows fits the relay and comes out the same; with `KEEP=1` the page stays open and shows both pictures side by side. `node --test tests/js/window.test.mjs` (#214) opens four dream windows of different sizes in the same browser and is
+shows it twice – also within the camera's motion – and that the strongest smoothing arrives at the new picture; #282: that the movement's field shows the picture moved where it pushes, bends nothing at rest and draws nothing new for the same field, and that the sharpening changes a picture but leaves a flat one exactly as it is. `uv run pytest tests/test_depth.py` and `node --test tests/js/depthlight.test.mjs` (#344) test the depth light without a model (brightness stands in for nearness): the maps and their files, cuts, flicker, what is made ahead and what is cleared away, the live route, the lights' way and which depth a picture gets; `gl-stage.test.mjs` checks in the real shader that the light shines around a figure, that the figure stands dark before it, and that every edge of the picture stays where it is, and that the patterns follow a round form, wander, and are not there without depth; #350: the four ways of the light (a ring at every beat and in a calm time of its own, the breath that swells and stays, the fan from side to side, the colours turned on by a drop, no jump between ways – `depthlight.test.mjs`), and in the shader that a ring lights the room in its colour, the near figure's shadow darkens it behind, the fan lights the side it turns to, no edge moves and the patterns light up where a ring passes. `node --test tests/js/motionfield.test.mjs` (#282) plays simulated movements into the motion field frame by frame (a camera at 30, a screen at 60 frames per second): a hand pushes the picture around it its way and nothing far away, no shift longer than the limit, there within the first camera frames and settled back to exactly nothing after a short wake, a still body's jitter moves nothing, a jumping point is a new one, points without a name are followed, two joints of one arm do not add up, the grid takes the picture's format, and the packed field for the output windows fits the relay and comes out the same; with `KEEP=1` the page stays open and shows both pictures side by side. `node --test tests/js/window.test.mjs` (#214) opens four dream windows of different sizes in the same browser and is
 their Dream itself (it speaks their picture stream): one large motif each, the dream as clouds with darkness between,
 the pair of eyes looking together, a painted face that moves by its points and one without points that stays still, a
 motif wandering from one window to another, wave, blush and trance, and a weak device drawing fewer pixels; with
