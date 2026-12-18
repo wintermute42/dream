@@ -538,6 +538,9 @@ colour change – **nothing in the picture moves or bends, so a face stays the f
   fifth there. It keeps nothing but their place in the picture (up to four). Where the picture has fine detail, such as
   eyes and hair, the patterns step back as well.
 - **The colours** follow the style world; a beat makes the lights a little brighter.
+- **The patterns go with the music** (#349): every beat pushes them on along the contours, bass makes them broader,
+  and loud passages let them flow faster (up to about twice as fast). It follows the music's **Reaction** slider and a
+  tapped beat; a calm autopilot damps it. Without music they wander as before.
 - **Clips and pictures get their depth right away:** as soon as a clip is in the library (made by the subconscious, on
   RunPod, or put there by you) or a picture in the media folder, its depth is worked out in the background – by Dream
   while it runs, by the subconscious service otherwise (on mains power). The first time Dream goes through all that is
@@ -688,6 +691,12 @@ when ticked.
   does not need calm phases: if the music stays equally loud, a slow wave of its own keeps the mood moving, and
   pictures/clips still come (at the latest a minute after their time). The beat detection also handles very loud,
   dense music reliably.
+- **Depth effects (#349):** with **Include the depth effects** ticked (it is by default) **Light around and behind the
+  motif** and **Patterns of light along the contours** glide with the mood – little when it is calm, much when it is
+  wild. Now and then it **transforms the motif** for one or two phrases, in the look of the style world or as rings of
+  light: it grows out of the contours and goes back there. A drop brings it strongly (not for a calm autopilot). The
+  depth of every picture is worked out for this, which costs some computing time on the Mac; untick it to leave the
+  depth effects to your hand. The dream as material it never chooses.
 - **Dream:** transformation, dream share, zoom (sometimes out), rotation (changes direction), colour drift and drift
   glide softly to the mood – never jumps.
 - **Music character:** from tempo, beat regularity, dynamics and the balance of bass to highs it roughly recognises

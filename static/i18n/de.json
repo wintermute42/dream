@@ -3002,5 +3002,10 @@
  "The AI rests: what is grey has no effect. Raise this slider and it paints again.": "Die KI ruht: Was grau ist, wirkt nicht. Schieb diesen Regler hoch, dann malt sie wieder.",
  "stays as you set it: {names}": "bleibt, wie du es gestellt hast: {names}",
  "Hardly shows at this transformation – put it at 0.8 or more.": "Bei dieser Verwandlung kaum zu sehen – stell sie auf 0.8 oder mehr.",
- "The depth leads: posture and place stay.": "Die Tiefe führt: Haltung und Platz bleiben."
+ "The depth leads: posture and place stay.": "Die Tiefe führt: Haltung und Platz bleiben.",
+ "Include the depth effects": "Tiefeneffekte einbeziehen",
+ "Depth light and patterns glide with the mood, and now and then the motif is transformed for a while": "Tiefenlicht und Muster gleiten mit der Stimmung, und ab und zu wird das Motiv eine Weile verwandelt",
+ "Depth light and patterns glide with the mood, and now and then the motif is transformed for a while.": "Tiefenlicht und Muster gleiten mit der Stimmung, und ab und zu wird das Motiv eine Weile verwandelt.",
+ "transforms the motif for a while": "verwandelt das Motiv eine Weile",
+ "lets the motif be again": "lässt das Motiv wieder, wie es ist"
 }

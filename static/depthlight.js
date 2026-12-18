@@ -52,6 +52,7 @@
     return t < GROWS[0] ? ease(t / GROWS[0]) : t < GROWS[1] ? 1 : t < GROWS[2] ? 1 - ease((t - GROWS[1]) / (GROWS[2] - GROWS[1])) : 0;
   }
   const SWITCH_S = 3;                                   // s: the transformation switched on grows out of the contours, switched off it goes back
+  const LIVELY = 1.2, PUSH = 1.4, BROADER = 0.7;        // #349: how much faster at the loudest, lines per second at a beat's peak, how much broader with full bass
   const worldOf = motif => Object.keys(LOOKS).find(w => LOOKS[w].lines[5] === motif);
   const WAVE_EVERY = 11, WAVE_S = 4.2;                  // seconds from wave to wave, and for its way from far to near
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r3 = v => Math.round(v * 1000) / 1000 + 0;
@@ -63,16 +64,17 @@
     return [near[0] + wide * Math.cos(phi), near[1] - lift + 0.2 * Math.sin(phi * 0.61 + 1), 0.6 + (s > 0 ? 0.95 : 0.48) * s];
   }
   function create() {
-    let k = 0, p = 0, went = 0, phi = 0.6, owed = 0, clock = 3, out = null, shown = null, lines = null, stuff = 0, there = 1, deep = 0, grew = 0, grown = null, asked = 0, turn = null, over = 0;
+    let k = 0, p = 0, went = 0, phi = 0.6, owed = 0, clock = 3, out = null, shown = null, lines = null, stuff = 0, there = 1, deep = 0, grew = 0, grown = null, low = 0, asked = 0, turn = null, over = 0;
     const near = [0.5, 0.5];
     const glide = (list, goal, s) => list.forEach((v, i) => { list[i] = v + (goal[i] - v) * s; });
     return {
       // dt (s), k and p (the sliders of the light and of the patterns, 0…1), world (the style world), beat (0…1), near ([x, y]: where the near things are),
+      // bass, level (0…1, #349: the music's bass and how loud it is against itself),
       // faces ([x, y, half width, half height], the largest first: hardly any pattern there);
       // #343, the camera as the motif: body (0…1, how much a person is changed: light, patterns and material together),
       // dress (one of BODIES, else as the world has it), quick (pictures come fast);
       // #345: grow (0…1, how far the material has grown over the motif), self (it grows and recedes by itself, that far)
-      step({ dt, k: want = 0, p: wantP = 0, world = 'classic', beat = 0, near: at = null, faces = [], body = 0, dress = '', quick = false, grow = 1, self = false }) {
+      step({ dt, k: want = 0, p: wantP = 0, world = 'classic', beat = 0, bass = 0, level = 0, near: at = null, faces = [], body = 0, dress = '', quick = false, grow = 1, self = false }) {
         want = clamp(+want || 0, 0, 1); wantP = clamp(+wantP || 0, 0, 1);
         body = clamp(+body || 0, 0, 1); want = Math.max(want, 0.6 * body); wantP = Math.max(wantP, body);
         const own = body > 0 && Object.hasOwn(BODIES, dress) ? BODIES[dress] : null; world = own && own.world || world;
@@ -108,12 +110,14 @@
         if (Math.abs(far - grown) < 0.002) grown = far;
         over = came < 1 ? from + ((body > 0 ? grown : 0) - from) * came : grown;
         const [n, broad, flow, waver, fine, motif] = lines;
-        went = (went + d * flow * n / 4) % 2;           // the pattern repeats (the lotus every second ring): its way starts over unseen
+        // #349, the music: loud passages let the pattern flow faster, every beat pushes it on, the bass makes it broader
+        low += (clamp(+bass || 0, 0, 1) - low) * (1 - Math.exp(-d / 0.12));
+        went = (went + d * (flow * n / 4 * (1 + LIVELY * clamp(+level || 0, 0, 1)) + PUSH * clamp(beat, 0, 1))) % 2;           // the pattern repeats (the lotus every second ring): its way starts over unseen
         const more = 1 + 0.35 * clamp(beat, 0, 1), w = (clock % WAVE_EVERY) / WAVE_S;
         const a = place(phi, near, 0.4, 0.14), b = place(-phi * 0.73 + 2.4, near, 0.46, 0.02);
         out = { k: r3(k), a: [...a.map(r3), r3(1.0 * more)], b: [...b.map(r3), r3(0.72 * more)], ca: shown.a.map(r3), cb: shown.b.map(r3),
           haze: shown.haze.map(r3), wave: w < 1 ? [r3(-0.3 + 1.6 * w), 0.16, r3(shown.wave[0] * Math.sin(Math.PI * w) * more), 0] : [0, 0.16, 0, 0],
-          p: r3(p * there * there * (3 - 2 * there)), pat: [r3(n), r3(broad), r3(went), r3(waver)], pat2: [fine, MOTIFS.indexOf(motif), r3(near[0]), r3(near[1])],
+          p: r3(p * there * there * (3 - 2 * there)), pat: [r3(n), r3(Math.min(1, broad * (1 + BROADER * low))), r3(went), r3(waver)], pat2: [fine, MOTIFS.indexOf(motif), r3(near[0]), r3(near[1])],
           mat: [stuff, r3(Math.min(1, deep * 1.5)), quick ? 1 : 0, r3(0.6 * deep)], grown: [r3(over)],
           faces: Array.from({ length: 16 }, (_, i) => r3(+(faces[i >> 2] || [])[i % 4] || 0)) };
         return out;

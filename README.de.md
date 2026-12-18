@@ -558,6 +558,9 @@ Nur Helligkeit und Farbe ändern sich – **im Bild verschiebt und verbiegt sich
   ein Fünftel zurück. Es merkt sich nur ihren Platz im Bild (bis zu vier). Auch wo das Bild feine Einzelheiten hat, etwa
   Augen und Haare, treten die Muster zurück.
 - **Die Farben** folgen der Stilwelt; ein Beat macht die Lichter etwas heller.
+- **Die Muster gehen mit der Musik** (#349): Jeder Schlag schiebt sie entlang der Konturen weiter, Bass macht sie
+  breiter, und laute Stellen lassen sie schneller fließen (bis etwa doppelt so schnell). Das folgt dem Regler
+  **Reaktion** der Musik und einem getippten Takt; ein ruhiger Autopilot dämpft es. Ohne Musik wandern sie wie bisher.
 - **Clips und Bilder bekommen ihre Tiefe sofort:** Sobald ein Clip in der Library liegt (vom Unterbewusstsein, von RunPod
   oder von dir) oder ein Bild im Medienordner, wird seine Tiefe im Hintergrund berechnet – von Dream, solange es läuft,
   sonst vom Dienst des Unterbewusstseins (am Netzteil). Beim ersten Mal geht Dream alles Vorhandene durch. Der Schalter
@@ -717,6 +720,12 @@ dazu, wenn das Häkchen gesetzt ist.
   ruhigen Takt (alle 12–26 s). Ruhige Phasen braucht er nicht: Bleibt die Musik durchgehend gleich laut, hält eine
   eigene langsame Welle die Stimmung in Bewegung, und Bilder/Clips kommen dann trotzdem (spätestens eine Minute
   nach ihrer Zeit). Auch sehr laute, dichte Musik erkennt die Beat-Erkennung zuverlässig.
+- **Tiefeneffekte (#349):** Ist **Tiefeneffekte einbeziehen** angehakt (das ist die Vorgabe), gleiten **Licht um das
+  Motiv und dahinter** und **Lichtmuster entlang der Konturen** mit der Stimmung, wenig bei ruhiger, viel bei wilder.
+  Ab und zu **verwandelt er das Motiv** für ein oder zwei Phrasen, im Look der Stilwelt oder als Lichtringe: Es wächst
+  aus den Konturen heraus und zieht sich dorthin zurück. Ein Drop bringt es kräftig (nicht beim ruhigen Autopiloten).
+  Dafür wird die Tiefe jedes Bildes berechnet, das kostet auf dem Mac etwas Rechenzeit; ohne Haken bleiben die
+  Tiefeneffekte deiner Hand überlassen. Den Traum als Material wählt er nie.
 - **Traum:** Verwandlung, Traum-Anteil, Zoom (auch mal heraus), Drehung (wechselt die Richtung), Farbdrift und Drift
   gleiten weich zur Stimmung – nie Sprünge.
 - **Musik-Charakter:** Aus Tempo, Beat-Regelmäßigkeit, Dynamik und dem Verhältnis Bass zu Höhen erkennt er grob, wie
