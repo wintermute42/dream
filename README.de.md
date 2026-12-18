@@ -889,7 +889,7 @@ siehe unten), **🎞 Library …**, **✨ Clip aus dem Traum** und **☾** zurü
   das die Library noch nicht hat (nach Inhalt, es kommt also nichts doppelt); mit `--move` verschiebt es sie hinein
   (samt gleichnamiger `.jpg`/`.json`). Noch einmal ausgeführt: nichts mehr zu verschieben.
 - **Gäste** (Dream Remote) sehen nichts von der Library und erfahren nie, was der Player spielt.
-- **Einstellungen** (bleiben über einen Neustart): `clip_fade` (Überblenden, s), `clip_speed` (0 = Standbild … 2),
+- **Einstellungen** (bleiben über einen Neustart): `clip_fade` (Überblenden, s), `clip_speed` (0 = Standbild … 2; ein MIDI-Ziel, also drehbar mit einem Regler der Drehregler-Box oder einem MIDI-Controller, ein Druck auf den Regler bringt es zurück auf 1×),
   `clip_order` (`one` – der Standard –, `all`, `shuffle`).
 
 `uv run python scripts/measure_motion.py` misst das Videomodell des Unterbewusstseins (Wan 2.2 TI2V-5B) auf deinem Mac (Dream
@@ -3572,12 +3572,14 @@ gelten also auch nach einem Neustart. Welche Nummern der Controller sendet, hän
 ein Preset wählen und dabei bleiben.
 
 - **Regler-Ziele:** Verwandlung, Traum-Anteil, Zoom-Sog, Drehung, Farbdrift, Drift, Musik-Reaktion, Bewegung,
-  Pose-Stärke, **Master-Helligkeit** (0 = schwarz; wirkt auf Bühne, Ausgabefenster und Syphon), Effekt-Stärke und
-  die Überblendung zwischen zwei Stilwelten (#224).
+  Pose-Stärke, **Master-Helligkeit** (0 = schwarz; wirkt auf Bühne, Ausgabefenster und Syphon), Effekt-Stärke,
+  die Überblendung zwischen zwei Stilwelten (#224), **Tiefenlicht**, die **Lichtmuster entlang der Konturen**, die
+  **Verwandlung des Motivs**, wie weit sein Material gewachsen ist, und das **Clip-Tempo**.
 - **Tasten-Ziele:** Pause/Start, nächste Szene, Neu, neuer Seed, **Blackout an/aus** (Master auf 0 und zurück),
   Tap-Tempo, Muster weiter, nächste Stilwelt (#221; #224: die nach der Welt, die am meisten zu sehen ist), jeder der zwölf Effekte an/aus, Effekte neu würfeln, Effekte aus,
   „gut“ und „schlecht“ des Tanz-Labors, die **Kupplung** von Dream Dance ein/aus, das nächste Bewegungs-Set (#251) und
-  **Ausgabe aufnehmen** an/aus (#276).
+  **Ausgabe aufnehmen** an/aus (#276) und **der Eingang**: je eine Taste für Nur Traum, Kamera, Bild, Video und
+  Leuchtspuren und eine für den nächsten Eingang, immer reihum.
 - Regler gleiten weich zum neuen Wert (keine Sprünge) und bewegen sich im Bedienfeld und am Handy mit.
   Endlos-Drehregler (die nur „mehr/weniger“ senden) erkennt Dream nach wenigen Rasten selbst.
 - Vorschlag für 8 Fader + Master: Verwandlung, Traum-Anteil, Zoom-Sog, Drehung, Farbdrift, Drift, Musik-Reaktion,
@@ -3612,6 +3614,12 @@ Licht jedes Knopfs leuchtet.
 - **Der Schalter** tut nichts, bis du ihm eine Aufgabe gibst: ein Tastenziel (z. B. „Kupplung ein/aus“ oder „Blackout
   an/aus“ – wirkt bei jedem Umlegen) oder ein Reglerziel (an = höchster Wert, aus = niedrigster). Das Licht daneben
   leuchtet in der Farbe dieses Ziels, solange er an ist.
+- **Zwei Ebenen mit dem Schalter:** Bei Schalter **an** kann jeder Knopf etwas anderes bewegen. Schalter an, Ziel
+  wählen, **🎛 Lernen** klicken und am Knopf drehen: Das ist die zweite Aufgabe des Knopfs, nur bei Schalter an. Schalter
+  aus, und er tut wieder seine erste. Ein Knopf ohne zweite Aufgabe tut in beiden Stellungen dasselbe. Die Lichter
+  folgen der Ebene, die gerade gilt; das Licht neben dem Schalter leuchtet weiß, solange eine zweite Ebene benutzt wird
+  (außer der Schalter hat selbst eine Aufgabe und Farbe). Die Kachel des Knopfs zeigt beide Aufgaben, die geltende
+  hell. **✕** in der zweiten Zeile entfernt sie (Schlüssel `box:k1+` … `box:k8+`).
 
 **Einen Knopf ändern (anlernen):** in der Karte „Steuerung (MIDI, Sensoren)“ das Ziel in der MIDI-Liste wählen,
 **🎛 Lernen** klicken, dann am Knopf drehen (oder den Schalter umlegen) – fertig, wie beim MIDI-Controller. Ein Knopf nimmt

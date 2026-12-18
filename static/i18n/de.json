@@ -3007,5 +3007,17 @@
  "Depth light and patterns glide with the mood, and now and then the motif is transformed for a while": "Tiefenlicht und Muster gleiten mit der Stimmung, und ab und zu wird das Motiv eine Weile verwandelt",
  "Depth light and patterns glide with the mood, and now and then the motif is transformed for a while.": "Tiefenlicht und Muster gleiten mit der Stimmung, und ab und zu wird das Motiv eine Weile verwandelt.",
  "transforms the motif for a while": "verwandelt das Motiv eine Weile",
- "lets the motif be again": "lässt das Motiv wieder, wie es ist"
+ "lets the motif be again": "lässt das Motiv wieder, wie es ist",
+ "Button: next input": "Taste: nächster Eingang",
+ "Button: input – dream only": "Taste: Eingang – Nur Traum",
+ "Button: input – camera": "Taste: Eingang – Kamera",
+ "Button: input – picture": "Taste: Eingang – Bild",
+ "Button: input – video": "Taste: Eingang – Video",
+ "Button: input – light trails": "Taste: Eingang – Leuchtspuren",
+ "second layer": "zweite Ebene",
+ "first layer": "erste Ebene",
+ "on: {t}": "an: {t}",
+ "With the switch on this knob moves: {t}": "Bei Schalter an bewegt dieser Knopf: {t}",
+ "Remove the second job": "Zweite Aufgabe entfernen",
+ "For a second job: switch on, “Learn”, turn this knob": "Für eine zweite Aufgabe: Schalter an, „Lernen“, an diesem Knopf drehen"
 }

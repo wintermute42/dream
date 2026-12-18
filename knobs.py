@@ -11,6 +11,10 @@ firmware/lib/DreamRadio/src/DreamKnobs.h). It is a controller like a MIDI one, r
 - A knob turns its target by detents (the firmware makes every detent one step): 1/50 of the range each when turned
   slowly, up to five times that when turned fast (`Accel`). Pressing a knob brings its target home (the setting's
   default). Values go through the MIDI glide (`midi.Throttle`), so a knob never jumps the picture.
+- Two layers: with the switch on a knob can do something else. Its key is then "box:k1+" … "box:k8+"; a knob without a
+  mapping of its own there does what it does with the switch off. Learned like the others – flip the switch on first,
+  then "Learn" and turn the knob. The ninth LED glows white while a second layer is in use and the switch has no
+  colour of its own.
 - Each knob's LED shows its target's value as brightness, in a colour of its own per target (COLOURS); unassigned:
   dark. The ninth LED, beside the switch, shows the switch's colour while it is on. Nothing blinks.
 
@@ -24,6 +28,7 @@ KNOBS = 8
 LEDS = 9
 PREFIX = "box:"
 SWITCH = PREFIX + "sw"
+ALT = "+"                        # the end of a knob's key on the second layer (the switch on)
 # the eight main sliders of the new panel (docs/new-panel-map.md), in the order of the knobs
 DEFAULTS = {f"{PREFIX}k{n + 1}": t for n, t in
             enumerate(("strength", "mix", "rot", "zoom", "hue", "drift", "fx_amt", "master"))}
@@ -37,13 +42,20 @@ DIM = 0.08                       # an assigned knob at its lowest value still gl
 COLOURS = {
     "strength": (255, 40, 200), "mix": (150, 60, 255), "rot": (0, 220, 255), "zoom": (40, 90, 255),
     "hue": (255, 120, 0), "drift": (40, 255, 90), "fx_amt": (255, 220, 0), "master": (255, 255, 255),
+    "depth_light": (255, 200, 120), "body_amt": (255, 150, 0), "clip_speed": (0, 255, 160),
 }
 PALETTE = ((255, 80, 80), (80, 255, 200), (200, 255, 60), (255, 150, 200), (120, 160, 255), (255, 190, 120))
 
 
-def knob_key(n: int) -> str:
-    """n: 1 … 8."""
-    return f"{PREFIX}k{n}"
+def knob_key(n: int, alt: bool = False) -> str:
+    """n: 1 … 8; alt: its key on the second layer (the switch on)."""
+    return f"{PREFIX}k{n}{ALT if alt else ''}"
+
+
+def _own(mapping: dict, key: str) -> dict | None:
+    """A mapping of its own that says something."""
+    m = mapping.get(key)
+    return m if isinstance(m, dict) and (m.get("target") in midi.TARGETS or m.get("action") in midi.ACTIONS) else None
 
 
 def is_box(key) -> bool:
@@ -52,6 +64,8 @@ def is_box(key) -> bool:
 
 def entry(mapping: dict, key: str) -> dict | None:
     """What a control of the box does: its own mapping, else its default; None: nothing."""
+    if key.endswith(ALT):                             # the second layer: its own, else what the knob does anyway
+        return _own(mapping, key) or entry(mapping, key[:-len(ALT)])
     m = mapping.get(key)
     if isinstance(m, dict):
         if m.get("off"):
@@ -68,12 +82,16 @@ def effective(mapping: dict) -> dict:
         e = entry(mapping, k)
         name = e and (e.get("target") or e.get("action"))
         out[k] = {**e, "colour": "#%02x%02x%02x" % colour(name)} if name else None
+    for n in range(KNOBS):                            # the second layer: only what a knob has of its own there
+        k = knob_key(n + 1, True)
+        e = _own(mapping, k)
+        out[k] = {**e, "colour": "#%02x%02x%02x" % colour(e["target"])} if e and "target" in e else None
     return out
 
 
 def forget(mapping: dict, key: str) -> None:
     """The panel's ✕: a knob with a default stays unassigned ({"off": true}); anything else is removed."""
-    if key in DEFAULTS:
+    if key in DEFAULTS and not key.endswith(ALT):
         mapping[key] = {"off": True}
     else:
         mapping.pop(key, None)
@@ -100,7 +118,7 @@ def leds(mapping: dict, state: dict, switch_on: bool) -> bytes:
     unassigned (or the switch's LED while it is off)."""
     out = bytearray()
     for n in range(KNOBS):
-        e = entry(mapping, knob_key(n + 1))
+        e = entry(mapping, knob_key(n + 1, switch_on))
         t = e and e.get("target")
         if not t:
             out += b"\0\0\0"
@@ -109,7 +127,10 @@ def leds(mapping: dict, state: dict, switch_on: bool) -> bytes:
         out += bytes(round(c * f * BRIGHT / 255) for c in colour(t))
     e = entry(mapping, SWITCH)
     name = e and (e.get("target") or e.get("action"))
-    out += bytes(round(c * BRIGHT / 255) for c in colour(name)) if name and switch_on else b"\0\0\0"
+    if not name and any(_own(mapping, knob_key(n + 1, True)) for n in range(KNOBS)):
+        out += bytes([round(BRIGHT * 0.6)] * 3) if switch_on else b"\0\0\0"   # white: the second layer is on
+    else:
+        out += bytes(round(c * BRIGHT / 255) for c in colour(name)) if name and switch_on else b"\0\0\0"
     return bytes(out)
 
 
@@ -164,7 +185,7 @@ def handle(mapping: dict, thr, learn: dict, state: dict, kind: str, n: int, valu
     """One event of the box: kind "turn" (knob n 1 … 8, value detents), "press" (knob n, value 1 down / 0 up) or
     "switch" (value 1 on / 0 off)."""
     now = time.monotonic() if now is None else now
-    key = SWITCH if kind == "switch" else knob_key(n)
+    key = SWITCH if kind == "switch" else knob_key(n, box.switch)   # with the switch on: the second layer
     thr.last = (key, time.time())
     if kind == "switch":
         box.switch = bool(value)

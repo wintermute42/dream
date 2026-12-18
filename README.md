@@ -851,7 +851,7 @@ loop – the default –, **🔁** all of the list in turn, **🔀** by chance �
   that the library does not hold yet (by content, so nothing comes twice); with `--move` it moves them in (with a
   `.jpg`/`.json` of the same name). Run it again: nothing more to move.
 - **Guests** (Dream Remote) see nothing of the library and never hear what the deck plays.
-- **Settings** (they survive a restart): `clip_fade` (crossfade, s), `clip_speed` (0 = still … 2),
+- **Settings** (they survive a restart): `clip_fade` (crossfade, s), `clip_speed` (0 = still … 2; a MIDI target, so a knob of the knob box or a MIDI controller can turn it, and pressing the knob brings it back to 1×),
   `clip_order` (`one` – the default –, `all`, `shuffle`).
 
 `uv run python scripts/measure_motion.py` measures the video model of the subconscious (Wan 2.2 TI2V-5B) on your Mac
@@ -3352,11 +3352,13 @@ numbers the controller sends depends on its preset – just choose a preset and 
 
 - **Slider targets:** transformation, dream share, zoom pull, rotation, colour drift, drift, music reaction,
   movement, pose strength, **master brightness** (0 = black; acts on stage, output window and Syphon), effect
-  strength and the crossfade between two style worlds (#224).
+  strength, the crossfade between two style worlds (#224), **depth light**, the **patterns along the contours**, the
+  **transformation of the motif**, how far its material has grown and the **clip speed**.
 - **Button targets:** pause/start, next scene, new, new seed, **blackout on/off** (master to 0 and back), tap tempo,
   next pattern, next style world (#221; #224: the one after the world that shows most), each of the twelve effects on/off, roll effects anew, effects off,
   the dance lab's “good” and “bad”, the **clutch** of Dream Dance in/out, the next movement set (#251) and
-  **recording the output** on/off (#276).
+  **recording the output** on/off (#276), and **the input**: one button each for dream only, camera, picture, video
+  and light trails, and one for the next input, round and round.
 - Sliders glide softly to the new value (no jumps) and move along in the panel and on the phone. Endless knobs (that
   only send “more/less”) are recognised by Dream after a few clicks.
 - Suggestion for 8 faders + master: transformation, dream share, zoom pull, rotation, colour drift, drift, music
@@ -3389,6 +3391,12 @@ sensors)” the line under “Knob box” says “connected”, the chip line sh
 - **The switch** does nothing until you give it a job: a button target (e.g. “clutch in/out” or “blackout on/off” – it
   acts at every flip) or a slider target (on = its highest value, off = its lowest). The light beside it glows in that
   target's colour while it is on.
+- **Two layers with the switch:** with the switch **on** every knob can move something else. Flip the switch on, choose
+  the target, click **🎛 Learn** and turn the knob: that is the knob's second job, for the switch on only. Switch off, and
+  it does its first job again. A knob without a second job does the same either way. The lights follow the layer that
+  is on; the light beside the switch glows white while a second layer is in use (unless the switch has a job and a
+  colour of its own). The knob's tile shows both jobs, the one in use bright. **✕** on the second line removes it (keys
+  `box:k1+` … `box:k8+`).
 
 **Changing a knob (learning):** in the card “Control (MIDI, sensors)” choose the target in the MIDI list, click
 **🎛 Learn**, then turn the knob (or flip the switch) – done, as for a MIDI controller. A knob takes a slider target, the
