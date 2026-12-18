@@ -256,3 +256,9 @@ def test_an_empty_input_is_said_in_the_panel():
     with open(os.path.join(os.path.dirname(__file__), "..", "static", "i18n", "de.json"), encoding="utf-8") as f:
         de = json.load(f)
     assert all(k in de for k in ("⚠ No picture loaded – the AI dreams without one.", "⚠ No video is running – the AI dreams without one."))
+def test_zoom_pull_and_rotation_are_greyed_with_a_picture():
+    """Over a picture only the dream's share would move, hardly to be seen: the two sliders say "not with Picture"."""
+    with open(os.path.join(os.path.dirname(__file__), "..", "static", "index.html"), encoding="utf-8") as f:
+        page = f.read()
+    for label in ("Zoom pull", "Rotation"):
+        assert f'<div class="row modepart" data-for="dream">\n    <label>{label} <span' in page
