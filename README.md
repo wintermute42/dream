@@ -534,6 +534,11 @@ colour change – **nothing in the picture moves or bends, so a face stays the f
   leaves around the motif; geometry – straight lines with clear corners; mushrooms – small mushrooms that stand on
   the outline and give off spores as fine dust;
   organic – tendrils with leaves. When the world changes, the old motif fades out before the new one comes.
+- **… and its own colours:** the patterns are not one colour. Every style world has three that run into each other
+  from near to far and wander on with the pattern – warm gold, rose and sky blue in classic, sea green to violet in
+  the deep sea, white with a seal red in ink, green, turquoise and violet in the aurora, magenta, cyan and yellow in
+  the fractal world, gold and vermilion in yantra. Where the dream's own picture has a strong colour, the pattern takes
+  some of it (most in classic, smoke and organic), and a little of the two lights.
 - **Faces stay nearly free:** Dream looks for faces with Apple's Vision, on this Mac only, and takes the patterns back to a
   fifth there. It keeps nothing but their place in the picture (up to four). Where the picture has fine detail, such as
   eyes and hair, the patterns step back as well.

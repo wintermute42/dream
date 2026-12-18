@@ -289,6 +289,7 @@ uniform sampler2D tS, tF, tL0, tL1, tL2, tWarp, tP, tD, tR, tE, tM;
 uniform vec4 faces[4]; uniform float grown;
 uniform vec4 rect, tint, lampA, lampB, haze, wave, pat, pat2, mat;
 uniform vec3 colA, colB;
+uniform mat3 tone; uniform vec4 how;                   // #352: the patterns' three colours (its rows), and how they run (see depthlight.js)
 uniform float lightK, lineK;
 uniform vec3 lay;
 uniform vec2 pxS;
@@ -514,8 +515,15 @@ vec3 contours(vec3 col, vec2 u, vec2 ud, vec3 g, float a) {
     float lw = .04 + 1.15 * l; col = mix(col, wash * lw / max(.35, lum(wash)) * .8, .6 * much * much * on * gw.x * unfaced(ud));
   }
   vec3 bare = col;
+  // #352: the pattern's colour – the world's three run into each other from near to far and wander with the pattern;
+  // where the dream's picture has a colour of its own the pattern takes some of it, and some of the lamps'
+  mat3 T = transpose(tone); float along = fract(F.r * how.x + how.y * pat.z * .5 + .12 * waver(P * 3.)) * 3., top = max(bare.r, max(bare.g, bare.b));
+  vec3 lineHue = along < 1. ? mix(T[0], T[1], smoothstep(0., 1., along)) : along < 2. ? mix(T[1], T[2], smoothstep(0., 1., along - 1.)) : mix(T[2], T[0], smoothstep(0., 1., along - 2.));
+  vec3 mine = pow(bare / max(1e-3, top), vec3(1.6));
+  lineHue = mix(mix(lineHue, hueOf, how.w), mine / max(.3, max(mine.r, max(mine.g, mine.b))), how.z * smoothstep(.1, .45, (top - min(bare.r, min(bare.g, bare.b))) / max(1e-3, top)) * smoothstep(.05, .25, top));
   col *= 1. - min(1., k) * max(.25 * (1. - max(line, glow)), .8 * dark);
-  col += hueOf * (line * .7 + glow * .3) * min(k, 1.6) * (.26 + (motif == 6 || motif == 8 ? .75 : .4) * much + 1.5 * l) * (1. - col);
+  col *= mix(vec3(1.), lineHue, clamp(min(k, 1.) * (line * .85 + glow * .35), 0., .85) * (1. - how.w));   // on a bright place the colour is what the pattern leaves of the light
+  col += lineHue * (line * .7 + glow * .3) * min(k, 1.6) * (.26 + (motif == 6 || motif == 8 ? .75 : .4) * much + 1.5 * l) * (1. - col);
   // #343: a material lies on the body, shaded and lit like it – a face keeps clear twice over
   if (mat.x > 4.5 && on > 0.) {
     vec2 nn = D.gb * 2. - 1.; vec3 c = dreamt(u, nn);
@@ -576,7 +584,7 @@ void main() {
   const satMatrix = s => [0.213 + 0.787 * s, 0.715 - 0.715 * s, 0.072 - 0.072 * s,
     0.213 - 0.213 * s, 0.715 + 0.285 * s, 0.072 - 0.072 * s, 0.213 - 0.213 * s, 0.715 - 0.715 * s, 0.072 + 0.928 * s];
   const REST = [0.5, 0.5, 0, 1], FULL = [1, 1, 0, 0];
-  const NO_TINT = [0, 0, 0, 0];
+  const NO_TINT = [0, 0, 0, 0], NO_TONE = [1, 1, 1, 1, 1, 1, 1, 1, 1];
   const FLOW_UNIT = 508;                                // the field's bytes: steps of 1/508 of the picture (flow.py)
   // a picture of iw × ih covering a buffer of w × h: scale and offset of its texture coordinates
   const cover = (iw, ih, w, h) => {
@@ -868,7 +876,7 @@ void main() {
       //     warp (#282: the motion field, {cols, rows, data: Float32Array of dx, dy, k, energy, n}, or null), sharp (0…1),
       //     light (#344: {k, a, b (lamps: x, y, z, strength), ca, cb (their colours), haze (colour, how much), wave (where,
       //     how wide, how strong, 0),
-      //     p, pat, pat2 (the patterns along the contours: how much, and their numbers – see the shader)} or null), depthA, depthB (the depth maps of the two pictures, or null)}
+      //     p, pat, pat2, tone, how (the patterns along the contours: how much, their numbers and colours – see the shader)} or null), depthA, depthB (the depth maps of the two pictures, or null)}
       draw(f) {
         for (const el of [f.a, f.b]) { if (!pics.has(el)) pics.set(el, pic()); load(pics.get(el), el); }
         const A = pics.get(f.a), B = pics.get(f.b), front = pics.get(f.front), back = front === A ? B : A;
@@ -938,7 +946,7 @@ void main() {
         const vals = { ...lying.vals, rect: f.rect, smoothOn: smoothing ? 1 : 0, k, inv, br: f.br, master: f.master, lay,
           hue: hueMatrix(hue), sat: satMatrix(f.sat), warpK: wp ? wp.k : 0, warpN: wp ? wp.n : 0, sharp,
           pxNew: px(front), pxOld: px(back), pxS: [1 / smooth.w, 1 / smooth.h], paintK: paintTex ? paint.k : 0, tint: tint || NO_TINT,
-          lightK, lineK, ...(lineK > 0 ? { pat: li.pat, pat2: li.pat2 } : {}), mat: li && li.mat ? [li.mat[0], li.mat[1] * (li.mat[0] > 4 ? clothNow : 1), 0, li.mat[3] * roomNow] : NO_TINT,
+          lightK, lineK, ...(lineK > 0 ? { pat: li.pat, pat2: li.pat2, tone: li.tone || NO_TONE, how: li.how || [0, 0, 0, 1] } : {}), mat: li && li.mat ? [li.mat[0], li.mat[1] * (li.mat[0] > 4 ? clothNow : 1), 0, li.mat[3] * roomNow] : NO_TINT,
           grown: li && li.grown ? li.grown[0] : 1, ...(li && li.mat ? { 'faces[0]': new Float32Array(li.faces || 16) } : {}), ...(lightK + lineK > 0 ? { lampA: li.a, lampB: li.b, colA: li.ca, colB: li.cb, haze: li.haze, wave: li.wave } : {}) };
         // a still picture (no motion or fade, the smoothing caught up, no effect, layer or light painting at work) is not drawn again
         const still = (!smoothing || rest <= SETTLED) && !result && !lay.some(Boolean) && !paintTex ? JSON.stringify(vals) : '';
