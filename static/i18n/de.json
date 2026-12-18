@@ -3027,5 +3027,7 @@
  "The library is empty": "Die Library ist leer",
  "Play from the library: {l}": "Aus der Library abspielen: {l}",
  "Kept in the library.": "In der Library behalten.",
- "Keeps a clip made with ✨ – none is running": "Behält einen mit ✨ erzeugten Clip – gerade läuft keiner"
+ "Keeps a clip made with ✨ – none is running": "Behält einen mit ✨ erzeugten Clip – gerade läuft keiner",
+ "⚠ No picture loaded – the AI dreams without one.": "⚠ Kein Bild geladen – die KI träumt ohne Vorlage.",
+ "⚠ No video is running – the AI dreams without one.": "⚠ Es läuft kein Video – die KI träumt ohne Vorlage."
 }
