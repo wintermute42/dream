@@ -441,6 +441,8 @@ mit der GPU gestoppt, deshalb ist der Lauf selbst etwas langsamer als sonst. Sta
   auf dem Mac. Der Wert eines Reglers ist das, was ein Bild beim üblichen Tempo des Mac tut (etwa 2,7 Bilder pro
   Sekunde); ein schnellerer Rechner macht pro Bild kleinere Schritte, ein langsamerer größere. Viel Verwandlung malt
   weiterhin einen Teil der Bewegung weg.
+- **Zoom-Sog und Drehung wirken bei „Nur Traum“:** Über einem Bild, einer Kamera oder einem Video sind sie ausgegraut
+  („nicht bei Bild“) – der Eingang wird für jedes Bild neu hingelegt, bewegen würde sich nur der Traum-Anteil, kaum sichtbar.
 - **Regler:** Verwandlung, Traum-Anteil, Zoom-Sog, Drehung, Farbdrift, Qualität (1 bis 3 Schritte), Auflösung, Seed.
   Über einer Kamera oder einem Video dreht sich der Traum-Anteil gar nicht – auch nicht durch Drift oder einen Ruck der
   Musik, sonst stünde er schief zum Eingang.
