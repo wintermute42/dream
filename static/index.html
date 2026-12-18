@@ -3898,6 +3898,7 @@
   let making = false;
   const makeState = (t, busy) => {
     $('makestate').textContent = t; $('makestate').classList.toggle('busy', !!busy);
+    clipDeck.making(t, busy);                                               // … and the mini player of the input "Video"
     sendCtl({ cmd: 'makestate', arg: { text: t, busy: !!busy } });          // the phone shows it too
   };
   async function make(kind, prompt, startUrl) {

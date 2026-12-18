@@ -3019,5 +3019,13 @@
  "on: {t}": "an: {t}",
  "With the switch on this knob moves: {t}": "Bei Schalter an bewegt dieser Knopf: {t}",
  "Remove the second job": "Zweite Aufgabe entfernen",
- "For a second job: switch on, “Learn”, turn this knob": "Für eine zweite Aufgabe: Schalter an, „Lernen“, an diesem Knopf drehen"
+ "For a second job: switch on, “Learn”, turn this knob": "Für eine zweite Aufgabe: Schalter an, „Lernen“, an diesem Knopf drehen",
+ "Play a clip from the library": "Einen Clip aus der Library abspielen",
+ "Play a clip from the library …": "Clip aus der Library abspielen …",
+ "The library is empty – make a clip with ✨": "Die Library ist leer – erzeuge einen Clip mit ✨",
+ "▶ plays from the library": "▶ spielt aus der Library",
+ "The library is empty": "Die Library ist leer",
+ "Play from the library: {l}": "Aus der Library abspielen: {l}",
+ "Kept in the library.": "In der Library behalten.",
+ "Keeps a clip made with ✨ – none is running": "Behält einen mit ✨ erzeugten Clip – gerade läuft keiner"
 }

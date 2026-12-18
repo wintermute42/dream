@@ -7,9 +7,11 @@
      deck.changed(extra)   // {"library": …}: the clips changed – fetched anew
      deck.lib()            // the library as last fetched ({ clips, favs, colls })
      deck.open()           // the library window
+     deck.making(text, busy)   // ✨ a clip is being made: how far it is, in the mini player
 
-   The mini player: picture, title, the list and its order, progress, ⏮ ⏯ ⏭, the order (🔂 🔁 🔀), "🎞 Library …",
-   ✨ a clip from the dream, ☾ back into the dream. The window (a tap outside it or Esc closes it): search, the
+   The mini player: picture, title, the list and its order, progress, ⏮ ⏯ ⏭ (▶ with nothing running plays straight
+   from the library), the order (🔂 🔁 🔀), every clip in one list to pick from, "🎞 Library …", ✨ a clip from the dream
+   (how far it is shows here), ☾ back into the dream. The window (a tap outside it or Esc closes it): search, the
    collections ("All clips", "⭐ Favourites", the owner's own), the list – a small picture per clip that moves only while
    the pointer is on it –, ⭐, ＋ (collections, Finder, delete), 💾 keep for the clips made from the dream (⌛ until then),
    and the whole transport: position (held, the video stands still), ±2 s, speed, crossfade.
@@ -109,19 +111,57 @@
     const mTitle = el('div', 'cdtitle'), mSub = el('div', 'cdsub'), mBar = el('div', 'cdbar'), mFill = el('i');
     mBar.append(mFill); mText.append(mTitle, mSub, mBar);
     const mPrev = button(icon('prev'), T('Previous clip'), () => send('prev'), 'cdsq');
-    const mPlay = button(icon('play'), T('Play'), () => send('toggle'), 'cdsq cdmain');
+    // ▶ with nothing running plays straight from the library: the list last played, its first clip (by chance with 🔀)
+    const mPlay = button(icon('play'), T('Play'), () => { if (running()) send('toggle'); else playFrom(lastList()); }, 'cdsq cdmain');
     const mNext = button(icon('next'), T('Next clip'), () => send('next'), 'cdsq');
     const mOrder = button('', '', () => { const o = P.ORDERS[(P.ORDERS.indexOf(cfg.clip_order) + 1) % 3]; set('clip_order', o); settings({ clip_order: o }); }, 'cdsq cdorder');
     mini.append(mThumb, mText, mPrev, mPlay, mNext, mOrder);
+    // every clip of the library, by its lists: picking one plays it, without the window
+    const mPick = el('select', 'cdpick'); mPick.setAttribute('aria-label', T('Play a clip from the library')); mPick.title = T('Play a clip from the library');
+    mPick.onchange = () => { const i = mPick.value.indexOf('|'); if (i > 0) send('play', { from: mPick.value.slice(0, i), id: mPick.value.slice(i + 1) }); };
     const row = el('div', 'cdrow');
     const bLib = button('🎞 ' + T('Library …'), T('All clips: search, collections, favourites'), () => open(), 'cdwide');
     const bMake = button('✨ ' + T('Clip from the dream'), T('A short clip from the running dream – temporary until you keep it'), () => opts.make && opts.make(), 'cdwide');
     const bDream = button('☾', T('Back into the dream: the video ends, softly'), () => send('stop'), 'cdsq');
-    row.append(bLib, bMake, bDream);
+    // 💾 the clip just made stays: into the library for good (greyed while nothing temporary runs)
+    const bKeep = button('💾', '', async () => { const id = now.id; if (!bKeep.disabled && id && await post('/library/keep', { id })) { note(T('Kept in the library.')); fetchLib(); } }, 'cdsq');
+    row.append(bLib, bMake, bKeep, bDream);
     const noteLine = el('div', 'cdnote'); noteLine.setAttribute('role', 'status'); noteLine.setAttribute('aria-live', 'polite');
-    box.append(mini, speedSlider('cdminispeed'), row, noteLine);
+    box.append(mini, mPick, speedSlider('cdminispeed'), row, noteLine);
     let noteTimer = 0;
     function note(text) { noteLine.textContent = text; clearTimeout(noteTimer); noteTimer = setTimeout(() => { noteLine.textContent = ''; }, 6000); }
+    /** a clip is being made (✨): how far it is stays in the mini player until it is done; no second one meanwhile */
+    function making(text, busy) {
+      bMake.disabled = !!busy; box.classList.toggle('cdmaking', !!busy);
+      clearTimeout(noteTimer); noteLine.textContent = text || '';
+      if (!busy) noteTimer = setTimeout(() => { noteLine.textContent = ''; }, 8000);
+    }
+    const running = () => !!(now.title || now.dur);
+    const lastList = () => (now.from && P.members(lib, now.from).length ? now.from : 'all');
+    function playFrom(key) {
+      const clips = P.members(lib, key);
+      if (!clips.length) return;
+      send('play', { id: (cfg.clip_order === 'shuffle' ? clips[Math.floor(Math.random() * clips.length)] : clips[0]).id, from: key });
+    }
+    let pickSig = '';
+    function paintPick() {
+      const groups = [['all', T('All clips'), lib.clips || []], ['fav', '⭐ ' + T('Favourites'), P.members(lib, 'fav')],
+        ...(lib.colls || []).map(k => [k.id, k.name, P.members(lib, k.id)])].filter(g => g[2].length);
+      const sig = JSON.stringify(groups.map(g => [g[0], g[1], g[2].map(c => [c.id, c.title, !!c.temp])]));
+      if (sig !== pickSig) {
+        pickSig = sig; mPick.textContent = '';
+        const first = el('option', '', groups.length ? '▶ ' + T('Play a clip from the library …') : T('The library is empty – make a clip with ✨')); first.value = '';
+        mPick.append(first);
+        for (const [key, name, clips] of groups) {
+          const g = el('optgroup'); g.label = name;
+          for (const c of clips) { const o = el('option', '', (c.temp ? '⌛ ' : '') + (c.title || c.id)); o.value = key + '|' + c.id; g.append(o); }
+          mPick.append(g);
+        }
+        mPick.disabled = !groups.length;
+      }
+      const cur = now.id ? (now.from || 'all') + '|' + now.id : '';
+      if (document.activeElement !== mPick) mPick.value = [...mPick.options].some(o => o.value === cur) ? cur : now.id && [...mPick.options].some(o => o.value === 'all|' + now.id) ? 'all|' + now.id : '';
+    }
 
     // ---- the library window ----
     const veil = el('div', 'cdveil'); veil.hidden = true;
@@ -444,7 +484,8 @@
       const has = !!(title || now.dur);
       mTitle.textContent = has ? title || T('Video') : T('No clip');
       mTitle.title = mTitle.textContent;
-      mSub.textContent = has ? (now.id ? listName(lib, now.from) + ' · ' : '') + ORDER[cfg.clip_order].name() : T('Open the library and tap a clip');
+      const any = (lib.clips || []).length > 0;
+      mSub.textContent = has ? (now.id ? listName(lib, now.from) + ' · ' : '') + ORDER[cfg.clip_order].name() : any ? T('▶ plays from the library') : T('The library is empty');
       mThumb.textContent = '';
       const th = now.thumb || (c && c.thumb);
       const thUrl = P.sameOrigin(th);                    // only Dream's own pictures
@@ -453,8 +494,12 @@
       mFill.style.width = (100 * f).toFixed(1) + '%';
       const playing = has && !now.paused;
       for (const b of [mPlay, fPlay]) { b.textContent = ''; b.append(icon(playing ? 'pause' : 'play')); b.title = playing ? T('Pause') : T('Play'); b.setAttribute('aria-label', b.title); b.disabled = !has; }
+      if (!has) { mPlay.disabled = !any; mPlay.title = any ? T('Play from the library: {l}', { l: listName(lib, lastList()) }) : T('The library is empty'); mPlay.setAttribute('aria-label', mPlay.title); }
+      paintPick();
       for (const b of [mPrev, mNext]) b.disabled = !now.id;
       bDream.disabled = !has;
+      const temp = !!(now.temp || (c && c.temp));
+      bKeep.disabled = !temp; bKeep.title = temp ? T('Keep: into the library for good') : T('Keeps a clip made with ✨ – none is running'); bKeep.setAttribute('aria-label', bKeep.title);
       mOrder.textContent = ORDER[cfg.clip_order].icon; mOrder.title = T('Playback: {o}', { o: ORDER[cfg.clip_order].name() }); mOrder.setAttribute('aria-label', mOrder.title);
       fLabel.textContent = has ? (now.held ? T('Held') : now.paused ? T('Paused') : T('Runs in the dream')) : T('Input: the dream');
       fTitle.textContent = has ? title || T('Video') : T('No clip');
@@ -505,7 +550,7 @@
     }
 
     paintAll(); fetchLib();
-    return { state, settings, changed, open, close, lib: () => lib, note };
+    return { state, settings, changed, open, close, lib: () => lib, note, making };
   }
 
   const api = { mount, listName };
