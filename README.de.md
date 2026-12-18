@@ -539,7 +539,8 @@ dunkel vor dem Schein, Näheres wirft einen weichen Schatten, und ab und zu läu
 Nur Helligkeit und Farbe ändern sich – **im Bild verschiebt und verbiegt sich nichts, ein Gesicht bleibt, wie es ist**.
 
 - **Einschalten:** Karte **Tiefenlicht**, Regler **Licht um das Motiv und dahinter** (0 = aus, der Standard; 60 % ist ein guter
-  Wert zum Probieren). Er ist auch Ziel für MIDI und Sensoren (`depth_light`). Das kleine Bild darunter zeigt die Tiefe, die Dream
+  Wert zum Probieren). Darüber wird der Regler kräftiger: Gegen 100 % wird der Raum dunkler, die Lichter und ihr Schein
+  etwa doppelt so stark – ein dramatisches Licht. Er ist auch Ziel für MIDI und Sensoren (`depth_light`). Das kleine Bild darunter zeigt die Tiefe, die Dream
   sieht (Nahes ist hell), mit den zwei Lichtern auf ihrem Weg; die Zeile daneben sagt, woher die Tiefe kommt oder warum es
   keine gibt.
 - **Lichtmuster entlang der Konturen** (der zweite Regler, `depth_lines`, 0 = aus): Linien aus Licht liegen auf den Formen des

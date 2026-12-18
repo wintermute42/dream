@@ -545,10 +545,11 @@ vec3 lighted(vec3 col, vec2 u, vec2 ud, float a) {
   vec3 fall = g;
   col *= 1. - mat.w * (1. - (mat.x < .5 ? .6 : 1.) * smoothstep(.05, .45, D.r));  // #343: the room behind a person gets dark – and the person a little, where light is all that lies on them
   float q = (D.r - wave.x) / wave.y;                   // the wave of light on its way through the room, from far to near
-  g = mix(vec3(1.), .5 + 2.4 * g + haze.rgb * wave.z * exp(-q * q), a);
+  float full = smoothstep(.55, 1., a);                 // the upper part of the slider: the room gets darker, the lamps and their glow stronger
+  g = mix(vec3(1.), .5 - .25 * full + (2.4 + 2.2 * full) * g + haze.rgb * wave.z * exp(-q * q) * (1. + full), a);
   // darker: less of it; brighter: the dark is lifted, nothing burns out
   col = mix(1. - pow(max(1. - col, 1e-4), g), col * g, step(g, vec3(1.)));
-  col += (air + haze.rgb * haze.a * .12 * (1. - D.r) * (1. - D.r)) * a * (1. - col);
+  col += (air * (1. + 1.5 * full) + haze.rgb * haze.a * (.12 + .14 * full) * (1. - D.r) * (1. - D.r)) * a * (1. - col);
   if (lineK > 0.) col = contours(col, u, ud, fall, lineK * inside(ud));
   return col + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;   // no steps in the soft light
 }
