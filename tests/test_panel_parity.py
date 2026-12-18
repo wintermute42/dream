@@ -240,3 +240,25 @@ def test_blackout_from_dark_comes_back_full(server, saved_state):
     server.hub.live.pop("master_before", None)
     asyncio.run(server.hub.blackout())
     assert server.hub.state["master"] == 1.0
+
+
+def test_the_dream_share_does_not_turn_over_a_camera_or_video():
+    """Drift's swing and the music's jolts would tilt the dream's share against the input (#353)."""
+    with open(os.path.join(os.path.dirname(__file__), "..", "static", "index.html"), encoding="utf-8") as f:
+        page = f.read()
+    assert "r = noZoom ? 0 : mod.rot()" in page
+def test_an_empty_input_is_said_in_the_panel():
+    """The input "Picture" without a picture and "Video" without a video: the hint says so, in the warning colour (#355)."""
+    with open(os.path.join(os.path.dirname(__file__), "..", "static", "index.html"), encoding="utf-8") as f:
+        page = f.read()
+    assert "(mode === 'img' && !srcImage) || (mode === 'vid' && !clipRuns())" in page
+    assert ".srchint.warn { color: var(--warn)" in page and "$('srchint').classList.toggle('warn', empty)" in page
+    with open(os.path.join(os.path.dirname(__file__), "..", "static", "i18n", "de.json"), encoding="utf-8") as f:
+        de = json.load(f)
+    assert all(k in de for k in ("⚠ No picture loaded – the AI dreams without one.", "⚠ No video is running – the AI dreams without one."))
+def test_zoom_pull_and_rotation_are_greyed_with_a_picture():
+    """Over a picture only the dream's share would move, hardly to be seen: the two sliders say "not with Picture"."""
+    with open(os.path.join(os.path.dirname(__file__), "..", "static", "index.html"), encoding="utf-8") as f:
+        page = f.read()
+    for label in ("Zoom pull", "Rotation"):
+        assert f'<div class="row modepart" data-for="dream">\n    <label>{label} <span' in page

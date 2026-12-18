@@ -435,7 +435,17 @@ mit der GPU gestoppt, deshalb ist der Lauf selbst etwas langsamer als sonst. Sta
   ab): ein Tipp, und alles gleitet genau auf die Werte von vorher zurück (Stil und Muster kommen ebenfalls in einem
   Schritt wieder). Es gibt keine Sicherheitsabfrage. Ein Regler, den du während des Gleitens selbst bewegst, gehört
   sofort dir.
+- **Ein leerer Eingang wird gesagt:** Beim Eingang **Bild** ohne geladenes Bild oder **Video** ohne laufendes Video steht
+  das in Rot unter den Eingangs-Knöpfen – die KI träumt dann ohne Vorlage weiter.
+- **Zoom-Sog und Drehung zählen pro Sekunde (#356):** Der Traum bewegt sich auf einer schnellen Cloud-GPU so schnell wie
+  auf dem Mac. Der Wert eines Reglers ist das, was ein Bild beim üblichen Tempo des Mac tut (etwa 2,7 Bilder pro
+  Sekunde); ein schnellerer Rechner macht pro Bild kleinere Schritte, ein langsamerer größere. Viel Verwandlung malt
+  weiterhin einen Teil der Bewegung weg.
+- **Zoom-Sog und Drehung wirken bei „Nur Traum“:** Über einem Bild, einer Kamera oder einem Video sind sie ausgegraut
+  („nicht bei Bild“) – der Eingang wird für jedes Bild neu hingelegt, bewegen würde sich nur der Traum-Anteil, kaum sichtbar.
 - **Regler:** Verwandlung, Traum-Anteil, Zoom-Sog, Drehung, Farbdrift, Qualität (1 bis 3 Schritte), Auflösung, Seed.
+  Über einer Kamera oder einem Video dreht sich der Traum-Anteil gar nicht – auch nicht durch Drift oder einen Ruck der
+  Musik, sonst stünde er schief zum Eingang.
   **„wirkt …“ unter Verwandlung (#115):** zeigt, woraus die Verwandlung gerade besteht, z. B. „wirkt 0,52 = Regler 0,03 ·
   Musik +0,21 · Bewegung +0,13 · Mindestwert 0,15“ – so sieht man sofort, wer sie hochdreht (die KI braucht mindestens
   0,15, darunter macht sie keinen ganzen Schritt). Leer, solange der Regler allein wirkt.
@@ -623,7 +633,7 @@ eigene Tiefe und erscheint zusammen mit ihr, also hinkt nichts einer Bewegung hi
 - **Auf allem, was der Traum zeigt:** Karte **Motiv verwandeln**; der Regler wirkt bei jedem Eingang: Bild, Clip, Leuchtspuren
   und der Traum selbst. Material liegt auf allem, was näher ist als sein Hintergrund: Menschen, Tiere, Dinge. In flachen,
   grafischen Bildern findet es wenig Halt.
-- **Menschen live:** Knopf **Menschen live verwandeln**. Der gewählte Eingang bleibt (Kamera, Bild oder Clip) und ist zu
+- **Motive live:** Knopf **Motive live verwandeln**. Der gewählte Eingang bleibt (Kamera, Bild oder Clip) und ist zu
   sehen, wie er ist, die KI ruht, und der Regler beginnt bei 70 %. Drückst du den Knopf noch einmal, ist die Verwandlung
   aus, und die KI arbeitet so stark wie vorher. Beides geht weich, in etwa drei Sekunden: Das KI-Bild blendet in das
   Live-Bild über, während Muster und Material aus den Konturen herauswachsen; beim Ausschalten ziehen sie sich dorthin
@@ -870,6 +880,11 @@ sie behältst). Aus dem Bedienfeld wird kein Clip gerechnet.
 kleiner Player mit Bild, Titel, Liste und Fortschritt des laufenden Clips, **⏮ ⏯ ⏭**, der Reihenfolge (**🔂** ein Clip
 im Loop – der Standard –, **🔁** alle der Liste der Reihe nach, **🔀** Zufall – antippen wechselt), das **Tempo** (🐢,
 siehe unten), **🎞 Library …**, **✨ Clip aus dem Traum** und **☾** zurück in den Traum.
+Alles geht direkt aus diesem kleinen Player, ohne das Fenster: Läuft nichts, spielt **▶** aus der Library (die
+zuletzt gespielte Liste, ihr erster Clip, mit 🔀 ein zufälliger). Die **Liste darunter** enthält jeden Clip nach seinen
+Listen (alle, ⭐ Favoriten, deine Sammlungen), eine Auswahl spielt ihn ab. **✨ Clip aus dem Traum** zeigt gleich hier,
+wie weit der Clip ist (so lange kein zweiter), und **💾** behält den gerade erzeugten Clip dauerhaft (ausgegraut,
+solange keiner läuft).
 
 **🎞 Library …** öffnet die Library als Fenster über dem Bedienfeld (ein Klick daneben oder **Esc** schließt es):
 

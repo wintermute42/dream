@@ -22,6 +22,11 @@
   const ease = k => (k <= 0 ? 0 : k <= 1.5 ? k : 1.5 + 0.5 * (1 - Math.exp(-(k - 1.5) * 2)));
   const run = (period, dt) => ease(dt / period) * period;   // the way after dt ms, in ms at full pace
 
+  // #356: zoom pull and rotation are meant per second. PACE_MS: the time from picture to picture at which a slider's
+  // value is one step (the Mac's usual pace, about 2.7 pictures a second). pace(ms): how much of a step a picture takes
+  // that follows its base after ms – 1 where the time is not known, never a jump after a pause
+  const PACE_MS = 370;
+  const pace = ms => (ms > 0 ? clamp(ms / PACE_MS, 0.05, 3) : 1);
   // the phase of a picture whose input is the picture at `base`, zoomed by 1 + zoom and turned by rot degrees
   const step = (base, zoom, rot) => ({ r: base.r + rot, l: base.l + Math.log(Math.max(0.05, 1 + zoom)) });
   // where the camera {t0, period, c0, v} is at `now`
@@ -78,7 +83,7 @@
     return { r: m.r0 + m.vr * k, l: (m.vl > 0 && l < 0) || (m.vl < 0 && l > 0) ? 0 : l };
   }
 
-  const api = { step, at, arrive, record, valid, moved, ease, zero };
+  const api = { step, at, arrive, record, valid, moved, ease, zero, pace, PACE_MS };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DreamMorph = api;
 })(typeof window !== 'undefined' ? window : globalThis);

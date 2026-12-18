@@ -419,8 +419,16 @@ together with the GPU, which makes the run itself a little slower than usual. On
   **“Reset · ↶ Undo”** (a bar runs out underneath): one tap and everything glides back to exactly what it was (style
   and pattern come back in one step as well). No question is asked. A slider you move yourself during the glide is
   yours at once.
+- **An empty input is said:** with the input **Picture** and no picture loaded, or **Video** and no video running, the
+  line below the input buttons says so in red – the AI then dreams on without one.
+- **Zoom pull and rotation count per second (#356):** the dream moves as fast on a quick cloud GPU as on the Mac. A
+  slider's value is what one picture does at the Mac's usual pace (about 2.7 pictures a second); a faster renderer takes
+  smaller steps per picture, a slower one larger ones. Much transformation still paints part of the motion away.
+- **Zoom pull and rotation work with “Dream only”:** over a picture, a camera or a video they are greyed (“not with
+  Picture”) – the input is laid down anew for every picture, so only the dream's share would move, hardly to be seen.
 - **Sliders:** transformation, dream share, zoom pull, rotation, colour drift, quality (1 to 3 steps), resolution,
-  seed. **“acts …” below transformation:** shows what the transformation is made of right now, e.g. “acts 0.52 =
+  seed. Over a camera or a video the dream's share does not turn at all – not by drift or a jolt of the music either,
+  it would stand askew to the input. **“acts …” below transformation:** shows what the transformation is made of right now, e.g. “acts 0.52 =
   slider 0.03 · music +0.21 · movement +0.13 · minimum 0.15” – so you see at once who turns it up (the AI needs at
   least 0.15, below that it does not make a whole step). Empty while the slider acts alone.
   **Resolution:** 384, 512, 768 or 1024 px – the picture's height; 16:9 widens it (704×384, 896×512, 1344×768,
@@ -600,7 +608,7 @@ depth and is shown together with it, so nothing trails behind a movement.
 - **On everything the dream shows:** card **Transform the motif**; the slider works with every input: picture, clip, light trails
   and the dream itself. Material lies on whatever is nearer than its background: people, animals, things. In flat,
   graphic pictures there is little to hold on to.
-- **People, live:** button **Transform people live**. The input you chose stays (camera, picture or clip) and is shown as it
+- **Motifs, live:** button **Transform motifs live**. The input you chose stays (camera, picture or clip) and is shown as it
   is, the AI rests, and the slider starts at 70 %. Press the button again: the transformation is off and the AI works as
   strongly as before. Both ways it changes over softly in about three seconds: the AI's picture leaves over the live one while
   the pattern and the material grow out of the contours; switched off they go back there and the AI comes in gently. In “Dream only” the AI goes on painting. For people before the camera choose **Input & prompt →
@@ -835,6 +843,10 @@ kept). Clips are never computed from the panel.
 player with the picture, title, list and progress of the clip that runs, **⏮ ⏯ ⏭**, the order (**🔂** one clip in a
 loop – the default –, **🔁** all of the list in turn, **🔀** by chance – tap to change), the **speed** (🐢, see below),
 **🎞 Library …**, **✨ Clip from the dream** and **☾** back into the dream.
+Everything works straight from this small player, without the window: with nothing running **▶** plays from the
+library (the list played last, its first clip, with 🔀 one by chance), the **list below it** holds every clip by its
+lists (all, ⭐ favourites, your collections) and a pick plays it, **✨ Clip from the dream** shows right here how far
+the clip is (no second one meanwhile), and **💾** keeps the clip just made for good (greyed while none runs).
 
 **🎞 Library …** opens the library as a window over the panel (a tap outside it or **Esc** closes it):
 

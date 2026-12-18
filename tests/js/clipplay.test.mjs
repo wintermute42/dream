@@ -199,6 +199,13 @@ test('the deck in a real browser: mini player, the window, search, collections, 
   const r = await runPage(chrome, 'clipdeck.html', { gl: false });
   assert.equal(r.error, '');
   assert.equal(r.miniTitle, 'No clip');
+  assert.equal(r.miniSub, '▶ plays from the library');
+  assert.deepEqual(r.pickGroups, [['All clips', 4], ['⭐ Favourites', 1], ['Forest spirits', 1]]);
+  assert.deepEqual(r.miniSent, [['play', { id: 't-1', from: 'all' }], ['play', { from: 'k1', id: 'raven.mp4' }]]);
+  assert.deepEqual(r.makingNow, ['Computing the clip … 50 %', true]);
+  assert.deepEqual(r.madeNow, ['The clip runs.', false]);
+  assert.equal(r.pickNow, 'k1|raven.mp4');
+  assert.equal(r.keepOff, true); assert.deepEqual(r.keepPost, [['/library/keep', { id: 't-1' }]]);
   assert.equal(r.open, true);
   assert.deepEqual(r.rows, ['Clip from the dream 10:02', 'Ink raven', 'Smoke dancer', 'Lantern keeper']);
   assert.deepEqual(r.temp, { keep: true, glass: true, star: false });
