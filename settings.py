@@ -359,6 +359,8 @@ SETTINGS: dict[str, Setting] = {
     "auto_media": flag(True, label="Make pictures & clips and work them in"),   # … camera/flowtrack only if allowed
     "auto_cam": flag(False, label="Include the camera"),
     "auto_flow": flag(False, label="Include light trails (when movement is on)"),
+    "auto_depth": flag(True, label="Include the depth effects",       # #349
+                       help="Depth light and patterns glide with the mood, and now and then the motif is transformed for a while."),
     "ap_words": flag(True, label="Autopilot: new words for the prompt"),
     "cam_device": text("", label="Camera at the Mac", listed="cams", names=(("", "Default camera"),)),
     "flow_device": text("", label="Movement camera", listed="cams", names=(("", "like the picture"),)),
