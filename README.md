@@ -519,7 +519,8 @@ glow, nearer things throw a soft shadow, and now and then a wave of light runs f
 colour change – **nothing in the picture moves or bends, so a face stays the face it is**.
 
 - **Switch it on:** card **Depth light**, slider **Light around and behind the motif** (0 = off, the default; 60 % is a
-  good value to try). It is a MIDI and sensor target (`depth_light`). The small picture below shows the depth Dream sees (near is
+  good value to try). Above that the slider gets bolder: towards 100 % the room darkens, the lamps and their glow get
+  about twice as strong – a dramatic light. It is a MIDI and sensor target (`depth_light`). The small picture below shows the depth Dream sees (near is
   bright) with the two lights on their way; the line beside it says where the depth comes from or why there is none.
 - **Patterns of light along the contours** (the second slider, `depth_lines`, 0 = off): lines of light lie on the forms of
   the picture, follow a body and run around it, and wander slowly. They are drawn with the light of the two lights and on
