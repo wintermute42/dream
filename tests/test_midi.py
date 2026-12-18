@@ -96,3 +96,11 @@ def test_fader_moves_its_target():
 def test_unknown_target_is_ignored():
     thr = run({"c1:cc7": {"target": "backend"}}, cc(7, 64))
     assert thr.take() == ({}, [], None)
+
+
+def test_a_button_chooses_the_input_or_the_next_one():
+    assert midi.MODES == ("dream", "cam", "img", "vid", "flow")
+    assert {"mode_" + m for m in midi.MODES} | {"mode_next"} <= set(midi.ACTIONS)
+    assert midi.mode_for("mode_cam", "dream") == "cam" and midi.mode_for("mode_vid", "vid") == "vid"
+    assert [midi.mode_for("mode_next", m) for m in midi.MODES] == ["cam", "img", "vid", "flow", "dream"]   # round and round
+    assert midi.mode_for("mode_next", "nonsense") == "dream"

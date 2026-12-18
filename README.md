@@ -3352,11 +3352,13 @@ numbers the controller sends depends on its preset – just choose a preset and 
 
 - **Slider targets:** transformation, dream share, zoom pull, rotation, colour drift, drift, music reaction,
   movement, pose strength, **master brightness** (0 = black; acts on stage, output window and Syphon), effect
-  strength and the crossfade between two style worlds (#224).
+  strength, the crossfade between two style worlds (#224), **depth light**, the **patterns along the contours**, the
+  **transformation of the motif**, how far its material has grown and the **clip speed**.
 - **Button targets:** pause/start, next scene, new, new seed, **blackout on/off** (master to 0 and back), tap tempo,
   next pattern, next style world (#221; #224: the one after the world that shows most), each of the twelve effects on/off, roll effects anew, effects off,
   the dance lab's “good” and “bad”, the **clutch** of Dream Dance in/out, the next movement set (#251) and
-  **recording the output** on/off (#276).
+  **recording the output** on/off (#276), and **the input**: one button each for dream only, camera, picture, video
+  and light trails, and one for the next input, round and round.
 - Sliders glide softly to the new value (no jumps) and move along in the panel and on the phone. Endless knobs (that
   only send “more/less”) are recognised by Dream after a few clicks.
 - Suggestion for 8 faders + master: transformation, dream share, zoom pull, rotation, colour drift, drift, music

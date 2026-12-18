@@ -3572,12 +3572,14 @@ gelten also auch nach einem Neustart. Welche Nummern der Controller sendet, hän
 ein Preset wählen und dabei bleiben.
 
 - **Regler-Ziele:** Verwandlung, Traum-Anteil, Zoom-Sog, Drehung, Farbdrift, Drift, Musik-Reaktion, Bewegung,
-  Pose-Stärke, **Master-Helligkeit** (0 = schwarz; wirkt auf Bühne, Ausgabefenster und Syphon), Effekt-Stärke und
-  die Überblendung zwischen zwei Stilwelten (#224).
+  Pose-Stärke, **Master-Helligkeit** (0 = schwarz; wirkt auf Bühne, Ausgabefenster und Syphon), Effekt-Stärke,
+  die Überblendung zwischen zwei Stilwelten (#224), **Tiefenlicht**, die **Lichtmuster entlang der Konturen**, die
+  **Verwandlung des Motivs**, wie weit sein Material gewachsen ist, und das **Clip-Tempo**.
 - **Tasten-Ziele:** Pause/Start, nächste Szene, Neu, neuer Seed, **Blackout an/aus** (Master auf 0 und zurück),
   Tap-Tempo, Muster weiter, nächste Stilwelt (#221; #224: die nach der Welt, die am meisten zu sehen ist), jeder der zwölf Effekte an/aus, Effekte neu würfeln, Effekte aus,
   „gut“ und „schlecht“ des Tanz-Labors, die **Kupplung** von Dream Dance ein/aus, das nächste Bewegungs-Set (#251) und
-  **Ausgabe aufnehmen** an/aus (#276).
+  **Ausgabe aufnehmen** an/aus (#276) und **der Eingang**: je eine Taste für Nur Traum, Kamera, Bild, Video und
+  Leuchtspuren und eine für den nächsten Eingang, immer reihum.
 - Regler gleiten weich zum neuen Wert (keine Sprünge) und bewegen sich im Bedienfeld und am Handy mit.
   Endlos-Drehregler (die nur „mehr/weniger“ senden) erkennt Dream nach wenigen Rasten selbst.
 - Vorschlag für 8 Fader + Master: Verwandlung, Traum-Anteil, Zoom-Sog, Drehung, Farbdrift, Drift, Musik-Reaktion,

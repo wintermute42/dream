@@ -217,3 +217,20 @@ def test_a_turn_reaches_the_setting_through_the_midi_glide(server, saved_state, 
         task.cancel()
     asyncio.run(run())
     assert server.hub.state["fx_amt"] == pytest.approx(0.6)
+
+
+def test_a_button_for_the_input_changes_it(server, saved_state):
+    saved_state["mode"] = "dream"
+
+    async def run(action, want):
+        server.inputs.midi_thr.act(action)
+        task = asyncio.create_task(server.real_loops["midi_loop"]())
+        for _ in range(100):
+            await asyncio.sleep(0.02)
+            if server.hub.state["mode"] == want:
+                break
+        task.cancel()
+    asyncio.run(run("mode_vid", "vid"))
+    assert server.hub.state["mode"] == "vid"
+    asyncio.run(run("mode_next", "flow"))
+    assert server.hub.state["mode"] == "flow"
