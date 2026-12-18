@@ -89,6 +89,10 @@ test('WebGL 2 chain against the Canvas 2D drawing', { skip: !chrome && !process.
     assert.ok(d.edges >= 10 && d.same, 'nothing in the picture moves: every edge stays where it is');
     assert.equal(d.still, 0, 'lights at rest over a still picture are not drawn again');
   });
+  await t.test('towards 100 % the depth light gets bolder than the slider alone would make it (#354)', st => {
+    st.diagnostic(String(report.bolder));
+    assert.ok(report.bolder > 2.3, `at 100 % it changes far more than 1.8 times what it does at 55 % (${report.bolder})`);
+  });
   await t.test('the patterns follow the contours of the form (#344)', st => {
     st.diagnostic(JSON.stringify(report.lines));
     const l = report.lines;

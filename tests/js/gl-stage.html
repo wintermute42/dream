@@ -335,6 +335,8 @@
       await shown(e, lamps, bmp);
       const drawnAt = gl.view.drawn; gl.view.draw({ front: gl.a, now: 9000, dt: 1 / 30, tau: 0, fx: null, k: 0, sc: 1, br: 1, sat: 1, master: 1, light: lamps });
       const still = gl.view.drawn - drawnAt;             // before the pictures below are drawn
+      const halfLit = await shown(flat, { ...lamps, k: 0.55 }, bmp);   // #354: the upper part of the slider is bolder than the lower
+      report.bolder = differ(off, await shown(flat, lamps, bmp)).mean / differ(off, halfLit).mean;
       report.depth = { off: at(off, 0.5, 0.5), figure: at(on, 0.5, 0.5), around: at(on, 0.5, 0.25), blue: at(on, 0.9, 0.5), far: at(on, 0.05, 0.9), without: differ(off, none).mean,
         folded: differ(await shown(flat, null, null, 1, { amts: { mirror: 1 }, seed: 0 }), await shown(flat, lamps, bmp, 3, { amts: { mirror: 1 }, seed: 0 })).mean, lit: differ(off, on).mean,
         edges: eOff.length, same: JSON.stringify(eOff) === JSON.stringify(eOn), still };
