@@ -9,7 +9,8 @@
 //   const spots = travel.spots(near, faces, grid);     near: [x, y], faces: [[x, y, half width, half height], …] as
 //                                                      depth.py sends them (X-Near, X-Faces); grid: optional
 //                                                      {w, h, data} of nearness 0…1 – what else stands out
-//   const cam = travel.step({ dt, zoom, rot, spots }); dt in ms; zoom, rot: the sliders (per PACE_MS, as morph.js reads them)
+//   const cam = travel.step({ dt, zoom, rot, spots, sharp }); dt in ms; zoom, rot: the sliders (per PACE_MS, as morph.js
+//                                                      reads them); sharp: the closest scale the picture holds sharply (optional)
 //     → { x, y: where in the picture the camera looks (shares 0…1), scale: 1 = the whole picture as the stage covers
 //         the frame with it, turn: degrees, deep: 0…1 – how far the camera has come into the place it is at;
 //         cut: true on the one frame where it went somewhere else at once – dissolve, do not move }
@@ -89,8 +90,10 @@
   function create({ seed = 1 } = {}) {               // (create({ now }) is taken too: the camera runs on the dt it is given)
     const random = rng(seed);
     const cam = { x: 0.5, y: 0.5, l: 0, turn: 0 };
-    let plan = null, list = spotsOf(), sway = 0, moves = 0, dir = 0, visited = [], cut = false;
-    const inst = { spot: null, from: null, last: null, fresh: true };   // fresh: at the start of a picture, not moved yet
+    let plan = null, list = spotsOf(), sway = 0, moves = 0, dir = 0, visited = [], cut = false, most = Infinity;
+    // how close it goes, never closer than the picture holds sharply (`most`, told by the stage)
+    const nearest = (zoom, spot) => Math.max(1.15, Math.min(closest(zoom, spot), most));
+    const inst = { spot: null, from: null, last: null, fresh: true, round: 0 };   // round: counts the pictures (resets)   // fresh: at the start of a picture, not moved yet
 
     function pick(exclude) {
       const at = exclude || { x: cam.x, y: cam.y };
@@ -115,7 +118,7 @@
       }
       const a = Math.abs(v);
       if (plan.kind === 'in') {
-        const to = plan.to, top = Math.log(closest(zoom, to)), go = a * sec;
+        const to = plan.to, top = Math.log(nearest(zoom, to)), go = a * sec;
         cam.l = cam.l < top ? Math.min(top, cam.l + go) : Math.max(top, cam.l - go);
         const span = Math.abs(top - plan.from.l), u = span < 1e-6 ? 1 : 1 - Math.abs(top - cam.l) / span;
         cam.x = lerp(plan.from.x, to.x, ease(u)); cam.y = lerp(plan.from.y, to.y, ease(u));
@@ -127,7 +130,7 @@
         if (plan.t >= HOLD_S) {
           if (moves % WHOLE_EVERY === 0) begin('out', null, { back: true });
           else {
-            const to = pick(plan.to), top = Math.log(closest(zoom, to)), d = Math.hypot(to.x - cam.x, to.y - cam.y);
+            const to = pick(plan.to), top = Math.log(nearest(zoom, to)), d = Math.hypot(to.x - cam.x, to.y - cam.y);
             // sideways at about the pull's pace, and backing off never faster than twice the pull
             const dip = (1 - DIP) * Math.min(cam.l, top);
             begin('glide', to, { top, dur: Math.max(1.5, d / clamp(a * 1.2, 0.01, 0.3), 1.6 * dip / Math.max(a, 1e-6)), v: a });
@@ -148,7 +151,7 @@
           if (dir > 0) begin('in', pick(null));
           else {                                         // close at the next place at once, and out from there
             const to = pick(null);
-            Object.assign(cam, { x: to.x, y: to.y, l: Math.log(closest(zoom, to)) * DIVE });
+            Object.assign(cam, { x: to.x, y: to.y, l: Math.log(nearest(zoom, to)) * DIVE });
             arrive(to); cut = true; inst.spot = to; begin('out', null);
           }
         }
@@ -156,7 +159,8 @@
     }
 
     inst.spots = (near, faces, grid) => spotsOf(near, faces, grid);
-    inst.step = ({ dt = 0, zoom = 0, rot = 0, spots } = {}) => {
+    inst.step = ({ dt = 0, zoom = 0, rot = 0, spots, sharp } = {}) => {
+      most = sharp > 1 ? +sharp : Infinity;
       const sec = clamp(+dt || 0, 0, 250) / 1000;        // a pause never jumps
       if (Array.isArray(spots) && spots.length && spots !== list) {
         list = spots;
@@ -170,14 +174,14 @@
       if (reach > 0) sway += sec * rate / reach;           // the fastest turn of reach · sin(sway) is the slider's rate
       const want = Math.sign(rot) * reach * Math.sin(sway);
       cam.turn += (want - cam.turn) * (1 - Math.exp(-sec / TURN_S));
-      const deep = clamp(cam.l / Math.log(closest(zoom, inst.spot)), 0, 1);
+      const deep = clamp(cam.l / Math.log(nearest(zoom, inst.spot)), 0, 1);
       inst.last = { x: +cam.x.toFixed(5), y: +cam.y.toFixed(5), scale: +Math.exp(cam.l).toFixed(5), turn: +cam.turn.toFixed(4), deep: +deep.toFixed(4) };
       if (cut) { inst.last.cut = true; cut = false; }
       return inst.last;
     };
     inst.reset = spot => {
       Object.assign(cam, { x: 0.5, y: 0.5, l: 0 });
-      plan = null; dir = 0; moves = 0; visited = []; list = spotsOf();
+      plan = null; dir = 0; moves = 0; visited = []; list = spotsOf(); inst.round++;
       inst.spot = null; inst.from = spot || null; inst.fresh = true;
       inst.last = { x: 0.5, y: 0.5, scale: 1, turn: +cam.turn.toFixed(4), deep: 0 };
       return inst.last;
@@ -242,7 +246,10 @@
   // a camera that has moved off the whole picture (the source's own depth map no longer fits the frame)
   const moved = c => !!c && (c.scale > 1.001 || Math.abs(c.turn) > 0.01 || Math.abs(c.x - 0.5) > 1e-3 || Math.abs(c.y - 0.5) > 1e-3);
 
-  const api = { create, spots: spotsOf, place, matrix, between, warp, moved, closest, speed, PACE_MS, PARALLAX, TURN_MAX, HOLD_S, STILL };
+  // the closest a picture of iw × ih covering w × h holds sharply: a pixel of the picture over at most SHARP of the frame
+  const SHARP = 2;
+  const sharpest = (w, h, iw, ih) => Math.max(1.3, SHARP / Math.max(w / iw, h / ih));
+  const api = { sharpest, create, spots: spotsOf, place, matrix, between, warp, moved, closest, speed, PACE_MS, PARALLAX, TURN_MAX, HOLD_S, STILL };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DreamTravel = api;
 })(typeof window !== 'undefined' ? window : globalThis);

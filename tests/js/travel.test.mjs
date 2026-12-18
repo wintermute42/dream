@@ -8,9 +8,9 @@ const T = createRequire(import.meta.url)('../../static/travel.js');
 const FACE = [0.3, 0.35, 0.06, 0.08], NEAR = [0.72, 0.6];
 
 // runs a camera for `secs` at `fps` frames a second; returns every frame's camera
-function run(travel, { secs, fps = 60, zoom = 0.008, rot = 0, spots }) {
+function run(travel, { secs, fps = 60, zoom = 0.008, rot = 0, spots, sharp }) {
   const out = [];
-  for (let i = 0; i < secs * fps; i++) out.push(travel.step({ dt: 1000 / fps, zoom, rot, spots }));
+  for (let i = 0; i < secs * fps; i++) out.push(travel.step({ dt: 1000 / fps, zoom, rot, spots, sharp }));
   return out;
 }
 
@@ -174,4 +174,19 @@ test('moved: whether the source\'s own map still fits the frame', () => {
   assert.equal(T.moved({ x: 0.5, y: 0.5, scale: 1, turn: 0 }), false);
   assert.equal(T.moved({ x: 0.5, y: 0.5, scale: 1.2, turn: 0 }), true);
   assert.equal(T.moved(null), false);
+});
+
+test('sharp: never closer than the picture holds sharply', () => {
+  const t = T.create(), spots = t.spots(NEAR, []);
+  const most = T.sharpest(768, 768, 768, 768);
+  assert.equal(most, 2);
+  const cams = run(t, { secs: 90, zoom: 0.06, spots, sharp: most });
+  assert.ok(Math.max(...cams.map(c => c.scale)) <= 2 + 1e-6);
+  assert.ok(cams.some(c => c.deep >= 0.97), 'it still arrives');
+  assert.ok(T.sharpest(896, 512, 4000, 3000) > 3);       // a large picture: as close as the pull says
+});
+
+test('round: counts the pictures, so a dream of the picture before is known', () => {
+  const t = T.create(), r = t.round;
+  t.reset(); assert.equal(t.round, r + 1);
 });
