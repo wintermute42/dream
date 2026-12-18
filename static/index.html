@@ -1115,7 +1115,7 @@
   const ui = { quality: $('quality'), prompt: $('prompt'), strength: $('strength'), mix: $('mix'), zoom: $('zoom'), rot: $('rot'), hue: $('hue'), size: $('size'), seed: $('seed') };
   // #100: AI frames on their way; live sources keep two in flight (the GPU never waits), a dream that builds on its
   // last picture one (two would split it into two alternating dreams)
-  let inflight = 0, sentAt = [], wayMs = 0, switchShownUntil = 0;
+  let inflight = 0, sentAt = [], wayMs = 0, tripMs = 0, switchShownUntil = 0;
   // #215: the motion phase (morph.js) each frame on its way will have as a picture – that of the picture its input was
   // built from plus the step feedback() painted in; null: built on no picture. In step with sentAt.
   let sentPhase = [], sentNear = [], builtPhase = null, camera = null;
@@ -1314,6 +1314,7 @@
       const field = nextFlow; nextFlow = null;
       const t0 = sentAt.shift();                       // the way there and back, without the server's own time
       if (t0) wayMs = wayMs * 0.8 + Math.max(0, performance.now() - t0 - serverMs) * 0.2;
+      if (t0) { const trip = Math.min(1500, performance.now() - t0); tripMs = tripMs ? tripMs * 0.6 + trip * 0.4 : trip; }   // #356: from sending a picture to having its dream (a model that loads is no pace)
       answers++;
       if (sentNear[0] === layer.SENT || layered()) {   // #345: the dream for the material – or a last picture of the input, painted before: not shown any more
         sentPhase.shift(); inflight = Math.max(0, inflight - 1);
@@ -1371,7 +1372,7 @@
         if (outWs && outWs.readyState === 1) outWs.send(JSON.stringify({ morph: mv, n: ++shownN,
           ...(flow ? { flow: { cols: flow.cols, rows: flow.rows, k: flow.k, data: btoa(String.fromCharCode(...new Uint8Array(flow.data.buffer, flow.data.byteOffset, flow.data.length))) } } : {}) }));
         setTimeout(() => { if (back.src.startsWith('blob:')) URL.revokeObjectURL(back.src); }, 1000);
-        last = img;
+        last = img; img.at = performance.now();
         const t = performance.now(), dt = t - lastT; fps = fps * 0.8 + (1000 / dt) * 0.2; lastT = t;
         // the first picture of a new model blends over slowly (stage and output), so the switch looks like a change of style
         // with the autopilot's effects on (wild, beats): shorter cross-fades, every picture lands on the beat
@@ -1589,7 +1590,11 @@
     // the last output, slightly zoomed, turned and hue-shifted: the "endless dream" motion
     if (!last) return;
     // over a camera or a video (noZoom) the dream's share does not turn either: drift's swing and the music's jolts would tilt it against the input
-    const z = 1 + mod.zoom(), r = noZoom ? 0 : mod.rot() * Math.PI / 180, hue = mod.hue();
+    // #356: zoom pull and rotation count per second, not per picture: this picture's dream will be there one trip from
+    // now, its base came at last.at – the step covers that time. The sliders mean what they did at PACE_MS a picture
+    // (the Mac's usual pace); a faster renderer takes smaller steps, a slower one larger ones.
+    const pace = DreamMorph.pace(passThrough() || !tripMs || !last.at ? 0 : performance.now() - last.at + tripMs);
+    const z = Math.pow(Math.max(0.05, 1 + mod.zoom()), pace), r = noZoom ? 0 : mod.rot() * pace * Math.PI / 180, hue = mod.hue();
     builtPhase = DreamMorph.step(last.phase || DreamMorph.zero(), z - 1, r * 180 / Math.PI);   // #215: where this input stands in the motion
     wctx.save(); wctx.globalAlpha = alpha;
     wctx.filter = hue ? `hue-rotate(${hue.toFixed(1)}deg)` : 'none';

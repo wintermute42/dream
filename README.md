@@ -421,6 +421,9 @@ together with the GPU, which makes the run itself a little slower than usual. On
   yours at once.
 - **An empty input is said:** with the input **Picture** and no picture loaded, or **Video** and no video running, the
   line below the input buttons says so in red – the AI then dreams on without one.
+- **Zoom pull and rotation count per second (#356):** the dream moves as fast on a quick cloud GPU as on the Mac. A
+  slider's value is what one picture does at the Mac's usual pace (about 2.7 pictures a second); a faster renderer takes
+  smaller steps per picture, a slower one larger ones. Much transformation still paints part of the motion away.
 - **Sliders:** transformation, dream share, zoom pull, rotation, colour drift, quality (1 to 3 steps), resolution,
   seed. Over a camera or a video the dream's share does not turn at all – not by drift or a jolt of the music either,
   it would stand askew to the input. **“acts …” below transformation:** shows what the transformation is made of right now, e.g. “acts 0.52 =
