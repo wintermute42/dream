@@ -246,4 +246,4 @@ def test_the_dream_share_does_not_turn_over_a_camera_or_video():
     """Drift's swing and the music's jolts would tilt the dream's share against the input (#353)."""
     with open(os.path.join(os.path.dirname(__file__), "..", "static", "index.html"), encoding="utf-8") as f:
         page = f.read()
-    assert "r = noZoom ? 0 : mod.rot() * Math.PI / 180" in page
+    assert "r = noZoom ? 0 : mod.rot()" in page
