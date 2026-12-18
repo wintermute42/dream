@@ -104,6 +104,45 @@ def _blended_noise(pipe, seed, seed2, t):
         mod.randn_tensor = orig
 
 
+def noise_start(strength: float) -> float:
+    """How deep into the noise the input picture is put for this transformation (0..1 of the model's training range).
+    Up to the middle as it is, above it gently at first and without a jump up to 1, where nothing of the input is left."""
+    s = min(max(float(strength), 0.0), 1.0)
+    return s if s <= 0.5 else 0.5 + 0.5 * ((s - 0.5) / 0.5) ** 1.5
+
+
+def _noise_steps(kept, share: float, n: int) -> tuple[list, list]:
+    """n steps from this share of the noise down: their places in the training range, and how much noise each has
+    (one more: none at the end). kept: how much of a picture is left at every place (the scheduler's alphas_cumprod)."""
+    top = len(kept) - 1
+    at = [max(1.0, share * top * (n - k) / n) for k in range(n)]
+    return at, [*(float(x) for x in np.interp(at, np.arange(len(kept)), np.sqrt((1 - kept) / kept))), 0.0]
+
+
+@contextlib.contextmanager
+def _started_at(pipe, share):
+    """Paint from exactly this much noise on. diffusers only starts at one of the whole steps: a turbo model with one step
+    took every transformation from 0.5 to 0.99 for the same 0.5 and jumped at 1. The steps asked for are spread evenly
+    from there down. Only to be used with the pipeline's own strength at 1 (it then takes every step it is given)."""
+    s = getattr(pipe, "scheduler", None)
+    if s is None or not hasattr(s, "alphas_cumprod"):
+        yield
+        return
+    plain = s.set_timesteps
+
+    def placed(n, device=None, **kw):
+        plain(n, device=device, **kw)                     # (also forgets the step the last picture ended with)
+        at, sigmas = _noise_steps(s.alphas_cumprod.cpu().double().numpy(), share, n)
+        s.timesteps = torch.tensor(at, dtype=s.timesteps.dtype, device=device)
+        s.sigmas = torch.tensor(sigmas, dtype=torch.float32)
+
+    s.set_timesteps = placed
+    try:
+        yield
+    finally:
+        del s.set_timesteps
+
+
 def _prompt_embeds(p, key, prompt):
     """The encoded prompt, as the pipelines take it: {"prompt_embeds"} for SD, with {"pooled_prompt_embeds"} for SDXL
     (#187: SDXL ran its two text encoders for every picture). Encoding costs time: a few are kept. A style model
@@ -324,6 +363,40 @@ def control_pipeline(key: str, kinds: tuple):
     return _ctl_pipes[(key, kinds)]
 
 
+# #348: the depth ControlNet comes in the background – the stage paints on without it until it is there
+_guide: dict = {}                   # model -> "loading", "ready" or "failed"
+_guide_rest: dict = {}              # model -> no new try before then (no network, no room, …)
+GUIDE_REST_S = 60.0
+
+
+def guide_ready(key: str) -> bool:
+    """Is the depth ControlNet of this model there? The first time it is asked for, its load starts."""
+    if (key, "depth") in _cn_models:
+        _guide[key] = "ready"
+        return True
+    if _guide.get(key) != "loading" and time.monotonic() >= _guide_rest.get(key, 0.0):
+        _guide[key] = "loading"
+        threading.Thread(target=_load_guide, args=(key,), daemon=True).start()
+    return False
+
+
+def _load_guide(key: str):
+    try:
+        from huggingface_hub import snapshot_download
+        name = "diffusion_pytorch_model"                 # downloaded before any lock is taken: outlines and pose go on meanwhile
+        snapshot_download(models.CONTROLNETS["depth"][key], allow_patterns=["config.json", f"{name}.safetensors", f"{name}.bin"])
+        control_pipeline(key, ("depth",))
+        _guide[key] = "ready"
+    except Exception as e:                               # never worth a picture: it is painted without
+        print(f"depth ControlNet for {key} failed: {e!r}"[:300], flush=True)
+        _guide[key], _guide_rest[key] = "failed", time.monotonic() + GUIDE_REST_S
+
+
+def depth_image(near, size):
+    """The depth map as the ControlNets learned it: grey, near is bright – the red channel of a map (depth.pack_map)."""
+    return Image.merge("RGB", [near.getchannel("R").resize(size, Image.BICUBIC)] * 3)
+
+
 def edge_map(img):
     """#113: the outlines of a picture, white on black (as the canny ControlNets learned them): a light blur against
     camera noise, the gradient strength (Sobel), the strongest ~10 % kept and thinned to the local maxima across the
@@ -407,15 +480,17 @@ def _gpu_turn():
 
 
 def _render(key, img, prompt, strength, steps, seed, pose=None, pose_scale=0.8, seed2=None, st=0.0, prompt2=None, pt=0.0,
-            edges=0.0, look=None):
+            edges=0.0, look=None, near=None, near_scale=0.5):
     """seed2/st: start noise blended from seed towards seed2; prompt2/pt: prompt blended towards prompt2 (drift);
-    edges: how strongly the input's outlines lead (0 = off, #113); look: the real style for SDXL (#123):
+    edges: how strongly the input's outlines lead (0 = off, #113); near/near_scale: its depth map and how strongly that
+    leads (#348); look: the real style for SDXL (#123):
     {"style": key, "sa": amount, "ref": reference hash, "ra": amount}."""
     t0 = time.time()
     _perf_frame.cur = {} if _perf["on"] else None     # #180
     _busy.update(key=key, since=t0)
     try:
-        return _render_now(key, img, prompt, strength, steps, seed, pose, pose_scale, seed2, st, prompt2, pt, edges, look)
+        return _render_now(key, img, prompt, strength, steps, seed, pose, pose_scale, seed2, st, prompt2, pt, edges, look,
+                           near, near_scale)
     finally:
         _busy.update(key=None, since=None)
         _busy["t"] += time.time() - t0
@@ -428,13 +503,13 @@ def _render(key, img, prompt, strength, steps, seed, pose=None, pose_scale=0.8, 
             perf_add("render", (time.time() - t0) * 1000)
 
 
-def _render_now(key, img, prompt, strength, steps, seed, pose, pose_scale, seed2, st, prompt2, pt, edges=0.0, look=None):
+def _render_now(key, img, prompt, strength, steps, seed, pose, pose_scale, seed2, st, prompt2, pt, edges=0.0, look=None,
+                near=None, near_scale=0.5):
     p = _pipes[key]
-    # SD/SDXL-Turbo denoise int(steps * strength) times; keep at least one.
-    if steps * strength < 1:
-        steps = int(1 / max(strength, 0.05)) + 1
+    # SD/SDXL-Turbo denoise int(steps * strength) times, at least once, from the noise of this transformation on
+    steps, start = max(1, int(steps * strength)), noise_start(strength)
     gen = torch.Generator(device="cpu").manual_seed(seed)    # same noise every frame = calmer motion
-    args = dict(image=img, strength=strength, num_inference_steps=steps, guidance_scale=0.0,
+    args = dict(image=img, strength=1.0, num_inference_steps=steps, guidance_scale=0.0,
                 generator=gen, output_type="pil")
     if _perf["on"]:                                            # #180: time the parts of the picture
         _perf_wrap(p.unet, "forward", "unet")
@@ -454,23 +529,25 @@ def _render_now(key, img, prompt, strength, steps, seed, pose, pose_scale, seed2
             args.update(styles.ip_args(p, look.get("ref"), look.get("ra", 0)))
         with _perf_part("prompt"):                            # #187: encoded once per prompt, for every way to paint
             args.update(_prompt_args(p, key, prompt, prompt2, pt))
-        if pose is not None or edges > 0:                     # skeleton and/or outlines shape the picture
+        if pose is not None or edges > 0 or near is not None:  # skeleton, outlines and/or depth shape the picture
             kinds, imgs, scales = [], [], []
             if pose is not None:
                 kinds.append("pose"); imgs.append(pose.resize(img.size)); scales.append(float(pose_scale))
             if edges > 0:
                 kinds.append("edges"); imgs.append(edge_map(img)); scales.append(float(edges))
+            if near is not None:
+                kinds.append("depth"); imgs.append(depth_image(near, img.size)); scales.append(float(near_scale))
             pp = _ctl_pipes[(key, tuple(kinds))]
             _note_shape(key, img, True, "ip_adapter_image_embeds" in args)
             if _perf["on"]:
                 _perf_wrap(pp.controlnet, "forward", "controlnet")
             one = len(kinds) == 1
-            with _blended_noise(pp, seed, seed2, st):
+            with _started_at(pp, start), _blended_noise(pp, seed, seed2, st):
                 out = pp(control_image=imgs[0] if one else imgs,
                          controlnet_conditioning_scale=scales[0] if one else scales, **args)
         else:
             _note_shape(key, img, False, "ip_adapter_image_embeds" in args)
-            with _blended_noise(p, seed, seed2, st):
+            with _started_at(p, start), _blended_noise(p, seed, seed2, st):
                 out = p(**args)
     return out.images[0]
 
@@ -639,12 +716,15 @@ def use_model(key) -> str:
     return key
 
 
-def dream(key, img, prompt, strength, steps, seed, pose=None, pose_scale=0.8, edges=0.0, look=None, **drift):
+def dream(key, img, prompt, strength, steps, seed, pose=None, pose_scale=0.8, edges=0.0, look=None, near=None, near_scale=0.5, **drift):
     key = use_model(key)
-    kinds = tuple(k for k, on in (("pose", pose is not None), ("edges", edges > 0)) if on)
+    if near is not None and not guide_ready(key):
+        near = None
+    kinds = tuple(k for k, on in (("pose", pose is not None), ("edges", edges > 0), ("depth", near is not None)) if on)
     if kinds:
         control_pipeline(key, kinds)
-    return _render(key, img, prompt, strength, steps, seed, pose, pose_scale, edges=edges, look=look, **drift), key
+    return _render(key, img, prompt, strength, steps, seed, pose, pose_scale, edges=edges, look=look, near=near,
+                   near_scale=near_scale, **drift), key
 
 
 # ---------- pictures and clips on request (picture generator, #56) ----------

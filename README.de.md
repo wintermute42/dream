@@ -60,6 +60,7 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
   - [Lichtspuren träumen (Quelle „Leuchtspuren“)](#lichtspuren-träumen-quelle-leuchtspuren)
   - [Umrisse erhalten (ControlNet, #113)](#umrisse-erhalten-controlnet-113)
   - [Pose formt die Figur (ControlNet)](#pose-formt-die-figur-controlnet)
+  - [Tiefe formt die Figur (ControlNet)](#tiefe-formt-die-figur-controlnet)
 - [Flowtrack](#flowtrack)
   - [Personen: ein Profil je Person](#personen-ein-profil-je-person)
   - [Leuchtende Poi (LED-Poi)](#leuchtende-poi-led-poi)
@@ -463,7 +464,9 @@ mit der GPU gestoppt, deshalb ist der Lauf selbst etwas langsamer als sonst. Sta
   nichts von Dreams eigenen Bild-Effekten – kein Traum-Anteil, kein Wirbel durch Bewegung oder Musik, keine Farbdrift
   oder Drehung, kein Malen, Anfassen oder Lichtkreis, kein Glätten, kein Musik-Puls. Nur die Effekte, die du in der
   Karte **Effekte** gewählt hast, liegen weiter darüber. Es geht wie gewohnt an Beamer, WLAN-Ausgabe und Syphon.
-  Ab etwa 0,15 malt die KI wieder (darunter macht sie nicht einmal einen ganzen Rechenschritt).
+  Ab etwa 0,15 malt die KI wieder (darunter macht sie nicht einmal einen ganzen Rechenschritt). **Was solange nicht
+  wirkt, ist ausgegraut**, mit dem Grund daneben („KI ruht“); ebenso, wenn die KI nur das Material eines Motivs malt
+  („wirkt nicht“). Verstellen kannst du diese Regler trotzdem – sie wirken, sobald die KI wieder malt.
 - **Bewegung zwischen den Bildern** (Karte Traum, #194): Die KI macht ein paar Bilder pro Sekunde; dazwischen bewegt
   sich jedes Bild so weiter, wie der Traum sich bewegt – um denselben Punkt gezoomt und gedreht, wie es die nächste
   Eingabe wird –, mit voller Bildrate, und das nächste Bild übernimmt genau dort, wo die Bewegung gerade ist. Es ist
@@ -541,13 +544,16 @@ Nur Helligkeit und Farbe ändern sich – **im Bild verschiebt und verbiegt sich
   keine gibt.
 - **Lichtmuster entlang der Konturen** (der zweite Regler, `depth_lines`, 0 = aus): Linien aus Licht liegen auf den Formen des
   Bildes, folgen einem Körper, laufen um ihn herum und wandern langsam. Sie entstehen im Schein der zwei Lichter und auf der
-  Helligkeit des Bildes selbst, kommen und gehen also mit dem Licht, statt wie Farbe darauf zu liegen. Beide Regler
+  Helligkeit des Bildes selbst, kommen und gehen also mit dem Licht, statt wie Farbe darauf zu liegen. Sie
+  gehören zum Motiv: deutlich auf ihm und dicht um seinen Umriss, fast nichts auf Wand oder Himmel dahinter. Beide Regler
   wirken einzeln oder zusammen.
-- **Jede Stilwelt hat ihr eigenes Motiv:** Klassisch – ruhige Linien; Tiefsee – glimmende Punkte wie Ketten aus Plankton;
+- **Jede Stilwelt hat ihr eigenes Motiv:** Klassisch – ruhige Linien; Tiefsee – Quallen, die den Umriss entlangschwimmen, die Fäden
+  wehen hinterher, zwischen glimmendem Plankton;
   Tusche – Pinselstriche als Schatten mit hellem Rand; Kupferstich – feine Linien, im Schatten gekreuzt; Aurora – Vorhänge
-  mit Strahlen; Rauch – Fäden, die sich teilen und auflösen; Fraktal – Linien, die sich kleiner wiederholen; Yantra –
-  Ringe aus Lotusblättern um das Motiv; Geometrie – gerade Linien mit klaren Winkeln; Pilze – runde Sporen, manche mit
-  Ring; Organisch – Ranken mit Blättern. Wechselt die Welt, verschwindet erst das alte Motiv, dann kommt das neue.
+  mit Strahlen; Rauch – Schwaden, die aufsteigen und sich auflösen; Fraktal – Verästelungen, die aus dem Umriss wachsen,
+  jede Gabel eine kleinere Kopie des Ganzen, und sich wieder zurückziehen; Yantra –
+  Ringe aus Lotusblättern um das Motiv; Geometrie – gerade Linien mit klaren Winkeln; Pilze – kleine Pilze, die auf dem
+  Umriss stehen und Sporen als feinen Staub abgeben; Organisch – Ranken mit Blättern. Wechselt die Welt, verschwindet erst das alte Motiv, dann kommt das neue.
 - **Gesichter bleiben fast frei:** Dream sucht Gesichter mit Apples Vision, nur auf diesem Mac, und nimmt die Muster dort auf
   ein Fünftel zurück. Es merkt sich nur ihren Platz im Bild (bis zu vier). Auch wo das Bild feine Einzelheiten hat, etwa
   Augen und Haare, treten die Muster zurück.
@@ -584,15 +590,32 @@ eigene Tiefe und erscheint zusammen mit ihr, also hinkt nichts einer Bewegung hi
 - **Auf allem, was der Traum zeigt:** Karte **Motiv verwandeln**; der Regler wirkt bei jedem Eingang: Bild, Clip, Leuchtspuren
   und der Traum selbst. Material liegt auf allem, was näher ist als sein Hintergrund: Menschen, Tiere, Dinge. In flachen,
   grafischen Bildern findet es wenig Halt.
-- **Menschen vor der Kamera:** Knopf **📷 Menschen live verwandeln**. Die Kamera kommt so, wie sie ist, auf die
-  Bühne, die KI ruht, und der Regler beginnt bei 70 %. Drückst du den Knopf noch einmal, kehrt Dream zu Eingang,
-  Verwandlung und Regler von vorher zurück. Welche Kamera es ist (auch die eines Handys): **Eingang & Prompt → Kamera**.
+- **Menschen live:** Knopf **Menschen live verwandeln**. Der gewählte Eingang bleibt (Kamera, Bild oder Clip) und ist zu
+  sehen, wie er ist, die KI ruht, und der Regler beginnt bei 70 %. Drückst du den Knopf noch einmal, ist die Verwandlung
+  aus, und die KI arbeitet so stark wie vorher. Beides geht weich, in etwa drei Sekunden: Das KI-Bild blendet in das
+  Live-Bild über, während Muster und Material aus den Konturen herauswachsen; beim Ausschalten ziehen sie sich dorthin
+  zurück, und die KI kommt sanft dazu. Bei „Nur Traum“ malt die KI weiter. Für Menschen vor der Kamera wählst
+  du vorher **Eingang & Prompt → Kamera** (auch die eines Handys).
+- **Bei 100 %** verwandelt sich der ganze Körper: Er nimmt die Farbe des Looks an, und das Muster ist auch auf dunkler
+  Kleidung deutlich. Ein Gesicht bleibt weiter, wie es ist. Kleine Werte bleiben sanft.
 - **Mehr oder weniger Verwandlung des Motivs** ist der eine Regler (`body_amt`, auch Ziel für MIDI und Sensoren): Licht,
   Ringe und Material zusammen. Bei 0 bleibt das Bild, wie es ist.
-- **Material** (Bildkarten, `body_material`): Licht, Gold, Henna, Tusche, Glas. Auf schwarzem Stoff werden Henna und Tusche
-  hell gezeichnet, damit man sie sieht. **Konturstil** (Bildkarten, `body_lines`): die elf Motive der Stilwelten (siehe
-  „Tiefenlicht“). **Wie die Stilwelt** überlässt der Welt die Wahl: Tusche und Kupferstich nehmen Tusche, Yantra Gold,
-  Organisch Henna, Fraktal und Geometrie Glas, alle anderen Licht. Die Farben kommen immer aus der Welt.
+- **Look** (Bildkarten, `body_look`): eine Auswahl für Material, Muster und Licht zusammen. **Lichtringe**, **Tiefsee**
+  (Quallen entlang der Konturen), **Aurora** (Vorhänge aus Licht), **Goldlotus**, **Hennablätter**, **Tuschepinsel**, **Traum gemalt** und
+  **Traum als Licht**. Auf schwarzem Stoff werden Henna und Tusche hell gezeichnet, damit man sie sieht. **Wie die Stilwelt**
+  überlässt der Welt die Wahl: ihr eigenes Muster (siehe „Tiefenlicht“), bei Tusche und Kupferstich in Tusche, bei Yantra in
+  Gold, bei Organisch in Henna, bei Fraktal und Geometrie in Glas, sonst aus Licht. Die ersten sechs Looks bringen ihr
+  eigenes Licht mit, die beiden Traum-Looks nehmen Licht und Muster der Stilwelt (Quallen also nur in der Tiefsee).
+- **Der Traum als Material** (#345): die Karten **Traum gemalt** und **Traum als Licht**. Kamera, Bild oder Clip kommen so,
+  wie sie sind, auf die Bühne, und daneben malt die KI den Traum zu deinem Prompt; seine Bilder liegen auf dem Motiv, darüber
+  gemalt oder wie Licht darauf geworfen, mit den Schatten seiner Falten und Formen. Änderst du Prompt, Szene oder Stil,
+  ändert sich das Material mit; von selbst wandert es langsam weiter. **Verwandlung** wirkt dabei nicht, und der Traum braucht
+  einen Eingang, auf dem er liegt: Bei „Nur Traum“ und Leuchtspuren gilt das Material der Stilwelt. Reiche Muster und klare
+  Farben wirken am besten; ein sehr dunkler Traum gibt ein dunkles Material.
+- **Wie weit das Material gewachsen ist** (`body_grow`, auch Ziel für MIDI und Sensoren): Material und Muster beginnen an den
+  Konturen und wachsen über das Motiv; ganz links noch nichts, ganz rechts alles. **Wächst und geht von selbst**
+  (`body_grow_auto`): Es kommt in 9 Sekunden, bleibt und geht wieder, jede halbe Minute, so weit, wie der Regler sagt. Beides
+  wirkt mit jedem Material.
 - **Gesichter bleiben, wie sie sind:** Nichts wird verschoben oder verbogen, Ringe und Material treten auf einem Gesicht fast
   ganz zurück. Dicht vor der Kamera, wo ein Gesicht das Bild füllt, siehst du deshalb kaum mehr als das Licht.
 - **Mit der KI:** Zieh **Verwandlung** hoch, dann malt die KI wieder aus der Kamera; Ringe und Material liegen dann auf der
@@ -603,7 +626,8 @@ eigene Tiefe und erscheint zusammen mit ihr, also hinkt nichts einer Bewegung hi
 - **Privatsphäre:** Die Bilder bleiben auf diesem Mac; für die Tiefe wird keines aufgehoben.
 - **Gemessen** (MacBook Pro M2 Max, 896×512): 23 Kamerabilder/s mit ihrer Tiefe, solange die KI ruht, die Bühne bei
   60 Bildern/s. Malt die KI mit (SD-Turbo): aus der Kamera 3,17 und 3,08 Bilder/s ohne, 3,16 und 3,08 mit
-  Verwandlung; bei „Nur Traum“ etwa 3,0 ohne und 2,8 mit.
+  Verwandlung; bei „Nur Traum“ etwa 3,0 ohne und 2,8 mit. Mit dem Traum als Material:
+  23 Bilder/s vom Eingang, daneben 2,4 bis 2,5 Traumbilder/s, die Bühne bei 60 Bildern/s.
 
 **Grenzen:** Es braucht WebGL 2 und einen Mac mit Apple-Chip. Nur menschliche Gesichter werden erkannt: Auf dem Gesicht
 eines Tieres können Muster und Material liegen. Beim ersten Mal läuft die Kamera ohne Ringe, bis das
@@ -1335,6 +1359,9 @@ der RunPod Secure Cloud, Stand Dezember 2026: RTX 4090 0,89 $/h, H100 2,89 $/h):
   Mitgeliefert: Psychedelisch, Feuer, Wasser, Kosmos, Ruhe, Natur, Stadt, Mythen, Tiefsee, Kristall, Retro,
   Organisch, Figuren und Abstrakt (je 8 Szenen), **Mix** (28 Szenen quer durch alle Stimmungen) und drei
   **Traumreisen** (siehe unten). Ein Drop in der Musik springt mit „Drop → nächste Szene“ ebenfalls weiter.
+  Eine Szene kann eigene Werte mitbringen (Verwandlung, Drift, Zoom, Farbdrift …; die Reisen tun das). **Was du
+  währenddessen selbst einstellst, bleibt stehen:** Die Szenen lassen diesen Regler in Ruhe, bis du eine andere
+  Playlist wählst oder „Zurücksetzen“ drückst; die Zeile unter der Playlist nennt die Regler, die du hältst.
 - **✨ Überraschung:** eigene Playlist-Auswahl – nimmt bei jedem Wechsel eine zufällige Szene aus allen Playlists und
   hängt ein bis zwei zufällige Stile an (z. B. Aquarell, Tusche, Buntglas, Neon, Bauhaus).
 - **Traumreisen** („Reise: Ozean“, „Reise: Feuer“, „Reise: Kosmos“): feste Reihenfolge als Bogen – ruhiger Anfang,
@@ -2744,7 +2771,10 @@ In der Karte „Eingang & Prompt“ (bei Kamera, Bild, Video, Leuchtspuren): **U
 Dream zieht aus dem Eingangsbild die Umrisse (dünne Kantenlinien) und gibt sie der KI als Führung mit: Körper, Arme,
 Möbel, Bühne bleiben auch bei kräftiger Verwandlung erkennbar, nur Oberfläche und Inhalt werden geträumt – der
 direkteste Bezug zwischen deiner Bewegung und dem Bild. **Umriss-Stärke** 0,6–1,0 ist ein guter Bereich (mehr = näher
-am Kamerabild, weniger Freiheit für den Traum). Lässt sich mit „Pose formt die Figur“ kombinieren.
+am Kamerabild, weniger Freiheit für den Traum; ab etwa 1,2 bleibt selbst ein Gesicht Linie für Linie stehen). **Für viel
+Traum in klaren Formen: Verwandlung 0,8–1,00, Umriss-Stärke 0,6–0,8.** Die Verwandlung wirkt über den ganzen Regler
+gleichmäßig: Die KI geht von genau so viel Eingangsbild aus, wie der Regler sagt, auch mit nur einem Schritt pro Bild
+(früher sah alles von 0,5 bis 0,99 gleich aus). Lässt sich mit „Pose formt die Figur“ kombinieren.
 
 Nachteile: Beim ersten Einschalten lädt Dream ein Zusatzmodell (SD-Turbo ~0,7 GB, SDXL-Turbo in der Cloud ~2,5 GB);
 jedes Bild braucht etwas mehr Rechenzeit (auf dem Mac gemessen 275 → 296–318 ms) und Speicher; die Umrisse kommen
@@ -2764,7 +2794,35 @@ glowing fire ribbons“). „Pose-Stärke“ regelt, wie streng die Haltung eing
   schöner (noch ungetestet, kommt mit dem Cloud-Test).
 - Pose hebt die Verwandlung nicht mehr an (#115): Die Figur kommt allein über die Pose-Stärke. Bei kräftiger
   Verwandlung zieht die Bühne das Ausgangsbild etwas Richtung Grau, damit die Figur gegen den bunten Traum ankommt;
-  bei sanfter bleibt das Bild, wie es ist. Für eine deutliche Figur: Verwandlung 0,6+ und Pose-Stärke 0,8–1,2.
+  bei sanfter bleibt das Bild, wie es ist. **Die Figur zeigt sich ab einer Verwandlung von etwa
+  0,7** (mit SD-Turbo gemessen), ganz ab 0,9; Pose-Stärke 0,8–1,2. Die Zeile unter dem Regler
+  sagt es.
+
+### Tiefe formt die Figur (ControlNet)
+
+In der Karte „Eingang & Prompt“ (bei Kamera, Bild, Video): **Tiefe formt die Figur (Haltung und Platz bleiben)**. Dream
+berechnet, wie nah jede Stelle des Eingangs ist, und gibt das der KI als Führung mit: Menschen, Tiere und Dinge behalten
+Platz, Haltung und Größe, Oberfläche, Kleidung und Hintergrund werden neu geträumt – freier als mit den Umrissen, die
+auch jede Falte und jedes Muster im Raum festhalten. Es braucht kein Skelett und geht mit jedem Motiv.
+
+- **„Verwandlung“ auf 0,8 oder mehr stellen.** Die Tiefe formt das Bild ab etwa 0,7; bei 1.00 übernimmt die KI vom
+  Eingangsbild nur noch die Tiefe. Darunter hält sich die KI ans Eingangsbild, und die Zeile unter dem Schalter sagt
+  es. (Musik und Bewegung heben die Verwandlung höchstens auf 0,95 – den letzten Schritt macht nur
+  die Hand.)
+- **Stärke der Tiefe** 0,35–0,8 ist ein guter Bereich, 0,5 der Start. Niedrig: Aus einem Wolf darf ein Drache mit Flügeln
+  werden; hoch: Er behält die Form des Wolfs.
+- Lässt sich mit „Umrisse erhalten“ und „Pose formt die Figur“ kombinieren; die Umrisse halten dann auch Einzelheiten.
+- **Die Tiefe** ist die des [Tiefenlichts](#tiefenlicht-licht-im-raum-des-bildes): Clips und Bilder bringen ihre mit, die
+  der Kamera wird live auf der Neural Engine berechnet, nicht auf der Grafikkarte. Es braucht also einen Mac mit
+  Apple-Chip, auch wenn die Cloud malt – die kleine Karte (etwa 10 KB) reist dann mit dem Bild dorthin. Gespeichert wird
+  davon nichts. Ohne Tiefe läuft der Traum wie vorher, und die Zeile unter dem Schalter sagt, warum.
+- **Das Modell** kommt beim ersten Einschalten im Hintergrund, der Traum läuft solange weiter: SD-Turbo
+  `thibaud/controlnet-sd21-depth-diffusers` (~0,7 GB), SDXL-Turbo `xinsir/controlnet-depth-sdxl-1.0` (~2,5 GB, Apache 2.0).
+- **Was es kostet** (M2 Max, SD-Turbo, 16:9 bei 512, ein Schritt): 290–300 → etwa 385–395 ms auf der Grafikkarte pro Bild;
+  mit der Kamera 3,0 → 2,3 Bilder pro Sekunde, ein stehendes Bild 2,7 → 2,1; mit den Umrissen dazu etwa 490 ms.
+- **Mit SDXL-Turbo** sieht es feiner aus und folgt genauso gut; dort ist 0,35–0,6 der gute Bereich, ab 0,8 werden die
+  Farben hart. Auf dem Mac ausprobiert: etwa 490 → 690–720 ms pro Bild, mit der Kamera 2,0 → 1,4 Bilder pro Sekunde,
+  etwa 10 GB Grafikspeicher. Wie schnell es auf einer Cloud-GPU ist, ist noch nicht gemessen.
 
 ## Flowtrack
 
@@ -4209,7 +4267,7 @@ wartet nichts auf Claude.
   nicht nach der Ursache suchen willst. Das Gesicht auf dem Knopf ist die Auslastung gerade – 😌 viel Luft, 🔮 träumt
   flüssig, 😬 wird eng, 🥵 überlastet, 🤯 stark überlastet, 😴 pausiert (flüssig heißt etwa 3 KI-Bilder pro Sekunde auf
   dem Mac, 4 in der Cloud). Ein Tipp nimmt Schritt für Schritt zurück, was am meisten kostet: Diagnose → Stil-Modell und
-  Stil-Referenzbild (nur bei SDXL, erst ausgeblendet – der Stil geht früh) → Qualität „Flüssig“ → Umrisse und Pose (die
+  Stil-Referenzbild (nur bei SDXL, erst ausgeblendet – der Stil geht früh) → Qualität „Flüssig“ → Umrisse, Tiefe und Pose (die
   Stärke gleitet erst auf null, dann gehen sie aus) → Auflösung 512 px. Das
   Modell wechselt es nie und die Bewegungserkennung ändert es nie – das bleibt deine Wahl. Nach jedem Schritt wartet es ein paar Sekunden und misst;
   sobald Dream flüssig läuft, hört es auf, der Rest bleibt, wie er war. Während es arbeitet, atmet das Gesicht aus (😮‍💨),
@@ -4666,8 +4724,8 @@ Gebrauch herunter, und jedes hat seine eigene Lizenz:
 |---|---|---|---|
 | [SD-Turbo](https://huggingface.co/stabilityai/sd-turbo), [SDXL-Turbo](https://huggingface.co/stabilityai/sdxl-turbo) | der Traum | [Stability AI Community License](https://stability.ai/community-license-agreement) | frei unter 1 Mio. US-Dollar Jahresumsatz, nach [Registrierung](https://stability.ai/community-license); darüber eine Enterprise-Lizenz von Stability AI |
 | [TAESD](https://huggingface.co/madebyollin/taesd), [TAESDXL](https://huggingface.co/madebyollin/taesdxl) | schneller Decoder | MIT | ja |
-| [ControlNet SD 2.1 openpose/canny](https://huggingface.co/thibaud/controlnet-sd21-openpose-diffusers) (lokal) | Pose, Umrisse | „other“ – die Karte verweist auf die Lizenzen der Vorverarbeitung (OpenPose: nicht gewerblich) | selbst prüfen; für Gewerbliches die SDXL-Varianten |
-| [ControlNet SDXL openpose/canny](https://huggingface.co/xinsir/controlnet-openpose-sdxl-1.0) (Cloud) | Pose, Umrisse | Apache 2.0 | ja |
+| [ControlNet SD 2.1 openpose/canny/depth](https://huggingface.co/thibaud/controlnet-sd21-openpose-diffusers) (lokal) | Pose, Umrisse, Tiefe | „other“ – die Karte verweist auf die Lizenzen der Vorverarbeitung (OpenPose: nicht gewerblich) | selbst prüfen; für Gewerbliches die SDXL-Varianten |
+| [ControlNet SDXL openpose/canny/depth](https://huggingface.co/xinsir/controlnet-openpose-sdxl-1.0) (Cloud) | Pose, Umrisse, Tiefe | Apache 2.0 | ja |
 | [IP-Adapter](https://huggingface.co/h94/IP-Adapter) | Stil-Referenzbild; ein Archetyp im Unterbewusstsein (IP-Adapter plus, Plus Face für Gesichter) | Apache 2.0 | ja |
 | [ControlNet SDXL canny](https://huggingface.co/xinsir/controlnet-canny-sdxl-1.0) (xinsir) | Unterbewusstsein: ein realistisches Bild übermalen oder den Look wechseln, Kanten bleiben | Apache 2.0 | ja |
 | [RIFE](https://github.com/hzwer/ECCV2022-RIFE) / [rife-ncnn-vulkan](https://github.com/nihui/rife-ncnn-vulkan) | Unterbewusstsein: Zwischenbilder für die Zeitlupe (auf Wunsch installiert) | MIT | ja |

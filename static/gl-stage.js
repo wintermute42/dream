@@ -44,6 +44,17 @@ vec4 wedge(vec2 P, float n, float sp, float scale) {
   return vec4(texture(src, u).rgb, 1.) * inside(u);
 }`;
   // where a point comes from in a picture turned and scaled around m.xy (m: pivot, angle, scale; box: its size in pixels)
+  const BODILY = `
+// #343: how much a place belongs to somebody standing there: near, and nearer than the same height of the picture has it
+// elsewhere – so the floor does not count, however near it is
+float bodily(vec2 ud) {
+  float z = texture(tD, ud).r, low = 1., next = 1.;
+  for (int i = 0; i < 9; i++) {
+    float s = texture(tD, vec2(.03 + .1175 * float(i), ud.y)).r;
+    if (s < low) { next = low; low = s; } else next = min(next, s);
+  }
+  return smoothstep(.14, .4, z) * smoothstep(.05, .16, z - next);
+}`;
   const MOVED = `
 uniform vec2 box;
 vec2 moved(vec2 u, vec4 m) {
@@ -112,13 +123,17 @@ void main() {
   o = vec4(mix(texture(tNew, v * cNew.xy + cNew.zw).rgb, texture(tOld, u).rgb, inside(u)), 1.);
 }`,
     // #344: the form of what the picture shows, for the patterns along its contours. `broad` blurs the nearness small, once
-    // across and once down: r a little, g widely
+    // across and once down: r a little, g widely (the weights run out to nothing: cut off, they would show as a grid)
+    // #345: a new picture of the dream soaks into the material: softly, never a cut
+    soak: `${HEAD}
+uniform sampler2D acc, tNew; uniform float share;
+void main() { o = vec4(mix(texture(acc, v).rgb, texture(tNew, v).rgb, share), 1.); }`,
     broad: `${HEAD}
 uniform sampler2D src; uniform vec2 dir; uniform float first;
 void main() {
   vec2 sum = vec2(0.), w = vec2(0.);
   for (int i = -18; i <= 18; i++) {
-    float d = float(i); vec2 g = exp(-d * d / vec2(8., 128.)), z = texture(src, v + dir * d).rg;
+    float d = float(i); vec2 g = exp(-d * d / vec2(8., 160.)) * (1. - d * d / 361.), z = texture(src, v + dir * d).rg;
     sum += (first > .5 ? z.rr : z) * g; w += g;
   }
   o = vec4(sum / w, 0., 1.);
@@ -129,6 +144,7 @@ void main() {
     // depth), so it stays readable. ba: which way and how steeply the form rises (per height of the picture)
     relief: `${HEAD}
 uniform sampler2D tD, tB, tN, acc; uniform vec4 cNew; uniform vec2 box; uniform float share; uniform vec4 faces[4];
+${BODILY}
 float grey(vec2 d) { return dot(texture(tN, (v + d) * cNew.xy + cNew.zw).rgb, vec3(.3, .59, .11)); }
 void main() {
   vec2 px = 1. / box; float fine = 0., sum = 0., rich = 0.; vec2 wide = vec2(0.);
@@ -141,11 +157,30 @@ void main() {
     float t = float(i) * 2.39996; vec2 d = vec2(cos(t), sin(t)) * sqrt((float(i) + .5) / 12.) * 6. * px;
     rich += abs(grey(d + vec2(px.x, 0.)) - grey(d - vec2(px.x, 0.))) + abs(grey(d + vec2(0., px.y)) - grey(d - vec2(0., px.y)));
   }
-  float bears = (1. - .85 * smoothstep(.1, .3, rich / 12.)) * mix(.3, 1., smoothstep(0., .12, fine - wide.y));
+  // the patterns belong to the motif: strong on it and close around its outline, next to nothing on the room behind it
+  float off = fine - wide.y, own = bodily(v), hugs = max(smoothstep(0., .12, off) * mix(.3, 1., own), .85 * smoothstep(.015, .13, -off));   // (a floor is near, too, but nobody)
+  float bears = (1. - .85 * smoothstep(.1, .3, rich / 12.)) * mix(mix(.03, .3, own), 1., hugs);
   for (int i = 0; i < 4; i++) if (faces[i].z > 0.) bears *= mix(.2, 1., smoothstep(.8, 1.35, length((v - faces[i].xy) / faces[i].zw)));
   float form = .35 * fine + .3 * wide.x + .35 * wide.y;
   vec2 up = vec2(dFdx(form) / dFdx(v.x) * box.y / box.x, dFdy(form) / dFdy(v.y));
   o = vec4(form, share < 1. ? mix(texture(acc, v).g, bears, share) : bears, clamp(up / 16. + .5, 0., 1.));
+}`,
+    // for every place the outline of the motif close by, where things grow out of it or swim along it: there the depth
+    // jumps, on the way uphill. rg: how far away it is, ba: which way is uphill (the middle: there is none)
+    edge: `${HEAD}
+uniform sampler2D tD, tR; uniform vec2 box;
+${BODILY}
+void main() {
+  vec2 asp = vec2(box.x / box.y, 1.), up = texture(tR, v).ba - .5; o = vec4(.5);
+  if (length(up) < .004) return;
+  up = normalize(up); float was = texture(tD, v - up * .09 / asp).r, jump = .07, at = 9.;
+  for (int k = 1; k <= 9; k++) {
+    float s = float(k) * .02 - .09, z = texture(tD, v + up * s / asp).r;
+    if (z - was > jump) { jump = z - was; at = s - .01; }
+    was = z;
+  }
+  if (at > 1. || bodily(v + up * (at + .02) / asp) < .3) return;   // (a floor is no motif)
+  o = vec4(up * (at - .006) * 4. + .5, up * .5 + .5);
 }`,
     // the picture as a few coarse cells (mosaic, print raster): each cell takes the picture at its middle, as fx.js does
     down: `${HEAD}
@@ -250,7 +285,8 @@ void main() {
     // #282: the movement bends all of it at once (tWarp: the motion field of motionfield.js, warpK how much of it) –
     // what lay at u is shown where the body pushed it; the touch layers are drawn where the hands are, unbent.
     final: `${HEAD}${MORPH}
-uniform sampler2D tS, tF, tL0, tL1, tL2, tWarp, tP, tD, tR;
+uniform sampler2D tS, tF, tL0, tL1, tL2, tWarp, tP, tD, tR, tE, tM;
+uniform vec4 faces[4]; uniform float grown;
 uniform vec4 rect, tint, lampA, lampB, haze, wave, pat, pat2, mat;
 uniform vec3 colA, colB;
 uniform float lightK, lineK;
@@ -292,8 +328,8 @@ void lamp(vec2 u, vec2 ud, float z, vec3 n, vec4 L, vec3 c, inout vec3 g, inout 
 // not like paint. Every style world has a motif of its own (depthlight.js MOTIFS).
 // pat: how many lines, how broad (0…1), how far they have wandered, how much they waver; pat2: how fine the motif is (cells
 // per height of the picture, petals around), which motif, the middle of what is near
-// mat (#343): what the motif is made of where it lies on something near (0 light, 1 gold, 2 henna, 3 ink, 4 glass), how
-// much of that, and (w) how dark the room behind gets
+// mat (#343): what the motif is made of where it lies on something near (0 light, 1 gold, 2 henna, 3 ink, 4 glass,
+// #345: 5 a picture of the dream painted on it, 6 the same as light), how much of that, and (w) how dark the room behind gets
 #define TAU 6.2832
 float rnd(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
 float waver(vec2 p) {
@@ -313,9 +349,15 @@ vec2 strung(vec2 P, vec2 ud, vec2 asp, float n, float px, int motif) {
     if (motif == 1) {                                  // lights of the deep sea: a small core, a wide glow, some flare up
       float s = .06 + .1 * r1 * r1, on = .35 + .65 * pow(.5 + .5 * sin(TAU * (pat.z + r2)), 3.);
       line = max(line, there * on * smoothstep(s + aa, s - aa, r)); glow += there * on * exp(-r * r / (s * s * 10.)) * 1.6;
-    } else if (motif == 9) {                           // spores: round, of many sizes, the large ones with a ring
-      float s = .07 + .17 * r1 * r1, ring = r1 > .45 ? smoothstep(.035 + aa, .035 - aa, abs(r - s * 1.75)) * .6 : 0.;
-      line = max(line, there * max(smoothstep(s + aa, s - aa, r), ring)); glow += there * exp(-r * r / (s * s * 5.)) * .5;
+    } else if (motif == 9) {                           // a mushroom: it stands on the line and grows away from the body
+      if (r2 < .3) continue;
+      float s = .34 + .3 * r1, bow = (r1 - .5) * .5; vec2 m = vec2(q.x, -q.y) / s + vec2(0., .5); float b = aa / s * 1.4;
+      float at = m.x - bow * m.y * m.y, stem = smoothstep(b, -b, abs(at) - mix(.1, .06, m.y)) * step(0., m.y) * step(m.y, .95);
+      vec2 h = vec2(m.x - bow, m.y - .82); float wide = .46 + .16 * r2, tall = .34 + .3 * fract(r1 * 7.), rim = .07 * cos(h.x / wide * 1.57);
+      float cap = smoothstep(b, -b, (length(vec2(h.x / wide, max(0., h.y + rim) / tall)) - 1.) * tall) * smoothstep(-b, b, h.y + rim);
+      float spots = smoothstep(.1 + b, .1 - b, length(h - vec2(-.16, .2))) + smoothstep(.08 + b, .08 - b, length(h - vec2(.17, .13))) + smoothstep(.055 + b, .055 - b, length(h - vec2(.03, .33)));
+      line = max(line, there * max(stem * .62, cap * mix(.8, .25, min(1., spots)) + cap * .5 * smoothstep(.12, .0, h.y + rim)));
+      glow += there * exp(-dot(h, h) * 3.) * .55;
     } else {                                           // leaves to both sides of the line, with a rib
       float t = r2 > .5 ? .8 : 2.34; vec2 l = vec2(cos(t) * q.x + sin(t) * q.y, cos(t) * q.y - sin(t) * q.x) / (.45 + .25 * r1);
       float w = .34 * sqrt(max(0., l.x)) * (1. - l.x) * 1.5, in1 = l.x > 0. && l.x < 1. ? smoothstep(w + aa, w - aa, abs(l.y)) : 0.;
@@ -324,6 +366,89 @@ vec2 strung(vec2 P, vec2 ud, vec2 asp, float n, float px, int motif) {
   }
   return vec2(line, min(2., glow)) * 1.35;
 }
+// spores: fine dust that comes off the forms in clouds, drifts away from them and fades (pat.z: its way, it repeats)
+float dust(vec2 P, vec4 F, float n, float px) {
+  vec2 away = -normalize((F.ba - .5) + 1e-5); float sum = 0.;
+  for (int l = 0; l < 2; l++) {
+    float N = l < 1 ? 34. : 58.; vec2 cell = floor(P * N);
+    for (int y = -1; y <= 1; y++) for (int i = -1; i <= 1; i++) {
+      vec2 id = cell + vec2(i, y) + float(l) * 71.; float r1 = rnd(id), r2 = rnd(id + 31.7), f = fract(pat.z + r1);
+      vec2 C = cell + vec2(i, y) + .5 + (vec2(r2, rnd(id + 5.1)) - .5) * .7 + away * (f - .5) * .9; float s = (.09 + .16 * r2 * r2);
+      sum += smoothstep(s + px * N, s - px * N, length(P * N - C)) * sin(3.14159 * f) * (.4 + .6 * r1);
+    }
+  }
+  return sum * smoothstep(.35, .7, waver(P * 6. + 3.) * .6 + waver(P * 15.) * .4);
+}
+${BODILY}
+// the outline of the motif near C, worked out once for every depth (the program edge): the place and which way it goes uphill
+bool outline(vec2 C, vec2 asp, out vec2 root, out vec2 up) {
+  vec2 at = C / asp; vec4 E = texelFetch(tE, ivec2(clamp(at, 0., .9999) * vec2(textureSize(tE, 0))), 0);
+  up = E.ba * 2. - 1.; root = C + (E.rg - .5) * .25;
+  if (length(up) < .5 || any(notEqual(at, clamp(at, 0., 1.)))) return false;
+  up = normalize(up); return true;
+}
+// jellyfish: they swim along the outline, all the same way round, the bell ahead, the threads streaming behind
+vec2 jellies(vec2 P, vec2 asp, float px) {
+  float line = 0., glow = 0.;
+  for (int l = 0; l < 2; l++) {
+    float N = pat2.x * (l < 1 ? .62 : 1.1); vec2 cell = floor(P * N);
+    for (int y = -1; y <= 1; y++) for (int i = -1; i <= 1; i++) {
+      vec2 id = cell + vec2(i, y); float r1 = rnd(id + float(l) * 37.), r2 = rnd(id + 17.3);
+      vec2 C = (id + .5 + (vec2(r1, r2) - .5) * .3) / N, at, up;
+      if (length(C - P) * N > 1.6 || !outline(C, asp, at, up)) continue;
+      float f = fract(pat.z + r1), beat = sin(TAU * (pat.z * 3. + r2)), way = (f - .5) * 1.3 + .03 * beat;
+      at -= up * (.1 + .16 * r2) / N; vec2 go = vec2(up.y, -up.x);
+      for (int k = 0; k < 3; k++) {                    // along the line of equal height it is on, so it follows every bend
+        vec2 w = texture(tR, at / asp).ba - .5; if (length(w) > .004) go = normalize(vec2(w.y, -w.x));
+        at += go * way * .333 / N;
+      }
+      go = normalize(go + vec2(go.y, -go.x) * .25 * sin(TAU * (pat.z + r1)));
+      float s = .42 + .2 * r2, b = px * N / s * 1.4, there = smoothstep(0., .18, f) * smoothstep(1., .82, f);
+      vec2 d = (P - at) * N / s, m = vec2(d.x * go.y - d.y * go.x, dot(d, go));
+      if (dot(m, m) > 1.4) continue;
+      vec2 h = vec2(m.x / (.34 - .05 * beat), (m.y - .1) / (.4 + .06 * beat)); float rr = length(h), hemline = smoothstep(-b, b, m.y - .1 + .035 * cos(m.x * 34.));
+      float bell = smoothstep(1. + b * 2.5, 1. - b * 2.5, rr) * hemline, rim = bell * smoothstep(.7, 1., rr), back = .1 - m.y, threads = 0.;
+      for (int k = -2; k <= 2; k++) threads = max(threads, smoothstep(.02 + b, .02 - b, abs(m.x - float(k) * .11 * (1. - .45 * back) - .11 * back * sin(back * 8. - TAU * (pat.z * 2. + r2) + float(k) * .5))));
+      threads *= step(0., back) * smoothstep(1.1, .2, back);
+      line = max(line, there * max(bell * .42 + rim * .6, threads * .75)); glow = max(glow, there * exp(-dot(m, m) * 5.) * .9);
+    }
+  }
+  return vec2(line, glow) * 1.35;
+}
+// fractal branches that grow out of the motif: each has its root on the outline (found where the depth jumps, on the way
+// uphill through its cell), forks again and again, every fork a smaller copy of the whole, and grows and withdraws
+vec2 boughs(vec2 P, vec2 asp, float px) {
+  float line = 0., glow = 0.;
+  for (int l = 0; l < 2; l++) {
+    float N = pat2.x * (l < 1 ? 1. : 1.7); vec2 cell = floor(P * N);
+    for (int y = -1; y <= 1; y++) for (int i = -1; i <= 1; i++) {
+      vec2 id = cell + vec2(i, y); float r1 = rnd(id + float(l) * 37.), r2 = rnd(id + 17.3);
+      vec2 C = (id + .5 + (vec2(r1, r2) - .5) * .4) / N, root, up;
+      if (length(C - P) * N > 1.5 || !outline(C, asp, root, up)) continue;
+      vec2 out1 = -normalize(texture(tR, root / asp).ba - .5 + up * .02), d = (P - root) * N;
+      float size = .62 + .4 * r2, life = .5 - .5 * cos(TAU * (pat.z + r1)), g = smoothstep(.0, .75, life) * 7.;
+      if (fract(r1 * 7.) < .55 * mat.w / .6) out1 = -out1;   // on a motif that is transformed some grow inwards, over the body
+      if (dot(d, d) > size * size * 1.35) continue;
+      vec2 q = vec2(d.x * out1.y - d.y * out1.x, dot(d, out1)) / size; float scale = 1., aa = px * N / size;
+      float turn = .42 + .2 * r1 + .06 * sin(TAU * (pat.z + r2)), lean = (r2 - .5) * .5, len = .3;
+      for (int k = 0; k < 7; k++) {
+        float grown1 = clamp(g - float(k), 0., 1.); if (grown1 <= 0.) break;
+        float h = clamp(q.y, 0., len * grown1), w = .02 * (1. - .4 * h / len), far = length(q - vec2(0., h)) * scale, thick = max(w * scale, aa * .6);
+        line = max(line, smoothstep(thick + aa, thick - aa, far) * (1. - .07 * float(k)));
+        glow = max(glow, exp(-far * far * 900.) * .8);
+        q.y -= len; float a = turn + lean * (q.x > 0. ? 1. : -1.); q.x = abs(q.x);       // both sides at once: the fork
+        q = mat2(cos(a), sin(a), -sin(a), cos(a)) * q / .74; scale *= .74;
+      }
+    }
+  }
+  return vec2(line, glow) * 1.3;
+}
+// smoke: wisps wound about themselves
+float wisp(vec2 p) {
+  p += 1.9 * vec2(waver(p * .9 + 3.), waver(p * .9 + 11.)); p.x += .8 * waver(p * 2.3);
+  float a = .6 * waver(p) + .28 * waver(p * 2.2 + 5.) + .12 * waver(p * 5.1);
+  return .55 * smoothstep(.4, .75, a) + pow(1. - abs(2. * fract(a * 2.6) - 1.), 5.) * smoothstep(.25, .5, a);
+}
 // the form seen as a net of flat triangles: its lines run straight and turn in clear corners
 float facets(vec2 P, vec2 ud, vec2 asp) {
   float N = pat2.x; vec2 s = vec2(P.x + P.y * .57735, P.y * 1.1547) * N, i = floor(s), f = s - i;
@@ -331,30 +456,31 @@ float facets(vec2 P, vec2 ud, vec2 asp) {
   float b = CORNER(i + vec2(1., 0.)), c = CORNER(i + vec2(0., 1.));
   return f.x + f.y < 1. ? mix(0., b, f.x) + c * f.y + CORNER(i) * (1. - f.x - f.y) : b * (1. - f.y) + c * (1. - f.x) + CORNER(i + 1.) * (f.x + f.y - 1.);
 }
-// #343: how much a place belongs to somebody standing there: near, and nearer than the same height of the picture has it
-// elsewhere – so the floor does not count, however near it is
-float bodily(vec2 ud) {
-  float z = texture(tD, ud).r, low = 1., next = 1.;
-  for (int i = 0; i < 9; i++) {
-    float s = texture(tD, vec2(.03 + .1175 * float(i), ud.y)).r;
-    if (s < low) { next = low; low = s; } else next = min(next, s);
-  }
-  return smoothstep(.14, .4, z) * smoothstep(.05, .16, z - next);
+// #345: how far the material has grown here (x) and the bright edge it grows with (y): it begins at the contours, where the
+// form falls away, and closes over the middle last, wavering like something alive
+vec2 growth(vec2 P, float z, float form) {
+  if (grown > .999) return vec2(1., 0.);
+  float late = .5 * smoothstep(.45, 1., form / max(z, .05)) + .36 * waver(P * 5.) + .14 * waver(P * 17.), m = smoothstep(late, late + .1, .26 + .84 * grown) * smoothstep(0., .06, grown);
+  return vec2(m, 4. * m * (1. - m));
+}
+// #345: the dream lies on the body: hung up where the motif stands, drawn around its forms, mirrored at its edges
+vec3 dreamt(vec2 u, vec2 nn) { vec2 q = .5 + (u - pat2.zw) * 1.25 + nn * .07; return texture(tM, 1. - abs(1. - mod(q, 2.))).rgb; }
+float unfaced(vec2 ud) {
+  float f = 1.;
+  for (int i = 0; i < 4; i++) if (faces[i].z > 0.) f = min(f, smoothstep(1.5, 2.4, mix(1., 1.5, smoothstep(.1, .4, faces[i].z)) * length((ud - faces[i].xy - vec2(0., faces[i].w * .15)) / faces[i].zw)));
+  return f;
 }
 vec3 contours(vec3 col, vec2 u, vec2 ud, vec3 g, float a) {
   int motif = int(pat2.y + .5);
   vec2 asp = vec2(box.x / box.y, 1.), P = u * asp, c = (u - pat2.zw) * asp; vec4 F = texture(tR, ud);
   float n = pat.x * 2.2, px = length(vec2(dFdx(P.x), dFdy(P.y))) * .75, l = lum(col);
   float x = (motif == 8 ? facets(P, ud, asp) : F.r) * n + pat.w * (waver(P * 5.) + .5 * waver(P * 11.)) - pat.z;
-  if (motif == 6) {                                    // the same turn again and again, each time smaller
-    vec2 q = c; float s = .5, sum = 0.;
-    for (int i = 0; i < 5; i++) { q = abs(q) - s * .42; q = mat2(.8, .6, -.6, .8) * q; sum += s * abs(q.x); s *= .56; }
-    x += sum * pat2.x;
-  }
   float step1 = length(vec2(dFdx(x), dFdy(x))) + 1e-5, d = abs(fract(x) - .5), e = .5 * pat.y, dark = 0.;
   float line = 1. - smoothstep(e - step1, e + step1, d), glow = exp(-d * d / (e * e * 3. + .004));
-  if (motif == 1 || motif == 9 || motif == 10) {
-    vec2 s = strung(P, ud, asp, n, px, motif); float thread = motif == 10 ? line : 0.;
+  if (motif == 1 || motif == 6 || motif == 9 || motif == 10) {
+    vec2 s = motif == 6 ? (F.g > .05 ? boughs(P, asp, px) : vec2(0.)) : strung(P, ud, asp, n, px, motif); float thread = motif == 10 ? line : motif == 6 ? .35 * line : 0.;
+    if (motif == 1 && F.g > .05) { vec2 j = jellies(P, asp, px); s = vec2(max(s.x * .8, j.x), max(s.y * .8, j.y)); }
+    if (motif == 9) s.x = max(s.x, 1.1 * dust(P, F, n, px));
     line = max(s.x, thread * .7); glow = max(s.y, glow * (motif == 1 ? .3 : .1));
   } else if (motif == 2) {                             // a brush: it swells, runs dry and lifts off; a shadow with a bright edge
     float w = e * (.5 + 1.7 * waver(P * 4. + 9.)), dry = smoothstep(.2, .5, waver(vec2(fract(x) * 26., (P.x + P.y) * 5.)) + .45 * waver(P * 3.));
@@ -365,36 +491,48 @@ vec3 contours(vec3 col, vec2 u, vec2 ud, vec3 g, float a) {
   } else if (motif == 4) {                             // curtains: a bright hem, rays that fade away from the body
     float f = 1. - fract(x), ray = waver(vec2(P.x * pat2.x + 5. * waver(P * 4.), P.y * 2.));
     line = smoothstep(0., .05 + step1, f) * exp(-f * 8.) * (.5 + .8 * ray); glow = smoothstep(0., .08 + step1, f) * exp(-f * 2.2) * 3.6 * smoothstep(.25, .8, ray) * smoothstep(1., .8, f);
-  } else if (motif == 5) {                             // smoke: threads that part and dissolve, no edge anywhere
-    float t = waver(P * 3. + 7.), s = waver(P * 7. + t * 3.), r = 1. - abs(2. * fract(x + t * 1.6 + s * .5) - 1.);   // (wound about itself)
-    line = 0.; glow = (2.2 * pow(r, 7.) + .9 * r * r * s) * smoothstep(.2, .6, waver(P * 2.6 - 3.));
-  } else if (motif == 6) {                             // between two lines the same once more, finer
-    float d3 = abs(fract(x * 3.) - .5); line = max(line, (1. - smoothstep(.1 - step1 * 3., .1 + step1 * 3., d3)) * .4 * smoothstep(.16, .08, step1));
+  } else if (motif == 5) {                             // smoke: it rises off the forms in wisps that part and dissolve (two, each faded out where its way starts over)
+    vec2 p = vec2(P.x * 5.5 + F.r * 2., P.y * 3.2); float f = fract(pat.z), f2 = fract(pat.z + .5);
+    line = 0.; glow = 3.4 * mix(wisp(p + vec2(0., f * 2.4)), wisp(p + vec2(7.3, f2 * 2.4)), abs(2. * f - 1.)) + .25 * glow;
   } else if (motif == 7) {                             // rings of lotus leaves around the motif, each ring set between the leaves of the last
     float turn = atan(c.y, c.x) / TAU * pat2.x + .5 * floor(x), t = abs(fract(turn) - .5) * 2., f = fract(x), far = px * pat2.x / (3.14 * length(c) + .02);
     float h = sqrt(max(0., 1. - t)), soft = step1 + far * .6, w = e * .5;
     line = max(1. - smoothstep(w, w + soft * 1.5, abs(f - h * .94)), .55 * (1. - smoothstep(w * .7, w * .7 + soft * 1.5, abs(f - h * .55))));
     line *= 1.3 * smoothstep(.5, .2, far); glow = .3 * smoothstep(h, h * .3, f) * smoothstep(0., .2, f);
   }
-  float q = (texture(tD, ud).r - wave.x) / wave.y, light = min(1.3, .3 + 1.4 * max(g.r, max(g.g, g.b)) + .9 * wave.z * exp(-q * q));
+  float q = (texture(tD, ud).r - wave.x) / wave.y, much = clamp(mat.w / .6, 0., 1.), light = min(1.3 + .3 * much, .3 + .35 * much + 1.4 * max(g.r, max(g.g, g.b)) + .9 * wave.z * exp(-q * q));   // (much: how far the motif is transformed)
   float steep = length(F.ba - .5) * 16. * n / 540.;    // lines of the form itself per pixel of a small screen
   float clear = 1.;
-  if (motif != 1 && motif != 5 && motif != 9) clear = smoothstep(.3, .1, step1) * smoothstep(.002, .009, steep);   // too close lines would flicker, on a flat place be blots
+  if (motif != 1 && motif != 5 && motif != 6 && motif != 9) clear = smoothstep(.3, .1, step1) * smoothstep(.002, .009, steep);   // too close lines would flicker, on a flat place be blots
   vec3 hueOf = g / max(1e-3, max(g.r, max(g.g, g.b)));
-  float k = a * F.g * light * clear * (mat.x < .5 ? mix(1., 3. * smoothstep(.1, .5, F.g), mat.y) : 1.);   // (#343: a person bears more light, their face less)
+  vec3 D = texture(tD, ud).rgb; float on = mat.y > 0. ? mat.y * bodily(ud) : 0.; vec2 gw = growth(P, D.r, F.r);
+  // the further the motif is transformed, the more its whole body bears, not its edges alone, and on dark cloth as well
+  float bears = mix(F.g, max(F.g, .95), much * on * unfaced(ud));
+  float k = a * bears * light * clear * (mat.x < .5 ? mix(1., 3. * smoothstep(.1, .5, bears), mat.y) : 1.) * mix(1., gw.x, on) * (mat.x > 4.5 ? 1. - .6 * on : 1.) * mix(1., mix(.3, 1., unfaced(ud)), much * on) * (motif == 5 ? 1. - .55 * much : 1.);   // (#343: a person bears more light, their face less)
+  if (mat.x < 4.5 && much * on > 0.) {                 // and it takes on the colour of what it turns into
+    vec3 wash = mat.x < .5 || mat.x > 3.5 ? hueOf : mat.x < 1.5 ? vec3(1., .76, .36) : mat.x < 2.5 ? vec3(1., .62, .42) : vec3(.92, .95, 1.);
+    float lw = .04 + 1.15 * l; col = mix(col, wash * lw / max(.35, lum(wash)) * .8, .6 * much * much * on * gw.x * unfaced(ud));
+  }
   vec3 bare = col;
   col *= 1. - min(1., k) * max(.25 * (1. - max(line, glow)), .8 * dark);
-  col += hueOf * (line * .7 + glow * .3) * k * (.26 + 1.5 * l) * (1. - col);
+  col += hueOf * (line * .7 + glow * .3) * min(k, 1.6) * (.26 + (motif == 6 || motif == 8 ? .75 : .4) * much + 1.5 * l) * (1. - col);
   // #343: a material lies on the body, shaded and lit like it – a face keeps clear twice over
-  float on = mat.y * bodily(ud);
-  if (mat.x > .5 && on > 0.) {
-    float s = clamp(max(motif == 2 ? dark : line, glow * .55), 0., 1.), km = min(1., 1.7 * a * F.g * F.g * clear) * s, lit = .5 + .6 * light, deep = 1. - smoothstep(.04, .3, l);
+  if (mat.x > 4.5 && on > 0.) {
+    vec2 nn = D.gb * 2. - 1.; vec3 c = dreamt(u, nn);
+    float own = on * unfaced(ud) * mix(.2, 1., smoothstep(.03, .3, bears)) * min(1., 1.5 * a), l0 = lum(bare), lit = .55 + .5 * light;
+    vec3 glowing = c * smoothstep(.03, .4, lum(c)) * 1.35;
+    vec3 m = mat.x < 5.5 ? c * (.16 + .3 * much + 1.25 * l0) * lit + c * .12 : bare * .45 + glowing * (.25 + .35 * much + 1.4 * l0) * lit * (1. - bare * .45);   // as light: the body in the dark, the bright parts of the dream thrown on it
+    col = mix(col, m, own * gw.x * (mat.x < 5.5 ? .92 : 1.));
+    col += (c * .6 + .4) * gw.y * own * .45 * (1. - col);
+  } else if (mat.x > .5 && on > 0.) {
+    on *= gw.x;
+    float s = clamp(max(motif == 2 ? dark : line, glow * .55), 0., 1.), km = min(1., 1.7 * a * bears * bears * clear) * s, lit = .5 + .6 * light, deep = 1. - smoothstep(.04, .3, l);
     vec2 way = vec2(dFdx(x), dFdy(x)) / step1;           // raised: the edge towards the light from above is bright, the other dark
     float rim = 4. * s * (1. - s) * (fract(x) < .5 ? 1. : -1.) * (way.x * .5 - way.y * .85), up = max(rim, 0.), low = max(-rim, 0.);
     vec3 m = bare;
     if (mat.x < 1.5) m = mix(m, vec3(1., .74, .3) * (.2 + .9 * l) * lit, km) + vec3(1., .86, .55) * up * .4 * km - m * low * .5 * km;
-    else if (mat.x < 2.5) m = m * mix(vec3(1.), vec3(.46, .2, .1), km * .92) + vec3(.5, .2, .09) * deep * km * .5;
-    else if (mat.x < 3.5) m = m * mix(vec3(1.), vec3(.1, .11, .16), km * .9) + (hueOf * .5 + .5) * deep * km * .3;   // on black cloth the ink is pale
+    else if (mat.x < 2.5) m = m * mix(vec3(1.), vec3(.46, .2, .1), km * .92) + vec3(.5, .2, .09) * deep * km * (.5 + .5 * much);
+    else if (mat.x < 3.5) m = m * mix(vec3(1.), vec3(.1, .11, .16), km * .9) + (hueOf * .5 + .5) * deep * km * (.3 + .45 * much);   // on black cloth the ink is pale
     else m = m * (1. + .3 * km) + (hueOf * .5 + .5) * (up * .5 + low * .2 + .1) * km * (1. - m);
     col = mix(col, m, min(1., on));
   }
@@ -566,7 +704,9 @@ void main() {
     // reads: the maps on the same way into each other as their pictures, and steadied in time like the smoothing. All of
     // it exists only while the light is on.
     const maps = new Map(), room = target(gl.LINEAR, precise || BYTES), room2 = target(gl.LINEAR, precise || BYTES);
-    const form = target(gl.LINEAR, precise || BYTES), form2 = target(gl.LINEAR, precise || BYTES), hill = target(gl.LINEAR, precise || BYTES), hill2 = target(gl.LINEAR, precise || BYTES);   // the relief, only while the patterns show
+    const form = target(gl.LINEAR, precise || BYTES), form2 = target(gl.LINEAR, precise || BYTES), hill = target(gl.LINEAR, precise || BYTES), hill2 = target(gl.LINEAR, precise || BYTES), edge = target(gl.NEAREST, precise || BYTES);   // the relief, only while the patterns show
+    // #345: the picture of the dream that lies on the motif, and a second buffer to let the next one soak in
+    const dreamTex = texture(gl.LINEAR); let cloth = null, cloth2 = null, clothOf = null, clothRest = 0, clothK = 0;
     const swapped = (p, q) => { [p.tex, q.tex, p.fbo, q.fbo] = [q.tex, p.tex, q.fbo, p.fbo]; }, roomTurn = () => swapped(room, room2);
     let formReady = false, roomReady = false, roomOf = '', roomRest = 1, roomK = 0, roomAge = 0;
     function mapOf(el, bmp) {
@@ -580,10 +720,33 @@ void main() {
       }
       return m;
     }
+    // #345: how much of the dream's material may show (0: the dream has painted nothing yet)
+    function clothStep(f) {
+      const want = f.light && f.light.mat && f.light.mat[0] > 4, bmp = want ? f.stuff : null;
+      if (!want || !bmp || !bmp.width) {
+        if (!want && cloth) { for (const t of [cloth, cloth2]) { gl.deleteFramebuffer(t.fbo); gl.deleteTexture(t.tex); } cloth = cloth2 = null; }
+        clothOf = null; clothK = 0;
+        return 0;
+      }
+      if (bmp !== clothOf) {
+        gl.bindTexture(gl.TEXTURE_2D, dreamTex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bmp);
+        clothOf = bmp; clothRest = 1;
+      }
+      if (!cloth) { cloth = target(gl.LINEAR, precise || BYTES); cloth2 = target(gl.LINEAR, precise || BYTES); }
+      const fresh = [fit(cloth, bmp.width, bmp.height), fit(cloth2, bmp.width, bmp.height)].some(Boolean);
+      if (fresh || clothRest > SETTLED) {
+        const share = fresh ? 1 : 1 - Math.exp(-f.dt / 0.5);
+        draw('soak', { share }, { acc: cloth.tex, tNew: dreamTex }, cloth2); swapped(cloth, cloth2);
+        clothRest *= 1 - share; shown = '';
+      }
+      clothK += (1 - clothK) * (1 - Math.exp(-f.dt / 0.6)); if (clothK > 0.996) clothK = 1;
+      return clothK;
+    }
     // how much of the light may show (0: no depth yet, or none came for a while); brings the room up to date
     function roomStep(f, front, back, p) {
       const lines = !!f.light && f.light.p > 0;
-      if (!lines && form.w > 1) for (const t of [form, form2, hill, hill2]) fit(t, 1, 1);
+      if (!lines && form.w > 1) for (const t of [form, form2, hill, hill2, edge]) fit(t, 1, 1);
       if (!lines) formReady = false;
       if (!f.light || !(f.light.k > 0 || lines)) {
         if (room.w > 1) { fit(room, 1, 1); fit(room2, 1, 1); for (const m of maps.values()) gl.deleteTexture(m.tex); maps.clear(); }
@@ -621,6 +784,7 @@ void main() {
         draw('broad', { dir: [1 / bw, 0], first: 1 }, { src: room.tex }, hill); draw('broad', { dir: [0, 1 / bh], first: 0 }, { src: hill.tex }, hill2);
         draw('relief', { box: [sw, sh], cNew: cover(front.w, front.h, sw, sh), share: formReady ? 1 - Math.exp(-f.dt / (f.light.mat && f.light.mat[2] ? 0.1 : 0.4)) : 1, 'faces[0]': new Float32Array(f.light.faces || 16) }, { tD: room.tex, tB: hill2.tex, tN: front.tex, acc: form.tex }, form2);
         swapped(form, form2); formReady = true; shown = '';
+        fit(edge, bw * 2, bh * 2); draw('edge', { box: [sw, sh] }, { tD: room.tex, tR: form.tex }, edge);
       }
       // it comes softly with the first depth, and leaves softly when none has come for a while
       roomK = Math.max(0, Math.min(1, roomK + (roomReady && roomAge < 3 ? f.dt : -f.dt) / 1.2));
@@ -754,6 +918,7 @@ void main() {
         } else { smoothReady = false; smoothWait = 0; }
         const li = f.light, roomNow = roomStep(f, front, back, pair(8, 8, false));   // #344
         const lightK = roomNow && Math.min(1, li.k) * roomNow, lineK = roomNow && li.p > 0 ? Math.min(1, li.p) * roomNow : 0;
+        const clothNow = clothStep(f);                   // #345
         let result = null;
         if (k > 0) result = effects({ ...f, smoothing }, (pw, ph) => pair(pw, ph, false)); else prevAt = -1;
         const paintTex = paint ? painted(paint, f.fxSize[0], f.fxSize[1], f.dt) : null;
@@ -773,12 +938,13 @@ void main() {
         const vals = { ...lying.vals, rect: f.rect, smoothOn: smoothing ? 1 : 0, k, inv, br: f.br, master: f.master, lay,
           hue: hueMatrix(hue), sat: satMatrix(f.sat), warpK: wp ? wp.k : 0, warpN: wp ? wp.n : 0, sharp,
           pxNew: px(front), pxOld: px(back), pxS: [1 / smooth.w, 1 / smooth.h], paintK: paintTex ? paint.k : 0, tint: tint || NO_TINT,
-          lightK, lineK, ...(lineK > 0 ? { pat: li.pat, pat2: li.pat2 } : {}), mat: li && li.mat ? [li.mat[0], li.mat[1], 0, li.mat[3] * roomNow] : NO_TINT, ...(lightK + lineK > 0 ? { lampA: li.a, lampB: li.b, colA: li.ca, colB: li.cb, haze: li.haze, wave: li.wave } : {}) };
+          lightK, lineK, ...(lineK > 0 ? { pat: li.pat, pat2: li.pat2 } : {}), mat: li && li.mat ? [li.mat[0], li.mat[1] * (li.mat[0] > 4 ? clothNow : 1), 0, li.mat[3] * roomNow] : NO_TINT,
+          grown: li && li.grown ? li.grown[0] : 1, ...(li && li.mat ? { 'faces[0]': new Float32Array(li.faces || 16) } : {}), ...(lightK + lineK > 0 ? { lampA: li.a, lampB: li.b, colA: li.ca, colB: li.cb, haze: li.haze, wave: li.wave } : {}) };
         // a still picture (no motion or fade, the smoothing caught up, no effect, layer or light painting at work) is not drawn again
         const still = (!smoothing || rest <= SETTLED) && !result && !lay.some(Boolean) && !paintTex ? JSON.stringify(vals) : '';
         if (still && still === shown) return;
         shown = still; drawn++;
-        last = { vals, texs: { ...lying.texs, tS: smooth.tex, tF: (result || smooth).tex, tL0: layerTex[0], tL1: layerTex[1], tL2: layerTex[2], tWarp: warpTex, tP: paintTex || smooth.tex, tD: room.tex, tR: form.tex } };
+        last = { vals, texs: { ...lying.texs, tS: smooth.tex, tF: (result || smooth).tex, tL0: layerTex[0], tL1: layerTex[1], tL2: layerTex[2], tWarp: warpTex, tP: paintTex || smooth.tex, tD: room.tex, tR: form.tex, tE: edge.tex, tM: cloth ? cloth.tex : room.tex } };
         present();
       },
       // #205 (Pf-6 of #187): what the audience sees, small (w × h), as a canvas – without holding up the graphics card.
@@ -844,6 +1010,7 @@ void main() {
     let rebase = null;                                 // #215: a new picture took over: how the one before lies against it (Fx.morph.rel)
     // #205: the picture now coming – since when, over how long, and the flow field it comes along
     const coming = { at: 0, ms: 0, flow: null };
+    let stuff = null;                                  // #345: the picture of the dream that is the material
     const depths = new Map();                          // #344: picture element → the depth map of the picture in it
     const mixAt = now => coming.ms > 0 ? Math.max(0, Math.min(1, (now - coming.at) / coming.ms)) : 1;
     // the picture's place in the window when it is shown letterboxed ("contain"); written only when it changes
@@ -923,7 +1090,7 @@ void main() {
       chain.draw({ a, b, front, mix: mixAt(f.now), flow: coming.flow, mA: motion(a), mB: motion(b),
         rebase: rebase && [rebase.px, rebase.py, rebase.r * Math.PI / 180, rebase.s],
         tau: f.tau, dt: f.dt, fx: f.fx, k: fxK, br: f.br, sat: f.sat, master, layers: layers.map(l => l.on() ? l : null), warp: f.warp || null, sharp: f.sharp || 0, poi: f.poi, light: f.light || null,
-        depthA: depths.get(a) || null, depthB: depths.get(b) || null,
+        depthA: depths.get(a) || null, depthB: depths.get(b) || null, stuff,
         dpr: devicePixelRatio || 1, rect, ...laid });
     }
     return {
@@ -942,6 +1109,8 @@ void main() {
       },
       // #344: the depth map of the picture now in el (an ImageBitmap of depth.py's JPEG) – may come later than the picture
       depth(el, map) { if (map) depths.set(el, map); else depths.delete(el); },
+      // #345: the picture of the dream (an ImageBitmap) that lies on the motif as its material; null: none
+      stuff(bmp) { if (stuff && stuff !== bmp && stuff.close) stuff.close(); stuff = bmp; },
       // one screen frame. f: {front (the picture element now shown), now (ms), dt (s), tau (smoothing, s), fx (the
       // effects' numbers as fx.js takes them, or null), k (how much of the effects shows, 0…1), sc (zoom of the whole
       // box), br, sat (brightness and saturation, 1 = unchanged), master (0…1), fps (#210: the WebGL chain draws at

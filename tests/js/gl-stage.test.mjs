@@ -97,15 +97,26 @@ test('WebGL 2 chain against the Canvas 2D drawing', { skip: !chrome && !process.
     assert.ok(l.bare <= 0.6, 'without depth there are none');
     assert.ok(l.seen > 0.3 && l.apart > 0.3, 'every motif is drawn, and no two are alike');
     assert.ok(l.face < 0.6 * l.mean, 'a face gets hardly any');
+    assert.ok(l.wall < 0.2, `the room behind stays nearly free of every motif (${l.wall})`);
     assert.ok(l.kept, 'every edge of the picture is still where it was');
   });
   await t.test('a material lies on who stands there, not on the floor, hardly on a face (#343)', st => {
     st.diagnostic(JSON.stringify(report.body));
     const b = report.body;
     assert.ok(b && b.gold > 1 && b.apart > 0.2, 'the materials are seen, and no two are alike');
+    assert.ok(b.full > 1.4 * b.some, `the slider at its end transforms the whole body, dark cloth as well (${b.full} against ${b.some})`);
     assert.ok(b.floor < 0.1, 'a floor as near as the figure gets none');
     assert.ok(b.face < 0.25 * b.gold, 'a face gets hardly any');
     assert.ok(b.wall > 40 && Math.abs(b.front) < 6, 'the room behind gets dark, the figure does not');
+  });
+  await t.test('a picture of the dream is the material: on the figure alone, grown as far as it says, never on a face (#345)', st => {
+    st.diagnostic(JSON.stringify(report.dream));
+    const d = report.dream;
+    assert.ok(d && d.painted > 40 && d.light > 20 && d.apart > 0.5, 'painted and as light, and the two differ');
+    assert.ok(Math.abs(d.none) < 12 && Math.abs(d.less) < 12, 'nothing before the dream has painted, nothing before it has grown');
+    assert.ok(d.half > 0.1 * d.all && d.half < 0.9 * d.all, 'half grown: a part of it');
+    assert.ok(d.floor < 0.2, 'the floor gets none');
+    assert.ok(d.face < 0.1 * d.all, 'a face stays as it is');
   });
   await t.test('the room light reads the picture without the master (#212)', st => {
     st.diagnostic(JSON.stringify(report.light));

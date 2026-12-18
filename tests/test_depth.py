@@ -273,10 +273,13 @@ def local(server):
 
 
 def test_the_stage_gets_the_map_of_its_picture(server, feed, monkeypatch):
+    rows = []
+
     async def ask(fn, *args):
         assert fn is depth.live_map
         feed.live["ready"] = True
-        return depth.Live(bright).map(*args)
+        rows.append(args[1])
+        return depth.Live(bright).map(args[0])
     monkeypatch.setattr(feed, "_ask", ask)
     c = local(server)
     r = c.post("/depth", content=jpeg(disc()))
@@ -288,6 +291,36 @@ def test_the_stage_gets_the_map_of_its_picture(server, feed, monkeypatch):
     assert c.post("/depth", content=jpeg(disc())).status_code == 413
     feed.live["busy"] = True
     assert c.post("/depth", content=b"x").status_code == 429
+    # #348: the input's picture has its own turn and its own range, whatever the shown ones do
+    monkeypatch.setattr(feed, "MAX_PICTURE", 10 ** 6)
+    assert c.post("/depth?of=input", content=jpeg(disc())).status_code == 200
+    assert set(rows[:-1]) == {"shown"} and rows[-1] == "input" and feed.live["busy"] and not feed.live["guiding"]
+    feed.live["guiding"] = True
+    assert c.post("/depth?of=input", content=b"x").status_code == 429
+
+
+def test_each_row_of_pictures_keeps_its_own_range(monkeypatch):
+    monkeypatch.setattr(depth, "_live", {})
+    monkeypatch.setattr(depth, "engine", lambda: bright)
+    depth.live_map(jpeg(disc()))
+    depth.live_map(jpeg(disc(fore=120)), "input")
+    assert set(depth._live) == {"shown", "input"} and depth._live["shown"].ends != depth._live["input"].ends
+
+
+def test_a_process_let_go_for_the_other_picture_is_a_failure_not_a_cancelled_request(feed, monkeypatch):
+    import asyncio
+    import concurrent.futures
+
+    class Pool(concurrent.futures.Executor):
+        def submit(self, fn, *a, **k):
+            f = concurrent.futures.Future()
+            f.cancel()
+            f.set_running_or_notify_cancel()
+            return f
+    monkeypatch.setitem(feed.live, "pool", Pool())
+    monkeypatch.setitem(feed.live, "ready", True)
+    with pytest.raises(OSError):
+        asyncio.run(feed._ask(depth.live_map, b"x", "input"))
 
 
 def test_a_dead_model_rests_and_says_so(server, feed, monkeypatch):
@@ -376,7 +409,7 @@ def test_output_windows_get_map_and_light_dream_windows_do_not(server, monkeypat
     monkeypatch.setattr(server.hub, "windows", windows)
     monkeypatch.setattr(server.output.outbox, "post", lambda v, t: told.append((v, t)) or True)
     with client(server, "local").websocket_connect(ws_url(server, "/out", "local")) as ws:
-        for m in ({"depth": {"n": 1, "d": "x" * 20000}}, {"light": {"k": 1}}, {"smooth": 1}, {"depth": {"d": "x" * 200000}}):
+        for m in ({"depth": {"n": 1, "d": "x" * 20000}}, {"light": {"k": 1}}, {"stuff": "x" * 20000}, {"smooth": 1}, {"depth": {"d": "x" * 200000}}):
             ws.send_text(json.dumps(m))
         for _ in range(100):
             if any('"smooth"' in t for _, t in told):
@@ -384,7 +417,7 @@ def test_output_windows_get_map_and_light_dream_windows_do_not(server, monkeypat
             time.sleep(0.02)
         time.sleep(0.1)
     mine = [(v, next(iter(json.loads(t)))) for v, t in told if v in ("o", "w") and "feeds" not in t]
-    assert sorted(mine) == [("o", "depth"), ("o", "light"), ("o", "smooth"), ("w", "smooth")]
+    assert sorted(mine) == [("o", "depth"), ("o", "light"), ("o", "smooth"), ("o", "stuff"), ("w", "smooth")]   # (#345: stuff)
 
 
 # ---------- the subconscious ----------

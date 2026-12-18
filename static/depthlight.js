@@ -3,7 +3,7 @@
 // chain (gl-stage.js) draws them with the depth of the picture, which Dream works out (depth.py) and `feed` fetches.
 //
 //   const light = DreamDepthLight.create();
-//   light.step({ dt, k, p, world, beat, near, faces, body, lines, material })   the numbers for the chain, or null while it is off
+//   light.step({ dt, k, p, world, beat, near, faces, body, dress, grow, self })   the numbers for the chain, or null while it is off
 //   const feed = DreamDepthLight.feed({ put, fetch });   the depth map for every picture the stage shows
 //
 // Everything here is pure but `feed` (which asks Dream over http): tests/js/depthlight.test.mjs.
@@ -16,12 +16,12 @@
   const MOTIFS = ['lines', 'glimmer', 'brush', 'graver', 'curtain', 'smoke', 'nested', 'lotus', 'facets', 'spores', 'leaves'];   // their numbers in the shader
   const LOOKS = {
     classic:   { a: [1.00, 0.80, 0.58], b: [0.56, 0.70, 1.00], haze: [0.70, 0.74, 1.00, 0.34], pace: 1.0, wave: 0.55, lines: [9, 0.22, 0.1, 0.35, 1, 'lines'] },
-    deepsea:   { a: [0.45, 0.95, 0.90], b: [0.40, 0.58, 1.00], haze: [0.30, 0.72, 0.86, 0.50], pace: 0.7, wave: 0.80, lines: [9, 0.2, 0.07, 0.6, 12, 'glimmer'] },
+    deepsea:   { a: [0.45, 0.95, 0.90], b: [0.40, 0.58, 1.00], haze: [0.30, 0.72, 0.86, 0.50], pace: 0.7, wave: 0.80, lines: [9, 0.2, 0.07, 0.6, 8, 'glimmer'] },
     ink:       { a: [1.00, 0.95, 0.86], b: [0.66, 0.74, 0.86], haze: [0.82, 0.84, 0.88, 0.26], pace: 0.7, wave: 0.35, lines: [6, 0.34, 0.05, 0.9, 1, 'brush'] },
     etching:   { a: [1.00, 0.90, 0.72], b: [0.80, 0.76, 0.70], haze: [0.90, 0.82, 0.68, 0.20], pace: 0.8, wave: 0.35, lines: [18, 0.3, 0.06, 0.12, 46, 'graver'] },
     aurora:    { a: [0.52, 1.00, 0.72], b: [0.72, 0.56, 1.00], haze: [0.44, 0.92, 0.76, 0.46], pace: 0.8, wave: 0.85, lines: [5, 0.3, 0.12, 0.7, 34, 'curtain'] },
     smoke:     { a: [1.00, 0.84, 0.66], b: [0.72, 0.80, 0.80], haze: [0.80, 0.80, 0.78, 0.56], pace: 0.6, wave: 0.40, lines: [5, 0.3, 0.07, 0.3, 1, 'smoke'] },
-    fractal:   { a: [1.00, 0.66, 0.86], b: [0.50, 0.86, 1.00], haze: [0.78, 0.66, 1.00, 0.32], pace: 1.3, wave: 0.80, lines: [7, 0.2, 0.12, 0.1, 5, 'nested'] },
+    fractal:   { a: [1.00, 0.66, 0.86], b: [0.50, 0.86, 1.00], haze: [0.78, 0.66, 1.00, 0.32], pace: 1.3, wave: 0.80, lines: [7, 0.14, 0.07, 0.1, 5.5, 'nested'] },
     yantra:    { a: [1.00, 0.80, 0.46], b: [1.00, 0.60, 0.56], haze: [1.00, 0.78, 0.50, 0.34], pace: 0.8, wave: 0.70, lines: [6, 0.16, 0.1, 0, 12, 'lotus'] },
     geometry:  { a: [0.92, 0.94, 1.00], b: [0.60, 0.76, 1.00], haze: [0.74, 0.80, 1.00, 0.22], pace: 1.0, wave: 0.50, lines: [7, 0.14, 0.08, 0, 6, 'facets'] },
     mushroom:  { a: [1.00, 0.70, 0.60], b: [0.62, 0.90, 0.66], haze: [0.84, 0.72, 0.92, 0.42], pace: 1.0, wave: 0.65, lines: [7, 0.1, 0.07, 0.4, 11, 'spores'] },
@@ -29,8 +29,29 @@
   };
   const TURN = 0.7;                                     // another world: its patterns come when the last ones have faded (s each)
   // #343: what the motifs are made of on a body (their numbers in the shader); which one a style world takes by itself
-  const MATERIALS = ['light', 'gold', 'henna', 'ink', 'glass'];
+  const MATERIALS = ['light', 'gold', 'henna', 'ink', 'glass', 'dream', 'dreamlight'];   // (#345: the last two are a picture of the dream, painted or as light)
   const MADE_OF = { ink: 'ink', etching: 'ink', yantra: 'gold', organic: 'henna', fractal: 'glass', geometry: 'glass' };
+  // the looks to choose from instead of the world's own: what it is made of, which motif, and the world whose light it
+  // has (none: those of the world that is on) – few, and no two alike
+  const BODIES = {
+    rings:      { stuff: 'light',      motif: 'lines',   world: 'classic' },
+    deepsea:    { stuff: 'light',      motif: 'glimmer', world: 'deepsea' },
+    aurora:     { stuff: 'light',      motif: 'curtain', world: 'aurora' },
+    gold:       { stuff: 'gold',       motif: 'lotus',   world: 'yantra' },
+    henna:      { stuff: 'henna',      motif: 'leaves',  world: 'organic' },
+    ink:        { stuff: 'ink',        motif: 'brush',   world: 'ink' },
+    dream:      { stuff: 'dream',      motif: '',        world: '' },
+    dreamlight: { stuff: 'dreamlight', motif: '',        world: '' },    // (the dream itself is what one sees: around it the world's own pattern)
+  };
+  // #345: the material grows over the motif from its contours and recedes again by itself: the seconds until it is all
+  // there, until it goes, until it has gone, until it comes again
+  const GROWS = [9, 20, 27, 31];
+  const ease = x => x * x * (3 - 2 * x);
+  function grownAt(t) {
+    t %= GROWS[3];
+    return t < GROWS[0] ? ease(t / GROWS[0]) : t < GROWS[1] ? 1 : t < GROWS[2] ? 1 - ease((t - GROWS[1]) / (GROWS[2] - GROWS[1])) : 0;
+  }
+  const SWITCH_S = 3;                                   // s: the transformation switched on grows out of the contours, switched off it goes back
   const worldOf = motif => Object.keys(LOOKS).find(w => LOOKS[w].lines[5] === motif);
   const WAVE_EVERY = 11, WAVE_S = 4.2;                  // seconds from wave to wave, and for its way from far to near
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r3 = v => Math.round(v * 1000) / 1000 + 0;
@@ -42,24 +63,36 @@
     return [near[0] + wide * Math.cos(phi), near[1] - lift + 0.2 * Math.sin(phi * 0.61 + 1), 0.6 + (s > 0 ? 0.95 : 0.48) * s];
   }
   function create() {
-    let k = 0, p = 0, went = 0, phi = 0.6, owed = 0, clock = 3, out = null, shown = null, lines = null, stuff = 0, there = 1, deep = 0;
+    let k = 0, p = 0, went = 0, phi = 0.6, owed = 0, clock = 3, out = null, shown = null, lines = null, stuff = 0, there = 1, deep = 0, grew = 0, grown = null, asked = 0, turn = null, over = 0;
     const near = [0.5, 0.5];
     const glide = (list, goal, s) => list.forEach((v, i) => { list[i] = v + (goal[i] - v) * s; });
     return {
       // dt (s), k and p (the sliders of the light and of the patterns, 0…1), world (the style world), beat (0…1), near ([x, y]: where the near things are),
       // faces ([x, y, half width, half height], the largest first: hardly any pattern there);
       // #343, the camera as the motif: body (0…1, how much a person is changed: light, patterns and material together),
-      // lines (a motif of MOTIFS, else the world's), material (of MATERIALS, else the world's), quick (pictures come fast)
-      step({ dt, k: want = 0, p: wantP = 0, world = 'classic', beat = 0, near: at = null, faces = [], body = 0, lines: own = '', material = '', quick = false }) {
+      // dress (one of BODIES, else as the world has it), quick (pictures come fast);
+      // #345: grow (0…1, how far the material has grown over the motif), self (it grows and recedes by itself, that far)
+      step({ dt, k: want = 0, p: wantP = 0, world = 'classic', beat = 0, near: at = null, faces = [], body = 0, dress = '', quick = false, grow = 1, self = false }) {
         want = clamp(+want || 0, 0, 1); wantP = clamp(+wantP || 0, 0, 1);
         body = clamp(+body || 0, 0, 1); want = Math.max(want, 0.6 * body); wantP = Math.max(wantP, body);
-        const line = LOOKS[worldOf(own)] ? LOOKS[worldOf(own)].lines : lookOf(world).lines;
-        const made = body > 0 ? Math.max(0, MATERIALS.indexOf(MATERIALS.includes(material) ? material : MADE_OF[world])) : 0;
-        if (want <= 0 && k < 0.004 && wantP <= 0 && p < 0.004) { k = p = deep = 0; out = shown = lines = null; return null; }
+        const own = body > 0 && Object.hasOwn(BODIES, dress) ? BODIES[dress] : null; world = own && own.world || world;
+        // switched on or off at once (the button, not a slider drawn along): everything comes out of the contours in SWITCH_S, or goes back there
+        if (Math.abs(body - asked) > 0.25 && (body <= 0 || asked <= 0)) turn = { t: 0, k, p, deep, over: deep > 0.004 ? over : 0 };
+        asked = body;
+        const going = turn && body <= 0 && lines;         // while it goes it stays what it was
+        const line = going ? lines : own && own.motif ? LOOKS[worldOf(own.motif)].lines : lookOf(world).lines;
+        const made = going ? stuff : body > 0 ? Math.max(0, MATERIALS.indexOf(own ? own.stuff : MADE_OF[world])) : 0;
+        if (!turn && want <= 0 && k < 0.004 && wantP <= 0 && p < 0.004) { k = p = deep = grew = 0; grown = null; out = shown = lines = null; return null; }
         owed += clamp(dt, 0, 0.25);
         if (out && owed < STEP - 0.002) return out;
         const d = owed, look = lookOf(world); owed = 0;
-        const soft = 1 - Math.exp(-d / 0.35); k += (want - k) * soft; deep += (body - deep) * soft; p += (wantP - p) * soft;
+        const soft = 1 - Math.exp(-d / 0.35);
+        let came = 1, from = 0;                         // how far the switch has come, and what it had grown over before
+        if (turn) {
+          turn.t += d; from = turn.over; const e = came = ease(Math.min(1, turn.t / SWITCH_S));
+          k = turn.k + (want - turn.k) * e; p = turn.p + (wantP - turn.p) * e; deep = turn.deep + (body - turn.deep) * e;
+          if (e >= 1) turn = null;
+        } else { k += (want - k) * soft; deep += (body - deep) * soft; p += (wantP - p) * soft; }
         if (want <= 0 && k < 0.004) k = 0;
         if (wantP <= 0 && p < 0.004) p = 0;
         if (!shown) shown = { a: [...look.a], b: [...look.b], haze: [...look.haze], pace: [look.pace], wave: [look.wave] };
@@ -70,6 +103,10 @@
         if (!lines) { lines = line; stuff = made; there = 1; }
         there = clamp(there + (lines === line && stuff === made ? d : -d) / TURN, 0, 1);      // two motifs are never mixed
         if (there <= 0) { lines = line; stuff = made; }
+        grew = self ? grew + d : 0;
+        const far = clamp(Number.isFinite(+grow) ? +grow : 1, 0, 1) * (self ? grownAt(grew) : 1); grown = grown === null ? far : grown + (far - grown) * soft;
+        if (Math.abs(far - grown) < 0.002) grown = far;
+        over = came < 1 ? from + ((body > 0 ? grown : 0) - from) * came : grown;
         const [n, broad, flow, waver, fine, motif] = lines;
         went = (went + d * flow * n / 4) % 2;           // the pattern repeats (the lotus every second ring): its way starts over unseen
         const more = 1 + 0.35 * clamp(beat, 0, 1), w = (clock % WAVE_EVERY) / WAVE_S;
@@ -77,20 +114,20 @@
         out = { k: r3(k), a: [...a.map(r3), r3(1.0 * more)], b: [...b.map(r3), r3(0.72 * more)], ca: shown.a.map(r3), cb: shown.b.map(r3),
           haze: shown.haze.map(r3), wave: w < 1 ? [r3(-0.3 + 1.6 * w), 0.16, r3(shown.wave[0] * Math.sin(Math.PI * w) * more), 0] : [0, 0.16, 0, 0],
           p: r3(p * there * there * (3 - 2 * there)), pat: [r3(n), r3(broad), r3(went), r3(waver)], pat2: [fine, MOTIFS.indexOf(motif), r3(near[0]), r3(near[1])],
-          mat: [stuff, r3(Math.min(1, deep * 1.5)), quick ? 1 : 0, r3(0.6 * deep)],
+          mat: [stuff, r3(Math.min(1, deep * 1.5)), quick ? 1 : 0, r3(0.6 * deep)], grown: [r3(over)],
           faces: Array.from({ length: 16 }, (_, i) => r3(+(faces[i >> 2] || [])[i % 4] || 0)) };
         return out;
       },
     };
   }
   // the numbers as an output window takes them from a message: anything else is no light
-  const SHAPE = { a: 4, b: 4, ca: 3, cb: 3, haze: 4, wave: 4, pat: 4, pat2: 4, faces: 16, mat: 4 };
+  const SHAPE = { a: 4, b: 4, ca: 3, cb: 3, haze: 4, wave: 4, pat: 4, pat2: 4, faces: 16, mat: 4, grown: 1 };
   function unpack(m) {
     if (!m || typeof m !== 'object' || !(m.k >= 0) || !(m.p >= 0) || !(m.k + m.p > 0)) return null;
     const out = { k: Math.min(1, m.k), p: Math.min(1, m.p) };
     for (const [n, len] of Object.entries(SHAPE)) {
       if (!Array.isArray(m[n]) || m[n].length !== len || !m[n].every(Number.isFinite)) return null;
-      out[n] = m[n].map(v => clamp(v, n.startsWith('pat') ? -99 : -4, n.startsWith('pat') ? 99 : 4));
+      const far = n === 'mat' || n.startsWith('pat') ? 99 : 4; out[n] = m[n].map(v => clamp(v, -far, far));
     }
     out.wave[1] = Math.max(0.01, out.wave[1]);
     return out;
@@ -106,7 +143,7 @@
   const indexAt = (info, t) => (info.fps > 0 ? clamp(Math.round((+t || 0) * info.fps), 0, info.n - 1) : 0);
 
   // o: {put(id, blob, near, faces): the map for the picture `id`, fetch, now}
-  function feed({ put, fetch = root.fetch && root.fetch.bind(root), now = () => performance.now() }) {
+  function feed({ put, to = '/depth', fetch = root.fetch && root.fetch.bind(root), now = () => performance.now() }) {
     const src = { url: '', info: null, at: -1e9, asking: false };
     let busy = false, waitUntil = 0, from = '', gotAt = -1e9, newest = 0;
     const nearOf = r => { const v = (r.headers.get('X-Near') || '').split(',').map(Number); return v.length === 2 && v.every(Number.isFinite) ? v : null; };
@@ -143,25 +180,25 @@
           if (busy || now() < waitUntil) return;
           busy = true;
           try {
-            const s = await take(id, 'live', () => fetch('/depth', { method: 'POST', body: blob, headers: { 'Content-Type': 'application/octet-stream' } }));
+            const s = await take(id, 'live', () => fetch(to, { method: 'POST', body: blob, headers: { 'Content-Type': 'application/octet-stream' } }));
             if (s === 503) waitUntil = now() + 5000;
           } finally { busy = false; }
         } catch (e) { waitUntil = now() + 5000; }       // Dream is gone for a moment
       },
       // #343: the map of this very picture, waited for ({blob, near, faces}; null: none) – with the AI off the input is
-      // shown together with it. ref: the source's own map, as in `picture`
+      // shown together with it. ref: the source's own map, as in `picture`; blob may be a function that makes it when it is needed
       async pair(blob, ref = null) {
         if (ref) {
           try {
             const r = await fetch(`/depth/ahead/${ref.key}/${ref.i}`);
-            if (r.ok) { const got = { blob: await r.blob(), near: nearOf(r), faces: facesOf(r) }; from = 'own'; gotAt = now(); return got; }
+            if (r.ok) { const got = { blob: await r.blob(), near: nearOf(r), faces: facesOf(r), own: true }; from = 'own'; gotAt = now(); return got; }
           } catch (e) { /* the live depth below */ }
           src.info = null;
         }
         if (busy || now() < waitUntil) return null;
         busy = true;
         try {
-          const r = await fetch('/depth', { method: 'POST', body: blob, headers: { 'Content-Type': 'application/octet-stream' } });
+          const r = await fetch(to, { method: 'POST', body: typeof blob === 'function' ? await blob() : blob, headers: { 'Content-Type': 'application/octet-stream' } });
           if (r.status === 503) waitUntil = now() + 5000;
           if (!r.ok) return null;
           const got = { blob: await r.blob(), near: nearOf(r), faces: facesOf(r) };
@@ -173,6 +210,6 @@
       get from() { return now() - gotAt < 3000 ? from : ''; },
     };
   }
-  const api = { STEP, LOOKS, MOTIFS, MATERIALS, MADE_OF, WAVE_EVERY, WAVE_S, KEEPS, place, create, unpack, keeps, indexAt, feed };
+  const api = { STEP, LOOKS, MOTIFS, MATERIALS, MADE_OF, BODIES, GROWS, grownAt, WAVE_EVERY, WAVE_S, KEEPS, place, create, unpack, keeps, indexAt, feed };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DreamDepthLight = api;
 })(typeof window !== 'undefined' ? window : globalThis);

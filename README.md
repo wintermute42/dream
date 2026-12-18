@@ -64,6 +64,7 @@ The whole interface is available in English and German (switch **DE | EN** at th
   - [Dreaming light trails (input “Light trails”)](#dreaming-light-trails-input-light-trails)
   - [Keep outlines (ControlNet)](#keep-outlines-controlnet)
   - [Pose shapes the figure (ControlNet)](#pose-shapes-the-figure-controlnet)
+  - [Depth shapes the figure (ControlNet)](#depth-shapes-the-figure-controlnet)
 - [Flowtrack](#flowtrack)
   - [Performers: a profile per person](#performers-a-profile-per-person)
   - [Glowing poi (LED poi)](#glowing-poi-led-poi)
@@ -447,7 +448,9 @@ together with the GPU, which makes the run itself a little slower than usual. On
   picture effects acts either – no dream share, no swirl from movement or music, no colour drift or rotation, no
   painting, touching or light circle, no smoothing, no music pulse. Only the effects you chose in the **Effects** card
   stay on top. It goes to the projector, Wi-Fi output and Syphon as usual. From about 0.15 the AI paints again (below
-  that it does not even make a whole computing step).
+  that it does not even make a whole computing step). **What has no effect meanwhile is greyed**, with the reason beside
+  it (“AI rests”); the same while the AI only paints the material of a motif (“no effect”). You can still move
+  these controls – they act as soon as the AI paints again.
 - **Motion between the pictures** (Dream card, #194): the AI makes a few pictures a second; in between, each picture
   goes on moving the way the dream moves – zoomed and turned around the same point, as the next input will be – at the
   full frame rate, and the next picture takes over exactly where the motion has got to. It is one continuous motion
@@ -520,12 +523,16 @@ colour change – **nothing in the picture moves or bends, so a face stays the f
   bright) with the two lights on their way; the line beside it says where the depth comes from or why there is none.
 - **Patterns of light along the contours** (the second slider, `depth_lines`, 0 = off): lines of light lie on the forms of
   the picture, follow a body and run around it, and wander slowly. They are drawn with the light of the two lights and on
-  the picture's own brightness, so they come and go with the lights instead of lying on it like paint. Both
-  sliders work alone or together.
-- **Every style world has its own motif:** classic – calm lines; deep sea – glimmering points like strings of plankton;
+  the picture's own brightness, so they come and go with the lights instead of lying on it like paint. They
+  belong to the motif: clear on it and close around its outline, next to nothing on the wall or sky behind it. Both sliders
+  work alone or together.
+- **Every style world has its own motif:** classic – calm lines; deep sea – jellyfish that swim along the outline,
+  their threads streaming behind, among glimmering plankton;
   ink – brush strokes as a shadow with a bright edge; engraving – fine lines, crossed in the shadow; aurora – curtains with
-  rays; smoke – threads that part and dissolve; fractal – lines that repeat themselves smaller; yantra – rings of lotus
-  leaves around the motif; geometry – straight lines with clear corners; mushrooms – round spores, some with a ring;
+  rays; smoke – wisps that rise and dissolve; fractal – branches that grow out of
+  the outline, every fork a smaller copy of the whole, and withdraw again; yantra – rings of lotus
+  leaves around the motif; geometry – straight lines with clear corners; mushrooms – small mushrooms that stand on
+  the outline and give off spores as fine dust;
   organic – tendrils with leaves. When the world changes, the old motif fades out before the new one comes.
 - **Faces stay nearly free:** Dream looks for faces with Apple's Vision, on this Mac only, and takes the patterns back to a
   fifth there. It keeps nothing but their place in the picture (up to four). Where the picture has fine detail, such as
@@ -561,15 +568,30 @@ depth and is shown together with it, so nothing trails behind a movement.
 - **On everything the dream shows:** card **Transform the motif**; the slider works with every input: picture, clip, light trails
   and the dream itself. Material lies on whatever is nearer than its background: people, animals, things. In flat,
   graphic pictures there is little to hold on to.
-- **People before the camera:** button **📷 Transform people live**. The camera goes on the stage as it is,
-  the AI rests, and the slider starts at 70 %. Press the button again and Dream goes back to the input, the
-  transformation and the slider it had before. Which camera it is (also a phone's): **Input & prompt → Camera**.
+- **People, live:** button **Transform people live**. The input you chose stays (camera, picture or clip) and is shown as it
+  is, the AI rests, and the slider starts at 70 %. Press the button again: the transformation is off and the AI works as
+  strongly as before. Both ways it changes over softly in about three seconds: the AI's picture leaves over the live one while
+  the pattern and the material grow out of the contours; switched off they go back there and the AI comes in gently. In “Dream only” the AI goes on painting. For people before the camera choose **Input & prompt →
+  Camera** first (also a phone's).
+- **At 100 %** the whole body changes: it takes on the colour of the look, and the pattern is clear on dark clothes, too. A
+  face still stays as it is. Small values stay gentle.
 - **More or less transformation of the motif** is the one slider (`body_amt`, a MIDI and sensor target): light, rings and
   material together. At 0 the picture stays as it is.
-- **Material** (picture cards, `body_material`): light, gold, henna, ink, glass. On black cloth henna and ink are drawn
-  pale so that they can be seen. **Contour style** (picture cards, `body_lines`): the eleven motifs of the style worlds
-  (see “Depth light”). **As the style world** lets the world decide: ink and engraving take ink, yantra gold, organic henna,
-  fractal and geometry glass, all others light. The colours always come from the world.
+- **Look** (picture cards, `body_look`): one choice for material, pattern and light together. **Rings of light**, **Deep sea**
+  (jellyfish along the contours), **Aurora** (curtains of light), **Gold lotus**, **Henna leaves**, **Ink brush**, **Dream, painted** and
+  **Dream as light**. On black cloth henna and ink are drawn pale so that they can be seen. **As the style world** lets the
+  world decide: its own pattern (see “Depth light”), in ink for ink and engraving, gold for yantra, henna for organic, glass
+  for fractal and geometry, light for all others. The first six looks bring their own light, the two dream looks take light
+  and pattern of the style world (jellyfish, for example, only in the deep sea).
+- **The dream as material** (#345): the cards **Dream, painted** and **Dream as light**. The camera, picture or clip goes on
+  the stage as it is, and beside it the AI paints the dream of your prompt; its pictures lie on the motif, painted over it or
+  thrown on it like light, shaded by its folds and forms. Change the prompt, the scene or the style and the material changes
+  with it; it wanders on slowly by itself. **Transformation** has no effect meanwhile, and the dream needs an input to lie on:
+  in “Dream only” and with light trails the material of the style world takes its place. Rich patterns and clear colours
+  work best; a very dark dream gives a dark material.
+- **How far the material has grown** (`body_grow`, a MIDI and sensor target): material and patterns begin at the contours and
+  grow over the motif; far left nothing yet, far right all of it. **Grows and recedes by itself** (`body_grow_auto`): it comes
+  within 9 seconds, stays, and goes again, every half minute, as far as the slider says. Both work with every material.
 - **Faces stay as they are:** nothing is moved or bent, the rings and the material step back on a face almost
   completely. Close to the camera, where a face fills the picture, you therefore see little more than the light.
 - **With the AI:** raise **Transformation** and the AI paints from the camera again; rings and material then lie on the
@@ -581,6 +603,7 @@ depth and is shown together with it, so nothing trails behind a movement.
 - **Measured** (MacBook Pro M2 Max, 896×512): 23 camera pictures/s with their depth while the AI rests, the stage at
   60 frames/s. With the AI painting (SD-Turbo): from the camera 3.17 and 3.08 pictures/s without, 3.16 and 3.08 with the
   transformation; in “Dream only” about 3.0 without and 2.8 with it.
+  With the dream as material: 23 pictures/s of the input, 2.4–2.5 dream pictures/s beside it, the stage at 60 frames/s.
 
 **Limits:** it needs WebGL 2 and a Mac with Apple chip. Only human faces are recognised: on an animal's face patterns and
 material can lie. The first time the camera runs without rings until the depth model
@@ -1266,7 +1289,9 @@ RunPod's Secure Cloud as of December 2026: RTX 4090 0.89 $/h, H100 2.89 $/h):
   optionally random), “Next” jumps at once. Every scene change blends the prompt softly from the old to the new one.
   Built in: Psychedelic, Fire, Water, Cosmos, Calm, Nature, City, Myths, Deep sea, Crystal, Retro, Organic, Figures and
   Abstract (8 scenes each), **Mix** (28 scenes across all moods) and three **dream journeys** (see below). A drop in
-  the music jumps on too with “Drop → next scene”.
+  the music jumps on too with “Drop → next scene”. A scene may bring its own values along (transformation, drift, zoom,
+  colour drift …; the journeys do). **What you set yourself meanwhile stays:** the scenes leave that slider alone until you
+  choose another playlist or press “Reset”; the line below the playlist names the sliders you hold.
 - **✨ Surprise:** a playlist choice of its own – takes a random scene from all playlists on every change and adds one
   or two random styles (e.g. watercolour, ink, stained glass, neon, Bauhaus).
 - **Dream journeys** (“Journey: Ocean”, “Journey: Fire”, “Journey: Cosmos”): a fixed order as an arc – calm start,
@@ -2576,7 +2601,10 @@ In the card “Input & prompt” (with camera, picture, video, light trails): **
 recognisable)**. Dream takes the outlines (thin edge lines) from the input picture and gives them to the AI as
 guidance: body, arms, furniture, stage stay recognisable even with a strong transformation, only surface and content
 are dreamed – the most direct link between your movement and the picture. **Outline strength** 0.6–1.0 is a good range
-(more = closer to the camera picture, less freedom for the dream). Combines with “Pose shapes the figure”.
+(more = closer to the camera picture, less freedom for the dream; from about 1.2 even a face stays line for line). **For a
+lot of dream in clear shapes: Transformation 0.8–1.00, outline strength 0.6–0.8.** The transformation acts evenly over its
+whole range: the AI starts from exactly as much of the input picture as the slider says, also with a single step per
+picture (before, everything from 0.5 to 0.99 looked the same). Combines with “Pose shapes the figure”.
 
 Drawbacks: the first time Dream loads an extra model (SD-Turbo ~0.7 GB, SDXL-Turbo in the cloud ~2.5 GB); every picture
 needs a little more computing time (measured on the Mac 275 → 296–318 ms) and memory; the outlines come from the whole
@@ -2595,8 +2623,33 @@ strictly the posture is kept (0.8–1.2 good).
 - In the cloud with SDXL-Turbo: `xinsir/controlnet-openpose-sdxl-1.0` (~2.5 GB, Apache 2.0) – more fluid and nicer.
 - Pose does not raise the transformation: the figure comes only from the pose strength. With a strong transformation
   the stage pulls the starting picture a little towards grey so that the figure stands out against the colourful
-  dream; with a gentle one the picture stays as it is. For a clear figure: transformation 0.6+ and pose strength
-  0.8–1.2.
+  dream; with a gentle one the picture stays as it is. **The figure shows from a transformation of about
+  0.7** (measured with SD-Turbo), fully from 0.9; pose strength 0.8–1.2. The line below the slider says so.
+
+### Depth shapes the figure (ControlNet)
+
+In the card “Input & prompt” (with camera, picture, video): **Depth shapes the figure (posture and place stay)**. Dream
+works out how near every place of the input is and gives that to the AI as guidance: people, animals and things keep
+their place, posture and size, while surface, clothes and background are dreamed anew – freer than with the outlines,
+which also keep every fold and every pattern of the room. It needs no skeleton and works with any motif.
+
+- **Put “Transformation” at 0.8 or more.** The depth shapes the picture from about 0.7; at 1.00 the AI takes nothing of the
+  input picture but its depth. Below, the AI keeps to the input picture and the line below the switch says so.
+  (Music and movement lift the transformation to 0.95 at most – the last step is only made by hand.)
+- **Depth strength** 0.35–0.8 is a good range, 0.5 the start. Low: a wolf may become a dragon with wings; high: it keeps
+  the wolf's shape.
+- Combines with “Keep outlines” and “Pose shapes the figure”; the outlines then hold the details too.
+- **The depth** is the one of the [depth light](#depth-light-light-in-the-room-of-the-picture): clips and pictures bring
+  theirs along, the camera's is worked out live on the Neural Engine, not on the graphics card. So it needs a Mac with
+  Apple chip, also when the cloud paints – the small map (about 10 KB) then travels there with the picture. Nothing of
+  it is stored. Without depth the dream goes on as before, and the line below the switch says why.
+- **The model** comes in the background at the first use, and the dream goes on meanwhile: SD-Turbo
+  `thibaud/controlnet-sd21-depth-diffusers` (~0.7 GB), SDXL-Turbo `xinsir/controlnet-depth-sdxl-1.0` (~2.5 GB, Apache 2.0).
+- **What it costs** (M2 Max, SD-Turbo, 16:9 at 512, one step): 290–300 → about 385–395 ms on the graphics card per
+  picture; with the camera 3.0 → 2.3 pictures per second, a still picture 2.7 → 2.1; with the outlines on top about 490 ms.
+- **With SDXL-Turbo** it looks finer and follows just as well; 0.35–0.6 is the good range there, from 0.8 the colours get
+  hard. Tried on the Mac: about 490 → 690–720 ms per picture, with the camera 2.0 → 1.4 pictures per second, about 10 GB
+  of graphics memory. How fast it is on a cloud GPU is not measured yet.
 
 ## Flowtrack
 
@@ -3936,7 +3989,7 @@ it – the field uses its ways without (above), and the card says why. Nothing w
   to hunt for the cause. The face on the button is the load right now – 😌 plenty of power, 🔮 dreams smoothly, 😬 getting
   tight, 🥵 overloaded, 🤯 far overloaded, 😴 paused (smooth means about 3 AI pictures a second on the Mac, 4 in the
   cloud). A tap takes back, one step after the other, what costs most: diagnostics → style model and style reference
-  picture (only with SDXL, faded out first – the style goes early) → quality “Fluid” → outlines and pose (their strength
+  picture (only with SDXL, faded out first – the style goes early) → quality “Fluid” → outlines, depth and pose (their strength
   slides to zero first, then they switch off) → resolution 512 px. The model is never
   switched and the movement detection never changed – those stay your choice. After every step it waits a few seconds and measures; as soon as Dream
   runs smoothly it stops, the rest stays as it was. While it works the face exhales (😮‍💨) and the button counts the
@@ -4362,8 +4415,8 @@ use, and each comes with its own licence:
 |---|---|---|---|
 | [SD-Turbo](https://huggingface.co/stabilityai/sd-turbo), [SDXL-Turbo](https://huggingface.co/stabilityai/sdxl-turbo) | the dream | [Stability AI Community License](https://stability.ai/community-license-agreement) | free below USD 1 million annual revenue, after [registering](https://stability.ai/community-license); above that, an enterprise licence from Stability AI |
 | [TAESD](https://huggingface.co/madebyollin/taesd), [TAESDXL](https://huggingface.co/madebyollin/taesdxl) | fast decoder | MIT | yes |
-| [ControlNet SD 2.1 openpose/canny](https://huggingface.co/thibaud/controlnet-sd21-openpose-diffusers) (local) | pose, outlines | “other” – the card refers to the preprocessors' licences (OpenPose: non-commercial) | check yourself; for commercial work use the SDXL ones |
-| [ControlNet SDXL openpose/canny](https://huggingface.co/xinsir/controlnet-openpose-sdxl-1.0) (cloud) | pose, outlines | Apache 2.0 | yes |
+| [ControlNet SD 2.1 openpose/canny/depth](https://huggingface.co/thibaud/controlnet-sd21-openpose-diffusers) (local) | pose, outlines, depth | “other” – the card refers to the preprocessors' licences (OpenPose: non-commercial) | check yourself; for commercial work use the SDXL ones |
+| [ControlNet SDXL openpose/canny/depth](https://huggingface.co/xinsir/controlnet-openpose-sdxl-1.0) (cloud) | pose, outlines, depth | Apache 2.0 | yes |
 | [IP-Adapter](https://huggingface.co/h94/IP-Adapter) | style reference picture; an archetype in the subconscious (IP-Adapter plus, Plus Face for faces) | Apache 2.0 | yes |
 | [ControlNet SDXL canny](https://huggingface.co/xinsir/controlnet-canny-sdxl-1.0) (xinsir) | the subconscious: restyling a realistic picture or a look change, edges kept | Apache 2.0 | yes |
 | [RIFE](https://github.com/hzwer/ECCV2022-RIFE) / [rife-ncnn-vulkan](https://github.com/nihui/rife-ncnn-vulkan) | the subconscious: in-between frames for the slow motion (installed on request) | MIT | yes |

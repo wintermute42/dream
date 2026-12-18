@@ -153,7 +153,7 @@ def test_a_broken_file_or_broken_looks_leave_no_own_looks(server, looks):
                                                                         "values": {"strength": 9, "master": 0, "mode": "flow", "evil": 1}}]}))
     looks.load()
     assert looks.prefs["secs"] == 8
-    assert looks.own[0] == {"name": "Look", "values": {"strength": 0.95}, "me": 1.0, "aura": 0.0}
+    assert looks.own[0] == {"name": "Look", "values": {"strength": 1.0}, "me": 1.0, "aura": 0.0}
 
 
 def test_a_transition_glides_the_numbers_and_sets_the_rest_at_once(server, looks):

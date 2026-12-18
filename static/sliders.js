@@ -156,7 +156,7 @@
       const cool = accent(), byKey = {}, byCard = new Map();
       for (const item of items) {
         const { input, s } = item, v = +input.value;
-        const acts = s && (!s.needs || on(s.needs)) && !input.closest('.modepart.off');
+        const acts = s && (!s.needs || on(s.needs)) && !input.closest('.modepart.off, .rest');
         item.acts = !!acts; item.u = acts ? influence(s, v) : 0;
         byKey[item.key] = Math.max(byKey[item.key] || 0, item.u);
         if (item.card) byCard.set(item.card, Math.max(byCard.get(item.card) || 0, item.u));

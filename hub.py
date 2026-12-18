@@ -140,6 +140,27 @@ def status_msg() -> dict:
                      "midi": midi_ports}}
 
 
+# A playlist's scene brings its own values along (transformation, drift, zoom …). What a hand has set since the playlist
+# was chosen stays with the hand: the scenes leave it alone until a playlist is chosen again or the reset.
+held: set = set()
+NO_HAND = (None, "glide", "reset", "drift", "measure")
+
+
+def hold(keys, by) -> None:
+    """These settings were just changed (by: as in apply) – remembers the hand's, and tells the panel which they are."""
+    before = set(held)
+    if "playlist" in keys or by == "reset" or not state["playlist"]:
+        held.clear()
+    elif by not in NO_HAND:
+        held.update(k for k in keys if k in playlists.SETTINGS or k in ("fx", "style", "style_ref", "star_laser"))
+    if held != before:
+        asyncio.ensure_future(broadcast({"held": held_names()}))
+
+
+def held_names() -> list:
+    return [s.label for k, s in settings.SETTINGS.items() if k in held and s.label]
+
+
 async def apply(changes: dict, exclude=None, persist=True, by=None):
     """by: who changed it by hand ("remote", "stage", "midi") – the autopilot leaves such settings alone a while."""
     if by != "glide":                              # #216: whatever else sets a value takes it out of a running glide
@@ -157,6 +178,7 @@ async def apply(changes: dict, exclude=None, persist=True, by=None):
         live["index"] = -1
         live["scene_at"] = 0          # start the new playlist right away
     state.update(clean)
+    hold(clean, by)
     if persist:
         save_soon()
     for react in dict.fromkeys(r for k in clean for r in watchers.get(k, ())):   # each once, whatever changed together
@@ -201,6 +223,8 @@ async def glide_to(goal: dict, secs: float = GLIDE_SECS, by: str = "reset") -> N
     start = {k: state[k] for k, v in goal.items() if settings.SETTINGS[k].weight and state[k] != v and not at_once}
     await apply({k: v for k, v in goal.items() if k not in start and state[k] != v}, by=by)
     gliding["keys"] = set(start)
+    if "playlist" not in goal:
+        hold(start, by)
     gliding["task"] = asyncio.create_task(_glide(start, goal, secs)) if start else None
 
 
@@ -224,6 +248,7 @@ async def reset() -> None:
     """Everything in settings.RESET goes to its default; what it changed can be taken back for UNDO_SECS."""
     before = {k: state[k] for k, v in settings.RESET.items() if state[k] != v}
     undo.update(values=before or None, until=time.monotonic() + UNDO_SECS)
+    hold((), "reset")
     await glide_to(dict(settings.RESET))
     await broadcast({"reset": {"undo": UNDO_SECS if before else 0}})
 
