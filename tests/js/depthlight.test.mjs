@@ -69,6 +69,17 @@ test('the patterns have a slider of their own, wander without a jump and differ 
   const off = run(l, 4, { k: 0, p: 0 });
   assert.equal(off.at(-1), null);
   assert.deepEqual(Object.values(DL.LOOKS).map(x => x.lines[5]).sort(), [...DL.MOTIFS].sort(), 'every world has a motif of its own');
+  // #352: … and colours of its own for it: three that differ, never dark, the run's pace a whole number
+  const tones = Object.values(DL.LOOKS).map(x => x.tone);
+  for (const [a, b, c, often, pace, dream, lamp] of tones) {
+    for (const col of [a, b, c]) assert.ok(col.length === 3 && Math.max(...col) >= 0.8 && Math.min(...col) >= 0.15, 'light, not paint');
+    assert.ok(Math.hypot(...a.map((v, i) => v - b[i])) > 0.25 && Math.hypot(...b.map((v, i) => v - c[i])) > 0.25, 'the three differ');
+    assert.ok(often > 0 && Number.isInteger(pace) && dream >= 0 && dream <= 0.5 && lamp >= 0 && lamp <= 0.3);
+  }
+  assert.equal(new Set(tones.map(x => JSON.stringify(x.slice(0, 3)))).size, tones.length, 'no two worlds share their colours');
+  const toned = run(DL.create(), 1, { p: 1, world: 'aurora' }).at(-1);
+  assert.deepEqual([toned.tone, toned.how], [DL.LOOKS.aurora.tone.slice(0, 3).flat(), DL.LOOKS.aurora.tone.slice(3)]);
+  assert.deepEqual(DL.unpack(JSON.parse(JSON.stringify(toned))).tone, toned.tone);
   assert.ok(DL.unpack(JSON.parse(JSON.stringify(seq.at(-1)))), 'an output window takes them without the light');
 });
 

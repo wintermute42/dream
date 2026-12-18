@@ -294,6 +294,13 @@
       // on the flat wall far from the figure, and on and around it: how much each motif changes there
       const strip = (px, x0, x1) => { let s = 0, n = 0; for (let y = 0; y < H; y++) for (let x = Math.round(x0 * W); x < x1 * W; x++, n++) { const i = (y * W + x) * 4; s += Math.abs(px[i] - off[i]); } return s / n; };
       const wall = Math.max(...motifs.map(m => strip(m, 0, 0.07) / strip(m, 0.2, 0.8)));
+      // #352: the patterns take the colours they are given, running into each other from near to far
+      const mean = px => { const c = [0, 0, 0]; for (let i = 0; i < px.length; i += 4) for (let j = 0; j < 3; j++) c[j] += Math.abs(px[i + j] - off[i + j]); return c; };
+      const red = mean(await again({ ...drawnLines, tone: [1, 0.1, 0.1, 1, 0.1, 0.1, 1, 0.1, 0.1], how: [0, 0, 0, 0] })), blue = mean(await again({ ...drawnLines, tone: [0.1, 0.1, 1, 0.1, 0.1, 1, 0.1, 0.1, 1], how: [0, 0, 0, 0] }));
+      const both = await again({ ...drawnLines, tone: [1, 0.1, 0.1, 0.1, 1, 0.1, 0.1, 0.1, 1], how: [2, 0, 0, 0] });
+      let reds = 0, greens = 0, blues = 0;
+      for (let i = 0; i < both.length; i += 4) { const d = [0, 1, 2].map(j => both[i + j] - off[i + j]), m = Math.max(...d); if (m > 25) { if (d[0] === m) reds++; else if (d[1] === m) greens++; else blues++; } }
+      report.tones = { red: red[0] / (red[2] + 1), blue: blue[2] / (blue[0] + 1), reds, greens, blues };
       const faced = await shown(flat, { ...drawnLines, faces: [0.5, 0.5, 0.5, 0.5, ...Array(12).fill(0)] }, ball);
       const eLined = lines(await shown(e, { ...drawnLines, p: 0.3 }, bmp));
       report.lines = { turns, mean: differ(off, lined).mean, bare: differ(off, bare).mean, moved: differ(lined, later).mean, face: differ(off, faced).mean, wall,
