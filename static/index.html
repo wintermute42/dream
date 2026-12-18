@@ -312,6 +312,7 @@
   .patauto.pale { filter: grayscale(1); opacity: .74; }
   .srchint { font-size: .85em; color: var(--muted); margin-top: 6px; line-height: 1.3; height: 2.6em; overflow: hidden;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .srchint.warn { color: var(--warn); font-weight: 600; }   /* the chosen input is empty: said where the eye is (#355) */
   /* parts that have no effect with the current input/state: still there (the layout never moves), but pale */
   .modepart.off > *, #cloudbox.off > *, #player.off { filter: grayscale(1); opacity: .74; transition: opacity .3s; }
   .lightopts.off > *, .markeropts.off > * { filter: grayscale(1); opacity: .74; }   /* light options while the hands are tracked */
@@ -1806,7 +1807,16 @@
       r.querySelectorAll('.val').forEach(v => { if (on) delete v.dataset.why; else v.dataset.why = T('not with {m}', { m: PART_NAMES[mode] }); });
       r.classList.toggle('off', !on); r.title = on ? '' : T('works with the input {m}', { m: modes.map(x => PART_NAMES[x]).join(', ') });
     });
-    $('srchint').textContent = (mode === 'cam' && $('cam_device').value === 'device' ? T('The live picture of a phone or tablet (Dream Control or Dreamy Eyes).') : SRC_HINTS[mode]) || '';
+    srcHint();
+  }
+  // #355: the input "Picture" without a picture, "Video" without a video: the AI dreams on without one – said in place of the hint
+  const EMPTY_HINTS = { img: T('⚠ No picture loaded – the AI dreams without one.'),
+    vid: T('⚠ No video is running – the AI dreams without one.') };
+  let clipRuns = () => true;                          // until the clip player is there (below)
+  function srcHint() {
+    const empty = (mode === 'img' && !srcImage) || (mode === 'vid' && !clipRuns());
+    $('srchint').classList.toggle('warn', empty);
+    $('srchint').textContent = (empty ? EMPTY_HINTS[mode] : mode === 'cam' && $('cam_device').value === 'device' ? T('The live picture of a phone or tablet (Dream Control or Dreamy Eyes).') : SRC_HINTS[mode]) || '';
   }
   markModeParts();
   // ---------- cameras (#87): chosen by name (stays valid across restarts), for the picture and for movement ----------
@@ -1882,13 +1892,13 @@
   $('imgfile').onchange = e => {
     srcFrom = 'file'; srcUrl = ''; srcBy = 'hand'; if (mode !== 'img') setMode('img');   // picking a file makes it the input
     const f = e.target.files[0]; if (!f) return;
-    const img = new Image(); img.onload = () => { softSwitch(); srcImage = img; last = null; tick(); }; img.src = URL.createObjectURL(f);
+    const img = new Image(); img.onload = () => { softSwitch(); srcImage = img; last = null; srcHint(); tick(); }; img.src = URL.createObjectURL(f);
   };
   $('imgpick').onclick = () => $('imgfile').click();
   $('srcclear').onclick = () => (mode === 'vid' ? $('vidclear') : $('imgclear')).click();
   $('imgclear').onclick = () => {
     if (srcImage) URL.revokeObjectURL(srcImage.src);
-    softSwitch(); srcImage = null; $('imgfile').value = ''; status(T('Picture removed – dreams on from the current picture.')); tick();
+    softSwitch(); srcImage = null; srcHint(); $('imgfile').value = ''; status(T('Picture removed – dreams on from the current picture.')); tick();
   };
   // the video goes, softly over `secs`: the stage dreams on from its current picture (the input stays "Video")
   function videoOff(secs) {
@@ -1914,8 +1924,9 @@
       if (mode !== 'vid') setMode('vid', false, false, soft.secs); else tick();
     },
     dream: secs => videoOff(secs),
-    state: st => clipDeck.state(st)
+    state: st => { clipDeck.state(st); srcHint(); }
   });
+  clipRuns = () => !!clipPlay.current; srcHint();
   $('vid').addEventListener('ended', () => clipPlay.ended());
   const clipDeck = DreamClipDeck.mount($('clipdeck'), {
     send: (op, arg) => { if (op === 'play') srcBy = 'hand'; clipPlay.command({ op, ...(arg || {}) }); },
@@ -4891,7 +4902,7 @@
     if (c === 'media' && arg) {
       // setMode (not origSetMode): the phone shows the new source too
       srcUrl = arg.url; srcFrom = arg.url.startsWith('/media/g-') ? 'gallery' : 'phone';
-      if (arg.kind === 'img') { const img = new Image(); img.onload = () => { srcImage = img; last = null; setMode('img'); renderGallery(galleryNow); }; img.src = arg.url; }
+      if (arg.kind === 'img') { const img = new Image(); img.onload = () => { srcImage = img; last = null; setMode('img'); srcHint(); renderGallery(galleryNow); }; img.src = arg.url; }
       else if (arg.clip && arg.clip.url === arg.url) clipPlay.play(arg.clip, 'all');      // #329: a clip made from the dream
       else clipPlay.playUrl(arg.url, srcFrom === 'phone' ? T('Video from the phone') : T('Video'));
     }

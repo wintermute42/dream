@@ -3019,5 +3019,7 @@
  "on: {t}": "an: {t}",
  "With the switch on this knob moves: {t}": "Bei Schalter an bewegt dieser Knopf: {t}",
  "Remove the second job": "Zweite Aufgabe entfernen",
- "For a second job: switch on, “Learn”, turn this knob": "Für eine zweite Aufgabe: Schalter an, „Lernen“, an diesem Knopf drehen"
+ "For a second job: switch on, “Learn”, turn this knob": "Für eine zweite Aufgabe: Schalter an, „Lernen“, an diesem Knopf drehen",
+ "⚠ No picture loaded – the AI dreams without one.": "⚠ Kein Bild geladen – die KI träumt ohne Vorlage.",
+ "⚠ No video is running – the AI dreams without one.": "⚠ Es läuft kein Video – die KI träumt ohne Vorlage."
 }
