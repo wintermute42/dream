@@ -420,7 +420,8 @@ together with the GPU, which makes the run itself a little slower than usual. On
   and pattern come back in one step as well). No question is asked. A slider you move yourself during the glide is
   yours at once.
 - **Sliders:** transformation, dream share, zoom pull, rotation, colour drift, quality (1 to 3 steps), resolution,
-  seed. **“acts …” below transformation:** shows what the transformation is made of right now, e.g. “acts 0.52 =
+  seed. Over a camera or a video the dream's share does not turn at all – not by drift or a jolt of the music either,
+  it would stand askew to the input. **“acts …” below transformation:** shows what the transformation is made of right now, e.g. “acts 0.52 =
   slider 0.03 · music +0.21 · movement +0.13 · minimum 0.15” – so you see at once who turns it up (the AI needs at
   least 0.15, below that it does not make a whole step). Empty while the slider acts alone.
   **Resolution:** 384, 512, 768 or 1024 px – the picture's height; 16:9 widens it (704×384, 896×512, 1344×768,

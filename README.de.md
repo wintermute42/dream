@@ -436,6 +436,8 @@ mit der GPU gestoppt, deshalb ist der Lauf selbst etwas langsamer als sonst. Sta
   Schritt wieder). Es gibt keine Sicherheitsabfrage. Ein Regler, den du während des Gleitens selbst bewegst, gehört
   sofort dir.
 - **Regler:** Verwandlung, Traum-Anteil, Zoom-Sog, Drehung, Farbdrift, Qualität (1 bis 3 Schritte), Auflösung, Seed.
+  Über einer Kamera oder einem Video dreht sich der Traum-Anteil gar nicht – auch nicht durch Drift oder einen Ruck der
+  Musik, sonst stünde er schief zum Eingang.
   **„wirkt …“ unter Verwandlung (#115):** zeigt, woraus die Verwandlung gerade besteht, z. B. „wirkt 0,52 = Regler 0,03 ·
   Musik +0,21 · Bewegung +0,13 · Mindestwert 0,15“ – so sieht man sofort, wer sie hochdreht (die KI braucht mindestens
   0,15, darunter macht sie keinen ganzen Schritt). Leer, solange der Regler allein wirkt.
