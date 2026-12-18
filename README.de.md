@@ -889,7 +889,7 @@ siehe unten), **🎞 Library …**, **✨ Clip aus dem Traum** und **☾** zurü
   das die Library noch nicht hat (nach Inhalt, es kommt also nichts doppelt); mit `--move` verschiebt es sie hinein
   (samt gleichnamiger `.jpg`/`.json`). Noch einmal ausgeführt: nichts mehr zu verschieben.
 - **Gäste** (Dream Remote) sehen nichts von der Library und erfahren nie, was der Player spielt.
-- **Einstellungen** (bleiben über einen Neustart): `clip_fade` (Überblenden, s), `clip_speed` (0 = Standbild … 2),
+- **Einstellungen** (bleiben über einen Neustart): `clip_fade` (Überblenden, s), `clip_speed` (0 = Standbild … 2; ein MIDI-Ziel, also drehbar mit einem Regler der Drehregler-Box oder einem MIDI-Controller, ein Druck auf den Regler bringt es zurück auf 1×),
   `clip_order` (`one` – der Standard –, `all`, `shuffle`).
 
 `uv run python scripts/measure_motion.py` misst das Videomodell des Unterbewusstseins (Wan 2.2 TI2V-5B) auf deinem Mac (Dream

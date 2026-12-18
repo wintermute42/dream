@@ -851,7 +851,7 @@ loop – the default –, **🔁** all of the list in turn, **🔀** by chance �
   that the library does not hold yet (by content, so nothing comes twice); with `--move` it moves them in (with a
   `.jpg`/`.json` of the same name). Run it again: nothing more to move.
 - **Guests** (Dream Remote) see nothing of the library and never hear what the deck plays.
-- **Settings** (they survive a restart): `clip_fade` (crossfade, s), `clip_speed` (0 = still … 2),
+- **Settings** (they survive a restart): `clip_fade` (crossfade, s), `clip_speed` (0 = still … 2; a MIDI target, so a knob of the knob box or a MIDI controller can turn it, and pressing the knob brings it back to 1×),
   `clip_order` (`one` – the default –, `all`, `shuffle`).
 
 `uv run python scripts/measure_motion.py` measures the video model of the subconscious (Wan 2.2 TI2V-5B) on your Mac

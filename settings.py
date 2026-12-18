@@ -400,7 +400,7 @@ SETTINGS: dict[str, Setting] = {
     # crossfaded live (s; 0 = a cut), how fast every video plays, and what comes after a clip – the same again, the
     # next of its collection, or one by chance
     "clip_fade": num(3.0, 0.0, 6.0, step=0.5, label="Crossfade", fmt="s"),
-    "clip_speed": num(1.0, 0.0, 2.0, step=0.01, label="Clip speed"),
+    "clip_speed": num(1.0, 0.0, 2.0, target=True, step=0.01, label="Clip speed"),
     "clip_order": text("one", choices=("one", "all", "shuffle"), label="After a clip",
                        names=(("one", "The same again"), ("all", "The next of the list"), ("shuffle", "One by chance"))),
     "claude": flag(True, label="Dream may ask Claude"),
