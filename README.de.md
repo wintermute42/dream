@@ -840,6 +840,11 @@ sie behältst). Aus dem Bedienfeld wird kein Clip gerechnet.
 kleiner Player mit Bild, Titel, Liste und Fortschritt des laufenden Clips, **⏮ ⏯ ⏭**, der Reihenfolge (**🔂** ein Clip
 im Loop – der Standard –, **🔁** alle der Liste der Reihe nach, **🔀** Zufall – antippen wechselt), das **Tempo** (🐢,
 siehe unten), **🎞 Library …**, **✨ Clip aus dem Traum** und **☾** zurück in den Traum.
+Alles geht direkt aus diesem kleinen Player, ohne das Fenster: Läuft nichts, spielt **▶** aus der Library (die
+zuletzt gespielte Liste, ihr erster Clip, mit 🔀 ein zufälliger). Die **Liste darunter** enthält jeden Clip nach seinen
+Listen (alle, ⭐ Favoriten, deine Sammlungen), eine Auswahl spielt ihn ab. **✨ Clip aus dem Traum** zeigt gleich hier,
+wie weit der Clip ist (so lange kein zweiter), und **💾** behält den gerade erzeugten Clip dauerhaft (ausgegraut,
+solange keiner läuft).
 
 **🎞 Library …** öffnet die Library als Fenster über dem Bedienfeld (ein Klick daneben oder **Esc** schließt es):
 

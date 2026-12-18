@@ -806,6 +806,10 @@ kept). Clips are never computed from the panel.
 player with the picture, title, list and progress of the clip that runs, **⏮ ⏯ ⏭**, the order (**🔂** one clip in a
 loop – the default –, **🔁** all of the list in turn, **🔀** by chance – tap to change), the **speed** (🐢, see below),
 **🎞 Library …**, **✨ Clip from the dream** and **☾** back into the dream.
+Everything works straight from this small player, without the window: with nothing running **▶** plays from the
+library (the list played last, its first clip, with 🔀 one by chance), the **list below it** holds every clip by its
+lists (all, ⭐ favourites, your collections) and a pick plays it, **✨ Clip from the dream** shows right here how far
+the clip is (no second one meanwhile), and **💾** keeps the clip just made for good (greyed while none runs).
 
 **🎞 Library …** opens the library as a window over the panel (a tap outside it or **Esc** closes it):
 
