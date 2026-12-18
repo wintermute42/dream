@@ -583,7 +583,7 @@ depth and is shown together with it, so nothing trails behind a movement.
 - **On everything the dream shows:** card **Transform the motif**; the slider works with every input: picture, clip, light trails
   and the dream itself. Material lies on whatever is nearer than its background: people, animals, things. In flat,
   graphic pictures there is little to hold on to.
-- **People, live:** button **Transform people live**. The input you chose stays (camera, picture or clip) and is shown as it
+- **Motifs, live:** button **Transform motifs live**. The input you chose stays (camera, picture or clip) and is shown as it
   is, the AI rests, and the slider starts at 70 %. Press the button again: the transformation is off and the AI works as
   strongly as before. Both ways it changes over softly in about three seconds: the AI's picture leaves over the live one while
   the pattern and the material grow out of the contours; switched off they go back there and the AI comes in gently. In “Dream only” the AI goes on painting. For people before the camera choose **Input & prompt →

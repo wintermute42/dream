@@ -607,7 +607,7 @@ eigene Tiefe und erscheint zusammen mit ihr, also hinkt nichts einer Bewegung hi
 - **Auf allem, was der Traum zeigt:** Karte **Motiv verwandeln**; der Regler wirkt bei jedem Eingang: Bild, Clip, Leuchtspuren
   und der Traum selbst. Material liegt auf allem, was näher ist als sein Hintergrund: Menschen, Tiere, Dinge. In flachen,
   grafischen Bildern findet es wenig Halt.
-- **Menschen live:** Knopf **Menschen live verwandeln**. Der gewählte Eingang bleibt (Kamera, Bild oder Clip) und ist zu
+- **Motive live:** Knopf **Motive live verwandeln**. Der gewählte Eingang bleibt (Kamera, Bild oder Clip) und ist zu
   sehen, wie er ist, die KI ruht, und der Regler beginnt bei 70 %. Drückst du den Knopf noch einmal, ist die Verwandlung
   aus, und die KI arbeitet so stark wie vorher. Beides geht weich, in etwa drei Sekunden: Das KI-Bild blendet in das
   Live-Bild über, während Muster und Material aus den Konturen herauswachsen; beim Ausschalten ziehen sie sich dorthin
