@@ -597,11 +597,11 @@
     <label>Dream share (how much of the last picture flows along) <span class="val" id="v-mix"></span></label>
     <input type="range" id="mix" min="0" max="0.9" step="0.01" value="0.35">
   </div>
-  <div class="row modepart" data-for="dream">
+  <div class="row modepart" data-for="dream img">
     <label>Zoom pull <span class="val" id="v-zoom"></span></label>
     <input type="range" id="zoom" min="-0.04" max="0.06" step="0.002" value="0.008">
   </div>
-  <div class="row modepart" data-for="dream">
+  <div class="row modepart" data-for="dream img">
     <label>Rotation <span class="val" id="v-rot"></span></label>
     <input type="range" id="rot" min="-3" max="3" step="0.1" value="0.2">
   </div>
@@ -1064,6 +1064,7 @@
 <script src="/static/signs.js"></script>
 <script src="/static/compute.js"></script>
 <script src="/static/morph.js"></script>
+<script src="/static/travel.js"></script>
 <script src="/static/fx.js"></script>
 <script src="/static/gl-stage.js"></script>
 <script src="/static/motionfield.js"></script>
@@ -1420,6 +1421,7 @@
   const guideFeed = DreamDepthLight.feed({ put: () => {}, to: '/depth?of=input' }), guide = DreamDepthGuide.create({ feed: guideFeed });
   let depthModel = '', guideState = null;                                  // the depth ControlNet at the renderer: loading, ready, failed
   function guideSource() {                                // what the input shows right now, as it is; null: nothing with a depth of its own
+    if (mode === 'img' && travelMoved() && trav.cv.width) return { id: (srcUrl || 'own') + '#travel', el: trav.cv, w: trav.cv.width, h: trav.cv.height };   // #351: as the camera shows it
     if (mode === 'img') return srcImage && { id: srcUrl || 'own', el: srcImage, w: srcImage.naturalWidth, h: srcImage.naturalHeight };
     if (mode === 'vid') return $('vid').src && $('vid').videoWidth ? { id: srcUrl, el: $('vid'), w: $('vid').videoWidth, h: $('vid').videoHeight } : null;
     if (mode !== 'cam') return null;
@@ -1430,7 +1432,7 @@
     const src = $('depth_shape').checked && depthModel !== 'none' ? guideSource() : null;
     if (!src) return null;
     guideFeed.source(depthSource());
-    return guide.map(src, work.width, work.height, depthSource() ? guideFeed.at(mode === 'vid' ? $('vid').currentTime : 0) : null);
+    return guide.map(src, work.width, work.height, depthSource() && !travelMoved() ? guideFeed.at(mode === 'vid' ? $('vid').currentTime : 0) : null);
   }
   setInterval(() => {
     const key = DreamDepthGuide.says({ on: $('depth_shape').checked, input: hasInput(), rests: passThrough(), model: depthModel, shape: guideState, strength: mod.strength(), has: guide.on });
@@ -1454,7 +1456,7 @@
     if (!depthOn()) return null;
     depthFeed.source(depthSource());
     if (passThrough() && bodyAmt() > 0) return null;       // #343: twelve maps a second trail a quick movement, and the AI rests: the depth of this very picture
-    if (!depthSource() || soft.on || !(passThrough() || DreamDepthLight.keeps(mod.strength(), mod.mix()))) return null;
+    if (!depthSource() || soft.on || travelMoved() || !(passThrough() || DreamDepthLight.keeps(mod.strength(), mod.mix()))) return null;   // (#351: a travelling camera: the picture's own map no longer fits the frame)
     return depthFeed.at(mode === 'vid' ? $('vid').currentTime : 0);
   }
   function depthFor(el, blob, near, got) {
@@ -1476,9 +1478,10 @@
   // input), for the time until the next one; arrival: where the camera is and how fast it goes on (morph.js)
   function morphNow(arrival) {
     const amt = +($('morph') ? $('morph').value : 1);
-    const share = mode === 'dream' ? 1 : clamp(+ui.mix.value, 0, 1);       // with an input, only the dream's share moves on
+    const travels = mode === 'img' && !!srcImage;      // #351: the camera moves the whole picture, around the frame's middle
+    const share = mode === 'dream' || travels ? 1 : clamp(+ui.mix.value, 0, 1);       // with an input, only the dream's share moves on
     if (passThrough() || amt <= 0.001 || share <= 0.001) return null;
-    return DreamMorph.record(arrival, amt * share, pivot.x, pivot.y);
+    return DreamMorph.record(arrival, amt * share, travels ? 0.5 : pivot.x, travels ? 0.5 : pivot.y);
   }
   // Syphon: every shown frame also goes to the server, which publishes it for Resolume
   let outWs = null;
@@ -1593,6 +1596,7 @@
     // #356: zoom pull and rotation count per second, not per picture: this picture's dream will be there one trip from
     // now, its base came at last.at – the step covers that time. The sliders mean what they did at PACE_MS a picture
     // (the Mac's usual pace); a faster renderer takes smaller steps, a slower one larger ones.
+    if (mode === 'img' && trav.cam) { travelFeedback(w, h, alpha); return; }
     const pace = DreamMorph.pace(passThrough() || !tripMs || !last.at ? 0 : performance.now() - last.at + tripMs);
     const z = Math.pow(Math.max(0.05, 1 + mod.zoom()), pace), r = noZoom ? 0 : mod.rot() * pace * Math.PI / 180, hue = mod.hue();
     builtPhase = DreamMorph.step(last.phase || DreamMorph.zero(), z - 1, r * 180 / Math.PI);   // #215: where this input stands in the motion
@@ -1615,6 +1619,89 @@
     if (g > 1) { wctx.globalCompositeOperation = 'lighter'; wctx.globalAlpha = g - 1; wctx.drawImage(work, 0, 0); }
     else { wctx.fillStyle = '#000'; wctx.globalAlpha = 1 - g; wctx.fillRect(0, 0, w, h); }
     wctx.restore();
+  }
+  // ---------- #351: the camera travels through the input "Picture" (travel.js). Zoom pull and rotation move it: from one
+  // interesting place of the picture (faces, what is near in its depth map) to the next, near things coming closer faster
+  // than the background. The picture's depth map (its own, worked out ahead, or the live model's) is asked once per picture
+  const travel = DreamTravel.create();
+  DreamTravel.stage = travel;                          // #352 hands a new picture over at the end of a journey (reset)
+  const trav = { cv: document.createElement('canvas'), g: document.createElement('canvas'), for: null, map: null, spots: null,
+    asking: false, tries: 0, retry: 0, at: 0, cam: null, key: '', out: null, near: null };
+  const travelFeed = DreamDepthLight.feed({ put: () => {}, to: '/depth?of=input' });
+  const travelMoved = () => mode === 'img' && !!srcImage && DreamTravel.moved(travel.last);
+  async function travelMap(img) {                      // the depth of the whole picture: its own map, else the live model's
+    trav.asking = true; trav.tries++;
+    try {
+      travelFeed.source(srcUrl);
+      if (srcUrl && !travelFeed.at(0) && trav.tries < 3) return;      // its own map may be on its way: asked again shortly
+      const jpeg = () => {
+        const c = document.createElement('canvas'), k = Math.min(1, 640 / Math.max(img.naturalWidth, img.naturalHeight));
+        c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        return new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+      };
+      const got = await travelFeed.pair(jpeg, srcUrl ? travelFeed.at(0) : null);
+      if (!got || trav.for !== img) return;
+      const map = await createImageBitmap(got.blob, { colorSpaceConversion: 'none' }).catch(() => null);
+      if (!map || trav.for !== img) return;
+      const gw = 36, gh = Math.max(3, Math.round(gw * map.height / map.width)), c = document.createElement('canvas');
+      c.width = gw; c.height = gh;
+      const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(map, 0, 0, gw, gh);
+      const px = g.getImageData(0, 0, gw, gh).data, data = new Float32Array(gw * gh);
+      for (let i = 0; i < data.length; i++) data[i] = px[i * 4] / 255;
+      trav.map = map; trav.spots = travel.spots(got.near, got.faces, { w: gw, h: gh, data });
+    } finally {
+      trav.asking = false; trav.retry = performance.now() + 2500;
+    }
+  }
+  function travelDraw(w, h) {
+    const img = srcImage, now = performance.now();
+    if (trav.for !== img) {                            // a new picture: the camera starts at the whole of it
+      trav.for = img; trav.map = null; trav.spots = null; trav.tries = 0; trav.retry = 0; trav.key = '';
+      if (!travel.fresh) travel.reset();
+    }
+    const dt = trav.at ? now - trav.at : 0, zoom = mod.zoom(), rot = mod.rot();
+    trav.at = now;
+    // with the AI resting the camera stays where it is (the picture goes through as it was last seen)
+    const cam = passThrough() ? (travel.last || travel.reset()) : travel.step({ dt, zoom, rot, spots: trav.spots });
+    if (!trav.map && !trav.asking && now > trav.retry && trav.tries < 6 && (Math.abs(zoom) >= DreamTravel.STILL || rot)) travelMap(img);
+    if (cam.cut) softSwitch(false, 2.5);               // a negative pull went to the next place at once: dissolve over to it
+    const p = DreamTravel.place(cam, w, h, img.naturalWidth, img.naturalHeight), c = trav.cv;
+    const key = [w, h, p.x, p.y, p.s, p.turn, !!trav.map].join();
+    if (key !== trav.key) {                            // (the camera has not moved: the frame as it was)
+      trav.key = key;
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.setTransform(...DreamTravel.matrix(p, w, h)); ctx.drawImage(img, 0, 0, p.dw, p.dh); ctx.setTransform(1, 0, 0, 1, 0, 0);
+      if (trav.map && p.s > 1.001) {                   // near things come closer faster: the map read where the camera looks
+        const gw = Math.max(8, Math.round(w / 8)), gh = Math.max(8, Math.round(h / 8)), g = trav.g, f = gw / w;
+        if (g.width !== gw || g.height !== gh) { g.width = gw; g.height = gh; }
+        const gc = g.getContext('2d', { willReadFrequently: true }), m = DreamTravel.matrix(p, w, h);
+        gc.setTransform(m[0] * f, m[1] * f, m[2] * f, m[3] * f, m[4] * f, m[5] * f); gc.drawImage(trav.map, 0, 0, p.dw, p.dh); gc.setTransform(1, 0, 0, 1, 0, 0);
+        const px = gc.getImageData(0, 0, gw, gh).data;
+        if (!trav.near || trav.near.length !== gw * gh) trav.near = new Float32Array(gw * gh);
+        for (let i = 0; i < trav.near.length; i++) trav.near[i] = px[i * 4] / 255;
+        const id = ctx.getImageData(0, 0, w, h);
+        if (!trav.out || trav.out.length !== id.data.length) trav.out = new Uint8ClampedArray(id.data.length);
+        DreamTravel.warp(id.data, w, h, trav.near, gw, gh, p.s, trav.out);
+        id.data.set(trav.out); ctx.putImageData(id, 0, 0);
+      }
+    }
+    wctx.drawImage(c, 0, 0, w, h);
+    // where this input stands in the motion between the pictures (#215): the camera's zoom and turn since the picture it
+    // is built on; the camera itself goes along, so the dream's share of the next picture follows the picture
+    const base = last && last.phase && last.phase.cam;
+    builtPhase = DreamMorph.step(last && last.phase ? last.phase : DreamMorph.zero(), base ? p.s / base.s - 1 : 0, base ? p.turn - base.turn : 0);
+    builtPhase.cam = p; trav.cam = p;
+  }
+  // the dream's share of the last picture, carried to where the camera shows the same places now
+  function travelFeedback(w, h, alpha) {
+    const base = last.phase && last.phase.cam, hue = mod.hue();
+    wctx.save(); wctx.globalAlpha = alpha;
+    wctx.filter = hue ? `hue-rotate(${hue.toFixed(1)}deg)` : 'none';
+    if (base) wctx.setTransform(...DreamTravel.between(base, trav.cam, w, h));
+    wctx.drawImage(touch.warping ? warped(last, w, h) : last, 0, 0, w, h);
+    wctx.restore(); wctx.filter = 'none';
   }
   // "Neu": the next frame starts fresh. A flag, because a picture still on its way would otherwise become `last`
   // again right after it was cleared (the restart got lost)
@@ -1692,7 +1779,7 @@
     }
     if (mode === 'img') {
       if (!srcImage) return false;
-      cover(srcImage, srcImage.naturalWidth, srcImage.naturalHeight, w, h);
+      travelDraw(w, h);                                // #351: the picture as the camera travelling through it shows it
       if (!pure()) feedback(w, h, mod.mix());
       return true;
     }

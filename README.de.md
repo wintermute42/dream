@@ -441,8 +441,22 @@ mit der GPU gestoppt, deshalb ist der Lauf selbst etwas langsamer als sonst. Sta
   auf dem Mac. Der Wert eines Reglers ist das, was ein Bild beim üblichen Tempo des Mac tut (etwa 2,7 Bilder pro
   Sekunde); ein schnellerer Rechner macht pro Bild kleinere Schritte, ein langsamerer größere. Viel Verwandlung malt
   weiterhin einen Teil der Bewegung weg.
-- **Zoom-Sog und Drehung wirken bei „Nur Traum“:** Über einem Bild, einer Kamera oder einem Video sind sie ausgegraut
-  („nicht bei Bild“) – der Eingang wird für jedes Bild neu hingelegt, bewegen würde sich nur der Traum-Anteil, kaum sichtbar.
+- **Zoom-Sog und Drehung wirken bei „Nur Traum“ und „Bild“:** Über einer Kamera, einem Video oder den Lichtspuren sind
+  sie ausgegraut („nicht bei Kamera“) – der Eingang wird für jedes Bild neu hingelegt, bewegen würde sich nur der Traum-Anteil.
+- **Kamerafahrt durchs Bild (#351):** Beim Eingang **Bild** bewegt der Zoom-Sog eine Kamera durch das Bild: Sie fährt
+  auf eine interessante Stelle zu – zuerst ein Gesicht, dann das, was in der Tiefenkarte des Bildes nah ist (ohne Karte
+  die Drittel des Bildes) –, verweilt dort kurz, gleitet zur nächsten Stelle und fährt ab und zu ganz heraus aufs ganze
+  Bild, bevor sie wieder hineinfährt. **Zoom-Sog** bestimmt, wie schnell und wie nah (mehr Sog, näher; ein Gesicht wird
+  nie angeschnitten, es füllt höchstens etwa die halbe Höhe); **negativ** fährt von einer Stelle heraus aufs ganze Bild
+  und blendet zur nächsten Stelle über; **0** lässt das Bild stehen, wo es ist. **Drehung** wiegt die Kamera hin und her
+  (bis 18°), statt das Bild zu überschlagen. Mit der Tiefe des Bildes (vorab berechnet für Bilder der Galerie und des
+  Medienordners, sonst einmal vom Live-Tiefenmodell) kommt Nahes schneller näher als der Hintergrund; ohne Tiefenkarte
+  ist die Fahrt flach. Der Bildrand ist nie zu sehen (eine gedrehte Kamera geht etwas näher heran), und der Traum-Anteil
+  fließt mit dem Bild. Solange die Kamera bewegt ist, nehmen Tiefenlicht, Muster und „Tiefe formt die Figur“ die Tiefe
+  des Bildes, wie es gezeigt wird, nicht die eigene Karte des Bildes. Ruht die KI (Verwandlung 0), bleibt die Kamera
+  stehen. Die Kamera ist `static/travel.js` (`tests/js/travel.test.mjs`). Grenzen: Zwischen zwei KI-Bildern führt die
+  Bühne nur Zoom und Drehung fort – ein seitliches Gleiten rückt mit jedem neuen Bild weiter (die Glättung verdeckt es);
+  die Tiefen-Parallaxe rechnet der Prozessor des Macs, etwa 15–40 ms pro Bild.
 - **Regler:** Verwandlung, Traum-Anteil, Zoom-Sog, Drehung, Farbdrift, Qualität (1 bis 3 Schritte), Auflösung, Seed.
   Über einer Kamera oder einem Video dreht sich der Traum-Anteil gar nicht – auch nicht durch Drift oder einen Ruck der
   Musik, sonst stünde er schief zum Eingang.
