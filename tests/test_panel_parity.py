@@ -240,3 +240,14 @@ def test_blackout_from_dark_comes_back_full(server, saved_state):
     server.hub.live.pop("master_before", None)
     asyncio.run(server.hub.blackout())
     assert server.hub.state["master"] == 1.0
+
+
+def test_an_empty_input_is_said_in_the_panel():
+    """The input "Picture" without a picture and "Video" without a video: the hint says so, in the warning colour (#355)."""
+    with open(os.path.join(os.path.dirname(__file__), "..", "static", "index.html"), encoding="utf-8") as f:
+        page = f.read()
+    assert "(mode === 'img' && !srcImage) || (mode === 'vid' && !clipRuns())" in page
+    assert ".srchint.warn { color: var(--warn)" in page and "$('srchint').classList.toggle('warn', empty)" in page
+    with open(os.path.join(os.path.dirname(__file__), "..", "static", "i18n", "de.json"), encoding="utf-8") as f:
+        de = json.load(f)
+    assert all(k in de for k in ("⚠ No picture loaded – the AI dreams without one.", "⚠ No video is running – the AI dreams without one."))
