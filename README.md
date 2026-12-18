@@ -419,6 +419,8 @@ together with the GPU, which makes the run itself a little slower than usual. On
   **“Reset · ↶ Undo”** (a bar runs out underneath): one tap and everything glides back to exactly what it was (style
   and pattern come back in one step as well). No question is asked. A slider you move yourself during the glide is
   yours at once.
+- **Zoom pull and rotation work with “Dream only”:** over a picture, a camera or a video they are greyed (“not with
+  Picture”) – the input is laid down anew for every picture, so only the dream's share would move, hardly to be seen.
 - **Sliders:** transformation, dream share, zoom pull, rotation, colour drift, quality (1 to 3 steps), resolution,
   seed. **“acts …” below transformation:** shows what the transformation is made of right now, e.g. “acts 0.52 =
   slider 0.03 · music +0.21 · movement +0.13 · minimum 0.15” – so you see at once who turns it up (the AI needs at
