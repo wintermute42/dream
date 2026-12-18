@@ -3391,6 +3391,12 @@ sensors)” the line under “Knob box” says “connected”, the chip line sh
 - **The switch** does nothing until you give it a job: a button target (e.g. “clutch in/out” or “blackout on/off” – it
   acts at every flip) or a slider target (on = its highest value, off = its lowest). The light beside it glows in that
   target's colour while it is on.
+- **Two layers with the switch:** with the switch **on** every knob can move something else. Flip the switch on, choose
+  the target, click **🎛 Learn** and turn the knob: that is the knob's second job, for the switch on only. Switch off, and
+  it does its first job again. A knob without a second job does the same either way. The lights follow the layer that
+  is on; the light beside the switch glows white while a second layer is in use (unless the switch has a job and a
+  colour of its own). The knob's tile shows both jobs, the one in use bright. **✕** on the second line removes it (keys
+  `box:k1+` … `box:k8+`).
 
 **Changing a knob (learning):** in the card “Control (MIDI, sensors)” choose the target in the MIDI list, click
 **🎛 Learn**, then turn the knob (or flip the switch) – done, as for a MIDI controller. A knob takes a slider target, the

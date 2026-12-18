@@ -276,6 +276,8 @@
   .knob.off { border-style: dashed; color: var(--muted); }
   .knob span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .knob i { grid-column: 1 / -1; display: block; height: 4px; border-radius: 2px; background: var(--accent); width: 0; }
+  .knob span.alt { grid-row: 2; grid-column: 2; } .knob.two.alt > span:not(.alt), .knob.two.main > span.alt { opacity: .5; }
+  #panel .knob .btn.alt { grid-row: 2; }
   #panel .knob .btn { grid-row: 1; grid-column: 3; padding: 0 5px; min-height: 0; height: 18px; min-width: 0; line-height: 16px; font-size: 10px; }
   /* #277: the worn devices – a StickS3 on the wrist (wearcard.js) */
   .wearlist { display: grid; gap: 6px; margin-top: 4px; }

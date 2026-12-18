@@ -234,3 +234,39 @@ def test_a_button_for_the_input_changes_it(server, saved_state):
     assert server.hub.state["mode"] == "vid"
     asyncio.run(run("mode_next", "flow"))
     assert server.hub.state["mode"] == "flow"
+
+
+def test_with_the_switch_on_a_knob_can_do_something_else(thr, sandbox):
+    mapping, state = {}, {"strength": 0.5, "depth_light": 0.0}
+    knobs.handle(mapping, thr, {}, state, "switch", 0, 1, 0.5)            # the switch on: the second layer
+    turn(mapping, thr, state, 1, 5, 1.0, learn={"target": "depth_light"})   # learned there
+    assert mapping == {"box:k1+": {"target": "depth_light"}} and midi.load_map() == mapping
+    turn(mapping, thr, state, 1, 5, 2.0)
+    assert thr.pending == {"depth_light": pytest.approx(0.1)}             # 5 detents of 1/50
+    turn(mapping, thr, state, 2, 5, 3.0)                                  # no second job: what it does anyway
+    assert thr.pending["mix"] > 0
+    knobs.handle(mapping, thr, {}, state, "switch", 0, 0, 4.0)            # off: the first job again
+    thr.take()
+    turn(mapping, thr, state, 1, 5, 5.0)
+    assert set(thr.pending) == {"strength"}
+    knobs.handle(mapping, thr, {}, state, "switch", 0, 1, 6.0)
+    thr.take()
+    knobs.handle(mapping, thr, {}, state, "press", 1, 1, 7.0)             # a press brings the second job's target home
+    assert thr.pending == {"depth_light": 0.0}
+
+
+def test_the_second_layer_in_the_lights_the_view_and_forgetting():
+    mapping = {"box:k1+": {"target": "depth_light"}, "box:k2": {"off": True}, "box:k3+": {"target": "nonsense"}}
+    state = {"strength": 1.0, "depth_light": 1.0}
+    off, on = knobs.leds(mapping, state, False), knobs.leds(mapping, state, True)
+    assert off[0:3] != on[0:3] and tuple(on[0:3]) == tuple(round(c * knobs.BRIGHT / 255) for c in knobs.colour("depth_light"))
+    assert off[3:6] == on[3:6] == b"\0\0\0"                               # unassigned stays unassigned
+    assert off[6:9] == on[6:9] != b"\0\0\0"                               # a broken second job: the first one
+    assert off[24:27] == b"\0\0\0" and len(set(on[24:27])) == 1 and on[24] > 0   # white beside the switch: the second layer
+    assert knobs.leds({"box:sw": {"action": "next"}, **mapping}, state, True)[24:27] != on[24:27]   # the switch's own colour wins
+    assert knobs.leds({}, state, True)[24:27] == b"\0\0\0"                # no second layer in use: dark as before
+    view = knobs.effective(mapping)
+    assert view["box:k1+"]["target"] == "depth_light" and view["box:k1+"]["colour"].startswith("#")
+    assert view["box:k2+"] is None and view["box:k3+"] is None and view["box:k1"]["target"] == "strength"
+    knobs.forget(mapping, "box:k1+")
+    assert "box:k1+" not in mapping and knobs.entry(mapping, "box:k1+") == {"target": "strength"}

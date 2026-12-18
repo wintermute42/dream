@@ -3013,5 +3013,11 @@
  "Button: input – camera": "Taste: Eingang – Kamera",
  "Button: input – picture": "Taste: Eingang – Bild",
  "Button: input – video": "Taste: Eingang – Video",
- "Button: input – light trails": "Taste: Eingang – Leuchtspuren"
+ "Button: input – light trails": "Taste: Eingang – Leuchtspuren",
+ "second layer": "zweite Ebene",
+ "first layer": "erste Ebene",
+ "on: {t}": "an: {t}",
+ "With the switch on this knob moves: {t}": "Bei Schalter an bewegt dieser Knopf: {t}",
+ "Remove the second job": "Zweite Aufgabe entfernen",
+ "For a second job: switch on, “Learn”, turn this knob": "Für eine zweite Aufgabe: Schalter an, „Lernen“, an diesem Knopf drehen"
 }

@@ -3614,6 +3614,12 @@ Licht jedes Knopfs leuchtet.
 - **Der Schalter** tut nichts, bis du ihm eine Aufgabe gibst: ein Tastenziel (z. B. „Kupplung ein/aus“ oder „Blackout
   an/aus“ – wirkt bei jedem Umlegen) oder ein Reglerziel (an = höchster Wert, aus = niedrigster). Das Licht daneben
   leuchtet in der Farbe dieses Ziels, solange er an ist.
+- **Zwei Ebenen mit dem Schalter:** Bei Schalter **an** kann jeder Knopf etwas anderes bewegen. Schalter an, Ziel
+  wählen, **🎛 Lernen** klicken und am Knopf drehen: Das ist die zweite Aufgabe des Knopfs, nur bei Schalter an. Schalter
+  aus, und er tut wieder seine erste. Ein Knopf ohne zweite Aufgabe tut in beiden Stellungen dasselbe. Die Lichter
+  folgen der Ebene, die gerade gilt; das Licht neben dem Schalter leuchtet weiß, solange eine zweite Ebene benutzt wird
+  (außer der Schalter hat selbst eine Aufgabe und Farbe). Die Kachel des Knopfs zeigt beide Aufgaben, die geltende
+  hell. **✕** in der zweiten Zeile entfernt sie (Schlüssel `box:k1+` … `box:k8+`).
 
 **Einen Knopf ändern (anlernen):** in der Karte „Steuerung (MIDI, Sensoren)“ das Ziel in der MIDI-Liste wählen,
 **🎛 Lernen** klicken, dann am Knopf drehen (oder den Schalter umlegen) – fertig, wie beim MIDI-Controller. Ein Knopf nimmt
