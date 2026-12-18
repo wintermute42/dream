@@ -554,6 +554,11 @@ Nur Helligkeit und Farbe ändern sich – **im Bild verschiebt und verbiegt sich
   jede Gabel eine kleinere Kopie des Ganzen, und sich wieder zurückziehen; Yantra –
   Ringe aus Lotusblättern um das Motiv; Geometrie – gerade Linien mit klaren Winkeln; Pilze – kleine Pilze, die auf dem
   Umriss stehen und Sporen als feinen Staub abgeben; Organisch – Ranken mit Blättern. Wechselt die Welt, verschwindet erst das alte Motiv, dann kommt das neue.
+- **… und ihre eigenen Farben:** Die Muster sind nicht einfarbig. Jede Stilwelt hat drei Farben, die von nah nach fern
+  ineinander laufen und mit dem Muster weiterwandern – warmes Gold, Rosé und Himmelblau in Klassisch, Meergrün bis
+  Violett in der Tiefsee, Weiß mit einem Siegelrot in Tusche, Grün, Türkis und Violett in Aurora, Magenta, Cyan und
+  Gelb in der Fraktalwelt, Gold und Zinnober in Yantra. Wo das Traumbild selbst eine kräftige Farbe hat, nimmt das
+  Muster etwas davon an (am meisten in Klassisch, Rauch und Organisch), dazu ein wenig von den beiden Lichtern.
 - **Gesichter bleiben fast frei:** Dream sucht Gesichter mit Apples Vision, nur auf diesem Mac, und nimmt die Muster dort auf
   ein Fünftel zurück. Es merkt sich nur ihren Platz im Bild (bis zu vier). Auch wo das Bild feine Einzelheiten hat, etwa
   Augen und Haare, treten die Muster zurück.

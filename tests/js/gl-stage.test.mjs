@@ -100,6 +100,12 @@ test('WebGL 2 chain against the Canvas 2D drawing', { skip: !chrome && !process.
     assert.ok(l.wall < 0.2, `the room behind stays nearly free of every motif (${l.wall})`);
     assert.ok(l.kept, 'every edge of the picture is still where it was');
   });
+  await t.test('the patterns take their colours, and run from one into the next (#352)', st => {
+    st.diagnostic(JSON.stringify(report.tones));
+    const c = report.tones;
+    assert.ok(c && c.red > 2 && c.blue > 2, 'a red pattern is red, a blue one blue');
+    assert.ok(Math.min(c.reds, c.greens, c.blues) > 20, 'three colours along the depth: each is seen');
+  });
   await t.test('a material lies on who stands there, not on the floor, hardly on a face (#343)', st => {
     st.diagnostic(JSON.stringify(report.body));
     const b = report.body;

@@ -13,19 +13,33 @@
   // what the lights look like in each style world: the two lights, the haze (its colour and how thick), how fast they
   // wander, how strong the wave is. Light in a room, not paint: never a pure colour. lines: the patterns along the
   // contours – how many, how broad, how fast they wander, how much they waver, how fine the motif is, and the motif.
+  // tone (#352): the colours of the patterns – three that run into each other, then how often the run repeats from
+  // near to far, how fast it wanders with the pattern (whole numbers: its way starts over unseen), how much of the
+  // colour comes from the dream's own picture at that place, how much from the lamps
   const MOTIFS = ['lines', 'glimmer', 'brush', 'graver', 'curtain', 'smoke', 'nested', 'lotus', 'facets', 'spores', 'leaves'];   // their numbers in the shader
   const LOOKS = {
-    classic:   { a: [1.00, 0.80, 0.58], b: [0.56, 0.70, 1.00], haze: [0.70, 0.74, 1.00, 0.34], pace: 1.0, wave: 0.55, lines: [9, 0.22, 0.1, 0.35, 1, 'lines'] },
-    deepsea:   { a: [0.45, 0.95, 0.90], b: [0.40, 0.58, 1.00], haze: [0.30, 0.72, 0.86, 0.50], pace: 0.7, wave: 0.80, lines: [9, 0.2, 0.07, 0.6, 8, 'glimmer'] },
-    ink:       { a: [1.00, 0.95, 0.86], b: [0.66, 0.74, 0.86], haze: [0.82, 0.84, 0.88, 0.26], pace: 0.7, wave: 0.35, lines: [6, 0.34, 0.05, 0.9, 1, 'brush'] },
-    etching:   { a: [1.00, 0.90, 0.72], b: [0.80, 0.76, 0.70], haze: [0.90, 0.82, 0.68, 0.20], pace: 0.8, wave: 0.35, lines: [18, 0.3, 0.06, 0.12, 46, 'graver'] },
-    aurora:    { a: [0.52, 1.00, 0.72], b: [0.72, 0.56, 1.00], haze: [0.44, 0.92, 0.76, 0.46], pace: 0.8, wave: 0.85, lines: [5, 0.3, 0.12, 0.7, 34, 'curtain'] },
-    smoke:     { a: [1.00, 0.84, 0.66], b: [0.72, 0.80, 0.80], haze: [0.80, 0.80, 0.78, 0.56], pace: 0.6, wave: 0.40, lines: [5, 0.3, 0.07, 0.3, 1, 'smoke'] },
-    fractal:   { a: [1.00, 0.66, 0.86], b: [0.50, 0.86, 1.00], haze: [0.78, 0.66, 1.00, 0.32], pace: 1.3, wave: 0.80, lines: [7, 0.14, 0.07, 0.1, 5.5, 'nested'] },
-    yantra:    { a: [1.00, 0.80, 0.46], b: [1.00, 0.60, 0.56], haze: [1.00, 0.78, 0.50, 0.34], pace: 0.8, wave: 0.70, lines: [6, 0.16, 0.1, 0, 12, 'lotus'] },
-    geometry:  { a: [0.92, 0.94, 1.00], b: [0.60, 0.76, 1.00], haze: [0.74, 0.80, 1.00, 0.22], pace: 1.0, wave: 0.50, lines: [7, 0.14, 0.08, 0, 6, 'facets'] },
-    mushroom:  { a: [1.00, 0.70, 0.60], b: [0.62, 0.90, 0.66], haze: [0.84, 0.72, 0.92, 0.42], pace: 1.0, wave: 0.65, lines: [7, 0.1, 0.07, 0.4, 11, 'spores'] },
-    organic:   { a: [1.00, 0.82, 0.56], b: [0.66, 0.92, 0.66], haze: [0.84, 0.88, 0.62, 0.38], pace: 0.8, wave: 0.50, lines: [6, 0.09, 0.06, 0.4, 9, 'leaves'] },
+    classic:   { a: [1.00, 0.80, 0.58], b: [0.56, 0.70, 1.00], haze: [0.70, 0.74, 1.00, 0.34], pace: 1.0, wave: 0.55, lines: [9, 0.22, 0.1, 0.35, 1, 'lines'],
+      tone: [[1.00, 0.80, 0.45], [1.00, 0.50, 0.66], [0.45, 0.74, 1.00], 1.5, 1, 0.45, 0.2] },
+    deepsea:   { a: [0.45, 0.95, 0.90], b: [0.40, 0.58, 1.00], haze: [0.30, 0.72, 0.86, 0.50], pace: 0.7, wave: 0.80, lines: [9, 0.2, 0.07, 0.6, 8, 'glimmer'],
+      tone: [[0.20, 1.00, 0.88], [0.25, 0.52, 1.00], [0.72, 0.42, 1.00], 1.2, 1, 0.2, 0.1] },
+    ink:       { a: [1.00, 0.95, 0.86], b: [0.66, 0.74, 0.86], haze: [0.82, 0.84, 0.88, 0.26], pace: 0.7, wave: 0.35, lines: [6, 0.34, 0.05, 0.9, 1, 'brush'],
+      tone: [[1.00, 0.97, 0.90], [0.95, 0.26, 0.18], [0.62, 0.72, 0.88], 0.7, 0, 0.1, 0.1] },
+    etching:   { a: [1.00, 0.90, 0.72], b: [0.80, 0.76, 0.70], haze: [0.90, 0.82, 0.68, 0.20], pace: 0.8, wave: 0.35, lines: [18, 0.3, 0.06, 0.12, 46, 'graver'],
+      tone: [[1.00, 0.86, 0.58], [0.92, 0.58, 0.32], [0.78, 0.82, 0.66], 0.6, 0, 0.1, 0.15] },
+    aurora:    { a: [0.52, 1.00, 0.72], b: [0.72, 0.56, 1.00], haze: [0.44, 0.92, 0.76, 0.46], pace: 0.8, wave: 0.85, lines: [5, 0.3, 0.12, 0.7, 34, 'curtain'],
+      tone: [[0.30, 1.00, 0.52], [0.28, 0.88, 1.00], [0.82, 0.40, 1.00], 2, 1, 0.1, 0.05] },
+    smoke:     { a: [1.00, 0.84, 0.66], b: [0.72, 0.80, 0.80], haze: [0.80, 0.80, 0.78, 0.56], pace: 0.6, wave: 0.40, lines: [5, 0.3, 0.07, 0.3, 1, 'smoke'],
+      tone: [[1.00, 0.74, 0.46], [0.74, 0.82, 0.94], [0.94, 0.58, 0.80], 0.8, 1, 0.4, 0.2] },
+    fractal:   { a: [1.00, 0.66, 0.86], b: [0.50, 0.86, 1.00], haze: [0.78, 0.66, 1.00, 0.32], pace: 1.3, wave: 0.80, lines: [7, 0.14, 0.07, 0.1, 5.5, 'nested'],
+      tone: [[1.00, 0.30, 0.80], [0.20, 0.92, 1.00], [1.00, 0.90, 0.28], 3, 2, 0.15, 0.05] },
+    yantra:    { a: [1.00, 0.80, 0.46], b: [1.00, 0.60, 0.56], haze: [1.00, 0.78, 0.50, 0.34], pace: 0.8, wave: 0.70, lines: [6, 0.16, 0.1, 0, 12, 'lotus'],
+      tone: [[1.00, 0.78, 0.28], [1.00, 0.38, 0.22], [1.00, 0.52, 0.76], 2, 0, 0.1, 0.1] },
+    geometry:  { a: [0.92, 0.94, 1.00], b: [0.60, 0.76, 1.00], haze: [0.74, 0.80, 1.00, 0.22], pace: 1.0, wave: 0.50, lines: [7, 0.14, 0.08, 0, 6, 'facets'],
+      tone: [[0.90, 0.95, 1.00], [0.36, 0.68, 1.00], [1.00, 0.48, 0.90], 2, 1, 0.2, 0.1] },
+    mushroom:  { a: [1.00, 0.70, 0.60], b: [0.62, 0.90, 0.66], haze: [0.84, 0.72, 0.92, 0.42], pace: 1.0, wave: 0.65, lines: [7, 0.1, 0.07, 0.4, 11, 'spores'],
+      tone: [[1.00, 0.48, 0.34], [0.58, 1.00, 0.50], [0.80, 0.50, 1.00], 1.5, 1, 0.3, 0.1] },
+    organic:   { a: [1.00, 0.82, 0.56], b: [0.66, 0.92, 0.66], haze: [0.84, 0.88, 0.62, 0.38], pace: 0.8, wave: 0.50, lines: [6, 0.09, 0.06, 0.4, 9, 'leaves'],
+      tone: [[0.58, 1.00, 0.40], [1.00, 0.86, 0.38], [1.00, 0.54, 0.50], 1, 1, 0.35, 0.15] },
   };
   const TURN = 0.7;                                     // another world: its patterns come when the last ones have faded (s each)
   // #343: what the motifs are made of on a body (their numbers in the shader); which one a style world takes by itself
@@ -64,7 +78,7 @@
     return [near[0] + wide * Math.cos(phi), near[1] - lift + 0.2 * Math.sin(phi * 0.61 + 1), 0.6 + (s > 0 ? 0.95 : 0.48) * s];
   }
   function create() {
-    let k = 0, p = 0, went = 0, phi = 0.6, owed = 0, clock = 3, out = null, shown = null, lines = null, stuff = 0, there = 1, deep = 0, grew = 0, grown = null, low = 0, asked = 0, turn = null, over = 0;
+    let k = 0, p = 0, went = 0, phi = 0.6, owed = 0, clock = 3, out = null, shown = null, lines = null, tone = null, stuff = 0, there = 1, deep = 0, grew = 0, grown = null, low = 0, asked = 0, turn = null, over = 0;
     const near = [0.5, 0.5];
     const glide = (list, goal, s) => list.forEach((v, i) => { list[i] = v + (goal[i] - v) * s; });
     return {
@@ -83,8 +97,9 @@
         asked = body;
         const going = turn && body <= 0 && lines;         // while it goes it stays what it was
         const line = going ? lines : own && own.motif ? LOOKS[worldOf(own.motif)].lines : lookOf(world).lines;
+        const hue = going ? tone : (own && own.motif ? LOOKS[worldOf(own.motif)] : lookOf(world)).tone;
         const made = going ? stuff : body > 0 ? Math.max(0, MATERIALS.indexOf(own ? own.stuff : MADE_OF[world])) : 0;
-        if (!turn && want <= 0 && k < 0.004 && wantP <= 0 && p < 0.004) { k = p = deep = grew = 0; grown = null; out = shown = lines = null; return null; }
+        if (!turn && want <= 0 && k < 0.004 && wantP <= 0 && p < 0.004) { k = p = deep = grew = 0; grown = null; out = shown = lines = tone = null; return null; }
         owed += clamp(dt, 0, 0.25);
         if (out && owed < STEP - 0.002) return out;
         const d = owed, look = lookOf(world); owed = 0;
@@ -102,9 +117,9 @@
         glide(shown.a, look.a, s); glide(shown.b, look.b, s); glide(shown.haze, look.haze, s); glide(shown.pace, [look.pace], s); glide(shown.wave, [look.wave], s);
         if (at && at.every(Number.isFinite)) glide(near, [clamp(at[0], 0.2, 0.8), clamp(at[1], 0.25, 0.75)], 1 - Math.exp(-d / 2.5));
         phi += d * 0.42 * shown.pace[0]; clock += d;
-        if (!lines) { lines = line; stuff = made; there = 1; }
+        if (!lines) { lines = line; tone = hue; stuff = made; there = 1; }
         there = clamp(there + (lines === line && stuff === made ? d : -d) / TURN, 0, 1);      // two motifs are never mixed
-        if (there <= 0) { lines = line; stuff = made; }
+        if (there <= 0) { lines = line; tone = hue; stuff = made; }
         grew = self ? grew + d : 0;
         const far = clamp(Number.isFinite(+grow) ? +grow : 1, 0, 1) * (self ? grownAt(grew) : 1); grown = grown === null ? far : grown + (far - grown) * soft;
         if (Math.abs(far - grown) < 0.002) grown = far;
@@ -118,6 +133,7 @@
         out = { k: r3(k), a: [...a.map(r3), r3(1.0 * more)], b: [...b.map(r3), r3(0.72 * more)], ca: shown.a.map(r3), cb: shown.b.map(r3),
           haze: shown.haze.map(r3), wave: w < 1 ? [r3(-0.3 + 1.6 * w), 0.16, r3(shown.wave[0] * Math.sin(Math.PI * w) * more), 0] : [0, 0.16, 0, 0],
           p: r3(p * there * there * (3 - 2 * there)), pat: [r3(n), r3(Math.min(1, broad * (1 + BROADER * low))), r3(went), r3(waver)], pat2: [fine, MOTIFS.indexOf(motif), r3(near[0]), r3(near[1])],
+          tone: [...tone[0], ...tone[1], ...tone[2]], how: tone.slice(3),
           mat: [stuff, r3(Math.min(1, deep * 1.5)), quick ? 1 : 0, r3(0.6 * deep)], grown: [r3(over)],
           faces: Array.from({ length: 16 }, (_, i) => r3(+(faces[i >> 2] || [])[i % 4] || 0)) };
         return out;
@@ -125,7 +141,7 @@
     };
   }
   // the numbers as an output window takes them from a message: anything else is no light
-  const SHAPE = { a: 4, b: 4, ca: 3, cb: 3, haze: 4, wave: 4, pat: 4, pat2: 4, faces: 16, mat: 4, grown: 1 };
+  const SHAPE = { a: 4, b: 4, ca: 3, cb: 3, haze: 4, wave: 4, pat: 4, pat2: 4, tone: 9, how: 4, faces: 16, mat: 4, grown: 1 };
   function unpack(m) {
     if (!m || typeof m !== 'object' || !(m.k >= 0) || !(m.p >= 0) || !(m.k + m.p > 0)) return null;
     const out = { k: Math.min(1, m.k), p: Math.min(1, m.p) };
