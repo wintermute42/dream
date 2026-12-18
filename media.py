@@ -129,8 +129,9 @@ def encode_clip(frames: list, fps: int, out: str, loop: str = "pingpong", smooth
 
 @app.post("/gallery")
 async def gallery_post(kind: str = Form("img"), prompt: str = Form(""), fps: int = Form(12),
-                       use: str = Form("1"), files: list[UploadFile] = File(...)):
-    """The stage hands in what the renderer made: one JPEG (picture) or the frames of a clip."""
+                       use: str = Form("1"), auto: str = Form("0"), files: list[UploadFile] = File(...)):
+    """The stage hands in what the renderer made: one JPEG (picture) or the frames of a clip.
+    #352: auto=1 – made by itself (auto_img, auto_clip): the stage shows it itself when its moment comes (use=0)."""
     if kind not in ("img", "clip") or not files or len(files) > 121:
         return JSONResponse({"error": i18n.t("Invalid request.")}, status_code=400)
     datas = []
@@ -165,12 +166,12 @@ async def gallery_post(kind: str = Form("img"), prompt: str = Form(""), fps: int
         n = len(datas)
         clip = library.temp_add(f"/media/{name}", f"/media/{os.path.basename(thumb)}", prompt.strip(), [path, thumb],
                                 secs=round((2 * n - 2 if n > 1 else 1) / min(30, max(4, fps)), 1),
-                                world=str(hub.state.get("world", "")))
+                                world=str(hub.state.get("world", "")), auto=auto == "1")
         await library.changed()
         if use == "1":
             await hub.broadcast({"cmd": "media", "arg": {"kind": "vid", "url": clip["url"], "clip": clip}})
         return {"id": clip["id"], "kind": "clip", "url": clip["url"], "thumb": clip["thumb"], "prompt": clip["text"],
-                "saved": ""}
+                "saved": "", "clip": clip}
     entry = {"id": gid, "kind": kind, "url": f"/media/{name}", "thumb": f"/media/{os.path.basename(thumb)}",
              "prompt": prompt.strip()[:500], "saved": "", "files": [path, thumb]}
     await gallery_add(entry)
