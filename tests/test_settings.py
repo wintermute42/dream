@@ -25,9 +25,9 @@ def test_coerce_number_huge_int_overflows(server):
 @pytest.mark.parametrize("key,value,want", [
     ("strength", 0.3, 0.3),
     ("strength", "0.3", 0.3),
-    ("strength", 5, 0.95),
+    ("strength", 5, 1.0),
     ("strength", -1, 0.0),
-    ("strength", 1e300, 0.95),
+    ("strength", 1e300, 1.0),
     ("seed", -5, 0),
     ("seed", 2 ** 40, 2 ** 31 - 1),
     ("seed", 7.6, 8),
@@ -251,7 +251,8 @@ def test_reset_brings_home_what_shapes_the_picture_and_nothing_else():
     import settings
     weighted = {k for k, s in settings.SETTINGS.items() if s.weight}
     assert weighted == {"flow", "strength", "mix", "zoom", "rot", "hue", "sens", "motion_sens", "pose_scale", "drift", "smooth",
-                        "morph", "touch_amt", "edges_scale", "fx_amt", "sharpen", "move_now", "depth_light", "depth_lines", "body_amt", "body_grow"}
+                        "morph", "touch_amt", "edges_scale", "fx_amt", "sharpen", "move_now", "depth_light", "depth_lines", "body_amt", "body_grow",
+                        "depth_shape_scale"}
     # in one step, never gliding: effects, autopilot and the style (a style strength costs the AI a rebuild per change)
     assert settings.RESET == {**{k: settings.DEFAULT_STATE[k] for k in weighted}, "fx": "", "auto": False,
                               "music_pattern": "auto",
@@ -261,7 +262,7 @@ def test_reset_brings_home_what_shapes_the_picture_and_nothing_else():
     # what stays, whatever else changes: the dream's content, the model and its cost, inputs, outputs, the cloud
     for kept in ("prompt", "model", "quality", "size", "aspect", "mode", "cam_device", "flow_device", "playlist", "interval",
                  "shuffle", "syphon", "backend", "seed", "running", "music", "calib", "music_patterns", "music_drop",
-                 "beat_snap", "fx_beat", "drift_prompt", "touch_mirror", "edges", "pose", "move_mode", "move_off", "move_cam"):
+                 "beat_snap", "fx_beat", "drift_prompt", "touch_mirror", "edges", "depth_shape", "pose", "move_mode", "move_off", "move_cam"):
         assert kept not in settings.RESET, kept
     for k, s in settings.SETTINGS.items():
         assert 0 <= s.weight <= 1 and (not s.weight or s.number), k

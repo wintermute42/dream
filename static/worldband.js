@@ -161,6 +161,7 @@
     const send = changes => {
       if (!changes) return;
       if (o.send) o.send(changes);
+      if (o.own) o.own(changes);                        // what else on this page follows the world
       const own = { ...changes }; delete own.world_mix;
       if (Object.keys(own).length) { take(own); show(); }
     };

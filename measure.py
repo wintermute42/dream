@@ -17,7 +17,7 @@ from web import app
 
 MEASURE_PROMPT = "a glowing jellyfish nebula drifting through a violet ocean, bioluminescent, dreamy"
 MEASURE_FIXED = {"prompt": MEASURE_PROMPT, "seed": 1, "strength": 0.5, "quality": 2, "size": 512, "mode": "dream",
-                 "fx": "", "edges": False, "pose": False, "style": "", "style_ref": "", "drift": 0.0, "auto": False,
+                 "fx": "", "edges": False, "pose": False, "depth_shape": False, "style": "", "style_ref": "", "drift": 0.0, "auto": False,
                  "playlist": "", "smooth": 0.3}
 measure: dict = {"run": None, "reports": {}, "last": None}
 

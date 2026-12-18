@@ -183,3 +183,17 @@ test('the band of worlds in a browser', { skip: chrome ? false : 'no Chrome or C
   if (r.reducedMotion) assert.deepEqual(r.moving, [], 'the system asks for less motion: nothing moves');
   else assert.ok(r.moving.length > 0 && r.moving.every(m => /^(opacity|transform)(, (opacity|transform))*\/none$/.test(m)), `only transform and opacity move: ${r.moving}`);
 });
+
+// Dream does not echo a choice to the page it was made on: the panel takes it for its light and patterns at once (#344)
+test('a world chosen on the panel itself is the world its patterns are drawn from', async () => {
+  const { readFileSync } = await import('node:fs');
+  const page = readFileSync(new URL('../../static/index.html', import.meta.url), 'utf8');
+  const line = re => { const m = page.match(re); assert.ok(m, String(re)); return m[0]; };
+  const code = [line(/let clipSent = '', shownWorld = 'classic';/), line(/const worldBand = WorldBand\.mount\(.*/)].join('\n');
+  let o = null;
+  const now = new Function('WorldBand', '$', 'sendCtl', `${code}\nreturn () => shownWorld;`)({ mount: (_, opts) => { o = opts; } }, () => null, () => {});
+  o.own({ world: 'fractal', world_to: 'yantra', world_mix: 0 });
+  assert.equal(now(), 'fractal');
+  o.own({ world_mix: 0.3 }); assert.equal(now(), 'fractal');
+  assert.match(readFileSync(new URL('../../static/worldband.js', import.meta.url), 'utf8'), /if \(o\.own\) o\.own\(changes\);/);
+});
