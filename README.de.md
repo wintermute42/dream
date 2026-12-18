@@ -435,6 +435,10 @@ mit der GPU gestoppt, deshalb ist der Lauf selbst etwas langsamer als sonst. Sta
   ab): ein Tipp, und alles gleitet genau auf die Werte von vorher zurück (Stil und Muster kommen ebenfalls in einem
   Schritt wieder). Es gibt keine Sicherheitsabfrage. Ein Regler, den du während des Gleitens selbst bewegst, gehört
   sofort dir.
+- **Zoom-Sog und Drehung zählen pro Sekunde (#356):** Der Traum bewegt sich auf einer schnellen Cloud-GPU so schnell wie
+  auf dem Mac. Der Wert eines Reglers ist das, was ein Bild beim üblichen Tempo des Mac tut (etwa 2,7 Bilder pro
+  Sekunde); ein schnellerer Rechner macht pro Bild kleinere Schritte, ein langsamerer größere. Viel Verwandlung malt
+  weiterhin einen Teil der Bewegung weg.
 - **Regler:** Verwandlung, Traum-Anteil, Zoom-Sog, Drehung, Farbdrift, Qualität (1 bis 3 Schritte), Auflösung, Seed.
   Über einer Kamera oder einem Video dreht sich der Traum-Anteil gar nicht – auch nicht durch Drift oder einen Ruck der
   Musik, sonst stünde er schief zum Eingang.

@@ -419,6 +419,9 @@ together with the GPU, which makes the run itself a little slower than usual. On
   **“Reset · ↶ Undo”** (a bar runs out underneath): one tap and everything glides back to exactly what it was (style
   and pattern come back in one step as well). No question is asked. A slider you move yourself during the glide is
   yours at once.
+- **Zoom pull and rotation count per second (#356):** the dream moves as fast on a quick cloud GPU as on the Mac. A
+  slider's value is what one picture does at the Mac's usual pace (about 2.7 pictures a second); a faster renderer takes
+  smaller steps per picture, a slower one larger ones. Much transformation still paints part of the motion away.
 - **Sliders:** transformation, dream share, zoom pull, rotation, colour drift, quality (1 to 3 steps), resolution,
   seed. Over a camera or a video the dream's share does not turn at all – not by drift or a jolt of the music either,
   it would stand askew to the input. **“acts …” below transformation:** shows what the transformation is made of right now, e.g. “acts 0.52 =

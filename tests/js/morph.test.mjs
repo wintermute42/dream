@@ -143,3 +143,13 @@ test('zooming out and turning the other way never goes back either', () => {
     shown = { phase, rec, born: t };
   }
 });
+
+test('zoom pull and rotation count per second: a faster renderer takes smaller steps (#356)', () => {
+  assert.equal(M.pace(M.PACE_MS), 1, "at the Mac's usual pace a slider's value is one step");
+  assert.equal(M.pace(0), 1, 'time not known: as before');
+  assert.ok(Math.abs(M.pace(M.PACE_MS / 4) - 0.25) < 1e-9 && M.pace(100000) === 3 && M.pace(1) === 0.05, 'in proportion, never a jump after a pause');
+  // the same slider at two paces: the same way after a second
+  const way = ms => { let l = 0, r = 0; for (let t = 0; t < 3700; t += ms) { const p = M.pace(ms); ({ l, r } = M.step({ l, r }, Math.pow(1.03, p) - 1, 1 * p)); } return [l, r]; };
+  const [slow, fast] = [way(370), way(92.5)];
+  assert.ok(Math.abs(slow[0] - fast[0]) < 1e-6 && Math.abs(slow[1] - fast[1]) < 1e-6, `${slow} against ${fast}`);
+});
