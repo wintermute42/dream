@@ -41,6 +41,17 @@
     const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)];
     const rows = () => qa('.cdlist .cdctitle').map(e => e.textContent);
     report.miniTitle = q('.cdmini .cdtitle').textContent;
+    // straight from the mini player: ▶ with nothing running plays the library, the list picks any clip, ✨ tells how far it is
+    report.miniSub = q('.cdmini .cdsub').textContent;
+    q('.cdmini .cdmain').click();
+    const pk = q('.cdpick');
+    report.pickGroups = [...pk.querySelectorAll('optgroup')].map(g => [g.label, g.children.length]);
+    pk.value = 'k1|raven.mp4'; pk.dispatchEvent(new Event('change'));
+    report.miniSent = sent.splice(0);
+    deck.making('Computing the clip … 50 %', true);
+    report.makingNow = [q('.cdnote').textContent, qa('.cdrow .cdwide')[1].disabled];
+    deck.making('The clip runs.', false);
+    report.madeNow = [q('.cdnote').textContent, qa('.cdrow .cdwide')[1].disabled];
     q('.cdrow .cdwide').click(); await wait(50);
     const veil = q('.cdveil');
     report.open = !veil.hidden && veil.offsetHeight > 0;
@@ -55,6 +66,13 @@
     deck.state({ id: 'raven.mp4', title: 'Ink raven', t: 1, dur: 8, paused: false, from: 'k1', order: 'all', speed: 1 });
     report.playing = (q('.cdclip.on') || {}).dataset?.id;
     report.miniNow = q('.cdmini .cdtitle').textContent;
+    // 💾 in the mini player keeps the clip just made, and only that
+    const keepBtn = qa('.cdrow .cdsq')[0];
+    report.keepOff = keepBtn.disabled;
+    deck.state({ id: 't-1', title: 'Clip from the dream 10:02', temp: true }); const pb = posts.length; keepBtn.click(); await wait(30);
+    report.keepPost = posts.slice(pb); posts.length = pb;
+    deck.state({ id: 'raven.mp4', title: 'Ink raven', temp: false });
+    report.pickNow = pk.value;
     report.sent = sent.splice(0);
     const pos = q('.cdpos');
     pos.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));

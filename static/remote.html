@@ -946,7 +946,7 @@
       if (m.gallery) renderGallery(m.gallery);
       if (m.library && clipDeck) clipDeck.changed(m.library);
       if (m.cmd === 'clipdeck' && m.arg && clipDeck) clipDeck.state(m.arg);   // #329: what the stage plays
-      if (m.cmd === 'makestate' && m.arg) makeHint(m.arg.text);
+      if (m.cmd === 'makestate' && m.arg) { makeHint(m.arg.text); if (clipDeck) clipDeck.making(m.arg.text, !!m.arg.busy); }
       if (m.cmd === 'relievestate' && m.arg) relShow(m.arg);
       if (m.cmd === 'autostate' && m.arg) store.live('autostate', m.arg.text);
       if (m.cmd === 'now' && m.arg) $('nowline').textContent = m.arg.text;
