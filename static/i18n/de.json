@@ -3019,5 +3019,18 @@
  "on: {t}": "an: {t}",
  "With the switch on this knob moves: {t}": "Bei Schalter an bewegt dieser Knopf: {t}",
  "Remove the second job": "Zweite Aufgabe entfernen",
- "For a second job: switch on, “Learn”, turn this knob": "Für eine zweite Aufgabe: Schalter an, „Lernen“, an diesem Knopf drehen"
+ "For a second job: switch on, “Learn”, turn this knob": "Für eine zweite Aufgabe: Schalter an, „Lernen“, an diesem Knopf drehen",
+ "Movement of the light": "Bewegung des Lichts",
+ "◯ Circling": "◯ Kreisen",
+ "◎ Concentric, on the beat": "◎ Konzentrisch, im Beat",
+ "◉ Breathing": "◉ Atmen",
+ "◠ Sweep": "◠ Schwenk",
+ "How the light moves through the room: the two lights circle the motif; rings run from the motif outwards, one at every beat; the light swells and ebbs with the beat; a fan of light sweeps from side to side. Rings and fan take the style world's colours, a drop turns them on; the patterns light up where the light passes": "Wie sich das Licht durch den Raum bewegt: die zwei Lichter kreisen um das Motiv; Ringe laufen vom Motiv nach außen, einer bei jedem Beat; das Licht schwillt im Beat an und ab; ein Lichtfächer streicht von einer Seite zur anderen. Ringe und Fächer nehmen die Farben der Stilwelt, ein Drop schaltet sie weiter; die Muster leuchten dort auf, wo das Licht durchläuft",
+ "the light moves in another way": "das Licht bewegt sich anders",
+ "Button: next movement of the light": "Taste: nächste Bewegung des Lichts",
+ "Button: movement of the light before": "Taste: vorige Bewegung des Lichts",
+ "Button: light – circling": "Taste: Licht – Kreisen",
+ "Button: light – concentric": "Taste: Licht – Konzentrisch",
+ "Button: light – breathing": "Taste: Licht – Atmen",
+ "Button: light – sweep": "Taste: Licht – Schwenk"
 }

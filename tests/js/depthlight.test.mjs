@@ -169,3 +169,75 @@ test('the card says in one line what is going on – and has the German for all 
   assert.equal(new Set(lines).size, lines.length);
   for (const t of lines) assert.ok(de[t], t);
 });
+
+// #350: how the light moves – the four ways, the beat, the colours and the shadow's light
+const beats = (light, s, every, o = {}) => { const out = []; for (let i = 0; i < s * 60; i++) out.push(light.step({ dt: 1 / 60, k: 1, p: 1, beat: i % Math.round(every * 60) === 0 ? 1 : Math.max(0, 1 - (i % Math.round(every * 60)) / 12), ...o })); return out; };
+const ringsOf = x => x.ways.filter(r => r >= 0);
+
+test('four ways to move; circling is today\'s and the one the windows take when they are not told', () => {
+  assert.deepEqual(DL.WAYS, ['circle', 'rings', 'breathe', 'sweep']);
+  const today = run(DL.create(), 5).at(-1), told = run(DL.create(), 5, { way: 'circle' }).at(-1), odd = run(DL.create(), 5, { way: 'nonsense' }).at(-1);
+  assert.deepEqual(told, today); assert.deepEqual(odd, today, 'an unknown way is the circle');
+  assert.deepEqual([today.move[0], today.move[1]], [0, 0], 'no rings, no fan');
+  const old = { ...today }; for (const n of ['move', 'ways', 'hues', 'src']) delete old[n];
+  const u = DL.unpack(JSON.parse(JSON.stringify(old)));
+  assert.ok(u && u.move[1] === 0 && u.ways.every(r => r < 0), 'a message without a way: the circle');
+});
+
+test('concentric: a ring starts at every beat and runs outwards; without music in a calm time of its own', () => {
+  const l = DL.create(), seq = beats(l, 6, 0.5, { way: 'rings' });
+  const end = seq.at(-1);
+  assert.equal(end.move[0], 1); assert.ok(end.move[1] > 0.99, 'all there');
+  assert.ok(ringsOf(end).length >= 3 && ringsOf(end).length <= 4, 'several rings on their way, never more than four');
+  for (let i = 1; i < seq.length; i++) {                        // a ring only grows: it never jumps back
+    const a = ringsOf(seq[i - 1]).at(-1), b = ringsOf(seq[i]).at(-1);
+    if (a !== undefined && b !== undefined && b >= a) assert.ok(b - a < 0.05);
+  }
+  let born = 0; for (let i = 1; i < seq.length; i++) if (ringsOf(seq[i]).some(r => r < 0.02) && !ringsOf(seq[i - 1]).some(r => r < 0.02)) born++;
+  assert.ok(born >= 10 && born <= 13, `one ring a beat (${born} in 6 s at 2 a second)`);
+  const quiet = run(DL.create(), 10, { way: 'rings', p: 1 });       // no music
+  let selfBorn = 0; for (let i = 1; i < quiet.length; i++) if (ringsOf(quiet[i]).some(r => r < 0.02) && !ringsOf(quiet[i - 1]).some(r => r < 0.02)) selfBorn++;
+  assert.ok(selfBorn >= 4 && selfBorn <= 6, `about one every ${DL.RING_SELF} s (${selfBorn})`);
+  assert.equal(end.wave[2], 0, 'the wave of the circle rests');
+  assert.ok(end.src[2] > 0.9 && end.src[1] < end.move[3], 'the rings\' light comes from before the motif and a little above: its shadow falls behind it');
+});
+
+test('rings and fan take the world\'s three colours, a drop turns them on', () => {
+  const seq = beats(DL.create(), 4, 0.5, { way: 'rings', world: 'aurora' }), end = seq.at(-1);
+  const live = end.ways.map((r, i) => (r >= 0 ? end.hues[i] : null)).filter(h => h !== null);
+  assert.ok(new Set(live).size === 3, 'one after the other in the three colours');
+  assert.deepEqual(end.tone, DL.LOOKS.aurora.tone.slice(0, 3).flat(), 'the world\'s colours');
+  const l = DL.create(); beats(l, 3, 0.5, { way: 'sweep' });
+  const before = l.step({ dt: 1 / 60, k: 1, way: 'sweep' }).hues[0];
+  l.step({ dt: 1 / 60, k: 1, way: 'sweep', drop: 1 });
+  const after = beats(l, 0.2, 0.5, { way: 'sweep', drop: 0.95 }).at(-1).hues[0];
+  assert.equal(after, (before + 1) % 3, 'the drop turned them on, once');
+});
+
+test('breathing: the light swells and ebbs with the beat and stays where it is', () => {
+  const seq = beats(DL.create(), 8, 0.5, { way: 'breathe' }).slice(-180);   // the last three seconds
+  const s = seq.map(x => x.a[3]), z = seq.map(x => x.a.slice(0, 3));
+  assert.ok(Math.max(...s) > 2.2 * Math.min(...s), `it swells and ebbs (${Math.min(...s)} … ${Math.max(...s)})`);
+  for (const p of z) for (let c = 0; c < 3; c++) assert.ok(Math.abs(p[c] - z[0][c]) < 0.01, 'the lights do not wander');
+  const v = s.filter((x, i) => i === 0 || x !== s[i - 1]);      // (thirty new values a second)
+  let turns = 0; for (let i = 2; i < v.length; i++) if (Math.sign(v[i] - v[i - 1]) !== Math.sign(v[i - 1] - v[i - 2])) turns++;
+  assert.ok(turns >= 4 && turns <= 10, `a breath every two beats (${turns} turns in 3 s)`);
+  for (let i = 1; i < s.length; i++) assert.ok(Math.abs(s[i] - s[i - 1]) < 0.15, 'softly');
+});
+
+test('sweep: a fan of light goes from one side to the other and back, the light of its shadow with it', () => {
+  const seq = run(DL.create(), DL.SWEEP_S * 2.2, { way: 'sweep' });
+  const ang = seq.map(x => x.ways[0]), xs = seq.map(x => x.src[0]);
+  assert.ok(Math.min(...ang) < -0.5 && Math.max(...ang) > 0.5, 'from side to side');
+  for (let i = 1; i < ang.length; i++) assert.ok(Math.abs(ang[i] - ang[i - 1]) < 0.02, 'without a jump');
+  assert.ok(Math.max(...xs) - Math.min(...xs) > 0.8, 'its light wanders too – and with it the shadow');
+  assert.equal(seq.at(-1).move[0], 3);
+});
+
+test('another way fades out first, then the new one comes – the lights never jump', () => {
+  const l = DL.create(); const a = run(l, 5, { way: 'circle', p: 1 }), b = run(l, 3, { way: 'breathe', p: 1 }), c = run(l, 3, { way: 'sweep', p: 1 });
+  const all = [...a, ...b, ...c];
+  for (let i = 1; i < all.length; i++) for (const lamp of ['a', 'b']) for (let n = 0; n < 3; n++) assert.ok(Math.abs(all[i][lamp][n] - all[i - 1][lamp][n]) < 0.06, `${lamp} jumps at ${i}`);
+  const k = c.map(x => x.move[1]);
+  assert.ok(k[0] < 0.05 && k.at(-1) > 0.99, 'the fan comes in softly');
+});

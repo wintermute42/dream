@@ -301,6 +301,22 @@
       let reds = 0, greens = 0, blues = 0;
       for (let i = 0; i < both.length; i += 4) { const d = [0, 1, 2].map(j => both[i + j] - off[i + j]), m = Math.max(...d); if (m > 25) { if (d[0] === m) reds++; else if (d[1] === m) greens++; else blues++; } }
       report.tones = { red, blue, reds, greens, blues };
+      // #350: how the light moves – rings out from the near square through the depth, a fan from above; a soft shadow
+      // of the square behind it where a ring runs through; the patterns light up where the light passes
+      {
+        const rgb3 = [1, 0.2, 0.2, 0.2, 1, 0.2, 0.2, 0.2, 1], dim = { ...lamps, a: [0.5, 0.5, 0.35, 0.3], b: [0.9, 0.5, 0.35, 0.2], tone: rgb3 };
+        const ring = R => ({ ...dim, move: [1, 1, 0.5, 0.5], ways: [R, -1, -1, -1], hues: [1, 0, 0, 0], src: [0.5, 0.32, 0.95, 0] });
+        const fan = ang => ({ ...dim, move: [3, 1, 0.5, 0.5], ways: [ang, 0, 0, 0], hues: [0, 0, 0, 0], src: [0.5 + 0.75 * Math.sin(ang), 0.08, 0.9, 0] });
+        const plain = await shown(flat, dim, bmp), near = await again(ring(0.81)), far = await again(ring(1.3));
+        const left = await again(fan(-0.5)), right = await again(fan(0.5));
+        const half = (px, x0, x1) => { let s = 0, n = 0; for (let y = 0.1; y < 0.9; y += 0.02) for (let x = x0; x < x1; x += 0.02, n++) s += sum(at(px, x, y)); return s / n; };
+        const eRing = lines(await shown(e, ring(0.81), bmp));
+        const lit = { ...drawnLines, a: [0.5, 0.5, 1.3, 0], b: [0.5, 0.5, 1.3, 0], move: [1, 1, 0.5, 0.5], src: [0.5, 0.32, 0.95, 0], hues: [0, 0, 0, 0] };
+        const dark = await shown(flat, { ...lit, ways: [-1, -1, -1, -1] }, ball), passing = await again({ ...lit, ways: [0.22, -1, -1, -1] });
+        report.ways = { ring: differ(plain, near).mean, on: differ(near, far).mean, green: at(near, 0.5, 0.25)[1] - at(plain, 0.5, 0.25)[1],
+          above: sum(at(near, 0.5, 0.25)), below: sum(at(near, 0.5, 0.75)), left: half(left, 0, 0.5) - half(left, 0.5, 1), right: half(right, 0.5, 1) - half(right, 0, 0.5),
+          kept: eOff.every(x => eRing.includes(x)), dark: differ(off, dark).mean, passing: differ(off, passing).mean };
+      }
       const faced = await shown(flat, { ...drawnLines, faces: [0.5, 0.5, 0.5, 0.5, ...Array(12).fill(0)] }, ball);
       const eLined = lines(await shown(e, { ...drawnLines, p: 0.3 }, bmp));
       report.lines = { turns, mean: differ(off, lined).mean, bare: differ(off, bare).mean, moved: differ(lined, later).mean, face: differ(off, faced).mean, wall,

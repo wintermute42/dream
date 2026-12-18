@@ -58,6 +58,19 @@
           g.addColorStop(0, `rgba(${rgb},1)`); g.addColorStop(0.35, `rgba(${rgb},.8)`); g.addColorStop(1, `rgba(${rgb},0)`);
           c.globalAlpha = 0.35 + 0.65 * z; c.fillStyle = g; c.fillRect(px - R, py - R, 2 * R, 2 * R);
         }
+        // #350: the rings on their way out from the motif, or the fan from above
+        const mv = light.move, cols = light.tone ? [0, 3, 6].map(i => light.tone.slice(i, i + 3).map(v => Math.round(v * 255)).join(',')) : ['255,255,255'];
+        if (mv && mv[1] > 0 && mv[0] === 1) {
+          light.ways.forEach((r, i) => {
+            if (r < 0) return;
+            c.globalAlpha = mv[1] * Math.max(0, 1 - r / 1.6); c.strokeStyle = `rgb(${cols[Math.round(light.hues[i]) % cols.length]})`; c.lineWidth = 2;
+            c.beginPath(); c.arc(x + mv[2] * w, y + mv[3] * h, Math.max(0.5, r * h * 0.7), 0, 2 * Math.PI); c.stroke();
+          });
+        } else if (mv && mv[1] > 0 && mv[0] === 3) {
+          const ox = x + 0.5 * w, oy = y - 0.35 * h, ang = light.ways[0], len = 1.6 * h;
+          c.globalAlpha = mv[1] * 0.8; c.strokeStyle = `rgb(${cols[Math.round(light.hues[0]) % cols.length]})`; c.lineWidth = 6;
+          c.beginPath(); c.moveTo(ox, oy); c.lineTo(ox + Math.sin(ang) * len, oy + Math.cos(ang) * len); c.stroke();
+        }
         c.globalAlpha = 1;
       },
     };

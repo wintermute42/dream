@@ -18,7 +18,7 @@
     return ['', 'rings', ...Object.keys(bodies).filter(k => k !== 'rings' && bodies[k].world && bodies[k].world === world)];
   }
 
-  const create = () => ({ on: false, until: 0, next: 2 });
+  const create = () => ({ on: false, until: 0, next: 2, wayAt: 1 });
   const pick = (list, r) => list[Math.min(list.length - 1, Math.floor(r() * list.length))];
 
   /** a phrase begins: null (nothing), or what to set – the transformation comes for one or two phrases, then pauses */
@@ -43,7 +43,28 @@
   /** a hand took it: it is the hand's, and the autopilot waits */
   function taken(st, n) { st.on = false; st.next = n + 4; }
 
-  const api = { targets, looksFor, create, phrase, drop, taken };
+  // #350: how the depth light moves (the setting depth_move) – calm: it breathes or circles, lively: rings and the fan
+  const WAYS_BY = [['breathe', 'circle'], ['circle', 'sweep', 'breathe'], ['rings', 'sweep']];
+
+  /** a phrase begins: another way of the light now and then (every two to four phrases), one that fits the mood */
+  function way(st, { phrase: n, mood, level, now = 'circle', r = Math.random }) {
+    if (n < st.wayAt) return null;
+    st.wayAt = n + 2 + Math.floor(r() * 3);
+    const m = clamp(0.6 * level + 0.5 * mood - 0.1, 0, 1), list = WAYS_BY[m < 0.35 ? 0 : m < 0.65 ? 1 : 2].filter(w => w !== now);
+    return list.length ? { depth_move: pick(list, r) } : null;
+  }
+
+  /** a drop: the rings run on the beat – not for a calm autopilot */
+  function wayDrop(st, { phrase: n, calm, now = 'circle' }) {
+    if (calm > 0.7) return null;
+    st.wayAt = n + 2;
+    return now === 'rings' ? null : { depth_move: 'rings' };
+  }
+
+  /** a hand chose the way: it stays a while */
+  function held(st, n) { st.wayAt = Math.max(st.wayAt, n + 4); }
+
+  const api = { targets, looksFor, create, phrase, drop, taken, WAYS_BY, way, wayDrop, held };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DreamApDepth = api;
 })(typeof window !== 'undefined' ? window : globalThis);
