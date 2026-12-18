@@ -1588,7 +1588,8 @@
   function feedback(w, h, alpha) {
     // the last output, slightly zoomed, turned and hue-shifted: the "endless dream" motion
     if (!last) return;
-    const z = 1 + mod.zoom(), r = mod.rot() * Math.PI / 180, hue = mod.hue();
+    // over a camera or a video (noZoom) the dream's share does not turn either: drift's swing and the music's jolts would tilt it against the input
+    const z = 1 + mod.zoom(), r = noZoom ? 0 : mod.rot() * Math.PI / 180, hue = mod.hue();
     builtPhase = DreamMorph.step(last.phase || DreamMorph.zero(), z - 1, r * 180 / Math.PI);   // #215: where this input stands in the motion
     wctx.save(); wctx.globalAlpha = alpha;
     wctx.filter = hue ? `hue-rotate(${hue.toFixed(1)}deg)` : 'none';
