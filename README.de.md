@@ -837,9 +837,42 @@ Statt eigene Bilder vorzubereiten, lässt du Dream gezielt ein Bild oder einen k
   **🗑 Alle löschen** unter der Galerie fragt einmal nach. Läuft das Gelöschte gerade als Eingang, träumt Dream aus
   dem aktuellen Bild weiter. Mit 💾 gespeicherte Kopien in `~/Pictures/Dream/` bleiben.
 
+### Bilder und Clips von selbst (#352)
+
+Dream kann auch von selbst immer wieder ein neues Bild oder einen neuen Clip erzeugen – eine endlose Reise von Bild zu
+Bild, ohne dass du tippen musst:
+
+- **✨ Bilder von selbst erzeugen** (Reiter **Bild**, unter ✨ Bild): aus, alle 20 s, 40 s, 1, 2, 3 oder 5 Minuten.
+  **✨ Clips von selbst erzeugen** (Reiter **Video**, unter dem Clip-Player): aus, alle 1, 2, 3, 5 oder 10 Minuten.
+  Dream Control hat beide (Karte „Bild & Clip erzeugen“ und beim Eingang). Sie wirken nur, solange dieser Eingang
+  gewählt ist; im Bedienfeld sind sie sonst mit Grund ausgegraut.
+- Der Text ist der von **✨ Bild**: der Prompt des Traums, wie er gerade gemalt wird (mit den Inspirationen und den
+  Worten des Autopiloten – wechselt eine Playlist oder der Autopilot die Szene, ändert sich auch das nächste Bild),
+  oder „… anderer Text“. Jedes Bild bekommt einen neuen Seed.
+- Erzeugt wird **im Hintergrund**: Nach jedem Durchgang wartet der Renderer dreimal so lange, wie der Durchgang
+  gedauert hat. So nimmt er höchstens ein Viertel der Grafikkarte, und der Traum malt dazwischen weiter (ein
+  Durchgang selbst hält die Karte für seine Dauer, auf dem Mac etwa eine halbe Sekunde). Dream fängt so früh an, dass
+  das Neue zur rechten Zeit fertig ist (es misst, wie lange das Erzeugen gedauert hat). Das erste entsteht sofort beim
+  Einschalten.
+- Das neue Bild oder der neue Clip **übernimmt weich** (Überblendung), nie mit hartem Schnitt. Ein Clip läuft in
+  Schleife, bis der nächste kommt.
+- **Mit Zoom-Sog** und der Kamerafahrt durchs Bild (#351): Die Kamera fährt in eine interessante Stelle des Bildes; ist
+  sie dort angekommen, erscheint das nächste Bild aus dieser Stelle heraus, und die Kamera sucht sich darin die nächste
+  Stelle. Kommt die Kamera nicht an, geht es nach anderthalb Abständen trotzdem weiter. Ohne Zoom-Sog wechseln die
+  Bilder nur weich.
+- **Nichts füllt die Platte:** Die Bilder landen in der Galerie (letzte 5, die älteren werden gelöscht), die Clips sind
+  temporär wie ✨ Clip aus dem Traum, und von den selbst erzeugten bleiben nur die **letzten 3** (💾 Behalten bringt
+  einen dauerhaft in die Library).
+- **Hand und Autopilot:** Ein Bild, Clip oder eine Datei, die du von Hand wählst, bleibt mindestens 2 Minuten (oder
+  einen Abstand, wenn der länger ist), bevor das nächste selbst erzeugte übernimmt. Solange der Eingang seine Bilder
+  selbst erzeugt, lässt der Autopilot den Eingang in Ruhe – kein „zurück in den Traum“, keine Kamera, keine eigenen
+  Bilder – und wechselt nur Szene und Playlist. Ein ✨ Bild von Hand wartet währenddessen, bis das gerade entstehende
+  fertig ist („Es wird schon gerechnet“).
+- „Läuft gerade“ sagt „(von selbst erzeugt)“.
+
 Gut zu wissen:
 - Gerechnet wird dort, wo auch der Traum rechnet (Mac oder Cloud-GPU). Der Traum ruckelt währenddessen etwas,
-  weil sich beide die GPU teilen.
+  weil sich beide die GPU teilen (selbst erzeugte Bilder und Clips nehmen höchstens ein Viertel davon, siehe oben).
 - Die Bühne bzw. das Bedienfeld muss offen sein, auch wenn du am Handy auf „Erzeugen“ tippst.
 - Clips brauchen **ffmpeg** auf dem Mac (`brew install ffmpeg`); fehlt es, sagt Dream das in der Karte.
 - Es ist kein echtes Videomodell: Die Bewegung ist eine Kamerafahrt durch den Traum. Clips für die Dauer sammelt die

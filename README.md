@@ -802,9 +802,39 @@ Instead of preparing your own pictures, let Dream make a picture or a short clip
   gallery asks once. If the deleted one is the input right now, Dream dreams on from the current picture. Copies saved
   with 💾 in `~/Pictures/Dream/` stay.
 
+### Pictures and clips by themselves (#352)
+
+Dream can also make a new picture or clip on its own, again and again – an endless journey from picture to picture
+without a tap:
+
+- **✨ Make pictures by themselves** (tab **Picture**, below ✨ Picture): off, every 20 s, 40 s, 1, 2, 3 or 5 minutes.
+  **✨ Make clips by themselves** (tab **Video**, below the clip deck): off, every 1, 2, 3, 5 or 10 minutes. Dream
+  Control has both (card “Make picture & clip” and the input). They act only while that input is chosen; in the
+  panel they are greyed with the reason otherwise.
+- The text is the one **✨ Picture** takes: the dream's prompt as it is painted right now (with the inspirations and the
+  autopilot's words, so a playlist or the autopilot changing the scene changes the next picture too), or “a text
+  other than the prompt …”. Every picture gets a new seed.
+- It is made **in the background**: after each pass the renderer waits three times as long as the pass took, so it
+  takes at most a quarter of the graphics card and the dream keeps painting in between (one pass still holds the card
+  for its own length, about half a second on the Mac). Dream starts so early that the new one is ready when its time
+  comes (it measures how long making took). The first one is made as soon as you switch it on.
+- The new picture or clip **takes over softly** (crossfade), never with a cut. A clip loops until the next one comes.
+- **With the zoom pull** and the camera travelling through the picture (#351): the camera travels into an interesting
+  spot of the picture; when it has arrived there, the next picture comes out of that spot and the camera picks its
+  next spot in it. A camera that does not arrive is passed after one and a half intervals. Without the zoom pull the
+  pictures only change softly.
+- **Nothing fills the disk:** the pictures go into the gallery (last 5, the older ones are deleted), the clips are
+  temporary like ✨ Clip from the dream and only the **last 3** made by themselves stay (💾 Keep moves one into the
+  library for good).
+- **Hand and autopilot:** a picture, clip or file you choose by hand stays at least 2 minutes (or one interval, if that
+  is longer) before the next one made by itself takes over. While the input makes its own pictures the autopilot keeps
+  the input – no “back to the dream”, no camera, no pictures of its own – and only changes the scene and the playlist.
+  A ✨ Picture by hand meanwhile waits until the one being made is done (“Already computing”).
+- “Now running” says “(made by itself)”.
+
 Good to know:
 - It is computed where the dream computes (Mac or cloud GPU). The dream stutters a little meanwhile because both
-  share the GPU.
+  share the GPU (pictures and clips made by themselves take at most a quarter of it, see above).
 - The stage or panel must be open, also when you tap “Make” on the phone.
 - Clips need **ffmpeg** on the Mac (`brew install ffmpeg`); if it is missing, Dream says so in the card.
 - It is not a real video model: the movement is a camera ride through the dream.

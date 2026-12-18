@@ -83,3 +83,24 @@ def test_the_video_model_goes_before_a_picture(server, monkeypatch):
     assert subconscious.Painter().still("p", 1, [], [], None, None) == "picture"
     assert painted == [{}]
     r.release_motion()                                # nothing held: nothing to do
+
+
+def test_made_by_itself_leaves_the_live_dream_most_of_the_card(server):
+    """#352: a picture or clip made in the background waits after each pass so long that it holds the graphics card
+    at most render.GENTLE_SHARE of the time (the live pictures are painted meanwhile); never longer than GENTLE_MAX_S."""
+    r, slept = server.render, []
+    assert r.gentle(0.5, sleep=slept.append) == pytest.approx(0.5 * (1 / r.GENTLE_SHARE - 1))
+    assert 0.5 / (0.5 + slept[0]) == pytest.approx(r.GENTLE_SHARE)
+    assert r.gentle(60, sleep=slept.append) == r.GENTLE_MAX_S
+    assert r.gentle(0, sleep=slept.append) == 0 and len(slept) == 2
+
+
+def test_a_clip_made_by_itself_rests_after_every_frame(server, monkeypatch):
+    r, rests, frames = server.render, [], []
+    monkeypatch.setattr(r, "pipeline", lambda key: None)
+    monkeypatch.setattr(r, "_ready", lambda key: True)
+    monkeypatch.setattr(r, "_render", lambda key, img, *a, **k: img)
+    from PIL import Image
+    r.make_clip("sd-turbo", Image.new("RGB", (64, 64)), "a quiet lake", 5, 0.01, 0.1, 0.25, 1,
+                lambda i, img: frames.append(i), rest=rests.append)
+    assert frames == [0, 1, 2, 3, 4] and len(rests) == 5 and all(t >= 0 for t in rests)

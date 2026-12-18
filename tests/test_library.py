@@ -201,10 +201,11 @@ def no_ffmpeg_needed(server, monkeypatch):
     monkeypatch.setattr(server.media, "encode_clip", encode)
 
 
-def clip_from_the_dream(server, frames=6):
+def clip_from_the_dream(server, frames=6, auto=False):
     files = [("files", (f"f{i}.jpg", _jpeg((i * 30, 80, 120), (128, 96)), "image/jpeg")) for i in range(frames)]
     return client(server, "local").post("/gallery", data={"kind": "clip", "prompt": "glass jellyfish in a sea of stars",
-                                                         "fps": "12", "use": "1"}, files=files)
+                                                         "fps": "12", "use": "0" if auto else "1",
+                                                         "auto": "1" if auto else "0"}, files=files)
 
 
 def test_a_clip_from_the_dream_is_temporary_until_kept(lib, server, monkeypatch):
@@ -323,3 +324,22 @@ def test_the_stage_plays_through_the_clip_deck():
     assert "if (c === 'clip' && arg)" in page and "sendCtl({ cmd: 'clipdeck', arg: st })" in page
     assert "addEventListener('ended', () => clipPlay.ended())" in page
     assert "library.js" not in page and "DreamLibrary" not in page
+
+
+def test_clips_made_by_themselves_keep_only_the_last_few(lib, server, monkeypatch):
+    """#352: the stage shows them itself when their moment comes (not fed in at once); only the newest
+    AUTO_TEMPS_MAX stay – their files go –, a clip made by hand stays beside them, and 💾 keeps one for good."""
+    no_ffmpeg_needed(server, monkeypatch)
+    by_hand = clip_from_the_dream(server).json()["id"]
+    lib.told.clear()
+    autos = [clip_from_the_dream(server, auto=True).json() for _ in range(server.library.AUTO_TEMPS_MAX + 2)]
+    assert all(a["clip"]["id"] == a["id"] and a["clip"]["temp"] for a in autos)       # the stage plays it as a clip
+    assert not any(m.get("cmd") == "media" for m in lib.told)                          # … when its moment comes
+    temps = [c["id"] for c in listed(server)["clips"] if c["temp"]]
+    assert temps == [a["id"] for a in reversed(autos[-server.library.AUTO_TEMPS_MAX:])] + [by_hand]
+    for a in autos[:2]:
+        assert not os.path.exists(os.path.join(server.media.MEDIA_DIR, os.path.basename(a["url"])))
+    kept = post(server, "/library/keep", {"id": autos[-1]["id"]}, "control").json()["id"]
+    assert kept in os.listdir(lib.lib.folder())
+    clip_from_the_dream(server, auto=True)
+    assert kept in [c["id"] for c in listed(server)["clips"]]                          # kept: no longer counted
