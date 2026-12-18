@@ -1596,7 +1596,7 @@
     // #356: zoom pull and rotation count per second, not per picture: this picture's dream will be there one trip from
     // now, its base came at last.at – the step covers that time. The sliders mean what they did at PACE_MS a picture
     // (the Mac's usual pace); a faster renderer takes smaller steps, a slower one larger ones.
-    if (mode === 'img' && trav.cam) { travelFeedback(w, h, alpha); return; }
+    if (mode === 'img' && srcImage && trav.cam) { travelFeedback(w, h, alpha); return; }   // #351: it flows with the picture
     const pace = DreamMorph.pace(passThrough() || !tripMs || !last.at ? 0 : performance.now() - last.at + tripMs);
     const z = Math.pow(Math.max(0.05, 1 + mod.zoom()), pace), r = noZoom ? 0 : mod.rot() * pace * Math.PI / 180, hue = mod.hue();
     builtPhase = DreamMorph.step(last.phase || DreamMorph.zero(), z - 1, r * 180 / Math.PI);   // #215: where this input stands in the motion
