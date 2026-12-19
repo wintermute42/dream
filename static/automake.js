@@ -1,7 +1,7 @@
 /* Dream – the automatic: pictures and clips made by themselves (#352). One switch (`auto_make`): with the input
    "Picture" Dream makes new pictures from the prompt, with the input "Video" new clips – as fast as it can without
    slowing the live dream noticeably. The stage makes each in the background (the renderer leaves the live dream most
-   of the graphics card: render.gentle) and rests after it; how long is learnt from the dream's own pace: when the
+   of the graphics card: render.gentle) and rests after it – at first as long as making took; how long is learnt from the dream's own pace: when the
    pictures per second dropped while one was made, the next rest is longer, otherwise it gets shorter.
 
    Pictures: with the camera travelling through the picture (#351, `DreamTravel.stage`, the zoom pull on) the camera
@@ -27,7 +27,7 @@
 (function (root) {
   'use strict';
   const GUESS = { img: 6, clip: 90 };                // s: how long making takes until it was measured once
-  const REST = { first: 3, min: 1, max: 12 };        // the rest after one, in times of how long making took
+  const REST = { first: 1, min: 0.5, max: 12 };      // the rest after one, in times of how long making took
   const REST_S = { img: [4, 120], clip: [30, 600] }; // … and never shorter or longer than this (s)
   const DROP = 0.9;                                  // the dream ran slower than this share of its pace: a longer rest
   const DWELL = { img: 15, clip: 30 };               // s a picture or clip stays at least when nothing travels
@@ -63,7 +63,7 @@
       const s = st[k], t = Math.max(0, (now - s.since) / 1000);
       s.busy = false;
       took[k] += (t - took[k]) * 0.5;
-      if (pace && pace.idle > 0 && pace.busy > 0) s.rest = clamp(s.rest * (pace.busy < DROP * pace.idle ? 1.6 : 0.85), REST.min, REST.max);
+      if (pace && pace.idle > 0 && pace.busy > 0) s.rest = clamp(s.rest * (pace.busy < DROP * pace.idle ? 1.6 : 0.7), REST.min, REST.max);
       s.restUntil = now + clamp(t * s.rest, ...REST_S[k]) * 1000;
       if (on && item) { s.ready = item; s.readyAt = now; }
     }

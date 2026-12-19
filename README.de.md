@@ -853,9 +853,9 @@ Bild, ohne dass du tippen musst:
 - Erzeugt wird **im Hintergrund**: Nach jedem Durchgang wartet der Renderer dreimal so lange, wie der Durchgang
   gedauert hat. So nimmt er höchstens ein Viertel der Grafikkarte, und der Traum malt dazwischen weiter (ein
   Durchgang selbst hält die Karte für seine Dauer, auf dem Mac etwa eine halbe Sekunde). **Nach jedem Bild oder Clip
-  macht Dream eine Pause**, anfangs dreimal so lang, wie das Erzeugen gedauert hat. Dream vergleicht die Bilder pro
+  macht Dream eine Pause**, anfangs so lang, wie das Erzeugen gedauert hat. Dream vergleicht die Bilder pro
   Sekunde des Traums während des Erzeugens mit denen davor: Fielen sie unter 90 %, wird die nächste Pause länger (bis
-  zum Zwölffachen), sonst kürzer (bis zum Einfachen; ein Bild nie früher als 4 s nach dem letzten, ein Clip 30 s). Ein
+  zum Zwölffachen), sonst kürzer (bis zur Hälfte; ein Bild nie früher als 4 s nach dem letzten, ein Clip 30 s). Ein
   neues entsteht erst, wenn das letzte gezeigt wurde. Das erste entsteht sofort beim Einschalten.
 - Das neue Bild oder der neue Clip **übernimmt weich** (Überblendung), nie mit hartem Schnitt. Ein Clip läuft in
   Schleife, bis der nächste kommt.

@@ -32,15 +32,17 @@ test('switched on: the first one at once, never two at a time, not while somethi
 
 test('it rests after each one: longer when the dream ran slower meanwhile, shorter when it did not', () => {
   const rests = pace => { const a = on(); let t = 0; const out = [];
-    for (let i = 0; i < 8; i++) { a.started('img', t); t += 4 * S; a.made('img', pic('p' + i), t, pace); a.swap({ mode: 'img', now: t + 999 * S });
+    for (let i = 0; i < 8; i++) { a.started('img', t); t += 20 * S; a.made('img', pic('p' + i), t, pace); a.swap({ mode: 'img', now: t + 999 * S });
       let w = 0; while (!a.due({ mode: 'img', now: t + w }) && w < 999 * S) w += 100; out.push(w / S); t += w; }
     return out; };
   const calm = rests({ idle: 4.6, busy: 4.5 }), slowed = rests({ idle: 4.6, busy: 3.2 }), unknown = rests(null);
   assert.ok(calm.at(-1) < calm[0] && calm.at(-1) >= A.REST_S.img[0], `fluid: the rest shrinks to its least – ${calm}`);
-  assert.ok(slowed.at(-1) > slowed[0] && slowed.at(-1) <= 4 * A.REST.max + 0.2, `slowed: the rest grows, with an end – ${slowed}`);
+  assert.ok(slowed.at(-1) > slowed[0] && slowed.at(-1) <= Math.min(20 * A.REST.max, A.REST_S.img[1]) + 0.2, `slowed: the rest grows, with an end – ${slowed}`);
   assert.ok(slowed.at(-1) > 3 * calm.at(-1));
-  assert.ok(unknown.every(v => Math.abs(v - 4 * A.REST.first) < 0.2), `not measured: it stays as it started – ${unknown}`);
-  assert.equal(calm.at(-1), A.REST_S.img[0], 'never without a rest');
+  assert.ok(unknown.every(v => Math.abs(v - 20 * A.REST.first) < 0.2), `not measured: it stays as it started – ${unknown}`);
+  assert.ok(Math.abs(calm.at(-1) - 20 * A.REST.min) < 0.2, 'never without a rest: half the making time at least');
+  const quick = on(); quick.started('img', 0); quick.made('img', pic('q'), 2 * S, { idle: 5, busy: 5 }); quick.swap({ mode: 'img', now: 99 * S });
+  assert.equal(quick.due({ mode: 'img', now: 5 * S }), null); assert.equal(quick.due({ mode: 'img', now: 6.1 * S }), 'img', 'and never sooner than 4 s');
 });
 
 test('a failure: the next try after half a minute', () => {

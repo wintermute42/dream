@@ -3940,7 +3940,8 @@
     if (!prompt) { makeState(T('First type what the picture should show.')); return; }
     if (making) { makeState(T('Already computing – wait a moment.'), true); return; }
     making = true; $('makeimg').disabled = true;
-    const say = self ? (t, busy) => makeState(busy ? (kind === 'clip' ? T('Making the next clip by itself …') : T('Making the next picture by itself …')) : t, busy) : makeState;
+    let pct = 0;                                    // of a clip made by itself: how far it is
+    const say = self ? (t, busy) => makeState(busy ? (kind === 'clip' ? T('Making the next clip by itself …') + (pct ? ` ${pct} %` : '') : T('Making the next picture by itself …')) : t, busy) : makeState;
     let made = null;
     const { w, h } = dims(), frames = 48, got = [];
     let start = null;
@@ -3958,6 +3959,7 @@
           if (typeof ev.data !== 'string') { got.push(ev.data); return; }
           const m = JSON.parse(ev.data);
           if (m.type === 'pic' && kind === 'clip') say(T('Picture done, computing the clip …'), true);
+          if (m.type === 'frame' && m.n % 6 === 0) pct = Math.round(m.n / m.of * 100);
           if (m.type === 'frame' && m.n % 6 === 0) say(T('Computing the clip … {p} %', { p: Math.round(m.n / m.of * 100) }), true);
           if (m.error) err = m.error;
           if (m.done || m.error) s.close();
@@ -4034,7 +4036,7 @@
   // what the automatic does right now, below its switch
   function autoHint() {
     const k = autoMake.kindOf(mode), st = autoMake.state();
-    const say = !st.on ? '' : k === 'clip' ? T('New clips come as fast as the dream allows; each takes over softly.')
+    const say = !st.on ? '' : k === 'clip' ? T('A new clip takes about {s} s to make, then Dream rests as long as the dream needs; each clip takes over softly.', { s: Math.round(st.took.clip / 5) * 5 })
       : k === 'img' && +$('zoom').value > 0 ? T('The camera travels from picture to picture – the zoom pull sets how fast. New pictures first.')
       : k === 'img' ? T('New pictures take over softly. With the zoom pull the camera travels from picture to picture.') : '';
     if ($('autohint').textContent !== say) $('autohint').textContent = say;

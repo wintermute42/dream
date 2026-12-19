@@ -817,9 +817,9 @@ without a tap:
   other than the prompt …”. Every picture gets a new seed.
 - It is made **in the background**: after each pass the renderer waits three times as long as the pass took, so it
   takes at most a quarter of the graphics card and the dream keeps painting in between (one pass still holds the card
-  for its own length, about half a second on the Mac). **After each picture or clip it rests**, at first three times
-  as long as making took. Dream compares the dream's pictures per second while it made one with those before: fell
-  they below 90 %, the next rest gets longer (up to twelve times), otherwise shorter (down to once; a picture never
+  for its own length, about half a second on the Mac). **After each picture or clip it rests**, at first as long
+  as making took. Dream compares the dream's pictures per second while it made one with those before: fell
+  they below 90 %, the next rest gets longer (up to twelve times), otherwise shorter (down to half; a picture never
   sooner than 4 s after the last, a clip 30 s). A new one is only made when the last one has been shown. The first
   one is made as soon as you switch it on.
 - The new picture or clip **takes over softly** (crossfade), never with a cut. A clip loops until the next one comes.
