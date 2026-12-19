@@ -1649,7 +1649,7 @@
       const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(map, 0, 0, gw, gh);
       const px = g.getImageData(0, 0, gw, gh).data, data = new Float32Array(gw * gh);
       for (let i = 0; i < data.length; i++) data[i] = px[i * 4] / 255;
-      trav.map = map; trav.spots = travel.spots(got.near, got.faces, { w: gw, h: gh, data });
+      trav.map = map; trav.spots = travel.spots(got.near, got.faces, { w: gw, h: gh, data }, trav.look);
     } finally {
       trav.asking = false; trav.retry = performance.now() + 2500;
     }
@@ -1657,8 +1657,16 @@
   function travelDraw(w, h) {
     const img = srcImage, now = performance.now();
     if (trav.for !== img) {                            // a new picture: the camera starts at the whole of it
-      trav.for = img; trav.map = null; trav.spots = null; trav.tries = 0; trav.retry = 0; trav.key = '';
+      trav.for = img; trav.map = null; trav.tries = 0; trav.retry = 0; trav.key = '';
       if (!travel.fresh) travel.reset();
+      // what catches the eye in the picture itself (travel.js salient): known at once, before its depth map is there
+      trav.look = null;
+      try {
+        const c = document.createElement('canvas'); c.width = 48; c.height = Math.max(5, Math.round(48 * img.naturalHeight / img.naturalWidth));
+        const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, c.width, c.height);
+        trav.look = { w: c.width, h: c.height, data: g.getImageData(0, 0, c.width, c.height).data };
+      } catch (e) { /* a picture the page may not read: the depth map and the thirds lead the camera */ }
+      trav.spots = trav.look ? travel.spots(null, null, null, trav.look) : null;
     }
     const dt = trav.at ? now - trav.at : 0, zoom = mod.zoom(), rot = mod.rot();
     trav.at = now;

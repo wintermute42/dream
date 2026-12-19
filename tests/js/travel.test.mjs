@@ -190,3 +190,34 @@ test('round: counts the pictures, so a dream of the picture before is known', ()
   const t = T.create(), r = t.round;
   t.reset(); assert.equal(t.round, r + 1);
 });
+
+// what catches the eye in the picture itself
+const picture = (w, h, paint) => { const data = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const [r, g, b] = paint(x / w, y / h, x, y); data.set([r, g, b, 255], (y * w + x) * 4); } return { w, h, data }; };
+test('the camera goes to what catches the eye: detail, a colour unlike the rest – not to an empty sky', () => {
+  // a plain dark sky, a small bright red lantern up on the right, a finely patterned thing down on the left
+  const look = picture(48, 27, (u, v, x, y) => Math.hypot(u - 0.75, v - 0.3) < 0.07 ? [250, 60, 30] : (Math.hypot(u - 0.25, v - 0.7) < 0.12 ? ((x + y) % 2 ? [220, 220, 200] : [30, 30, 40]) : [20, 24, 40]));
+  const eye = T.salient(look);
+  assert.ok(eye.length >= 2 && eye.length <= 4, `two things stand out (${eye.length})`);
+  const close = (p, x, y) => Math.hypot(p.x - x, p.y - y) < 0.12;
+  assert.ok(eye.some(p => close(p, 0.75, 0.3)) && eye.some(p => close(p, 0.25, 0.7)), JSON.stringify(eye));
+  assert.equal(eye[0].v, 1); for (let i = 1; i < eye.length; i++) assert.ok(eye[i].v <= eye[i - 1].v && eye[i].v >= 0.5);
+  for (let i = 0; i < eye.length; i++) for (let j = 0; j < i; j++) assert.ok(Math.hypot(eye[i].x - eye[j].x, eye[i].y - eye[j].y) >= 0.26, 'no two close to each other');
+  // the places of the picture: those first, the thirds hardly ever
+  const s = T.spots(null, [], null, look);
+  assert.deepEqual(s.slice(0, eye.length).map(p => p.kind), eye.map(() => 'detail'));
+  assert.ok(!s.some(p => p.kind === 'third'), 'no thirds beside them');
+  // a face still comes first; what is merely near counts less than what catches the eye
+  const all = T.spots([0.5, 0.9], [FACE], null, look);
+  assert.equal(all[0].kind, 'face'); assert.equal(all[1].kind, 'detail');
+  assert.ok(all.find(p => p.kind === 'near').w < all[1].w);
+  // where the camera goes in two minutes: nearly always to one of the two things
+  const t = T.create({ seed: 7 }), cams = run(t, { secs: 150, zoom: 0.04, spots: t.spots(null, [], null, look) });
+  const deepAt = cams.filter(c => c.deep > 0.9), good = deepAt.filter(c => close(c, 0.75, 0.3) || close(c, 0.25, 0.7));
+  assert.ok(deepAt.length > 100 && good.length > 0.8 * deepAt.length, `${good.length} of ${deepAt.length} deep frames at one of them`);
+});
+
+test('a picture all alike, or none: nothing catches the eye, the thirds lead as before', () => {
+  assert.deepEqual(T.salient(picture(48, 27, () => [90, 90, 90])), []);
+  assert.deepEqual(T.salient(null), []); assert.deepEqual(T.salient({ w: 2, h: 2, data: new Uint8ClampedArray(16) }), []);
+  assert.deepEqual(T.spots(null, [], null, picture(48, 27, () => [90, 90, 90])), T.spots());
+});

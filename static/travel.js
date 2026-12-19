@@ -6,7 +6,9 @@
 // over to it) and goes out again. 0 lets the picture stand where it is.
 //
 //   const travel = DreamTravel.create({ now, seed });
-//   const spots = travel.spots(near, faces, grid);     near: [x, y], faces: [[x, y, half width, half height], …] as
+//   const spots = travel.spots(near, faces, grid, look);  look: optional {w, h, data} – the picture itself, small, as RGBA
+//                                                      (a canvas' getImageData): what catches the eye in it (salient())
+//                                                      near: [x, y], faces: [[x, y, half width, half height], …] as
 //                                                      depth.py sends them (X-Near, X-Faces); grid: optional
 //                                                      {w, h, data} of nearness 0…1 – what else stands out
 //   const cam = travel.step({ dt, zoom, rot, spots, sharp }); dt in ms; zoom, rot: the sliders (per PACE_MS, as morph.js
@@ -51,8 +53,67 @@
   }
   function rng(seed) { let s = (seed >>> 0) || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
+  // What catches the eye in a picture (look: {w, h, data} – the picture small, RGBA): where there is much detail, a
+  // colour unlike the rest, strong colour, or something much brighter or darker than the rest – summed over a
+  // neighbourhood, so a place is a thing and not one edge; the middle counts a little more than the rim. Up to `most`
+  // places, the strongest first, none close to another: [{x, y (shares), v (0…1, the strongest is 1)}]
+  const SALIENT_APART = 0.26, SALIENT_LEAST = 0.5;
+  function salient(look, most = 4) {
+    if (!look || !(look.w >= 8) || !(look.h >= 5) || !look.data || look.data.length < look.w * look.h * 4) return [];
+    const { w, h, data } = look, n = w * h, lum = new Float32Array(n), raw = new Float32Array(n);
+    let mr = 0, mg = 0, mb = 0, ml = 0;
+    for (let i = 0; i < n; i++) { const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2]; lum[i] = (0.299 * r + 0.587 * g + 0.114 * b) / 255; mr += r; mg += g; mb += b; ml += lum[i]; }
+    mr /= n; mg /= n; mb /= n; ml /= n;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x, r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
+      const edge = Math.abs(lum[y * w + Math.min(w - 1, x + 1)] - lum[y * w + Math.max(0, x - 1)]) + Math.abs(lum[Math.min(h - 1, y + 1) * w + x] - lum[Math.max(0, y - 1) * w + x]);
+      const unlike = Math.hypot(r - mr, g - mg, b - mb) / 255, sat = (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
+      raw[i] = 1.6 * Math.min(1, edge * 2) + 1.0 * unlike + 0.35 * sat + 0.5 * Math.abs(lum[i] - ml);
+    }
+    // summed over a neighbourhood, twice (so a thing has one summit, in its middle); the middle of the picture counts a
+    // little more than its rim
+    const R = Math.max(1, Math.round(w / 12));
+    const blur = src => {
+      const out = new Float32Array(n);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        let s = 0, c = 0;
+        for (let yy = Math.max(0, y - R); yy <= Math.min(h - 1, y + R); yy++) for (let xx = Math.max(0, x - R); xx <= Math.min(w - 1, x + R); xx++) { s += src[yy * w + xx]; c++; }
+        out[y * w + x] = s / c;
+      }
+      return out;
+    };
+    const sums = blur(blur(raw));
+    let top = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const rim = Math.hypot((x + 0.5) / w - 0.5, (y + 0.5) / h - 0.5) / 0.707;
+      sums[y * w + x] *= 1 - 0.3 * rim * rim;
+      top = Math.max(top, sums[y * w + x]);
+    }
+    let least = Infinity;
+    for (let i = 0; i < n; i++) least = Math.min(least, sums[i]);
+    if (!(top > 0) || top - least < 0.02) return [];   // a picture all alike: nothing stands out
+    // a place is a summit: nothing beside it is higher (the slope of a thing further off is no place of its own)
+    const summit = i => {
+      const x = i % w, y = Math.floor(i / w);
+      for (let yy = Math.max(0, y - 1); yy <= Math.min(h - 1, y + 1); yy++) for (let xx = Math.max(0, x - 1); xx <= Math.min(w - 1, x + 1); xx++) if (sums[yy * w + xx] > sums[i]) return false;
+      return true;
+    };
+    const out = [];
+    while (out.length < most) {
+      let best = -1, at = -1;
+      for (let i = 0; i < n; i++) {
+        const x = (i % w + 0.5) / w, y = (Math.floor(i / w) + 0.5) / h;
+        if (sums[i] > best && summit(i) && !out.some(p => Math.hypot(p.x - x, p.y - y) < SALIENT_APART)) { best = sums[i]; at = i; }
+      }
+      const v = (best - least) / (top - least);
+      if (at < 0 || v < SALIENT_LEAST) break;
+      out.push({ x: (at % w + 0.5) / w, y: (Math.floor(at / w) + 0.5) / h, v });
+    }
+    return out;
+  }
+
   // the interesting places of a picture, the most interesting first: {x, y (shares), w (weight 0…1), r (half its size)}
-  function spotsOf(near, faces, grid) {
+  function spotsOf(near, faces, grid, look) {
     const out = [];
     const put = (x, y, w, r, kind) => {
       x = clamp(+x, MARGIN, 1 - MARGIN); y = clamp(+y, MARGIN, 1 - MARGIN);
@@ -63,7 +124,10 @@
     (Array.isArray(faces) ? faces : []).filter(f => Array.isArray(f) && f.length >= 4 && f.every(Number.isFinite))
       .sort((a, b) => b[2] * b[3] - a[2] * a[3])
       .forEach((f, i) => put(f[0], f[1], i ? 0.85 : 1, Math.max(0.04, Math.max(f[2], f[3])), 'face'));
-    if (Array.isArray(near) && near.length === 2 && near.every(Number.isFinite) && !(near[0] === 0.5 && near[1] === 0.5)) put(near[0], near[1], 0.7, 0.22, 'near');
+    // what catches the eye in the picture itself comes before what is merely near (the ground before the camera is near too)
+    salient(look).forEach(p => put(p.x, p.y, 0.45 + 0.5 * p.v, 0.18, 'detail'));
+    const seen = out.some(s => s.kind === 'detail');
+    if (Array.isArray(near) && near.length === 2 && near.every(Number.isFinite) && !(near[0] === 0.5 && near[1] === 0.5)) put(near[0], near[1], seen ? 0.4 : 0.7, 0.22, 'near');
     if (grid && grid.w >= 3 && grid.h >= 3 && grid.data && grid.data.length >= grid.w * grid.h) {
       // what stands out of its surroundings: the picture in 3 × 3 parts, the nearest parts above the mean
       const { w, h, data } = grid, cells = [];
@@ -80,10 +144,10 @@
         if (sum > 0 && n > 0) cells.push({ x: sx / sum, y: sy / sum, mean: Math.sqrt(sum / n) });
       }
       cells.filter(c => c.mean > all + 0.1).sort((a, b) => b.mean - a.mean).slice(0, 2)
-        .forEach(c => put(c.x, c.y, clamp(0.3 + c.mean - all, 0.3, 0.6), 0.2, 'near'));
+        .forEach(c => put(c.x, c.y, clamp(0.3 + c.mean - all, 0.3, 0.6) * (seen ? 0.6 : 1), 0.2, 'near'));
     }
-    // the thirds: somewhere to go in every picture
-    for (const [x, y] of [[1 / 3, 1 / 3], [2 / 3, 2 / 3], [2 / 3, 1 / 3], [1 / 3, 2 / 3]]) put(x, y, 0.15, 0.3, 'third');
+    // the thirds: somewhere to go in every picture – not when the picture itself shows two places or more that catch the eye
+    if (!(seen && out.length >= 2)) for (const [x, y] of [[1 / 3, 1 / 3], [2 / 3, 2 / 3], [2 / 3, 1 / 3], [1 / 3, 2 / 3]]) put(x, y, 0.15, 0.3, 'third');
     return out;
   }
 
@@ -158,7 +222,7 @@
       }
     }
 
-    inst.spots = (near, faces, grid) => spotsOf(near, faces, grid);
+    inst.spots = (near, faces, grid, look) => spotsOf(near, faces, grid, look);
     inst.step = ({ dt = 0, zoom = 0, rot = 0, spots, sharp } = {}) => {
       most = sharp > 1 ? +sharp : Infinity;
       const sec = clamp(+dt || 0, 0, 250) / 1000;        // a pause never jumps
@@ -249,7 +313,7 @@
   // the closest a picture of iw × ih covering w × h holds sharply: a pixel of the picture over at most SHARP of the frame
   const SHARP = 2;
   const sharpest = (w, h, iw, ih) => Math.max(1.3, SHARP / Math.max(w / iw, h / ih));
-  const api = { sharpest, create, spots: spotsOf, place, matrix, between, warp, moved, closest, speed, PACE_MS, PARALLAX, TURN_MAX, HOLD_S, STILL };
+  const api = { sharpest, create, spots: spotsOf, salient, place, matrix, between, warp, moved, closest, speed, PACE_MS, PARALLAX, TURN_MAX, HOLD_S, STILL };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DreamTravel = api;
 })(typeof window !== 'undefined' ? window : globalThis);
