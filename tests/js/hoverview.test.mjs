@@ -26,3 +26,10 @@ test('only Dream\'s own files are shown', () => {
   assert.ok(H.own('/media/g-1.jpg') && H.own('/library/file/a.mp4'));
   for (const bad of ['https://example.org/a.jpg', '//example.org/a.jpg', 'javascript:alert(1)', '', null, '/\\example.org']) assert.ok(!H.own(bad), String(bad));
 });
+
+test('the one of picture and clip that is not in use takes no room (else an empty picture covers the clip)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../../static/index.html', import.meta.url), 'utf8');
+  const shown = css.indexOf('.hoverview img, .hoverview video { display: block;'), gone = css.indexOf('.hoverview [hidden] { display: none; }');
+  assert.ok(shown > 0 && gone > shown, 'the rule for [hidden] comes after the one that shows both');
+});

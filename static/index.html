@@ -210,6 +210,7 @@
   /* a picture or clip shown large while the mouse rests on its small preview (hoverview.js): floats, takes no clicks */
   .hoverview { position: fixed; z-index: 9000; pointer-events: none; border-radius: 10px; overflow: hidden; background: #000; border: 1px solid var(--line); box-shadow: 0 10px 40px rgba(0,0,0,.6); }
   .hoverview img, .hoverview video { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .hoverview [hidden] { display: none; }              /* the one of the two not in use (display: block above would show it) */
   #autostack { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }   /* #352: the stack's five places */
   #gallery { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }   /* five fixed places: never wraps */
   .gitem.empty { aspect-ratio: 1 / 1.45; border-style: dashed; background: transparent; }
