@@ -513,7 +513,7 @@
     <div class="modepart" data-for="vid" id="clipdeck"></div>
     <!-- #352: the automatic – new pictures (input "Picture") or clips (input "Video") from the prompt, made in the background -->
     <div class="modepart" data-for="img vid" style="margin-top:6px">
-      <label style="display:flex;align-items:center;gap:6px;margin:0" title="Dream makes new pictures (input “Picture”) or clips (input “Video”) from the prompt by itself – as fast as it can without slowing the dream noticeably. With the zoom pull the camera travels from picture to picture through the gallery, new ones first: the zoom pull sets how fast. Only the last few clips made this way stay"><input type="checkbox" id="auto_make" style="width:auto"> <span>✨ Automatic: new pictures and clips by themselves</span></label>
+      <label style="display:flex;align-items:center;gap:6px;margin:0" title="Dream makes new pictures (input “Picture”) or clips (input “Video”) from the prompt by itself – as fast as it can without slowing the dream noticeably. With the zoom pull the camera travels from picture to picture through the gallery, new ones first: the zoom pull sets how fast. Only the last few clips made this way stay"><input type="checkbox" id="auto_make" style="width:auto"> <span>✨ Automatic: new pictures and clips by themselves</span><span data-whyhere></span></label>
       <div class="hint" id="autohint" role="status"></div>
     </div>
     <div class="modepart" data-for="cam img vid flow" style="margin-top:6px">
@@ -1816,7 +1816,7 @@
   function markModeParts() {
     document.querySelectorAll('.modepart').forEach(r => {
       const modes = r.dataset.for.split(' '), on = modes.includes(mode);
-      r.querySelectorAll('.val').forEach(v => { if (on) delete v.dataset.why; else v.dataset.why = T('not with {m}', { m: PART_NAMES[mode] }); });
+      r.querySelectorAll('.val, [data-whyhere]').forEach(v => { if (on) delete v.dataset.why; else v.dataset.why = T('not with {m}', { m: PART_NAMES[mode] }); });
       r.classList.toggle('off', !on); r.title = on ? '' : T('works with the input {m}', { m: modes.map(x => PART_NAMES[x]).join(', ') });
     });
     srcHint();

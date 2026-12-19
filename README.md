@@ -810,7 +810,8 @@ without a tap:
 - **✨ Automatic: new pictures and clips by themselves** – one switch (`auto_make`), below the input, shown with the
   inputs **Picture** and **Video**; Dream Control has it in the card “Make picture & clip”. With the input Picture
   Dream makes new pictures, with Video new clips. No interval to choose: Dream makes them **as fast as it can
-  without slowing the dream noticeably** (below). A line under the switch says what it does right now.
+  without slowing the dream noticeably** (below). A line under the switch says what it does right now. With another input the switch is greyed and says why
+  (“not with Camera”).
 - The text is the one **✨ Picture** takes: the dream's prompt as it is painted right now (with the inspirations and the
   autopilot's words, so a playlist or the autopilot changing the scene changes the next picture too), or “a text
   other than the prompt …”. Every picture gets a new seed.
