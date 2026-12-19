@@ -326,6 +326,42 @@ def test_the_stage_plays_through_the_clip_deck():
     assert "library.js" not in page and "DreamLibrary" not in page
 
 
+def picture(server, auto=False, shade=0):
+    files = [("files", ("p.jpg", _jpeg((shade, 80, 120), (128, 96)), "image/jpeg"))]
+    return client(server, "local").post("/gallery", data={"kind": "img", "prompt": "a lighthouse at night",
+                                                         "use": "0", "auto": "1" if auto else "0"}, files=files)
+
+
+def test_pictures_made_by_themselves_go_onto_a_stack_of_five_not_into_the_gallery(lib, server, monkeypatch):
+    """#352: the automatic's stack – at most STACK_MAX, a new one replaces the oldest (its files go); the gallery keeps
+    what was made by hand; a picture of the stack can be shown and saved like one of the gallery."""
+    media = server.media
+    monkeypatch.setattr(media, "stack", [])
+    monkeypatch.setattr(media, "gallery", [])
+    assert media.STACK_MAX == 5 and server.library.AUTO_TEMPS_MAX == 5
+    by_hand = picture(server).json()["id"]
+    autos = [picture(server, auto=True, shade=i * 20).json() for i in range(media.STACK_MAX + 2)]
+    assert [g["id"] for g in media.gallery_list()] == [by_hand]
+    assert [g["id"] for g in media.stack_list()] == [a["id"] for a in reversed(autos[-media.STACK_MAX:])]
+    assert {"stack": media.stack_list()} in lib.told
+    for a in autos[:2]:
+        assert not os.path.exists(os.path.join(media.MEDIA_DIR, os.path.basename(a["url"])))
+    assert os.path.exists(os.path.join(media.MEDIA_DIR, os.path.basename(autos[-1]["url"])))
+    lib.told.clear()
+    assert client(server, "local").post(f"/gallery/{autos[-1]['id']}/use").status_code == 200
+    assert any(m.get("cmd") == "media" and m["arg"]["url"] == autos[-1]["url"] for m in lib.told)
+    monkeypatch.setattr(media, "SAVE_DIR", os.path.join(media.MEDIA_DIR, "saved-for-good"))
+    assert client(server, "local").post(f"/gallery/{autos[-1]['id']}/save").json()["saved"]
+    assert media.stack_list()[0]["saved"] and lib.told[-1] == {"stack": media.stack_list()}
+    assert client(server, "local").post(f"/gallery/{autos[0]['id']}/use").status_code == 404     # replaced: gone
+    # clips made by themselves are on the stack too, and a guest never hears the stack
+    no_ffmpeg_needed(server, monkeypatch)
+    c = clip_from_the_dream(server, auto=True).json()
+    assert [g["id"] for g in media.stack_list() if g["kind"] == "clip"] == [c["id"]]
+    assert server.rights.scrub("guest", {"stack": media.stack_list()}) is None
+    assert server.rights.scrub("control", {"stack": media.stack_list()}) == {"stack": media.stack_list()}
+
+
 def test_clips_made_by_themselves_keep_only_the_last_few(lib, server, monkeypatch):
     """#352: the stage shows them itself when their moment comes (not fed in at once); only the newest
     AUTO_TEMPS_MAX stay – their files go –, a clip made by hand stays beside them, and 💾 keeps one for good."""

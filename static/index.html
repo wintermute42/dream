@@ -207,6 +207,7 @@
   #makestate.busy::before { content: ''; display: inline-block; width: .8em; height: .8em; margin-right: 6px; border-radius: 50%;
     border: 2px solid var(--accent); border-right-color: transparent; animation: spin 0.9s linear infinite; vertical-align: -1px; }
   @keyframes spin { to { transform: rotate(360deg); } }
+  #autostack { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }   /* #352: the stack's five places */
   #gallery { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }   /* five fixed places: never wraps */
   .gitem.empty { aspect-ratio: 1 / 1.45; border-style: dashed; background: transparent; }
   #gallery .muted { grid-column: 1 / -1; color: var(--muted); font-size: .85em; }
@@ -515,6 +516,7 @@
     <div class="modepart" data-for="img vid" style="margin-top:6px">
       <label style="display:flex;align-items:center;gap:6px;margin:0" title="Dream makes new pictures (input “Picture”) or clips (input “Video”) from the prompt by itself – as fast as it can without slowing the dream noticeably. With the zoom pull the camera travels from picture to picture through the gallery, new ones first: the zoom pull sets how fast. Only the last few clips made this way stay"><input type="checkbox" id="auto_make" style="width:auto"> <span>✨ Automatic: new pictures and clips by themselves</span><span data-whyhere></span></label>
       <div class="hint" id="autohint" role="status"></div>
+      <div id="autostack" title="The stack: the last 5 pictures (input “Picture”) or clips (input “Video”) Dream made by itself – a new one replaces the oldest. Tap one to show it; 💾 saves a picture for good"></div>
     </div>
     <div class="modepart" data-for="cam img vid flow" style="margin-top:6px">
       <label style="display:flex;align-items:center;gap:6px;margin:0" title="The outlines of the input picture lead the AI: body and room stay recognisable, only the content is dreamed (loads an extra model the first time, about 0.7 GB; needs computing time, best with a cloud GPU)"><input type="checkbox" id="edges"> Keep outlines (the body stays recognisable)</label>
@@ -1820,6 +1822,7 @@
       r.classList.toggle('off', !on); r.title = on ? '' : T('works with the input {m}', { m: modes.map(x => PART_NAMES[x]).join(', ') });
     });
     srcHint();
+    if (typeof renderStack === 'function') try { renderStack(); } catch (e) { /* the stack is set up further down */ }
   }
   // #355: the input "Picture" without a picture, "Video" without a video: the AI dreams on without one – said in place of the hint
   const EMPTY_HINTS = { img: T('⚠ No picture loaded – the AI dreams without one.'),
@@ -1942,7 +1945,7 @@
   clipRuns = () => !!clipPlay.current; srcHint();
   $('vid').addEventListener('ended', () => clipPlay.ended());
   const clipDeck = DreamClipDeck.mount($('clipdeck'), {
-    send: (op, arg) => { if (op === 'play') { srcBy = 'hand'; autoMake.hand(performance.now()); } clipPlay.command({ op, ...(arg || {}) }); },
+    send: (op, arg) => { if (op === 'play') { srcBy = 'hand'; autoMake.hand(performance.now()); stackClip = ''; } clipPlay.command({ op, ...(arg || {}) }); },
     set: (k, v) => { sendCtl({ set: { [k]: v } }); clipPlay.settings({ [k]: v }); },
     make: () => { srcBy = 'hand'; make('clip', makeText()); },
     finder: true,
@@ -3986,8 +3989,39 @@
   const autoPrompt = () => withStyle({ prompt: $('makeprompt').value.trim() || promptNow() }).prompt;
   const autoSet = v => { autoMake.settings({ auto_make: !!v }, performance.now()); autoHint(); };
   $('auto_make').addEventListener('change', () => autoSet($('auto_make').checked));
-  // the pictures there are (the gallery, newest first), and which of them is on the stage
-  const autoPool = () => galleryNow.filter(g => g.kind === 'img');
+  // the stack: what Dream made by itself (the server keeps the last 5 pictures and the last 5 clips), newest first
+  let stackNow = [];
+  function renderStack() {
+    const box = $('autostack'), want = mode === 'vid' ? 'clip' : 'img', list = stackNow.filter(g => g.kind === want).slice(0, 5);
+    box.textContent = '';
+    for (const g of list) {
+      const it = document.createElement('div'); it.className = 'gitem';
+      const use = document.createElement('button'); use.className = 'guse';
+      use.title = g.kind === 'clip' ? T('Play this clip of the stack: {p}', { p: g.prompt }) : T('Show this picture of the stack: {p}', { p: g.prompt });
+      use.setAttribute('aria-label', use.title);
+      const im = document.createElement('img'); im.src = g.thumb; im.alt = ''; use.append(im);
+      use.onclick = () => {
+        if (g.kind === 'clip') { if (mode !== 'vid') setMode('vid'); srcBy = 'hand'; autoMake.hand(performance.now(), g.id); clipPlay.play(g.clip, 'self'); renderStack(); }
+        else galleryAct(g.id, 'use');
+      };
+      it.append(use);
+      if (g.kind === 'img') {
+        const acts = document.createElement('div'); acts.className = 'gacts';
+        const save = document.createElement('button'); save.textContent = g.saved ? '✓' : '💾'; save.disabled = !!g.saved;
+        save.title = g.saved ? T('Saved: {p}', { p: g.saved }) : T('Save for good (~/Pictures/Dream)'); save.setAttribute('aria-label', save.title);
+        save.onclick = () => galleryAct(g.id, 'save');
+        acts.append(save); it.append(acts);
+      }
+      if ((g.kind === 'img' && g.url === srcUrl && mode === 'img') || (g.kind === 'clip' && mode === 'vid' && stackClip === g.id)) {
+        it.classList.add('playing'); const now = document.createElement('span'); now.className = 'gnow'; now.textContent = T('running'); it.append(now);
+      }
+      box.append(it);
+    }
+    for (let i = list.length; i < 5; i++) { const e = document.createElement('div'); e.className = 'gitem empty'; e.setAttribute('aria-hidden', 'true'); box.append(e); }
+  }
+  let stackClip = '';                                 // the clip of the stack that plays
+  // the pictures the camera goes through: the stack's, newest first – and which of them is on the stage
+  const autoPool = () => stackNow.filter(g => g.kind === 'img');
   const autoCurrent = () => (autoPool().find(g => g.url === srcUrl) || {}).id || '';
   // what the automatic does right now, below its switch
   function autoHint() {
@@ -4019,7 +4053,7 @@
     const k = item.kind === 'clip' ? 'clip' : 'img';
     if (k === 'clip') {
       if (!item.clip) return;
-      srcBy = 'self'; clipPlay.play(item.clip, 'self');   // "self": no list – it plays again and again until the next one
+      srcBy = 'self'; clipPlay.play(item.clip, 'self'); stackClip = item.id; renderStack();   // "self": no list – it plays again and again until the next one
       autoMake.shown(k, performance.now(), item.id);
       if (travel) travel.reset(travel.spot);
       return;
@@ -4030,7 +4064,7 @@
       if (mode !== 'img') return;
       if (travel) travel.reset(travel.spot);          // first: the stage keeps a fresh travel for the new picture
       softSwitch(); srcImage = img; srcUrl = item.url; srcFrom = 'gallery'; srcBy = 'self'; last = null;
-      srcHint(); renderGallery(galleryNow); tick();
+      srcHint(); renderGallery(galleryNow); renderStack(); tick();
       fetch(`/gallery/${encodeURIComponent(item.id)}/use`, { method: 'POST' }).catch(() => {});   // the phones and the looks know it
     };
     img.onerror = () => autoMake.shown(k, performance.now(), item.id);   // gone meanwhile: the next one
@@ -4979,17 +5013,18 @@
       srcUrl = '';
     }
     if (c === 'vidclear') $('vidclear').click();
-    if (c === 'clip' && arg) { if (arg.op === 'play') { srcBy = 'hand'; autoMake.hand(performance.now()); } clipPlay.command(arg); }   // #329: Dream Control's clip deck
+    if (c === 'clip' && arg) { if (arg.op === 'play') { srcBy = 'hand'; autoMake.hand(performance.now()); stackClip = ''; } clipPlay.command(arg); }   // #329: Dream Control's clip deck
     if (c === 'qr') guestCode();
     if (c === 'calm') calm = true;                     // nobody in front of Dreamy Eyes – the dream calms down
     if (c === 'wake') { calm = false; wake = 1; }      // someone came
     if (c === 'rest') calm = false;                    // no eyes report any more: the calm ends without an impulse
-    if (c === 'media' && arg && arg.kind === 'img' && arg.url === srcUrl && mode === 'img' && srcImage) renderGallery(galleryNow);   // #352: shown already (made by itself)
+    if (c === 'media' && arg && arg.kind === 'img' && arg.url === srcUrl && mode === 'img' && srcImage) { renderGallery(galleryNow); renderStack(); }   // #352: shown already (made by itself)
     else if (c === 'media' && arg) {
       // setMode (not origSetMode): the phone shows the new source too
-      autoMake.hand(performance.now());              // #352: fed in by hand (or a picture made by hand): it stays a while
+      autoMake.hand(performance.now(), (stackNow.find(g => g.url === arg.url) || {}).id);   // #352: fed in by hand (or a picture made by hand): it stays a while
+      stackClip = '';
       srcUrl = arg.url; srcFrom = arg.url.startsWith('/media/g-') ? 'gallery' : 'phone';
-      if (arg.kind === 'img') { const img = new Image(); img.onload = () => { srcImage = img; last = null; setMode('img'); srcHint(); renderGallery(galleryNow); }; img.src = arg.url; }
+      if (arg.kind === 'img') { const img = new Image(); img.onload = () => { srcImage = img; last = null; setMode('img'); srcHint(); renderGallery(galleryNow); renderStack(); }; img.src = arg.url; }
       else if (arg.clip && arg.clip.url === arg.url) clipPlay.play(arg.clip, 'all');      // #329: a clip made from the dream
       else clipPlay.playUrl(arg.url, srcFrom === 'phone' ? T('Video from the phone') : T('Video'));
     }
@@ -5025,6 +5060,7 @@
       if (m.set && 'clutch' in m.set && (m.by === 'wear' || m.by === 'receiver')) wearPressed(m.set.clutch, m.by);   // … the clutch moved on the wrist or the receiver
       if (m.eyes_cfg) $('trancefreqm').value = String(m.eyes_cfg.trance_every);
       if (m.gallery) renderGallery(m.gallery);
+      if (m.stack) { stackNow = m.stack; renderStack(); }
       if (m.schema) sliders.schema(m.schema);          // #216
       if (m.worlds) worldBand.worlds(m.worlds);             // #224
       if (m.world_drift) worldBand.drift(m.world_drift);

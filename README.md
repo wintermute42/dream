@@ -826,13 +826,16 @@ without a tap:
 - **With the zoom pull** and the camera travelling through the picture (#351) **the camera goes from picture to
   picture**: it travels into an interesting spot; when it has arrived there, the next picture comes out of that spot
   and the camera picks its next spot in it. The **zoom pull sets how fast** the pictures change. The next picture is
-  a **new one** whenever one is ready; otherwise the camera goes through the pictures of the gallery – those not shown
+  a **new one** whenever one is ready; otherwise the camera goes through the pictures of the stack – those not shown
   yet first (the newest first), then the one not shown for the longest time. A new picture the camera does not reach
   within a minute comes anyway. **Without the zoom pull** a new picture takes over softly once the last one was there
-  for 15 s (a clip 30 s), and the gallery's older pictures are not gone through.
-- **Nothing fills the disk:** the pictures go into the gallery (last 5, the older ones are deleted), the clips are
-  temporary like ✨ Clip from the dream and only the **last 3** made by themselves stay (💾 Keep moves one into the
-  library for good).
+  for 15 s (a clip 30 s), and the stack's older pictures are not gone through.
+- **The stack:** what Dream makes by itself goes onto a stack of its own, not into the gallery (that keeps what you
+  made by hand). The stack holds the **last 5 pictures** and the **last 5 clips**; a new one replaces the oldest, whose
+  files are deleted – so nothing fills the disk. The five places below the switch show it (pictures with the input
+  Picture, clips with Video), the one on the stage is marked “running”. Tap one to show it; **💾** saves a picture for
+  good (~/Pictures/Dream), a clip is kept with 💾 in the library as before. The stack is gone when Dream restarts. Dream
+  Control does not show the stack.
 - **Hand and autopilot:** a picture, clip or file you choose by hand is shown like any other: without the zoom pull it
   stays its 15 s (a clip 30 s), with the zoom pull until the camera has arrived in its spot. While the input makes its own pictures the autopilot keeps
   the input – no “back to the dream”, no camera, no pictures of its own – and only changes the scene and the playlist.

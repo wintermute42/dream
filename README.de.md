@@ -862,13 +862,16 @@ Bild, ohne dass du tippen musst:
 - **Mit Zoom-Sog** und der Kamerafahrt durchs Bild (#351) **wechselt die Kamera von Bild zu Bild**: Sie fährt in eine
   interessante Stelle; ist sie dort angekommen, erscheint das nächste Bild aus dieser Stelle heraus, und die Kamera
   sucht sich darin die nächste Stelle. Der **Zoom-Sog bestimmt, wie schnell** die Bilder wechseln. Das nächste Bild
-  ist ein **neues**, sobald eines fertig ist; sonst geht die Kamera durch die Bilder der Galerie – zuerst die noch
+  ist ein **neues**, sobald eines fertig ist; sonst geht die Kamera durch die Bilder des Stapels – zuerst die noch
   nicht gezeigten (das neueste zuerst), dann das am längsten nicht gezeigte. Ein neues Bild, das die Kamera binnen
   einer Minute nicht erreicht, kommt trotzdem. **Ohne Zoom-Sog** übernimmt ein neues Bild weich, sobald das letzte
-  15 s da war (ein Clip 30 s); die älteren Bilder der Galerie werden dann nicht durchgewechselt.
-- **Nichts füllt die Platte:** Die Bilder landen in der Galerie (letzte 5, die älteren werden gelöscht), die Clips sind
-  temporär wie ✨ Clip aus dem Traum, und von den selbst erzeugten bleiben nur die **letzten 3** (💾 Behalten bringt
-  einen dauerhaft in die Library).
+  15 s da war (ein Clip 30 s); die älteren Bilder des Stapels werden dann nicht durchgewechselt.
+- **Der Stapel:** Was Dream von selbst erzeugt, landet auf einem eigenen Stapel, nicht in der Galerie (die behält, was
+  du von Hand erzeugst). Der Stapel hält die **letzten 5 Bilder** und die **letzten 5 Clips**; ein neues ersetzt das
+  älteste, dessen Dateien gelöscht werden – so füllt nichts die Platte. Die fünf Plätze unter dem Schalter zeigen ihn
+  (Bilder beim Eingang Bild, Clips bei Video), das Bild auf der Bühne trägt „läuft“. Antippen zeigt eines; **💾**
+  speichert ein Bild dauerhaft (~/Pictures/Dream), einen Clip behältst du wie bisher mit 💾 in der Library. Beim
+  Neustart von Dream ist der Stapel leer. Dream Control zeigt den Stapel nicht.
 - **Hand und Autopilot:** Ein Bild, Clip oder eine Datei, die du von Hand wählst, wird gezeigt wie jedes andere: ohne
   Zoom-Sog bleibt es seine 15 s (ein Clip 30 s), mit Zoom-Sog, bis die Kamera in ihrer Stelle angekommen ist. Solange der Eingang seine Bilder
   selbst erzeugt, lässt der Autopilot den Eingang in Ruhe – kein „zurück in den Traum“, keine Kamera, keine eigenen

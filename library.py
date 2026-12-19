@@ -40,7 +40,7 @@ VIDEO_EXTS = (".mp4", ".m4v", ".mov", ".webm")
 SHARP = "-1080p"                                   # #316: a sharpened copy beside its clip (earlier versions) – not a clip
 SECS = 5                                           # what a clip of #316 lasted when nothing else is known
 TEMPS_MAX = 20                                     # clips made from the dream during one run
-AUTO_TEMPS_MAX = 3                                 # #352: of them made by themselves (auto_clip): only the last few
+AUTO_TEMPS_MAX = 5                                 # #352: of them made by themselves (the automatic's stack): only the last few
 COLL_MAX = 60
 NAME_MAX = 40
 LICENCES = {"sd-turbo": "Stability AI Community License (SD-Turbo)",
@@ -445,9 +445,14 @@ def remove(cid: str) -> str | None:
     return f"/library/file/{_q(cid)}"
 
 
+listeners: list = []                               # #352: told when the library changed (media.py: the automatic's stack)
+
+
 async def changed(**extra):
     rev["n"] += 1
     await hub.broadcast({"library": {"rev": rev["n"], **extra}})
+    for tell in listeners:
+        await tell()
 
 
 def _gone():
