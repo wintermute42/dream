@@ -276,8 +276,8 @@ def test_the_second_layer_in_the_lights_the_view_and_forgetting():
 def test_the_way_of_the_light_has_a_button_for_each_way_and_next_and_back():
     assert settings.SETTINGS["depth_move"].default == "circle" and settings.SETTINGS["depth_move"].choices == settings.LIGHT_WAYS
     assert {"light_" + w for w in (*settings.LIGHT_WAYS, "next", "prev")} <= set(midi.ACTIONS)
-    assert midi.light_for("light_sweep", "circle") == "sweep"
-    assert midi.light_for("light_next", "sweep") == "beams" and midi.light_for("light_next", "scan") == "circle" and midi.light_for("light_prev", "circle") == "scan"
+    assert midi.light_for("light_grid", "circle") == "grid"
+    assert midi.light_for("light_next", "scan") == "water" and midi.light_for("light_next", "waves") == "circle" and midi.light_for("light_prev", "circle") == "waves"
     assert midi.light_for("light_next", "nonsense") == "rings"
     assert "depth_move" not in midi.TARGETS and "depth_move" not in settings.GUEST_KEYS
 

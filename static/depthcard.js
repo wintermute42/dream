@@ -58,7 +58,7 @@
           g.addColorStop(0, `rgba(${rgb},1)`); g.addColorStop(0.35, `rgba(${rgb},.8)`); g.addColorStop(1, `rgba(${rgb},0)`);
           c.globalAlpha = 0.35 + 0.65 * z; c.fillStyle = g; c.fillRect(px - R, py - R, 2 * R, 2 * R);
         }
-        // #350: the rings on their way out from the motif, or the fan from above
+        // #350: the rings on their way out from the motif, or the other light that moves
         const mv = light.move, cols = light.tone ? [0, 3, 6].map(i => light.tone.slice(i, i + 3).map(v => Math.round(v * 255)).join(',')) : ['255,255,255'];
         if (mv && mv[1] > 0 && mv[0] === 1) {
           light.ways.forEach((r, i) => {
@@ -66,30 +66,27 @@
             c.globalAlpha = mv[1] * Math.max(0, 1 - r / 1.6); c.strokeStyle = `rgb(${cols[Math.round(light.hues[i]) % cols.length]})`; c.lineWidth = 2;
             c.beginPath(); c.arc(x + mv[2] * w, y + mv[3] * h, Math.max(0.5, r * h * 0.7), 0, 2 * Math.PI); c.stroke();
           });
-        } else if (mv && mv[1] > 0 && mv[0] === 3) {
-          const ox = x + 0.5 * w, oy = y - 0.35 * h, ang = light.ways[0], len = 1.6 * h;
-          c.globalAlpha = mv[1] * 0.8; c.strokeStyle = `rgb(${cols[Math.round(light.hues[0]) % cols.length]})`; c.lineWidth = 6;
-          c.beginPath(); c.moveTo(ox, oy); c.lineTo(ox + Math.sin(ang) * len, oy + Math.cos(ang) * len); c.stroke();
-        } else if (mv && mv[1] > 0 && mv[0] === 4) {      // the four beams
-          light.ways.forEach((ang, i) => {
-            const ox = x + (0.5 + (i - 1.5) * 0.28) * w, oy = y - 0.3 * h, len = 1.6 * h;
-            c.globalAlpha = mv[1] * 0.8; c.strokeStyle = `rgb(${cols[Math.round(light.hues[i]) % cols.length]})`; c.lineWidth = 3;
-            c.beginPath(); c.moveTo(ox, oy); c.lineTo(ox + Math.sin(ang) * len, oy + Math.cos(ang) * len); c.stroke();
-          });
-        } else if (mv && mv[1] > 0 && mv[0] === 5) {      // the spiral's arms
-          const [turn, arms, twist] = light.ways, cx = x + mv[2] * w, cy = y + mv[3] * h;
-          c.globalAlpha = mv[1] * 0.8; c.strokeStyle = `rgb(${cols[Math.round(light.hues[0]) % cols.length]})`; c.lineWidth = 2;
-          for (let a = 0; a < arms; a++) {
-            c.beginPath();
-            for (let s = 0; s <= 20; s++) { const rr = 0.04 + s * 0.035, ang = (twist * rr - 2 * Math.PI * turn + 2 * Math.PI * a) / arms, px = cx + Math.cos(ang) * rr * h * 0.8, py = cy + Math.sin(ang) * rr * h * 0.8; if (s) c.lineTo(px, py); else c.moveTo(px, py); }
-            c.stroke();
-          }
-        } else if (mv && mv[1] > 0 && mv[0] === 6) {      // the sheets through the depth: near is low in this small view
+        } else if (mv && mv[1] > 0 && mv[0] === 3) {      // the sheets through the depth: near is low in this small view
           light.ways.forEach((z, i) => {
             if (z < 0) return;
             c.globalAlpha = mv[1] * 0.8; c.strokeStyle = `rgb(${cols[Math.round(light.hues[i]) % cols.length]})`; c.lineWidth = 2;
             const py = y + (0.1 + 0.8 * Math.max(0, Math.min(1, z))) * h; c.beginPath(); c.moveTo(x, py); c.lineTo(x + w, py); c.stroke();
           });
+        } else if (mv && mv[1] > 0 && mv[0] >= 4) {       // water, grid, waves: a few of their lines, as they flow
+          const turn = light.ways[0], col = i => `rgb(${cols[(Math.round(light.hues[0]) + i) % cols.length]})`;
+          c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.globalAlpha = mv[1] * 0.75; c.lineWidth = 2;
+          if (mv[0] === 4) for (let i = 0; i < 4; i++) {                  // water: wavering lines
+            c.strokeStyle = col(i); c.beginPath();
+            for (let s = 0; s <= 16; s++) { const px = x + s / 16 * w, py = y + (0.15 + 0.23 * i + 0.06 * Math.sin(2 * Math.PI * (turn + s / 8 + i * 0.3))) * h; if (s) c.lineTo(px, py); else c.moveTo(px, py); }
+            c.stroke();
+          } else if (mv[0] === 5) for (let i = -6; i <= 6; i++) {         // the grid's lines at their angle
+            const ang = light.ways[1], off = (i + (3 * turn) % 1) * h / 5, cx = x + w / 2 + Math.cos(ang) * off, cy = y + h / 2 + Math.sin(ang) * off;
+            c.strokeStyle = col(((i % 3) + 3) % 3); c.beginPath(); c.moveTo(cx + Math.sin(ang) * w, cy - Math.cos(ang) * w); c.lineTo(cx - Math.sin(ang) * w, cy + Math.cos(ang) * w); c.stroke();
+          } else [[mv[2], mv[3]], light.a, light.b].forEach((s, i) => {   // the waves: rings round the three places
+            c.strokeStyle = col(i);
+            for (let r = 0; r < 3; r++) { c.beginPath(); c.arc(x + s[0] * w, y + s[1] * h, ((turn + r) / 7 * 2.2 + 0.02) * h, 0, 2 * Math.PI); c.stroke(); }
+          });
+          c.restore();
         }
         c.globalAlpha = 1;
       },

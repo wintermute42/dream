@@ -74,7 +74,7 @@ test('the light moves in a way that fits the mood, another one every two to four
   assert.deepEqual(first, { depth_move: 'breathe' }, 'calm: it breathes');
   assert.equal(AD.way(st, { phrase: 2, mood: 0.1, level: 0.1, now: 'breathe' }), null, 'not every phrase');
   const wild = AD.way(st, { phrase: 9, mood: 1, level: 1, now: 'breathe', r: () => 0.1 });
-  assert.ok(['rings', 'beams', 'scan'].includes(wild.depth_move), 'lively: rings, beams or the sheets');
+  assert.ok(['rings', 'grid', 'scan', 'waves'].includes(wild.depth_move), 'lively: rings, the grid, the sheets or the waves');
   for (const list of AD.WAYS_BY) for (const w of list) assert.ok(DL.WAYS.includes(w));
   for (let i = 0; i < 50; i++) { const s = AD.create(), r = Math.random; const got = AD.way(s, { phrase: 5, mood: r(), level: r(), now: 'rings' }); assert.ok(!got || got.depth_move !== 'rings', 'never the way that is on'); }
 });
@@ -85,6 +85,6 @@ test('a drop sets the rings running, not for a calm autopilot; a hand\'s way sta
   assert.equal(AD.way(st, { phrase: 4, mood: 1, level: 1, now: 'rings' }), null, 'they run a while');
   assert.equal(AD.wayDrop(AD.create(), { phrase: 3, calm: 0.9, now: 'circle' }), null);
   const held = AD.create(); AD.held(held, 10);
-  assert.equal(AD.way(held, { phrase: 12, mood: 0.5, level: 0.5, now: 'sweep' }), null);
-  assert.ok(AD.way(held, { phrase: 14, mood: 0.5, level: 0.5, now: 'sweep' }));
+  assert.equal(AD.way(held, { phrase: 12, mood: 0.5, level: 0.5, now: 'water' }), null);
+  assert.ok(AD.way(held, { phrase: 14, mood: 0.5, level: 0.5, now: 'water' }));
 });

@@ -111,7 +111,7 @@ def _fx(v: str) -> str:
 WORLDS = ("classic", "deepsea", "ink", "etching", "aurora", "smoke", "fractal", "yantra", "geometry", "mushroom", "organic")
 
 # #343, #345: the looks for the motif, each a material with a motif and its light (static/depthlight.js: BODIES)
-LIGHT_WAYS = ("circle", "rings", "breathe", "sweep", "beams", "spiral", "scan")   # #350: how the depth light moves (static/depthlight.js WAYS)
+LIGHT_WAYS = ("circle", "rings", "breathe", "scan", "water", "grid", "waves")   # #350: how the depth light moves (static/depthlight.js WAYS)
 BODY_LOOKS = ("rings", "deepsea", "aurora", "gold", "henna", "ink", "dream", "dreamlight")
 
 
@@ -331,9 +331,9 @@ SETTINGS: dict[str, Setting] = {
     # #350: how the depth light moves – one of LIGHT_WAYS (static/depthlight.js WAYS); MIDI buttons and the knob box
     # choose it with the actions light_<way>, light_next and light_prev (midi.ACTIONS)
     "depth_move": text("circle", choices=LIGHT_WAYS, label="Movement of the light",
-                       names=(("circle", "◯ Circling"), ("rings", "◎ Concentric, on the beat"), ("breathe", "◉ Breathing"), ("sweep", "◠ Sweep"),
-                              ("beams", "⩚ Beams, a figure at every beat"), ("spiral", "🌀 Spiral"), ("scan", "≋ Through the depth")),
-                       help="How the light moves through the room: the two lights circle the motif; rings run from the motif outwards, one at every beat; the light swells and ebbs with the beat; a fan of light sweeps from side to side; four beams from above take a new figure at every beat; arms of light wind round the motif; sheets of light go through the depth of the room. They take the style world's colours, a drop turns them on; the patterns light up where the light passes"),
+                       names=(("circle", "◯ Circling"), ("rings", "◎ Concentric, on the beat"), ("breathe", "◉ Breathing"), ("scan", "≋ Through the depth"),
+                              ("water", "≈ Water light"), ("grid", "▦ Grid of light over the motif"), ("waves", "◌ Crossing waves")),
+                       help="How the light moves through the room: the two lights circle the motif; rings run from the motif outwards, one at every beat; the light swells and ebbs with the beat; sheets of light go through the depth of the room; a net of light as under water plays over everything; lines of light lie over the room and bend over the motif; rings from three places cross each other. They take the style world's colours, a drop turns them on; the patterns light up where the light passes"),
     # #343: the motif transformed – how much (a person before the camera, a picture, a clip, the dream), in which look
     # ("": as the style world has it).
     "body_amt": num(0.0, 0.0, 1.0, target=True, weight=0.6, step=0.05, label="More or less transformation of the motif", fmt="pct", off="off",

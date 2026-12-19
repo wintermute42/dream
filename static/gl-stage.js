@@ -290,7 +290,7 @@ uniform vec4 faces[4]; uniform float grown;
 uniform vec4 rect, tint, lampA, lampB, haze, wave, pat, pat2, mat;
 uniform vec3 colA, colB;
 uniform mat3 tone; uniform vec4 how;                   // #352: the patterns' three colours (its rows), and how they run (see depthlight.js)
-uniform vec4 move, ways, hues, src;                    // #350: how the light moves – the way; rings, fan, beams, spiral or sheets (see depthlight.js SHAPE)
+uniform vec4 move, ways, hues, src;                    // #350: how the light moves – the way; rings, sheets, water, grid or waves (see depthlight.js SHAPE)
 uniform float lightK, lineK;
 uniform vec3 lay;
 uniform vec2 pxS;
@@ -552,9 +552,9 @@ vec3 toneAt(float i) {
   mat3 T = transpose(tone); i = mod(i, 3.);
   return i < 1. ? mix(T[0], T[1], smoothstep(0., 1., i)) : i < 2. ? mix(T[1], T[2], smoothstep(0., 1., i - 1.)) : mix(T[2], T[0], smoothstep(0., 1., i - 2.));
 }
-// #350: rings of light that run from the motif out through the depth (move.x 1), or a fan of light that sweeps from one
-// side to the other (3) – light that comes from src: what faces it is lit, what stands between throws a soft shadow
-// behind the motif as the light runs through. g gets the light, air its glow in the haze.
+// #350: light that moves over the room (move.x: rings 1, sheets through the depth 3, water 4, a grid 5, crossing waves 6).
+// It comes from src: what faces it is lit, what stands between throws a soft shadow behind the motif as the light
+// runs through. g gets the light, air its glow in the haze.
 void moving(vec2 u, vec2 ud, float z, vec3 n, inout vec3 g, inout vec3 air) {
   vec2 asp = vec2(box.x / box.y, 1.), way = src.xy - u; vec3 l = vec3(way * asp, (src.z - z) * .55);
   float lit = max(0., dot(n, normalize(l)) * .6 + .4), shade = 0.;
@@ -571,27 +571,38 @@ void moving(vec2 u, vec2 ud, float z, vec3 n, inout vec3 g, inout vec3 air) {
       c += toneAt(hues[i]) * b; band += b;
     }
   } else if (move.x < 3.5) {
-    vec2 o = (u - vec2(.5, -.35)) * asp; float ang = atan(o.x, o.y) - ways.x, w = .17;       // the fan comes from above the picture
-    float b = exp(-ang * ang / (w * w)); band = b;
-    c = toneAt(hues.x + clamp(.5 + ang / (2.4 * w), 0., 1.) * 2.) * b;                   // the three colours across it
-  } else if (move.x < 4.5) {
-    for (int i = 0; i < 4; i++) {                        // four beams from above the picture, each its colour, wider further down
-      vec2 o = (u - vec2(.5 + (float(i) - 1.5) * .28, -.3)) * asp; float ang = atan(o.x, o.y) - ways[i], w = .055;
-      float b = exp(-ang * ang / (w * w)) * (.55 + .45 * smoothstep(1.6, .2, length(o)));
-      c += toneAt(hues[i]) * b; band += b;
-    }
-  } else if (move.x < 5.5) {
-    vec2 o = (u - move.zw) * asp; float nearD = texture(tD, clamp(move.zw, 0., 1.)).r;       // arms of light wind round the motif, out through the room
-    float rr = length(o) * .85 + .7 * max(0., nearD - z), v = cos(ways.y * atan(o.y, o.x) - ways.z * rr + 6.2832 * ways.x);
-    float b = pow(max(0., v), 5.) * smoothstep(.02, .14, rr) * (1. - smoothstep(.9, 1.5, rr)); band = b;
-    c = toneAt(hues.x + rr * 2.2) * b;
-  } else {
     for (int i = 0; i < 4; i++) {                        // sheets of light through the depth: each lights what stands just there
       float Z = ways[i]; if (Z < 0.) continue;       // (slanted through the room, in turn from either side: a flat wall is crossed too)
       float q = .62 * z + .38 * (mod(hues[i], 2.) < 1. ? u.x : 1. - u.x);
       float b = exp(-pow((q - Z) / .05, 2.)) * smoothstep(0., .08, Z) * smoothstep(1.11, 1.02, Z);
       c += toneAt(hues[i]) * b; band += b;
     }
+  } else if (move.x < 4.5) {
+    // water: a net of light as on the ground of a pool. Two currents bend it (ways.xy, turns); what is nearer shifts
+    // it, so it lies on the motif and breaks at its edge; a beat lets it flare (ways.z)
+    vec2 q = u * asp * 5.5 + vec2(1.7, .9) * z * 1.8; float ta = 6.2832 * ways.x, tb = 6.2832 * ways.y;
+    for (int i = 0; i < 3; i++) { float f = float(i); q += .6 * vec2(sin(q.y * 1.3 + ta + f * 1.7), cos(q.x * 1.2 - tb + f * 2.3)); }
+    float n1 = 1. - abs(sin(q.x * 1.25 + tb)), n2 = 1. - abs(sin(q.y * 1.25 - ta));
+    float b = (pow(n1, 5.) + pow(n2, 5.)) * (.7 + .7 * ways.z); band = min(1., b);
+    c = toneAt(hues.x + n1 + n2 + z) * b;
+  } else if (move.x < 5.5) {
+    // grid: lines of light lie over the room at an angle (ways.y) and flow on (ways.x, a turn is three cells); what is
+    // nearer pushes them aside, so they bend over the motif; ways.w brings the lines across them, a beat widens them
+    vec2 o = (u - .5) * asp, dir = vec2(cos(ways.y), sin(ways.y)); float N = 9., par = (z - .5) * 4.2;
+    float l1 = dot(o, dir) * N + par + 3. * ways.x, l2 = dot(o, vec2(-dir.y, dir.x)) * N + par * .6, w = .07 + .07 * ways.z;
+    float b1 = smoothstep(w, 0., abs(fract(l1) - .5)), b2 = ways.w * smoothstep(w, 0., abs(fract(l2) - .5));
+    c = toneAt(hues.x + floor(l1)) * b1 + toneAt(hues.x + 1. + floor(l2)) * b2; band = min(1., b1 + b2);
+  } else {
+    // waves: rings run out from three places at once – the motif and the two lights – through the depth, and cross:
+    // where they meet they shine, between they cancel out. ways.x: their flow (turns), ways.y: the beat's push
+    float sum = 0.;
+    for (int i = 0; i < 3; i++) {
+      vec3 s = i == 0 ? vec3(move.zw, texture(tD, clamp(move.zw, 0., 1.)).r) : i == 1 ? lampA.xyz : lampB.xyz;
+      float dd = length((u - s.xy) * asp) + .6 * abs(z - s.z);
+      sum += cos(6.2832 * (dd * 7. - ways.x)) / (1. + 2.2 * dd);
+    }
+    float b = smoothstep(.25, 1.5, sum) * (1. + .8 * ways.y); band = min(1., b);
+    c = toneAt(hues.x + sum * .8 + 1.) * b * 1.3;
   }
   g += c * move.y * 1.5 * lit * (1. - .85 * shade);
   g -= vec3(.22 * move.y * shade * min(1., band));     // behind the motif its shadow flashes up as the light runs through – soft, never a hard edge
@@ -930,7 +941,7 @@ void main() {
       //     light (#344: {k, a, b (lamps: x, y, z, strength), ca, cb (their colours), haze (colour, how much), wave (where,
       //     how wide, how strong, 0),
       //     p, pat, pat2, tone, how (the patterns along the contours: how much, their numbers and colours – see the shader),
-      //     move, ways, hues, src (#350: how the light moves – rings or a fan, depthlight.js)} or null), depthA, depthB (the depth maps of the two pictures, or null)}
+      //     move, ways, hues, src (#350: how the light moves, depthlight.js)} or null), depthA, depthB (the depth maps of the two pictures, or null)}
       draw(f) {
         for (const el of [f.a, f.b]) { if (!pics.has(el)) pics.set(el, pic()); load(pics.get(el), el); }
         const A = pics.get(f.a), B = pics.get(f.b), front = pics.get(f.front), back = front === A ? B : A;

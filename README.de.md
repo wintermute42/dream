@@ -571,7 +571,7 @@ Nur Helligkeit und Farbe ändern sich – **im Bild verschiebt und verbiegt sich
   Gelb in der Fraktalwelt, Gold und Zinnober in Yantra. Wo das Traumbild selbst eine kräftige Farbe hat, nimmt das
   Muster etwas davon an (am meisten in Klassisch, Rauch und Organisch), dazu ein wenig von den beiden Lichtern.
 - **Tempo des Lichts** (`depth_tempo`, 0,5 × bis 4 ×, 1 × wie bisher; auch als MIDI- und Drehregler-Ziel): wie schnell
-  die Lichter kreisen, die Muster fließen, die Ringe laufen und der Fächer schwenkt. Mit Musik bleiben Ringe und Atem im
+  die Lichter kreisen, die Muster fließen, Ringe und Lichtscheiben laufen, Wasserlicht, Gitter und Wellen fließen. Mit Musik bleiben Ringe und Atem im
   Takt: unter 0,75 × bei jedem zweiten Schlag, ab 1,5 × zweimal pro Schlag, ab 3 × die Ringe viermal pro Schlag (der Atem
   bleibt bei zweimal: mit ihm schwillt das ganze Licht, schneller würde es flackern). Ohne Musik wird ihr Eigentakt kürzer oder länger.
 - **Bewegung des Lichts** (#350, die Auswahl unter den Reglern, `depth_move`; kein eigener Regler – die zwei Regler oben
@@ -581,31 +581,33 @@ Nur Helligkeit und Farbe ändern sich – **im Bild verschiebt und verbiegt sich
     einer; ohne Musik in einem ruhigen eigenen Takt (alle 1,8 s), höchstens vier zugleich.
   - **◉ Atmen:** Die zwei Lichter bleiben stehen und schwellen im Beat an und ab (ein Atemzug auf zwei Beats; ohne Musik
     alle 4,5 s).
-  - **◠ Schwenk:** Ein Lichtfächer kommt von oberhalb des Bildes und streicht von einer Seite zur anderen und zurück
-    (7 s je Richtung, bei lauter Musik etwas schneller).
-  - **⩚ Strahler, bei jedem Beat eine neue Figur:** Vier Strahler kommen von oberhalb des Bildes, jeder in einer Farbe
-    der Stilwelt. Bei jedem Beat schwenken sie in die nächste von acht Figuren (gekreuzt, gefächert, parallel, alle
-    zu einer Seite …) und pendeln leicht um sie; ohne Musik wechseln die Figuren in einem ruhigen Eigentakt.
-  - **🌀 Spirale:** Drei Lichtarme winden sich um das Motiv und hinaus durch die Tiefe des Raums. Sie drehen sich
-    immer weiter (etwa eine Umdrehung in sechs Sekunden), jeder Beat schiebt sie an, und sie winden sich von selbst
-    enger und weiter.
   - **≋ Durch die Tiefe:** Eine Lichtscheibe wandert schräg durch den Raum und beleuchtet, was gerade dort steht: Über
     die Wand dahinter zieht sie als Band und knickt um das Motiv, das näher ist. Eine bei jedem Beat, abwechselnd von
     vorn nach hinten und von hinten nach vorn, von beiden Seiten.
-  - **Farben:** Ringe und Fächer nehmen die drei Farben der Stilwelt (die der Muster); bei einem Drop der Musik springen
-    sie eine weiter. **Schatten:** Ihr Licht kommt von vor dem Motiv (beim Fächer von dort, wohin er zeigt), also wirft
-    das Motiv einen weichen Schatten nach hinten – er blitzt auf, wenn ein Ring durchläuft, und wandert mit dem Fächer;
-    nie eine harte Kante. **Muster:** Mit Ringen oder Fächer leuchten die Muster entlang der Konturen nur dort auf, wo das
+  - **≈ Wasserlicht:** Ein Netz heller Linien wie auf dem Grund eines Beckens spielt über alles und steht nie still.
+    Es liegt auf dem Motiv und bricht an dessen Rand, weil Näheres es verschiebt. Ein Beat lässt es aufleuchten und
+    schneller fließen.
+  - **▦ Lichtgitter über dem Motiv:** Lichtlinien liegen über dem Raum und fließen weiter, jede in einer der drei
+    Farben der Stilwelt. Wo etwas näher ist, werden sie zur Seite gedrückt: Sie biegen sich über das Motiv und zeigen
+    seine Form. Bei jedem Beat drehen sie in die nächste von acht Figuren – mal Linien, mal ein gekreuztes Gitter; ein
+    Beat macht sie breiter.
+  - **◌ Kreuzende Wellen:** Ringe laufen von drei Stellen zugleich aus – vom Motiv und von den zwei Lichtern – durch
+    die Tiefe des Raums. Wo sie sich treffen, leuchten sie, dazwischen löschen sie sich aus, und das Muster wandert,
+    weil die Lichter kreisen. Ein Beat schiebt die Ringe an.
+  - **Farben:** Alle außer Kreisen und Atmen nehmen die drei Farben der Stilwelt (die der Muster); bei einem Drop der Musik springen
+    sie eine weiter. **Schatten:** Ihr Licht kommt von vor dem Motiv, also wirft
+    das Motiv einen weichen Schatten nach hinten – er blitzt auf, wenn das Licht durchläuft;
+    nie eine harte Kante. **Muster:** Mit ihnen leuchten die Muster entlang der Konturen nur dort auf, wo das
     Licht gerade durchläuft.
   - Eine andere Wahl blendet erst aus, dann die neue ein; die Lichter gleiten, sie springen nie. Auch hier ändern sich
     nur Helligkeit und Farbe – ein Gesicht bleibt, wie es ist, und die Ausgabefenster zeigen dasselbe.
-  - **MIDI und Drehregler-Box:** Tasten „Taste: Licht – Kreisen / Konzentrisch / Atmen / Schwenk / Strahler / Spirale / durch die Tiefe“, „nächste Bewegung des
-    Lichts“ und „vorige …“ (Aktionen `light_circle`, `light_rings`, `light_breathe`, `light_sweep`, `light_next`,
+  - **MIDI und Drehregler-Box:** Tasten „Taste: Licht – Kreisen / Konzentrisch / Atmen / durch die Tiefe / Wasserlicht / Lichtgitter / kreuzende Wellen“, „nächste Bewegung des
+    Lichts“ und „vorige …“ (Aktionen `light_circle`, `light_rings`, `light_breathe`, `light_scan`, `light_water`, `light_grid`, `light_waves`, `light_next`,
     `light_prev`); der Schalter der Drehregler-Box kann jede davon übernehmen, und ein **Knopf** kann „nächste Bewegung des
     Lichts“ nehmen: nach rechts die nächste, nach links die vorige (Schritt für Schritt), Drücken: Kreisen; sein Licht ist
     umso heller, je weiter hinten die Bewegung in der Liste steht.
   - **Autopilot** (mit „Tiefeneffekte einbeziehen“): Alle zwei bis vier Phrasen wählt er eine Bewegung, die zur Stimmung
-    passt – ruhig: Atmen oder Kreisen, lebhaft: Ringe oder Fächer –, und ein Drop lässt die Ringe laufen. Eine von Hand
+    passt – ruhig: Atmen, Kreisen oder Wasserlicht, lebhaft: Ringe, Gitter, Lichtscheiben oder Wellen –, und ein Drop lässt die Ringe laufen. Eine von Hand
     gewählte Bewegung bleibt eine Weile.
 - **Gesichter bleiben fast frei:** Dream sucht Gesichter mit Apples Vision, nur auf diesem Mac, und nimmt die Muster dort auf
   ein Fünftel zurück. Es merkt sich nur ihren Platz im Bild (bis zu vier). Auch wo das Bild feine Einzelheiten hat, etwa

@@ -71,27 +71,31 @@
   const WAVE_EVERY = 11, WAVE_S = 4.2;                  // seconds from wave to wave, and for its way from far to near
   // #350: how the light moves (the setting depth_move). circle: the two lights go round the motif (and the wave now and
   // then); rings: rings of light run from the motif out through the depth, one at every beat; breathe: the lights stay
-  // and swell with the beat; sweep: a fan of light sweeps from one side to the other. Rings and fan take the world's
-  // three colours (`tone`), a drop turns them on by one; the patterns of the world light up where they pass.
-  const WAYS = ['circle', 'rings', 'breathe', 'sweep', 'beams', 'spiral', 'scan'];
+  // and swell with the beat; scan: sheets of light go through the depth of the room; water: a net of light as under
+  // water plays over everything; grid: lines of light lie over the room and bend over what is nearer; waves: rings from
+  // three places cross each other. All but circle and breathe take the world's three colours (`tone`), a drop turns
+  // them on by one; the patterns of the world light up where they pass.
+  const WAYS = ['circle', 'rings', 'breathe', 'scan', 'water', 'grid', 'waves'];
   const OFF_S = 1.1;                                    // s: the lights glide to where a way wants them
   const WAY_S = 0.6;                                    // s: one way fades out, then the next fades in – never a cut
   const RINGS = 4, RING_PACE = 0.42, RING_END = 1.6, RING_SELF = 1.8;   // rings at once, reach per second, where a ring has gone, s between rings without music
-  const BREATH_SELF = 4.5, SWEEP_S = 7, FAN = 0.65;     // s a breath without music, s for one way of the fan, how far it turns (rad, each side)
+  const BREATH_SELF = 4.5;                              // s a breath without music
   const TEMPO = [0.5, 4];                               // the setting depth_tempo: half as fast … four times as fast
   const perBeat = tempo => (tempo < 0.75 ? 0.5 : tempo >= 3 ? 4 : tempo >= 1.5 ? 2 : 1);
   const BREATHS = 2;                                    // … the breath at most twice a beat: the whole light swells, faster it would flicker
-  // beams: four spots from above the picture; at every beat they take the next figure (the angles of the four, rad) and
-  // sway a little around it. BEAM_S: s they take to get there – fast, but a movement, never a jump
-  const BEAM_AT = [-0.42, -0.14, 0.14, 0.42], BEAM_S = 0.18, BEAM_SWAY = 0.12;
-  const FIGURES = [[0.5, 0.2, -0.2, -0.5], [-0.35, -0.12, 0.12, 0.35], [0.45, -0.45, 0.45, -0.45], [0, 0, 0, 0], [-0.5, -0.5, 0.5, 0.5], [0.3, 0.3, 0.3, 0.3], [-0.3, -0.3, -0.3, -0.3], [0.55, 0.1, -0.1, -0.55]];
-  // spiral: arms of light turn round the motif (turns a second); a beat gives them a push that fades in KICK_S
-  const ARMS = 3, SPIN = 0.16, KICK = 0.9, KICK_S = 0.3, TWIST = [3.5, 7];
+  // water, grid, waves: light that plays over the motif and the room and follows their depth. A beat gives it a push
+  // (KICK) that fades in KICK_S. Their flow is told as turns (0…1, they come round): the windows draw it without a jump.
+  const KICK = 0.9, KICK_S = 0.3;
+  const WATER = [0.045, 0.031];                         // water: two currents, turns a second
+  // grid: lines of light lie over the room and bend where something is nearer. At every beat they turn to the next
+  // figure: [angle (rad), crossed (0 lines … 1 a grid)]. GRID_S: s they take to get there; GRID_FLOW: turns a second
+  const FIGURES = [[0.35, 0], [-0.35, 1], [1.1, 0], [0, 1], [-0.8, 0], [0.785, 1], [1.5708, 0], [-0.2, 1]], GRID_S = 0.22, GRID_FLOW = 0.5 / 3;   // (a turn of the flow is three cells: the lines' three colours come round with it)
+  const WAVES = 0.42;                                   // waves: rings run out from three places at once and cross (rings a second)
   // scan: a sheet of light goes through the depth of the room, one at every beat, in turn from near to far and back
   const SCAN_PACE = 0.75;
   const QUIET = 2.5;                                    // s without a beat: the light keeps a calm time of its own
-  const DIM = { circle: [1, 1], rings: [0.45, 0.35], breathe: [1, 1], sweep: [0.5, 0.6], beams: [0.5, 0.45], spiral: [0.5, 0.4], scan: [0.45, 0.35] };   // the two lights beside the rings and the fan
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r3 = v => Math.round(v * 1000) / 1000 + 0;
+  const DIM = { circle: [1, 1], rings: [0.45, 0.35], breathe: [1, 1], scan: [0.45, 0.35], water: [0.5, 0.45], grid: [0.45, 0.4], waves: [0.7, 0.7] };   // the two lights beside the light that moves
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r3 = v => Math.round(v * 1000) / 1000 + 0, r5 = v => Math.round(v * 1e5) / 1e5 + 0;
   const lookOf = world => LOOKS[world] || LOOKS.classic;
   // the round a light makes around the middle of what is near: phi 0 beside it, a quarter on in front of it, three
   // quarters on behind it – between it and what is far: the figure hides the light, its glow shows around the edges
@@ -102,8 +106,8 @@
   function create() {
     let k = 0, p = 0, went = 0, phi = 0.6, owed = 0, clock = 3, out = null, shown = null, lines = null, tone = null, stuff = 0, there = 1, deep = 0, grew = 0, grown = null, low = 0, asked = 0, turn = null, over = 0;
     // #350: the way shown and how far it is there, the rings on their way, the beat as it was, the colours' turn
-    let way = 'circle', wayK = 0, offA = [0, 0, 0], offB = [0, 0, 0], rings = [], ringN = 0, beatWas = 0, hitAt = -1e9, gap = 0.5, selfAt = 0, breath = 0, fan = 0.5, shift = 0, dropWas = 0, hits = 0, between = 0, figure = 0, beamT = 0, spin = 0, kick = 0;
-    const beams = [...FIGURES[0]];
+    let way = 'circle', wayK = 0, offA = [0, 0, 0], offB = [0, 0, 0], rings = [], ringN = 0, beatWas = 0, hitAt = -1e9, gap = 0.5, selfAt = 0, breath = 0, shift = 0, dropWas = 0, hits = 0, between = 0, figure = 0, kick = 0, flowA = 0, flowB = 0;
+    const grid = [...FIGURES[0]];
     const near = [0.5, 0.5];
     const glide = (list, goal, s) => list.forEach((v, i) => { list[i] = v + (goal[i] - v) * s; });
     return {
@@ -175,25 +179,21 @@
         const scans = way === 'scan';
         rings = rings.map(r => ({ ...r, r: r.r + d * (scans ? SCAN_PACE : RING_PACE) * pace })).filter(r => r.r < (scans ? 1 : RING_END));
         if ((way === 'rings' || scans) && beatNow) { rings.push({ r: 0, c: ringN % 3, back: ringN % 2 === 1 }); ringN++; if (rings.length > RINGS) rings.shift(); }
-        // the beams: a beat brings the next figure, they swing over to it and sway around it
-        if (beatNow && way === 'beams') figure = (figure + 1) % FIGURES.length;
-        beamT += d * pace;
-        glide(beams, FIGURES[figure].map((v, i) => v + BEAM_SWAY * Math.sin(beamT * (0.9 + 0.23 * i) + 1.7 * i)), 1 - Math.exp(-d / BEAM_S));
-        // the spiral: it turns, a beat pushes it on, its arms wind tighter and looser
+        // a beat pushes the light that plays over the room; the grid turns to its next figure
         if (hit) kick = 1;
         kick *= Math.exp(-d / KICK_S);
-        spin = (spin + d * pace * SPIN * (1 + KICK * 3 * kick)) % 1;
-        const twist = TWIST[0] + (TWIST[1] - TWIST[0]) * (0.5 + 0.5 * Math.sin(clock * 0.23));
+        if (beatNow && way === 'grid') figure = (figure + 1) % FIGURES.length;
+        glide(grid, FIGURES[figure], 1 - Math.exp(-d / GRID_S));
+        const push = 1 + KICK * 3 * kick, rate = way === 'water' ? WATER : way === 'grid' ? [GRID_FLOW, 0] : [WAVES, 0];
+        flowA = (flowA + d * pace * rate[0] * push) % 1; flowB = (flowB + d * pace * rate[1]) % 1;
         // a breath takes two beats: it is fullest on one, emptiest on the next (the beat pulls it into step)
         breath = (breath + d / (music ? 2 * gap / Math.min(per, BREATHS) : BREATH_SELF / tempo)) % 1;
         if (hit && way === 'breathe') breath += (Math.round(breath * 2) / 2 - breath) * 0.5;
         const swell = 0.5 - 0.5 * Math.cos(2 * Math.PI * breath);
-        fan = (fan + d / SWEEP_S * pace) % 2;
-        const sw = fan < 1 ? fan : 2 - fan, angle = -FAN + 2 * FAN * ease(sw);
-        const src = way === 'sweep' ? [0.5 + 0.75 * Math.sin(angle), 0.08, 0.9] : way === 'beams' ? [near[0], 0.08, 0.9] : [near[0], near[1] - 0.18, 0.95];
+        const src = [near[0], near[1] - 0.18, 0.95];
         const ca = place(phi, near, 0.4, 0.14), cb = place(-phi * 0.73 + 2.4, near, 0.46, 0.02), wk = ease(wayK);
-        const goalA = way === 'breathe' ? place(2.2, near, 0.4, 0.14) : ca, goalB = way === 'breathe' ? place(4.4, near, 0.46, 0.02) : way === 'sweep' ? src : cb;
-        // the breath holds the lights where they are fine to see, the fan takes one of them along: its shadow wanders
+        const goalA = way === 'breathe' ? place(2.2, near, 0.4, 0.14) : ca, goalB = way === 'breathe' ? place(4.4, near, 0.46, 0.02) : cb;
+        // the breath holds the lights where they are fine to see
         // (they go there gliding, a second or so: never a swoop across the room)
         const go = 1 - Math.exp(-d / OFF_S);
         glide(offA, ca.map((v, i) => (goalA[i] - v) * wk), go); glide(offB, cb.map((v, i) => (goalB[i] - v) * wk), go);
@@ -204,12 +204,12 @@
         out = { k: r3(k), a: [...a.map(r3), r3(1.0 * more * fA)], b: [...b.map(r3), r3(0.72 * more * fB)], ca: shown.a.map(r3), cb: shown.b.map(r3),
           haze: shown.haze.map(r3), wave: w < 1 ? [r3(-0.3 + 1.6 * w), 0.16, r3(shown.wave[0] * Math.sin(Math.PI * w) * more * still), 0] : [0, 0.16, 0, 0],
           move: [WAYS.indexOf(way), r3(way === 'circle' || way === 'breathe' ? 0 : wk), r3(near[0]), r3(near[1])],
-          // ways – rings: how far each has run (-1: none); the fan: its angle; beams: the four angles; the spiral: its turn
-          // (0…1), arms, twist; scan: where each sheet is in the depth (0 far … 1 near, a little beyond both; -1: none)
-          ways: way === 'sweep' ? [r3(angle), 0, 0, 0] : way === 'beams' ? beams.map(r3) : way === 'spiral' ? [r3(spin), ARMS, r3(twist), 0]
+          // ways – rings: how far each has run (-1: none); scan: where each sheet is in the depth (0 far … 1 near, a little
+          // beyond both; -1: none); water: its two currents (turns), the beat's push; grid: its flow (turns), its angle,
+          // the push, how far it is crossed; waves: their flow (turns), the push
+          ways: way === 'water' ? [r5(flowA), r5(flowB), r3(kick), 0] : way === 'grid' ? [r5(flowA), r3(grid[0]), r3(kick), r3(grid[1])] : way === 'waves' ? [r5(flowA), r3(kick), 0, 0]
             : Array.from({ length: 4 }, (_, i) => (!rings[i] ? -1 : scans ? r3(rings[i].back ? 0.01 + rings[i].r * 1.1 : 1.1 - rings[i].r * 1.09) : r3(rings[i].r))),
-          hues: way === 'sweep' || way === 'spiral' ? [shift, 0, 0, 0] : way === 'beams' ? [0, 1, 2, 3].map(i => (i + shift) % 3)
-            : Array.from({ length: 4 }, (_, i) => (rings[i] ? (rings[i].c + shift) % 3 : 0)),
+          hues: way === 'water' || way === 'grid' || way === 'waves' ? [shift, 0, 0, 0] : Array.from({ length: 4 }, (_, i) => (rings[i] ? (rings[i].c + shift) % 3 : 0)),
           src: [...src.map(r3), 0],
           p: r3(p * there * there * (3 - 2 * there)), pat: [r3(n), r3(Math.min(1, broad * (1 + BROADER * low))), r3(went), r3(waver)], pat2: [fine, MOTIFS.indexOf(motif), r3(near[0]), r3(near[1])],
           tone: [...tone[0], ...tone[1], ...tone[2]], how: tone.slice(3),
@@ -220,8 +220,8 @@
     };
   }
   // the numbers as an output window takes them from a message: anything else is no light
-  // (#350: move – the way, how far it is there, where the motif is; ways – the rings' reach or the fan's angle; hues – the
-  // rings' colours or the fan's turn; src – where the light of rings and fan comes from, for its shadow)
+  // (#350: move – the way, how far it is there, where the motif is; ways – the rings' reach, the sheets' depth or how water, grid and waves flow;
+  // hues – their colours' turn; src – where that light comes from, for its shadow)
   const SHAPE = { a: 4, b: 4, ca: 3, cb: 3, haze: 4, wave: 4, pat: 4, pat2: 4, tone: 9, how: 4, faces: 16, mat: 4, grown: 1, move: 4, ways: 4, hues: 4, src: 4 };
   const BEFORE = { move: [0, 0, 0.5, 0.5], ways: [-1, -1, -1, -1], hues: [0, 0, 0, 0], src: [0.5, 0.3, 0.95, 0] };   // a window that is not told: the circle
   function unpack(m) {
@@ -313,6 +313,6 @@
       get from() { return now() - gotAt < 3000 ? from : ''; },
     };
   }
-  const api = { STEP, WAYS, FIGURES, BEAM_AT, ARMS, TEMPO, perBeat, RING_SELF, BREATH_SELF, SWEEP_S, LOOKS, MOTIFS, MATERIALS, MADE_OF, BODIES, GROWS, grownAt, WAVE_EVERY, WAVE_S, KEEPS, place, create, unpack, keeps, indexAt, feed };
+  const api = { STEP, WAYS, FIGURES, TEMPO, perBeat, RING_SELF, BREATH_SELF, LOOKS, MOTIFS, MATERIALS, MADE_OF, BODIES, GROWS, grownAt, WAVE_EVERY, WAVE_S, KEEPS, place, create, unpack, keeps, indexAt, feed };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DreamDepthLight = api;
 })(typeof window !== 'undefined' ? window : globalThis);
