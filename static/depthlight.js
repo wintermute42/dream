@@ -78,6 +78,8 @@
   const WAY_S = 0.6;                                    // s: one way fades out, then the next fades in – never a cut
   const RINGS = 4, RING_PACE = 0.42, RING_END = 1.6, RING_SELF = 1.8;   // rings at once, reach per second, where a ring has gone, s between rings without music
   const BREATH_SELF = 4.5, SWEEP_S = 7, FAN = 0.65;     // s a breath without music, s for one way of the fan, how far it turns (rad, each side)
+  const TEMPO = [0.5, 2];                               // the setting depth_tempo: half as fast … twice as fast
+  const perBeat = tempo => (tempo < 0.75 ? 0.5 : tempo >= 1.5 ? 2 : 1);
   const QUIET = 2.5;                                    // s without a beat: the light keeps a calm time of its own
   const DIM = { circle: [1, 1], rings: [0.45, 0.35], breathe: [1, 1], sweep: [0.5, 0.6] };   // the two lights beside the rings and the fan
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r3 = v => Math.round(v * 1000) / 1000 + 0;
@@ -91,7 +93,7 @@
   function create() {
     let k = 0, p = 0, went = 0, phi = 0.6, owed = 0, clock = 3, out = null, shown = null, lines = null, tone = null, stuff = 0, there = 1, deep = 0, grew = 0, grown = null, low = 0, asked = 0, turn = null, over = 0;
     // #350: the way shown and how far it is there, the rings on their way, the beat as it was, the colours' turn
-    let way = 'circle', wayK = 0, offA = [0, 0, 0], offB = [0, 0, 0], rings = [], ringN = 0, beatWas = 0, hitAt = -1e9, gap = 0.5, selfAt = 0, breath = 0, fan = 0.5, shift = 0, dropWas = 0;
+    let way = 'circle', wayK = 0, offA = [0, 0, 0], offB = [0, 0, 0], rings = [], ringN = 0, beatWas = 0, hitAt = -1e9, gap = 0.5, selfAt = 0, breath = 0, fan = 0.5, shift = 0, dropWas = 0, hits = 0, between = false;
     const near = [0.5, 0.5];
     const glide = (list, goal, s) => list.forEach((v, i) => { list[i] = v + (goal[i] - v) * s; });
     return {
@@ -101,8 +103,9 @@
       // #343, the camera as the motif: body (0…1, how much a person is changed: light, patterns and material together),
       // dress (one of BODIES, else as the world has it), quick (pictures come fast);
       // #345: grow (0…1, how far the material has grown over the motif), self (it grows and recedes by itself, that far);
-      // #350: way (how the light moves, WAYS), drop (0…1: the music's drop, it turns the colours on)
-      step({ dt, k: want = 0, p: wantP = 0, world = 'classic', beat = 0, bass = 0, level = 0, near: at = null, faces = [], body = 0, dress = '', quick = false, grow = 1, self = false, way: wantWay = 'circle', drop = 0 }) {
+      // #350: way (how the light moves, WAYS), drop (0…1: the music's drop, it turns the colours on);
+      // tempo (TEMPO: how fast lights and patterns move – with music the rings and the breath in multiples of the beat)
+      step({ dt, k: want = 0, p: wantP = 0, world = 'classic', beat = 0, bass = 0, level = 0, near: at = null, faces = [], body = 0, dress = '', quick = false, grow = 1, self = false, way: wantWay = 'circle', drop = 0, tempo = 1 }) {
         want = clamp(+want || 0, 0, 1); wantP = clamp(+wantP || 0, 0, 1);
         body = clamp(+body || 0, 0, 1); want = Math.max(want, 0.6 * body); wantP = Math.max(wantP, body);
         const own = body > 0 && Object.hasOwn(BODIES, dress) ? BODIES[dress] : null; world = own && own.world || world;
@@ -114,6 +117,8 @@
         const hue = going ? tone : (own && own.motif ? LOOKS[worldOf(own.motif)] : lookOf(world)).tone;
         const made = going ? stuff : body > 0 ? Math.max(0, MATERIALS.indexOf(own ? own.stuff : MADE_OF[world])) : 0;
         if (!turn && want <= 0 && k < 0.004 && wantP <= 0 && p < 0.004) { k = p = deep = grew = 0; grown = null; out = shown = lines = tone = null; return null; }
+        tempo = clamp(+tempo || 1, TEMPO[0], TEMPO[1]);
+        const per = perBeat(tempo);                      // with music: rings and breaths per beat (½, 1 or 2)
         owed += clamp(dt, 0, 0.25);
         if (out && owed < STEP - 0.002) return out;
         const d = owed, look = lookOf(world); owed = 0;
@@ -130,7 +135,7 @@
         const s = 1 - Math.exp(-d / 2);                 // another world: its light comes over a few seconds
         glide(shown.a, look.a, s); glide(shown.b, look.b, s); glide(shown.haze, look.haze, s); glide(shown.pace, [look.pace], s); glide(shown.wave, [look.wave], s);
         if (at && at.every(Number.isFinite)) glide(near, [clamp(at[0], 0.2, 0.8), clamp(at[1], 0.25, 0.75)], 1 - Math.exp(-d / 2.5));
-        phi += d * 0.42 * shown.pace[0] * (way === 'breathe' ? 1 - ease(wayK) : 1); clock += d;   // (#350: the breath holds the lights)
+        phi += d * 0.42 * shown.pace[0] * tempo * (way === 'breathe' ? 1 - ease(wayK) : 1); clock += d;   // (#350: the breath holds the lights)
         if (!lines) { lines = line; tone = hue; stuff = made; there = 1; }
         there = clamp(there + (lines === line && stuff === made ? d : -d) / TURN, 0, 1);      // two motifs are never mixed
         if (there <= 0) { lines = line; tone = hue; stuff = made; }
@@ -141,23 +146,26 @@
         const [n, broad, flow, waver, fine, motif] = lines;
         // #349, the music: loud passages let the pattern flow faster, every beat pushes it on, the bass makes it broader
         low += (clamp(+bass || 0, 0, 1) - low) * (1 - Math.exp(-d / 0.12));
-        went = (went + d * (flow * n / 4 * (1 + LIVELY * clamp(+level || 0, 0, 1)) + PUSH * clamp(beat, 0, 1))) % 2;           // the pattern repeats (the lotus every second ring): its way starts over unseen
+        went = (went + d * tempo * (flow * n / 4 * (1 + LIVELY * clamp(+level || 0, 0, 1)) + PUSH * clamp(beat, 0, 1))) % 2;           // the pattern repeats (the lotus every second ring): its way starts over unseen
         let more = 1 + 0.35 * clamp(beat, 0, 1); const w = (clock % WAVE_EVERY) / WAVE_S;
         // #350: the way of the light – the beat as moments (a hit: the envelope jumps up), the music's own time or a calm one
         if (!WAYS.includes(wantWay)) wantWay = 'circle';
         wayK = clamp(wayK + (wantWay === way ? d : -d) / WAY_S, 0, 1);
         if (wayK <= 0) { way = wantWay; rings = []; }
         const hit = beat > 0.6 && beat > beatWas + 0.2; beatWas = beat;
-        if (hit) { if (clock - hitAt < 2) gap = clamp(clock - hitAt, 0.25, 2); hitAt = clock; }
-        const music = clock - hitAt < QUIET, beatNow = music ? hit : clock - selfAt >= RING_SELF;
+        if (hit) { if (clock - hitAt < 2) gap = clamp(clock - hitAt, 0.25, 2); hitAt = clock; hits++; between = false; }
+        const music = clock - hitAt < QUIET;
+        // a ring: on the beat (every second one when slow, one more in between when fast), without music in its own time
+        let beatNow = music ? hit && (per >= 1 || hits % 2 === 0) : clock - selfAt >= RING_SELF / tempo;
+        if (music && per > 1 && !between && !hit && clock - hitAt >= gap / 2) { beatNow = true; between = true; }
         if (beatNow) selfAt = clock;
         if (drop > 0.8 && dropWas <= 0.5) shift = (shift + 1) % 3;     // a drop: the colours turn on by one
         dropWas = drop;
-        const pace = 1 + 0.4 * clamp(+level || 0, 0, 1);
+        const pace = (1 + 0.4 * clamp(+level || 0, 0, 1)) * tempo;
         rings = rings.map(r => ({ r: r.r + d * RING_PACE * pace, c: r.c })).filter(r => r.r < RING_END);
         if (way === 'rings' && beatNow) { rings.push({ r: 0, c: ringN++ % 3 }); if (rings.length > RINGS) rings.shift(); }
         // a breath takes two beats: it is fullest on one, emptiest on the next (the beat pulls it into step)
-        breath = (breath + d / (music ? 2 * gap : BREATH_SELF)) % 1;
+        breath = (breath + d / (music ? 2 * gap / per : BREATH_SELF / tempo)) % 1;
         if (hit && way === 'breathe') breath += (Math.round(breath * 2) / 2 - breath) * 0.5;
         const swell = 0.5 - 0.5 * Math.cos(2 * Math.PI * breath);
         fan = (fan + d / SWEEP_S * pace) % 2;
@@ -281,6 +289,6 @@
       get from() { return now() - gotAt < 3000 ? from : ''; },
     };
   }
-  const api = { STEP, WAYS, RING_SELF, BREATH_SELF, SWEEP_S, LOOKS, MOTIFS, MATERIALS, MADE_OF, BODIES, GROWS, grownAt, WAVE_EVERY, WAVE_S, KEEPS, place, create, unpack, keeps, indexAt, feed };
+  const api = { STEP, WAYS, TEMPO, perBeat, RING_SELF, BREATH_SELF, SWEEP_S, LOOKS, MOTIFS, MATERIALS, MADE_OF, BODIES, GROWS, grownAt, WAVE_EVERY, WAVE_S, KEEPS, place, create, unpack, keeps, indexAt, feed };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DreamDepthLight = api;
 })(typeof window !== 'undefined' ? window : globalThis);

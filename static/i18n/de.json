@@ -3042,5 +3042,7 @@
  "Button: light – circling": "Taste: Licht – Kreisen",
  "Button: light – concentric": "Taste: Licht – Konzentrisch",
  "Button: light – breathing": "Taste: Licht – Atmen",
- "Button: light – sweep": "Taste: Licht – Schwenk"
+ "Button: light – sweep": "Taste: Licht – Schwenk",
+ "Tempo of the light": "Tempo des Lichts",
+ "How fast the lights and the patterns move: from half as fast to twice as fast. With music the rings and the breath keep to the beat – every second beat when slow, twice a beat when fast": "Wie schnell sich Lichter und Muster bewegen: von halb so schnell bis doppelt so schnell. Mit Musik bleiben Ringe und Atem im Takt – langsam bei jedem zweiten Schlag, schnell zweimal pro Schlag"
 }

@@ -241,3 +241,32 @@ test('another way fades out first, then the new one comes – the lights never j
   const k = c.map(x => x.move[1]);
   assert.ok(k[0] < 0.05 && k.at(-1) > 0.99, 'the fan comes in softly');
 });
+
+// the tempo of the light (the setting depth_tempo)
+const births = seq => { let n = 0, was = Infinity; for (const x of seq) { const r = ringsOf(x), m = r.length ? Math.min(...r) : Infinity; if (m < was - 1e-6) n++; was = m; } return n; };
+test('the tempo: half as fast to twice as fast, and 1 is as before', () => {
+  assert.deepEqual(DL.TEMPO, [0.5, 2]);
+  assert.deepEqual(run(DL.create(), 5, { tempo: 1 }), run(DL.create(), 5), 'tempo 1 changes nothing');
+  assert.deepEqual(run(DL.create(), 5, { tempo: 'x' }).at(-1), run(DL.create(), 5).at(-1), 'nonsense is 1');
+  assert.deepEqual(run(DL.create(), 5, { tempo: 9 }).at(-1), run(DL.create(), 5, { tempo: 2 }).at(-1), 'never beyond twice');
+  // the lights go round faster, the patterns flow faster
+  const way = t => { const s = run(DL.create(), 4, { p: 1, tempo: t }); let a = 0, f = 0; for (let i = 1; i < s.length; i++) { a += Math.abs(s[i].a[0] - s[i - 1].a[0]); f += (s[i].pat[2] - s[i - 1].pat[2] + 2) % 2; } return [a, f]; };
+  const [slow, mid, fast] = [0.5, 1, 2].map(way);
+  assert.ok(slow[0] < 0.7 * mid[0] && fast[0] > 1.4 * mid[0], `the lights: ${slow[0]} < ${mid[0]} < ${fast[0]}`);
+  assert.ok(Math.abs(slow[1] / mid[1] - 0.5) < 0.05 && Math.abs(fast[1] / mid[1] - 2) < 0.1, `the patterns: ${slow[1]} ${mid[1]} ${fast[1]}`);
+});
+
+test('the tempo without music: rings and breath in their own time, faster or slower', () => {
+  const n = t => births(run(DL.create(), 20, { way: 'rings', tempo: t }));
+  const [slow, mid, fast] = [0.5, 1, 2].map(n);
+  assert.ok(slow >= 5 && slow <= 6 && mid >= 10 && mid <= 12 && fast >= 20 && fast <= 23, `rings in 20 s: ${slow}, ${mid}, ${fast}`);
+});
+
+test('the tempo with music keeps to the beat: every second beat, every beat, twice a beat', () => {
+  assert.deepEqual([0.5, 0.7, 0.75, 1, 1.45, 1.5, 2].map(DL.perBeat), [0.5, 0.5, 1, 1, 1, 2, 2]);
+  const n = t => births(beats(DL.create(), 10, 0.5, { way: 'rings', tempo: t }));   // 20 beats
+  const [slow, mid, fast] = [0.5, 1, 2].map(n);
+  assert.ok(Math.abs(slow - 10) <= 1 && Math.abs(mid - 20) <= 1 && Math.abs(fast - 40) <= 2, `rings at 20 beats: ${slow}, ${mid}, ${fast}`);
+  // never more than four rings at once, also at twice the beat
+  for (const x of beats(DL.create(), 10, 0.5, { way: 'rings', tempo: 2 })) assert.ok(ringsOf(x).length <= 4);
+});

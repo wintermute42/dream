@@ -570,6 +570,9 @@ Nur Helligkeit und Farbe ändern sich – **im Bild verschiebt und verbiegt sich
   Violett in der Tiefsee, Weiß mit einem Siegelrot in Tusche, Grün, Türkis und Violett in Aurora, Magenta, Cyan und
   Gelb in der Fraktalwelt, Gold und Zinnober in Yantra. Wo das Traumbild selbst eine kräftige Farbe hat, nimmt das
   Muster etwas davon an (am meisten in Klassisch, Rauch und Organisch), dazu ein wenig von den beiden Lichtern.
+- **Tempo des Lichts** (`depth_tempo`, 0,5 × bis 2 ×, 1 × wie bisher; auch als MIDI- und Drehregler-Ziel): wie schnell
+  die Lichter kreisen, die Muster fließen, die Ringe laufen und der Fächer schwenkt. Mit Musik bleiben Ringe und Atem im
+  Takt: unter 0,75 × bei jedem zweiten Schlag, ab 1,5 × zweimal pro Schlag. Ohne Musik wird ihr Eigentakt kürzer oder länger.
 - **Bewegung des Lichts** (#350, die Auswahl unter den Reglern, `depth_move`; kein eigener Regler – die zwei Regler oben
   sagen, wie stark):
   - **◯ Kreisen** (Standard, wie bisher): Die zwei Lichter kreisen um das Motiv, ab und zu läuft eine Welle von hinten nach vorn.

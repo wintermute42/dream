@@ -326,6 +326,8 @@ SETTINGS: dict[str, Setting] = {
                        help="Soft lights wander around and behind what the dream shows, as if they were in the room: Dream estimates the depth of every picture. Nothing in the picture moves or bends"),
     "depth_lines": num(0.0, 0.0, 1.0, target=True, weight=0.6, step=0.05, label="Patterns of light along the contours", fmt="pct", off="off",
                        help="Lines of light lie on the forms of the picture, follow a body and run around it. They wander and come and go with the lights; the style world gives them their motif. On faces they step back"),
+    "depth_tempo": num(1.0, 0.5, 2.0, target=True, step=0.05, label="Tempo of the light", fmt="times",
+                       help="How fast the lights and the patterns move: from half as fast to twice as fast. With music the rings and the breath keep to the beat – every second beat when slow, twice a beat when fast"),
     # #350: how the depth light moves – one of LIGHT_WAYS (static/depthlight.js WAYS); MIDI buttons and the knob box
     # choose it with the actions light_<way>, light_next and light_prev (midi.ACTIONS)
     "depth_move": text("circle", choices=LIGHT_WAYS, label="Movement of the light",
