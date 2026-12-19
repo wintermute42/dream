@@ -163,6 +163,10 @@ test('a picture that covers the stage is never shown smaller than it, also while
   assert.ok(cover.up > 0 && M.valid(cover));
   for (let dt = 0; dt <= 2000; dt += 20) assert.ok(M.moved(cover, dt).l >= 0, `edges show after ${dt} ms`);
   assert.ok(M.moved(cover, 0).l > M.moved(cover, 220).l, 'it still moves away');
+  // standing still behind the camera (the camera has stopped, the picture lags): covered as well
+  const lag = { lead: { r: 0, l: -0.038 }, cam: { period: 218, v: { r: 0, l: 0 } } };
+  assert.ok(M.moved(M.record(lag, 1, 0.5, 0.5), 100).l < 0);
+  for (let dt = 0; dt <= 1000; dt += 50) assert.ok(M.moved(M.record(lag, 1, 0.5, 0.5, true), dt).l >= 0);
   // moving closer, covering changes nothing
   st = null; t = 0;
   for (let i = 0; i < 6; i++) { st = M.arrive(st, { r: 0, l: 0.04 * i }, t, 220); t += 220; }
