@@ -548,9 +548,10 @@ colour change – **nothing in the picture moves or bends, so a face stays the f
   the deep sea, white with a seal red in ink, green, turquoise and violet in the aurora, magenta, cyan and yellow in
   the fractal world, gold and vermilion in yantra. Where the dream's own picture has a strong colour, the pattern takes
   some of it (most in classic, smoke and organic), and a little of the two lights.
-- **Tempo of the light** (`depth_tempo`, 0.5 × to 2 ×, 1 × as before; also a MIDI and knob target): how fast the lights
+- **Tempo of the light** (`depth_tempo`, 0.5 × to 4 ×, 1 × as before; also a MIDI and knob target): how fast the lights
   go round, the patterns flow, the rings run and the fan sweeps. With music the rings and the breath keep to the beat:
-  below 0.75 × every second beat, from 1.5 × twice a beat. Without music their own time gets shorter or longer.
+  below 0.75 × every second beat, from 1.5 × twice a beat, from 3 × the rings four times a beat (the breath stays at
+  twice: the whole light swells with it, and faster it would flicker). Without music their own time gets shorter or longer.
 - **Movement of the light** (#350, the choice below the sliders, `depth_move`; no slider of its own – the two above set
   how strong):
   - **◯ Circling** (the default, as before): the two lights go round the motif, now and then a wave runs from far to near.

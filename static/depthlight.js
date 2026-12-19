@@ -78,8 +78,9 @@
   const WAY_S = 0.6;                                    // s: one way fades out, then the next fades in – never a cut
   const RINGS = 4, RING_PACE = 0.42, RING_END = 1.6, RING_SELF = 1.8;   // rings at once, reach per second, where a ring has gone, s between rings without music
   const BREATH_SELF = 4.5, SWEEP_S = 7, FAN = 0.65;     // s a breath without music, s for one way of the fan, how far it turns (rad, each side)
-  const TEMPO = [0.5, 2];                               // the setting depth_tempo: half as fast … twice as fast
-  const perBeat = tempo => (tempo < 0.75 ? 0.5 : tempo >= 1.5 ? 2 : 1);
+  const TEMPO = [0.5, 4];                               // the setting depth_tempo: half as fast … four times as fast
+  const perBeat = tempo => (tempo < 0.75 ? 0.5 : tempo >= 3 ? 4 : tempo >= 1.5 ? 2 : 1);
+  const BREATHS = 2;                                    // … the breath at most twice a beat: the whole light swells, faster it would flicker
   const QUIET = 2.5;                                    // s without a beat: the light keeps a calm time of its own
   const DIM = { circle: [1, 1], rings: [0.45, 0.35], breathe: [1, 1], sweep: [0.5, 0.6] };   // the two lights beside the rings and the fan
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r3 = v => Math.round(v * 1000) / 1000 + 0;
@@ -93,7 +94,7 @@
   function create() {
     let k = 0, p = 0, went = 0, phi = 0.6, owed = 0, clock = 3, out = null, shown = null, lines = null, tone = null, stuff = 0, there = 1, deep = 0, grew = 0, grown = null, low = 0, asked = 0, turn = null, over = 0;
     // #350: the way shown and how far it is there, the rings on their way, the beat as it was, the colours' turn
-    let way = 'circle', wayK = 0, offA = [0, 0, 0], offB = [0, 0, 0], rings = [], ringN = 0, beatWas = 0, hitAt = -1e9, gap = 0.5, selfAt = 0, breath = 0, fan = 0.5, shift = 0, dropWas = 0, hits = 0, between = false;
+    let way = 'circle', wayK = 0, offA = [0, 0, 0], offB = [0, 0, 0], rings = [], ringN = 0, beatWas = 0, hitAt = -1e9, gap = 0.5, selfAt = 0, breath = 0, fan = 0.5, shift = 0, dropWas = 0, hits = 0, between = 0;
     const near = [0.5, 0.5];
     const glide = (list, goal, s) => list.forEach((v, i) => { list[i] = v + (goal[i] - v) * s; });
     return {
@@ -118,7 +119,7 @@
         const made = going ? stuff : body > 0 ? Math.max(0, MATERIALS.indexOf(own ? own.stuff : MADE_OF[world])) : 0;
         if (!turn && want <= 0 && k < 0.004 && wantP <= 0 && p < 0.004) { k = p = deep = grew = 0; grown = null; out = shown = lines = tone = null; return null; }
         tempo = clamp(+tempo || 1, TEMPO[0], TEMPO[1]);
-        const per = perBeat(tempo);                      // with music: rings and breaths per beat (½, 1 or 2)
+        const per = perBeat(tempo);                      // with music: rings per beat (½, 1, 2 or 4)
         owed += clamp(dt, 0, 0.25);
         if (out && owed < STEP - 0.002) return out;
         const d = owed, look = lookOf(world); owed = 0;
@@ -153,11 +154,11 @@
         wayK = clamp(wayK + (wantWay === way ? d : -d) / WAY_S, 0, 1);
         if (wayK <= 0) { way = wantWay; rings = []; }
         const hit = beat > 0.6 && beat > beatWas + 0.2; beatWas = beat;
-        if (hit) { if (clock - hitAt < 2) gap = clamp(clock - hitAt, 0.25, 2); hitAt = clock; hits++; between = false; }
+        if (hit) { if (clock - hitAt < 2) gap = clamp(clock - hitAt, 0.25, 2); hitAt = clock; hits++; between = 0; }
         const music = clock - hitAt < QUIET;
-        // a ring: on the beat (every second one when slow, one more in between when fast), without music in its own time
+        // a ring: on the beat (every second one when slow, one or three more in between when fast), without music in its own time
         let beatNow = music ? hit && (per >= 1 || hits % 2 === 0) : clock - selfAt >= RING_SELF / tempo;
-        if (music && per > 1 && !between && !hit && clock - hitAt >= gap / 2) { beatNow = true; between = true; }
+        if (music && per > 1 && !hit && between < per - 1 && clock - hitAt >= (between + 1) * gap / per) { beatNow = true; between++; }
         if (beatNow) selfAt = clock;
         if (drop > 0.8 && dropWas <= 0.5) shift = (shift + 1) % 3;     // a drop: the colours turn on by one
         dropWas = drop;
@@ -165,7 +166,7 @@
         rings = rings.map(r => ({ r: r.r + d * RING_PACE * pace, c: r.c })).filter(r => r.r < RING_END);
         if (way === 'rings' && beatNow) { rings.push({ r: 0, c: ringN++ % 3 }); if (rings.length > RINGS) rings.shift(); }
         // a breath takes two beats: it is fullest on one, emptiest on the next (the beat pulls it into step)
-        breath = (breath + d / (music ? 2 * gap / per : BREATH_SELF / tempo)) % 1;
+        breath = (breath + d / (music ? 2 * gap / Math.min(per, BREATHS) : BREATH_SELF / tempo)) % 1;
         if (hit && way === 'breathe') breath += (Math.round(breath * 2) / 2 - breath) * 0.5;
         const swell = 0.5 - 0.5 * Math.cos(2 * Math.PI * breath);
         fan = (fan + d / SWEEP_S * pace) % 2;
