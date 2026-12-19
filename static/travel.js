@@ -53,27 +53,15 @@
   }
   function rng(seed) { let s = (seed >>> 0) || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
-  // What catches the eye in a picture (look: {w, h, data} – the picture small, RGBA): where there is much detail, a
-  // colour unlike the rest, strong colour, or something much brighter or darker than the rest – summed over a
-  // neighbourhood, so a place is a thing and not one edge; the middle counts a little more than the rim. Up to `most`
+  // What catches the eye in a picture (look: {w, h, data} – the picture small, RGBA): a thing whose colour or
+  // brightness is unlike the rest of the picture and unlike what lies around it, strong colour a little more – not
+  // fine texture; the middle counts a little more than the rim. Up to `most`
   // places, the strongest first, none close to another: [{x, y (shares), v (0…1, the strongest is 1)}]
-  const SALIENT_APART = 0.26, SALIENT_LEAST = 0.5;
+  const SALIENT_APART = 0.26, SALIENT_LEAST = 0.45;
   function salient(look, most = 4) {
     if (!look || !(look.w >= 8) || !(look.h >= 5) || !look.data || look.data.length < look.w * look.h * 4) return [];
-    const { w, h, data } = look, n = w * h, lum = new Float32Array(n), raw = new Float32Array(n);
-    let mr = 0, mg = 0, mb = 0, ml = 0;
-    for (let i = 0; i < n; i++) { const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2]; lum[i] = (0.299 * r + 0.587 * g + 0.114 * b) / 255; mr += r; mg += g; mb += b; ml += lum[i]; }
-    mr /= n; mg /= n; mb /= n; ml /= n;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const i = y * w + x, r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
-      const edge = Math.abs(lum[y * w + Math.min(w - 1, x + 1)] - lum[y * w + Math.max(0, x - 1)]) + Math.abs(lum[Math.min(h - 1, y + 1) * w + x] - lum[Math.max(0, y - 1) * w + x]);
-      const unlike = Math.hypot(r - mr, g - mg, b - mb) / 255, sat = (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
-      raw[i] = 1.6 * Math.min(1, edge * 2) + 1.0 * unlike + 0.35 * sat + 0.5 * Math.abs(lum[i] - ml);
-    }
-    // summed over a neighbourhood, twice (so a thing has one summit, in its middle); the middle of the picture counts a
-    // little more than its rim
-    const R = Math.max(1, Math.round(w / 12));
-    const blur = src => {
+    const { w, h, data } = look, n = w * h;
+    const box = (src, R) => {                          // the mean over a neighbourhood
       const out = new Float32Array(n);
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
         let s = 0, c = 0;
@@ -82,11 +70,25 @@
       }
       return out;
     };
-    const sums = blur(blur(raw));
+    // the colours a little blurred (fine texture – waves, twigs, grass – is no thing), and what lies around each place
+    const R1 = Math.max(1, Math.round(w / 24)), R2 = Math.max(2, Math.round(w / 5));
+    // … as brightness and two colour axes (red–green, yellow–blue): a colour of its own counts more than light and dark
+    const axes = [(r, g, b) => 0.5 * (r + g + b) / 3, (r, g) => 1.5 * (r - g), (r, g, b) => 1.5 * ((r + g) / 2 - b)];
+    const ch = axes.map(f => { const a = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = f(data[i * 4] / 255, data[i * 4 + 1] / 255, data[i * 4 + 2] / 255); return box(a, R1); });
+    const around = ch.map(a => box(a, R2)), mean = ch.map(a => a.reduce((s, v) => s + v, 0) / n);
+    const raw = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const unlike = Math.hypot(ch[0][i] - mean[0], ch[1][i] - mean[1], ch[2][i] - mean[2]);          // a colour the picture hardly has
+      const apart = Math.hypot(ch[0][i] - around[0][i], ch[1][i] - around[1][i], ch[2][i] - around[2][i]);  // … unlike what lies around it
+      raw[i] = 0.6 * unlike + 2 * apart;
+    }
+    // summed over a neighbourhood (so a thing has one summit, in its middle); the middle of the picture counts a
+    // little more than its rim
+    const sums = box(raw, Math.max(1, Math.round(w / 12)));
     let top = 0;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const rim = Math.hypot((x + 0.5) / w - 0.5, (y + 0.5) / h - 0.5) / 0.707;
-      sums[y * w + x] *= 1 - 0.3 * rim * rim;
+      sums[y * w + x] *= 1 - 0.5 * rim * rim;
       top = Math.max(top, sums[y * w + x]);
     }
     let least = Infinity;
@@ -125,7 +127,7 @@
       .sort((a, b) => b[2] * b[3] - a[2] * a[3])
       .forEach((f, i) => put(f[0], f[1], i ? 0.85 : 1, Math.max(0.04, Math.max(f[2], f[3])), 'face'));
     // what catches the eye in the picture itself comes before what is merely near (the ground before the camera is near too)
-    salient(look).forEach(p => put(p.x, p.y, 0.45 + 0.5 * p.v, 0.18, 'detail'));
+    salient(look).forEach(p => put(p.x, p.y, 0.25 + 0.7 * p.v, 0.18, 'detail'));
     const seen = out.some(s => s.kind === 'detail');
     if (Array.isArray(near) && near.length === 2 && near.every(Number.isFinite) && !(near[0] === 0.5 && near[1] === 0.5)) put(near[0], near[1], seen ? 0.4 : 0.7, 0.22, 'near');
     if (grid && grid.w >= 3 && grid.h >= 3 && grid.data && grid.data.length >= grid.w * grid.h) {
@@ -146,8 +148,8 @@
       cells.filter(c => c.mean > all + 0.1).sort((a, b) => b.mean - a.mean).slice(0, 2)
         .forEach(c => put(c.x, c.y, clamp(0.3 + c.mean - all, 0.3, 0.6) * (seen ? 0.6 : 1), 0.2, 'near'));
     }
-    // the thirds: somewhere to go in every picture – not when the picture itself shows two places or more that catch the eye
-    if (!(seen && out.length >= 2)) for (const [x, y] of [[1 / 3, 1 / 3], [2 / 3, 2 / 3], [2 / 3, 1 / 3], [1 / 3, 2 / 3]]) put(x, y, 0.15, 0.3, 'third');
+    // the thirds: somewhere to go in every picture – not when the picture itself shows two places or more that catch the eye, and less often beside one
+    if (!(seen && out.length >= 2)) for (const [x, y] of [[1 / 3, 1 / 3], [2 / 3, 2 / 3], [2 / 3, 1 / 3], [1 / 3, 2 / 3]]) put(x, y, seen ? 0.08 : 0.15, 0.3, 'third');
     return out;
   }
 
