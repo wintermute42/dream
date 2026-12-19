@@ -434,7 +434,8 @@ together with the GPU, which makes the run itself a little slower than usual. On
   dissolves over to the next place; **0** lets the picture stand where it is. **Rotation** sways the camera to and fro
   (up to 18°) instead of turning the picture over. With the picture's depth (worked out ahead for pictures of the
   gallery and the media folder, else once by the live depth model) near things come closer faster than the background;
-  without a depth map the travel is flat. The picture never shows its edge (a turned camera goes a little closer),
+  without a depth map the travel is flat. The picture never shows its edge (a turned camera goes a little closer; while the camera
+  moves away the stage shows each picture a little larger, so no frame appears between two AI pictures),
   and the dream's share flows with the picture. While the camera has moved, the depth light, the patterns and “Depth
   shapes the figure” take the depth of the picture as it is shown, not the picture's own map. With the AI resting
   (transformation 0) the camera stays where it is. The camera is `static/travel.js` (`tests/js/travel.test.mjs`).
