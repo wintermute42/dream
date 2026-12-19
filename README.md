@@ -860,7 +860,8 @@ the clip is (no second one meanwhile), and **💾** keeps the clip just made for
   makes itself (ffmpeg; kept in `~/.local/state/dream/library-thumbs/`). A video plays in the browser only in a format
   Chrome plays (H.264 or VP9; HEVC `.mov` may not).
 - **Autopilot:** now and then it plays a clip of the style world shown (the subconscious's clips know theirs), favourites
-  three times as often, and goes on with that world's clips.
+  three times as often, and goes on with that world's clips. While two worlds crossfade, it takes the world the picture
+  is nearer to.
 - **Files:** `~/Pictures/Dream/Library/` (the save folder, `DREAM_SAVE_DIR`). A clip may have two files of the same
   name beside it: `.jpg` (its picture) and `.json` (title, prompt, world, the acts of a scene, model, licence, date).
   Favourites and collections are kept by file name in `~/.config/dream/library.json`. No DXV: Resolume's Alley
