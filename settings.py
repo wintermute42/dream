@@ -359,6 +359,8 @@ SETTINGS: dict[str, Setting] = {
     "auto_media": flag(True, label="Make pictures & clips and work them in"),   # … camera/flowtrack only if allowed
     "auto_cam": flag(False, label="Include the camera"),
     "auto_flow": flag(False, label="Include light trails (when movement is on)"),
+    "auto_depth": flag(True, label="Include the depth effects",       # #349
+                       help="Depth light and patterns glide with the mood, and now and then the motif is transformed for a while."),
     "ap_words": flag(True, label="Autopilot: new words for the prompt"),
     "cam_device": text("", label="Camera at the Mac", listed="cams", names=(("", "Default camera"),)),
     "flow_device": text("", label="Movement camera", listed="cams", names=(("", "like the picture"),)),
@@ -398,7 +400,7 @@ SETTINGS: dict[str, Setting] = {
     # crossfaded live (s; 0 = a cut), how fast every video plays, and what comes after a clip – the same again, the
     # next of its collection, or one by chance
     "clip_fade": num(3.0, 0.0, 6.0, step=0.5, label="Crossfade", fmt="s"),
-    "clip_speed": num(1.0, 0.0, 2.0, step=0.01, label="Clip speed"),
+    "clip_speed": num(1.0, 0.0, 2.0, target=True, step=0.01, label="Clip speed"),
     "clip_order": text("one", choices=("one", "all", "shuffle"), label="After a clip",
                        names=(("one", "The same again"), ("all", "The next of the list"), ("shuffle", "One by chance"))),
     "claude": flag(True, label="Dream may ask Claude"),

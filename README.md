@@ -419,8 +419,16 @@ together with the GPU, which makes the run itself a little slower than usual. On
   **“Reset · ↶ Undo”** (a bar runs out underneath): one tap and everything glides back to exactly what it was (style
   and pattern come back in one step as well). No question is asked. A slider you move yourself during the glide is
   yours at once.
+- **An empty input is said:** with the input **Picture** and no picture loaded, or **Video** and no video running, the
+  line below the input buttons says so in red – the AI then dreams on without one.
+- **Zoom pull and rotation count per second (#356):** the dream moves as fast on a quick cloud GPU as on the Mac. A
+  slider's value is what one picture does at the Mac's usual pace (about 2.7 pictures a second); a faster renderer takes
+  smaller steps per picture, a slower one larger ones. Much transformation still paints part of the motion away.
+- **Zoom pull and rotation work with “Dream only”:** over a picture, a camera or a video they are greyed (“not with
+  Picture”) – the input is laid down anew for every picture, so only the dream's share would move, hardly to be seen.
 - **Sliders:** transformation, dream share, zoom pull, rotation, colour drift, quality (1 to 3 steps), resolution,
-  seed. **“acts …” below transformation:** shows what the transformation is made of right now, e.g. “acts 0.52 =
+  seed. Over a camera or a video the dream's share does not turn at all – not by drift or a jolt of the music either,
+  it would stand askew to the input. **“acts …” below transformation:** shows what the transformation is made of right now, e.g. “acts 0.52 =
   slider 0.03 · music +0.21 · movement +0.13 · minimum 0.15” – so you see at once who turns it up (the AI needs at
   least 0.15, below that it does not make a whole step). Empty while the slider acts alone.
   **Resolution:** 384, 512, 768 or 1024 px – the picture's height; 16:9 widens it (704×384, 896×512, 1344×768,
@@ -519,7 +527,8 @@ glow, nearer things throw a soft shadow, and now and then a wave of light runs f
 colour change – **nothing in the picture moves or bends, so a face stays the face it is**.
 
 - **Switch it on:** card **Depth light**, slider **Light around and behind the motif** (0 = off, the default; 60 % is a
-  good value to try). It is a MIDI and sensor target (`depth_light`). The small picture below shows the depth Dream sees (near is
+  good value to try). Above that the slider gets bolder: towards 100 % the room darkens, the lamps and their glow get
+  about twice as strong – a dramatic light. It is a MIDI and sensor target (`depth_light`). The small picture below shows the depth Dream sees (near is
   bright) with the two lights on their way; the line beside it says where the depth comes from or why there is none.
 - **Patterns of light along the contours** (the second slider, `depth_lines`, 0 = off): lines of light lie on the forms of
   the picture, follow a body and run around it, and wander slowly. They are drawn with the light of the two lights and on
@@ -534,10 +543,18 @@ colour change – **nothing in the picture moves or bends, so a face stays the f
   leaves around the motif; geometry – straight lines with clear corners; mushrooms – small mushrooms that stand on
   the outline and give off spores as fine dust;
   organic – tendrils with leaves. When the world changes, the old motif fades out before the new one comes.
+- **… and its own colours:** the patterns are not one colour. Every style world has three that run into each other
+  from near to far and wander on with the pattern – warm gold, rose and sky blue in classic, sea green to violet in
+  the deep sea, white with a seal red in ink, green, turquoise and violet in the aurora, magenta, cyan and yellow in
+  the fractal world, gold and vermilion in yantra. Where the dream's own picture has a strong colour, the pattern takes
+  some of it (most in classic, smoke and organic), and a little of the two lights.
 - **Faces stay nearly free:** Dream looks for faces with Apple's Vision, on this Mac only, and takes the patterns back to a
   fifth there. It keeps nothing but their place in the picture (up to four). Where the picture has fine detail, such as
   eyes and hair, the patterns step back as well.
 - **The colours** follow the style world; a beat makes the lights a little brighter.
+- **The patterns go with the music** (#349): every beat pushes them on along the contours, bass makes them broader,
+  and loud passages let them flow faster (up to about twice as fast). It follows the music's **Reaction** slider and a
+  tapped beat; a calm autopilot damps it. Without music they wander as before.
 - **Clips and pictures get their depth right away:** as soon as a clip is in the library (made by the subconscious, on
   RunPod, or put there by you) or a picture in the media folder, its depth is worked out in the background – by Dream
   while it runs, by the subconscious service otherwise (on mains power). The first time Dream goes through all that is
@@ -568,7 +585,7 @@ depth and is shown together with it, so nothing trails behind a movement.
 - **On everything the dream shows:** card **Transform the motif**; the slider works with every input: picture, clip, light trails
   and the dream itself. Material lies on whatever is nearer than its background: people, animals, things. In flat,
   graphic pictures there is little to hold on to.
-- **People, live:** button **Transform people live**. The input you chose stays (camera, picture or clip) and is shown as it
+- **Motifs, live:** button **Transform motifs live**. The input you chose stays (camera, picture or clip) and is shown as it
   is, the AI rests, and the slider starts at 70 %. Press the button again: the transformation is off and the AI works as
   strongly as before. Both ways it changes over softly in about three seconds: the AI's picture leaves over the live one while
   the pattern and the material grow out of the contours; switched off they go back there and the AI comes in gently. In “Dream only” the AI goes on painting. For people before the camera choose **Input & prompt →
@@ -688,6 +705,12 @@ when ticked.
   does not need calm phases: if the music stays equally loud, a slow wave of its own keeps the mood moving, and
   pictures/clips still come (at the latest a minute after their time). The beat detection also handles very loud,
   dense music reliably.
+- **Depth effects (#349):** with **Include the depth effects** ticked (it is by default) **Light around and behind the
+  motif** and **Patterns of light along the contours** glide with the mood – little when it is calm, much when it is
+  wild. Now and then it **transforms the motif** for one or two phrases, in the look of the style world or as rings of
+  light: it grows out of the contours and goes back there. A drop brings it strongly (not for a calm autopilot). The
+  depth of every picture is worked out for this, which costs some computing time on the Mac; untick it to leave the
+  depth effects to your hand. The dream as material it never chooses.
 - **Dream:** transformation, dream share, zoom (sometimes out), rotation (changes direction), colour drift and drift
   glide softly to the mood – never jumps.
 - **Music character:** from tempo, beat regularity, dynamics and the balance of bass to highs it roughly recognises
@@ -797,6 +820,10 @@ kept). Clips are never computed from the panel.
 player with the picture, title, list and progress of the clip that runs, **⏮ ⏯ ⏭**, the order (**🔂** one clip in a
 loop – the default –, **🔁** all of the list in turn, **🔀** by chance – tap to change), the **speed** (🐢, see below),
 **🎞 Library …**, **✨ Clip from the dream** and **☾** back into the dream.
+Everything works straight from this small player, without the window: with nothing running **▶** plays from the
+library (the list played last, its first clip, with 🔀 one by chance), the **list below it** holds every clip by its
+lists (all, ⭐ favourites, your collections) and a pick plays it, **✨ Clip from the dream** shows right here how far
+the clip is (no second one meanwhile), and **💾** keeps the clip just made for good (greyed while none runs).
 
 **🎞 Library …** opens the library as a window over the panel (a tap outside it or **Esc** closes it):
 
@@ -843,7 +870,7 @@ loop – the default –, **🔁** all of the list in turn, **🔀** by chance �
   that the library does not hold yet (by content, so nothing comes twice); with `--move` it moves them in (with a
   `.jpg`/`.json` of the same name). Run it again: nothing more to move.
 - **Guests** (Dream Remote) see nothing of the library and never hear what the deck plays.
-- **Settings** (they survive a restart): `clip_fade` (crossfade, s), `clip_speed` (0 = still … 2),
+- **Settings** (they survive a restart): `clip_fade` (crossfade, s), `clip_speed` (0 = still … 2; a MIDI target, so a knob of the knob box or a MIDI controller can turn it, and pressing the knob brings it back to 1×),
   `clip_order` (`one` – the default –, `all`, `shuffle`).
 
 `uv run python scripts/measure_motion.py` measures the video model of the subconscious (Wan 2.2 TI2V-5B) on your Mac
@@ -3344,11 +3371,13 @@ numbers the controller sends depends on its preset – just choose a preset and 
 
 - **Slider targets:** transformation, dream share, zoom pull, rotation, colour drift, drift, music reaction,
   movement, pose strength, **master brightness** (0 = black; acts on stage, output window and Syphon), effect
-  strength and the crossfade between two style worlds (#224).
+  strength, the crossfade between two style worlds (#224), **depth light**, the **patterns along the contours**, the
+  **transformation of the motif**, how far its material has grown and the **clip speed**.
 - **Button targets:** pause/start, next scene, new, new seed, **blackout on/off** (master to 0 and back), tap tempo,
   next pattern, next style world (#221; #224: the one after the world that shows most), each of the twelve effects on/off, roll effects anew, effects off,
   the dance lab's “good” and “bad”, the **clutch** of Dream Dance in/out, the next movement set (#251) and
-  **recording the output** on/off (#276).
+  **recording the output** on/off (#276), and **the input**: one button each for dream only, camera, picture, video
+  and light trails, and one for the next input, round and round.
 - Sliders glide softly to the new value (no jumps) and move along in the panel and on the phone. Endless knobs (that
   only send “more/less”) are recognised by Dream after a few clicks.
 - Suggestion for 8 faders + master: transformation, dream share, zoom pull, rotation, colour drift, drift, music
@@ -3381,6 +3410,12 @@ sensors)” the line under “Knob box” says “connected”, the chip line sh
 - **The switch** does nothing until you give it a job: a button target (e.g. “clutch in/out” or “blackout on/off” – it
   acts at every flip) or a slider target (on = its highest value, off = its lowest). The light beside it glows in that
   target's colour while it is on.
+- **Two layers with the switch:** with the switch **on** every knob can move something else. Flip the switch on, choose
+  the target, click **🎛 Learn** and turn the knob: that is the knob's second job, for the switch on only. Switch off, and
+  it does its first job again. A knob without a second job does the same either way. The lights follow the layer that
+  is on; the light beside the switch glows white while a second layer is in use (unless the switch has a job and a
+  colour of its own). The knob's tile shows both jobs, the one in use bright. **✕** on the second line removes it (keys
+  `box:k1+` … `box:k8+`).
 
 **Changing a knob (learning):** in the card “Control (MIDI, sensors)” choose the target in the MIDI list, click
 **🎛 Learn**, then turn the knob (or flip the switch) – done, as for a MIDI controller. A knob takes a slider target, the

@@ -89,6 +89,10 @@ test('WebGL 2 chain against the Canvas 2D drawing', { skip: !chrome && !process.
     assert.ok(d.edges >= 10 && d.same, 'nothing in the picture moves: every edge stays where it is');
     assert.equal(d.still, 0, 'lights at rest over a still picture are not drawn again');
   });
+  await t.test('towards 100 % the depth light gets bolder than the slider alone would make it (#354)', st => {
+    st.diagnostic(String(report.bolder));
+    assert.ok(report.bolder > 2.3, `at 100 % it changes far more than 1.8 times what it does at 55 % (${report.bolder})`);
+  });
   await t.test('the patterns follow the contours of the form (#344)', st => {
     st.diagnostic(JSON.stringify(report.lines));
     const l = report.lines;
@@ -99,6 +103,12 @@ test('WebGL 2 chain against the Canvas 2D drawing', { skip: !chrome && !process.
     assert.ok(l.face < 0.6 * l.mean, 'a face gets hardly any');
     assert.ok(l.wall < 0.2, `the room behind stays nearly free of every motif (${l.wall})`);
     assert.ok(l.kept, 'every edge of the picture is still where it was');
+  });
+  await t.test('the patterns take their colours, and run from one into the next (#352)', st => {
+    st.diagnostic(JSON.stringify(report.tones));
+    const c = report.tones;
+    assert.ok(c && c.red > 3 && c.blue < -3, 'a red pattern is red, a blue one blue');
+    assert.ok(Math.min(c.reds, c.greens, c.blues) > 20, 'three colours along the depth: each is seen');
   });
   await t.test('a material lies on who stands there, not on the floor, hardly on a face (#343)', st => {
     st.diagnostic(JSON.stringify(report.body));

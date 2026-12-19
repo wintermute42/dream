@@ -435,7 +435,17 @@ mit der GPU gestoppt, deshalb ist der Lauf selbst etwas langsamer als sonst. Sta
   ab): ein Tipp, und alles gleitet genau auf die Werte von vorher zurück (Stil und Muster kommen ebenfalls in einem
   Schritt wieder). Es gibt keine Sicherheitsabfrage. Ein Regler, den du während des Gleitens selbst bewegst, gehört
   sofort dir.
+- **Ein leerer Eingang wird gesagt:** Beim Eingang **Bild** ohne geladenes Bild oder **Video** ohne laufendes Video steht
+  das in Rot unter den Eingangs-Knöpfen – die KI träumt dann ohne Vorlage weiter.
+- **Zoom-Sog und Drehung zählen pro Sekunde (#356):** Der Traum bewegt sich auf einer schnellen Cloud-GPU so schnell wie
+  auf dem Mac. Der Wert eines Reglers ist das, was ein Bild beim üblichen Tempo des Mac tut (etwa 2,7 Bilder pro
+  Sekunde); ein schnellerer Rechner macht pro Bild kleinere Schritte, ein langsamerer größere. Viel Verwandlung malt
+  weiterhin einen Teil der Bewegung weg.
+- **Zoom-Sog und Drehung wirken bei „Nur Traum“:** Über einem Bild, einer Kamera oder einem Video sind sie ausgegraut
+  („nicht bei Bild“) – der Eingang wird für jedes Bild neu hingelegt, bewegen würde sich nur der Traum-Anteil, kaum sichtbar.
 - **Regler:** Verwandlung, Traum-Anteil, Zoom-Sog, Drehung, Farbdrift, Qualität (1 bis 3 Schritte), Auflösung, Seed.
+  Über einer Kamera oder einem Video dreht sich der Traum-Anteil gar nicht – auch nicht durch Drift oder einen Ruck der
+  Musik, sonst stünde er schief zum Eingang.
   **„wirkt …“ unter Verwandlung (#115):** zeigt, woraus die Verwandlung gerade besteht, z. B. „wirkt 0,52 = Regler 0,03 ·
   Musik +0,21 · Bewegung +0,13 · Mindestwert 0,15“ – so sieht man sofort, wer sie hochdreht (die KI braucht mindestens
   0,15, darunter macht sie keinen ganzen Schritt). Leer, solange der Regler allein wirkt.
@@ -539,7 +549,8 @@ dunkel vor dem Schein, Näheres wirft einen weichen Schatten, und ab und zu läu
 Nur Helligkeit und Farbe ändern sich – **im Bild verschiebt und verbiegt sich nichts, ein Gesicht bleibt, wie es ist**.
 
 - **Einschalten:** Karte **Tiefenlicht**, Regler **Licht um das Motiv und dahinter** (0 = aus, der Standard; 60 % ist ein guter
-  Wert zum Probieren). Er ist auch Ziel für MIDI und Sensoren (`depth_light`). Das kleine Bild darunter zeigt die Tiefe, die Dream
+  Wert zum Probieren). Darüber wird der Regler kräftiger: Gegen 100 % wird der Raum dunkler, die Lichter und ihr Schein
+  etwa doppelt so stark – ein dramatisches Licht. Er ist auch Ziel für MIDI und Sensoren (`depth_light`). Das kleine Bild darunter zeigt die Tiefe, die Dream
   sieht (Nahes ist hell), mit den zwei Lichtern auf ihrem Weg; die Zeile daneben sagt, woher die Tiefe kommt oder warum es
   keine gibt.
 - **Lichtmuster entlang der Konturen** (der zweite Regler, `depth_lines`, 0 = aus): Linien aus Licht liegen auf den Formen des
@@ -554,10 +565,18 @@ Nur Helligkeit und Farbe ändern sich – **im Bild verschiebt und verbiegt sich
   jede Gabel eine kleinere Kopie des Ganzen, und sich wieder zurückziehen; Yantra –
   Ringe aus Lotusblättern um das Motiv; Geometrie – gerade Linien mit klaren Winkeln; Pilze – kleine Pilze, die auf dem
   Umriss stehen und Sporen als feinen Staub abgeben; Organisch – Ranken mit Blättern. Wechselt die Welt, verschwindet erst das alte Motiv, dann kommt das neue.
+- **… und ihre eigenen Farben:** Die Muster sind nicht einfarbig. Jede Stilwelt hat drei Farben, die von nah nach fern
+  ineinander laufen und mit dem Muster weiterwandern – warmes Gold, Rosé und Himmelblau in Klassisch, Meergrün bis
+  Violett in der Tiefsee, Weiß mit einem Siegelrot in Tusche, Grün, Türkis und Violett in Aurora, Magenta, Cyan und
+  Gelb in der Fraktalwelt, Gold und Zinnober in Yantra. Wo das Traumbild selbst eine kräftige Farbe hat, nimmt das
+  Muster etwas davon an (am meisten in Klassisch, Rauch und Organisch), dazu ein wenig von den beiden Lichtern.
 - **Gesichter bleiben fast frei:** Dream sucht Gesichter mit Apples Vision, nur auf diesem Mac, und nimmt die Muster dort auf
   ein Fünftel zurück. Es merkt sich nur ihren Platz im Bild (bis zu vier). Auch wo das Bild feine Einzelheiten hat, etwa
   Augen und Haare, treten die Muster zurück.
 - **Die Farben** folgen der Stilwelt; ein Beat macht die Lichter etwas heller.
+- **Die Muster gehen mit der Musik** (#349): Jeder Schlag schiebt sie entlang der Konturen weiter, Bass macht sie
+  breiter, und laute Stellen lassen sie schneller fließen (bis etwa doppelt so schnell). Das folgt dem Regler
+  **Reaktion** der Musik und einem getippten Takt; ein ruhiger Autopilot dämpft es. Ohne Musik wandern sie wie bisher.
 - **Clips und Bilder bekommen ihre Tiefe sofort:** Sobald ein Clip in der Library liegt (vom Unterbewusstsein, von RunPod
   oder von dir) oder ein Bild im Medienordner, wird seine Tiefe im Hintergrund berechnet – von Dream, solange es läuft,
   sonst vom Dienst des Unterbewusstseins (am Netzteil). Beim ersten Mal geht Dream alles Vorhandene durch. Der Schalter
@@ -590,7 +609,7 @@ eigene Tiefe und erscheint zusammen mit ihr, also hinkt nichts einer Bewegung hi
 - **Auf allem, was der Traum zeigt:** Karte **Motiv verwandeln**; der Regler wirkt bei jedem Eingang: Bild, Clip, Leuchtspuren
   und der Traum selbst. Material liegt auf allem, was näher ist als sein Hintergrund: Menschen, Tiere, Dinge. In flachen,
   grafischen Bildern findet es wenig Halt.
-- **Menschen live:** Knopf **Menschen live verwandeln**. Der gewählte Eingang bleibt (Kamera, Bild oder Clip) und ist zu
+- **Motive live:** Knopf **Motive live verwandeln**. Der gewählte Eingang bleibt (Kamera, Bild oder Clip) und ist zu
   sehen, wie er ist, die KI ruht, und der Regler beginnt bei 70 %. Drückst du den Knopf noch einmal, ist die Verwandlung
   aus, und die KI arbeitet so stark wie vorher. Beides geht weich, in etwa drei Sekunden: Das KI-Bild blendet in das
   Live-Bild über, während Muster und Material aus den Konturen herauswachsen; beim Ausschalten ziehen sie sich dorthin
@@ -717,6 +736,12 @@ dazu, wenn das Häkchen gesetzt ist.
   ruhigen Takt (alle 12–26 s). Ruhige Phasen braucht er nicht: Bleibt die Musik durchgehend gleich laut, hält eine
   eigene langsame Welle die Stimmung in Bewegung, und Bilder/Clips kommen dann trotzdem (spätestens eine Minute
   nach ihrer Zeit). Auch sehr laute, dichte Musik erkennt die Beat-Erkennung zuverlässig.
+- **Tiefeneffekte (#349):** Ist **Tiefeneffekte einbeziehen** angehakt (das ist die Vorgabe), gleiten **Licht um das
+  Motiv und dahinter** und **Lichtmuster entlang der Konturen** mit der Stimmung, wenig bei ruhiger, viel bei wilder.
+  Ab und zu **verwandelt er das Motiv** für ein oder zwei Phrasen, im Look der Stilwelt oder als Lichtringe: Es wächst
+  aus den Konturen heraus und zieht sich dorthin zurück. Ein Drop bringt es kräftig (nicht beim ruhigen Autopiloten).
+  Dafür wird die Tiefe jedes Bildes berechnet, das kostet auf dem Mac etwas Rechenzeit; ohne Haken bleiben die
+  Tiefeneffekte deiner Hand überlassen. Den Traum als Material wählt er nie.
 - **Traum:** Verwandlung, Traum-Anteil, Zoom (auch mal heraus), Drehung (wechselt die Richtung), Farbdrift und Drift
   gleiten weich zur Stimmung – nie Sprünge.
 - **Musik-Charakter:** Aus Tempo, Beat-Regelmäßigkeit, Dynamik und dem Verhältnis Bass zu Höhen erkennt er grob, wie
@@ -831,6 +856,11 @@ sie behältst). Aus dem Bedienfeld wird kein Clip gerechnet.
 kleiner Player mit Bild, Titel, Liste und Fortschritt des laufenden Clips, **⏮ ⏯ ⏭**, der Reihenfolge (**🔂** ein Clip
 im Loop – der Standard –, **🔁** alle der Liste der Reihe nach, **🔀** Zufall – antippen wechselt), das **Tempo** (🐢,
 siehe unten), **🎞 Library …**, **✨ Clip aus dem Traum** und **☾** zurück in den Traum.
+Alles geht direkt aus diesem kleinen Player, ohne das Fenster: Läuft nichts, spielt **▶** aus der Library (die
+zuletzt gespielte Liste, ihr erster Clip, mit 🔀 ein zufälliger). Die **Liste darunter** enthält jeden Clip nach seinen
+Listen (alle, ⭐ Favoriten, deine Sammlungen), eine Auswahl spielt ihn ab. **✨ Clip aus dem Traum** zeigt gleich hier,
+wie weit der Clip ist (so lange kein zweiter), und **💾** behält den gerade erzeugten Clip dauerhaft (ausgegraut,
+solange keiner läuft).
 
 **🎞 Library …** öffnet die Library als Fenster über dem Bedienfeld (ein Klick daneben oder **Esc** schließt es):
 
@@ -881,7 +911,7 @@ siehe unten), **🎞 Library …**, **✨ Clip aus dem Traum** und **☾** zurü
   das die Library noch nicht hat (nach Inhalt, es kommt also nichts doppelt); mit `--move` verschiebt es sie hinein
   (samt gleichnamiger `.jpg`/`.json`). Noch einmal ausgeführt: nichts mehr zu verschieben.
 - **Gäste** (Dream Remote) sehen nichts von der Library und erfahren nie, was der Player spielt.
-- **Einstellungen** (bleiben über einen Neustart): `clip_fade` (Überblenden, s), `clip_speed` (0 = Standbild … 2),
+- **Einstellungen** (bleiben über einen Neustart): `clip_fade` (Überblenden, s), `clip_speed` (0 = Standbild … 2; ein MIDI-Ziel, also drehbar mit einem Regler der Drehregler-Box oder einem MIDI-Controller, ein Druck auf den Regler bringt es zurück auf 1×),
   `clip_order` (`one` – der Standard –, `all`, `shuffle`).
 
 `uv run python scripts/measure_motion.py` misst das Videomodell des Unterbewusstseins (Wan 2.2 TI2V-5B) auf deinem Mac (Dream
@@ -3564,12 +3594,14 @@ gelten also auch nach einem Neustart. Welche Nummern der Controller sendet, hän
 ein Preset wählen und dabei bleiben.
 
 - **Regler-Ziele:** Verwandlung, Traum-Anteil, Zoom-Sog, Drehung, Farbdrift, Drift, Musik-Reaktion, Bewegung,
-  Pose-Stärke, **Master-Helligkeit** (0 = schwarz; wirkt auf Bühne, Ausgabefenster und Syphon), Effekt-Stärke und
-  die Überblendung zwischen zwei Stilwelten (#224).
+  Pose-Stärke, **Master-Helligkeit** (0 = schwarz; wirkt auf Bühne, Ausgabefenster und Syphon), Effekt-Stärke,
+  die Überblendung zwischen zwei Stilwelten (#224), **Tiefenlicht**, die **Lichtmuster entlang der Konturen**, die
+  **Verwandlung des Motivs**, wie weit sein Material gewachsen ist, und das **Clip-Tempo**.
 - **Tasten-Ziele:** Pause/Start, nächste Szene, Neu, neuer Seed, **Blackout an/aus** (Master auf 0 und zurück),
   Tap-Tempo, Muster weiter, nächste Stilwelt (#221; #224: die nach der Welt, die am meisten zu sehen ist), jeder der zwölf Effekte an/aus, Effekte neu würfeln, Effekte aus,
   „gut“ und „schlecht“ des Tanz-Labors, die **Kupplung** von Dream Dance ein/aus, das nächste Bewegungs-Set (#251) und
-  **Ausgabe aufnehmen** an/aus (#276).
+  **Ausgabe aufnehmen** an/aus (#276) und **der Eingang**: je eine Taste für Nur Traum, Kamera, Bild, Video und
+  Leuchtspuren und eine für den nächsten Eingang, immer reihum.
 - Regler gleiten weich zum neuen Wert (keine Sprünge) und bewegen sich im Bedienfeld und am Handy mit.
   Endlos-Drehregler (die nur „mehr/weniger“ senden) erkennt Dream nach wenigen Rasten selbst.
 - Vorschlag für 8 Fader + Master: Verwandlung, Traum-Anteil, Zoom-Sog, Drehung, Farbdrift, Drift, Musik-Reaktion,
@@ -3604,6 +3636,12 @@ Licht jedes Knopfs leuchtet.
 - **Der Schalter** tut nichts, bis du ihm eine Aufgabe gibst: ein Tastenziel (z. B. „Kupplung ein/aus“ oder „Blackout
   an/aus“ – wirkt bei jedem Umlegen) oder ein Reglerziel (an = höchster Wert, aus = niedrigster). Das Licht daneben
   leuchtet in der Farbe dieses Ziels, solange er an ist.
+- **Zwei Ebenen mit dem Schalter:** Bei Schalter **an** kann jeder Knopf etwas anderes bewegen. Schalter an, Ziel
+  wählen, **🎛 Lernen** klicken und am Knopf drehen: Das ist die zweite Aufgabe des Knopfs, nur bei Schalter an. Schalter
+  aus, und er tut wieder seine erste. Ein Knopf ohne zweite Aufgabe tut in beiden Stellungen dasselbe. Die Lichter
+  folgen der Ebene, die gerade gilt; das Licht neben dem Schalter leuchtet weiß, solange eine zweite Ebene benutzt wird
+  (außer der Schalter hat selbst eine Aufgabe und Farbe). Die Kachel des Knopfs zeigt beide Aufgaben, die geltende
+  hell. **✕** in der zweiten Zeile entfernt sie (Schlüssel `box:k1+` … `box:k8+`).
 
 **Einen Knopf ändern (anlernen):** in der Karte „Steuerung (MIDI, Sensoren)“ das Ziel in der MIDI-Liste wählen,
 **🎛 Lernen** klicken, dann am Knopf drehen (oder den Schalter umlegen) – fertig, wie beim MIDI-Controller. Ein Knopf nimmt

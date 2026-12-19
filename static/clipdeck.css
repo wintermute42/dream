@@ -26,6 +26,10 @@
 .cdbar i { display: block; height: 100%; width: 0; background: var(--accent, #c78bff); transition: width .25s linear; }
 .cdorder { font-size: 15px; }
 .cdrow { display: flex; gap: 6px; }
+.cdpick { width: 100%; height: 34px; padding: 0 8px; border-radius: 10px; font-size: 13px; color: var(--text, #f2eefb); background: rgba(0,0,0,.2);
+  border: 1px solid var(--line, rgba(255,255,255,.16)); text-overflow: ellipsis; }
+.cdpick:disabled { opacity: .55; }
+.cd.cdmaking .cdnote { color: var(--accent, #c78bff); }
 /* a narrow card (the panel's column): the text gets a line of its own, the buttons go below it */
 @container (max-width: 330px) {
   .cdmini { flex-wrap: wrap; }

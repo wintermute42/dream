@@ -16,9 +16,13 @@
   // the line above the tiles
   function stateText(box) {
     if (!box || !box.there) return T('Knob box: not connected – plug it into the receiver’s Grove port');
-    return T('Knob box: connected') + (box.switch ? ' · ' + T('switch on') : '');
+    return T('Knob box: connected') + (box.switch ? ' · ' + T('switch on') : '') + (layered(box) ? ' · ' + (box.switch ? T('second layer') : T('first layer')) : '');
   }
 
+  // a knob has a second job (for the switch on)
+  const layered = box => !!(box && box.map) && Object.keys(box.map).some(k => k.endsWith('+') && box.map[k]);
+
+  // (alt: the knob's second job, for the switch on – {key, what, colour, target}, or null; live: 'alt' while that one counts)
   // what the tiles show: [{key, label, what, colour, target, off}] – knobs 1 … 8, then the switch
   function tiles(box, names) {
     const map = (box && box.map) || {};
@@ -32,6 +36,9 @@
         what: name ? (names[name] || name) : T('nothing'),
         colour: (e && e.colour) || '', target: (e && e.target) || '', off: !name,
       });
+      const a = n <= KNOBS ? map[key + '+'] : null;
+      if (n <= KNOBS) Object.assign(out[out.length - 1], { alt: a && a.target ? { key: key + '+', what: names[a.target] || a.target, colour: a.colour || '', target: a.target } : null,
+        live: a && a.target && box.switch ? 'alt' : 'main' });
     }
     return out;
   }
@@ -45,13 +52,22 @@
       box.textContent = '';
       for (const t of tiles(now, names)) {
         const el = document.createElement('div');
-        el.className = 'knob' + (t.off ? ' off' : '');
-        el.title = t.off ? T('Unassigned – choose a target above, “Learn”, then turn this knob') : t.what;
+        el.className = 'knob' + (t.off && !t.alt ? ' off' : '') + (t.alt ? ' two ' + t.live : '');
+        el.title = t.off ? T('Unassigned – choose a target above, “Learn”, then turn this knob') : t.what + ' · ' + T('For a second job: switch on, “Learn”, turn this knob');
         const num = document.createElement('b'); num.textContent = t.label;
         const what = document.createElement('span'); what.textContent = t.what;
-        const bar = document.createElement('i'); bar.dataset.target = t.target;
-        if (t.colour) bar.style.background = t.colour;
-        el.append(num, what, bar);
+        const now = t.alt && t.live === 'alt' ? t.alt : t;   // the bar: what the knob moves right now
+        const bar = document.createElement('i'); bar.dataset.target = now.target;
+        if (now.colour) bar.style.background = now.colour;
+        el.append(num, what);
+        if (t.alt) {                                      // the second job, with a ✕ of its own
+          const second = document.createElement('span'); second.className = 'alt'; second.textContent = T('on: {t}', { t: t.alt.what });
+          second.title = T('With the switch on this knob moves: {t}', { t: t.alt.what });
+          const x2 = document.createElement('button'); x2.className = 'btn alt'; x2.textContent = '✕';
+          x2.title = T('Remove the second job'); x2.onclick = () => send({ midi_forget: t.alt.key });
+          el.append(second, x2);
+        }
+        el.append(bar);
         if (!t.off) {
           const x = document.createElement('button'); x.className = 'btn'; x.textContent = '✕';
           x.title = T('Unassign this knob'); x.onclick = () => send({ midi_forget: t.key });
