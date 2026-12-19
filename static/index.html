@@ -3995,6 +3995,8 @@
   const autoSet = v => { autoMake.settings({ auto_make: !!v }, performance.now()); autoHint(); };
   $('auto_make').addEventListener('change', () => autoSet($('auto_make').checked));
   // the stack: what Dream made by itself (the server keeps the last 5 pictures and the last 5 clips), newest first
+  // a thumbnail is always one of Dream's own media files – nothing else is put into a page's <img>
+  const mediaPath = u => { const m = /^\/media\/([\w.-]+)$/.exec(String(u || '')); return m ? '/media/' + encodeURIComponent(m[1]) : ''; };
   let stackNow = [];
   function renderStack() {
     const box = $('autostack'), want = mode === 'vid' ? 'clip' : 'img', list = stackNow.filter(g => g.kind === want).slice(0, 5);
@@ -4004,7 +4006,7 @@
       const use = document.createElement('button'); use.className = 'guse';
       use.title = g.kind === 'clip' ? T('Play this clip of the stack: {p}', { p: g.prompt }) : T('Show this picture of the stack: {p}', { p: g.prompt });
       use.setAttribute('aria-label', use.title);
-      const im = document.createElement('img'); im.src = g.thumb; im.alt = ''; use.append(im);
+      const im = document.createElement('img'); im.src = mediaPath(g.thumb); im.alt = ''; use.append(im);
       use.dataset.big = g.url; use.dataset.bigKind = g.kind === 'clip' ? 'clip' : 'img';   // the mouse on it: shown large (hoverview.js)
       use.onclick = () => {
         if (g.kind === 'clip') { if (mode !== 'vid') setMode('vid'); srcBy = 'hand'; autoMake.hand(performance.now(), g.id); clipPlay.play(g.clip, 'self'); renderStack(); }
@@ -4087,7 +4089,7 @@
       const use = document.createElement('button'); use.className = 'guse';
       use.title = (g.kind === 'clip' ? T('Feed in the clip as video: {p}', { p: g.prompt }) : T('Feed in the picture: {p}', { p: g.prompt }));
       use.setAttribute('aria-label', use.title);
-      const im = document.createElement('img'); im.src = g.thumb; im.alt = ''; use.append(im);
+      const im = document.createElement('img'); im.src = mediaPath(g.thumb); im.alt = ''; use.append(im);
       use.dataset.big = g.url; use.dataset.bigKind = g.kind === 'clip' ? 'clip' : 'img';   // the mouse on it: shown large (hoverview.js)
       use.onclick = () => galleryAct(g.id, 'use');
       const kind = document.createElement('span'); kind.className = 'gkind'; kind.textContent = g.kind === 'clip' ? '▶ Clip' : T('Picture');
