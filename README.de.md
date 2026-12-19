@@ -872,6 +872,10 @@ Bild, ohne dass du tippen musst:
   (Bilder beim Eingang Bild, Clips bei Video), das Bild auf der Bühne trägt „läuft“. Antippen zeigt eines; **💾**
   speichert ein Bild dauerhaft (~/Pictures/Dream), einen Clip behältst du wie bisher mit 💾 in der Library. Beim
   Neustart von Dream ist der Stapel leer. Dream Control zeigt den Stapel nicht.
+- **Groß unter der Maus:** Bleibt die Maus im Bedienfeld auf einer kleinen Vorschau stehen – einem Bild der Galerie
+  oder des Stapels, einem Clip des Stapels oder der Library –, erscheint es groß daneben (ein Clip läuft stumm in
+  Schleife). Die Vorschau schwebt über dem Bedienfeld, nichts verschiebt sich, und sie verschwindet, sobald die Maus
+  weggeht. Nur mit Maus, nicht auf einem Touchscreen.
 - **Hand und Autopilot:** Ein Bild, Clip oder eine Datei, die du von Hand wählst, wird gezeigt wie jedes andere: ohne
   Zoom-Sog bleibt es seine 15 s (ein Clip 30 s), mit Zoom-Sog, bis die Kamera in ihrer Stelle angekommen ist. Solange der Eingang seine Bilder
   selbst erzeugt, lässt der Autopilot den Eingang in Ruhe – kein „zurück in den Traum“, keine Kamera, keine eigenen

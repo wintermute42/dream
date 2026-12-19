@@ -836,6 +836,9 @@ without a tap:
   Picture, clips with Video), the one on the stage is marked “running”. Tap one to show it; **💾** saves a picture for
   good (~/Pictures/Dream), a clip is kept with 💾 in the library as before. The stack is gone when Dream restarts. Dream
   Control does not show the stack.
+- **Large under the mouse:** rest the mouse on a small preview in the panel – a picture of the gallery or of the stack,
+  a clip of the stack or of the library – and it is shown large beside it (a clip plays muted, in a loop). It floats
+  above the panel, nothing moves, and it goes when the mouse leaves. Only with a mouse, not on a touch screen.
 - **Hand and autopilot:** a picture, clip or file you choose by hand is shown like any other: without the zoom pull it
   stays its 15 s (a clip 30 s), with the zoom pull until the camera has arrived in its spot. While the input makes its own pictures the autopilot keeps
   the input – no “back to the dream”, no camera, no pictures of its own – and only changes the scene and the playlist.

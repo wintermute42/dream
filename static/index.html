@@ -207,6 +207,9 @@
   #makestate.busy::before { content: ''; display: inline-block; width: .8em; height: .8em; margin-right: 6px; border-radius: 50%;
     border: 2px solid var(--accent); border-right-color: transparent; animation: spin 0.9s linear infinite; vertical-align: -1px; }
   @keyframes spin { to { transform: rotate(360deg); } }
+  /* a picture or clip shown large while the mouse rests on its small preview (hoverview.js): floats, takes no clicks */
+  .hoverview { position: fixed; z-index: 9000; pointer-events: none; border-radius: 10px; overflow: hidden; background: #000; border: 1px solid var(--line); box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+  .hoverview img, .hoverview video { display: block; width: 100%; height: 100%; object-fit: contain; }
   #autostack { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }   /* #352: the stack's five places */
   #gallery { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }   /* five fixed places: never wraps */
   .gitem.empty { aspect-ratio: 1 / 1.45; border-style: dashed; background: transparent; }
@@ -1104,6 +1107,7 @@
 <script src="/static/claudecard.js"></script>
 <script src="/static/clipplay.js"></script>
 <script src="/static/automake.js"></script>
+<script src="/static/hoverview.js"></script>
 <script src="/static/clipdeck.js"></script>
 <script src="/static/wishcard.js"></script>
 <script src="/static/dreamface.js" data-detect defer></script><!-- #214: where the painted faces have their eyes and mouth, for the dream windows: found here once per face, in a worker, when Dream asks -->
@@ -3987,6 +3991,7 @@
   const autoMakes = () => !!autoMake.kindOf(mode);    // the input makes its own pictures or clips now: the autopilot keeps it
   // the prompt as the dream paints it (the inspirations, the autopilot's words), or "another text" as for "✨ Picture"
   const autoPrompt = () => withStyle({ prompt: $('makeprompt').value.trim() || promptNow() }).prompt;
+  DreamHoverView.mount(document);                    // previews of the gallery, the stack and the library: large under the mouse
   const autoSet = v => { autoMake.settings({ auto_make: !!v }, performance.now()); autoHint(); };
   $('auto_make').addEventListener('change', () => autoSet($('auto_make').checked));
   // the stack: what Dream made by itself (the server keeps the last 5 pictures and the last 5 clips), newest first
@@ -4000,6 +4005,7 @@
       use.title = g.kind === 'clip' ? T('Play this clip of the stack: {p}', { p: g.prompt }) : T('Show this picture of the stack: {p}', { p: g.prompt });
       use.setAttribute('aria-label', use.title);
       const im = document.createElement('img'); im.src = g.thumb; im.alt = ''; use.append(im);
+      use.dataset.big = g.url; use.dataset.bigKind = g.kind === 'clip' ? 'clip' : 'img';   // the mouse on it: shown large (hoverview.js)
       use.onclick = () => {
         if (g.kind === 'clip') { if (mode !== 'vid') setMode('vid'); srcBy = 'hand'; autoMake.hand(performance.now(), g.id); clipPlay.play(g.clip, 'self'); renderStack(); }
         else galleryAct(g.id, 'use');
@@ -4082,6 +4088,7 @@
       use.title = (g.kind === 'clip' ? T('Feed in the clip as video: {p}', { p: g.prompt }) : T('Feed in the picture: {p}', { p: g.prompt }));
       use.setAttribute('aria-label', use.title);
       const im = document.createElement('img'); im.src = g.thumb; im.alt = ''; use.append(im);
+      use.dataset.big = g.url; use.dataset.bigKind = g.kind === 'clip' ? 'clip' : 'img';   // the mouse on it: shown large (hoverview.js)
       use.onclick = () => galleryAct(g.id, 'use');
       const kind = document.createElement('span'); kind.className = 'gkind'; kind.textContent = g.kind === 'clip' ? '▶ Clip' : T('Picture');
       const acts = document.createElement('div'); acts.className = 'gacts';
