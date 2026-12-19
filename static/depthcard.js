@@ -70,6 +70,26 @@
           const ox = x + 0.5 * w, oy = y - 0.35 * h, ang = light.ways[0], len = 1.6 * h;
           c.globalAlpha = mv[1] * 0.8; c.strokeStyle = `rgb(${cols[Math.round(light.hues[0]) % cols.length]})`; c.lineWidth = 6;
           c.beginPath(); c.moveTo(ox, oy); c.lineTo(ox + Math.sin(ang) * len, oy + Math.cos(ang) * len); c.stroke();
+        } else if (mv && mv[1] > 0 && mv[0] === 4) {      // the four beams
+          light.ways.forEach((ang, i) => {
+            const ox = x + (0.5 + (i - 1.5) * 0.28) * w, oy = y - 0.3 * h, len = 1.6 * h;
+            c.globalAlpha = mv[1] * 0.8; c.strokeStyle = `rgb(${cols[Math.round(light.hues[i]) % cols.length]})`; c.lineWidth = 3;
+            c.beginPath(); c.moveTo(ox, oy); c.lineTo(ox + Math.sin(ang) * len, oy + Math.cos(ang) * len); c.stroke();
+          });
+        } else if (mv && mv[1] > 0 && mv[0] === 5) {      // the spiral's arms
+          const [turn, arms, twist] = light.ways, cx = x + mv[2] * w, cy = y + mv[3] * h;
+          c.globalAlpha = mv[1] * 0.8; c.strokeStyle = `rgb(${cols[Math.round(light.hues[0]) % cols.length]})`; c.lineWidth = 2;
+          for (let a = 0; a < arms; a++) {
+            c.beginPath();
+            for (let s = 0; s <= 20; s++) { const rr = 0.04 + s * 0.035, ang = (twist * rr - 2 * Math.PI * turn + 2 * Math.PI * a) / arms, px = cx + Math.cos(ang) * rr * h * 0.8, py = cy + Math.sin(ang) * rr * h * 0.8; if (s) c.lineTo(px, py); else c.moveTo(px, py); }
+            c.stroke();
+          }
+        } else if (mv && mv[1] > 0 && mv[0] === 6) {      // the sheets through the depth: near is low in this small view
+          light.ways.forEach((z, i) => {
+            if (z < 0) return;
+            c.globalAlpha = mv[1] * 0.8; c.strokeStyle = `rgb(${cols[Math.round(light.hues[i]) % cols.length]})`; c.lineWidth = 2;
+            const py = y + (0.1 + 0.8 * Math.max(0, Math.min(1, z))) * h; c.beginPath(); c.moveTo(x, py); c.lineTo(x + w, py); c.stroke();
+          });
         }
         c.globalAlpha = 1;
       },

@@ -583,6 +583,15 @@ Nur Helligkeit und Farbe ändern sich – **im Bild verschiebt und verbiegt sich
     alle 4,5 s).
   - **◠ Schwenk:** Ein Lichtfächer kommt von oberhalb des Bildes und streicht von einer Seite zur anderen und zurück
     (7 s je Richtung, bei lauter Musik etwas schneller).
+  - **⩚ Strahler, bei jedem Beat eine neue Figur:** Vier Strahler kommen von oberhalb des Bildes, jeder in einer Farbe
+    der Stilwelt. Bei jedem Beat schwenken sie in die nächste von acht Figuren (gekreuzt, gefächert, parallel, alle
+    zu einer Seite …) und pendeln leicht um sie; ohne Musik wechseln die Figuren in einem ruhigen Eigentakt.
+  - **🌀 Spirale:** Drei Lichtarme winden sich um das Motiv und hinaus durch die Tiefe des Raums. Sie drehen sich
+    immer weiter (etwa eine Umdrehung in sechs Sekunden), jeder Beat schiebt sie an, und sie winden sich von selbst
+    enger und weiter.
+  - **≋ Durch die Tiefe:** Eine Lichtscheibe wandert schräg durch den Raum und beleuchtet, was gerade dort steht: Über
+    die Wand dahinter zieht sie als Band und knickt um das Motiv, das näher ist. Eine bei jedem Beat, abwechselnd von
+    vorn nach hinten und von hinten nach vorn, von beiden Seiten.
   - **Farben:** Ringe und Fächer nehmen die drei Farben der Stilwelt (die der Muster); bei einem Drop der Musik springen
     sie eine weiter. **Schatten:** Ihr Licht kommt von vor dem Motiv (beim Fächer von dort, wohin er zeigt), also wirft
     das Motiv einen weichen Schatten nach hinten – er blitzt auf, wenn ein Ring durchläuft, und wandert mit dem Fächer;
@@ -590,7 +599,7 @@ Nur Helligkeit und Farbe ändern sich – **im Bild verschiebt und verbiegt sich
     Licht gerade durchläuft.
   - Eine andere Wahl blendet erst aus, dann die neue ein; die Lichter gleiten, sie springen nie. Auch hier ändern sich
     nur Helligkeit und Farbe – ein Gesicht bleibt, wie es ist, und die Ausgabefenster zeigen dasselbe.
-  - **MIDI und Drehregler-Box:** Tasten „Taste: Licht – Kreisen / Konzentrisch / Atmen / Schwenk“, „nächste Bewegung des
+  - **MIDI und Drehregler-Box:** Tasten „Taste: Licht – Kreisen / Konzentrisch / Atmen / Schwenk / Strahler / Spirale / durch die Tiefe“, „nächste Bewegung des
     Lichts“ und „vorige …“ (Aktionen `light_circle`, `light_rings`, `light_breathe`, `light_sweep`, `light_next`,
     `light_prev`); der Schalter der Drehregler-Box kann jede davon übernehmen, und ein **Knopf** kann „nächste Bewegung des
     Lichts“ nehmen: nach rechts die nächste, nach links die vorige (Schritt für Schritt), Drücken: Kreisen; sein Licht ist

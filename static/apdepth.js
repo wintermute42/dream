@@ -43,8 +43,8 @@
   /** a hand took it: it is the hand's, and the autopilot waits */
   function taken(st, n) { st.on = false; st.next = n + 4; }
 
-  // #350: how the depth light moves (the setting depth_move) – calm: it breathes or circles, lively: rings and the fan
-  const WAYS_BY = [['breathe', 'circle'], ['circle', 'sweep', 'breathe'], ['rings', 'sweep']];
+  // #350: how the depth light moves (the setting depth_move) – calm: it breathes or circles, lively: rings, beams and the sheets through the depth
+  const WAYS_BY = [['breathe', 'circle', 'spiral'], ['circle', 'sweep', 'spiral', 'scan'], ['rings', 'beams', 'scan']];
 
   /** a phrase begins: another way of the light now and then (every two to four phrases), one that fits the mood */
   function way(st, { phrase: n, mood, level, now = 'circle', r = Math.random }) {

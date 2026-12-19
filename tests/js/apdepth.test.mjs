@@ -74,7 +74,7 @@ test('the light moves in a way that fits the mood, another one every two to four
   assert.deepEqual(first, { depth_move: 'breathe' }, 'calm: it breathes');
   assert.equal(AD.way(st, { phrase: 2, mood: 0.1, level: 0.1, now: 'breathe' }), null, 'not every phrase');
   const wild = AD.way(st, { phrase: 9, mood: 1, level: 1, now: 'breathe', r: () => 0.1 });
-  assert.ok(['rings', 'sweep'].includes(wild.depth_move), 'lively: rings or the fan');
+  assert.ok(['rings', 'beams', 'scan'].includes(wild.depth_move), 'lively: rings, beams or the sheets');
   for (const list of AD.WAYS_BY) for (const w of list) assert.ok(DL.WAYS.includes(w));
   for (let i = 0; i < 50; i++) { const s = AD.create(), r = Math.random; const got = AD.way(s, { phrase: 5, mood: r(), level: r(), now: 'rings' }); assert.ok(!got || got.depth_move !== 'rings', 'never the way that is on'); }
 });

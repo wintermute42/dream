@@ -290,7 +290,7 @@ uniform vec4 faces[4]; uniform float grown;
 uniform vec4 rect, tint, lampA, lampB, haze, wave, pat, pat2, mat;
 uniform vec3 colA, colB;
 uniform mat3 tone; uniform vec4 how;                   // #352: the patterns' three colours (its rows), and how they run (see depthlight.js)
-uniform vec4 move, ways, hues, src;                    // #350: how the light moves – the way, rings or fan (see depthlight.js SHAPE)
+uniform vec4 move, ways, hues, src;                    // #350: how the light moves – the way; rings, fan, beams, spiral or sheets (see depthlight.js SHAPE)
 uniform float lightK, lineK;
 uniform vec3 lay;
 uniform vec2 pxS;
@@ -570,10 +570,28 @@ void moving(vec2 u, vec2 ud, float z, vec3 n, inout vec3 g, inout vec3 air) {
       float w = .05 + .04 * R, b = exp(-pow((rr - R) / w, 2.)) * smoothstep(0., .1, R) * (1. - smoothstep(1., 1.6, R));
       c += toneAt(hues[i]) * b; band += b;
     }
-  } else {
+  } else if (move.x < 3.5) {
     vec2 o = (u - vec2(.5, -.35)) * asp; float ang = atan(o.x, o.y) - ways.x, w = .17;       // the fan comes from above the picture
     float b = exp(-ang * ang / (w * w)); band = b;
     c = toneAt(hues.x + clamp(.5 + ang / (2.4 * w), 0., 1.) * 2.) * b;                   // the three colours across it
+  } else if (move.x < 4.5) {
+    for (int i = 0; i < 4; i++) {                        // four beams from above the picture, each its colour, wider further down
+      vec2 o = (u - vec2(.5 + (float(i) - 1.5) * .28, -.3)) * asp; float ang = atan(o.x, o.y) - ways[i], w = .055;
+      float b = exp(-ang * ang / (w * w)) * (.55 + .45 * smoothstep(1.6, .2, length(o)));
+      c += toneAt(hues[i]) * b; band += b;
+    }
+  } else if (move.x < 5.5) {
+    vec2 o = (u - move.zw) * asp; float nearD = texture(tD, clamp(move.zw, 0., 1.)).r;       // arms of light wind round the motif, out through the room
+    float rr = length(o) * .85 + .7 * max(0., nearD - z), v = cos(ways.y * atan(o.y, o.x) - ways.z * rr + 6.2832 * ways.x);
+    float b = pow(max(0., v), 5.) * smoothstep(.02, .14, rr) * (1. - smoothstep(.9, 1.5, rr)); band = b;
+    c = toneAt(hues.x + rr * 2.2) * b;
+  } else {
+    for (int i = 0; i < 4; i++) {                        // sheets of light through the depth: each lights what stands just there
+      float Z = ways[i]; if (Z < 0.) continue;       // (slanted through the room, in turn from either side: a flat wall is crossed too)
+      float q = .62 * z + .38 * (mod(hues[i], 2.) < 1. ? u.x : 1. - u.x);
+      float b = exp(-pow((q - Z) / .05, 2.)) * smoothstep(0., .08, Z) * smoothstep(1.11, 1.02, Z);
+      c += toneAt(hues[i]) * b; band += b;
+    }
   }
   g += c * move.y * 1.5 * lit * (1. - .85 * shade);
   g -= vec3(.22 * move.y * shade * min(1., band));     // behind the motif its shadow flashes up as the light runs through – soft, never a hard edge

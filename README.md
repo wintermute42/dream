@@ -561,13 +561,21 @@ colour change – **nothing in the picture moves or bends, so a face stays the f
     without music one every 4.5 s).
   - **◠ Sweep:** a fan of light comes from above the picture and sweeps from one side to the other and back (7 s each
     way, a little faster when the music is loud).
+  - **⩚ Beams, a figure at every beat:** four beams come from above the picture, each in one of the world's colours.
+    At every beat they swing into the next of eight figures (crossed, spread, parallel, all to one side …) and sway
+    around it; without music the figures change in a calm time of their own.
+  - **🌀 Spiral:** three arms of light wind round the motif and out through the depth of the room. They turn on and on
+    (about a turn in six seconds), every beat pushes them on, and they wind tighter and looser by themselves.
+  - **≋ Through the depth:** a sheet of light goes slanted through the room and lights what stands just there: it
+    crosses the wall behind as a band and bends around the motif, which is nearer. One at every beat, in turn from
+    near to far and from far to near, from either side.
   - **Colours:** rings and fan take the three colours of the style world (those of the patterns); at a drop of the music
     they turn on by one. **Shadow:** their light comes from in front of the motif (the fan's from where it points), so
     the motif throws a soft shadow behind it – it flashes up when a ring runs through and wanders with the fan; never a
     hard edge. **Patterns:** with rings or fan the patterns along the contours light up only where the light passes.
   - Another choice fades out first, then the new one fades in; the lights glide, they never jump. Only brightness and
     colour change here too – a face stays as it is, and the output windows show the same.
-  - **MIDI and knob box:** buttons “Button: light – circling / concentric / breathing / sweep”, “next movement of the
+  - **MIDI and knob box:** buttons “Button: light – circling / concentric / breathing / sweep / beams / spiral / through the depth”, “next movement of the
     light” and “… before” (actions `light_circle`, `light_rings`, `light_breathe`, `light_sweep`, `light_next`,
     `light_prev`); the knob box's switch can take any of them, and a **knob** can take “next movement of the light”: turned
     right the next way, left the one before (one step at a time), pressed: circling; its light is brighter the further on

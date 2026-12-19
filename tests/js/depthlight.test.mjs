@@ -174,8 +174,8 @@ test('the card says in one line what is going on – and has the German for all 
 const beats = (light, s, every, o = {}) => { const out = []; for (let i = 0; i < s * 60; i++) out.push(light.step({ dt: 1 / 60, k: 1, p: 1, beat: i % Math.round(every * 60) === 0 ? 1 : Math.max(0, 1 - (i % Math.round(every * 60)) / 12), ...o })); return out; };
 const ringsOf = x => x.ways.filter(r => r >= 0);
 
-test('four ways to move; circling is today\'s and the one the windows take when they are not told', () => {
-  assert.deepEqual(DL.WAYS, ['circle', 'rings', 'breathe', 'sweep']);
+test('seven ways to move; circling is today\'s and the one the windows take when they are not told', () => {
+  assert.deepEqual(DL.WAYS, ['circle', 'rings', 'breathe', 'sweep', 'beams', 'spiral', 'scan']);
   const today = run(DL.create(), 5).at(-1), told = run(DL.create(), 5, { way: 'circle' }).at(-1), odd = run(DL.create(), 5, { way: 'nonsense' }).at(-1);
   assert.deepEqual(told, today); assert.deepEqual(odd, today, 'an unknown way is the circle');
   assert.deepEqual([today.move[0], today.move[1]], [0, 0], 'no rings, no fan');
@@ -232,6 +232,43 @@ test('sweep: a fan of light goes from one side to the other and back, the light 
   for (let i = 1; i < ang.length; i++) assert.ok(Math.abs(ang[i] - ang[i - 1]) < 0.02, 'without a jump');
   assert.ok(Math.max(...xs) - Math.min(...xs) > 0.8, 'its light wanders too – and with it the shadow');
   assert.equal(seq.at(-1).move[0], 3);
+});
+
+test('beams: four beams from above, a new figure at every beat – they swing there, they never jump', () => {
+  const seq = beats(DL.create(), 8, 0.5, { way: 'beams' }), end = seq.at(-1);
+  assert.equal(end.move[0], 4); assert.ok(end.move[1] > 0.99);
+  assert.deepEqual([...end.hues].sort(), [0, 0, 1, 2], 'the three colours over the four');
+  let most = 0; for (let i = 1; i < seq.length; i++) for (let n = 0; n < 4; n++) most = Math.max(most, Math.abs(seq[i].ways[n] - seq[i - 1].ways[n]));
+  assert.ok(most < 0.2, `a movement, not a jump (${most} rad a frame at most)`);
+  const far = n => { const v = seq.slice(120).map(x => x.ways[n]); return Math.max(...v) - Math.min(...v); };
+  assert.ok([0, 1, 2, 3].every(n => far(n) > 0.6), 'every beam goes far');
+  // a beat brings another figure: half a beat later the beams are somewhere else than half a beat before
+  const at = i => seq[i].ways, apart = (a, b) => Math.max(...a.map((v, n) => Math.abs(v - b[n])));
+  let moved = 0; for (let b = 4; b < 15; b++) if (apart(at(b * 30 - 2), at(b * 30 + 20)) > 0.2) moved++;
+  assert.ok(moved >= 9, `at nearly every beat (${moved} of 11)`);
+  const calm = run(DL.create(), 8, { way: 'beams' });                       // no music: its own time
+  assert.ok(apart(calm[200].ways, calm[400].ways) > 0.2, 'without music the figures change in a time of their own');
+  for (const x of seq) assert.ok(x.ways.every(a => Math.abs(a) < 0.8), 'they stay over the picture');
+});
+
+test('spiral: the arms turn on and on, a beat pushes them, the tempo sets how fast', () => {
+  const turned = seq => { let a = 0; for (let i = 1; i < seq.length; i++) a += (seq[i].ways[0] - seq[i - 1].ways[0] + 1) % 1; return a; };
+  const calm = run(DL.create(), 10, { way: 'spiral' }), music = beats(DL.create(), 10, 0.5, { way: 'spiral' }), fast = run(DL.create(), 10, { way: 'spiral', tempo: 2 });
+  assert.equal(calm.at(-1).move[0], 5); assert.deepEqual(calm.at(-1).ways.slice(1, 2), [DL.ARMS]);
+  assert.ok(turned(calm) > 1.2 && turned(calm) < 2.2, `about a turn in 6 s (${turned(calm)})`);
+  assert.ok(turned(music) > 1.5 * turned(calm), 'the beat pushes it on');
+  assert.ok(Math.abs(turned(fast) / turned(calm) - 2) < 0.1, 'twice the tempo: twice as fast');
+  for (const x of music) assert.ok(x.ways[0] >= 0 && x.ways[0] < 1 && x.ways[2] >= 3.5 && x.ways[2] <= 7);
+  for (let i = 1; i < music.length; i++) assert.ok((music[i].ways[0] - music[i - 1].ways[0] + 1) % 1 < 0.02, 'no jump');
+});
+
+test('through the depth: a sheet of light at every beat, in turn from near to far and from far to near', () => {
+  const seq = beats(DL.create(), 6, 0.5, { way: 'scan' }), end = seq.at(-1);
+  assert.equal(end.move[0], 6); assert.ok(ringsOf(end).length >= 2 && ringsOf(end).length <= 4);
+  for (const x of seq) assert.ok(x.ways.every(z => z === -1 || (z > 0 && z <= 1.11)));
+  const dirs = new Set(); for (let i = 1; i < seq.length; i++) { const a = seq[i - 1].ways, b = seq[i].ways; a.forEach((z, n) => { if (z > 0.3 && z < 0.7 && b[n] > 0 && Math.abs(b[n] - z) < 0.05 && b[n] !== z) dirs.add(Math.sign(b[n] - z)); }); }
+  assert.deepEqual([...dirs].sort(), [-1, 1], 'both directions');
+  assert.ok(births(run(DL.create(), 10, { way: 'scan' })) >= 2, 'without music too');
 });
 
 test('another way fades out first, then the new one comes – the lights never jump', () => {
