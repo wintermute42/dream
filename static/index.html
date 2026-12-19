@@ -3991,7 +3991,7 @@
   $('auto_make').addEventListener('change', () => autoSet($('auto_make').checked));
   // the stack: what Dream made by itself (the server keeps the last 5 pictures and the last 5 clips), newest first
   // a thumbnail is always one of Dream's own media files – nothing else is put into a page's <img>
-  const mediaPath = u => (/^\/media\/[\w.-]+$/.test(String(u || '')) ? String(u) : '');
+  const mediaPath = u => { const m = /^\/media\/([\w.-]+)$/.exec(String(u || '')); return m ? '/media/' + encodeURIComponent(m[1]) : ''; };
   let stackNow = [];
   function renderStack() {
     const box = $('autostack'), want = mode === 'vid' ? 'clip' : 'img', list = stackNow.filter(g => g.kind === want).slice(0, 5);
