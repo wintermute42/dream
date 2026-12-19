@@ -842,29 +842,34 @@ Statt eigene Bilder vorzubereiten, lässt du Dream gezielt ein Bild oder einen k
 Dream kann auch von selbst immer wieder ein neues Bild oder einen neuen Clip erzeugen – eine endlose Reise von Bild zu
 Bild, ohne dass du tippen musst:
 
-- **✨ Bilder von selbst erzeugen** (Reiter **Bild**, unter ✨ Bild): aus, alle 20 s, 40 s, 1, 2, 3 oder 5 Minuten.
-  **✨ Clips von selbst erzeugen** (Reiter **Video**, unter dem Clip-Player): aus, alle 1, 2, 3, 5 oder 10 Minuten.
-  Dream Control hat beide (Karte „Bild & Clip erzeugen“ und beim Eingang). Sie wirken nur, solange dieser Eingang
-  gewählt ist; im Bedienfeld sind sie sonst mit Grund ausgegraut.
+- **✨ Automatik: neue Bilder und Clips von selbst** – ein Schalter (`auto_make`) unter dem Eingang, zu sehen bei den
+  Eingängen **Bild** und **Video**; Dream Control hat ihn in der Karte „Bild & Clip erzeugen“. Beim Eingang Bild
+  erzeugt Dream neue Bilder, bei Video neue Clips. Es gibt keinen Abstand zu wählen: Dream erzeugt sie **so schnell,
+  wie es geht, ohne den Traum merklich zu bremsen** (unten). Eine Zeile unter dem Schalter sagt, was er gerade tut.
 - Der Text ist der von **✨ Bild**: der Prompt des Traums, wie er gerade gemalt wird (mit den Inspirationen und den
   Worten des Autopiloten – wechselt eine Playlist oder der Autopilot die Szene, ändert sich auch das nächste Bild),
   oder „… anderer Text“. Jedes Bild bekommt einen neuen Seed.
 - Erzeugt wird **im Hintergrund**: Nach jedem Durchgang wartet der Renderer dreimal so lange, wie der Durchgang
   gedauert hat. So nimmt er höchstens ein Viertel der Grafikkarte, und der Traum malt dazwischen weiter (ein
-  Durchgang selbst hält die Karte für seine Dauer, auf dem Mac etwa eine halbe Sekunde). Dream fängt so früh an, dass
-  das Neue zur rechten Zeit fertig ist (es misst, wie lange das Erzeugen gedauert hat). Das erste entsteht sofort beim
-  Einschalten.
+  Durchgang selbst hält die Karte für seine Dauer, auf dem Mac etwa eine halbe Sekunde). **Nach jedem Bild oder Clip
+  macht Dream eine Pause**, anfangs dreimal so lang, wie das Erzeugen gedauert hat. Dream vergleicht die Bilder pro
+  Sekunde des Traums während des Erzeugens mit denen davor: Fielen sie unter 90 %, wird die nächste Pause länger (bis
+  zum Zwölffachen), sonst kürzer (bis zum Einfachen; ein Bild nie früher als 4 s nach dem letzten, ein Clip 30 s). Ein
+  neues entsteht erst, wenn das letzte gezeigt wurde. Das erste entsteht sofort beim Einschalten.
 - Das neue Bild oder der neue Clip **übernimmt weich** (Überblendung), nie mit hartem Schnitt. Ein Clip läuft in
   Schleife, bis der nächste kommt.
-- **Mit Zoom-Sog** und der Kamerafahrt durchs Bild (#351): Die Kamera fährt in eine interessante Stelle des Bildes; ist
-  sie dort angekommen, erscheint das nächste Bild aus dieser Stelle heraus, und die Kamera sucht sich darin die nächste
-  Stelle. Kommt die Kamera nicht an, geht es nach anderthalb Abständen trotzdem weiter. Ohne Zoom-Sog wechseln die
-  Bilder nur weich.
+- **Mit Zoom-Sog** und der Kamerafahrt durchs Bild (#351) **wechselt die Kamera von Bild zu Bild**: Sie fährt in eine
+  interessante Stelle; ist sie dort angekommen, erscheint das nächste Bild aus dieser Stelle heraus, und die Kamera
+  sucht sich darin die nächste Stelle. Der **Zoom-Sog bestimmt, wie schnell** die Bilder wechseln. Das nächste Bild
+  ist ein **neues**, sobald eines fertig ist; sonst geht die Kamera durch die Bilder der Galerie – zuerst die noch
+  nicht gezeigten (das neueste zuerst), dann das am längsten nicht gezeigte. Ein neues Bild, das die Kamera binnen
+  einer Minute nicht erreicht, kommt trotzdem. **Ohne Zoom-Sog** übernimmt ein neues Bild weich, sobald das letzte
+  15 s da war (ein Clip 30 s); die älteren Bilder der Galerie werden dann nicht durchgewechselt.
 - **Nichts füllt die Platte:** Die Bilder landen in der Galerie (letzte 5, die älteren werden gelöscht), die Clips sind
   temporär wie ✨ Clip aus dem Traum, und von den selbst erzeugten bleiben nur die **letzten 3** (💾 Behalten bringt
   einen dauerhaft in die Library).
-- **Hand und Autopilot:** Ein Bild, Clip oder eine Datei, die du von Hand wählst, bleibt mindestens 2 Minuten (oder
-  einen Abstand, wenn der länger ist), bevor das nächste selbst erzeugte übernimmt. Solange der Eingang seine Bilder
+- **Hand und Autopilot:** Ein Bild, Clip oder eine Datei, die du von Hand wählst, wird gezeigt wie jedes andere: ohne
+  Zoom-Sog bleibt es seine 15 s (ein Clip 30 s), mit Zoom-Sog, bis die Kamera in ihrer Stelle angekommen ist. Solange der Eingang seine Bilder
   selbst erzeugt, lässt der Autopilot den Eingang in Ruhe – kein „zurück in den Traum“, keine Kamera, keine eigenen
   Bilder – und wechselt nur Szene und Playlist. Ein ✨ Bild von Hand wartet währenddessen, bis das gerade entstehende
   fertig ist („Es wird schon gerechnet“).

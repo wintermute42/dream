@@ -161,8 +161,7 @@ def test_every_command_and_message_dream_control_sends_the_panel_has():
 
 LISTS = [("miditarget", "miditarget"), ("devtarget", "senstarget"), ("devimpulse", "sensimpulse"), ("playlist", "playlist"),
          ("music_pattern", "music_pattern"), ("beat_snap", "beat_snap"), ("model", "model"), ("quality", "quality"),
-         ("size", "size"), ("aspect", "aspect"), ("cam_device", "cam_device"), ("dance_set", "dance_set"),
-         ("auto_img", "auto_img"), ("auto_clip", "auto_clip")]   # #352
+         ("size", "size"), ("aspect", "aspect"), ("cam_device", "cam_device"), ("dance_set", "dance_set")]
 
 
 def remote_options(el_id: str) -> list:

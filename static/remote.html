@@ -261,8 +261,8 @@
     <h2>Make picture &amp; clip</h2>
     <div class="hint">From the dream's prompt – the result becomes the input “Picture” or “Video”.</div>
     <div class="row" style="margin-top:8px"><button id="makeimg">🖼 Make a picture</button></div>
-    <!-- #352: with the input "Picture" a new picture every so often, made in the background (the panel has it too) -->
-    <div data-ui="auto_img" style="margin-top:8px"></div>
+    <!-- #352: the automatic – new pictures or clips from the prompt by themselves (the panel has it too) -->
+    <div data-ui="auto_make" style="margin-top:8px"></div>
     <label for="makeprompt">… or another text (leave empty = the dream's prompt)</label>
     <textarea id="makeprompt" style="height:60px" placeholder="e.g. an old lighthouse on a cliff at night, storm, oil painting"></textarea>
     <div id="makestate" class="hint" role="status" aria-live="polite">Picture: about 5–15 s · clip: about 20 s, then runs as a looped video.</div>
@@ -277,8 +277,6 @@
     <div data-ui="cam_device"></div>
     <!-- #329: the clip deck of the input "Video", as in the panel (clipdeck.js) -->
     <div id="clipdeck" data-only="control"></div>
-    <!-- #352: with the input "Video" a new clip every so often, made in the background -->
-    <div data-ui="auto_clip" style="margin-top:6px"></div>
     <label data-only="control">Picture or video from the phone</label>
     <input type="file" id="file" data-only="control" accept="image/*,video/*">
     <div class="row" data-only="control" style="margin-top:8px"><button id="imgclear">✕ Picture away</button></div>

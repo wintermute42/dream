@@ -1040,43 +1040,16 @@
     "label": "Computing"
    },
    {
-    "key": "auto_img",
-    "tag": "select",
-    "type": "select-one",
-    "id": "auto_img",
+    "key": "auto_make",
+    "tag": "input",
+    "type": "checkbox",
+    "id": "auto_make",
     "value": null,
     "min": null,
     "max": null,
     "step": null,
-    "options": [
-     "0",
-     "20",
-     "40",
-     "60",
-     "120",
-     "180",
-     "300"
-    ],
-    "label": "Make pictures by themselves"
-   },
-   {
-    "key": "auto_clip",
-    "tag": "select",
-    "type": "select-one",
-    "id": "auto_clip",
-    "value": null,
-    "min": null,
-    "max": null,
-    "step": null,
-    "options": [
-     "0",
-     "60",
-     "120",
-     "180",
-     "300",
-     "600"
-    ],
-    "label": "Make clips by themselves"
+    "options": null,
+    "label": "✨ Automatic: new pictures and clips by themselves"
    }
   ],
   "touched": [
@@ -1551,22 +1524,12 @@
     ]
    },
    {
-    "key": "auto_img",
-    "id": "auto_img",
+    "key": "auto_make",
+    "id": "auto_make",
     "value": null,
     "sends": [
      {
-      "auto_img": 300
-     }
-    ]
-   },
-   {
-    "key": "auto_clip",
-    "id": "auto_clip",
-    "value": null,
-    "sends": [
-     {
-      "auto_clip": 600
+      "auto_make": true
      }
     ]
    }
@@ -1855,16 +1818,10 @@
     "shows": "wide"
    },
    {
-    "key": "auto_img",
-    "id": "auto_img",
+    "key": "auto_make",
+    "id": "auto_make",
     "value": null,
-    "shows": "300"
-   },
-   {
-    "key": "auto_clip",
-    "id": "auto_clip",
-    "value": null,
-    "shows": "600"
+    "shows": true
    }
   ]
  }

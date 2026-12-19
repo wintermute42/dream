@@ -403,15 +403,11 @@ SETTINGS: dict[str, Setting] = {
     "clip_speed": num(1.0, 0.0, 2.0, target=True, step=0.01, label="Clip speed"),
     "clip_order": text("one", choices=("one", "all", "shuffle"), label="After a clip",
                        names=(("one", "The same again"), ("all", "The next of the list"), ("shuffle", "One by chance"))),
-    # #352: pictures (input "Picture") and clips (input "Video") made by themselves from the prompt, every so many
-    # seconds (0 = off); made in the background (render.gentle), each replaces the last softly – with the zoom pull
-    # out of the spot the camera travels into (static/automake.js)
-    "auto_img": stepped(0, (0, 20, 40, 60, 120, 180, 300), label="Make pictures by themselves",
-                        names=((0, "off"), (20, "every 20 s"), (40, "every 40 s"), (60, "every minute"),
-                               (120, "every 2 minutes"), (180, "every 3 minutes"), (300, "every 5 minutes"))),
-    "auto_clip": stepped(0, (0, 60, 120, 180, 300, 600), label="Make clips by themselves",
-                         names=((0, "off"), (60, "every minute"), (120, "every 2 minutes"), (180, "every 3 minutes"),
-                                (300, "every 5 minutes"), (600, "every 10 minutes"))),
+    # #352: the automatic – new pictures (input "Picture") and clips (input "Video") made by themselves from the prompt,
+    # as fast as the live dream allows (render.gentle, static/automake.js); with the zoom pull the camera travels from
+    # picture to picture through the gallery, new ones first
+    "auto_make": flag(False, label="✨ Automatic: new pictures and clips by themselves",
+                      help="Dream makes new pictures (input “Picture”) or clips (input “Video”) from the prompt by itself – as fast as it can without slowing the dream noticeably. With the zoom pull the camera travels from picture to picture through the gallery, new ones first: the zoom pull sets how fast. Only the last few clips made this way stay"),
     "claude": flag(True, label="Dream may ask Claude"),
     "claude_month": num(20.0, 0.0, 100.0, step=1, label="Claude: at most per month", fmt="usd"),
     "claude_day": num(5.0, 0.0, 50.0, step=0.5, label="Claude: at most per day", fmt="usd"),

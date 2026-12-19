@@ -1,5 +1,5 @@
-// #352: pictures and clips made by themselves (static/automake.js) – when making starts, when the new one is shown
-// (its time, the camera's arrival in its spot), a choice by hand, a failure, switching off.
+// #352: the automatic – pictures and clips made by themselves (static/automake.js): when making starts, how long it
+// rests, which picture the camera goes to next. No browser.
 // Run: node --test tests/js/automake.test.mjs
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -7,123 +7,101 @@ import { test } from 'node:test';
 
 const require = createRequire(import.meta.url);
 const A = require('../../static/automake.js');
-const S = 1000;
+const S = 1000, on = (now = 0) => { const a = A.create(); a.settings({ auto_make: true }, now); return a; };
+const pic = id => ({ id, kind: 'img', url: `/media/${id}.jpg` });
 
-test('off: nothing is made, whatever the input', () => {
+test('off: nothing is made, nothing is shown; one switch serves both inputs', () => {
   const a = A.create();
-  a.settings({ auto_img: 0, auto_clip: 0 }, 0);
-  for (const mode of ['dream', 'img', 'vid', 'cam']) assert.equal(a.due({ mode, now: 0 }), null);
-  assert.equal(a.kindOf('img'), null);
+  assert.equal(a.kindOf('img'), null); assert.equal(a.due({ mode: 'img', now: 0 }), null);
+  assert.equal(a.swap({ mode: 'img', now: 99 * S, travel: { deep: 1 }, pool: [pic('a'), pic('b')], current: 'a' }), null, 'off: the camera does not change pictures');
+  a.settings({ auto_make: true }, 0);
+  assert.deepEqual(['img', 'vid', 'dream', 'cam', 'flow'].map(a.kindOf), ['img', 'clip', null, null, null]);
+  a.settings({ nonsense: 1 }, 0); assert.equal(a.kindOf('img'), 'img', 'another setting leaves it');
+  a.settings({ auto_make: false }, 0); assert.equal(a.kindOf('vid'), null);
 });
 
-test('a picture only for the input "Picture", a clip only for "Video"', () => {
-  const a = A.create();
-  a.settings({ auto_img: 60, auto_clip: 0 }, 0);
-  assert.equal(a.kindOf('img'), 'img');
-  assert.equal(a.kindOf('vid'), null);
-  assert.equal(a.due({ mode: 'dream', now: 0 }), null);
-  assert.equal(a.due({ mode: 'img', now: 0 }), 'img');           // switched on: the first one at once
-  a.settings({ auto_clip: 120 }, 0);
-  assert.equal(a.due({ mode: 'vid', now: 0 }), 'clip');
+test('switched on: the first one at once, never two at a time, not while something else is computed', () => {
+  const a = on(5 * S);
+  assert.equal(a.due({ mode: 'img', now: 5 * S, busy: true }), null, 'something else is being made');
+  assert.equal(a.due({ mode: 'img', now: 5 * S }), 'img');
+  a.started('img', 5 * S);
+  assert.equal(a.due({ mode: 'img', now: 6 * S }), null, 'one at a time');
+  a.made('img', pic('n1'), 9 * S);
+  assert.equal(a.due({ mode: 'img', now: 200 * S }), null, 'the ready one is not shown yet: no more are made');
 });
 
-test('the pace: made ahead, shown when its time comes, then the next pace', () => {
-  const a = A.create();
-  a.settings({ auto_img: 60 }, 0);
-  assert.equal(a.due({ mode: 'img', now: 0 }), 'img');
-  a.started('img', 0);
-  assert.equal(a.due({ mode: 'img', now: 1 * S }), null);        // one at a time
-  a.made('img', { url: '/a.jpg' }, 10 * S);
-  const item = a.swap({ mode: 'img', now: 10 * S });
-  assert.deepEqual(item, { url: '/a.jpg' });
-  a.shown('img', 10 * S);
-  assert.equal(a.swap({ mode: 'img', now: 11 * S }), null);       // nothing ready
-  // it took 10 s: the next is started 10 s before its time (60 s after the first was shown), with the measure halved in
-  const took = a.state().took.img;
-  assert.ok(took > 10 && took < 12, String(took));
-  assert.equal(a.due({ mode: 'img', now: 10 * S + 60 * S - took * S - 100 }), null);
-  assert.equal(a.due({ mode: 'img', now: 10 * S + 60 * S - took * S + 100 }), 'img');
-  a.started('img', 60 * S); a.made('img', { url: '/b.jpg' }, 65 * S);
-  assert.equal(a.swap({ mode: 'img', now: 65 * S }), null);        // ready early: it waits for its time
-  assert.deepEqual(a.swap({ mode: 'img', now: 70 * S }), { url: '/b.jpg' });
+test('it rests after each one: longer when the dream ran slower meanwhile, shorter when it did not', () => {
+  const rests = pace => { const a = on(); let t = 0; const out = [];
+    for (let i = 0; i < 8; i++) { a.started('img', t); t += 4 * S; a.made('img', pic('p' + i), t, pace); a.swap({ mode: 'img', now: t + 999 * S });
+      let w = 0; while (!a.due({ mode: 'img', now: t + w }) && w < 999 * S) w += 100; out.push(w / S); t += w; }
+    return out; };
+  const calm = rests({ idle: 4.6, busy: 4.5 }), slowed = rests({ idle: 4.6, busy: 3.2 }), unknown = rests(null);
+  assert.ok(calm.at(-1) < calm[0] && calm.at(-1) >= A.REST_S.img[0], `fluid: the rest shrinks to its least – ${calm}`);
+  assert.ok(slowed.at(-1) > slowed[0] && slowed.at(-1) <= 4 * A.REST.max + 0.2, `slowed: the rest grows, with an end – ${slowed}`);
+  assert.ok(slowed.at(-1) > 3 * calm.at(-1));
+  assert.ok(unknown.every(v => Math.abs(v - 4 * A.REST.first) < 0.2), `not measured: it stays as it started – ${unknown}`);
+  assert.equal(calm.at(-1), A.REST_S.img[0], 'never without a rest');
 });
 
-test('busy elsewhere (a picture made by hand, the autopilot): nothing starts', () => {
-  const a = A.create();
-  a.settings({ auto_img: 20 }, 0);
-  assert.equal(a.due({ mode: 'img', now: 0, busy: true }), null);
-  assert.equal(a.due({ mode: 'img', now: 0 }), 'img');
+test('a failure: the next try after half a minute', () => {
+  const a = on(); a.started('img', 0); a.failed('img', 2 * S);
+  assert.equal(a.due({ mode: 'img', now: 20 * S }), null);
+  assert.equal(a.due({ mode: 'img', now: 33 * S }), 'img');
 });
 
-test('never more often than the minimum', () => {
-  const a = A.create();
-  a.settings({ auto_img: 5 }, 0);
-  a.started('img', 0); a.made('img', { url: '/a.jpg' }, 1 * S); a.swap({ mode: 'img', now: 1 * S }); a.shown('img', 1 * S);
-  a.started('img', 2 * S); a.made('img', { url: '/b.jpg' }, 3 * S);
-  assert.equal(a.swap({ mode: 'img', now: 1 * S + A.MIN.img * S - 10 }), null);
-  assert.ok(a.swap({ mode: 'img', now: 1 * S + A.MIN.img * S }));
+test('without the zoom pull a new picture takes over once the last one was there for a while', () => {
+  const a = on(); a.shown('img', 0, 'old');
+  a.started('img', 0); a.made('img', pic('n1'), 5 * S);
+  assert.equal(a.swap({ mode: 'img', now: 6 * S, travel: null, pool: [pic('n1'), pic('old')], current: 'old' }), null, 'the old one stays a while');
+  assert.equal(a.swap({ mode: 'img', now: (A.DWELL.img + 1) * S, travel: null, pool: [pic('n1'), pic('old')], current: 'old' }).id, 'n1');
+  assert.equal(a.swap({ mode: 'img', now: 500 * S, travel: null, pool: [pic('n1'), pic('old')], current: 'n1' }), null, 'nothing new: it stays – no going through the pictures without the camera');
 });
 
-test('with the camera travelling: the new picture waits until the camera has arrived in its spot', () => {
-  const a = A.create();
-  a.settings({ auto_img: 20 }, 0);
-  a.started('img', 0); a.made('img', { url: '/a.jpg' }, 5 * S);
-  assert.equal(a.swap({ mode: 'img', now: 5 * S, travel: { deep: 0.6 } }), null);
-  assert.equal(a.swap({ mode: 'img', now: 8 * S, travel: { deep: 0.9 } }), null);
-  assert.deepEqual(a.swap({ mode: 'img', now: 9 * S, travel: { deep: 0.98 } }), { url: '/a.jpg' });
+test('with the zoom pull the camera changes the picture when it has arrived: new ones first, then the longest unseen', () => {
+  const a = on(), pool = [pic('e'), pic('d'), pic('c'), pic('b'), pic('a')];   // newest first
+  let cur = 'a', t = 0; a.shown('img', t, cur);
+  assert.equal(a.swap({ mode: 'img', now: 5 * S, travel: { deep: 0.5 }, pool, current: cur }), null, 'on its way: nothing changes');
+  const order = [];
+  for (let i = 0; i < 9; i++) { t += 10 * S; const it = a.swap({ mode: 'img', now: t, travel: { deep: 0.98 }, pool, current: cur }); cur = it.id; a.shown('img', t, cur); order.push(cur); }
+  assert.deepEqual(order.slice(0, 4), ['e', 'd', 'c', 'b'], 'the unseen ones, newest first');
+  assert.deepEqual(order.slice(4), ['a', 'e', 'd', 'c', 'b'], 'then round and round, the one not shown for the longest time');
+  // a new picture comes in between: it is next, whatever the turn
+  a.started('img', t); a.made('img', pic('new'), t + 3 * S);
+  const got = a.swap({ mode: 'img', now: t + 10 * S, travel: { deep: 1 }, pool: [pic('new'), ...pool], current: cur });
+  assert.equal(got.id, 'new');
+  // a single picture: nowhere to go
+  assert.equal(on().swap({ mode: 'img', now: S, travel: { deep: 1 }, pool: [pic('only')], current: 'only' }), null);
 });
 
-test('… but not for ever: a camera that does not arrive is passed after one and a half paces', () => {
-  const a = A.create();
-  a.settings({ auto_img: 20 }, 0);
-  a.shown('img', 0);
-  a.started('img', 10 * S); a.made('img', { url: '/a.jpg' }, 15 * S);
-  assert.equal(a.swap({ mode: 'img', now: 40 * S, travel: { deep: 0.2 } }), null);
-  assert.ok(a.swap({ mode: 'img', now: 51 * S, travel: { deep: 0.2 } }));
+test('a camera that does not arrive does not hold a new picture back for ever', () => {
+  const a = on(); a.started('img', 0); a.made('img', pic('n'), 4 * S);
+  assert.equal(a.swap({ mode: 'img', now: 30 * S, travel: { deep: 0.2 }, pool: [], current: '' }), null);
+  assert.equal(a.swap({ mode: 'img', now: (A.WAIT_DEEP + 5) * S, travel: { deep: 0.2 }, pool: [], current: '' }).id, 'n');
 });
 
-test('a choice by hand stays at least two minutes', () => {
-  const a = A.create();
-  a.settings({ auto_img: 20 }, 0);
-  a.shown('img', 0);
-  a.hand(10 * S);
-  assert.equal(a.due({ mode: 'img', now: 30 * S }), null);
-  a.started('img', 115 * S); a.made('img', { url: '/a.jpg' }, 120 * S);
-  assert.equal(a.swap({ mode: 'img', now: 125 * S }), null);
-  assert.ok(a.swap({ mode: 'img', now: 130 * S }));
+test('clips: a new one takes over when the last ran for a while; a choice by hand stays that long too', () => {
+  const a = on(); a.started('clip', 0); a.made('clip', { id: 'c1', kind: 'clip' }, 80 * S);
+  assert.equal(a.swap({ mode: 'vid', now: 81 * S }).id, 'c1'); a.shown('clip', 81 * S, 'c1');
+  assert.equal(a.due({ mode: 'vid', now: 100 * S }), null, 'it rests');
+  let t = 81 * S; while (!a.due({ mode: 'vid', now: t })) t += S;
+  assert.ok((t - 80 * S) / S >= A.REST_S.clip[0] && (t - 80 * S) / S <= A.REST_S.clip[1]);
+  a.started('clip', t); a.made('clip', { id: 'c2', kind: 'clip' }, t + 80 * S); a.hand(t + 80 * S, 'mine');
+  assert.equal(a.swap({ mode: 'vid', now: t + 85 * S }), null, 'the clip chosen by hand stays a while');
+  assert.equal(a.swap({ mode: 'vid', now: t + (81 + A.DWELL.clip) * S }).id, 'c2');
 });
 
-test('a failure: tried again later, not at once', () => {
-  const a = A.create();
-  a.settings({ auto_clip: 60 }, 0);
-  a.started('clip', 0); a.failed('clip', 2 * S);
-  assert.equal(a.due({ mode: 'vid', now: 3 * S }), null);
-  assert.equal(a.due({ mode: 'vid', now: 40 * S }), 'clip');
-});
-
-test('switched off: what was ready is dropped, what is being made is not shown', () => {
-  const a = A.create();
-  a.settings({ auto_img: 20 }, 0);
-  a.started('img', 0); a.made('img', { url: '/a.jpg' }, 5 * S);
-  a.settings({ auto_img: 0 }, 6 * S);
-  assert.equal(a.swap({ mode: 'img', now: 30 * S }), null);
-  a.settings({ auto_img: 20 }, 31 * S);
-  a.started('img', 31 * S);
-  a.settings({ auto_img: 0 }, 32 * S);
-  a.made('img', { url: '/b.jpg' }, 35 * S);
-  a.settings({ auto_img: 20 }, 36 * S);
-  assert.equal(a.state().img.ready, false);
+test('switched off, what was ready is dropped; switched on again it starts at once', () => {
+  const a = on(); a.started('img', 0); a.made('img', pic('n'), 4 * S);
+  a.settings({ auto_make: false }, 5 * S); a.settings({ auto_make: true }, 6 * S);
+  assert.equal(a.swap({ mode: 'img', now: 99 * S, travel: null }), null);
+  assert.equal(a.due({ mode: 'img', now: 6 * S }), 'img');
 });
 
 test('the camera travel counts only while it moves', () => {
-  const travel = { last: { deep: 0.5 }, spot: { x: 0.3, y: 0.4, w: 0.2 }, reset: s => { travel.got = s; } };
-  const t = A.travelling(0, travel);
-  assert.equal(t.deep, 0.5);
-  t.reset(t.spot);
-  assert.deepEqual(travel.got, { x: 0.3, y: 0.4, w: 0.2 });
-  assert.ok(A.travelling(900, travel));
-  assert.equal(A.travelling(1200, travel), null);                 // no new step for a second: it stands
-  travel.last = { deep: 0.6 };
-  assert.equal(A.travelling(1300, travel).deep, 0.6);
+  const travel = { last: { deep: 0.4 }, spot: { x: 0.3, y: 0.4 }, reset() {} };
   assert.equal(A.travelling(0, null), null);
+  assert.equal(A.travelling(1000, travel).deep, 0.4);
+  assert.equal(A.travelling(2500, travel), null, 'the same step for more than a second: it stands');
+  travel.last = { deep: 0.99 };
+  assert.equal(A.travelling(2600, travel).deep, 0.99);
 });
