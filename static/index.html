@@ -1481,7 +1481,7 @@
     const travels = mode === 'img' && !!srcImage;      // #351: the camera moves the whole picture, around the frame's middle
     const share = mode === 'dream' || travels ? 1 : clamp(+ui.mix.value, 0, 1);       // with an input, only the dream's share moves on
     if (passThrough() || amt <= 0.001 || share <= 0.001) return null;
-    return DreamMorph.record(arrival, amt * share, travels ? 0.5 : pivot.x, travels ? 0.5 : pivot.y);
+    return DreamMorph.record(arrival, amt * share, travels ? 0.5 : pivot.x, travels ? 0.5 : pivot.y, travels);   // travelling: its edges never show
   }
   // Syphon: every shown frame also goes to the server, which publishes it for Resolume
   let outWs = null;
@@ -1693,7 +1693,10 @@
     // is built on; the camera itself goes along, so the dream's share of the next picture follows the picture
     p.round = travel.round;                          // a picture built before the last reset belongs to another picture
     const base = last && last.phase && last.phase.cam && last.phase.cam.round === p.round ? last.phase.cam : null;
-    builtPhase = DreamMorph.step(last && last.phase ? last.phase : DreamMorph.zero(), base ? p.s / base.s - 1 : 0, base ? p.turn - base.turn : 0);
+    // no picture to build on (a new picture, a fresh start): the motion goes on from where the stage's camera stands – a
+    // phase starting at zero again would read as one fast move away from the picture
+    const from = last && last.phase ? last.phase : camera && camera.phase ? camera.phase : DreamMorph.zero();
+    builtPhase = DreamMorph.step(from, base ? p.s / base.s - 1 : 0, base ? p.turn - base.turn : 0);
     builtPhase.cam = p; trav.cam = p;
   }
   // the dream's share of the last picture, carried to where the camera shows the same places now

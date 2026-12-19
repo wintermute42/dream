@@ -68,10 +68,14 @@
   // What a picture element is told: it is shown moved by {r0, l0} now and goes on at {vr, vl} per ms (eased like the
   // camera), around the pivot (px, py; 0…1). gain: how much of the motion shows (the "motion between the pictures"
   // slider times the dream's share of the picture). null: the picture rests.
-  function record(arrival, gain, px, py) {
+  // cover: the picture must fill the stage whatever comes (the camera travelling through a picture also moves away from
+  // it). A picture moving away is then shown larger by `up` from the start – as much as it will shrink until the next
+  // one – so its edges never show.
+  function record(arrival, gain, px, py, cover = false) {
     const g = +gain || 0, { lead, cam } = arrival;
     const m = { r0: +(g * lead.r).toFixed(4), l0: +(g * lead.l).toFixed(6), vr: +(g * cam.v.r).toFixed(7), vl: +(g * cam.v.l).toFixed(9),
       period: cam.period, px: +clamp(px, 0, 1).toFixed(3), py: +clamp(py, 0, 1).toFixed(3) };
+    if (cover && m.vl < 0) m.up = +(-(m.vl * m.period + Math.min(m.l0, 0))).toFixed(6);
     return m.r0 || m.l0 || m.vr || m.vl ? m : null;
   }
   // a record as it came over a line: only numbers that can be drawn
@@ -80,6 +84,7 @@
   // ahead of the camera waits for it rather than being shown smaller than the stage (its edges would show).
   function moved(m, dt) {
     const k = run(m.period, dt), l = m.l0 + m.vl * k;
+    if (m.up > 0) return { r: m.r0 + m.vr * k, l: Math.max(0, l + m.up) };   // covering the stage: never smaller than it
     return { r: m.r0 + m.vr * k, l: (m.vl > 0 && l < 0) || (m.vl < 0 && l > 0) ? 0 : l };
   }
 
