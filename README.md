@@ -427,8 +427,11 @@ together with the GPU, which makes the run itself a little slower than usual. On
 - **Zoom pull and rotation work with “Dream only” and “Picture”:** over a camera, a video or the light trails they are
   greyed (“not with Camera”) – the input is laid down anew for every picture, so only the dream's share would move.
 - **Camera travel through a picture (#351):** with the input **Picture** the zoom pull moves a camera through the
-  picture instead: it goes in towards an interesting place – a face first, then what is near in the picture's depth map
-  (or, without one, the thirds of the picture) –, rests there a moment, glides on to the next place and now and then pulls
+  picture instead: it goes in towards an interesting place – a face first, then **what catches the eye in the picture
+  itself** (a thing whose colour or brightness is unlike the rest and unlike what lies around it: an animal, a lamp, a
+  tower – not fine texture such as waves or twigs; `travel.js` `salient()`, known the moment the picture is there),
+  then what is near in the picture's depth map; the thirds of the picture only when nothing stands out, and rarely
+  beside a single thing –, rests there a moment, glides on to the next place and now and then pulls
   out to the whole picture before it goes in anew. **Zoom pull** says how fast and how close (more pull, closer; a face
   is never cut, it fills at most about half the height); **negative** goes out from a place to the whole picture and
   dissolves over to the next place; **0** lets the picture stand where it is. **Rotation** sways the camera to and fro

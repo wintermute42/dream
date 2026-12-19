@@ -444,8 +444,11 @@ mit der GPU gestoppt, deshalb ist der Lauf selbst etwas langsamer als sonst. Sta
 - **Zoom-Sog und Drehung wirken bei „Nur Traum“ und „Bild“:** Über einer Kamera, einem Video oder den Lichtspuren sind
   sie ausgegraut („nicht bei Kamera“) – der Eingang wird für jedes Bild neu hingelegt, bewegen würde sich nur der Traum-Anteil.
 - **Kamerafahrt durchs Bild (#351):** Beim Eingang **Bild** bewegt der Zoom-Sog eine Kamera durch das Bild: Sie fährt
-  auf eine interessante Stelle zu – zuerst ein Gesicht, dann das, was in der Tiefenkarte des Bildes nah ist (ohne Karte
-  die Drittel des Bildes) –, verweilt dort kurz, gleitet zur nächsten Stelle und fährt ab und zu ganz heraus aufs ganze
+  auf eine interessante Stelle zu – zuerst ein Gesicht, dann **das, was im Bild selbst ins Auge fällt** (ein Ding, dessen Farbe oder
+  Helligkeit anders ist als der Rest und als seine Umgebung: ein Tier, eine Lampe, ein Turm – keine feine Textur wie
+  Wellen oder Zweige; `travel.js` `salient()`, sofort bekannt, sobald das Bild da ist), dann das, was in der
+  Tiefenkarte des Bildes nah ist; die Drittel des Bildes nur, wenn nichts heraussticht, und selten neben einem
+  einzelnen Ding –, verweilt dort kurz, gleitet zur nächsten Stelle und fährt ab und zu ganz heraus aufs ganze
   Bild, bevor sie wieder hineinfährt. **Zoom-Sog** bestimmt, wie schnell und wie nah (mehr Sog, näher; ein Gesicht wird
   nie angeschnitten, es füllt höchstens etwa die halbe Höhe); **negativ** fährt von einer Stelle heraus aufs ganze Bild
   und blendet zur nächsten Stelle über; **0** lässt das Bild stehen, wo es ist. **Drehung** wiegt die Kamera hin und her
