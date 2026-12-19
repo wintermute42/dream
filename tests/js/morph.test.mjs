@@ -153,3 +153,22 @@ test('zoom pull and rotation count per second: a faster renderer takes smaller s
   const [slow, fast] = [way(370), way(92.5)];
   assert.ok(Math.abs(slow[0] - fast[0]) < 1e-6 && Math.abs(slow[1] - fast[1]) < 1e-6, `${slow} against ${fast}`);
 });
+
+test('a picture that covers the stage is never shown smaller than it, also while the camera moves away', () => {
+  let st = null, t = 0;
+  for (let i = 0; i < 6; i++) { st = M.arrive(st, { r: 0, l: 0.6 - 0.04 * i }, t, 220); t += 220; }   // the camera moves away
+  const plain = M.record(st, 1, 0.5, 0.5), cover = M.record(st, 1, 0.5, 0.5, true);
+  assert.ok(plain.vl < 0 && !('up' in plain), 'without cover the record is as before');
+  assert.ok(M.moved(plain, 220).l < 0, 'uncovered, the picture shrinks');
+  assert.ok(cover.up > 0 && M.valid(cover));
+  for (let dt = 0; dt <= 2000; dt += 20) assert.ok(M.moved(cover, dt).l >= 0, `edges show after ${dt} ms`);
+  assert.ok(M.moved(cover, 0).l > M.moved(cover, 220).l, 'it still moves away');
+  // standing still behind the camera (the camera has stopped, the picture lags): covered as well
+  const lag = { lead: { r: 0, l: -0.038 }, cam: { period: 218, v: { r: 0, l: 0 } } };
+  assert.ok(M.moved(M.record(lag, 1, 0.5, 0.5), 100).l < 0);
+  for (let dt = 0; dt <= 1000; dt += 50) assert.ok(M.moved(M.record(lag, 1, 0.5, 0.5, true), dt).l >= 0);
+  // moving closer, covering changes nothing
+  st = null; t = 0;
+  for (let i = 0; i < 6; i++) { st = M.arrive(st, { r: 0, l: 0.04 * i }, t, 220); t += 220; }
+  assert.deepEqual(M.record(st, 1, 0.5, 0.5, true), M.record(st, 1, 0.5, 0.5));
+});
