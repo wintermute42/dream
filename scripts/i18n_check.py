@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks the translations (#132, #133): every English text the pages, the server, dream-cloud and cloud_runpod.py
 show must have its German in static/i18n/de.json, with the same {placeholders}; and no German stands anywhere else in
-the repository (except README.de.md and the names of earlier versions). Exit 1 if something is wrong.
+the repository (except README.de.md, docs/de.html and the names of earlier versions). Exit 1 if something is wrong.
 
   python3 scripts/i18n_check.py            report missing and unused texts
 """
@@ -113,7 +113,7 @@ STOP = {"und", "nicht", "oder", "der", "die", "das", "ist", "wird", "mit", "für
 GERMAN_WORDS = {"abschalten", "abschaltung", "gewechselt", "modell", "bitte", "verbunden", "abbrechen", "speichern",
                 "löschen", "schließen", "zurück", "automatische", "fehler", "läuft", "starten", "gestartet"}
 # #315: the flows of the acceptance are the owner's German script (acceptance/flows/<story>.json)
-GERMAN_OK = ("static/i18n/", "README.de.md", ".venv/", ".git/", "uv.lock", "scripts/i18n_check.py", "acceptance/flows/")
+GERMAN_OK = ("static/i18n/", "README.de.md", "docs/de.html", ".venv/", ".git/", "uv.lock", "scripts/i18n_check.py", "acceptance/flows/")
 
 
 def german_lines():
