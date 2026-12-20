@@ -273,8 +273,9 @@ window.DreamFx = (() => {
       const was = raw(back, now), old = back._morph;
       morph.start(front, m, now);
       const f = front._morph, by = f || old;
-      back._morph = by && (f || was.r || was.l) ? { r0: was ? was.r : 0, l0: was ? was.l : 0, vr: f ? f.vr : 0, vl: f ? f.vl : 0,
-        period: by.period, px: (old || f).px, py: (old || f).py, born: now } : null;
+      const up = f && f.up > 0 ? f.up : 0;               // the new one covers the stage while moving away: the old one with it
+      back._morph = by && (f || was.r || was.l) ? { r0: was ? was.r : 0, l0: (was ? was.l : 0) - up, vr: f ? f.vr : 0, vl: f ? f.vl : 0,
+        period: by.period, px: (old || f).px, py: (old || f).py, born: now, ...(up ? { up } : {}) } : null;
     },
     // how far the picture has moved by now: turned by r degrees and scaled by s around (px, py); null = it rests
     at(el, now) {
