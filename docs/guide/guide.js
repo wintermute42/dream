@@ -14,6 +14,22 @@
     if (at) other.href = other.getAttribute('href').split('#')[0] + '#' + at.id;
   });
 
+  // the mixer: each pair of positions is one real picture (guide/media/mix-<transformation><dream share>.webp)
+  const $ = id => document.getElementById(id), box = document.querySelector('.mixer');
+  if (box) {
+    const say = JSON.parse(box.dataset.say), t = $('mix-t'), m = $('mix-m'), pic = $('mixpic');
+    const url = (a, b) => `guide/media/mix-${a}${b}.webp`;
+    const show = () => {
+      pic.src = url(t.value, m.value);
+      $('mix-tv').textContent = say.sv[t.value]; $('mix-mv').textContent = say.mv[m.value];
+      t.setAttribute('aria-valuetext', say.sv[t.value]); m.setAttribute('aria-valuetext', say.mv[m.value]);
+      $('mix-ts').textContent = say.st[t.value]; $('mix-ms').textContent = say.mt[m.value];
+    };
+    t.oninput = m.oninput = show; show();      // a reload may have kept the sliders where they were
+    const fetchAll = () => { for (let a = 0; a < 4; a++) for (let b = 0; b < 3; b++) new Image().src = url(a, b); };
+    new IntersectionObserver((list, o) => { if (list.some(e => e.isIntersecting)) { o.disconnect(); fetchAll(); } }, { rootMargin: '400px' }).observe(box);
+  }
+
   const films = document.querySelectorAll('video');
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { films.forEach(v => { v.controls = true; }); return; }
   const seen = new IntersectionObserver(list => list.forEach(e => {

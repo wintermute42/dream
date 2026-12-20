@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dream: die Kurzanleitung</title>
-<meta name="description" content="In fünf Minuten zum ersten Traum, dann zwölf Rezepte für Live-Visuals mit Dream.">
+<meta name="description" content="In fünf Minuten zum ersten Traum, wie die Regler zusammenspielen und zwölf Rezepte für Live-Visuals mit Dream.">
 <link rel="icon" href="guide/logo.svg" type="image/svg+xml">
 <link rel="alternate" hreflang="en" href="index.html">
 <link rel="stylesheet" href="guide/guide.css">
@@ -14,6 +14,7 @@
 <header class="bar"><nav class="wrap">
   <a class="home" href="#top"><img src="guide/logo.svg" alt="" width="32" height="32">Dream</a>
   <a class="opt" href="#start">Schnellstart</a>
+  <a href="#play">Regler</a>
   <a href="#recipes">Rezepte</a>
   <a class="opt" href="#help">Hilfe</a>
   <a class="opt" href="https://github.com/wintermute42/dream">GitHub</a>
@@ -47,6 +48,54 @@ cd dream
     </div>
     <a href="guide/media/start-de.webp"><img class="shot" src="guide/media/start-de.webp" width="1600" height="1640" alt="Das Bedienfeld von Dream mit sechs markierten Stellen" loading="lazy"></a>
   </div>
+</section>
+
+<section class="part wrap" id="play">
+  <h2>So spielen die Regler zusammen</h2>
+  <p class="lead">Zwei Regler bestimmen fast alles. Zieh sie hier selbst: gleiches Foto, gleicher Prompt („a lighthouse made of glowing flowers“), echte Bilder aus Dream.</p>
+  <div class="mixer" data-say="{&quot;sv&quot;: [&quot;0,20&quot;, &quot;0,40&quot;, &quot;0,60&quot;, &quot;0,80&quot;], &quot;mv&quot;: [&quot;0 %&quot;, &quot;35 %&quot;, &quot;70 %&quot;], &quot;st&quot;: [&quot;Verwandlung 0,20: Dein Foto bleibt fast, wie es ist.&quot;, &quot;Verwandlung 0,40: Der Prompt schleicht sich ein.&quot;, &quot;Verwandlung 0,60: Foto und Prompt halten sich die Waage.&quot;, &quot;Verwandlung 0,80: Der Prompt gewinnt, vom Foto bleibt der Aufbau.&quot;], &quot;mt&quot;: [&quot;Traum-Anteil 0 %: Jedes Bild beginnt neu beim Foto.&quot;, &quot;Traum-Anteil 35 %: Der Traum baut auf sich selbst auf, die Blüten wuchern.&quot;, &quot;Traum-Anteil 70 %: Der Traum löst sich vom Foto und wird grafisch.&quot;]}">
+    <div class="view"><img id="mixpic" src="guide/media/mix-21.webp" width="968" height="539" alt="Ein Leuchtturm am Meer, gemalt mit der eingestellten Verwandlung und dem eingestellten Traum-Anteil"></div>
+    <div class="desk">
+      <label for="mix-t">Verwandlung <output id="mix-tv">0,60</output></label>
+      <input type="range" id="mix-t" min="0" max="3" step="1" value="2" aria-valuetext="0,60">
+      <label for="mix-m">Traum-Anteil <output id="mix-mv">35 %</output></label>
+      <input type="range" id="mix-m" min="0" max="2" step="1" value="1" aria-valuetext="35 %">
+      <div class="says" aria-live="polite"><p id="mix-ts">Verwandlung 0,60: Foto und Prompt halten sich die Waage.</p><p id="mix-ms">Traum-Anteil 35 %: Der Traum baut auf sich selbst auf, die Blüten wuchern.</p></div>
+      <p class="see"><b>Merksatz:</b> Verwandlung sagt, wie viel die KI neu malt. Traum-Anteil sagt, worauf sie malt: auf dein Foto oder auf ihren letzten Traum.</p>
+    </div>
+  </div>
+  <h3>Der Weg eines Bildes</h3>
+  <ol class="flow">
+    <li><b>Eingang</b>Kamera, Bild, Video oder nichts: die Vorlage</li>
+    <li><b>Prompt</b>oder eine Playlist: das Thema</li>
+    <li><b>Traum</b>Verwandlung, Traum-Anteil, Zoom-Sog, Drift: wie die KI malt</li>
+    <li><b>Effekte und Licht</b>liegen über dem fertigen Bild, die KI sieht sie nicht</li>
+    <li><b>Ausgabe</b>Helligkeit, Blackout, Beamer</li>
+  </ol>
+  <h3>Wer dreht mit?</h3>
+  <ul class="drive">
+    <li><b>Musik</b> schiebt den Traum und die Effekte im Takt an. <b>Reaktion</b> sagt, wie stark.</li>
+    <li><b>Autopilot</b> dreht Regler, Effekte und Szenen für dich. <b>Lebendigkeit</b> sagt, wie wild.</li>
+    <li><b>Deine Hand</b> gewinnt immer. Was du anfasst, lässt der Autopilot eine Minute in Ruhe, Eingang und Prompt zwei.</li>
+  </ul>
+  <h3>Diese Paare gehören zusammen</h3>
+  <dl class="pairs">
+    <div><dt>Verwandlung + Reaktion</dt><dd>Die Musik legt auf die Verwandlung noch etwas drauf. Stell sie niedriger ein, wenn die Reaktion hoch ist. Unter dem Regler steht dann „wirkt 0,52 = Regler … + Musik …“.</dd></div>
+    <div><dt>Zoom-Sog + Verwandlung</dt><dd>Viel Verwandlung malt die Fahrt wieder weg. Für eine klare Kamerafahrt Verwandlung auf etwa 0,2.</dd></div>
+    <div><dt>Verwandlung + Drift</dt><dd>Der Traum steht still? Drift auf 30 bis 60 %. Er ist zu unruhig? Erst Verwandlung senken, dann Drift.</dd></div>
+    <div><dt>Effekte + Im Takt pulsieren</dt><dd>Der Puls braucht Musik oder <kbd>T</kbd> für den Takt. Ohne beides stehen die Effekte ruhig.</dd></div>
+    <div><dt>Effekte + Verwandlung 0</dt><dd>Bei 0 ruht die KI. Dein Foto oder die Kamera bleibt gestochen scharf, nur die Effekte liegen darüber.</dd></div>
+    <div><dt>Prompt + Playlist</dt><dd>Die Playlist wechselt das Thema von selbst. Regler, die du dabei anfasst, bleiben stehen, bis du eine andere Playlist wählst.</dd></div>
+    <div><dt>Qualität + Auflösung</dt><dd>Beide machen das Bild feiner und den Traum langsamer. Für Tanz und Beat lieber schnell, für ruhige Bilder fein.</dd></div>
+  </dl>
+  <h3>Woran sehe ich, was gerade wirkt?</h3>
+  <ul class="heat">
+    <li><i class="cool"></i>Violett: wie im Standard</li>
+    <li><i class="warm"></i>Orange: prägt das Bild deutlich</li>
+    <li><i class="hot"></i>Rot: weit vom Standard weg</li>
+    <li><i class="off"></i>Grau gestreift: wirkt gerade nicht</li>
+  </ul>
+  <p class="tip">Das Bild spinnt? Such den rötesten Regler. Ein Doppelklick stellt ihn zurück.</p>
 </section>
 
 <section class="part wrap" id="recipes">

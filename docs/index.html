@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dream: the short guide</title>
-<meta name="description" content="Your first dream in five minutes, then twelve recipes for live visuals with Dream.">
+<meta name="description" content="Your first dream in five minutes, how the sliders work together, and twelve recipes for live visuals with Dream.">
 <link rel="icon" href="guide/logo.svg" type="image/svg+xml">
 <link rel="alternate" hreflang="de" href="de.html">
 <link rel="stylesheet" href="guide/guide.css">
@@ -14,6 +14,7 @@
 <header class="bar"><nav class="wrap">
   <a class="home" href="#top"><img src="guide/logo.svg" alt="" width="32" height="32">Dream</a>
   <a class="opt" href="#start">Quick start</a>
+  <a href="#play">Sliders</a>
   <a href="#recipes">Recipes</a>
   <a class="opt" href="#help">Help</a>
   <a class="opt" href="https://github.com/wintermute42/dream">GitHub</a>
@@ -47,6 +48,54 @@ cd dream
     </div>
     <a href="guide/media/start-en.webp"><img class="shot" src="guide/media/start-en.webp" width="1600" height="1640" alt="The panel of Dream with six places marked" loading="lazy"></a>
   </div>
+</section>
+
+<section class="part wrap" id="play">
+  <h2>How the sliders work together</h2>
+  <p class="lead">Two sliders decide nearly everything. Drag them here yourself: the same photo, the same prompt (“a lighthouse made of glowing flowers”), real pictures from Dream.</p>
+  <div class="mixer" data-say="{&quot;sv&quot;: [&quot;0.20&quot;, &quot;0.40&quot;, &quot;0.60&quot;, &quot;0.80&quot;], &quot;mv&quot;: [&quot;0 %&quot;, &quot;35 %&quot;, &quot;70 %&quot;], &quot;st&quot;: [&quot;Transformation 0.20: your photo stays almost as it is.&quot;, &quot;Transformation 0.40: the prompt creeps in.&quot;, &quot;Transformation 0.60: photo and prompt are in balance.&quot;, &quot;Transformation 0.80: the prompt wins, the layout of the photo remains.&quot;], &quot;mt&quot;: [&quot;Dream share 0 %: every picture starts afresh from the photo.&quot;, &quot;Dream share 35 %: the dream builds on itself, the blossoms run wild.&quot;, &quot;Dream share 70 %: the dream leaves the photo behind and turns graphic.&quot;]}">
+    <div class="view"><img id="mixpic" src="guide/media/mix-21.webp" width="968" height="539" alt="A lighthouse by the sea, painted with the chosen transformation and dream share"></div>
+    <div class="desk">
+      <label for="mix-t">Transformation <output id="mix-tv">0.60</output></label>
+      <input type="range" id="mix-t" min="0" max="3" step="1" value="2" aria-valuetext="0.60">
+      <label for="mix-m">Dream share <output id="mix-mv">35 %</output></label>
+      <input type="range" id="mix-m" min="0" max="2" step="1" value="1" aria-valuetext="35 %">
+      <div class="says" aria-live="polite"><p id="mix-ts">Transformation 0.60: photo and prompt are in balance.</p><p id="mix-ms">Dream share 35 %: the dream builds on itself, the blossoms run wild.</p></div>
+      <p class="see"><b>Remember:</b> Transformation says how much the AI paints anew. Dream share says what it paints on: your photo or its own last dream.</p>
+    </div>
+  </div>
+  <h3>The way of a picture</h3>
+  <ol class="flow">
+    <li><b>Input</b>camera, picture, video or nothing: what it starts from</li>
+    <li><b>Prompt</b>or a playlist: the theme</li>
+    <li><b>Dream</b>Transformation, Dream share, Zoom pull, Drift: how the AI paints</li>
+    <li><b>Effects and light</b>lie over the finished picture, the AI does not see them</li>
+    <li><b>Output</b>brightness, blackout, projector</li>
+  </ol>
+  <h3>Who else turns the knobs?</h3>
+  <ul class="drive">
+    <li><b>Music</b> pushes the dream and the effects on the beat. <b>Reaction</b> says how much.</li>
+    <li><b>Autopilot</b> moves sliders, effects and scenes for you. <b>Liveliness</b> says how wild.</li>
+    <li><b>Your hand</b> always wins. The autopilot leaves what you touch alone for a minute, input and prompt for two.</li>
+  </ul>
+  <h3>These pairs belong together</h3>
+  <dl class="pairs">
+    <div><dt>Transformation + Reaction</dt><dd>The music adds to the transformation. Set it lower when the reaction is high. Below the slider you then read “acts 0.52 = slider … + music …”.</dd></div>
+    <div><dt>Zoom pull + Transformation</dt><dd>A lot of transformation paints the travel away again. For a clear camera travel set it to about 0.2.</dd></div>
+    <div><dt>Transformation + Drift</dt><dd>The dream stands still? Drift to 30 to 60 %. It is too restless? Lower the transformation first, then the drift.</dd></div>
+    <div><dt>Effects + Pulse on the beat</dt><dd>The pulse needs music, or <kbd>T</kbd> for the beat. Without either the effects stay calm.</dd></div>
+    <div><dt>Effects + Transformation 0</dt><dd>At 0 the AI rests. Your photo or the camera stays perfectly sharp, with only the effects on top.</dd></div>
+    <div><dt>Prompt + Playlist</dt><dd>The playlist changes the theme by itself. Sliders you touch meanwhile stay put until you choose another playlist.</dd></div>
+    <div><dt>Quality + Resolution</dt><dd>Both make the picture finer and the dream slower. Fast is better for dance and beats, fine for calm pictures.</dd></div>
+  </dl>
+  <h3>How do I see what acts right now?</h3>
+  <ul class="heat">
+    <li><i class="cool"></i>Violet: as by default</li>
+    <li><i class="warm"></i>Orange: clearly shapes the picture</li>
+    <li><i class="hot"></i>Red: far from its default</li>
+    <li><i class="off"></i>Grey stripes: has no effect right now</li>
+  </ul>
+  <p class="tip">The picture goes mad? Look for the reddest slider. A double click sets it back.</p>
 </section>
 
 <section class="part wrap" id="recipes">
