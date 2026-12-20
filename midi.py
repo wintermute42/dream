@@ -26,6 +26,7 @@ ACTIONS = (("pause", "next", "restart", "reseed", "blackout", "tap", "pattern", 
            + tuple("fx_" + e for e in FX) + ("dance_good", "dance_bad")   # #243: feedback for the dance lab (a foot pedal)
            + ("clutch", "dance_set")                      # #251: the dance's clutch in or out, the next movement set
            + ("rec",)                                     # #276: recording the output, start/stop
+           + tuple("light_" + w for w in (*settings.LIGHT_WAYS, "next", "prev"))   # #350: how the depth light moves
            + tuple("mode_" + m for m in (*MODES, "next")))   # the input: one button each, and one for the next
 
 
@@ -35,6 +36,22 @@ def mode_for(action: str, now) -> str:
     if name in MODES:
         return name
     return MODES[(MODES.index(now) + 1) % len(MODES)] if now in MODES else MODES[0]
+
+
+# #350: a choice a knob can step through – the action it takes, and the setting, the action of a step back and of its
+# press (home); a MIDI button takes the actions themselves
+STEPS = {"light_next": ("depth_move", "light_prev", "light_circle")}
+
+
+def light_for(action: str, now) -> str:
+    """#350: the way of the depth light a button asks for: `light_rings` the rings, …, `light_next`/`light_prev` the one
+    after or before the way that is on, round and round."""
+    ways = settings.LIGHT_WAYS
+    name = action[6:]
+    if name in ways:
+        return name
+    i = ways.index(now) if now in ways else 0
+    return ways[(i + (-1 if name == "prev" else 1)) % len(ways)]
 
 
 def key_of(msg) -> str | None:

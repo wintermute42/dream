@@ -772,9 +772,25 @@ def _decoder(p, key):
         p.vae = fast
 
 
-def make_picture(key, prompt, w, h, seed, refine=True, steps=4):
+# #352: a picture or clip made in the background (made by itself) leaves the live dream most of the graphics card: after
+# each pass it waits so long that it takes at most GENTLE_SHARE of the time; the live pictures are painted meanwhile
+# (they wait for the same gpu_lock). One pass still holds the card for its own length (about half a second on the Mac).
+GENTLE_SHARE = 0.25
+GENTLE_MAX_S = 6.0
+
+
+def gentle(busy_s: float, sleep=time.sleep) -> float:
+    """Waits after a pass that held the graphics card for busy_s seconds; returns how long."""
+    wait = min(GENTLE_MAX_S, max(0.0, busy_s) * (1 / GENTLE_SHARE - 1))
+    if wait > 0:
+        sleep(wait)
+    return wait
+
+
+def make_picture(key, prompt, w, h, seed, refine=True, steps=4, rest=None):
     """One picture from text: 4 steps at the live size, then a light pass at 1.5× size for detail.
-    #160: steps=1 for a quick sketch (a Dreamy Eyes mask) that holds the stage only a moment."""
+    #160: steps=1 for a quick sketch (a Dreamy Eyes mask) that holds the stage only a moment.
+    #352: rest(seconds) – called after each pass with the time it held the graphics card (see `gentle`)."""
     key = key if _ready(key) else (model_state["active"] or key)
     key = key if key in models.MODELS else "sd-turbo"
     t = _maker(key)
@@ -784,12 +800,17 @@ def make_picture(key, prompt, w, h, seed, refine=True, steps=4):
         with gpu_lock, torch.no_grad(), _decoder(t, key):
             img = t(prompt=prompt, width=w, height=h, num_inference_steps=steps, guidance_scale=0.0,
                     generator=gen, output_type="pil").images[0]
+        if rest:
+            rest(time.time() - t0)
         if refine:
+            t1 = time.time()
             big = img.resize((int(w * 1.5) // 8 * 8, int(h * 1.5) // 8 * 8), Image.LANCZOS)
             p = _pipes[key]
             with gpu_lock, torch.no_grad(), _decoder(p, key):
                 img = p(prompt=prompt, image=big, strength=0.3, num_inference_steps=4, guidance_scale=0.0,
                         generator=torch.Generator(device="cpu").manual_seed(seed), output_type="pil").images[0]
+            if rest:
+                rest(time.time() - t1)
         return img
     finally:
         _busy["t"] += time.time() - t0
@@ -813,16 +834,20 @@ def _view_at(img, zoom, rot, i):
     return out.crop((dx, dy, w - dx, h - dy)).resize((w, h), Image.BICUBIC)
 
 
-def make_clip(key, start, prompt, frames, zoom, rot, strength, seed, emit):
+def make_clip(key, start, prompt, frames, zoom, rot, strength, seed, emit, rest=None):
     """A clip from a picture: the view moves in while the dream keeps painting. Each frame grows out of the one
-    before (smooth), held half-way to the first picture seen from the same place (no drift into mush)."""
+    before (smooth), held half-way to the first picture seen from the same place (no drift into mush).
+    #352: rest(seconds) – called after each frame with the time it took (see `gentle`)."""
     key = key if _ready(key) else (model_state["active"] or key)
     key = key if key in models.MODELS else "sd-turbo"
     pipeline(key)
     img = start
     for i in range(1, frames + 1):
         moved = Image.blend(_step_view(img, zoom, rot), _view_at(start, zoom, rot, i), 0.5)
+        t = time.time()
         img = _render(key, moved, prompt, strength, 4, seed)
+        if rest:
+            rest(time.time() - t)
         emit(i - 1, img)
 
 

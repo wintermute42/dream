@@ -588,6 +588,45 @@ Nur Helligkeit und Farbe ändern sich – **im Bild verschiebt und verbiegt sich
   Violett in der Tiefsee, Weiß mit einem Siegelrot in Tusche, Grün, Türkis und Violett in Aurora, Magenta, Cyan und
   Gelb in der Fraktalwelt, Gold und Zinnober in Yantra. Wo das Traumbild selbst eine kräftige Farbe hat, nimmt das
   Muster etwas davon an (am meisten in Klassisch, Rauch und Organisch), dazu ein wenig von den beiden Lichtern.
+- **Tempo des Lichts** (`depth_tempo`, 0,5 × bis 4 ×, 1 × wie bisher; auch als MIDI- und Drehregler-Ziel): wie schnell
+  die Lichter kreisen, die Muster fließen, Ringe und Lichtscheiben laufen, Wasserlicht, Gitter und Wellen fließen. Mit Musik bleiben Ringe und Atem im
+  Takt: unter 0,75 × bei jedem zweiten Schlag, ab 1,5 × zweimal pro Schlag, ab 3 × die Ringe viermal pro Schlag (der Atem
+  bleibt bei zweimal: mit ihm schwillt das ganze Licht, schneller würde es flackern). Ohne Musik wird ihr Eigentakt kürzer oder länger.
+- **Bewegung des Lichts** (#350, die Auswahl unter den Reglern, `depth_move`; kein eigener Regler – die zwei Regler oben
+  sagen, wie stark):
+  - **◯ Kreisen** (Standard, wie bisher): Die zwei Lichter kreisen um das Motiv, ab und zu läuft eine Welle von hinten nach vorn.
+  - **◎ Konzentrisch, im Beat:** Lichtringe laufen vom Motiv aus durch die Tiefe des Raums nach außen – bei jedem Beat
+    einer; ohne Musik in einem ruhigen eigenen Takt (alle 1,8 s), höchstens vier zugleich.
+  - **◉ Atmen:** Die zwei Lichter bleiben stehen und schwellen im Beat an und ab (ein Atemzug auf zwei Beats; ohne Musik
+    alle 4,5 s).
+  - **≋ Durch die Tiefe:** Eine Lichtscheibe wandert schräg durch den Raum und beleuchtet, was gerade dort steht: Über
+    die Wand dahinter zieht sie als Band und knickt um das Motiv, das näher ist. Eine bei jedem Beat, abwechselnd von
+    vorn nach hinten und von hinten nach vorn, von beiden Seiten.
+  - **≈ Wasserlicht:** Ein Netz heller Linien wie auf dem Grund eines Beckens spielt über alles und steht nie still.
+    Es liegt auf dem Motiv und bricht an dessen Rand, weil Näheres es verschiebt. Ein Beat lässt es aufleuchten und
+    schneller fließen.
+  - **⬡ Lichtformen über dem Motiv:** Ein Muster aus geometrischen Figuren liegt über dem Raum und fließt weiter,
+    seine Linien in den drei Farben der Stilwelt: Waben, Dreiecke, verschachtelte Rauten oder Ringe in Feldern. Wo
+    etwas näher ist, wird das Muster zur Seite gedrückt: Es biegt sich über das Motiv und zeigt seine Form. Bei jedem
+    Beat dreht es und blendet in die nächste von acht Figuren; ein Beat macht die Linien breiter.
+  - **◌ Kreuzende Wellen:** Ringe laufen von drei Stellen zugleich aus – vom Motiv und von den zwei Lichtern – durch
+    die Tiefe des Raums. Wo sie sich treffen, leuchten sie, dazwischen löschen sie sich aus, und das Muster wandert,
+    weil die Lichter kreisen. Ein Beat schiebt die Ringe an.
+  - **Farben:** Alle außer Kreisen und Atmen nehmen die drei Farben der Stilwelt (die der Muster); bei einem Drop der Musik springen
+    sie eine weiter. **Schatten:** Ihr Licht kommt von vor dem Motiv, also wirft
+    das Motiv einen weichen Schatten nach hinten – er blitzt auf, wenn das Licht durchläuft;
+    nie eine harte Kante. **Muster:** Mit ihnen leuchten die Muster entlang der Konturen nur dort auf, wo das
+    Licht gerade durchläuft.
+  - Eine andere Wahl blendet erst aus, dann die neue ein; die Lichter gleiten, sie springen nie. Auch hier ändern sich
+    nur Helligkeit und Farbe – ein Gesicht bleibt, wie es ist, und die Ausgabefenster zeigen dasselbe.
+  - **MIDI und Drehregler-Box:** Tasten „Taste: Licht – Kreisen / Konzentrisch / Atmen / durch die Tiefe / Wasserlicht / Lichtgitter / kreuzende Wellen“, „nächste Bewegung des
+    Lichts“ und „vorige …“ (Aktionen `light_circle`, `light_rings`, `light_breathe`, `light_scan`, `light_water`, `light_grid`, `light_waves`, `light_next`,
+    `light_prev`); der Schalter der Drehregler-Box kann jede davon übernehmen, und ein **Knopf** kann „nächste Bewegung des
+    Lichts“ nehmen: nach rechts die nächste, nach links die vorige (Schritt für Schritt), Drücken: Kreisen; sein Licht ist
+    umso heller, je weiter hinten die Bewegung in der Liste steht.
+  - **Autopilot** (mit „Tiefeneffekte einbeziehen“): Alle zwei bis vier Phrasen wählt er eine Bewegung, die zur Stimmung
+    passt – ruhig: Atmen, Kreisen oder Wasserlicht, lebhaft: Ringe, Gitter, Lichtscheiben oder Wellen –, und ein Drop lässt die Ringe laufen. Eine von Hand
+    gewählte Bewegung bleibt eine Weile.
 - **Gesichter bleiben fast frei:** Dream sucht Gesichter mit Apples Vision, nur auf diesem Mac, und nimmt die Muster dort auf
   ein Fünftel zurück. Es merkt sich nur ihren Platz im Bild (bis zu vier). Auch wo das Bild feine Einzelheiten hat, etwa
   Augen und Haare, treten die Muster zurück.
@@ -855,9 +894,55 @@ Statt eigene Bilder vorzubereiten, lässt du Dream gezielt ein Bild oder einen k
   **🗑 Alle löschen** unter der Galerie fragt einmal nach. Läuft das Gelöschte gerade als Eingang, träumt Dream aus
   dem aktuellen Bild weiter. Mit 💾 gespeicherte Kopien in `~/Pictures/Dream/` bleiben.
 
+### Bilder und Clips von selbst (#352)
+
+Dream kann auch von selbst immer wieder ein neues Bild oder einen neuen Clip erzeugen – eine endlose Reise von Bild zu
+Bild, ohne dass du tippen musst:
+
+- **✨ Automatik: neue Bilder und Clips von selbst** – ein Schalter (`auto_make`) unter dem Eingang, zu sehen bei den
+  Eingängen **Bild** und **Video**; Dream Control hat ihn in der Karte „Bild & Clip erzeugen“. Beim Eingang Bild
+  erzeugt Dream neue Bilder, bei Video neue Clips. Es gibt keinen Abstand zu wählen: Dream erzeugt sie **so schnell,
+  wie es geht, ohne den Traum merklich zu bremsen** (unten). Eine Zeile unter dem Schalter sagt, was er gerade tut. Bei einem anderen Eingang ist der
+  Schalter ausgegraut und sagt, warum („nicht bei Kamera“).
+- Der Text ist der von **✨ Bild**: der Prompt des Traums, wie er gerade gemalt wird (mit den Inspirationen und den
+  Worten des Autopiloten – wechselt eine Playlist oder der Autopilot die Szene, ändert sich auch das nächste Bild),
+  oder „… anderer Text“. Jedes Bild bekommt einen neuen Seed.
+- Erzeugt wird **im Hintergrund**: Nach jedem Durchgang wartet der Renderer dreimal so lange, wie der Durchgang
+  gedauert hat. So nimmt er höchstens ein Viertel der Grafikkarte, und der Traum malt dazwischen weiter (ein
+  Durchgang selbst hält die Karte für seine Dauer, auf dem Mac etwa eine halbe Sekunde). **Nach jedem Bild oder Clip
+  macht Dream eine Pause**, anfangs so lang, wie das Erzeugen gedauert hat. Dream vergleicht die Bilder pro
+  Sekunde des Traums während des Erzeugens mit denen davor: Fielen sie unter 90 %, wird die nächste Pause länger (bis
+  zum Zwölffachen), sonst kürzer (bis zur Hälfte; ein Bild nie früher als 4 s nach dem letzten, ein Clip 30 s). Ein
+  neues entsteht erst, wenn das letzte gezeigt wurde. Das erste entsteht sofort beim Einschalten.
+- Das neue Bild oder der neue Clip **übernimmt weich** (Überblendung), nie mit hartem Schnitt. Ein Clip läuft in
+  Schleife, bis der nächste kommt.
+- **Mit Zoom-Sog** und der Kamerafahrt durchs Bild (#351) **wechselt die Kamera von Bild zu Bild**: Sie fährt in eine
+  interessante Stelle; ist sie dort angekommen, erscheint das nächste Bild aus dieser Stelle heraus, und die Kamera
+  sucht sich darin die nächste Stelle. Der **Zoom-Sog bestimmt, wie schnell** die Bilder wechseln. Das nächste Bild
+  ist ein **neues**, sobald eines fertig ist; sonst geht die Kamera durch die Bilder des Stapels – zuerst die noch
+  nicht gezeigten (das neueste zuerst), dann das am längsten nicht gezeigte. Ein neues Bild, das die Kamera binnen
+  einer Minute nicht erreicht, kommt trotzdem. **Ohne Zoom-Sog** übernimmt ein neues Bild weich, sobald das letzte
+  15 s da war (ein Clip 30 s); die älteren Bilder des Stapels werden dann nicht durchgewechselt.
+- **Der Stapel:** Was Dream von selbst erzeugt, landet auf einem eigenen Stapel, nicht in der Galerie (die behält, was
+  du von Hand erzeugst). Der Stapel hält die **letzten 5 Bilder** und die **letzten 5 Clips**; ein neues ersetzt das
+  älteste, dessen Dateien gelöscht werden – so füllt nichts die Platte. Die fünf Plätze unter dem Schalter zeigen ihn
+  (Bilder beim Eingang Bild, Clips bei Video), das Bild auf der Bühne trägt „läuft“. Antippen zeigt eines; **💾**
+  speichert ein Bild dauerhaft (~/Pictures/Dream), einen Clip behältst du wie bisher mit 💾 in der Library. Beim
+  Neustart von Dream ist der Stapel leer. Dream Control zeigt den Stapel nicht.
+- **Groß unter der Maus:** Bleibt die Maus im Bedienfeld auf einer kleinen Vorschau stehen – einem Bild der Galerie
+  oder des Stapels, einem Clip des Stapels oder der Library –, erscheint es groß daneben (ein Clip läuft stumm in
+  Schleife). Die Vorschau schwebt über dem Bedienfeld, nichts verschiebt sich, und sie verschwindet, sobald die Maus
+  weggeht. Nur mit Maus, nicht auf einem Touchscreen.
+- **Hand und Autopilot:** Ein Bild, Clip oder eine Datei, die du von Hand wählst, wird gezeigt wie jedes andere: ohne
+  Zoom-Sog bleibt es seine 15 s (ein Clip 30 s), mit Zoom-Sog, bis die Kamera in ihrer Stelle angekommen ist. Solange der Eingang seine Bilder
+  selbst erzeugt, lässt der Autopilot den Eingang in Ruhe – kein „zurück in den Traum“, keine Kamera, keine eigenen
+  Bilder – und wechselt nur Szene und Playlist. Ein ✨ Bild von Hand wartet währenddessen, bis das gerade entstehende
+  fertig ist („Es wird schon gerechnet“).
+- „Läuft gerade“ sagt „(von selbst erzeugt)“.
+
 Gut zu wissen:
 - Gerechnet wird dort, wo auch der Traum rechnet (Mac oder Cloud-GPU). Der Traum ruckelt währenddessen etwas,
-  weil sich beide die GPU teilen.
+  weil sich beide die GPU teilen (selbst erzeugte Bilder und Clips nehmen höchstens ein Viertel davon, siehe oben).
 - Die Bühne bzw. das Bedienfeld muss offen sein, auch wenn du am Handy auf „Erzeugen“ tippst.
 - Clips brauchen **ffmpeg** auf dem Mac (`brew install ffmpeg`); fehlt es, sagt Dream das in der Karte.
 - Es ist kein echtes Videomodell: Die Bewegung ist eine Kamerafahrt durch den Traum. Clips für die Dauer sammelt die
@@ -3647,6 +3732,8 @@ Licht jedes Knopfs leuchtet.
 - **Drehen:** jede Raststufe ist ein Schritt – 1/50 des Reglerbereichs bei langsamem Drehen, bis zum Fünffachen bei
   schnellem. Der Regler gleitet hin und bewegt sich im Bedienfeld und auf dem Handy mit.
 - **Drücken** eines Knopfs setzt seinen Regler auf den Standardwert (wie „Zurücksetzen“ für einen Regler).
+- **Eine Auswahl auf einem Knopf** (#350): Ein Knopf kann auch „Taste: nächste Bewegung des Lichts“ nehmen – dann schaltet
+  er durch die Bewegungen des Tiefenlichts, rechts die nächste, links die vorige, Schritt für Schritt; Drücken bringt Kreisen.
 - **Das Licht** jedes Knopfs zeigt den Wert seines Reglers als Helligkeit, in einer eigenen Farbe pro Ziel (die Kacheln
   im Bedienfeld zeigen dieselbe Farbe); unbelegt: aus. Nichts blinkt. Solange Dream nicht zuhört (nicht läuft), sind die
   Lichter aus.
@@ -4503,7 +4590,7 @@ ein neues Bild übernimmt), dazu den Rückfall, wenn der Grafik-Kontext verloren
 dass die Kette sparsam zeichnet (#210: nichts, solange sich nichts bewegt, die Zeichenfläche nicht feiner als das
 Bild), und #205: dass der Morph entlang eines Flussfelds auf halbem Weg ein verschobenes Bild zeigt, wo die
 Überblendung es doppelt zeigt – auch innerhalb der Bewegung der Kamera –, und dass die stärkste Glättung beim neuen
-Bild ankommt; #282: dass das Feld der Bewegung das Bild dorthin verschoben zeigt, wohin es schiebt, in Ruhe nichts verbiegt und beim selben Feld nichts neu zeichnet, und dass das Schärfen ein Bild verändert, ein glattes aber genau so lässt. `uv run pytest tests/test_depth.py` und `node --test tests/js/depthlight.test.mjs` (#344) prüfen das Tiefenlicht ohne Modell (Helligkeit steht für Nähe): die Karten und ihre Dateien, Schnitte, Flackern, was vorab gerechnet und was aufgeräumt wird, die Live-Route, den Weg der Lichter und welche Tiefe ein Bild bekommt; `gl-stage.test.mjs` prüft im echten Shader, dass das Licht um eine Figur scheint, die Figur dunkel davor steht und jede Kante im Bild bleibt, wo sie ist, und dass die Muster einer runden Form folgen, wandern und ohne Tiefe fehlen. `node --test tests/js/motionfield.test.mjs` (#282) spielt simulierte Bewegungen Bild für Bild in das Bewegungsfeld (eine Kamera mit 30, ein Bildschirm mit 60 Bildern pro Sekunde): Eine Hand schiebt das Bild um sich herum in ihre Richtung und nichts weit weg, keine Verschiebung länger als die Grenze, da schon in den ersten Kamerabildern und nach einem kurzen Nachlauf wieder genau nichts, das Zittern eines ruhigen Körpers bewegt nichts, ein springender Punkt ist ein neuer, Punkte ohne Namen werden verfolgt, zwei Gelenke eines Arms addieren sich nicht, das Raster nimmt das Bildformat an, und das gepackte Feld für die Ausgabefenster passt durch die Weiterleitung und kommt gleich wieder heraus; mit `KEEP=1` bleibt die Seite offen und zeigt beide Bilder nebeneinander. `node --test tests/js/window.test.mjs` (#214)
+Bild ankommt; #282: dass das Feld der Bewegung das Bild dorthin verschoben zeigt, wohin es schiebt, in Ruhe nichts verbiegt und beim selben Feld nichts neu zeichnet, und dass das Schärfen ein Bild verändert, ein glattes aber genau so lässt. `uv run pytest tests/test_depth.py` und `node --test tests/js/depthlight.test.mjs` (#344) prüfen das Tiefenlicht ohne Modell (Helligkeit steht für Nähe): die Karten und ihre Dateien, Schnitte, Flackern, was vorab gerechnet und was aufgeräumt wird, die Live-Route, den Weg der Lichter und welche Tiefe ein Bild bekommt; `gl-stage.test.mjs` prüft im echten Shader, dass das Licht um eine Figur scheint, die Figur dunkel davor steht und jede Kante im Bild bleibt, wo sie ist, und dass die Muster einer runden Form folgen, wandern und ohne Tiefe fehlen; #350: die vier Bewegungen des Lichts (ein Ring bei jedem Beat und in eigenem ruhigem Takt, der Atem, der anschwillt und stehen bleibt, der Fächer von Seite zu Seite, die vom Drop weitergeschalteten Farben, kein Sprung beim Wechsel – `depthlight.test.mjs`), und im Shader, dass ein Ring den Raum in seiner Farbe beleuchtet, der Schatten der nahen Figur ihn dahinter abdunkelt, der Fächer die Seite beleuchtet, zu der er zeigt, keine Kante wandert und die Muster aufleuchten, wo ein Ring durchläuft. `node --test tests/js/motionfield.test.mjs` (#282) spielt simulierte Bewegungen Bild für Bild in das Bewegungsfeld (eine Kamera mit 30, ein Bildschirm mit 60 Bildern pro Sekunde): Eine Hand schiebt das Bild um sich herum in ihre Richtung und nichts weit weg, keine Verschiebung länger als die Grenze, da schon in den ersten Kamerabildern und nach einem kurzen Nachlauf wieder genau nichts, das Zittern eines ruhigen Körpers bewegt nichts, ein springender Punkt ist ein neuer, Punkte ohne Namen werden verfolgt, zwei Gelenke eines Arms addieren sich nicht, das Raster nimmt das Bildformat an, und das gepackte Feld für die Ausgabefenster passt durch die Weiterleitung und kommt gleich wieder heraus; mit `KEEP=1` bleibt die Seite offen und zeigt beide Bilder nebeneinander. `node --test tests/js/window.test.mjs` (#214)
 öffnet vier Traum-Fenster verschiedener Größe im selben Browser und ist selbst ihr Dream (es spricht ihren Bilderstrom):
 je ein großes Motiv, der Traum als Wolken mit Dunkel dazwischen, das Augenpaar, das gemeinsam schaut, ein gemaltes
 Gesicht, das sich über seine Punkte bewegt, und eines ohne Punkte, das still bleibt, ein Motiv, das von einem Fenster ins

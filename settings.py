@@ -111,6 +111,7 @@ def _fx(v: str) -> str:
 WORLDS = ("classic", "deepsea", "ink", "etching", "aurora", "smoke", "fractal", "yantra", "geometry", "mushroom", "organic")
 
 # #343, #345: the looks for the motif, each a material with a motif and its light (static/depthlight.js: BODIES)
+LIGHT_WAYS = ("circle", "rings", "breathe", "scan", "water", "grid", "waves")   # #350: how the depth light moves (static/depthlight.js WAYS)
 BODY_LOOKS = ("rings", "deepsea", "aurora", "gold", "henna", "ink", "dream", "dreamlight")
 
 
@@ -325,6 +326,14 @@ SETTINGS: dict[str, Setting] = {
                        help="Soft lights wander around and behind what the dream shows, as if they were in the room: Dream estimates the depth of every picture. Nothing in the picture moves or bends"),
     "depth_lines": num(0.0, 0.0, 1.0, target=True, weight=0.6, step=0.05, label="Patterns of light along the contours", fmt="pct", off="off",
                        help="Lines of light lie on the forms of the picture, follow a body and run around it. They wander and come and go with the lights; the style world gives them their motif. On faces they step back"),
+    "depth_tempo": num(1.0, 0.5, 4.0, target=True, step=0.05, label="Tempo of the light", fmt="times",
+                       help="How fast the lights and the patterns move: from half as fast to four times as fast. With music the rings and the breath keep to the beat – every second beat when slow, twice a beat when fast, the rings four times a beat at the top"),
+    # #350: how the depth light moves – one of LIGHT_WAYS (static/depthlight.js WAYS); MIDI buttons and the knob box
+    # choose it with the actions light_<way>, light_next and light_prev (midi.ACTIONS)
+    "depth_move": text("circle", choices=LIGHT_WAYS, label="Movement of the light",
+                       names=(("circle", "◯ Circling"), ("rings", "◎ Concentric, on the beat"), ("breathe", "◉ Breathing"), ("scan", "≋ Through the depth"),
+                              ("water", "≈ Water light"), ("grid", "⬡ Shapes of light over the motif"), ("waves", "◌ Crossing waves")),
+                       help="How the light moves through the room: the two lights circle the motif; rings run from the motif outwards, one at every beat; the light swells and ebbs with the beat; sheets of light go through the depth of the room; a net of light as under water plays over everything; lines of light lie over the room and bend over the motif; rings from three places cross each other. They take the style world's colours, a drop turns them on; the patterns light up where the light passes"),
     # #343: the motif transformed – how much (a person before the camera, a picture, a clip, the dream), in which look
     # ("": as the style world has it).
     "body_amt": num(0.0, 0.0, 1.0, target=True, weight=0.6, step=0.05, label="More or less transformation of the motif", fmt="pct", off="off",
@@ -403,6 +412,11 @@ SETTINGS: dict[str, Setting] = {
     "clip_speed": num(1.0, 0.0, 2.0, target=True, step=0.01, label="Clip speed"),
     "clip_order": text("one", choices=("one", "all", "shuffle"), label="After a clip",
                        names=(("one", "The same again"), ("all", "The next of the list"), ("shuffle", "One by chance"))),
+    # #352: the automatic – new pictures (input "Picture") and clips (input "Video") made by themselves from the prompt,
+    # as fast as the live dream allows (render.gentle, static/automake.js); with the zoom pull the camera travels from
+    # picture to picture through the gallery, new ones first
+    "auto_make": flag(False, label="✨ Automatic: new pictures and clips by themselves",
+                      help="Dream makes new pictures (input “Picture”) or clips (input “Video”) from the prompt by itself – as fast as it can without slowing the dream noticeably. With the zoom pull the camera travels from picture to picture through the gallery, new ones first: the zoom pull sets how fast. Only the last few clips made this way stay"),
     "claude": flag(True, label="Dream may ask Claude"),
     "claude_month": num(20.0, 0.0, 100.0, step=1, label="Claude: at most per month", fmt="usd"),
     "claude_day": num(5.0, 0.0, 50.0, step=0.5, label="Claude: at most per day", fmt="usd"),

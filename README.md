@@ -566,6 +566,43 @@ colour change – **nothing in the picture moves or bends, so a face stays the f
   the deep sea, white with a seal red in ink, green, turquoise and violet in the aurora, magenta, cyan and yellow in
   the fractal world, gold and vermilion in yantra. Where the dream's own picture has a strong colour, the pattern takes
   some of it (most in classic, smoke and organic), and a little of the two lights.
+- **Tempo of the light** (`depth_tempo`, 0.5 × to 4 ×, 1 × as before; also a MIDI and knob target): how fast the lights
+  go round, the patterns flow, the rings and sheets run, water, grid and waves flow. With music the rings and the breath keep to the beat:
+  below 0.75 × every second beat, from 1.5 × twice a beat, from 3 × the rings four times a beat (the breath stays at
+  twice: the whole light swells with it, and faster it would flicker). Without music their own time gets shorter or longer.
+- **Movement of the light** (#350, the choice below the sliders, `depth_move`; no slider of its own – the two above set
+  how strong):
+  - **◯ Circling** (the default, as before): the two lights go round the motif, now and then a wave runs from far to near.
+  - **◎ Concentric, on the beat:** rings of light run from the motif outwards through the depth of the room – one at
+    every beat; without music in a calm time of their own (one every 1.8 s), at most four at once.
+  - **◉ Breathing:** the two lights stay where they are and swell and ebb with the beat (one breath every two beats;
+    without music one every 4.5 s).
+  - **≋ Through the depth:** a sheet of light goes slanted through the room and lights what stands just there: it
+    crosses the wall behind as a band and bends around the motif, which is nearer. One at every beat, in turn from
+    near to far and from far to near, from either side.
+  - **≈ Water light:** a net of bright lines as on the ground of a pool plays over everything and never stands still.
+    It lies on the motif and breaks at its edge, because what is nearer shifts it. A beat lets it flare and flow faster.
+  - **⬡ Shapes of light over the motif:** a pattern of geometric figures lies over the room and flows on, its lines in
+    the world's three colours: a honeycomb, triangles, nested diamonds or rings in cells. Where something is nearer the
+    pattern is pushed aside, so it bends over the motif and shows its shape. At every beat it turns and fades into the
+    next of eight figures; a beat makes the lines broader.
+  - **◌ Crossing waves:** rings run out from three places at once – the motif and the two lights – through the depth of
+    the room. Where they meet they shine, between they cancel out, and the pattern wanders as the lights go round. A
+    beat pushes the rings on.
+  - **Colours:** all of them but circling and breathing take the three colours of the style world (those of the patterns); at a drop of the music
+    they turn on by one. **Shadow:** their light comes from in front of the motif , so
+    the motif throws a soft shadow behind it – it flashes up when the light runs through; never a
+    hard edge. **Patterns:** with them the patterns along the contours light up only where the light passes.
+  - Another choice fades out first, then the new one fades in; the lights glide, they never jump. Only brightness and
+    colour change here too – a face stays as it is, and the output windows show the same.
+  - **MIDI and knob box:** buttons “Button: light – circling / concentric / breathing / through the depth / water light / grid / crossing waves”, “next movement of the
+    light” and “… before” (actions `light_circle`, `light_rings`, `light_breathe`, `light_scan`, `light_water`, `light_grid`, `light_waves`, `light_next`,
+    `light_prev`); the knob box's switch can take any of them, and a **knob** can take “next movement of the light”: turned
+    right the next way, left the one before (one step at a time), pressed: circling; its light is brighter the further on
+    the way is.
+  - **Autopilot** (with “Include the depth effects”): every two to four phrases it chooses a way that fits the mood –
+    calm: breathing, circling or the water light, lively: rings, the grid, the sheets or the waves –, and a drop sets the rings running. A way you choose by hand
+    stays for a while.
 - **Faces stay nearly free:** Dream looks for faces with Apple's Vision, on this Mac only, and takes the patterns back to a
   fifth there. It keeps nothing but their place in the picture (up to four). Where the picture has fine detail, such as
   eyes and hair, the patterns step back as well.
@@ -820,9 +857,52 @@ Instead of preparing your own pictures, let Dream make a picture or a short clip
   gallery asks once. If the deleted one is the input right now, Dream dreams on from the current picture. Copies saved
   with 💾 in `~/Pictures/Dream/` stay.
 
+### Pictures and clips by themselves (#352)
+
+Dream can also make a new picture or clip on its own, again and again – an endless journey from picture to picture
+without a tap:
+
+- **✨ Automatic: new pictures and clips by themselves** – one switch (`auto_make`), below the input, shown with the
+  inputs **Picture** and **Video**; Dream Control has it in the card “Make picture & clip”. With the input Picture
+  Dream makes new pictures, with Video new clips. No interval to choose: Dream makes them **as fast as it can
+  without slowing the dream noticeably** (below). A line under the switch says what it does right now. With another input the switch is greyed and says why
+  (“not with Camera”).
+- The text is the one **✨ Picture** takes: the dream's prompt as it is painted right now (with the inspirations and the
+  autopilot's words, so a playlist or the autopilot changing the scene changes the next picture too), or “a text
+  other than the prompt …”. Every picture gets a new seed.
+- It is made **in the background**: after each pass the renderer waits three times as long as the pass took, so it
+  takes at most a quarter of the graphics card and the dream keeps painting in between (one pass still holds the card
+  for its own length, about half a second on the Mac). **After each picture or clip it rests**, at first as long
+  as making took. Dream compares the dream's pictures per second while it made one with those before: fell
+  they below 90 %, the next rest gets longer (up to twelve times), otherwise shorter (down to half; a picture never
+  sooner than 4 s after the last, a clip 30 s). A new one is only made when the last one has been shown. The first
+  one is made as soon as you switch it on.
+- The new picture or clip **takes over softly** (crossfade), never with a cut. A clip loops until the next one comes.
+- **With the zoom pull** and the camera travelling through the picture (#351) **the camera goes from picture to
+  picture**: it travels into an interesting spot; when it has arrived there, the next picture comes out of that spot
+  and the camera picks its next spot in it. The **zoom pull sets how fast** the pictures change. The next picture is
+  a **new one** whenever one is ready; otherwise the camera goes through the pictures of the stack – those not shown
+  yet first (the newest first), then the one not shown for the longest time. A new picture the camera does not reach
+  within a minute comes anyway. **Without the zoom pull** a new picture takes over softly once the last one was there
+  for 15 s (a clip 30 s), and the stack's older pictures are not gone through.
+- **The stack:** what Dream makes by itself goes onto a stack of its own, not into the gallery (that keeps what you
+  made by hand). The stack holds the **last 5 pictures** and the **last 5 clips**; a new one replaces the oldest, whose
+  files are deleted – so nothing fills the disk. The five places below the switch show it (pictures with the input
+  Picture, clips with Video), the one on the stage is marked “running”. Tap one to show it; **💾** saves a picture for
+  good (~/Pictures/Dream), a clip is kept with 💾 in the library as before. The stack is gone when Dream restarts. Dream
+  Control does not show the stack.
+- **Large under the mouse:** rest the mouse on a small preview in the panel – a picture of the gallery or of the stack,
+  a clip of the stack or of the library – and it is shown large beside it (a clip plays muted, in a loop). It floats
+  above the panel, nothing moves, and it goes when the mouse leaves. Only with a mouse, not on a touch screen.
+- **Hand and autopilot:** a picture, clip or file you choose by hand is shown like any other: without the zoom pull it
+  stays its 15 s (a clip 30 s), with the zoom pull until the camera has arrived in its spot. While the input makes its own pictures the autopilot keeps
+  the input – no “back to the dream”, no camera, no pictures of its own – and only changes the scene and the playlist.
+  A ✨ Picture by hand meanwhile waits until the one being made is done (“Already computing”).
+- “Now running” says “(made by itself)”.
+
 Good to know:
 - It is computed where the dream computes (Mac or cloud GPU). The dream stutters a little meanwhile because both
-  share the GPU.
+  share the GPU (pictures and clips made by themselves take at most a quarter of it, see above).
 - The stage or panel must be open, also when you tap “Make” on the phone.
 - Clips need **ffmpeg** on the Mac (`brew install ffmpeg`); if it is missing, Dream says so in the card.
 - It is not a real video model: the movement is a camera ride through the dream.
@@ -3421,6 +3501,8 @@ sensors)” the line under “Knob box” says “connected”, the chip line sh
 - **Turning:** every detent is one step – 1/50 of the slider's range when you turn slowly, up to five times that when
   you turn fast. The slider glides there and moves along in the panel and on the phone.
 - **Pressing** a knob brings its slider home (its default value, as “Reset” does for one slider).
+- **A choice on a knob** (#350): a knob can also take “Button: next movement of the light” – then it steps through the
+  ways of the depth light, right the next, left the one before, one step at a time; a press brings circling.
 - **The light** of each knob shows its slider's value as brightness, in a colour of its own per target (the tiles in the
   panel show the same colour); unassigned: dark. Nothing blinks. While Dream does not listen (not running), the lights
   are off.
@@ -4202,7 +4284,7 @@ and every step of the chain (cross-fade, motion, smoothing, touch layers, colour
 picture keeps its place when a new picture takes over), plus the fallback when the
 graphics context is lost, that the chain draws sparingly (#210: nothing while nothing moves, the canvas no finer
 than the picture), and #205: that the morph along a flow field shows a moved picture half-way where the cross-fade
-shows it twice – also within the camera's motion – and that the strongest smoothing arrives at the new picture; #282: that the movement's field shows the picture moved where it pushes, bends nothing at rest and draws nothing new for the same field, and that the sharpening changes a picture but leaves a flat one exactly as it is. `uv run pytest tests/test_depth.py` and `node --test tests/js/depthlight.test.mjs` (#344) test the depth light without a model (brightness stands in for nearness): the maps and their files, cuts, flicker, what is made ahead and what is cleared away, the live route, the lights' way and which depth a picture gets; `gl-stage.test.mjs` checks in the real shader that the light shines around a figure, that the figure stands dark before it, and that every edge of the picture stays where it is, and that the patterns follow a round form, wander, and are not there without depth. `node --test tests/js/motionfield.test.mjs` (#282) plays simulated movements into the motion field frame by frame (a camera at 30, a screen at 60 frames per second): a hand pushes the picture around it its way and nothing far away, no shift longer than the limit, there within the first camera frames and settled back to exactly nothing after a short wake, a still body's jitter moves nothing, a jumping point is a new one, points without a name are followed, two joints of one arm do not add up, the grid takes the picture's format, and the packed field for the output windows fits the relay and comes out the same; with `KEEP=1` the page stays open and shows both pictures side by side. `node --test tests/js/window.test.mjs` (#214) opens four dream windows of different sizes in the same browser and is
+shows it twice – also within the camera's motion – and that the strongest smoothing arrives at the new picture; #282: that the movement's field shows the picture moved where it pushes, bends nothing at rest and draws nothing new for the same field, and that the sharpening changes a picture but leaves a flat one exactly as it is. `uv run pytest tests/test_depth.py` and `node --test tests/js/depthlight.test.mjs` (#344) test the depth light without a model (brightness stands in for nearness): the maps and their files, cuts, flicker, what is made ahead and what is cleared away, the live route, the lights' way and which depth a picture gets; `gl-stage.test.mjs` checks in the real shader that the light shines around a figure, that the figure stands dark before it, and that every edge of the picture stays where it is, and that the patterns follow a round form, wander, and are not there without depth; #350: the four ways of the light (a ring at every beat and in a calm time of its own, the breath that swells and stays, the fan from side to side, the colours turned on by a drop, no jump between ways – `depthlight.test.mjs`), and in the shader that a ring lights the room in its colour, the near figure's shadow darkens it behind, the fan lights the side it turns to, no edge moves and the patterns light up where a ring passes. `node --test tests/js/motionfield.test.mjs` (#282) plays simulated movements into the motion field frame by frame (a camera at 30, a screen at 60 frames per second): a hand pushes the picture around it its way and nothing far away, no shift longer than the limit, there within the first camera frames and settled back to exactly nothing after a short wake, a still body's jitter moves nothing, a jumping point is a new one, points without a name are followed, two joints of one arm do not add up, the grid takes the picture's format, and the packed field for the output windows fits the relay and comes out the same; with `KEEP=1` the page stays open and shows both pictures side by side. `node --test tests/js/window.test.mjs` (#214) opens four dream windows of different sizes in the same browser and is
 their Dream itself (it speaks their picture stream): one large motif each, the dream as clouds with darkness between,
 the pair of eyes looking together, a painted face that moves by its points and one without points that stays still, a
 motif wandering from one window to another, wave, blush and trance, and a weak device drawing fewer pixels; with

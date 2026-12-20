@@ -102,6 +102,8 @@ async def midi_loop():
                 await hub.apply({"clutch": not hub.state["clutch"]}, by="midi")
             elif a == "dance_set":                     # #251: the next movement set, round and round
                 await hub.apply({"dance_set": next_set(hub.state["dance_set"])}, by="midi")
+            elif a.startswith("light_"):               # #350: how the depth light moves – the named way, or the next
+                await hub.apply({"depth_move": midi.light_for(a, hub.state.get("depth_move"))}, by="midi")
             elif a.startswith("mode_"):                # the input: the named one, or the next, round and round
                 await hub.apply({"mode": midi.mode_for(a, hub.state.get("mode"))}, by="midi")
             elif a.startswith("dance_"):               # #243: "good"/"bad" for the dance lab – the stage keeps the moment

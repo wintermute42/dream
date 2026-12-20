@@ -15,6 +15,9 @@ firmware/lib/DreamRadio/src/DreamKnobs.h). It is a controller like a MIDI one, r
   mapping of its own there does what it does with the switch off. Learned like the others – flip the switch on first,
   then "Learn" and turn the knob. The ninth LED glows white while a second layer is in use and the switch has no
   colour of its own.
+- #350: a knob may also step through a choice (`midi.STEPS`: "light_next", how the depth light moves): a turn to the
+  right the next one, to the left the one before – one step at a time, however fast it is turned (STEP_S) –, a press
+  the first one. Its LED shows which one is on as brightness.
 - Each knob's LED shows its target's value as brightness, in a colour of its own per target (COLOURS); unassigned:
   dark. The ninth LED, beside the switch, shows the switch's colour while it is on. Nothing blinks.
 
@@ -35,6 +38,7 @@ DEFAULTS = {f"{PREFIX}k{n + 1}": t for n, t in
 STEP = 1 / 50                    # of the range, per detent turned slowly
 FAST = 5.0                       # turned fast: at most this many times as far
 SLOW_RATE = 8.0                  # detents a second up to which a knob moves by STEP exactly
+STEP_S = 0.3                     # s: a knob that steps through a choice (#350) takes at most one step this often
 AIM_FOR = 0.6                    # s: a turn goes on from where the last one sent its target, not from the gliding value
 BRIGHT = 48                      # of 255: an LED at its brightest – readable on a dark stage, never glaring
 DIM = 0.08                       # an assigned knob at its lowest value still glows this much (it is assigned)
@@ -42,7 +46,7 @@ DIM = 0.08                       # an assigned knob at its lowest value still gl
 COLOURS = {
     "strength": (255, 40, 200), "mix": (150, 60, 255), "rot": (0, 220, 255), "zoom": (40, 90, 255),
     "hue": (255, 120, 0), "drift": (40, 255, 90), "fx_amt": (255, 220, 0), "master": (255, 255, 255),
-    "depth_light": (255, 200, 120), "body_amt": (255, 150, 0), "clip_speed": (0, 255, 160),
+"depth_light": (255, 200, 120), "depth_move": (255, 120, 60), "body_amt": (255, 150, 0), "clip_speed": (0, 255, 160),
 }
 PALETTE = ((255, 80, 80), (80, 255, 200), (200, 255, 60), (255, 150, 200), (120, 160, 255), (255, 190, 120))
 
@@ -120,6 +124,13 @@ def leds(mapping: dict, state: dict, switch_on: bool) -> bytes:
     for n in range(KNOBS):
         e = entry(mapping, knob_key(n + 1, switch_on))
         t = e and e.get("target")
+        steps = e and midi.STEPS.get(e.get("action"))
+        if steps:                                     # #350: a choice – the further on, the brighter
+            choices = settings.SETTINGS[steps[0]].choices
+            now = state.get(steps[0])
+            f = DIM + (1 - DIM) * ((choices.index(now) + 1) / len(choices) if now in choices else 0)
+            out += bytes(round(c * f * BRIGHT / 255) for c in colour(steps[0]))
+            continue
         if not t:
             out += b"\0\0\0"
             continue
@@ -156,6 +167,7 @@ class Box:
         self.accel = Accel()
         self.leds_said, self.leds_at = None, -1e9
         self.aim: dict = {}                  # target → (value, when): where the knob sent it, while the glide follows
+        self.stepped: dict = {}              # #350: knob → when it last stepped through a choice
 
     def view(self) -> dict:
         """For the panel: never a port's path."""
@@ -171,8 +183,8 @@ def _learn(mapping: dict, thr, learn: dict, key: str, kind: str) -> bool:
     t = learn.get("target")
     if not t:
         return False
-    if kind == "turn" and t not in midi.TARGETS:
-        return True                                   # learning goes on: a knob cannot be a button
+    if kind == "turn" and t not in midi.TARGETS and t not in midi.STEPS:
+        return True                                   # learning goes on: a knob cannot be a button (but a choice it steps through)
     entry_ = {"action": t} if t in midi.ACTIONS else {"target": t}
     mapping[key] = entry_
     midi.save_map(mapping)
@@ -197,6 +209,14 @@ def handle(mapping: dict, thr, learn: dict, state: dict, kind: str, n: int, valu
     if not e:
         return
     target = e.get("target")
+    steps = midi.STEPS.get(e.get("action")) if kind != "switch" else None
+    if steps:                                         # #350: a choice – one step a turn, the first one on a press
+        if kind == "press":
+            thr.act(steps[2])
+        elif value and now - box.stepped.get(n, -1e9) >= STEP_S:
+            box.stepped[n] = now
+            thr.act(e["action"] if value > 0 else steps[1])
+        return
     if kind == "turn" and target in midi.TARGETS:
         lo, hi = midi.TARGETS[target]
         aim, at = box.aim.get(target, (None, -1e9))

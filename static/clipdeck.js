@@ -367,6 +367,7 @@
       const t = el('span', 'cdthumbi'); if (w) t.style.width = w;
       const im = el('img'); im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.src = P.sameOrigin(c.thumb) || '';
       im.onerror = () => { im.remove(); };
+      if (c.url) { t.dataset.big = c.url; t.dataset.bigKind = 'clip'; }   // the mouse on it: the clip plays large (hoverview.js)
       t.append(im);
       return t;
     }
