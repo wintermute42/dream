@@ -588,6 +588,45 @@ Nur Helligkeit und Farbe ändern sich – **im Bild verschiebt und verbiegt sich
   Violett in der Tiefsee, Weiß mit einem Siegelrot in Tusche, Grün, Türkis und Violett in Aurora, Magenta, Cyan und
   Gelb in der Fraktalwelt, Gold und Zinnober in Yantra. Wo das Traumbild selbst eine kräftige Farbe hat, nimmt das
   Muster etwas davon an (am meisten in Klassisch, Rauch und Organisch), dazu ein wenig von den beiden Lichtern.
+- **Tempo des Lichts** (`depth_tempo`, 0,5 × bis 4 ×, 1 × wie bisher; auch als MIDI- und Drehregler-Ziel): wie schnell
+  die Lichter kreisen, die Muster fließen, Ringe und Lichtscheiben laufen, Wasserlicht, Gitter und Wellen fließen. Mit Musik bleiben Ringe und Atem im
+  Takt: unter 0,75 × bei jedem zweiten Schlag, ab 1,5 × zweimal pro Schlag, ab 3 × die Ringe viermal pro Schlag (der Atem
+  bleibt bei zweimal: mit ihm schwillt das ganze Licht, schneller würde es flackern). Ohne Musik wird ihr Eigentakt kürzer oder länger.
+- **Bewegung des Lichts** (#350, die Auswahl unter den Reglern, `depth_move`; kein eigener Regler – die zwei Regler oben
+  sagen, wie stark):
+  - **◯ Kreisen** (Standard, wie bisher): Die zwei Lichter kreisen um das Motiv, ab und zu läuft eine Welle von hinten nach vorn.
+  - **◎ Konzentrisch, im Beat:** Lichtringe laufen vom Motiv aus durch die Tiefe des Raums nach außen – bei jedem Beat
+    einer; ohne Musik in einem ruhigen eigenen Takt (alle 1,8 s), höchstens vier zugleich.
+  - **◉ Atmen:** Die zwei Lichter bleiben stehen und schwellen im Beat an und ab (ein Atemzug auf zwei Beats; ohne Musik
+    alle 4,5 s).
+  - **≋ Durch die Tiefe:** Eine Lichtscheibe wandert schräg durch den Raum und beleuchtet, was gerade dort steht: Über
+    die Wand dahinter zieht sie als Band und knickt um das Motiv, das näher ist. Eine bei jedem Beat, abwechselnd von
+    vorn nach hinten und von hinten nach vorn, von beiden Seiten.
+  - **≈ Wasserlicht:** Ein Netz heller Linien wie auf dem Grund eines Beckens spielt über alles und steht nie still.
+    Es liegt auf dem Motiv und bricht an dessen Rand, weil Näheres es verschiebt. Ein Beat lässt es aufleuchten und
+    schneller fließen.
+  - **⬡ Lichtformen über dem Motiv:** Ein Muster aus geometrischen Figuren liegt über dem Raum und fließt weiter,
+    seine Linien in den drei Farben der Stilwelt: Waben, Dreiecke, verschachtelte Rauten oder Ringe in Feldern. Wo
+    etwas näher ist, wird das Muster zur Seite gedrückt: Es biegt sich über das Motiv und zeigt seine Form. Bei jedem
+    Beat dreht es und blendet in die nächste von acht Figuren; ein Beat macht die Linien breiter.
+  - **◌ Kreuzende Wellen:** Ringe laufen von drei Stellen zugleich aus – vom Motiv und von den zwei Lichtern – durch
+    die Tiefe des Raums. Wo sie sich treffen, leuchten sie, dazwischen löschen sie sich aus, und das Muster wandert,
+    weil die Lichter kreisen. Ein Beat schiebt die Ringe an.
+  - **Farben:** Alle außer Kreisen und Atmen nehmen die drei Farben der Stilwelt (die der Muster); bei einem Drop der Musik springen
+    sie eine weiter. **Schatten:** Ihr Licht kommt von vor dem Motiv, also wirft
+    das Motiv einen weichen Schatten nach hinten – er blitzt auf, wenn das Licht durchläuft;
+    nie eine harte Kante. **Muster:** Mit ihnen leuchten die Muster entlang der Konturen nur dort auf, wo das
+    Licht gerade durchläuft.
+  - Eine andere Wahl blendet erst aus, dann die neue ein; die Lichter gleiten, sie springen nie. Auch hier ändern sich
+    nur Helligkeit und Farbe – ein Gesicht bleibt, wie es ist, und die Ausgabefenster zeigen dasselbe.
+  - **MIDI und Drehregler-Box:** Tasten „Taste: Licht – Kreisen / Konzentrisch / Atmen / durch die Tiefe / Wasserlicht / Lichtgitter / kreuzende Wellen“, „nächste Bewegung des
+    Lichts“ und „vorige …“ (Aktionen `light_circle`, `light_rings`, `light_breathe`, `light_scan`, `light_water`, `light_grid`, `light_waves`, `light_next`,
+    `light_prev`); der Schalter der Drehregler-Box kann jede davon übernehmen, und ein **Knopf** kann „nächste Bewegung des
+    Lichts“ nehmen: nach rechts die nächste, nach links die vorige (Schritt für Schritt), Drücken: Kreisen; sein Licht ist
+    umso heller, je weiter hinten die Bewegung in der Liste steht.
+  - **Autopilot** (mit „Tiefeneffekte einbeziehen“): Alle zwei bis vier Phrasen wählt er eine Bewegung, die zur Stimmung
+    passt – ruhig: Atmen, Kreisen oder Wasserlicht, lebhaft: Ringe, Gitter, Lichtscheiben oder Wellen –, und ein Drop lässt die Ringe laufen. Eine von Hand
+    gewählte Bewegung bleibt eine Weile.
 - **Gesichter bleiben fast frei:** Dream sucht Gesichter mit Apples Vision, nur auf diesem Mac, und nimmt die Muster dort auf
   ein Fünftel zurück. Es merkt sich nur ihren Platz im Bild (bis zu vier). Auch wo das Bild feine Einzelheiten hat, etwa
   Augen und Haare, treten die Muster zurück.
@@ -3693,6 +3732,8 @@ Licht jedes Knopfs leuchtet.
 - **Drehen:** jede Raststufe ist ein Schritt – 1/50 des Reglerbereichs bei langsamem Drehen, bis zum Fünffachen bei
   schnellem. Der Regler gleitet hin und bewegt sich im Bedienfeld und auf dem Handy mit.
 - **Drücken** eines Knopfs setzt seinen Regler auf den Standardwert (wie „Zurücksetzen“ für einen Regler).
+- **Eine Auswahl auf einem Knopf** (#350): Ein Knopf kann auch „Taste: nächste Bewegung des Lichts“ nehmen – dann schaltet
+  er durch die Bewegungen des Tiefenlichts, rechts die nächste, links die vorige, Schritt für Schritt; Drücken bringt Kreisen.
 - **Das Licht** jedes Knopfs zeigt den Wert seines Reglers als Helligkeit, in einer eigenen Farbe pro Ziel (die Kacheln
   im Bedienfeld zeigen dieselbe Farbe); unbelegt: aus. Nichts blinkt. Solange Dream nicht zuhört (nicht läuft), sind die
   Lichter aus.
@@ -4549,7 +4590,7 @@ ein neues Bild übernimmt), dazu den Rückfall, wenn der Grafik-Kontext verloren
 dass die Kette sparsam zeichnet (#210: nichts, solange sich nichts bewegt, die Zeichenfläche nicht feiner als das
 Bild), und #205: dass der Morph entlang eines Flussfelds auf halbem Weg ein verschobenes Bild zeigt, wo die
 Überblendung es doppelt zeigt – auch innerhalb der Bewegung der Kamera –, und dass die stärkste Glättung beim neuen
-Bild ankommt; #282: dass das Feld der Bewegung das Bild dorthin verschoben zeigt, wohin es schiebt, in Ruhe nichts verbiegt und beim selben Feld nichts neu zeichnet, und dass das Schärfen ein Bild verändert, ein glattes aber genau so lässt. `uv run pytest tests/test_depth.py` und `node --test tests/js/depthlight.test.mjs` (#344) prüfen das Tiefenlicht ohne Modell (Helligkeit steht für Nähe): die Karten und ihre Dateien, Schnitte, Flackern, was vorab gerechnet und was aufgeräumt wird, die Live-Route, den Weg der Lichter und welche Tiefe ein Bild bekommt; `gl-stage.test.mjs` prüft im echten Shader, dass das Licht um eine Figur scheint, die Figur dunkel davor steht und jede Kante im Bild bleibt, wo sie ist, und dass die Muster einer runden Form folgen, wandern und ohne Tiefe fehlen. `node --test tests/js/motionfield.test.mjs` (#282) spielt simulierte Bewegungen Bild für Bild in das Bewegungsfeld (eine Kamera mit 30, ein Bildschirm mit 60 Bildern pro Sekunde): Eine Hand schiebt das Bild um sich herum in ihre Richtung und nichts weit weg, keine Verschiebung länger als die Grenze, da schon in den ersten Kamerabildern und nach einem kurzen Nachlauf wieder genau nichts, das Zittern eines ruhigen Körpers bewegt nichts, ein springender Punkt ist ein neuer, Punkte ohne Namen werden verfolgt, zwei Gelenke eines Arms addieren sich nicht, das Raster nimmt das Bildformat an, und das gepackte Feld für die Ausgabefenster passt durch die Weiterleitung und kommt gleich wieder heraus; mit `KEEP=1` bleibt die Seite offen und zeigt beide Bilder nebeneinander. `node --test tests/js/window.test.mjs` (#214)
+Bild ankommt; #282: dass das Feld der Bewegung das Bild dorthin verschoben zeigt, wohin es schiebt, in Ruhe nichts verbiegt und beim selben Feld nichts neu zeichnet, und dass das Schärfen ein Bild verändert, ein glattes aber genau so lässt. `uv run pytest tests/test_depth.py` und `node --test tests/js/depthlight.test.mjs` (#344) prüfen das Tiefenlicht ohne Modell (Helligkeit steht für Nähe): die Karten und ihre Dateien, Schnitte, Flackern, was vorab gerechnet und was aufgeräumt wird, die Live-Route, den Weg der Lichter und welche Tiefe ein Bild bekommt; `gl-stage.test.mjs` prüft im echten Shader, dass das Licht um eine Figur scheint, die Figur dunkel davor steht und jede Kante im Bild bleibt, wo sie ist, und dass die Muster einer runden Form folgen, wandern und ohne Tiefe fehlen; #350: die vier Bewegungen des Lichts (ein Ring bei jedem Beat und in eigenem ruhigem Takt, der Atem, der anschwillt und stehen bleibt, der Fächer von Seite zu Seite, die vom Drop weitergeschalteten Farben, kein Sprung beim Wechsel – `depthlight.test.mjs`), und im Shader, dass ein Ring den Raum in seiner Farbe beleuchtet, der Schatten der nahen Figur ihn dahinter abdunkelt, der Fächer die Seite beleuchtet, zu der er zeigt, keine Kante wandert und die Muster aufleuchten, wo ein Ring durchläuft. `node --test tests/js/motionfield.test.mjs` (#282) spielt simulierte Bewegungen Bild für Bild in das Bewegungsfeld (eine Kamera mit 30, ein Bildschirm mit 60 Bildern pro Sekunde): Eine Hand schiebt das Bild um sich herum in ihre Richtung und nichts weit weg, keine Verschiebung länger als die Grenze, da schon in den ersten Kamerabildern und nach einem kurzen Nachlauf wieder genau nichts, das Zittern eines ruhigen Körpers bewegt nichts, ein springender Punkt ist ein neuer, Punkte ohne Namen werden verfolgt, zwei Gelenke eines Arms addieren sich nicht, das Raster nimmt das Bildformat an, und das gepackte Feld für die Ausgabefenster passt durch die Weiterleitung und kommt gleich wieder heraus; mit `KEEP=1` bleibt die Seite offen und zeigt beide Bilder nebeneinander. `node --test tests/js/window.test.mjs` (#214)
 öffnet vier Traum-Fenster verschiedener Größe im selben Browser und ist selbst ihr Dream (es spricht ihren Bilderstrom):
 je ein großes Motiv, der Traum als Wolken mit Dunkel dazwischen, das Augenpaar, das gemeinsam schaut, ein gemaltes
 Gesicht, das sich über seine Punkte bewegt, und eines ohne Punkte, das still bleibt, ein Motiv, das von einem Fenster ins
