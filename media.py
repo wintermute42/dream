@@ -91,6 +91,39 @@ async def gallery_add(entry: dict):
     await hub.broadcast({"gallery": gallery_list()})
 
 
+# ---------- #352: the automatic's stack – what Dream made by itself. Pictures live here (not in the gallery, which
+# keeps what was made by hand), clips are the library's temporary clips marked "auto". At most STACK_MAX of each: a new
+# one replaces the oldest. Gone at the next start, like the gallery. ----------
+STACK_MAX = 5
+stack: list = []
+
+
+def stack_list() -> list:
+    clips = [{"id": t["id"], "kind": "clip", "url": t["url"], "thumb": t["thumb"], "prompt": t.get("prompt", ""), "saved": "",
+              "clip": library.public_temp(t)} for t in library.temps if t.get("auto")]
+    return [{k: g[k] for k in ("id", "kind", "url", "thumb", "prompt", "saved")} for g in stack] + clips
+
+
+def stack_find(gid: str):
+    return next((g for g in stack if g["id"] == gid), None)
+
+
+async def stack_tell():
+    await hub.broadcast({"stack": stack_list()})
+
+
+async def stack_add(entry: dict):
+    stack.insert(0, entry)
+    while len(stack) > STACK_MAX:
+        for f in stack.pop()["files"]:
+            with contextlib.suppress(OSError):
+                os.remove(f)
+    await stack_tell()
+
+
+library.listeners.append(stack_tell)                       # a clip of the stack kept or deleted in the library: the stack shows it
+
+
 # #317: in-between frames by motion-compensated interpolation (ffmpeg's minterpolate, LGPL – no model to download)
 INTERPOLATE = "minterpolate=fps={fps}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1:scd=none"
 
@@ -129,8 +162,10 @@ def encode_clip(frames: list, fps: int, out: str, loop: str = "pingpong", smooth
 
 @app.post("/gallery")
 async def gallery_post(kind: str = Form("img"), prompt: str = Form(""), fps: int = Form(12),
-                       use: str = Form("1"), files: list[UploadFile] = File(...)):
-    """The stage hands in what the renderer made: one JPEG (picture) or the frames of a clip."""
+                       use: str = Form("1"), auto: str = Form("0"), files: list[UploadFile] = File(...)):
+    """The stage hands in what the renderer made: one JPEG (picture) or the frames of a clip.
+    #352: auto=1 – made by itself (the automatic): it goes onto the stack, not into the gallery, and the stage shows it
+    itself when its moment comes (use=0)."""
     if kind not in ("img", "clip") or not files or len(files) > 121:
         return JSONResponse({"error": i18n.t("Invalid request.")}, status_code=400)
     datas = []
@@ -165,15 +200,18 @@ async def gallery_post(kind: str = Form("img"), prompt: str = Form(""), fps: int
         n = len(datas)
         clip = library.temp_add(f"/media/{name}", f"/media/{os.path.basename(thumb)}", prompt.strip(), [path, thumb],
                                 secs=round((2 * n - 2 if n > 1 else 1) / min(30, max(4, fps)), 1),
-                                world=str(hub.state.get("world", "")))
+                                world=str(hub.state.get("world", "")), auto=auto == "1")
         await library.changed()
         if use == "1":
             await hub.broadcast({"cmd": "media", "arg": {"kind": "vid", "url": clip["url"], "clip": clip}})
         return {"id": clip["id"], "kind": "clip", "url": clip["url"], "thumb": clip["thumb"], "prompt": clip["text"],
-                "saved": ""}
+                "saved": "", "clip": clip}
     entry = {"id": gid, "kind": kind, "url": f"/media/{name}", "thumb": f"/media/{os.path.basename(thumb)}",
              "prompt": prompt.strip()[:500], "saved": "", "files": [path, thumb]}
-    await gallery_add(entry)
+    if auto == "1":
+        await stack_add(entry)
+    else:
+        await gallery_add(entry)
     if use == "1":
         await gallery_use(gid)
     return {k: entry[k] for k in ("id", "kind", "url", "thumb", "prompt", "saved")}
@@ -181,7 +219,7 @@ async def gallery_post(kind: str = Form("img"), prompt: str = Form(""), fps: int
 
 @app.post("/gallery/{gid}/use")
 async def gallery_use(gid: str):
-    g = gallery_find(gid)
+    g = gallery_find(gid) or stack_find(gid)
     if not g:
         return JSONResponse({"error": i18n.t("No longer in the gallery.")}, status_code=404)
     await show("img" if g["kind"] == "img" else "vid", g["url"])
@@ -253,8 +291,8 @@ async def gallery_undo(batch: str):
 
 @app.post("/gallery/{gid}/save")
 async def gallery_save(gid: str):
-    """Keeps a picture or clip for good in ~/Pictures/Dream (the gallery itself is temporary)."""
-    g = gallery_find(gid)
+    """Keeps a picture or clip for good in ~/Pictures/Dream (the gallery itself is temporary, the stack too)."""
+    g = gallery_find(gid) or stack_find(gid)
     if not g:
         return JSONResponse({"error": i18n.t("No longer in the gallery.")}, status_code=404)
     if not g["saved"]:
@@ -264,7 +302,7 @@ async def gallery_save(gid: str):
         dest = os.path.join(SAVE_DIR, f"dream-{time.strftime('%Y%m%d-%H%M%S')}-{slug}{os.path.splitext(src)[1]}")
         shutil.copyfile(src, dest)
         g["saved"] = paths.shown(dest)
-        await hub.broadcast({"gallery": gallery_list()})
+        await (stack_tell() if g in stack else hub.broadcast({"gallery": gallery_list()}))
     return {"saved": g["saved"]}
 
 

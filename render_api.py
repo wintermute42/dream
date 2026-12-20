@@ -280,7 +280,8 @@ async def ws(sock: WebSocket):
 @app.websocket("/make")
 async def make(sock: WebSocket):
     """Picture or clip on request. Text: {"kind": "img"|"clip", "prompt", "model", "w", "h", "seed", "frames",
-    "zoom", "rot", "strength", "start": bool}; with "start" a binary JPEG (the clip's first picture) follows.
+    "zoom", "rot", "strength", "start": bool, "gentle": bool}; with "start" a binary JPEG (the clip's first picture)
+    follows. #352: "gentle" (made by itself, in the background) leaves the live dream most of the card (render.gentle).
     Answers: {"type": "pic"|"frame", "n", "of"} each followed by a JPEG, then {"done": true} or {"error": "..."}."""
     if guard and not guard(sock):                 # #148: rendering is for the stage, not for guests
         await sock.close(code=4403)
@@ -298,12 +299,14 @@ async def make(sock: WebSocket):
         w = min(1024, max(256, int(req.get("w") or 512))) // 8 * 8
         h = min(1024, max(256, int(req.get("h") or 512))) // 8 * 8
         seed = int(req.get("seed") or 1) % 2**31
+        rest = render.gentle if req.get("gentle") else None
         start = None
         if req.get("start"):
             data = (await sock.receive()).get("bytes") or b""
             start = Image.open(io.BytesIO(data)).convert("RGB").resize((w, h), Image.LANCZOS)
         if start is None:
-            pic = await loop.run_in_executor(None, lambda: render.make_picture(key, prompt, w, h, seed, refine=kind == "img"))
+            pic = await loop.run_in_executor(None, lambda: render.make_picture(key, prompt, w, h, seed, refine=kind == "img",
+                                                                                rest=rest))
             await sock.send_text(json.dumps({"type": "pic", "n": 0, "of": 1}))
             await sock.send_bytes(render._jpeg(pic))
             start = pic.resize((w, h), Image.LANCZOS)
@@ -317,7 +320,8 @@ async def make(sock: WebSocket):
             def emit(i, img):
                 loop.call_soon_threadsafe(out.put_nowait, (i, render._jpeg(img, 90)))
 
-            job = loop.run_in_executor(None, lambda: render.make_clip(key, start, prompt, frames, zoom, rot, strength, seed, emit))
+            job = loop.run_in_executor(None, lambda: render.make_clip(key, start, prompt, frames, zoom, rot, strength, seed, emit,
+                                                                     rest=rest))
             job.add_done_callback(lambda _: out.put_nowait(None))       # ends the loop below, also on an error
             while (item := await out.get()) is not None:
                 await sock.send_text(json.dumps({"type": "frame", "n": item[0], "of": frames}))
