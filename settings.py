@@ -412,6 +412,11 @@ SETTINGS: dict[str, Setting] = {
     "clip_speed": num(1.0, 0.0, 2.0, target=True, step=0.01, label="Clip speed"),
     "clip_order": text("one", choices=("one", "all", "shuffle"), label="After a clip",
                        names=(("one", "The same again"), ("all", "The next of the list"), ("shuffle", "One by chance"))),
+    # #352: the automatic – new pictures (input "Picture") and clips (input "Video") made by themselves from the prompt,
+    # as fast as the live dream allows (render.gentle, static/automake.js); with the zoom pull the camera travels from
+    # picture to picture through the gallery, new ones first
+    "auto_make": flag(False, label="✨ Automatic: new pictures and clips by themselves",
+                      help="Dream makes new pictures (input “Picture”) or clips (input “Video”) from the prompt by itself – as fast as it can without slowing the dream noticeably. With the zoom pull the camera travels from picture to picture through the gallery, new ones first: the zoom pull sets how fast. Only the last few clips made this way stay"),
     "claude": flag(True, label="Dream may ask Claude"),
     "claude_month": num(20.0, 0.0, 100.0, step=1, label="Claude: at most per month", fmt="usd"),
     "claude_day": num(5.0, 0.0, 50.0, step=0.5, label="Claude: at most per day", fmt="usd"),

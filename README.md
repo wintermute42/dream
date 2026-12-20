@@ -424,8 +424,26 @@ together with the GPU, which makes the run itself a little slower than usual. On
 - **Zoom pull and rotation count per second (#356):** the dream moves as fast on a quick cloud GPU as on the Mac. A
   slider's value is what one picture does at the Mac's usual pace (about 2.7 pictures a second); a faster renderer takes
   smaller steps per picture, a slower one larger ones. Much transformation still paints part of the motion away.
-- **Zoom pull and rotation work with “Dream only”:** over a picture, a camera or a video they are greyed (“not with
-  Picture”) – the input is laid down anew for every picture, so only the dream's share would move, hardly to be seen.
+- **Zoom pull and rotation work with “Dream only” and “Picture”:** over a camera, a video or the light trails they are
+  greyed (“not with Camera”) – the input is laid down anew for every picture, so only the dream's share would move.
+- **Camera travel through a picture (#351):** with the input **Picture** the zoom pull moves a camera through the
+  picture instead: it goes in towards an interesting place – a face first, then **what catches the eye in the picture
+  itself** (a thing whose colour or brightness is unlike the rest and unlike what lies around it: an animal, a lamp, a
+  tower – not fine texture such as waves or twigs; `travel.js` `salient()`, known the moment the picture is there),
+  then what is near in the picture's depth map; the thirds of the picture only when nothing stands out, and rarely
+  beside a single thing –, rests there a moment, glides on to the next place and now and then pulls
+  out to the whole picture before it goes in anew. **Zoom pull** says how fast and how close (more pull, closer; a face
+  is never cut, it fills at most about half the height); **negative** goes out from a place to the whole picture and
+  dissolves over to the next place; **0** lets the picture stand where it is. **Rotation** sways the camera to and fro
+  (up to 18°) instead of turning the picture over. With the picture's depth (worked out ahead for pictures of the
+  gallery and the media folder, else once by the live depth model) near things come closer faster than the background;
+  without a depth map the travel is flat. The picture never shows its edge (a turned camera goes a little closer; while the camera
+  moves away the stage shows each picture a little larger, so no frame appears between two AI pictures),
+  and the dream's share flows with the picture. While the camera has moved, the depth light, the patterns and “Depth
+  shapes the figure” take the depth of the picture as it is shown, not the picture's own map. With the AI resting
+  (transformation 0) the camera stays where it is. The camera is `static/travel.js` (`tests/js/travel.test.mjs`).
+  Limits: between two AI pictures the stage continues only the zoom and the turn – a sideways glide moves with each new
+  picture (smoothing hides it); the depth parallax is worked out on the Mac's processor, about 15–40 ms per picture.
 - **Sliders:** transformation, dream share, zoom pull, rotation, colour drift, quality (1 to 3 steps), resolution,
   seed. Over a camera or a video the dream's share does not turn at all – not by drift or a jolt of the music either,
   it would stand askew to the input. **“acts …” below transformation:** shows what the transformation is made of right now, e.g. “acts 0.52 =
@@ -839,9 +857,52 @@ Instead of preparing your own pictures, let Dream make a picture or a short clip
   gallery asks once. If the deleted one is the input right now, Dream dreams on from the current picture. Copies saved
   with 💾 in `~/Pictures/Dream/` stay.
 
+### Pictures and clips by themselves (#352)
+
+Dream can also make a new picture or clip on its own, again and again – an endless journey from picture to picture
+without a tap:
+
+- **✨ Automatic: new pictures and clips by themselves** – one switch (`auto_make`), below the input, shown with the
+  inputs **Picture** and **Video**; Dream Control has it in the card “Make picture & clip”. With the input Picture
+  Dream makes new pictures, with Video new clips. No interval to choose: Dream makes them **as fast as it can
+  without slowing the dream noticeably** (below). A line under the switch says what it does right now. With another input the switch is greyed and says why
+  (“not with Camera”).
+- The text is the one **✨ Picture** takes: the dream's prompt as it is painted right now (with the inspirations and the
+  autopilot's words, so a playlist or the autopilot changing the scene changes the next picture too), or “a text
+  other than the prompt …”. Every picture gets a new seed.
+- It is made **in the background**: after each pass the renderer waits three times as long as the pass took, so it
+  takes at most a quarter of the graphics card and the dream keeps painting in between (one pass still holds the card
+  for its own length, about half a second on the Mac). **After each picture or clip it rests**, at first as long
+  as making took. Dream compares the dream's pictures per second while it made one with those before: fell
+  they below 90 %, the next rest gets longer (up to twelve times), otherwise shorter (down to half; a picture never
+  sooner than 4 s after the last, a clip 30 s). A new one is only made when the last one has been shown. The first
+  one is made as soon as you switch it on.
+- The new picture or clip **takes over softly** (crossfade), never with a cut. A clip loops until the next one comes.
+- **With the zoom pull** and the camera travelling through the picture (#351) **the camera goes from picture to
+  picture**: it travels into an interesting spot; when it has arrived there, the next picture comes out of that spot
+  and the camera picks its next spot in it. The **zoom pull sets how fast** the pictures change. The next picture is
+  a **new one** whenever one is ready; otherwise the camera goes through the pictures of the stack – those not shown
+  yet first (the newest first), then the one not shown for the longest time. A new picture the camera does not reach
+  within a minute comes anyway. **Without the zoom pull** a new picture takes over softly once the last one was there
+  for 15 s (a clip 30 s), and the stack's older pictures are not gone through.
+- **The stack:** what Dream makes by itself goes onto a stack of its own, not into the gallery (that keeps what you
+  made by hand). The stack holds the **last 5 pictures** and the **last 5 clips**; a new one replaces the oldest, whose
+  files are deleted – so nothing fills the disk. The five places below the switch show it (pictures with the input
+  Picture, clips with Video), the one on the stage is marked “running”. Tap one to show it; **💾** saves a picture for
+  good (~/Pictures/Dream), a clip is kept with 💾 in the library as before. The stack is gone when Dream restarts. Dream
+  Control does not show the stack.
+- **Large under the mouse:** rest the mouse on a small preview in the panel – a picture of the gallery or of the stack,
+  a clip of the stack or of the library – and it is shown large beside it (a clip plays muted, in a loop). It floats
+  above the panel, nothing moves, and it goes when the mouse leaves. Only with a mouse, not on a touch screen.
+- **Hand and autopilot:** a picture, clip or file you choose by hand is shown like any other: without the zoom pull it
+  stays its 15 s (a clip 30 s), with the zoom pull until the camera has arrived in its spot. While the input makes its own pictures the autopilot keeps
+  the input – no “back to the dream”, no camera, no pictures of its own – and only changes the scene and the playlist.
+  A ✨ Picture by hand meanwhile waits until the one being made is done (“Already computing”).
+- “Now running” says “(made by itself)”.
+
 Good to know:
 - It is computed where the dream computes (Mac or cloud GPU). The dream stutters a little meanwhile because both
-  share the GPU.
+  share the GPU (pictures and clips made by themselves take at most a quarter of it, see above).
 - The stage or panel must be open, also when you tap “Make” on the phone.
 - Clips need **ffmpeg** on the Mac (`brew install ffmpeg`); if it is missing, Dream says so in the card.
 - It is not a real video model: the movement is a camera ride through the dream.

@@ -441,8 +441,26 @@ mit der GPU gestoppt, deshalb ist der Lauf selbst etwas langsamer als sonst. Sta
   auf dem Mac. Der Wert eines Reglers ist das, was ein Bild beim üblichen Tempo des Mac tut (etwa 2,7 Bilder pro
   Sekunde); ein schnellerer Rechner macht pro Bild kleinere Schritte, ein langsamerer größere. Viel Verwandlung malt
   weiterhin einen Teil der Bewegung weg.
-- **Zoom-Sog und Drehung wirken bei „Nur Traum“:** Über einem Bild, einer Kamera oder einem Video sind sie ausgegraut
-  („nicht bei Bild“) – der Eingang wird für jedes Bild neu hingelegt, bewegen würde sich nur der Traum-Anteil, kaum sichtbar.
+- **Zoom-Sog und Drehung wirken bei „Nur Traum“ und „Bild“:** Über einer Kamera, einem Video oder den Lichtspuren sind
+  sie ausgegraut („nicht bei Kamera“) – der Eingang wird für jedes Bild neu hingelegt, bewegen würde sich nur der Traum-Anteil.
+- **Kamerafahrt durchs Bild (#351):** Beim Eingang **Bild** bewegt der Zoom-Sog eine Kamera durch das Bild: Sie fährt
+  auf eine interessante Stelle zu – zuerst ein Gesicht, dann **das, was im Bild selbst ins Auge fällt** (ein Ding, dessen Farbe oder
+  Helligkeit anders ist als der Rest und als seine Umgebung: ein Tier, eine Lampe, ein Turm – keine feine Textur wie
+  Wellen oder Zweige; `travel.js` `salient()`, sofort bekannt, sobald das Bild da ist), dann das, was in der
+  Tiefenkarte des Bildes nah ist; die Drittel des Bildes nur, wenn nichts heraussticht, und selten neben einem
+  einzelnen Ding –, verweilt dort kurz, gleitet zur nächsten Stelle und fährt ab und zu ganz heraus aufs ganze
+  Bild, bevor sie wieder hineinfährt. **Zoom-Sog** bestimmt, wie schnell und wie nah (mehr Sog, näher; ein Gesicht wird
+  nie angeschnitten, es füllt höchstens etwa die halbe Höhe); **negativ** fährt von einer Stelle heraus aufs ganze Bild
+  und blendet zur nächsten Stelle über; **0** lässt das Bild stehen, wo es ist. **Drehung** wiegt die Kamera hin und her
+  (bis 18°), statt das Bild zu überschlagen. Mit der Tiefe des Bildes (vorab berechnet für Bilder der Galerie und des
+  Medienordners, sonst einmal vom Live-Tiefenmodell) kommt Nahes schneller näher als der Hintergrund; ohne Tiefenkarte
+  ist die Fahrt flach. Der Bildrand ist nie zu sehen (eine gedrehte Kamera geht etwas näher heran; fährt die Kamera
+  heraus, zeigt die Bühne jedes Bild etwas größer, damit zwischen zwei KI-Bildern kein Rahmen erscheint), und der Traum-Anteil
+  fließt mit dem Bild. Solange die Kamera bewegt ist, nehmen Tiefenlicht, Muster und „Tiefe formt die Figur“ die Tiefe
+  des Bildes, wie es gezeigt wird, nicht die eigene Karte des Bildes. Ruht die KI (Verwandlung 0), bleibt die Kamera
+  stehen. Die Kamera ist `static/travel.js` (`tests/js/travel.test.mjs`). Grenzen: Zwischen zwei KI-Bildern führt die
+  Bühne nur Zoom und Drehung fort – ein seitliches Gleiten rückt mit jedem neuen Bild weiter (die Glättung verdeckt es);
+  die Tiefen-Parallaxe rechnet der Prozessor des Macs, etwa 15–40 ms pro Bild.
 - **Regler:** Verwandlung, Traum-Anteil, Zoom-Sog, Drehung, Farbdrift, Qualität (1 bis 3 Schritte), Auflösung, Seed.
   Über einer Kamera oder einem Video dreht sich der Traum-Anteil gar nicht – auch nicht durch Drift oder einen Ruck der
   Musik, sonst stünde er schief zum Eingang.
@@ -876,9 +894,55 @@ Statt eigene Bilder vorzubereiten, lässt du Dream gezielt ein Bild oder einen k
   **🗑 Alle löschen** unter der Galerie fragt einmal nach. Läuft das Gelöschte gerade als Eingang, träumt Dream aus
   dem aktuellen Bild weiter. Mit 💾 gespeicherte Kopien in `~/Pictures/Dream/` bleiben.
 
+### Bilder und Clips von selbst (#352)
+
+Dream kann auch von selbst immer wieder ein neues Bild oder einen neuen Clip erzeugen – eine endlose Reise von Bild zu
+Bild, ohne dass du tippen musst:
+
+- **✨ Automatik: neue Bilder und Clips von selbst** – ein Schalter (`auto_make`) unter dem Eingang, zu sehen bei den
+  Eingängen **Bild** und **Video**; Dream Control hat ihn in der Karte „Bild & Clip erzeugen“. Beim Eingang Bild
+  erzeugt Dream neue Bilder, bei Video neue Clips. Es gibt keinen Abstand zu wählen: Dream erzeugt sie **so schnell,
+  wie es geht, ohne den Traum merklich zu bremsen** (unten). Eine Zeile unter dem Schalter sagt, was er gerade tut. Bei einem anderen Eingang ist der
+  Schalter ausgegraut und sagt, warum („nicht bei Kamera“).
+- Der Text ist der von **✨ Bild**: der Prompt des Traums, wie er gerade gemalt wird (mit den Inspirationen und den
+  Worten des Autopiloten – wechselt eine Playlist oder der Autopilot die Szene, ändert sich auch das nächste Bild),
+  oder „… anderer Text“. Jedes Bild bekommt einen neuen Seed.
+- Erzeugt wird **im Hintergrund**: Nach jedem Durchgang wartet der Renderer dreimal so lange, wie der Durchgang
+  gedauert hat. So nimmt er höchstens ein Viertel der Grafikkarte, und der Traum malt dazwischen weiter (ein
+  Durchgang selbst hält die Karte für seine Dauer, auf dem Mac etwa eine halbe Sekunde). **Nach jedem Bild oder Clip
+  macht Dream eine Pause**, anfangs so lang, wie das Erzeugen gedauert hat. Dream vergleicht die Bilder pro
+  Sekunde des Traums während des Erzeugens mit denen davor: Fielen sie unter 90 %, wird die nächste Pause länger (bis
+  zum Zwölffachen), sonst kürzer (bis zur Hälfte; ein Bild nie früher als 4 s nach dem letzten, ein Clip 30 s). Ein
+  neues entsteht erst, wenn das letzte gezeigt wurde. Das erste entsteht sofort beim Einschalten.
+- Das neue Bild oder der neue Clip **übernimmt weich** (Überblendung), nie mit hartem Schnitt. Ein Clip läuft in
+  Schleife, bis der nächste kommt.
+- **Mit Zoom-Sog** und der Kamerafahrt durchs Bild (#351) **wechselt die Kamera von Bild zu Bild**: Sie fährt in eine
+  interessante Stelle; ist sie dort angekommen, erscheint das nächste Bild aus dieser Stelle heraus, und die Kamera
+  sucht sich darin die nächste Stelle. Der **Zoom-Sog bestimmt, wie schnell** die Bilder wechseln. Das nächste Bild
+  ist ein **neues**, sobald eines fertig ist; sonst geht die Kamera durch die Bilder des Stapels – zuerst die noch
+  nicht gezeigten (das neueste zuerst), dann das am längsten nicht gezeigte. Ein neues Bild, das die Kamera binnen
+  einer Minute nicht erreicht, kommt trotzdem. **Ohne Zoom-Sog** übernimmt ein neues Bild weich, sobald das letzte
+  15 s da war (ein Clip 30 s); die älteren Bilder des Stapels werden dann nicht durchgewechselt.
+- **Der Stapel:** Was Dream von selbst erzeugt, landet auf einem eigenen Stapel, nicht in der Galerie (die behält, was
+  du von Hand erzeugst). Der Stapel hält die **letzten 5 Bilder** und die **letzten 5 Clips**; ein neues ersetzt das
+  älteste, dessen Dateien gelöscht werden – so füllt nichts die Platte. Die fünf Plätze unter dem Schalter zeigen ihn
+  (Bilder beim Eingang Bild, Clips bei Video), das Bild auf der Bühne trägt „läuft“. Antippen zeigt eines; **💾**
+  speichert ein Bild dauerhaft (~/Pictures/Dream), einen Clip behältst du wie bisher mit 💾 in der Library. Beim
+  Neustart von Dream ist der Stapel leer. Dream Control zeigt den Stapel nicht.
+- **Groß unter der Maus:** Bleibt die Maus im Bedienfeld auf einer kleinen Vorschau stehen – einem Bild der Galerie
+  oder des Stapels, einem Clip des Stapels oder der Library –, erscheint es groß daneben (ein Clip läuft stumm in
+  Schleife). Die Vorschau schwebt über dem Bedienfeld, nichts verschiebt sich, und sie verschwindet, sobald die Maus
+  weggeht. Nur mit Maus, nicht auf einem Touchscreen.
+- **Hand und Autopilot:** Ein Bild, Clip oder eine Datei, die du von Hand wählst, wird gezeigt wie jedes andere: ohne
+  Zoom-Sog bleibt es seine 15 s (ein Clip 30 s), mit Zoom-Sog, bis die Kamera in ihrer Stelle angekommen ist. Solange der Eingang seine Bilder
+  selbst erzeugt, lässt der Autopilot den Eingang in Ruhe – kein „zurück in den Traum“, keine Kamera, keine eigenen
+  Bilder – und wechselt nur Szene und Playlist. Ein ✨ Bild von Hand wartet währenddessen, bis das gerade entstehende
+  fertig ist („Es wird schon gerechnet“).
+- „Läuft gerade“ sagt „(von selbst erzeugt)“.
+
 Gut zu wissen:
 - Gerechnet wird dort, wo auch der Traum rechnet (Mac oder Cloud-GPU). Der Traum ruckelt währenddessen etwas,
-  weil sich beide die GPU teilen.
+  weil sich beide die GPU teilen (selbst erzeugte Bilder und Clips nehmen höchstens ein Viertel davon, siehe oben).
 - Die Bühne bzw. das Bedienfeld muss offen sein, auch wenn du am Handy auf „Erzeugen“ tippst.
 - Clips brauchen **ffmpeg** auf dem Mac (`brew install ffmpeg`); fehlt es, sagt Dream das in der Karte.
 - Es ist kein echtes Videomodell: Die Bewegung ist eine Kamerafahrt durch den Traum. Clips für die Dauer sammelt die

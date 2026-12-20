@@ -116,6 +116,7 @@ def scrub(role: str | None, msg):
     if out.get("cmd") == "clipdeck":                  # #329: what the clip deck plays – the titles of the owner's clips
         out.pop("cmd", None)
         out.pop("arg", None)
+    out.pop("stack", None)                            # #352: the automatic's stack carries clips' descriptions too
     if out.get("cmd") == "media" and isinstance(out.get("arg"), dict) and "clip" in out["arg"]:
         out["arg"] = {k: v for k, v in out["arg"].items() if k != "clip"}
     for key, private in (("set", NAMED_SETTINGS), ("state", NAMED_SETTINGS), ("dance", NAMED_DANCE)):

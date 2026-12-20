@@ -1038,6 +1038,18 @@
      "wide"
     ],
     "label": "Computing"
+   },
+   {
+    "key": "auto_make",
+    "tag": "input",
+    "type": "checkbox",
+    "id": "auto_make",
+    "value": null,
+    "min": null,
+    "max": null,
+    "step": null,
+    "options": null,
+    "label": "✨ Automatic: new pictures and clips by themselves"
    }
   ],
   "touched": [
@@ -1510,6 +1522,16 @@
       "aspect": "wide"
      }
     ]
+   },
+   {
+    "key": "auto_make",
+    "id": "auto_make",
+    "value": null,
+    "sends": [
+     {
+      "auto_make": true
+     }
+    ]
    }
   ],
   "shown": [
@@ -1794,6 +1816,12 @@
     "id": "aspect",
     "value": null,
     "shows": "wide"
+   },
+   {
+    "key": "auto_make",
+    "id": "auto_make",
+    "value": null,
+    "shows": true
    }
   ]
  }
