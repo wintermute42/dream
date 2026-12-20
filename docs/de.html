@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dream: die Kurzanleitung</title>
+<meta name="description" content="In fünf Minuten zum ersten Traum, dann zwölf Rezepte für Live-Visuals mit Dream.">
+<link rel="icon" href="guide/logo.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="index.html">
+<link rel="stylesheet" href="guide/guide.css">
+<script src="guide/guide.js" defer></script>
+</head>
+<body>
+<header class="bar"><nav class="wrap">
+  <a class="home" href="#top"><img src="guide/logo.svg" alt="" width="32" height="32">Dream</a>
+  <a class="opt" href="#start">Schnellstart</a>
+  <a href="#recipes">Rezepte</a>
+  <a class="opt" href="#help">Hilfe</a>
+  <a class="opt" href="https://github.com/wintermute42/dream">GitHub</a>
+  <a id="lang" href="index.html" hreflang="en" lang="en">English</a>
+</nav></header>
+<main id="top">
+<div class="hero">
+  <video class="" src="guide/media/hero.mp4" poster="guide/media/hero.webp" muted loop playsinline preload="none" aria-hidden="true"></video>
+  <div class="wrap"><h1>Was soll dein Bild heute träumen?</h1><p>Dream malt endlos KI-Bilder, live zu Musik, Kamera und Tanz. Hier lernst du es in fünf Minuten.</p></div>
+</div>
+
+<section class="part wrap" id="start">
+  <h2>In fünf Minuten zum ersten Traum</h2>
+  <div class="quick">
+    <div>
+      <p>Du brauchst einen Mac mit Apple-Chip, 16 GB Speicher und <a href="https://brew.sh">Homebrew</a>. Beim ersten Start lädt Dream einmal etwa 2,6 GB.</p>
+<pre><code>brew install uv
+git clone https://github.com/wintermute42/dream
+cd dream
+./dream.sh --open</code></pre>
+      <ol class="steps">
+        <li><b>Eingang:</b> Woraus malt die KI? „Nur Traum“ braucht nichts und wird schnell abstrakt. „Bild“ bleibt bei einem Motiv.</li>
+        <li><b>Prompt:</b> Was soll sie malen? Tippe los, das Bild blendet weich um.</li>
+        <li><b>Verwandlung:</b> Wie stark ändert sich jedes Bild? Der wichtigste Regler.</li>
+        <li><b>Effekte:</b> Kacheln antippen oder 🎲 Würfeln.</li>
+        <li><b>🤖 Autopilot:</b> Dream spielt selbst.</li>
+        <li><b>↺ Zurücksetzen:</b> Verrannt? Zurück zum ruhigen Traum, 10 Sekunden lang mit Rückgängig.</li>
+      </ol>
+      <p class="see"><b>Der schnellste Weg zu schönen Bildern:</b> Prompt tippen, <b>✨ Bild</b> drücken, <b>Traum-Anteil</b> auf 10 % ziehen.</p>
+      <p class="tip"><kbd>F</kbd> Vollbild, <kbd>H</kbd> Bedienfeld aus und an, <kbd>V</kbd> halten und Prompt sprechen.</p>
+    </div>
+    <a href="guide/media/start-de.webp"><img class="shot" src="guide/media/start-de.webp" width="1600" height="1640" alt="Das Bedienfeld von Dream mit sechs markierten Stellen" loading="lazy"></a>
+  </div>
+</section>
+
+<section class="part wrap" id="recipes">
+  <h2>Ich will …</h2>
+  <ul class="wall">
+    <li><a href="#calm"><img src="guide/media/calm.webp" alt="" loading="lazy"><span class="want">… einen ruhigen Traum für den ganzen Abend</span></a></li>
+    <li><a href="#beat"><img src="guide/media/beat.webp" alt="" loading="lazy"><span class="want">… dass das Bild zum Beat tanzt</span></a></li>
+    <li><a href="#auto"><img src="guide/media/auto.webp" alt="" loading="lazy"><span class="want">… dass Dream alles allein macht</span></a></li>
+    <li><a href="#photo"><img src="guide/media/photo.webp" alt="" loading="lazy"><span class="want">… aus meinem Foto oder Clip träumen</span></a></li>
+    <li><a href="#body"><img src="guide/media/body.webp" alt="" loading="lazy"><span class="want">… mich vor der Kamera verwandeln</span></a></li>
+    <li><a href="#travel"><img src="guide/media/travel.webp" alt="" loading="lazy"><span class="want">… durch ein Bild hindurchfahren</span></a></li>
+    <li><a href="#light"><img src="guide/media/light.webp" alt="" loading="lazy"><span class="want">… Licht und Muster auf das Motiv legen</span></a></li>
+    <li><a href="#dance"><img src="guide/media/dance-de.webp" alt="" loading="lazy"><span class="want">… mit meinem Tanz steuern</span></a></li>
+    <li><a href="#scenes"><img src="guide/media/scenes.webp" alt="" loading="lazy"><span class="want">… Szenen vorbereiten und abspielen</span></a></li>
+    <li><a href="#output"><img src="guide/media/output-de.webp" alt="" loading="lazy"><span class="want">… auf den Beamer oder in Resolume</span></a></li>
+    <li><a href="#remote"><img src="guide/media/remote-de.webp" alt="" loading="lazy"><span class="want">… Handy, Gäste und MIDI</span></a></li>
+    <li><a href="#cloud"><img src="guide/media/cloud.webp" alt="" loading="lazy"><span class="want">… mehr Tempo und schönere Bilder</span></a></li>
+  </ul>
+</section>
+
+<section class="recipe wrap" id="calm">
+  <h3>Ich will … einen ruhigen Traum für den ganzen Abend</h3>
+  <video class="film" src="guide/media/calm.mp4" poster="guide/media/calm.webp" muted loop playsinline preload="none" aria-hidden="true"></video>
+  <div class="how">
+    <div>
+      <ol class="steps">
+        <li>Ein ruhiges Motiv in den Prompt tippen, zum Beispiel „deer in a misty forest“, und <b>✨ Bild</b> drücken.</li>
+        <li><b>Traum-Anteil</b> auf etwa 10 % ziehen. So bleibt das Bild klar.</li>
+        <li><b>Verwandlung</b> auf etwa 0,5.</li>
+        <li>Playlist <b>„Ruhe“</b> wählen, darunter „alle 120 s“.</li>
+      </ol>
+      <p class="see"><b>Das siehst du:</b> Dein Motiv bleibt stehen und verändert sich langsam. Alle zwei Minuten blendet weich eine neue Szene ein.</p>
+      <p class="tip"><b>Lieber ein Bogen mit Anfang und Höhepunkt?</b> Nimm eine Traumreise, zum Beispiel „Reise: Ozean“.</p>
+      <p class="tip"><a href="https://github.com/wintermute42/dream/blob/main/README.de.md#playlists-und-autostart">Dream startet mit dem Mac</a></p>
+    </div>
+    <img class="shot" src="guide/media/calm-panel-de.webp" alt="Diese Stellen im Bedienfeld brauchst du, nummeriert wie die Schritte" loading="lazy">
+  </div>
+</section>
+
+<section class="recipe wrap" id="beat">
+  <h3>Ich will … dass das Bild zum Beat tanzt</h3>
+  <video class="film" src="guide/media/beat.mp4" poster="guide/media/beat.webp" muted loop playsinline preload="none" aria-hidden="true"></video>
+  <div class="how">
+    <div>
+      <ol class="steps">
+        <li><b>Musik:</b> „Mikrofon“ oder „Musikdatei“ wählen.</li>
+        <li>Kurz warten, bis die vier Punkte im Takt laufen.</li>
+        <li><b>Muster:</b> „Puls“ für Blitz und Schub.</li>
+        <li><b>Reaktion</b> höher ziehen, bis es dir gefällt.</li>
+      </ol>
+      <p class="see"><b>Das siehst du:</b> Der Bass zieht das Bild, jeder Schlag gibt einen Schub. Nach einem Break kippt der Drop den Traum um.</p>
+      <p class="tip"><b>Das Tempo stimmt nicht?</b> Tippe <kbd>T</kbd> im Takt mit und beginne auf der Eins.</p>
+      <p class="tip"><a href="https://github.com/wintermute42/dream/blob/main/README.de.md#bedienung">Musik und Beat im Detail</a></p>
+    </div>
+    <img class="shot" src="guide/media/beat-panel-de.webp" alt="Diese Stellen im Bedienfeld brauchst du, nummeriert wie die Schritte" loading="lazy">
+  </div>
+</section>
+
+<section class="recipe wrap" id="auto">
+  <h3>Ich will … dass Dream alles allein macht</h3>
+  <video class="film" src="guide/media/auto.mp4" poster="guide/media/auto.webp" muted loop playsinline preload="none" aria-hidden="true"></video>
+  <div class="how">
+    <div>
+      <ol class="steps">
+        <li><b>Musik</b> einschalten. Sie führt den Autopiloten.</li>
+        <li>Unter der Vorschau <b>🤖 Autopilot</b> drücken.</li>
+        <li><b>Lebendigkeit</b> wählen: links ruhig, rechts wild.</li>
+      </ol>
+      <p class="see"><b>Das siehst du:</b> Regler, Effekte und Szenen wechseln von selbst, passend zur Musik. Der grüne Chip sagt, was er gerade tut.</p>
+      <p class="tip"><b>Du darfst eingreifen:</b> Was du anfasst, lässt er eine Minute lang in Ruhe.</p>
+      <p class="tip"><a href="https://github.com/wintermute42/dream/blob/main/README.de.md#autopilot">Was der Autopilot alles kann</a></p>
+    </div>
+    <img class="shot" src="guide/media/auto-panel-de.webp" alt="Diese Stellen im Bedienfeld brauchst du, nummeriert wie die Schritte" loading="lazy">
+  </div>
+</section>
+
+<section class="recipe wrap" id="photo">
+  <h3>Ich will … aus meinem Foto oder Clip träumen</h3>
+  <video class="film" src="guide/media/photo.mp4" poster="guide/media/photo.webp" muted loop playsinline preload="none" aria-hidden="true"></video>
+  <div class="how">
+    <div>
+      <ol class="steps">
+        <li><b>Eingang:</b> „Bild“ antippen.</li>
+        <li><b>🖼 Datei</b> drücken und dein Foto wählen.</li>
+        <li>Im <b>Prompt</b> beschreiben, was daraus werden soll. Englisch klappt am besten.</li>
+        <li><b>Verwandlung:</b> 0,3 bleibt nah am Foto, 0,6 träumt frei.</li>
+      </ol>
+      <p class="see"><b>Das siehst du:</b> Dein Motiv bleibt erkennbar und wird in der Welt deines Prompts neu gemalt.</p>
+      <p class="tip"><b>Mit Video:</b> „Video“ antippen, über 📂 deine Clips in den Ordner legen, in der Liste auswählen.</p>
+      <p class="tip"><a href="https://github.com/wintermute42/dream/blob/main/README.de.md#bilder-und-clips-per-prompt">Bilder und Clips erzeugen lassen</a></p>
+    </div>
+    <img class="shot" src="guide/media/photo-panel-de.webp" alt="Diese Stellen im Bedienfeld brauchst du, nummeriert wie die Schritte" loading="lazy">
+  </div>
+</section>
+
+<section class="recipe wrap" id="body">
+  <h3>Ich will … mich vor der Kamera verwandeln</h3>
+  <video class="film" src="guide/media/body.mp4" poster="guide/media/body.webp" muted loop playsinline preload="none" aria-hidden="true"></video>
+  <div class="how">
+    <div>
+      <ol class="steps">
+        <li><b>Eingang:</b> „Kamera“ antippen und im Browser erlauben.</li>
+        <li><b>Motive live verwandeln</b> drücken.</li>
+        <li>Einen <b>Look</b> antippen, zum Beispiel Lichtringe oder Goldlotus.</li>
+        <li>Mit <b>Mehr oder weniger Verwandlung</b> die Stärke wählen.</li>
+      </ol>
+      <p class="see"><b>Das siehst du:</b> Muster und Licht wachsen aus deinen Konturen und folgen dir sofort. Dein Gesicht bleibt, wie es ist.</p>
+      <p class="tip"><b>Soll die KI dich malen?</b> Knopf noch einmal drücken und Verwandlung hochziehen.</p>
+      <p class="tip"><a href="https://github.com/wintermute42/dream/blob/main/README.de.md#motiv-verwandeln-menschen-vor-der-kamera-bilder-clips">Alle Looks und Grenzen</a></p>
+    </div>
+    <img class="shot" src="guide/media/body-panel-de.webp" alt="Diese Stellen im Bedienfeld brauchst du, nummeriert wie die Schritte" loading="lazy">
+  </div>
+</section>
+
+<section class="recipe wrap" id="travel">
+  <h3>Ich will … durch ein Bild hindurchfahren</h3>
+  <video class="film" src="guide/media/travel.mp4" poster="guide/media/travel.webp" muted loop playsinline preload="none" aria-hidden="true"></video>
+  <div class="how">
+    <div>
+      <ol class="steps">
+        <li><b>Eingang:</b> „Bild“, dann ein Foto laden oder mit <b>✨ Bild</b> eins malen lassen.</li>
+        <li><b>Verwandlung</b> niedrig halten, etwa 0,2.</li>
+        <li><b>Zoom-Sog</b> hochziehen: mehr Sog, näher heran.</li>
+      </ol>
+      <p class="see"><b>Das siehst du:</b> Die Kamera gleitet zu dem, was im Bild auffällt, ruht kurz und zieht weiter. Nahes bewegt sich schneller als Fernes.</p>
+      <p class="tip"><b>Rückwärts:</b> Zoom-Sog unter null fährt aus dem Bild heraus.</p>
+      <p class="tip"><a href="https://github.com/wintermute42/dream/blob/main/README.de.md#bedienung">Kamerafahrt im Detail</a></p>
+    </div>
+    <img class="shot" src="guide/media/travel-panel-de.webp" alt="Diese Stellen im Bedienfeld brauchst du, nummeriert wie die Schritte" loading="lazy">
+  </div>
+</section>
+
+<section class="recipe wrap" id="light">
+  <h3>Ich will … Licht und Muster auf das Motiv legen</h3>
+  <video class="film" src="guide/media/light.mp4" poster="guide/media/light.webp" muted loop playsinline preload="none" aria-hidden="true"></video>
+  <div class="how">
+    <div>
+      <ol class="steps">
+        <li><b>Licht um das Motiv und dahinter</b> auf 60 % ziehen.</li>
+        <li><b>Lichtmuster entlang der Konturen</b> dazunehmen.</li>
+      </ol>
+      <p class="see"><b>Das siehst du:</b> Zwei Lichter wandern um das Motiv. Linien aus Licht folgen seinen Formen und gehen mit der Musik.</p>
+      <p class="tip"><b>Andere Muster:</b> Jede Stilwelt bringt ihr eigenes mit, von Quallen bis Aurora. Du wählst sie in der Karte „Ausgabe“.</p>
+      <p class="tip"><a href="https://github.com/wintermute42/dream/blob/main/README.de.md#tiefenlicht-licht-im-raum-des-bildes">Tiefenlicht im Detail</a></p>
+    </div>
+    <img class="shot" src="guide/media/light-panel-de.webp" alt="Diese Stellen im Bedienfeld brauchst du, nummeriert wie die Schritte" loading="lazy">
+  </div>
+</section>
+
+<section class="recipe wrap" id="dance">
+  <h3>Ich will … mit meinem Tanz steuern</h3>
+  <video class="film" src="guide/media/dance-de.mp4" poster="guide/media/dance-de.webp" muted loop playsinline preload="none" aria-hidden="true"></video>
+  <div class="how">
+    <div>
+      <ol class="steps">
+        <li><b>Bewegung:</b> „Dream Dance“ wählen und die Kamera erlauben.</li>
+        <li><b>Seite ↗</b> öffnen. Dort steht, welche Bewegung was auslöst.</li>
+        <li><b>Kupplung</b> einlegen (Taste <kbd>K</kbd>). Erst dann wirkt dein Tanz.</li>
+      </ol>
+      <p class="see"><b>Das siehst du:</b> Arme hochwerfen, Kreise ziehen, Wellen machen: Jede Bewegung löst ihren Effekt aus. Das Strichmännchen macht sie dir vor.</p>
+      <p class="tip"><b>Nichts passiert?</b> Die Ampel zeigt den Grund. Meist ist die Kupplung noch gelöst oder dein Oberkörper nicht im Bild.</p>
+      <p class="tip"><a href="https://github.com/wintermute42/dream/blob/main/README.de.md#tanz">Sätze, Sets und eigene Bewegungen</a></p>
+    </div>
+    <img class="shot" src="guide/media/dance-panel-de.webp" alt="Diese Stellen im Bedienfeld brauchst du, nummeriert wie die Schritte" loading="lazy">
+  </div>
+</section>
+
+<section class="recipe wrap" id="scenes">
+  <h3>Ich will … Szenen vorbereiten und abspielen</h3>
+  <video class="film" src="guide/media/scenes.mp4" poster="guide/media/scenes.webp" muted loop playsinline preload="none" aria-hidden="true"></video>
+  <div class="how">
+    <div>
+      <ol class="steps">
+        <li><b>✨ KI-Playlist</b> öffnen, ein Stichwort eintippen, „Erzeugen“.</li>
+        <li>Gefällt sie dir? <b>📌 Behalten</b>, sonst ist sie nach dem Neustart weg.</li>
+        <li><b>✎ Bearbeiten:</b> eine Zeile pro Szene.</li>
+        <li>In der Show: <b>⏭ Weiter</b> springt zur nächsten Szene.</li>
+      </ol>
+      <p class="see"><b>Das siehst du:</b> Acht Szenen zu deinem Thema, die weich ineinander übergehen.</p>
+      <p class="tip"><b>Werte pro Szene:</b> Hänge sie an die Zeile an, zum Beispiel <code>glass forest at night | strength=0.6 fx=waves secs=40</code></p>
+      <p class="tip"><a href="https://github.com/wintermute42/dream/blob/main/README.de.md#playlists-und-autostart">Alle Werte für Szenen</a></p>
+    </div>
+    <img class="shot" src="guide/media/scenes-panel-de.webp" alt="Diese Stellen im Bedienfeld brauchst du, nummeriert wie die Schritte" loading="lazy">
+  </div>
+</section>
+
+<section class="recipe wrap" id="output">
+  <h3>Ich will … auf den Beamer oder in Resolume</h3>
+  <img class="film" src="guide/media/output-de.webp" alt="" loading="lazy">
+  <div class="how">
+    <div>
+      <ol class="steps">
+        <li><b>Format:</b> „16:9 (Beamer)“.</li>
+        <li><b>⧉ Ausgabe öffnen</b>, das Fenster auf den Beamer ziehen, <kbd>F</kbd> für Vollbild.</li>
+        <li>Für Resolume: <b>Syphon-Ausgabe</b> einschalten. Dort heißt die Quelle „Python – Dream“.</li>
+        <li><b>● Aufnehmen</b> speichert, was das Publikum sieht.</li>
+      </ol>
+      <p class="see"><b>Das siehst du:</b> Auf dem Beamer ist nur das Bild. Dein Bedienfeld bleibt auf dem Mac und muss offen bleiben.</p>
+      <p class="tip"><b>Wichtig bei Syphon:</b> Resolume bekommt das reine KI-Bild, ohne Dreams Effekte und Tiefenlicht.</p>
+      <p class="tip"><a href="https://github.com/wintermute42/dream/blob/main/README.de.md#ausgabe-auf-beamer-oder-zweitem-monitor-169">Beamer, WLAN-Ausgabe und Formate</a></p>
+    </div>
+    <img class="shot" src="guide/media/output-panel-de.webp" alt="Diese Stellen im Bedienfeld brauchst du, nummeriert wie die Schritte" loading="lazy">
+  </div>
+</section>
+
+<section class="recipe wrap" id="remote">
+  <h3>Ich will … Handy, Gäste und MIDI</h3>
+  <img class="film" src="guide/media/remote-de.webp" alt="" loading="lazy">
+  <div class="how">
+    <div>
+      <ol class="steps">
+        <li>Dream mit <code>./dream.sh --lan</code> starten.</li>
+        <li>Für Gäste: <b>📱 Handy</b> oder <kbd>Q</kbd> zeigt den QR-Code auf der Bühne.</li>
+        <li>Für dich: <b>🎛 Dream Control</b> in der Karte „Ausgabe“. Diesen Code nie dem Publikum zeigen.</li>
+        <li>MIDI: in „Steuerung“ ein Ziel wählen, <b>🎛 Lernen</b>, Regler am Controller drehen.</li>
+      </ol>
+      <p class="see"><b>Das siehst du:</b> Gäste träumen mit, können aber nichts abschalten und nichts kosten. Dein Handy kann alles.</p>
+      <p class="tip"><b>Nach der Party:</b> „↻ Neuer Gast-Code“ sperrt alle Gast-Handys aus.</p>
+      <p class="tip"><a href="https://github.com/wintermute42/dream/blob/main/README.de.md#fernbedienung-per-handy">Handy, Tablet und Rechte</a></p>
+    </div>
+    <img class="shot" src="guide/media/remote-panel-de.webp" alt="Diese Stellen im Bedienfeld brauchst du, nummeriert wie die Schritte" loading="lazy">
+  </div>
+</section>
+
+<section class="recipe wrap" id="cloud">
+  <h3>Ich will … mehr Tempo und schönere Bilder</h3>
+
+  <div class="how">
+    <div>
+      <ol class="steps">
+        <li>Einmalig: RunPod-Konto und Schlüssel einrichten (Link unten).</li>
+        <li><b>Rechnen auf:</b> „Cloud-GPU“.</li>
+        <li>RTX 4090 wählen, <b>Starten</b>. Der Preis steht in der Abfrage.</li>
+        <li><b>Modell:</b> SDXL-Turbo für schönere Bilder.</li>
+        <li>Am Ende <b>Löschen</b>. Erst dann kostet nichts mehr.</li>
+      </ol>
+      <p class="see"><b>Das siehst du:</b> Der Mac malt weiter, bis oben „Cloud ✓“ steht. Der erste Start dauert etwa 7 Minuten.</p>
+      <p class="tip"><b>Ohne Cloud schneller:</b> 384 px und Qualität „Fluid“ in den Karten „Ausgabe“ und „Rechnen“.</p>
+      <p class="tip"><a href="https://github.com/wintermute42/dream/blob/main/README.de.md#runpod-gpu">RunPod einrichten</a></p>
+    </div>
+    <img class="shot" src="guide/media/cloud-panel-de.webp" alt="Diese Stellen im Bedienfeld brauchst du, nummeriert wie die Schritte" loading="lazy">
+  </div>
+</section>
+
+<section class="part wrap" id="help">
+  <h2>Wenn etwas klemmt</h2>
+  <table class="fix">
+    <tr><th scope="row">Das Bild rast, dreht oder flackert</th><td><b>↺ Zurücksetzen</b> drücken. Orange und rote Regler zeigen, woher es kommt.</td></tr>
+    <tr><th scope="row">Alles ruckelt</th><td><b>🔮 Entlasten</b> drücken. Dream schaltet Schritt für Schritt ab, was am meisten kostet.</td></tr>
+    <tr><th scope="row">Das Tempo ist nur noch halb so hoch</th><td>Prüfe, ob Dream in zwei Fenstern offen ist. Schließe eines.</td></tr>
+    <tr><th scope="row">Es kommt gar kein Bild</th><td>Bedienfeld oder Bühne müssen im Browser offen sein. Das Ausgabefenster allein rechnet nicht.</td></tr>
+    <tr><th scope="row">Die Musik bewirkt nichts</th><td>Mikrofon im Browser erlauben und in der Karte „Musik“ auf den Pegel schauen.</td></tr>
+    <tr><th scope="row">Das Handy verbindet nicht</th><td>Dream mit <code>--lan</code> starten. Handy und Mac müssen im selben WLAN sein.</td></tr>
+    <tr><th scope="row">Regler sind ausgegraut</th><td>Sie haben gerade keine Wirkung. Der Grund steht daneben.</td></tr>
+  </table>
+  <p><a href="https://github.com/wintermute42/dream/blob/main/README.de.md#wenn-etwas-hakt">Mehr Hilfe</a></p>
+</section>
+
+<section class="part wrap" id="more">
+  <h2>Das kann Dream auch</h2>
+  <ul class="more">
+    <li><a href="https://github.com/wintermute42/dream/blob/main/README.de.md#dreamy-eyes--ein-handy-als-träumende-augen-installation">Dreamy Eyes</a>: ein Handy wird zu träumenden Augen</li>
+    <li><a href="https://github.com/wintermute42/dream/blob/main/README.de.md#traum-fenster--alte-handys-und-tablets-als-fenster-zum-traum">Traum-Fenster</a>: alte Handys und Tablets zeigen den Traum</li>
+    <li><a href="https://github.com/wintermute42/dream/blob/main/README.de.md#raumlicht-wled">Raumlicht</a>: LEDs und Lampen nehmen die Farbe des Traums an</li>
+    <li><a href="https://github.com/wintermute42/dream/blob/main/README.de.md#flowtrack">Flowtrack</a>: Feuer, LEDs und Poi steuern das Bild</li>
+    <li><a href="https://github.com/wintermute42/dream/blob/main/README.de.md#getragene-geräte-sticks3-am-handgelenk">Wearables</a>: ein Sensor am Handgelenk tanzt mit</li>
+    <li><a href="https://github.com/wintermute42/dream/blob/main/README.de.md#unterbewusstsein-szenen-im-hintergrund">Unterbewusstsein</a>: Dream macht Clips, während du den Mac nicht brauchst</li>
+  </ul>
+</section>
+</main>
+<footer><p class="wrap">Die Motive auf dieser Seite sind erfunden und mit Dream gemalt. Jede Funktion im Detail steht in der <a href="https://github.com/wintermute42/dream/blob/main/README.de.md">README</a>.</p></footer>
+</body>
+</html>
