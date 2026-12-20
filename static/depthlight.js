@@ -88,8 +88,9 @@
   const KICK = 0.9, KICK_S = 0.3;
   const WATER = [0.045, 0.031];                         // water: two currents, turns a second
   // grid: lines of light lie over the room and bend where something is nearer. At every beat they turn to the next
-  // figure: [angle (rad), crossed (0 lines … 1 a grid)]. GRID_S: s they take to get there; GRID_FLOW: turns a second
-  const FIGURES = [[0.35, 0], [-0.35, 1], [1.1, 0], [0, 1], [-0.8, 0], [0.785, 1], [1.5708, 0], [-0.2, 1]], GRID_S = 0.22, GRID_FLOW = 0.5 / 3;   // (a turn of the flow is three cells: the lines' three colours come round with it)
+  // figure: [angle (rad), shape (0 honeycomb, 1 triangles, 2 nested diamonds, 3 rings; neighbours in the list are
+  // neighbours here, the one fades into the other)]. GRID_S: s they take to get there; GRID_FLOW: turns a second
+  const FIGURES = [[0.35, 0], [-0.3, 1], [0.785, 2], [0.2, 3], [-0.8, 2], [0.1, 1], [1.0, 0], [0, 1]], GRID_S = 0.22, GRID_FLOW = 0.5 / 3;   // (a turn of the flow is three cells: the lines' three colours come round with it)
   const WAVES = 0.42;                                   // waves: rings run out from three places at once and cross (rings a second)
   // scan: a sheet of light goes through the depth of the room, one at every beat, in turn from near to far and back
   const SCAN_PACE = 0.75;

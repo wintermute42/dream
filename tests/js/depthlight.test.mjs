@@ -241,13 +241,16 @@ test('water, grid, waves: they flow on and on without a jump, a beat pushes them
   assert.ok(turned(run(DL.create(), 10, { way: 'water' }), 1) > 0.2, 'the water has a second current');
 });
 
-test('the grid turns to a new figure at every beat – a movement, never a jump – and is lines or a grid', () => {
+test('the grid turns to a new figure at every beat – a movement, never a jump – and goes through four shapes', () => {
   const seq = beats(DL.create(), 8, 0.5, { way: 'grid' });
   let most = 0; for (let i = 1; i < seq.length; i++) most = Math.max(most, Math.abs(seq[i].ways[1] - seq[i - 1].ways[1]));
   assert.ok(most > 0.02 && most < 0.3, `it swings over (${most} rad a frame at most)`);
-  const ang = seq.slice(120).map(x => x.ways[1]), cross = seq.slice(120).map(x => x.ways[3]);
+  let step = 0; for (let i = 1; i < seq.length; i++) step = Math.max(step, Math.abs(seq[i].ways[3] - seq[i - 1].ways[3]));
+  assert.ok(step > 0.01 && step < 0.3, `one shape fades into the next (${step} a frame at most)`);
+  for (let i = 0; i < 8; i++) assert.equal(Math.abs(DL.FIGURES[i][1] - DL.FIGURES[(i + 1) % 8][1]), 1, 'neighbours in the list are neighbouring shapes');
+  const ang = seq.slice(120).map(x => x.ways[1]), cross = seq.map(x => x.ways[3]);
   assert.ok(Math.max(...ang) - Math.min(...ang) > 1.5, 'it turns far');
-  assert.ok(Math.min(...cross) < 0.1 && Math.max(...cross) > 0.9, 'now lines, now a grid');
+  assert.ok(Math.min(...cross) < 0.1 && Math.max(...cross) > 2.7, 'from the honeycomb to the rings');
   const calm = run(DL.create(), 8, { way: 'grid' });
   assert.ok(Math.abs(calm[200].ways[1] - calm[440].ways[1]) > 0.2, 'without music the figures change in a time of their own');
   assert.equal(DL.FIGURES.length, 8);

@@ -564,9 +564,10 @@ colour change – **nothing in the picture moves or bends, so a face stays the f
     near to far and from far to near, from either side.
   - **≈ Water light:** a net of bright lines as on the ground of a pool plays over everything and never stands still.
     It lies on the motif and breaks at its edge, because what is nearer shifts it. A beat lets it flare and flow faster.
-  - **▦ Grid of light over the motif:** lines of light lie over the room and flow on, each in one of the world's three
-    colours. Where something is nearer they are pushed aside, so they bend over the motif and show its shape. At every
-    beat they turn to the next of eight figures – now lines, now a crossed grid; a beat makes them broader.
+  - **⬡ Shapes of light over the motif:** a pattern of geometric figures lies over the room and flows on, its lines in
+    the world's three colours: a honeycomb, triangles, nested diamonds or rings in cells. Where something is nearer the
+    pattern is pushed aside, so it bends over the motif and shows its shape. At every beat it turns and fades into the
+    next of eight figures; a beat makes the lines broader.
   - **◌ Crossing waves:** rings run out from three places at once – the motif and the two lights – through the depth of
     the room. Where they meet they shine, between they cancel out, and the pattern wanders as the lights go round. A
     beat pushes the rings on.

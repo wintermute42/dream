@@ -552,7 +552,24 @@ vec3 toneAt(float i) {
   mat3 T = transpose(tone); i = mod(i, 3.);
   return i < 1. ? mix(T[0], T[1], smoothstep(0., 1., i)) : i < 2. ? mix(T[1], T[2], smoothstep(0., 1., i - 1.)) : mix(T[2], T[0], smoothstep(0., 1., i - 2.));
 }
-// #350: light that moves over the room (move.x: rings 1, sheets through the depth 3, water 4, a grid 5, crossing waves 6).
+// #350, the shapes of light: how far a place is from the lines of a figure (x; 0 on a line) and which of the world's
+// colours its line has (y). fl: the flow in turns – every figure comes back to itself after a whole turn
+vec2 figure(float s, vec2 p, float fl) {
+  if (s < .5) {                                        // honeycomb
+    p.x += 3. * fl; vec2 r = vec2(1., 1.7320508), h = r * .5, a = mod(p, r) - h, b = mod(p - h, r) - h, g = dot(a, a) < dot(b, b) ? a : b;
+    return vec2(.5 - max(abs(g.x), abs(g.x) * .5 + abs(g.y) * .8660254), floor(rnd(floor((p - g) * 2. + .5)) * 3.));
+  }
+  if (s < 1.5) {                                       // triangles: three families of lines, 60° apart
+    p.x += 4. * fl; float best = 1., which = 0.;
+    for (int i = 0; i < 3; i++) { float an = float(i) * 1.0471976, d = abs(fract(dot(p, vec2(cos(an), sin(an))) * .75) - .5); if (d < best) { best = d; which = float(i); } }
+    return vec2(best, which);
+  }
+  vec2 f = fract(p * .42) - .5;                        // nested diamonds, or rings, each in its cell: they run outwards
+  float r = (s < 2.5 ? abs(f.x) + abs(f.y) : length(f) * 1.5) * 3.5 - 3. * fl;
+  return vec2(abs(fract(r) - .5) * .45, floor(r));     // (their lines as broad as the others')
+}
+
+// #350: light that moves over the room (move.x: rings 1, sheets through the depth 3, water 4, shapes 5, crossing waves 6).
 // It comes from src: what faces it is lit, what stands between throws a soft shadow behind the motif as the light
 // runs through. g gets the light, air its glow in the haze.
 void moving(vec2 u, vec2 ud, float z, vec3 n, inout vec3 g, inout vec3 air) {
@@ -586,12 +603,15 @@ void moving(vec2 u, vec2 ud, float z, vec3 n, inout vec3 g, inout vec3 air) {
     float b = (pow(n1, 5.) + pow(n2, 5.)) * (.7 + .7 * ways.z); band = min(1., b);
     c = toneAt(hues.x + n1 + n2 + z) * b;
   } else if (move.x < 5.5) {
-    // grid: lines of light lie over the room at an angle (ways.y) and flow on (ways.x, a turn is three cells); what is
-    // nearer pushes them aside, so they bend over the motif; ways.w brings the lines across them, a beat widens them
-    vec2 o = (u - .5) * asp, dir = vec2(cos(ways.y), sin(ways.y)); float N = 9., par = (z - .5) * 4.2;
-    float l1 = dot(o, dir) * N + par + 3. * ways.x, l2 = dot(o, vec2(-dir.y, dir.x)) * N + par * .6, w = .07 + .07 * ways.z;
-    float b1 = smoothstep(w, 0., abs(fract(l1) - .5)), b2 = ways.w * smoothstep(w, 0., abs(fract(l2) - .5));
-    c = toneAt(hues.x + floor(l1)) * b1 + toneAt(hues.x + 1. + floor(l2)) * b2; band = min(1., b1 + b2);
+    // shapes: a pattern of geometric figures lies over the room, turned (ways.y) and flowing (ways.x); what is nearer
+    // pushes it aside, so it bends over the motif. ways.w: which figure – honeycomb 0, triangles 1, nested diamonds 2,
+    // rings in cells 3; between two numbers the one fades into the other. A beat widens the lines
+    vec2 o = (u - .5) * asp; float ca = cos(ways.y), sa = sin(ways.y), par = (z - .5) * 4.2, w = .06 + .07 * ways.z;
+    vec2 p = vec2(ca * o.x + sa * o.y, ca * o.y - sa * o.x) * 6.5 + par * vec2(1., .6);
+    float sh = clamp(ways.w, 0., 3.), s0 = floor(sh), k = smoothstep(0., 1., sh - s0);
+    vec2 A = figure(s0, p, ways.x), B = figure(min(3., s0 + 1.), p, ways.x);
+    float bA = smoothstep(w, 0., A.x) * (1. - k), bB = smoothstep(w, 0., B.x) * k;
+    c = toneAt(hues.x + A.y) * bA + toneAt(hues.x + B.y) * bB; band = min(1., bA + bB);
   } else {
     // waves: rings run out from three places at once – the motif and the two lights – through the depth, and cross:
     // where they meet they shine, between they cancel out. ways.x: their flow (turns), ways.y: the beat's push

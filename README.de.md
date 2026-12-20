@@ -587,10 +587,10 @@ Nur Helligkeit und Farbe ändern sich – **im Bild verschiebt und verbiegt sich
   - **≈ Wasserlicht:** Ein Netz heller Linien wie auf dem Grund eines Beckens spielt über alles und steht nie still.
     Es liegt auf dem Motiv und bricht an dessen Rand, weil Näheres es verschiebt. Ein Beat lässt es aufleuchten und
     schneller fließen.
-  - **▦ Lichtgitter über dem Motiv:** Lichtlinien liegen über dem Raum und fließen weiter, jede in einer der drei
-    Farben der Stilwelt. Wo etwas näher ist, werden sie zur Seite gedrückt: Sie biegen sich über das Motiv und zeigen
-    seine Form. Bei jedem Beat drehen sie in die nächste von acht Figuren – mal Linien, mal ein gekreuztes Gitter; ein
-    Beat macht sie breiter.
+  - **⬡ Lichtformen über dem Motiv:** Ein Muster aus geometrischen Figuren liegt über dem Raum und fließt weiter,
+    seine Linien in den drei Farben der Stilwelt: Waben, Dreiecke, verschachtelte Rauten oder Ringe in Feldern. Wo
+    etwas näher ist, wird das Muster zur Seite gedrückt: Es biegt sich über das Motiv und zeigt seine Form. Bei jedem
+    Beat dreht es und blendet in die nächste von acht Figuren; ein Beat macht die Linien breiter.
   - **◌ Kreuzende Wellen:** Ringe laufen von drei Stellen zugleich aus – vom Motiv und von den zwei Lichtern – durch
     die Tiefe des Raums. Wo sie sich treffen, leuchten sie, dazwischen löschen sie sich aus, und das Muster wandert,
     weil die Lichter kreisen. Ein Beat schiebt die Ringe an.

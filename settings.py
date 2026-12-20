@@ -332,7 +332,7 @@ SETTINGS: dict[str, Setting] = {
     # choose it with the actions light_<way>, light_next and light_prev (midi.ACTIONS)
     "depth_move": text("circle", choices=LIGHT_WAYS, label="Movement of the light",
                        names=(("circle", "◯ Circling"), ("rings", "◎ Concentric, on the beat"), ("breathe", "◉ Breathing"), ("scan", "≋ Through the depth"),
-                              ("water", "≈ Water light"), ("grid", "▦ Grid of light over the motif"), ("waves", "◌ Crossing waves")),
+                              ("water", "≈ Water light"), ("grid", "⬡ Shapes of light over the motif"), ("waves", "◌ Crossing waves")),
                        help="How the light moves through the room: the two lights circle the motif; rings run from the motif outwards, one at every beat; the light swells and ebbs with the beat; sheets of light go through the depth of the room; a net of light as under water plays over everything; lines of light lie over the room and bend over the motif; rings from three places cross each other. They take the style world's colours, a drop turns them on; the patterns light up where the light passes"),
     # #343: the motif transformed – how much (a person before the camera, a picture, a clip, the dream), in which look
     # ("": as the style world has it).
