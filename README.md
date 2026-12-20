@@ -34,7 +34,7 @@ The whole interface is available in English and German (switch **DE | EN** at th
 - [Using Dream](#using-dream)
   - [Depth light (light in the room of the picture)](#depth-light-light-in-the-room-of-the-picture)
   - [Transform the motif (people before the camera, pictures, clips)](#transform-the-motif-people-before-the-camera-pictures-clips)
-  - [The new panel (prototype)](#the-new-panel-prototype)
+  - [The panel (start page)](#the-panel-start-page)
   - [Autopilot](#autopilot)
   - [Pictures and clips on request](#pictures-and-clips-on-request)
   - [Clip library](#clip-library)
@@ -127,7 +127,8 @@ once). Optional extras (Ollama, ffmpeg, a cloud GPU) are listed under [Starting]
 |---|---|
 | Start (this Mac only) | `./dream.sh` |
 | Start with the phone remote | `./dream.sh --lan` |
-| Panel and stage | http://127.0.0.1:7860 (open it yourself, or `./dream.sh --open`) |
+| Panel and stage | http://127.0.0.1:7860 (open it yourself, or `./dream.sh --open`) – ⚙ Setup there for everything else |
+| The old panel alone | http://127.0.0.1:7860/setup |
 | Picture output for a projector (does not compute) | http://127.0.0.1:7860/output, button “⧉ Open output” or `dream.sh --beamer` |
 | Stage only, without controls | http://127.0.0.1:7860/?stage=1 (or `dream.sh --stage`), then **F** |
 | Connect a phone | on the stage press **Q** → scan the QR code (see below) |
@@ -293,7 +294,7 @@ nothing is cut off: ⏸ pause · 💻/☁ who computes (Mac or cloud GPU) · ⏳
 blackout, the cloud GPU costs money), **red** = error (no camera for movement, wristband gone, model not loaded). The words
 are in the tooltip (mouse) and come as a short note over the row on a tap (or Enter); screen readers read them. The row
 never changes its height or width, however many states are on. A short event (“Reset”, “The dream starts anew”) lies
-over the row for a few seconds and moves nothing. The new panel and Dream Control show the same symbols at the same
+over the row for a few seconds and moves nothing. The panel (start page) and Dream Control show the same symbols at the same
 places, those they know (pause, computing, autopilot, playlist, music, movement, recording, master).
 
 **📏 Measure** (below the load, #180) runs for 60 s with fixed settings (a fixed prompt and seed, 512 px, 2 steps, no
@@ -692,63 +693,72 @@ material can lie. The first time the camera runs without rings until the depth m
 is loaded. People far back among others who stand nearer get little material. Several people work; more than four
 faces are not protected one by one.
 
-### The new panel (prototype)
+### The panel (start page)
 
-A second panel beside the old one, built after the control concept “Dream as an instrument” (#291, part 1). The old
-panel stays as it is; both steer the same dream and show the same stand – what you change in one, the other shows at
-once. **Open it:** “🎛 New panel” at the top of the old panel opens it in a window of its own (put it on a second
-screen). Opened that way it also shows what the music and the body add to each slider right now; at
-`http://127.0.0.1:7860/console` it works too, only without those bars. It is a page of this Mac only (not over Wi-Fi).
+Dream's start page `http://127.0.0.1:7860/` is **the panel**, built after the control concept “Dream as an instrument”
+(#291, #357). It holds the stage itself: the stage computes in its picture, and the panel reads what the music and the
+body do there – no second window is needed. The old panel with every card is its **⚙ Setup** (see below). Both steer
+the same dream and show the same stand. Phones, Dream Control and output windows are unchanged.
 
-<p align="center"><img src="docs/images/console-en.webp" alt="The new panel: the picture on top, the looks on pads, music, body and autopilot, then the chain source → dream → effects → output" width="900"></p>
+<p align="center"><img src="docs/images/console-en.webp" alt="The panel: the picture, the status row, the looks and the players on the left; the chain source → dream → effects → output on the right" width="900"></p>
 
-What it has, from top to bottom – one window, nothing shows or hides by itself:
-- **The picture** as the audience sees it (the output window's picture). 👁 switches it off here to spare the graphics
-  card (projector and Syphon go on; the frame says so, and a tap on it or 👁 brings it back), ⧉ opens an output window. Three lamps show the players (yellow music, magenta
-  body, cyan autopilot); the frame turns magenta while the clutch is engaged. Below it one line: input, motif, held,
-  recording, the AI's pictures per second, whether the stage is connected.
+**One fixed screen** (from a window of 1200 × 760 on, e.g. 1440 × 900): the picture, the looks and the players on the
+left, the chain on the right – everything a show needs without scrolling, nothing shows, hides or jumps by itself. A part
+with more than fits scrolls inside itself. On a smaller window the parts stand one below the other.
+- **The picture** – the stage, as the audience sees it. ⧉ opens an output window (projector). Three lamps show the
+  players (yellow music, magenta body, cyan autopilot); the frame turns magenta while the clutch is engaged. Below it the
+  **status row** (one symbol per state, see “Below the preview”) and one line: input and motif.
 - **Looks:** tap a pad = play it with the chosen transition (cut, 2, 4, 8 or 16 s; the numbers glide, input and motif
   come at once; a hand on a slider takes it out of the glide). Hold a free pad (or one of your own) = keep the stand of
   now there: input, motif with its inspirations, the dream's sliders and fine settings, effects, style and seed – never
   the brightness. With the input picture or clip the look also keeps the picture or clip fed in (a copy, so it stays
   when the gallery is cleared) and feeds it in again when played; a file picked on the stage itself cannot be kept – such
-  a look leaves the input as it is. Two of your looks never share a name (“ 2”, “ 3”). ✕ deletes your own look (tap twice). A dot on the pad: changed since it was played. Four looks are
-  fixed and cannot be changed or deleted – **Mirror, Aura, Me in the dream, Costume**: they set only the sliders
-  “Transform the room”, “Transform me” and “Aura” and switch the camera on; motif, inspirations and effects stay. Your
-  looks live in `~/.config/dream/looks.json`. The fine settings of the looks hold the playlist (choose, next, interval,
-  random).
-- **Players:** 🎵 Music, 🕺 Body and 🤖 Autopilot, each a switch with a strength. The body's switch is the clutch while
-  Dream Dance reads the body; “reads it” chooses who reads the body (Mood, Flowtrack, Dream Dance – the movement mode).
-  Released, the dance's values glide back to the hand in about 1.5 s.
+  a look leaves the input as it is. Two of your looks never share a name (“ 2”, “ 3”). ✕ deletes your own look (tap
+  twice). A dot on the pad: changed since it was played. Four looks are fixed and cannot be changed or deleted –
+  **Mirror, Aura, Me in the dream, Costume**: they set only the sliders and switch the camera on; motif, inspirations and
+  effects stay. Your looks live in `~/.config/dream/looks.json`. Below the pads: the **playlist** (▶ choose, ⏭ Next;
+  interval and random in its fine settings).
+- **Players**, one row each: 🎵 Music (switch, strength, 👆 Tap), 🕺 Body (switch, strength, who reads the body: Mood,
+  Flowtrack, Dream Dance – the movement mode) and 🤖 Autopilot (switch, strength). The body's switch is the clutch while
+  Dream Dance reads the body; released, the dance's values glide back to the hand in about 1.5 s. A player that is off is
+  greyed; its tooltip says why.
 - **The chain** from left to right: **1 Source** (inputs Dream only, Camera, Picture, Video; the motif – the one prompt,
   also for “Make a picture” and “Make a clip”; **inspirations**: a word the dream shows clearly – six pads (at first
   leaves, flowers, rainbow, butterflies, stars, crystals; hold a pad to give it another word or to empty it, kept in
-  `looks.json`), or a word typed in the field (English works best). At most two at once, a third
-  pushes the oldest out. Tapped, a word leads the prompt strongly for about 8 s and then stays woven in; tapped again it
-  fades out softly. The old panel and Dream Remote/Dream Control have a field “✦ Inspiration” under the prompt (a word,
-  ✦ Inspire; ✕ on a word fades it out) – guests may set them too. “Make a picture”, “Make a
-  clip” and the gallery), **2 Dream** (the main sliders Transform the room, Transform me, Aura, Liveliness, Dream share,
-  Rotation, Zoom, Colour; 📌 Hold, 🎲 Variant – a new seed – and ↩ back to the version before), **3 Effects** (the slider Effects, five
-  groups – symmetry, space, afterglow, glitch, colour – of which at most three act at once, the oldest goes; triggers),
-  **4 Output** (Brightness, ■ Blackout, ● Record). Every stage folds out its **Fine settings** by hand (the panel
-  remembers which are open). What stands away from its default in a fold shows on its line, also folded
-  (e.g. “Playlist: City ✕”, “Style model: Pixel art ✕”; ✕ sets it back). A running playlist also shows under the
-  input buttons – it changes motif and source by itself (“✕ Stop” ends it).
-- **Who moves a slider:** the dots beside each main slider – white the hand (this panel, the old one, Dream Control,
-  MIDI, a look), yellow the music, magenta the body, cyan the autopilot; the bars on the track show what music and body
-  add on top of the hand's value. A hand on one of Transform the room, Zoom or Colour wins: the music's and the body's
-  part of that slider step back while you hold it and come back within a second after.
+  `looks.json`), or a word typed in the field (English works best). At most two at once, a third pushes the oldest out.
+  Tapped, a word leads the prompt strongly for about 8 s and then stays woven in; tapped again it fades out softly. The
+  old panel and Dream Remote/Dream Control have a field “✦ Inspiration” under the prompt – guests may set them too.
+  “Make a picture”, “Make a clip” and the gallery. While a playlist runs, the motif is greyed and says so – “✕ Stop” ends
+  it), **2 Dream** (the main sliders Transform the room, Liveliness, Dream share, Rotation, Zoom, Colour; 📌 Hold,
+  🎲 Variant – a new seed – and ↩ back to the version before), **3 Effects** (the slider Effects, five groups – symmetry,
+  space, afterglow, glitch, colour – of which at most three act at once, the oldest goes; the triggers Swirl, Light pulse,
+  New), **4 Output** (Brightness, ■ Blackout, ● Record, ⧉ Output window).
+- **Fine settings** (⚙ at each part) open as a window over the panel; a click outside or Escape closes it. What stands
+  away from its default shows on that line (e.g. “Style model: Pixel art ✕”; ✕ sets it back).
+- **Who moves a slider:** the dots beside each main slider – white the hand (this panel, the setup, Dream Control, MIDI,
+  a look), yellow the music, magenta the body, cyan the autopilot; the bars on the track show what music and body add on
+  top of the hand's value. A hand on one of Transform the room, Zoom or Colour wins: the music's and the body's part of
+  that slider step back while you hold it and come back within a second after.
 
-**What it cannot do yet** (part 1 of a prototype):
-- “Transform me” and “Aura” have no setting yet (they need person detection); they are shown greyed and striped. A
-  look keeps their values all the same. Triggers “Shockwave” and “Colour change” are greyed too (not there yet); the
-  ones that act today are Swirl, Light pulse and New.
-- No dance bar, no set “Natural”, no “What Dream sees” on the stage, no persons and elements (part 2).
-- **⚙ Setup** is still the old panel: computing and cloud, cameras and detection, devices, room light, MIDI and sensors,
-  editing playlists, your own picture or video file, the style reference picture, Dreamy Eyes and dream windows. The
-  input “Light trails” is not offered here any more (it lives on in the old panel).
-- Dream Control on the phone is unchanged; the looks are this Mac's (Dream Control hears of them but has no pads yet).
-- The picture at the top is a second output window: it counts as one and costs the graphics card a little (👁 off).
+**⚙ Setup** lays the old panel – the stage's own, with all its cards – over the whole window: computing and cloud,
+cameras and detection, devices, room light, MIDI and sensors, editing playlists, your own picture or video file, the
+style reference picture, depth light, Dreamy Eyes and dream windows, Claude, the input “Light trails”. It is the same
+stage, nothing reloads. **🎛 Back to the panel** at its top (or Escape) brings the panel back. Opened on its own at
+`http://127.0.0.1:7860/setup` it is the old panel as before, and “🎛 New panel” goes to the start page in that tab – a
+second stage never runs beside the first. The stage alone (projector, `./dream.sh --stage`) is
+`http://127.0.0.1:7860/?stage=1`; the old address `/console` leads to the start page. Where this manual names a **card** of the panel (“the card Output”, “Movement → …”), it is in ⚙ Setup.
+
+**Keys** work as on the stage: **H** the picture alone (H again or Escape: the panel; a button “🎛 Panel” in the
+corner), **F** fullscreen, **Space** pause, **V** speak (hold), **S** save, **Q** phone QR, **D** movement diagnostics,
+**T** tap tempo, **K** clutch, **Escape** back from the setup. Not while you type in a field.
+
+**Not there yet** (and therefore not shown): the sliders “Transform me” and “Aura” (they need person detection – the
+fixed looks keep their values), the triggers “Shockwave” and “Colour change”, the dance bar, “What Dream sees” on the
+stage, persons and elements. Dream Control on the phone has no look pads yet (it hears of the looks).
+
+**Limits:** the stage's picture and a recording are drawn at the size of the picture in the panel (the outputs and
+Syphon get Dream's full size as before) – for a recording in full size, press H (the picture alone) while it records. The panel needs Chrome or another browser with WebGL 2; the frame may use the
+camera and the microphone – on the first start the browser asks once.
 
 <sub>[↑ Contents](#contents)</sub>
 
@@ -3502,7 +3512,7 @@ plugging in and out during operation works, the receiver looks for the unit ever
 firmware 1.2.0 or later: `firmware/flash.sh atoms3-receiver` ([Flashing](#flashing-one-command)). In the panel's card “Control (MIDI,
 sensors)” the line under “Knob box” says “connected”, the chip line shows 🎚 Knob box, and each knob's light glows.
 
-**What the knobs do** (without a mapping of your own: the main sliders of the new panel):
+**What the knobs do** (without a mapping of your own: the main sliders of the panel):
 
 | Knob | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
@@ -4346,11 +4356,11 @@ fingerprint (only code changes it; every role may ask), the note on an operated 
 page finds the stage that opened it and notices when it is reloaded, who gives the beat when the dancer's clock and
 the music's are compared, and that the page of Dream Dance opens no socket and no camera of its own;
 `tests/js/movement.test.mjs` also plays the clutch (in within a third of a second, out gliding in 1.5 s, without a step) and the
-dance on top of the base. The new panel (#291): `node --test tests/js/consolecore.test.mjs` checks its rules (the main
+dance on top of the base. The panel (#291): `node --test tests/js/consolecore.test.mjs` checks its rules (the main
 sliders and their settings, at most three effect groups, who moves a slider and the bars of
 music and body), `tests/test_looks.py` the looks (the fixed ones set only the sliders and the camera, own ones keep and
 bring back the stand, a broken file, the transition, and that only this Mac and Dream Control play, keep or delete one);
-`node --test tests/js/inspire.test.mjs` the inspirations (at most two, strong first, then woven in).
+`node --test tests/js/inspire.test.mjs` the inspirations (at most two, strong first, then woven in). `tests/test_console_default.py` (#357): `/` is the panel and holds the stage (`/setup?embed=1`), `/?stage=1` the stage alone, `/console` leads to `/`; nothing that is not built is offered; the fine settings are windows and the page itself never scrolls on a large window. `tests/test_output_feed.py` also checks that an output window hears whether a stage is open (its “waiting for pictures” only then).
 `tests/test_dance.py` checks the tables (kept in the file, who may change them – the dance's
 never by rows) and how a set is chosen (MIDI, scene).
 The sentences of Dream Dance (#265): `node --test tests/js/dancemap.test.mjs` checks the engine's rules (one effect

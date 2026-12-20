@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dream · New panel</title>
+<title>Dream</title>
 <link rel="icon" type="image/svg+xml" href="/static/icons/logo.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/static/icons/favicon-32.png">
 <link rel="stylesheet" href="/static/sliders.css">
@@ -17,38 +17,40 @@
 <script src="/static/inspire.js"></script>
 </head>
 <body>
-<!-- #291: the new panel, a prototype beside the old one (static/index.html stays as it is). The picture on top, the
-     panel below it, one window; nothing shows or hides by itself. The rules are static/consolecore.js, the wiring
-     static/console.js; Dream keeps the looks (looks.py). -->
+<!-- #291, #357: the panel – Dream's start page (/). It holds the stage in a frame (/setup?embed=1: it computes there,
+     the music and the body are read there); the old panel is that page's own, shown as "Setup". One fixed layout: the
+     picture, the looks and the players on the left, the chain on the right – nothing shows or hides by itself, the
+     fine settings open as windows. The rules are static/consolecore.js, the wiring static/console.js; Dream keeps the
+     looks (looks.py). -->
 <header class="top">
-  <h1><img class="logo" src="/static/icons/mark.svg" alt=""><span translate="no">Dream</span> <small>· new panel (prototype)</small></h1>
+  <h1><img class="logo" src="/static/icons/mark.svg" alt=""><span translate="no">Dream</span> <small>· live AI dream</small></h1>
   <div class="tools">
     <span class="langsw" role="group" aria-label="Language">
       <button class="btn" data-lang="de" aria-pressed="false" title="Deutsch" lang="de">DE</button><button class="btn" data-lang="en" aria-pressed="false" title="English" lang="en">EN</button>
     </span>
     <button class="btn" id="relieve" title="Relieve: takes back, step by step and softly, what costs the most – until Dream runs smoothly again">🔮 Relieve</button>
     <button class="btn" id="reset">↺ Reset</button>
-    <button class="btn" id="setup" title="Setup: computing, cameras, devices, room light, MIDI and sensors, playlists – for now in the old panel">⚙ Setup</button>
+    <button class="btn" id="setup" title="Setup: computing, cameras, devices, room light, MIDI and sensors, playlists, everything else – the full panel over this one (Escape or “🎛 Back to the panel” brings you back)">⚙ Setup</button>
     <button class="btn" id="helpbtn" aria-expanded="false" aria-controls="help" title="Help">?</button>
   </div>
 </header>
 <div id="help" class="help" hidden>
   <p>Tap a look to play it, hold it to keep the stand of now on a free pad. The chain runs from left to right as the picture comes about: source, dream, effects, output. Each stage folds out its “Fine settings”.</p>
   <p>The coloured dots on a slider show who moves it right now: white the hand, yellow the music, magenta the body, cyan the autopilot. A hand on a slider wins.</p>
-  <p>What is greyed out and striped has nothing to act on yet (“Transform me” and “Aura” come with person detection; with the camera as the input they light up as soon as they can act).</p>
-  <p>Keys of the stage stay on the stage: H panel, F fullscreen, Space pause, V speak, S save, Q phone, D movement diagnostics, T tap tempo, K clutch.</p>
+  <p>What is greyed out and striped has nothing to act on right now – its tooltip says why.</p>
+  <p>Keys: H the picture alone (again: the panel), F fullscreen, Space pause, V speak (hold), S save, Q phone, D movement diagnostics, T tap tempo, K clutch, Escape back from the setup.</p>
 </div>
 
 <main>
-  <!-- the picture: the output window's picture as the audience sees it -->
+  <!-- the picture: the stage itself (#357) – it computes here, and shows the picture as the audience sees it -->
   <section class="picture" aria-label="Picture">
     <div class="frame" id="frame">
-      <iframe id="out" src="about:blank" title="The picture as the audience sees it" tabindex="-1"></iframe>
-      <button class="picoff" id="picoff" hidden>👁 The picture is off here only – projector and Syphon go on. Tap to show it again.</button>
+      <iframe id="stage" src="about:blank" title="The stage: the picture as the audience sees it" tabindex="-1"
+        allow="camera; microphone; fullscreen; autoplay; display-capture; clipboard-write"></iframe>
       <div class="pictools">
-        <button class="btn icon" id="picon" aria-pressed="true" title="Picture on/off here (off saves the graphics card; projector and Syphon go on)">👁</button>
         <button class="btn icon" id="openout" title="Open an output window (projector)">⧉</button>
       </div>
+      <button class="btn backbtn" id="back" title="Back to the panel (H, Escape)">🎛 Panel</button>
       <div class="lamps" aria-hidden="true"><i class="p-music" id="lamp-music"></i><i class="p-body" id="lamp-body"></i><i class="p-auto" id="lamp-auto"></i></div>
     </div>
     <!-- #358: the states as symbols at fixed places (statusbar.js), then the input and the motif on one line -->
@@ -65,16 +67,19 @@
       <div class="seg" id="trans" role="group" aria-label="Transition"></div>
     </div>
     <div class="pads" id="pads" role="group" aria-label="Looks"></div>
-    <div class="say" id="say" role="status" aria-live="polite"></div>
-    <details class="fine" data-fine="looks"><summary>Fine settings</summary>
-      <div class="row"><label for="playlist">Playlist – a row of scenes</label>
-        <div class="btns"><select id="playlist"><option value="">– off (free prompt) –</option></select>
-          <button class="btn" id="nextscene" title="Next scene">⏭ Next</button>
+    <div class="plrow">
+      <label for="playlist" class="inline" title="Playlist – a row of scenes">▶</label>
+      <select id="playlist" title="Playlist – a row of scenes"><option value="">– off (free prompt) –</option></select>
+      <button class="btn" id="nextscene" title="Next scene">⏭ Next</button>
+      <details class="fine" data-fine="looks" data-title="Playlist"><summary>Fine settings</summary>
+        <div class="row">
           <label class="inline">every <input type="number" id="interval" min="5" max="3600" value="45" aria-label="Scene change every … seconds"> s</label>
-          <label class="check"><input type="checkbox" id="shuffle"> Random</label></div>
-        <div class="hint">Make and edit playlists: ⚙ Setup.</div>
-      </div>
-    </details>
+          <label class="check"><input type="checkbox" id="shuffle"> Random</label>
+          <div class="hint">Make and edit playlists: ⚙ Setup.</div>
+        </div>
+      </details>
+    </div>
+    <div class="say" id="say" role="status" aria-live="polite"></div>
   </section>
 
   <!-- the players: music, body (clutch) and autopilot, each with a switch and a strength -->
@@ -82,35 +87,36 @@
     <h2 id="players-h" class="vh">Who plays along?</h2>
     <div class="player p-music" id="pl-music">
       <button class="btn sw" id="sw-music" aria-pressed="false"><span class="dot"></span>🎵 Music</button>
-      <label for="sens">Strength</label><input type="range" id="sens" min="0" max="2" step="0.05" value="1">
-      <details class="fine" data-fine="music"><summary>Fine settings</summary>
+      <input type="range" id="sens" min="0" max="2" step="0.05" value="1" aria-label="Music: strength" title="Strength of the music">
+      <button class="btn" id="tap" title="Tap on the beat (or key T), starting on the one">👆 Tap</button>
+      <details class="fine" data-fine="music" data-title="Music"><summary>Fine settings</summary>
         <div class="row"><label for="music_pattern">Pattern – how the picture reacts to the beats</label><select id="music_pattern"></select>
           <label class="check"><input type="checkbox" id="music_patterns"> Changing patterns</label>
           <label class="check"><input type="checkbox" id="music_drop"> Drop → next scene</label>
           <label for="beat_snap">Snap changes to the beat</label>
           <select id="beat_snap"><option value="off">off</option><option value="beat">beat</option><option value="bar">bar</option><option value="phrase">phrase</option></select>
-          <div class="btns"><button class="btn" id="tap">👆 Tap tempo</button><button class="btn" id="tapoff">Tap off</button></div>
+          <div class="btns"><button class="btn" id="tapoff">Tap off</button></div>
           <div class="hint">Music from a file: ⚙ Setup.</div></div>
       </details>
     </div>
     <div class="player p-body" id="pl-body">
       <button class="btn sw" id="sw-body" aria-pressed="false" title="The clutch: the dance acts only while it is engaged (key K on the stage)"><span class="dot"></span>🕺 Body</button>
-      <label for="motion_sens">Strength</label><input type="range" id="motion_sens" min="0" max="3" step="0.05" value="1">
-      <label for="move_mode">reads it</label>
-      <select id="move_mode"><option value="off">nobody (off)</option><option value="mood">Mood</option><option value="flowtrack">Flowtrack</option><option value="dance">Dream Dance</option></select>
-      <div class="hint" id="bodyhint"></div>
-      <details class="fine" data-fine="body"><summary>Fine settings</summary>
+      <input type="range" id="motion_sens" min="0" max="3" step="0.05" value="1" aria-label="Body: strength" title="Strength of the body">
+      <select id="move_mode" aria-label="Who reads the body"><option value="off">nobody (off)</option><option value="mood">Mood</option><option value="flowtrack">Flowtrack</option><option value="dance">Dream Dance</option></select>
+      <details class="fine" data-fine="body" data-title="Body"><summary>Fine settings</summary>
         <div class="row"><label for="touch_amt">Directness of the hands (0 = off)</label><input type="range" id="touch_amt" min="0" max="1" step="0.05" value="0.6">
           <label class="check"><input type="checkbox" id="touch_mirror"> Mirror the hands</label>
           <label class="check"><input type="checkbox" id="pose"> Pose shapes the figure</label>
           <label for="pose_scale">Pose strength</label><input type="range" id="pose_scale" min="0.2" max="1.5" step="0.05" value="0.8">
+          <div class="hint" id="bodyhint"></div>
           <div class="hint">Camera, detection, sentences and sets: the pages of Dream Dance and Flowtrack, and ⚙ Setup.</div></div>
       </details>
     </div>
     <div class="player p-auto" id="pl-auto">
       <button class="btn sw" id="sw-auto" aria-pressed="false"><span class="dot"></span>🤖 Autopilot</button>
-      <label for="auto_level">Strength</label><input type="range" id="auto_level" min="0" max="1" step="0.05" value="0.5">
-      <details class="fine" data-fine="auto"><summary>Fine settings</summary>
+      <input type="range" id="auto_level" min="0" max="1" step="0.05" value="0.5" aria-label="Autopilot: strength" title="Strength of the autopilot">
+      <span></span>
+      <details class="fine" data-fine="auto" data-title="Autopilot"><summary>Fine settings</summary>
         <div class="row"><label class="check"><input type="checkbox" id="auto_media"> Make pictures &amp; clips and work them in</label>
           <label class="check"><input type="checkbox" id="auto_cam"> Include the camera</label>
           <label class="check"><input type="checkbox" id="ap_words"> Add words for the music to the prompt</label></div>
@@ -128,9 +134,12 @@
         <button data-m="img">🖼 Picture</button>
         <button data-m="vid">🎞 Video</button>
       </div>
-      <div class="plsteer" id="plsteer" hidden><span id="plsteer-t"></span><button class="btn" id="plstop" title="Stop the playlist – motif and source stay as they are now">✕ Stop</button></div>
       <label for="motif">Motif</label>
-      <textarea id="motif" rows="3" placeholder="What does the AI dream? English works best"></textarea>
+      <div class="motifbox">
+        <textarea id="motif" rows="3" placeholder="What does the AI dream? English works best"></textarea>
+        <!-- the playlist steers motif and source: said over the field, never pushing anything down -->
+        <div class="plsteer" id="plsteer" hidden><span id="plsteer-t"></span><button class="btn" id="plstop" title="Stop the playlist – motif and source stay as they are now">✕ Stop</button></div>
+      </div>
       <div class="label" id="ing-l" title="A word the dream shows clearly: strongly for a few seconds, then woven in. At most two at once – a third replaces the oldest. Tap again: it fades out softly. Hold a pad to give it another word or to empty it.">Inspirations: at most two at once</div>
       <div class="tiles" id="ings" role="group" aria-labelledby="ing-l"></div>
       <div class="tileedit" id="tile-edit" hidden>
@@ -152,7 +161,7 @@
       <div class="label">Gallery (last 5)</div>
       <div class="gallery" id="gallery"></div>
       <div id="gundo" role="status" aria-live="polite"></div>
-      <details class="fine" data-fine="source"><summary>Fine settings</summary>
+      <details class="fine" data-fine="source" data-title="Source"><summary>Fine settings</summary>
         <div class="row">
           <label for="cam_device">Camera</label><select id="cam_device"></select>
           <button class="btn" id="srcclear" title="Remove picture or video – dreams on from the current picture">✕ Remove picture or video</button>
@@ -179,7 +188,7 @@
         <button class="btn" id="variant" title="Another version of the same look (a new seed)">🎲 Variant</button>
         <button class="btn" id="variantback" disabled title="Back to the version before">↩</button>
       </div>
-      <details class="fine" data-fine="dream"><summary>Fine settings</summary>
+      <details class="fine" data-fine="dream" data-title="Dream"><summary>Fine settings</summary>
         <div class="row">
           <label for="smooth">Smoothing – against flicker</label><input type="range" id="smooth" min="0" max="1" step="0.05" value="0.3">
           <label for="morph">Motion between the pictures</label><input type="range" id="morph" min="0" max="1" step="0.05" value="1">
@@ -195,7 +204,7 @@
       <div class="tiles" id="groups" role="group" aria-labelledby="grp-l"></div>
       <div class="label" id="trg-l">Triggers</div>
       <div class="tiles" id="triggers" role="group" aria-labelledby="trg-l"></div>
-      <details class="fine" data-fine="effects"><summary>Fine settings</summary>
+      <details class="fine" data-fine="effects" data-title="Effects"><summary>Fine settings</summary>
         <div class="row">
           <div class="tiles small" id="effects" role="group" aria-label="Single effects"></div>
           <label class="check"><input type="checkbox" id="fx_beat"> Pulse on the beat (music or tap)</label>
@@ -209,8 +218,9 @@
       <div class="btns">
         <button class="btn" id="blackout" aria-pressed="false">■ Blackout</button>
         <button class="btn" id="rec" aria-pressed="false" title="Record what the audience sees">● Record</button>
+        <button class="btn" id="openout2" title="Open an output window (projector)">⧉ Output window</button>
       </div>
-      <details class="fine" data-fine="output"><summary>Fine settings</summary>
+      <details class="fine" data-fine="output" data-title="Output"><summary>Fine settings</summary>
         <div class="row">
           <label class="check"><input type="checkbox" id="syphon"> Syphon output “Dream” (Resolume)</label>
           <label for="aspect">Format</label><select id="aspect"><option value="square">square</option><option value="wide">16:9</option></select>
@@ -220,6 +230,8 @@
     </div>
   </section>
 </main>
+<!-- the fine settings of a part open here, over the panel – a click outside or Escape closes (#357) -->
+<dialog id="finedlg" aria-labelledby="finedlg-h"><div class="dlghead"><h2 id="finedlg-h"></h2><button class="btn" id="finedlg-x" aria-label="Close">✕</button></div><div id="finedlg-body"></div></dialog>
 <script src="/static/console.js"></script>
 <script src="/static/reloadnote.js" data-page="console"></script><!-- #262: "Dream was updated – reload this page" -->
 </body>

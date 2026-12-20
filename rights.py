@@ -242,7 +242,7 @@ def cookie_used(cookies, scheme: str, eyes: bool = False, window: bool = False) 
     return next((n for n in (cookie_name(scheme), "dream_e", "dream_w") if cookies.get(n)), None)
 
 
-APP_PAGES = {"/", "/control", "/remote", "/eyes", "/output", "/window"}
+APP_PAGES = {"/", "/setup", "/control", "/remote", "/eyes", "/output", "/window"}
 
 
 def wants_page(request: Request) -> bool:

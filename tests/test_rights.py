@@ -32,6 +32,7 @@ HTTP = {
     ("GET", "/stats"): ("/stats", LC),
     ("GET", "/static"): ("/static/remote.html", LCGEW),
     ("GET", "/"): ("/", LC),
+    ("GET", "/setup"): ("/setup", LC),                   # #357: the stage with the old panel – the new panel's setup
     ("GET", "/energy_words"): ("/energy_words", LC),
     ("POST", "/voice"): ("/voice", LC),
     ("GET", "/cloud"): ("/cloud", LC),
@@ -50,7 +51,7 @@ HTTP = {
     ("GET", "/remote"): ("/remote", LCG),
     ("GET", "/dance"): ("/dance", {"local"}),            # #251: the page of Dream Dance is this Mac's
     ("GET", "/flowtrack"): ("/flowtrack", {"local"}),    # #252: … and so is the page of Flowtrack
-    ("GET", "/console"): ("/console", {"local"}),        # #291: … and the new panel (prototype)
+    ("GET", "/console"): ("/console", {"local"}),        # #291: … and the new panel's old address (#357: to /)
     ("GET", "/eyes"): ("/eyes", {"local", "control", "eyes"}),
     ("GET", "/window"): ("/window", {"local", "control", "window"}),
     ("GET", "/control"): ("/control", LC),
@@ -825,7 +826,7 @@ def test_eyes_hear_only_the_beat(server, monkeypatch):
                 heard.append(text)
         assert heard == ['{"pulse": 0.52}', '{"pulse": 0.25}']
     by = {r: [t for who, t in told if who == r and '"master"' not in t and '"motif"' not in t and '"window"' not in t
-              and '"aimasks"' not in t] for r in ("eyes", "guest", "window")}      # late greetings aside
+              and '"aimasks"' not in t and '"stage"' not in t] for r in ("eyes", "guest", "window")}   # late greetings aside (#357: whether a stage is open)
     assert by["eyes"] == ['{"pulse": 0.52}', '{"pulse": 0.25}']                   # two numbers, nothing else
     assert by["window"] == STAGE_SAYS                                              # the dream window: everything, as before
     assert by["guest"] == STAGE_SAYS                                               # the guest's output window too – once:

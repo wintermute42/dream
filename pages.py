@@ -4,7 +4,7 @@ import io
 import os
 
 from fastapi import Request
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, RedirectResponse, Response
 
 import config
 import net
@@ -13,7 +13,17 @@ from web import app
 
 
 @app.get("/")
-def index():
+def index(request: Request):
+    """#357: the new panel is Dream's start page; it holds the stage (/setup) in a frame. `/?stage=1` stays the stage
+    alone (dream.sh --stage, a projector)."""
+    if request.query_params.get("stage") == "1":
+        return FileResponse(os.path.join(config.HERE, "static", "index.html"))
+    return FileResponse(os.path.join(config.HERE, "static", "console.html"))
+
+
+@app.get("/setup")
+def setup_page():
+    """#357: the stage with the old panel – the new panel's "Setup" (in its frame, `?embed=1`), or on its own."""
     return FileResponse(os.path.join(config.HERE, "static", "index.html"))
 
 
@@ -31,8 +41,8 @@ def flowtrack_page():
 
 @app.get("/console")
 def console_page():
-    """#291: the new panel, a prototype beside the old one – on this Mac only (rights.LOCAL_ONLY), opened from the panel."""
-    return FileResponse(os.path.join(config.HERE, "static", "console.html"))
+    """#291: where the new panel was a prototype beside the old one; #357: it is the start page now."""
+    return RedirectResponse("/", status_code=307)
 
 
 @app.get("/remote")

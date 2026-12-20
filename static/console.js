@@ -1,8 +1,8 @@
-// #291: the new panel (prototype) – the wiring of static/console.html. It talks to Dream over /ctl like every panel: it
-// hears the shared state and every change of it, and sends changes; the looks are Dream's (looks.py). The picture is
-// the output window's (/output in a frame). The stage that opened this window lends what the music and the body add
-// to the sliders right now (`DreamBridge.console`); opened by its address alone, the panel shows the players' switches
-// but not their bars. The rules are static/consolecore.js (tested in Node).
+// #291, #357: the panel – the wiring of static/console.html, Dream's start page. It talks to Dream over /ctl like every
+// panel: it hears the shared state and every change of it, and sends changes; the looks are Dream's (looks.py). The
+// picture is the stage itself, held in a frame (/setup?embed=1): it computes there, and lends what the music and the
+// body add to the sliders right now (`DreamBridge.console`). Its own (old) panel is shown over this one as the setup
+// (`DreamHost`: the frame asks back through it). The rules are static/consolecore.js (tested in Node).
 (() => {
   'use strict';
   const T = I18N.t;
@@ -22,25 +22,69 @@
   let sayTimer = 0;
   function say(t, box = $('say')) { box.textContent = t; clearTimeout(sayTimer); if (box === $('say')) sayTimer = setTimeout(() => { box.textContent = ''; }, 4000); }
 
-  // ---------- the stage's bridge (only when the stage opened this window) ----------
+  // ---------- the stage: in the frame, it computes here (#357) ----------
+  const stageWin = () => { try { return $('stage').contentWindow; } catch (e) { return null; } };
   function bridge() {
-    try { const o = window.opener; return (o && !o.closed && o.DreamBridge && o.DreamBridge.console) || null; } catch (e) { return null; }
+    try { const w = stageWin(); return (w && w.DreamBridge && w.DreamBridge.console) || null; } catch (e) { return null; }
   }
+  // the view: the panel, the picture alone (H) or the setup (the stage's own panel over this one)
+  let view = 'panel';
+  function setView(v) {
+    view = v;
+    document.body.classList.toggle('picture-only', v === 'picture');
+    document.body.classList.toggle('setup', v === 'setup');
+    $('stage').tabIndex = v === 'panel' ? -1 : 0;
+    const b = bridge();
+    if (b && b.setup) b.setup(v === 'setup');
+    if (v === 'setup') { try { $('stage').focus(); } catch (e) { /* still loading */ } } else window.focus();
+  }
+  const fullscreen = () => (document.fullscreenElement ? document.exitFullscreen() : $('frame').requestFullscreen()).catch(() => {});
+  // what the stage in the frame asks of this page: its keys H and F, and "back" from the setup
+  window.DreamHost = {
+    key: k => { if (k === 'f') fullscreen(); else if (k === 'h') setView(view === 'panel' ? 'picture' : 'panel'); },
+    back: () => setView('panel'),
+  };
+  $('stage').src = '/setup?embed=1';
+  $('setup').onclick = () => setView('setup');
+  $('back').onclick = () => setView('panel');
+  const openOut = () => window.open('/output', 'dream-output', 'popup,width=960,height=540');
+  $('openout').onclick = openOut; $('openout2').onclick = openOut;
+  // the stage's keys work here as on the stage: H and F are this page's, Escape leaves the setup or the picture, the
+  // rest goes to the stage (Space, T, S, Q, D, K, L, E – and V, held, with its release)
+  const typing = e => { const t = e.target; return t && (t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || (t.tagName === 'INPUT' && !['checkbox', 'range', 'radio', 'button'].includes(t.type)) || t.isContentEditable); };
+  function forward(e) {
+    const w = stageWin();
+    if (!w || !w.document) return;
+    try { w.document.dispatchEvent(new w.KeyboardEvent(e.type, { key: e.key, code: e.code, repeat: e.repeat, bubbles: true, cancelable: true })); } catch (err) { /* the stage is loading */ }
+  }
+  addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey || typing(e) || $('finedlg').open) return;
+    const k = e.key.toLowerCase();
+    if (k === 'escape') { if (view !== 'panel') setView('panel'); return; }
+    if (e.repeat && k !== 'v') return;
+    if (k === 'h') { window.DreamHost.key('h'); return; }
+    if (k === 'f') { fullscreen(); return; }
+    if (k === ' ') e.preventDefault();               // not a scroll, not a press of the button in focus
+    forward(e);
+  });
+  addEventListener('keyup', e => { if ((e.key === 'v' || e.key === 'V') && !typing(e)) forward(e); });
 
-  // ---------- the picture ----------
-  const picOn = () => pref('picture') !== '0';
-  function picShow() {
-    const on = picOn();
-    $('picon').setAttribute('aria-pressed', String(on));
-    $('frame').classList.toggle('off', !on);
-    $('picoff').hidden = on;
-    const want = on ? '/output' : 'about:blank';
-    if ($('out').getAttribute('src') !== want) $('out').setAttribute('src', want);
-  }
-  $('picon').onclick = () => { pref('picture', picOn() ? '0' : '1'); picShow(); };
-  $('picoff').onclick = () => { pref('picture', '1'); picShow(); };
-  $('openout').onclick = () => window.open('/output', 'dream-output', 'popup,width=960,height=540');
-  picShow();
+  // ---------- the fine settings: a window over the panel (#357: the layout never changes) ----------
+  let fineOpen = null;
+  document.querySelectorAll('details.fine').forEach(d => {
+    d.querySelector('summary').addEventListener('click', e => {
+      e.preventDefault();
+      const row = d.querySelector('.row');
+      if (!row) return;
+      fineOpen = { d, row };
+      $('finedlg-h').textContent = T('Fine settings') + ' · ' + T(d.dataset.title || '');
+      $('finedlg-body').append(row);
+      $('finedlg').showModal();
+    });
+  });
+  $('finedlg').addEventListener('close', () => { if (fineOpen) { fineOpen.d.append(fineOpen.row); fineOpen = null; } });
+  $('finedlg-x').onclick = () => $('finedlg').close();
+  $('finedlg').addEventListener('click', e => { if (e.target === $('finedlg')) $('finedlg').close(); });   // a click outside
 
   // ---------- generic controls: an element whose id is a setting ----------
   // a range, a checkbox, a select or a number input with the id of a setting sends it and shows what Dream says
@@ -68,8 +112,6 @@
     colour: T('Colour'), fx: T('Effects'), bright: T('Brightness') };
   const HINTS = {
     room: T('How much the AI transforms the picture (today: “Transformation”)'),
-    me: T('How much the AI transforms the person – needs person detection, not there yet'),
-    aura: T('Magic around the person (AR) – not there yet'),
     live: T('How alive the dream stays on its own (today: “Drift”)'),
     share: T('Dream share (how much of the last picture flows along)'),
     turn: T('How the picture turns – left of the middle the other way'),
@@ -80,7 +122,7 @@
   };
   const PLAYER_NAMES = { hand: T('hand'), music: T('music'), body: T('body'), auto: T('autopilot') };
   const mains = {};
-  for (const s of C.MAIN) {
+  for (const s of C.MAIN.filter(m => m.key)) {        // #357: a slider without a setting yet is not shown
     const box = el('div', 'ms'), head = el('div', 'mshead'), name = el('label', 'msname', NAMES[s.id]), val = el('span', 'msval');
     const dots = el('span', 'msdots');
     dots.setAttribute('aria-hidden', 'true');
@@ -91,7 +133,6 @@
     input.type = 'range'; input.min = 0; input.max = 1; input.step = 0.005; input.id = 'main-' + s.id;
     name.htmlFor = input.id; box.title = HINTS[s.id];
     track.append(mods, input); box.append(head, track);
-    if (!s.key) box.append(el('div', 'mshint', T('not there yet')));
     $('mains' + s.stage).append(box);
     const item = mains[s.id] = { s, box, input, val, dot, mods, marks: {}, bars: '' };
     input.addEventListener('input', () => {
@@ -159,6 +200,10 @@
     $('sw-body').append(el('span', 'dot'), dance ? T('🕺 Body · clutch') : T('🕺 Body'));
     $('pl-music').classList.toggle('inactive', !pl.music); $('pl-auto').classList.toggle('inactive', !pl.auto);
     $('pl-body').classList.toggle('inactive', !pl.body || (dance && !state.clutch));
+    // #357: greyed with the reason – in the tooltip of the row
+    $('pl-music').title = pl.music ? '' : T('Off – the music moves nothing. 🎵 Music switches it on.');
+    $('pl-auto').title = pl.auto ? '' : T('Off – 🤖 Autopilot switches it on.');
+    $('pl-body').title = !pl.body ? T('Off – choose who reads the body.') : dance && !state.clutch ? T('Clutch released: only the hand acts.') : '';
     if (document.activeElement !== $('move_mode')) $('move_mode').value = state.move_mode || 'off';
     $('bodyhint').textContent = state.move_mode === 'off' ? T('Choose who reads the body.')
       : dance ? (state.clutch ? T('Clutch engaged: the dance acts. Released, the values glide back to the hand.') : T('Clutch released: only the hand acts.'))
@@ -384,18 +429,16 @@
     b.onclick = () => { const next = C.toggleEffect(state.fx, e); if (next.split('+').includes(e)) { pick[C.groupOf(e)] = e; pref('pick', JSON.stringify(pick)); } setKey('fx', next); showEffects(); };
     $('effects').append(b);
   }
-  // the triggers: one-off events – what Dream has today, and what is still to come (greyed out)
+  // the triggers: one-off events – what Dream has today (#357: what is still to come is not shown)
   const TRIGGERS = [
-    { id: 'shock', icon: '💥', name: T('Shockwave'), cmd: null, why: T('Comes with the effect “shockwave” (planned)') },
     { id: 'swirl', icon: '🌀', name: T('Swirl'), cmd: { cmd: 'jolt', arg: 0.7 } },
     { id: 'flash', icon: '⚡', name: T('Light pulse'), cmd: { cmd: 'flash', arg: 0.7 } },
-    { id: 'colourflip', icon: '🎨', name: T('Colour change'), cmd: null, why: T('Not there yet') },
     { id: 'new', icon: '🎲', name: T('New'), cmd: { cmd: 'restart' }, why: T('The dream starts anew – from fresh colours') },
   ];
   for (const t of TRIGGERS) {
-    const b = el('button', 'btn tile trig' + (t.cmd ? '' : ' inactive')); b.append(el('span', 'ic', t.icon), el('span', null, t.name));
-    b.title = t.why || t.name; b.disabled = !t.cmd;
-    b.onclick = () => { if (!t.cmd) return; send(t.cmd); b.classList.remove('fired'); void b.offsetWidth; b.classList.add('fired'); };
+    const b = el('button', 'btn tile trig'); b.append(el('span', 'ic', t.icon), el('span', null, t.name));
+    b.title = t.why || t.name;
+    b.onclick = () => { send(t.cmd); b.classList.remove('fired'); void b.offsetWidth; b.classList.add('fired'); };
     $('triggers').append(b);
   }
   $('fxnew').onclick = () => send({ cmd: 'fx', arg: 'new' });
@@ -405,6 +448,7 @@
     $('groups').querySelectorAll('button').forEach(b => { const o = on.includes(b.dataset.group); b.classList.toggle('on', o); b.setAttribute('aria-pressed', String(o)); });
     $('effects').querySelectorAll('button').forEach(b => { const o = list.includes(b.dataset.fx); b.classList.toggle('on', o); b.setAttribute('aria-pressed', String(o)); });
     mains.fx.box.classList.toggle('idle', !on.length);
+    mains.fx.box.title = on.length ? HINTS.fx : T('No effect group is on – tap one below.');
   }
 
   // ---------- 4 output ----------
@@ -421,7 +465,7 @@
   let stageSeen = false, online = false;
   function showStatus() {
     const c = [], add = (slot, level, text, icon) => c.push([slot, level, text, icon]);
-    const noStage = T('stage not connected: open this panel from the old one (🎛) to see music and body');
+    const noStage = T('The stage is starting …');
     if (!online) add('pause', 'err', T('Dream not reachable – trying again …'), '⚠');
     else if (state.running === false) add('pause', 'warn', T('📌 held'), '📌');
     add('compute', fps ? 'on' : 'off', fps ? T('AI {n} pictures/s', { n: num(fps, 1) }) : T('AI –'));
@@ -442,17 +486,8 @@
 
   // ---------- header ----------
   const resetMsg = DreamSliders.resetButton($('reset'), send, t => say(t));
-  $('setup').onclick = () => {
-    try { if (window.opener && !window.opener.closed) { window.opener.focus(); say(T('Setup is in the old panel for now (the window that opened this one).')); return; } } catch (e) { /* another page by now */ }
-    window.open('/', 'dream-stage');
-  };
   $('relieve').onclick = () => { send({ cmd: 'relieve' }); say(T('Sent to the stage …')); };
   $('helpbtn').onclick = () => { const h = $('help'); h.hidden = !h.hidden; $('helpbtn').setAttribute('aria-expanded', String(!h.hidden)); };
-  // the fine settings remember whether they are open (by hand only)
-  document.querySelectorAll('details.fine').forEach(d => {
-    if (pref('fine-' + d.dataset.fine) === '1') d.open = true;
-    d.addEventListener('toggle', () => pref('fine-' + d.dataset.fine, d.open ? '1' : '0'));
-  });
   // what stands away from home in a fold shows on its line, open or folded, with ✕ back home (owner, 2026-12-04)
   const FINE_SKIP = ['cam_device', 'interval', 'shuffle'];          // a device, and how a playlist runs (shown with it)
   const FINE_NEEDS = { style_amt: 'style', style_ref_amt: 'style_ref' };   // acts only with the other one
@@ -490,6 +525,8 @@
     // the playlist steers motif and source from outside: say so where they are
     const pl = state.playlist ? valueOf($('playlist')) : '';
     $('plsteer').hidden = !pl;
+    $('motif').closest('.motifbox').classList.toggle('steered', !!pl);   // greyed, with the reason over it
+    $('inputs').classList.toggle('steered', !!pl);
     if (pl) $('plsteer-t').textContent = T('▶ Playlist “{name}” changes motif and source every {n} s', { name: pl, n: num(+state.interval || 0, 0) });
   }
   $('plstop').onclick = () => { setKey('playlist', ''); showAll(); };

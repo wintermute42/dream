@@ -133,6 +133,14 @@ def panel_settings() -> set:
     return set(re.findall(r"(\w+): '", bind)) | set(re.findall(r"set: \{ (\w+)", PANEL))
 
 
+def test_the_start_page_holds_the_whole_panel():
+    """#357: the new panel is Dream's start page; the panel checked here (index.html) is its setup, held in its frame
+    and shown with one click – so the start page offers everything Dream Control does."""
+    console = read("console.html") + read("console.js")
+    assert "$('stage').src = '/setup?embed=1'" in console and 'id="setup"' in console
+    assert "setView('setup')" in console
+
+
 def test_every_setting_dream_control_changes_the_panel_changes_too():
     theirs, ours = remote_settings(), panel_settings()
     assert {"prompt", "strength", "master", "move_mode", "clutch", "dance_set", "running", "backend", "music"} <= theirs   # it reads them all

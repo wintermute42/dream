@@ -431,7 +431,7 @@
       <button class="btn relieve" id="relieve" title="Relieve: takes back, step by step and softly, what costs the most – until Dream runs smoothly again">🔮 Relieve</button>
       <button class="btn" id="relieveundo" hidden title="Undo the relief: everything back as it was">↶</button>
       <button class="btn" id="reset">↺ Reset</button>
-      <button class="btn" id="consolebtn" title="The new panel (prototype): looks, the chain and the players – a window of its own beside this one">🎛 New panel</button>
+      <button class="btn" id="consolebtn" title="The new panel – the main control (Dream's start page)">🎛 New panel</button>
       <button class="btn" id="uilock" aria-pressed="false" aria-label="Lock the layout">🔓</button>
     </div>
   </div>
@@ -2232,6 +2232,7 @@
   $('save').onclick = save;
   addEventListener('keydown', e => {
     if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT' || e.repeat) return;
+    if (embedHost && ['h', 'H', 'f', 'F'].includes(e.key)) { embedHost.key(e.key.toLowerCase()); return; }   // #357: the new panel's
     if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('hide');
     if (e.key === 'f' || e.key === 'F') full();
     if (e.key === 's' || e.key === 'S') save();
@@ -2803,6 +2804,10 @@
   // ---------- shared control state (stage ⇄ server ⇄ phones) ----------
   const params = new URLSearchParams(location.search);
   if (params.get('stage') === '1') document.body.classList.add('hide', 'stage-only');
+  // #357: the new panel (/, static/console.html) holds this page in a frame: the stage computes there, its own panel
+  // shows only as "Setup" (the new panel asks for it through DreamBridge.console.setup); H, F and Escape are the new panel's
+  const embedHost = (() => { try { return params.get('embed') === '1' && window.parent !== window && window.parent.DreamHost ? window.parent.DreamHost : null; } catch (e) { return null; } })();
+  if (embedHost) document.body.classList.add('hide', 'embedded');
   const BIND = { prompt: 'prompt', strength: 'strength', mix: 'mix', zoom: 'zoom', rot: 'rot', hue: 'hue', sens: 'sens',
     quality: 'quality', size: 'size', seed: 'seed', model: 'model', rewrite: 'rewrite', playlist: 'playlist',
     motion_sens: 'motion_sens', move_mode: 'move_mode', move_cam: 'move_cam', flow_kind: 'flow_kind', dance_kind: 'dance_kind', master: 'master', drift: 'drift', smooth: 'smooth', morph: 'morph', flow: 'flow', sharpen: 'sharpen', depth_light: 'depth_light', depth_lines: 'depth_lines', depth_tempo: 'depth_tempo', depth_move: 'depth_move', body_amt: 'body_amt', body_look: 'body_look', body_grow: 'body_grow', body_grow_auto: 'body_grow_auto', depth_ahead: 'depth_ahead', drift_prompt: 'drift_prompt', touch_amt: 'touch_amt', move_now: 'move_now', touch_mirror: 'touch_mirror', ap_words: 'ap_words', music_patterns: 'music_patterns', music_drop: 'music_drop', beat_snap: 'beat_snap', aspect: 'aspect', syphon: 'syphon', pose: 'pose', pose_scale: 'pose_scale',
@@ -4575,14 +4580,16 @@
   // #291: the new panel (static/console.html, a window of its own opened from here) reads what the music and the body
   // add to its sliders right now – in the setting's own units – and tells when a hand holds one of them (`handGate`)
   // #291: the new panel opens in a window of its own (a second screen); it reads this stage through `DreamBridge.console`
-  let consolePage = null;
-  $('consolebtn').onclick = () => {
-    if (consolePage && !consolePage.closed) { consolePage.focus(); return; }
-    consolePage = window.open('/console', 'dream-console', 'popup,width=1400,height=950');
-    if (!consolePage) status(T('The browser blocked the window – allow pop-ups for Dream, then “🎛 New panel” again.'));
-  };
+  // #357: the new panel is Dream's start page (/) and holds this stage in a frame; this page is its "Setup". Back from
+  // the setup is this button (or Escape); opened on its own (/setup), the button goes to the new panel in this tab –
+  // never a second stage beside this one
+  $('consolebtn').onclick = () => { if (embedHost) embedHost.back(); else location.href = '/'; };
+  if (embedHost) { $('consolebtn').textContent = T('🎛 Back to the panel'); $('consolebtn').title = T('Back to the panel – the main control (Escape)'); }
+  if (embedHost) addEventListener('keydown', e => { if (e.key === 'Escape' && !document.querySelector('dialog[open]') && !['TEXTAREA', 'INPUT', 'SELECT'].includes(e.target.tagName)) embedHost.back(); });
   window.DreamBridge.console = {
     v: 1,
+    // #357: the new panel shows this page's own panel as its "Setup" – and hides it again
+    setup: on => { document.body.classList.toggle('hide', !on); if (on) layoutAll('user'); },
     live: () => {
       const p = strengthParts(), fxBody = Object.keys(danceOut).filter(k => k.startsWith('fx.')).reduce((m, k) => Math.max(m, Math.abs(danceOut[k] || 0)), 0);
       return { strength: { music: p.music, body: p.motion }, zoom: { music: modPart.zoom.music(), body: modPart.zoom.body() },

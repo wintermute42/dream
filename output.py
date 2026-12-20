@@ -43,6 +43,14 @@ DEPTH_TEXT = 150_000        # characters: a depth map (a small JPEG) as the stag
 stages: set = set()         # the stages connected to /out
 
 
+def stage_tell(on: bool) -> None:
+    """#357: the output windows hear whether any stage is open – their "waiting for pictures" shows only while none is
+    (a still picture is no reason: a stage sends nothing while nothing moves)."""
+    for v in list(hub.viewers):
+        if v not in hub.windows:
+            outbox.post(v, json.dumps({"stage": on}))
+
+
 def feed_set(sock) -> None:
     """sock now feeds the outputs; every stage on /out hears whether it is the one."""
     feed["sock"] = sock
@@ -229,6 +237,8 @@ async def out(sock: WebSocket):
     outbox.box(sock)
     stages.add(sock)
     feed_set(feed["sock"] if feed["sock"] in stages else sock)   # #306: the first stage feeds; a later one waits
+    if len(stages) == 1:
+        stage_tell(True)
     try:
         while True:
             msg = await sock.receive()
@@ -289,6 +299,8 @@ async def out(sock: WebSocket):
     finally:
         stages.discard(sock)
         outbox.drop(sock)
+        if not stages:
+            stage_tell(False)
         if feed["sock"] is sock:                   # #306: the next stage that sends takes over
             feed["sock"] = None
             for s in list(stages):
@@ -354,6 +366,8 @@ async def view(sock: WebSocket):
     await hub.broadcast(hub.status_msg())                  # the stage starts sending its pictures
     try:
         outbox.post(sock, json.dumps({"master": hub.state["master"]}))
+        if sock in hub.viewers and sock not in hub.windows:
+            outbox.post(sock, json.dumps({"stage": bool(stages)}))   # #357: an output window: whether a stage sends at all
         if sock in hub.windows:
             windows.window_greet(sock)             # #214: the painted faces, their points, its motif
             await windows.window_tell_all()

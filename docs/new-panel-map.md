@@ -1,9 +1,9 @@
-# The new panel (#291): where every setting of the old panel went
+# The panel (#291, #357): where every setting of the old panel went
 
-The new panel (`/console`, prototype, part 1) steers the same settings as the old panel (`/`). Every control of the
-old panel has a place in it: on the **surface**, in the **fine settings** of a stage (folded by hand), or in
-**⚙ Setup** – which for now is the old panel itself (the setup page is a later step). Nothing is removed from the old
-panel.
+The panel (`/`, Dream's start page since #357) steers the same settings as the old panel (`/setup`). Every control of
+the old panel has a place in it: on the **surface**, in the **fine settings** of a part (a window over the panel, opened
+by hand), or in **⚙ Setup** – the old panel itself, laid over the panel (the stage's own page in the panel's frame; a
+setup page of its own is a later step). Nothing is removed from the old panel.
 
 Legend: **S** surface · **F** fine settings (of which part) · **⚙** setup (old panel for now) · **—** dropped from the
 new panel (owner's decision), still in the old panel.
@@ -13,8 +13,8 @@ new panel (owner's decision), still in the old panel.
 | Main slider | Setting today | Notes |
 |---|---|---|
 | Transform the room | `strength` (Transformation) | acts on the whole picture as long as there is no person detection |
-| Transform me | – | no setting yet: greyed and striped; a look keeps its value |
-| Aura | – | no setting yet (AR): greyed and striped; a look keeps its value |
+| Transform me | – | no setting yet: not shown (#357); a look keeps its value |
+| Aura | – | no setting yet (AR): not shown (#357); a look keeps its value |
 | Liveliness | `drift` (Drift – the dream stays alive) | |
 | Zoom | `zoom` (Zoom pull) | |
 | Colour | `hue` (Colour drift) | |
@@ -32,7 +32,7 @@ new panel (owner's decision), still in the old panel.
 | Below the picture | Pause | S 2 Dream: 📌 Hold |
 | | Autopilot | S players: 🤖 Autopilot |
 | | New | S 3 Effects: trigger 🎲 New |
-| | Fullscreen, save picture, phone QR | stage keys F, S, Q (unchanged) |
+| | Fullscreen, save picture, phone QR | keys F, S, Q (also in the panel, #357) |
 | | Status line, status row (#358) | S under the picture: the same status row (`statusbar.js`: pause, computing with AI pictures/s, autopilot, playlist, music, movement and clutch, recording, master), then input and motif on one line |
 | | Measure, statistics | ⚙ |
 | | Movement diagnostics (D) | stage key D (part 2: “What Dream sees”) |
@@ -71,7 +71,8 @@ new panel (owner's decision), still in the old panel.
 | Depth light (#344) | Light around and behind the motif, patterns of light along the contours, the small picture of the depth | ⚙ (the light shows in the new panel's picture, too) |
 | | Work out the depth of clips and pictures right away | ⚙ |
 | Transform the motif (#343) | Transform motifs live (the input stays), more or less transformation, the cards for the look (material, pattern and light together; #345: also the dream, painted or as light), how far the material has grown and whether it grows and recedes by itself | ⚙ (it shows in the new panel's picture, too) |
-| Scenes & playlists | Playlist, ⏭ Next, interval, random | F looks |
+| Scenes & playlists | Playlist, ⏭ Next | S looks (#357) |
+| | Interval, random | F looks |
 | | Edit, New, AI playlist, Keep | ⚙ |
 | | Scenes as such | S looks (a look is the new scene: tap = play, hold = keep) |
 | Movement | Mode (off, Mood, Flowtrack, Dream Dance) | S players: Body “reads it” |
@@ -87,7 +88,8 @@ new panel (owner's decision), still in the old panel.
 | Music | Music on/off (microphone) | S players: 🎵 Music |
 | | Music from a file | ⚙ |
 | | Reaction (`sens`) | S players: strength of the music |
-| | Pattern, changing patterns, drop → next scene, snap to the beat, tap tempo, tap off | F music |
+| | Tap tempo | S players: 👆 Tap (#357) |
+| | Pattern, changing patterns, drop → next scene, snap to the beat, tap off | F music |
 | Output | Master brightness | S main slider “Brightness” |
 | | Blackout | S 4 Output |
 | | Record | S 4 Output |

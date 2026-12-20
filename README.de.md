@@ -30,7 +30,7 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
 - [Bedienung](#bedienung)
   - [Tiefenlicht (Licht im Raum des Bildes)](#tiefenlicht-licht-im-raum-des-bildes)
   - [Motiv verwandeln (Menschen vor der Kamera, Bilder, Clips)](#motiv-verwandeln-menschen-vor-der-kamera-bilder-clips)
-  - [Das neue Bedienfeld (Prototyp)](#das-neue-bedienfeld-prototyp)
+  - [Das Bedienfeld (Startseite)](#das-bedienfeld-startseite)
   - [Autopilot](#autopilot)
   - [Bilder und Clips per Prompt](#bilder-und-clips-per-prompt)
   - [Clip-Library](#clip-library)
@@ -123,7 +123,8 @@ einmalig). Optionales (Ollama, ffmpeg, eine Cloud-GPU) steht unter [Starten](#st
 |---|---|
 | Starten (nur dieser Mac) | `./dream.sh` |
 | Starten mit Handy-Fernbedienung | `./dream.sh --lan` |
-| Bedienfeld und Bühne | http://127.0.0.1:7860 (selbst öffnen, oder `./dream.sh --open`) |
+| Bedienfeld und Bühne | http://127.0.0.1:7860 (selbst öffnen, oder `./dream.sh --open`) – dort ⚙ Einrichtung für alles Weitere |
+| Das alte Bedienfeld allein | http://127.0.0.1:7860/setup |
 | Bildausgabe für Beamer (rechnet nicht mit) | http://127.0.0.1:7860/output, Knopf „⧉ Ausgabe öffnen“ oder `dream.sh --beamer` |
 | Nur Bühne, ohne Bedienelemente | http://127.0.0.1:7860/?stage=1 (oder `dream.sh --stage`), dann **F** |
 | Handy verbinden | auf der Bühne **Q** → QR-Code scannen (siehe unten) |
@@ -277,7 +278,7 @@ Armband · 📱 ein Handy, das Kamera oder Bewegung leiht. **Gedimmt** = aus, **
 Blackout, die Cloud-GPU kostet Geld), **rot** = Fehler (keine Kamera für Bewegung, Armband weg, Modell nicht geladen). Die
 Worte stehen im Tooltip (Maus) und kommen beim Antippen (oder Enter) als kurze Notiz über der Zeile; Screenreader lesen
 sie vor. Die Zeile ändert weder Höhe noch Breite, egal wie viele Zustände an sind. Ein kurzes Ereignis („Zurückgesetzt“,
-„Der Traum beginnt neu“) liegt ein paar Sekunden über der Zeile und verschiebt nichts. Das neue Bedienfeld und Dream
+„Der Traum beginnt neu“) liegt ein paar Sekunden über der Zeile und verschiebt nichts. Das Bedienfeld (Startseite) und Dream
 Control zeigen dieselben Symbole an denselben Plätzen, soweit sie sie kennen (Pause, Rechnen, Autopilot, Playlist, Musik,
 Bewegung, Aufnahme, Master).
 
@@ -721,67 +722,78 @@ eines Tieres können Muster und Material liegen. Beim ersten Mal läuft die Kame
 Tiefenmodell geladen ist. Wer weit hinten zwischen Näheren steht, bekommt wenig Material. Mehrere Menschen gehen;
 mehr als vier Gesichter werden nicht einzeln geschützt.
 
-### Das neue Bedienfeld (Prototyp)
+### Das Bedienfeld (Startseite)
 
-Ein zweites Bedienfeld neben dem alten, gebaut nach dem Bedienkonzept „Dream als Instrument“ (#291, Teil 1). Das alte
-Bedienfeld bleibt, wie es ist; beide steuern denselben Traum und zeigen denselben Stand – was du in einem änderst, zeigt
-das andere sofort. **Öffnen:** „🎛 Neues Bedienfeld“ oben im alten Bedienfeld öffnet es in einem eigenen Fenster (leg es
-auf einen zweiten Bildschirm). So geöffnet zeigt es auch, was Musik und Körper gerade auf jeden Regler legen; unter
-`http://127.0.0.1:7860/console` geht es auch, nur ohne diese Balken. Es ist eine Seite nur für diesen Mac (nicht übers WLAN).
+Dreams Startseite `http://127.0.0.1:7860/` ist **das Bedienfeld**, gebaut nach dem Bedienkonzept „Dream als Instrument“
+(#291, #357). Es hält die Bühne selbst: Die Bühne rechnet in seinem Bild, und das Bedienfeld liest dort, was Musik und
+Körper tun – ein zweites Fenster braucht es nicht. Das alte Bedienfeld mit allen Karten ist seine **⚙ Einrichtung**
+(siehe unten). Beide steuern denselben Traum und zeigen denselben Stand. Handys, Dream Control und Ausgabefenster bleiben,
+wie sie sind.
 
-<p align="center"><img src="docs/images/console-de.webp" alt="Das neue Bedienfeld: oben das Bild, darunter die Looks auf Kacheln, Musik, Körper und Autopilot, dann die Kette Quelle → Traum → Effekte → Ausgabe" width="900"></p>
+<p align="center"><img src="docs/images/console-de.webp" alt="Das Bedienfeld: links Bild, Statuszeile, Looks und Mitspieler; rechts die Kette Quelle → Traum → Effekte → Ausgabe" width="900"></p>
 
-Was es hat, von oben nach unten – ein Fenster, nichts blendet von selbst ein oder aus:
-- **Das Bild**, wie das Publikum es sieht (das Bild des Ausgabefensters). 👁 schaltet es hier aus und schont die
-  Grafikkarte (Beamer und Syphon laufen weiter; der Rahmen sagt das, Antippen oder 👁 holt es zurück), ⧉ öffnet ein Ausgabefenster. Drei Lämpchen zeigen die Mitspieler (gelb
-  Musik, magenta Körper, cyan Autopilot); der Rahmen wird magenta, solange die Kupplung an ist. Darunter eine Zeile:
-  Eingabe, Motiv, gehalten, Aufnahme, Bilder pro Sekunde der KI, ob die Bühne verbunden ist.
+**Ein fester Bildschirm** (ab einem Fenster von 1200 × 760, z. B. 1440 × 900): links Bild, Looks und Mitspieler, rechts
+die Kette – alles, was eine Show braucht, ohne Scrollen; nichts blendet ein, aus oder springt von selbst. Ein Teil mit
+mehr Inhalt, als passt, scrollt in sich. In einem kleineren Fenster stehen die Teile untereinander.
+- **Das Bild** – die Bühne, wie das Publikum sie sieht. ⧉ öffnet ein Ausgabefenster (Beamer). Drei Lämpchen zeigen die
+  Mitspieler (gelb Musik, magenta Körper, cyan Autopilot); der Rahmen wird magenta, solange die Kupplung an ist. Darunter
+  die **Statuszeile** (ein Symbol je Zustand, siehe „Unter der Vorschau“) und eine Zeile: Eingabe und Motiv.
 - **Looks:** Taste antippen = mit dem gewählten Übergang spielen (Schnitt, 2, 4, 8 oder 16 s; die Zahlen gleiten,
   Eingabe und Motiv kommen sofort; fasst die Hand einen Regler an, nimmt sie ihn aus dem Gleiten). Freie (oder eigene)
   Taste lange drücken = den aktuellen Stand dort merken: Eingabe, Motiv mit Inspirationen, die Regler des Traums und ihre
   Feinheiten, Effekte, Stil und Seed – nie die Helligkeit. Mit der Eingabe Bild oder Clip merkt sich der Look auch das
   eingespeiste Bild oder den Clip (als Kopie, sie bleibt, wenn die Galerie geleert wird) und speist es beim Spielen wieder
   ein; eine direkt auf der Bühne gewählte Datei kann er sich nicht merken – so ein Look lässt die Eingabe, wie sie ist.
-  Zwei eigene Looks heißen nie gleich („ 2“, „ 3“). ✕ löscht einen eigenen Look (zweimal tippen). Ein Punkt auf
-  der Taste: seit dem Spielen geändert. Vier Looks sind fest und lassen sich weder ändern noch löschen – **Spiegel,
-  Aura, Ich im Traum, Kostüm**: Sie stellen nur die Regler „Raum verwandeln“, „Ich verwandeln“ und „Aura“ und schalten
-  die Kamera ein; Motiv, Inspirationen und Effekte bleiben. Deine Looks liegen in `~/.config/dream/looks.json`. In den
-  Feinheiten der Looks steht die Playlist (wählen, nächste, Abstand, zufällig).
-- **Mitspieler:** 🎵 Musik, 🕺 Körper und 🤖 Autopilot, je ein Schalter mit Stärke. Der Schalter des Körpers ist die
-  Kupplung, solange Dream Dance den Körper liest; „liest ihn“ wählt, wer den Körper liest (Stimmung, Flowtrack, Dream
-  Dance – der Bewegungsmodus). Gelöst gleiten die Werte des Tanzes in etwa 1,5 s zur Hand zurück.
+  Zwei eigene Looks heißen nie gleich („ 2“, „ 3“). ✕ löscht einen eigenen Look (zweimal tippen). Ein Punkt auf der
+  Taste: seit dem Spielen geändert. Vier Looks sind fest und lassen sich weder ändern noch löschen – **Spiegel, Aura, Ich
+  im Traum, Kostüm**: Sie stellen nur die Regler und schalten die Kamera ein; Motiv, Inspirationen und Effekte bleiben.
+  Deine Looks liegen in `~/.config/dream/looks.json`. Unter den Tasten: die **Playlist** (▶ wählen, ⏭ Weiter; Abstand
+  und zufällig in ihren Feinheiten).
+- **Mitspieler**, je eine Zeile: 🎵 Musik (Schalter, Stärke, 👆 Tap), 🕺 Körper (Schalter, Stärke, wer den Körper liest:
+  Stimmung, Flowtrack, Dream Dance – der Bewegungsmodus) und 🤖 Autopilot (Schalter, Stärke). Der Schalter des Körpers
+  ist die Kupplung, solange Dream Dance den Körper liest; gelöst gleiten die Werte des Tanzes in etwa 1,5 s zur Hand
+  zurück. Ein Mitspieler, der aus ist, ist grau; sein Tooltip sagt, warum.
 - **Die Kette** von links nach rechts: **1 Quelle** (Eingaben Nur Traum, Kamera, Bild, Video; das Motiv – der eine
   Prompt, auch für „Bild machen“ und „Clip machen“; **Inspirationen**: ein Wort, das der Traum deutlich zeigt – sechs
   Kacheln (anfangs Blätter, Blumen, Regenbogen, Schmetterlinge, Sterne, Kristalle; eine Kachel lange drücken = anderes
   Wort oder leeren, gemerkt in `looks.json`) oder ein Wort aus dem Eingabefeld (Englisch wirkt am besten). Höchstens zwei
   zugleich, ein drittes verdrängt das älteste. Angetippt führt ein Wort etwa 8 s kräftig den Prompt an und bleibt dann
   eingewoben; nochmal angetippt blendet es weich aus. Das alte Bedienfeld und Dream Remote/Dream Control haben unter dem
-  Prompt ein Feld „✦ Inspiration“ (ein Wort, ✦ Inspirieren; ✕ an einem Wort blendet es aus) – auch Gäste dürfen das.
-  „Bild machen“, „Clip machen“ und die Galerie), **2 Traum** (die Hauptregler Raum verwandeln, Ich verwandeln, Aura, Lebendigkeit,
-  Traum-Anteil, Drehung, Zoom, Farbe; 📌 Halten, 🎲 Variante – ein neuer Seed – und ↩ zurück zur Fassung davor), **3 Effekte** (der Regler
-  Effekte, fünf Gruppen – Symmetrie, Raum, Nachleuchten, Glitch, Farbe –, von denen höchstens drei zugleich wirken, die
-  älteste geht; Auslöser), **4 Ausgabe** (Helligkeit, ■ Blackout, ● Aufnehmen). Jede Stufe klappt ihre **Feinheiten**
-  von Hand aus (das Bedienfeld merkt sich, welche offen sind). Was in einer Feinheit vom Grundwert abweicht, steht
-  auch zugeklappt in ihrer Zeile (z. B. „Playlist: Stadt ✕“, „Stilmodell: Pixel-Art ✕“; ✕ stellt es zurück). Eine
-  laufende Playlist zeigt sich außerdem unter den Eingabe-Knöpfen – sie wechselt Motiv und Quelle von selbst („✕ Stopp“
-  beendet sie).
-- **Wer einen Regler bewegt:** die Punkte neben jedem Hauptregler – weiß die Hand (dieses Bedienfeld, das alte, Dream
-  Control, MIDI, ein Look), gelb die Musik, magenta der Körper, cyan der Autopilot; die Balken auf der Schiene zeigen,
-  was Musik und Körper auf den Hand-Wert legen. Fasst die Hand „Raum verwandeln“, „Zoom“ oder „Farbe“ an, gewinnt sie:
-  Der Anteil von Musik und Körper an diesem Regler tritt zurück, solange du ihn hältst, und kommt innerhalb einer
-  Sekunde danach wieder.
+  Prompt ein Feld „✦ Inspiration“ – auch Gäste dürfen das. „Bild machen“, „Clip machen“ und die Galerie. Solange eine
+  Playlist läuft, ist das Motiv grau und sagt es – „✕ Stopp“ beendet sie), **2 Traum** (die Hauptregler Raum verwandeln,
+  Lebendigkeit, Traum-Anteil, Drehung, Zoom, Farbe; 📌 Halten, 🎲 Variante – ein neuer Seed – und ↩ zurück zur Fassung
+  davor), **3 Effekte** (der Regler Effekte, fünf Gruppen – Symmetrie, Raum, Nachleuchten, Glitch, Farbe –, von denen
+  höchstens drei zugleich wirken, die älteste geht; die Auslöser Wirbel, Lichtimpuls, Neu), **4 Ausgabe** (Helligkeit,
+  ■ Blackout, ● Aufnehmen, ⧉ Ausgabefenster).
+- **Feinheiten** (⚙ an jedem Teil) öffnen sich als Fenster über dem Bedienfeld; ein Klick daneben oder Escape schließt
+  es. Was vom Grundwert abweicht, steht in dieser Zeile (z. B. „Stilmodell: Pixel-Art ✕“; ✕ stellt es zurück).
+- **Wer einen Regler bewegt:** die Punkte neben jedem Hauptregler – weiß die Hand (dieses Bedienfeld, die Einrichtung,
+  Dream Control, MIDI, ein Look), gelb die Musik, magenta der Körper, cyan der Autopilot; die Balken auf der Schiene
+  zeigen, was Musik und Körper auf den Hand-Wert legen. Fasst die Hand „Raum verwandeln“, „Zoom“ oder „Farbe“ an,
+  gewinnt sie: Der Anteil von Musik und Körper an diesem Regler tritt zurück, solange du ihn hältst, und kommt innerhalb
+  einer Sekunde danach wieder.
 
-**Was es noch nicht kann** (Teil 1 eines Prototyps):
-- „Ich verwandeln“ und „Aura“ haben noch keine Einstellung (sie brauchen die Personenerkennung); sie sind grau und
-  gestreift. Ein Look merkt sich ihre Werte trotzdem. Die Auslöser „Druckwelle“ und „Farbwechsel“ sind ebenfalls grau
-  (gibt es noch nicht); heute wirken Wirbel, Lichtimpuls und Neu.
-- Keine Tanzleiste, kein Set „Natürlich“, kein „Was Dream sieht“ auf der Bühne, keine Personen und Elemente (Teil 2).
-- **⚙ Einrichten** ist noch das alte Bedienfeld: Rechnen und Cloud, Kameras und Erkennung, Geräte, Raumlicht, MIDI und
-  Sensoren, Playlists bearbeiten, eigene Bild- oder Videodatei, das Stil-Referenzbild, Dreamy Eyes und Traum-Fenster.
-  Die Eingabe „Lichtspuren“ gibt es hier nicht mehr (im alten Bedienfeld lebt sie weiter).
-- Dream Control auf dem Handy bleibt unverändert; die Looks gehören diesem Mac (Dream Control erfährt von ihnen, hat aber
-  noch keine Tasten).
-- Das Bild oben ist ein zweites Ausgabefenster: Es zählt als eines und kostet die Grafikkarte etwas (👁 aus).
+**⚙ Einrichtung** legt das alte Bedienfeld – das der Bühne, mit allen Karten – über das ganze Fenster: Rechnen und Cloud,
+Kameras und Erkennung, Geräte, Raumlicht, MIDI und Sensoren, Playlists bearbeiten, eigene Bild- oder Videodatei, das
+Stil-Referenzbild, Tiefenlicht, Dreamy Eyes und Traum-Fenster, Claude, die Eingabe „Lichtspuren“. Es ist dieselbe Bühne,
+nichts lädt neu. **🎛 Zurück zum Bedienfeld** oben (oder Escape) holt das Bedienfeld zurück. Allein unter
+`http://127.0.0.1:7860/setup` geöffnet ist es das alte Bedienfeld wie bisher, und „🎛 Neues Bedienfeld“ geht in diesem
+Tab zur Startseite – eine zweite Bühne läuft nie neben der ersten. Die Bühne allein (Beamer, `./dream.sh --stage`) ist
+`http://127.0.0.1:7860/?stage=1`; die alte Adresse `/console` führt zur Startseite. Wo dieses Handbuch eine **Karte** des Bedienfelds nennt („die Karte Ausgabe“, „Bewegung → …“), liegt sie in der ⚙ Einrichtung.
+
+**Tasten** wirken wie auf der Bühne: **H** nur das Bild (nochmal H oder Escape: das Bedienfeld; in der Ecke ein Knopf
+„🎛 Bedienfeld“), **F** Vollbild, **Leertaste** Pause, **V** sprechen (halten), **S** speichern, **Q** Handy-QR,
+**D** Bewegungs-Diagnose, **T** Tap-Tempo, **K** Kupplung, **Escape** zurück aus der Einrichtung. Nicht, während du in ein
+Feld tippst.
+
+**Noch nicht da** (und darum nicht zu sehen): die Regler „Ich verwandeln“ und „Aura“ (sie brauchen die
+Personenerkennung – die festen Looks merken sich ihre Werte), die Auslöser „Druckwelle“ und „Farbwechsel“, die
+Tanzleiste, „Was Dream sieht“ auf der Bühne, Personen und Elemente. Dream Control auf dem Handy hat noch keine
+Look-Tasten (es erfährt von den Looks).
+
+**Grenzen:** Das Bild der Bühne und eine Aufnahme werden in der Größe des Bildes im Bedienfeld gezeichnet (Ausgaben und
+Syphon bekommen wie bisher Dreams volle Größe) – für eine Aufnahme in voller Größe drück während der Aufnahme H (nur das Bild). Das Bedienfeld braucht Chrome oder einen anderen Browser mit WebGL 2; der
+Rahmen darf Kamera und Mikrofon benutzen – beim ersten Start fragt der Browser einmal.
 
 <sub>[↑ Inhalt](#inhalt)</sub>
 
@@ -3734,7 +3746,7 @@ Firmware 1.2.0 oder neuer: `firmware/flash.sh atoms3-receiver` ([Aufspielen](#au
 Sensoren)“ des Bedienfelds steht unter „Drehregler-Box“ „angeschlossen“, die Chip-Zeile zeigt 🎚 Drehregler-Box, und das
 Licht jedes Knopfs leuchtet.
 
-**Was die Knöpfe tun** (ohne eigene Belegung: die Hauptregler des neuen Bedienfelds):
+**Was die Knöpfe tun** (ohne eigene Belegung: die Hauptregler des Bedienfelds):
 
 | Knopf | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
@@ -4661,11 +4673,11 @@ Bühne nach ihrem Code fragen.
 Seite findet die Bühne, die sie geöffnet hat, und merkt, wenn sie neu geladen wird; wer den Schlag gibt, wenn die Uhr
 des Tanzes und die der Musik verglichen werden; und dass die Seite von Dream Dance keinen eigenen Socket und keine
 eigene Kamera öffnet. `tests/js/movement.test.mjs` spielt auch die Kupplung (ein in einer Drittelsekunde, aus gleitend in 1,5 s,
-ohne Sprung) und den Tanz auf der Grundlage. Das neue Bedienfeld (#291): `node --test tests/js/consolecore.test.mjs` prüft
+ohne Sprung) und den Tanz auf der Grundlage. Das Bedienfeld (#291): `node --test tests/js/consolecore.test.mjs` prüft
 seine Regeln (die Hauptregler und ihre Einstellungen, höchstens drei Effektgruppen, wer einen Regler
 bewegt und die Balken von Musik und Körper), `tests/test_looks.py` die Looks (die festen stellen nur die Regler und die
 Kamera, eigene merken den Stand und holen ihn zurück, eine kaputte Datei, der Übergang, und dass nur dieser Mac und Dream
-Control einen Look spielen, merken oder löschen). `tests/test_dance.py` prüft die Tabellen (in der Datei, wer sie ändern darf –
+Control einen Look spielen, merken oder löschen). `tests/test_console_default.py` (#357): `/` ist das Bedienfeld und hält die Bühne (`/setup?embed=1`), `/?stage=1` die Bühne allein, `/console` führt zu `/`; nichts Ungebautes wird angeboten; die Feinheiten sind Fenster, und die Seite selbst scrollt auf einem großen Fenster nie. `tests/test_output_feed.py` prüft außerdem, dass ein Ausgabefenster hört, ob eine Bühne offen ist (nur dann „warte auf Bilder“). `tests/test_dance.py` prüft die Tabellen (in der Datei, wer sie ändern darf –
 die des Tanzes nie zeilenweise) und wie ein Set gewählt wird (MIDI, Szene).
 Die Sätze von Dream Dance (#265): `node --test tests/js/dancemap.test.mjs` prüft die Regeln der Engine (ein Effekt je
 Gruppe, höchstens drei Gruppen gleichzeitig – die schwächste tritt für einen Akzent zurück und kehrt weich zurück – und
