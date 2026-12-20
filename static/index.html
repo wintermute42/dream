@@ -1626,8 +1626,13 @@
     pivot.x += (tx - pivot.x) * 0.35; pivot.y += (ty - pivot.y) * 0.35;
     // drift: the feedback layer wanders slowly
     const cx = w * pivot.x, cy = h * pivot.y, dd = driftAmt() * h * 0.006;
+    const src = touch.warping ? warped(last, w, h) : last;
+    // #356: where the turned, drifted or zoomed-out picture leaves a corner of the input, the picture itself lies
+    // under it as it was (never black – the AI would keep a black wedge and feed it back). Only where nothing else is
+    // under it: with an input below (camera, video, picture) its own corners show there
+    if (alpha >= 0.999) wctx.drawImage(src, 0, 0, w, h);
     wctx.translate(cx + dd * Math.sin(drift.clock * 0.37), cy + dd * Math.cos(drift.clock * 0.29));
-    wctx.rotate(r); wctx.scale(z, z); wctx.drawImage(touch.warping ? warped(last, w, h) : last, -cx, -cy, w, h);
+    wctx.rotate(r); wctx.scale(z, z); wctx.drawImage(src, -cx, -cy, w, h);
     wctx.restore(); wctx.filter = 'none';
   }
   // drift's auto exposure on the pure dream (composite instead of ctx.filter, which older Safari lacks)

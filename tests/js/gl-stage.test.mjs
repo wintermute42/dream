@@ -62,6 +62,11 @@ test('WebGL 2 chain against the Canvas 2D drawing', { skip: !chrome && !process.
     assert.ok(m.camera.flow.mean <= MEAN && m.camera.fade.mean > 3 * m.camera.flow.mean,
       `within the camera's motion (#215) the field leads to the half-way picture too (${m.camera.flow.mean}, cross-fade ${m.camera.fade.mean})`);
   });
+  await t.test('a turned or zoomed-out picture fills its frame: no black corners (#356)', st => {
+    st.diagnostic(JSON.stringify(report.corners));
+    assert.ok(report.corners, 'no report on the corners');
+    for (const k of ['canvas', 'webgl']) for (const d of report.corners[k]) assert.ok(d <= 0.05, `${k}: ${d} % of the frame is black`);
+  });
   await t.test('the movement bends the shown picture at once (#282)', st => {
     st.diagnostic(JSON.stringify(report.warp));
     const w = report.warp;

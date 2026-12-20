@@ -277,10 +277,15 @@ window.DreamFx = (() => {
       back._morph = by && (f || was.r || was.l) ? { r0: was ? was.r : 0, l0: (was ? was.l : 0) - up, vr: f ? f.vr : 0, vl: f ? f.vl : 0,
         period: by.period, px: (old || f).px, py: (old || f).py, born: now, ...(up ? { up } : {}) } : null;
     },
-    // how far the picture has moved by now: turned by r degrees and scaled by s around (px, py); null = it rests
+    // how far the picture has moved by now: turned by r degrees and scaled by s around (px, py); null = it rests.
+    // #356: shown larger by its fill (morph.js), so however it turns or zooms out it fills its frame – the
+    // frame has the picture's shape (the stage's box, the output window's picture)
     at(el, now) {
       const m = raw(el, now);
-      return m ? { r: m.r, s: Math.exp(m.l), px: el._morph.px, py: el._morph.py } : null;
+      if (!m) return null;
+      const g = el._morph;
+      if (g.fill == null) g.fill = Morph.fill(g, (el.naturalWidth || el.width || 1) / (el.naturalHeight || el.height || 1));
+      return { r: m.r, s: Math.exp(m.l) * g.fill, px: g.px, py: g.py };
     },
     // how `old` lies against `el` right now (what was drawn of it stays in place when the drawing turns to el); null: just as el
     rel(old, el, now) {
