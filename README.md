@@ -424,8 +424,26 @@ together with the GPU, which makes the run itself a little slower than usual. On
 - **Zoom pull and rotation count per second (#356):** the dream moves as fast on a quick cloud GPU as on the Mac. A
   slider's value is what one picture does at the Mac's usual pace (about 2.7 pictures a second); a faster renderer takes
   smaller steps per picture, a slower one larger ones. Much transformation still paints part of the motion away.
-- **Zoom pull and rotation work with “Dream only”:** over a picture, a camera or a video they are greyed (“not with
-  Picture”) – the input is laid down anew for every picture, so only the dream's share would move, hardly to be seen.
+- **Zoom pull and rotation work with “Dream only” and “Picture”:** over a camera, a video or the light trails they are
+  greyed (“not with Camera”) – the input is laid down anew for every picture, so only the dream's share would move.
+- **Camera travel through a picture (#351):** with the input **Picture** the zoom pull moves a camera through the
+  picture instead: it goes in towards an interesting place – a face first, then **what catches the eye in the picture
+  itself** (a thing whose colour or brightness is unlike the rest and unlike what lies around it: an animal, a lamp, a
+  tower – not fine texture such as waves or twigs; `travel.js` `salient()`, known the moment the picture is there),
+  then what is near in the picture's depth map; the thirds of the picture only when nothing stands out, and rarely
+  beside a single thing –, rests there a moment, glides on to the next place and now and then pulls
+  out to the whole picture before it goes in anew. **Zoom pull** says how fast and how close (more pull, closer; a face
+  is never cut, it fills at most about half the height); **negative** goes out from a place to the whole picture and
+  dissolves over to the next place; **0** lets the picture stand where it is. **Rotation** sways the camera to and fro
+  (up to 18°) instead of turning the picture over. With the picture's depth (worked out ahead for pictures of the
+  gallery and the media folder, else once by the live depth model) near things come closer faster than the background;
+  without a depth map the travel is flat. The picture never shows its edge (a turned camera goes a little closer; while the camera
+  moves away the stage shows each picture a little larger, so no frame appears between two AI pictures),
+  and the dream's share flows with the picture. While the camera has moved, the depth light, the patterns and “Depth
+  shapes the figure” take the depth of the picture as it is shown, not the picture's own map. With the AI resting
+  (transformation 0) the camera stays where it is. The camera is `static/travel.js` (`tests/js/travel.test.mjs`).
+  Limits: between two AI pictures the stage continues only the zoom and the turn – a sideways glide moves with each new
+  picture (smoothing hides it); the depth parallax is worked out on the Mac's processor, about 15–40 ms per picture.
 - **Sliders:** transformation, dream share, zoom pull, rotation, colour drift, quality (1 to 3 steps), resolution,
   seed. Over a camera or a video the dream's share does not turn at all – not by drift or a jolt of the music either,
   it would stand askew to the input. **“acts …” below transformation:** shows what the transformation is made of right now, e.g. “acts 0.52 =
