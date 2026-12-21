@@ -63,7 +63,8 @@ const resting = computed(() => {
   for (const k in r) out[k] = r[k] === 'off' ? T('AI rests') : r[k] === 'switch' ? T('switched off') : T('no effect');
   const e = store.schema.value.mode, name = e && e.names ? T((e.names.find(n => n[0] === mode) || [0, mode])[1]) : mode;
   for (const k in ONLY) if (!ONLY[k].includes(mode)) out[k] = '⊘ ' + name;
-  if (!String(v('fx') || '')) out.fx_amt = T('no effect is on');
+  // the autopilot's effects are the stage's own (`fx_amt` stands for them): no word of "none" while it leads them
+  if (!String(v('fx') || '') && !(pilot.value.on && pilot.value.leads.includes('fx_amt'))) out.fx_amt = T('no effect is on');
   if (pilot.value.on && v('auto')) out.playlist = T('rests: autopilot');
   // a player that is off: its finer settings wait
   const off = { music: !v('music') || v('music') === 'off', body: !v('move_mode') || v('move_mode') === 'off' };
@@ -235,8 +236,12 @@ const PARTS = {
   // now and next in two short lines; the sentence only until the autopilot tells more
   autostate: () => {
     const a = pilot.value;
-    return html`<div class="says" id="autostate" role="status">${a.on && (a.now || a.next)
-      ? html`<b>${a.now}</b>${a.next ? html`<span>→ ${a.next}</span>` : null}` : auto.value || T('Runs Dream by itself, led by the music.')}</div>`;
+    // the chapter: its title, its parts as a row of lights, now and next – the place keeps its height, nothing to read at length
+    const lights = a.parts ? Array.from({ length: Math.min(a.parts, 8) }, (_, i) => html`<u class=${i + 1 < a.part ? 'done' : i + 1 === a.part ? 'on' : ''}></u>`) : null;
+    return html`<div class="says" id="autostate" role="status">${a.on && (a.title || a.now || a.next)
+      ? html`<div class="chapter" title=${a.why || a.title}><b>${(a.by === 'claude' ? '✦ ' : '') + (a.title || a.now)}</b><i class="parts" aria-hidden="true">${lights}</i></div>
+        ${a.title && a.now ? html`<span title=${a.now}>${a.now}</span>` : null}${a.next ? html`<span title=${a.next}>→ ${a.next}</span>` : null}`
+      : auto.value || ''}</div>`;
   },
   // the five effect groups: a group's key is lit while one of its effects is on
   fxgroups: () => {
@@ -298,7 +303,8 @@ const SHORT = { drift: T('Drift'), smooth: T('Smoothing'), sharpen: T('Sharpen')
   style_amt: T('Style'), style_ref_amt: T('Reference'), drift_prompt: T('Vary the prompt') };
 // how long the autopilot leaves a control to the hand that moved it (the stage's rule, told here so the hand is seen)
 const HOLD = { prompt: 120, playlist: 120, world: 120, world_to: 120, world_mix: 120, mode: 120, inspire: 120, depth_move: 120, body_look: 120, style: 120 };
-const held = signal({});
+const held = signal({}), tick = signal(0);
+setInterval(() => { if (Object.keys(held.value).length) tick.value++; }, 1000);   // the seconds beside a held control
 const hold = k => {
   if (!pilot.value.on || !v('auto')) return;
   const until = Date.now() + (HOLD[k] || 60) * 1000;
@@ -322,6 +328,7 @@ function Item({ it, inTray }) {
   const id = idOf(it), k = settingOf(it), why = k ? resting.value[k] : '';
   const part = it.what.startsWith('part:') ? Object.keys(BY_PART).find(s => BY_PART[s] === it.what.slice(5)) : null;
   const mine = !!held.value[k || part] && pilot.value.on, led = !mine && leads(k || part), touched = pilot.value.on && pilot.value.touch.includes(k || part);
+  const secs = mine ? (tick.value, Math.max(0, Math.ceil((held.value[k || part] - Date.now()) / 1000))) : 0;
   const cls = ['it', PLAIN.includes(k) ? 'plain' : '', it.big ? 'big' : '', it.pinned ? 'pinned' : '', why !== undefined && why !== '' ? 'rests' : '', led ? 'led' : '', mine ? 'held' : '', touched ? 'touched' : '', inTray || it.pinned ? 'haspin' : ''].filter(Boolean).join(' ');
   const pinBtn = (inTray || it.pinned) && !it.todo ? html`<button type="button" class=${'pin' + (pins.value.includes(id) ? ' on' : '')} data-pin=${id}
     title=${pins.value.includes(id) ? T('On the surface. Put it back into the detail tray') : T('Bring onto the surface: then it is always in view')}
@@ -331,7 +338,7 @@ function Item({ it, inTray }) {
   if (it.what.startsWith('cmd:')) body = html`<${Cmd} name=${it.what.slice(4)} />`;
   else if (it.what.startsWith('part:')) body = PARTS[it.what.slice(5)]();
   else body = html`<${Setting} store=${store} name=${k} as=${it.as} only=${it.only} options=${OPTIONS[k]} short=${SHORT[k]} texts=${TEXTS[k] && TEXTS[k]()} />`;
-  return html`<div class=${cls} data-item=${id} title=${why ? T('No effect right now: {why}. The control keeps its value.', { why })
+  return html`<div class=${cls} data-item=${id} style=${mine ? { '--secs': secs } : undefined} title=${why ? T('No effect right now: {why}. The control keeps its value.', { why })
       : led ? T('The autopilot leads this. Move it and it leaves it to you for a while.')
       : mine ? T('Yours for now: the autopilot takes it back after a minute or two.') : undefined}>
     ${body}${why ? html`<small class="why">${why}</small>` : null}${pinBtn}</div>`;
@@ -482,7 +489,7 @@ function connect() {
         for (const k in a.held) h[k] = now + (+a.held[k] || 0) * 1000;
         held.value = h;
       }
-      if (a.on !== false && Array.isArray(a.leads)) pilot.value = { on: true, leads: a.leads, now: a.now || '', next: a.next || '',
+      if (a.on !== false && Array.isArray(a.leads)) pilot.value = { on: true, leads: a.leads, now: a.now || '', next: a.next || '', title: a.title || '', part: +a.part || 0, parts: +a.parts || 0, by: a.by || '', why: a.why || '',
         touch: Array.isArray(a.touch) ? a.touch : a.touch ? [a.touch] : [] };   // a list of the keys just set (one key in an earlier form)
     }
     if (m.gallery) gallery.value = m.gallery;
