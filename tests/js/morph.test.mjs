@@ -172,3 +172,15 @@ test('a picture that covers the stage is never shown smaller than it, also while
   for (let i = 0; i < 6; i++) { st = M.arrive(st, { r: 0, l: 0.04 * i }, t, 220); t += 220; }
   assert.deepEqual(M.record(st, 1, 0.5, 0.5, true), M.record(st, 1, 0.5, 0.5));
 });
+
+// #363: the zoom pull's end pulls into a tunnel – steeper above TUNNEL_FROM, small values as they were
+test('the zoom pull grows steeply at its end, small values stay as they are', () => {
+  for (const z of [-0.04, -0.01, 0, 0.008, 0.02, 0.04]) assert.equal(M.pull(z), z);
+  assert.ok(Math.abs(M.pull(0.06) - M.TUNNEL_TOP) < 1e-12, 'the end: the tunnel');
+  assert.ok(M.pull(0.07) === M.pull(0.06), 'not beyond the end');
+  let last = M.pull(0.04);
+  for (let z = 0.0405; z <= 0.06; z += 0.0005) { const p = M.pull(z); assert.ok(p > last, 'rises'); last = p; }
+  const slope = (M.pull(0.0401) - M.pull(0.04)) / 0.0001;
+  assert.ok(Math.abs(slope - 1) < 0.05, `no kink where it begins (${slope})`);
+  assert.ok(Math.log(1 + M.pull(0.06)) / Math.log(1.06) > 2.3, 'about two and a half times as fast at the end');
+});
