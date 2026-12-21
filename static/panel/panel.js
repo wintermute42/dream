@@ -334,7 +334,7 @@ function Item({ it, inTray }) {
   return html`<div class=${cls} data-item=${id} title=${why ? T('No effect right now: {why}. The control keeps its value.', { why })
       : led ? T('The autopilot leads this. Move it and it leaves it to you for a while.')
       : mine ? T('Yours for now: the autopilot takes it back after a minute or two.') : undefined}>
-    ${body}${why ? html`<small class="why">${why}</small>` : null}${led ? html`<span class="ledmark" aria-hidden="true">🤖</span>` : mine ? html`<span class="ledmark" aria-hidden="true">✋</span>` : null}${pinBtn}</div>`;
+    ${body}${why ? html`<small class="why">${why}</small>` : null}${pinBtn}</div>`;
 }
 const list = (where, level, test = () => true) => rows(items.value, where, level).filter(test).map(it => html`<${Item} key=${idOf(it)} it=${it} />`);
 

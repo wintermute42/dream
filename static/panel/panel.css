@@ -91,9 +91,12 @@ dialog::backdrop { background: rgba(5, 4, 9, .7); }
 .it > small.why { position: absolute; top: 0; right: 0; max-width: 46%; padding-left: 8px; background: var(--panel); color: var(--dim); font-size: 11px; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .it.haspin > small.why { right: 26px; }
 /* what the autopilot leads: its colour at the row, a short light when it moves it */
-.it.led { box-shadow: -7px 0 0 -3px var(--c-auto, #5fd7ff); }
+.it.led::before, .it.held::before { content: ''; position: absolute; left: -8px; top: 2px; bottom: 2px; width: 3px; border-radius: 2px; background: var(--c-auto, #5fd7ff); }
+.it.held::before { background: var(--text); }
+/* the mark stands left of the value (without one: at the label's end) – neither the label nor the value moves */
+.it.led label:first-of-type .val::before, .it.led label:first-of-type:not(:has(.val))::after { content: '🤖'; font-size: 11px; margin: 0 6px; }
+.it.held label:first-of-type .val::before, .it.held label:first-of-type:not(:has(.val))::after { content: '✋'; font-size: 11px; margin: 0 6px; }
 .it.led input[type=range] { accent-color: var(--c-auto, #5fd7ff); }
-.ledmark { position: absolute; top: 1px; left: -12px; font-size: 9px; line-height: 1; pointer-events: none; }
 .it.touched { animation: touched .9s ease-out; }
 @keyframes touched { from { background: color-mix(in srgb, var(--c-auto, #5fd7ff) 35%, transparent); } to { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .it.touched { animation: none; } }
@@ -109,7 +112,7 @@ dialog::backdrop { background: rgba(5, 4, 9, .7); }
 /* every slider is as easy to grab as the big ones */
 .it input[type=range] { height: 22px; }
 .it.rests .val { visibility: hidden; }
-.it.held { box-shadow: -7px 0 0 -3px var(--text); outline: 1px dashed var(--line); outline-offset: 2px; }
+.it.held { outline: 1px dashed var(--line); outline-offset: 2px; }
 #autostate { height: 32px; overflow: hidden; }
 #autostate b, #autostate span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cmdrow .it:has(#cmd-fxnew), .cmdrow .it:has(#cmd-fxoff) { flex: 0 0 34px; }
@@ -122,6 +125,9 @@ dialog::backdrop { background: rgba(5, 4, 9, .7); }
 .col[data-col=picture] .player { padding-top: 6px; padding-bottom: 6px; gap: 5px; }
 
 .trayslot { height: 300px; overflow-y: auto; scrollbar-width: thin; }
+/* the slot keeps its height so nothing below it moves; it is room, not a field: no frame, only the input's line */
+.trayslot { border: 0; border-left: 3px solid color-mix(in srgb, var(--c) 45%, transparent); border-radius: 0; padding: 2px 0 2px 10px; }
+.trayslot .none { font-size: 12px; }
 .thumbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
 .thumbs button { position: relative; padding: 0; border-radius: 6px; overflow: hidden; aspect-ratio: 16 / 9; }
 .thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
