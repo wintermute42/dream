@@ -207,6 +207,11 @@
   #makestate.busy::before { content: ''; display: inline-block; width: .8em; height: .8em; margin-right: 6px; border-radius: 50%;
     border: 2px solid var(--accent); border-right-color: transparent; animation: spin 0.9s linear infinite; vertical-align: -1px; }
   @keyframes spin { to { transform: rotate(360deg); } }
+  /* a picture or clip shown large while the mouse rests on its small preview (hoverview.js): floats, takes no clicks */
+  .hoverview { position: fixed; z-index: 9000; pointer-events: none; border-radius: 10px; overflow: hidden; background: #000; border: 1px solid var(--line); box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+  .hoverview img, .hoverview video { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .hoverview [hidden] { display: none; }              /* the one of the two not in use (display: block above would show it) */
+  #autostack { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }   /* #352: the stack's five places */
   #gallery { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }   /* five fixed places: never wraps */
   .gitem.empty { aspect-ratio: 1 / 1.45; border-style: dashed; background: transparent; }
   #gallery .muted { grid-column: 1 / -1; color: var(--muted); font-size: .85em; }
@@ -511,6 +516,12 @@
     <div class="srchint" id="srchint" role="status"></div>
     <!-- #329: the clip deck – the small player of the input "Video"; the library opens as a window (clipdeck.js) -->
     <div class="modepart" data-for="vid" id="clipdeck"></div>
+    <!-- #352: the automatic – new pictures (input "Picture") or clips (input "Video") from the prompt, made in the background -->
+    <div class="modepart" data-for="img vid" style="margin-top:6px">
+      <label style="display:flex;align-items:center;gap:6px;margin:0" title="Dream makes new pictures (input “Picture”) or clips (input “Video”) from the prompt by itself – as fast as it can without slowing the dream noticeably. With the zoom pull the camera travels from picture to picture through the gallery, new ones first: the zoom pull sets how fast. Only the last few clips made this way stay"><input type="checkbox" id="auto_make" style="width:auto"> <span>✨ Automatic: new pictures and clips by themselves</span><span data-whyhere></span></label>
+      <div class="hint" id="autohint" role="status"></div>
+      <div id="autostack" title="The stack: the last 5 pictures (input “Picture”) or clips (input “Video”) Dream made by itself – a new one replaces the oldest. Tap one to show it; 💾 saves a picture for good"></div>
+    </div>
     <div class="modepart" data-for="cam img vid flow" style="margin-top:6px">
       <label style="display:flex;align-items:center;gap:6px;margin:0" title="The outlines of the input picture lead the AI: body and room stay recognisable, only the content is dreamed (loads an extra model the first time, about 0.7 GB; needs computing time, best with a cloud GPU)"><input type="checkbox" id="edges"> Keep outlines (the body stays recognisable)</label>
       <label for="edges_scale">Outline strength <span class="val" id="v-edges_scale"></span></label>
@@ -597,11 +608,11 @@
     <label>Dream share (how much of the last picture flows along) <span class="val" id="v-mix"></span></label>
     <input type="range" id="mix" min="0" max="0.9" step="0.01" value="0.35">
   </div>
-  <div class="row modepart" data-for="dream">
+  <div class="row modepart" data-for="dream img">
     <label>Zoom pull <span class="val" id="v-zoom"></span></label>
     <input type="range" id="zoom" min="-0.04" max="0.06" step="0.002" value="0.008">
   </div>
-  <div class="row modepart" data-for="dream">
+  <div class="row modepart" data-for="dream img">
     <label>Rotation <span class="val" id="v-rot"></span></label>
     <input type="range" id="rot" min="-3" max="3" step="0.1" value="0.2">
   </div>
@@ -648,6 +659,10 @@
     <input type="range" id="depth_light" min="0" max="1" step="0.05" value="0">
     <label for="depth_lines" title="Lines of light lie on the forms of the picture, follow a body and run around it. They wander and come and go with the lights; the style world gives them their motif. On faces they step back">Patterns of light along the contours <span class="val" id="v-depth_lines"></span></label>
     <input type="range" id="depth_lines" min="0" max="1" step="0.05" value="0">
+    <label for="depth_tempo" title="How fast the lights and the patterns move: from half as fast to four times as fast. With music the rings and the breath keep to the beat – every second beat when slow, twice a beat when fast, the rings four times a beat at the top">Tempo of the light <span class="val" id="v-depth_tempo"></span></label>
+    <input type="range" id="depth_tempo" min="0.5" max="4" step="0.05" value="1">
+    <label for="depth_move" title="How the light moves through the room: the two lights circle the motif; rings run from the motif outwards, one at every beat; the light swells and ebbs with the beat; sheets of light go through the depth of the room; a net of light as under water plays over everything; lines of light lie over the room and bend over the motif; rings from three places cross each other. They take the style world's colours, a drop turns them on; the patterns light up where the light passes">Movement of the light</label>
+    <select id="depth_move"><option value="circle">◯ Circling</option><option value="rings">◎ Concentric, on the beat</option><option value="breathe">◉ Breathing</option><option value="scan">≋ Through the depth</option><option value="water">≈ Water light</option><option value="grid">⬡ Shapes of light over the motif</option><option value="waves">◌ Crossing waves</option></select>
     <div class="depthrow">
       <canvas id="depthview" width="112" height="63" role="img" aria-label="The depth Dream sees: near is bright; the two lights on their way"></canvas>
       <div id="depthline" role="status" aria-live="polite"></div>
@@ -832,7 +847,7 @@
     <label>MIDI controller</label>
     <div id="midistate" style="font-size:12px;color:var(--muted)">no MIDI device</div>
     <div class="btns" style="margin-top:4px">
-      <select id="miditarget" style="width:62%"><option value="strength">Transformation</option><option value="mix">Dream share</option><option value="zoom">Zoom pull</option><option value="rot">Rotation</option><option value="hue">Colour drift</option><option value="drift">Drift</option><option value="sens">Music reaction</option><option value="motion_sens">Movement: strength</option><option value="pose_scale">Pose strength</option><option value="master">Master brightness</option><option value="wled_amt">Room light: strength</option><option value="hue_lamps_amt">Hue lamps: strength</option><option value="stars_amt">Star projectors: strength</option><option value="fx_amt">Effect strength</option><option value="world_mix">Style worlds: crossfade</option><option value="depth_light">Depth light</option><option value="depth_lines">Patterns of light along the contours</option><option value="body_amt">More or less transformation of the motif</option><option value="body_grow">How far the material has grown</option><option value="clip_speed">Clip speed</option><option value="pause">Button: pause/start</option><option value="next">Button: next scene</option><option value="restart">Button: new</option><option value="reseed">Button: new seed</option><option value="blackout">Button: blackout on/off</option><option value="tap">Button: tap tempo</option><option value="pattern">Button: next pattern</option><option value="world">Button: next style world</option><option value="fx_new">Button: roll effects anew</option><option value="fx_off">Button: effects off</option><option value="fx_kaleido">Button: kaleidoscope</option><option value="fx_mandala">Button: mandala</option><option value="fx_mirror">Button: mirror</option><option value="fx_tunnel">Button: tunnel</option><option value="fx_waves">Button: waves</option><option value="fx_feedback">Button: feedback</option><option value="fx_trails">Button: afterglow</option><option value="fx_pixel">Button: pixel</option><option value="fx_raster">Button: grid</option><option value="fx_rgb">Button: RGB shift</option><option value="fx_glitch">Button: glitch</option><option value="fx_hue">Button: colour rotation</option><option value="dance_good">Button: dance lab – good</option><option value="dance_bad">Button: dance lab – bad</option><option value="clutch">Button: clutch in/out</option><option value="dance_set">Button: next movement set</option><option value="rec">Button: record the output on/off</option><option value="mode_next">Button: next input</option><option value="mode_dream">Button: input – dream only</option><option value="mode_cam">Button: input – camera</option><option value="mode_img">Button: input – picture</option><option value="mode_vid">Button: input – video</option><option value="mode_flow">Button: input – light trails</option></select>
+      <select id="miditarget" style="width:62%"><option value="strength">Transformation</option><option value="mix">Dream share</option><option value="zoom">Zoom pull</option><option value="rot">Rotation</option><option value="hue">Colour drift</option><option value="drift">Drift</option><option value="sens">Music reaction</option><option value="motion_sens">Movement: strength</option><option value="pose_scale">Pose strength</option><option value="master">Master brightness</option><option value="wled_amt">Room light: strength</option><option value="hue_lamps_amt">Hue lamps: strength</option><option value="stars_amt">Star projectors: strength</option><option value="fx_amt">Effect strength</option><option value="world_mix">Style worlds: crossfade</option><option value="depth_light">Depth light</option><option value="depth_lines">Patterns of light along the contours</option><option value="depth_tempo">Tempo of the light</option><option value="body_amt">More or less transformation of the motif</option><option value="body_grow">How far the material has grown</option><option value="clip_speed">Clip speed</option><option value="pause">Button: pause/start</option><option value="next">Button: next scene</option><option value="restart">Button: new</option><option value="reseed">Button: new seed</option><option value="blackout">Button: blackout on/off</option><option value="tap">Button: tap tempo</option><option value="pattern">Button: next pattern</option><option value="world">Button: next style world</option><option value="fx_new">Button: roll effects anew</option><option value="fx_off">Button: effects off</option><option value="fx_kaleido">Button: kaleidoscope</option><option value="fx_mandala">Button: mandala</option><option value="fx_mirror">Button: mirror</option><option value="fx_tunnel">Button: tunnel</option><option value="fx_waves">Button: waves</option><option value="fx_feedback">Button: feedback</option><option value="fx_trails">Button: afterglow</option><option value="fx_pixel">Button: pixel</option><option value="fx_raster">Button: grid</option><option value="fx_rgb">Button: RGB shift</option><option value="fx_glitch">Button: glitch</option><option value="fx_hue">Button: colour rotation</option><option value="dance_good">Button: dance lab – good</option><option value="dance_bad">Button: dance lab – bad</option><option value="clutch">Button: clutch in/out</option><option value="dance_set">Button: next movement set</option><option value="light_next">Button: next movement of the light</option><option value="light_prev">Button: movement of the light before</option><option value="light_circle">Button: light – circling</option><option value="light_rings">Button: light – concentric</option><option value="light_breathe">Button: light – breathing</option><option value="light_scan">Button: light – through the depth</option><option value="light_water">Button: light – water light</option><option value="light_grid">Button: light – shapes</option><option value="light_waves">Button: light – crossing waves</option><option value="rec">Button: record the output on/off</option><option value="mode_next">Button: next input</option><option value="mode_dream">Button: input – dream only</option><option value="mode_cam">Button: input – camera</option><option value="mode_img">Button: input – picture</option><option value="mode_vid">Button: input – video</option><option value="mode_flow">Button: input – light trails</option></select>
       <button class="btn" id="midilearn" title="Choose a target, click, then turn or press on the controller">🎛 Learn</button>
     </div>
     <div id="midimap" style="font-size:12px;margin-top:4px"></div>
@@ -849,7 +864,7 @@
     <div id="sensstate" style="font-size:12px;color:var(--muted)">no sensor data (OSC port 7020, see README)</div>
     <div id="sensbars" style="font-size:11px;margin-top:4px;height:5.6em;overflow:hidden"></div>
     <div class="btns" style="margin-top:4px">
-      <select id="senstarget" style="width:62%"><option value="strength">Transformation</option><option value="mix">Dream share</option><option value="zoom">Zoom pull</option><option value="rot">Rotation</option><option value="hue">Colour drift</option><option value="drift">Drift</option><option value="sens">Music reaction</option><option value="motion_sens">Movement: strength</option><option value="pose_scale">Pose strength</option><option value="master">Master brightness</option><option value="depth_light">Depth light</option><option value="depth_lines">Patterns of light along the contours</option><option value="body_amt">More or less transformation of the motif</option><option value="body_grow">How far the material has grown</option></select>
+      <select id="senstarget" style="width:62%"><option value="strength">Transformation</option><option value="mix">Dream share</option><option value="zoom">Zoom pull</option><option value="rot">Rotation</option><option value="hue">Colour drift</option><option value="drift">Drift</option><option value="sens">Music reaction</option><option value="motion_sens">Movement: strength</option><option value="pose_scale">Pose strength</option><option value="master">Master brightness</option><option value="depth_light">Depth light</option><option value="depth_lines">Patterns of light along the contours</option><option value="depth_tempo">Tempo of the light</option><option value="body_amt">More or less transformation of the motif</option><option value="body_grow">How far the material has grown</option></select>
       <button class="btn" id="senslearn" title="Choose a target, click, then make the wanted movement for 2 seconds">📡 Learn</button>
     </div>
     <div id="sensmap" style="font-size:12px;margin-top:4px"></div>
@@ -1064,6 +1079,7 @@
 <script src="/static/signs.js"></script>
 <script src="/static/compute.js"></script>
 <script src="/static/morph.js"></script>
+<script src="/static/travel.js"></script>
 <script src="/static/fx.js"></script>
 <script src="/static/gl-stage.js"></script>
 <script src="/static/motionfield.js"></script>
@@ -1085,6 +1101,7 @@
 <script src="/static/motion.js"></script>
 <script src="/static/beat.js"></script>
 <script src="/static/soft.js"></script>
+<script src="/static/keyframe.js"></script>
 <script src="/static/apdepth.js"></script>
 <script src="/static/inspire.js"></script>
 <script src="/static/roomlight.js"></script>
@@ -1096,6 +1113,8 @@
 <script src="/static/knobbox.js"></script>
 <script src="/static/claudecard.js"></script>
 <script src="/static/clipplay.js"></script>
+<script src="/static/automake.js"></script>
+<script src="/static/hoverview.js"></script>
 <script src="/static/clipdeck.js"></script>
 <script src="/static/wishcard.js"></script>
 <script src="/static/dreamface.js" data-detect defer></script><!-- #214: where the painted faces have their eyes and mouth, for the dream windows: found here once per face, in a worker, when Dream asks -->
@@ -1163,11 +1182,12 @@
     $('v-flow').textContent = +$('flow').value ? Math.round($('flow').value * 100) + ' %' : T('off');
     $('v-sharpen').textContent = +$('sharpen').value ? Math.round($('sharpen').value * 100) + ' %' : T('off');
     $('v-body_grow').textContent = Math.round($('body_grow').value * 100) + ' %';
+    $('v-depth_tempo').textContent = (+$('depth_tempo').value || 1).toFixed(2) + ' ×';
     for (const id of ['depth_light', 'depth_lines', 'body_amt']) $('v-' + id).textContent = +$(id).value ? Math.round($(id).value * 100) + ' %' : T('off');
     $('v-movenow').textContent = +$('move_now').value ? Math.round($('move_now').value * 100) + ' %' : T('off');
     sliders.paint();
   };
-  Object.values(ui).forEach(el => el.addEventListener('input', show)); $('sens').addEventListener('input', show); $('motion_sens').addEventListener('input', show); $('pose_scale').addEventListener('input', show); $('edges_scale').addEventListener('input', show); $('edges').addEventListener('change', show); $('depth_shape_scale').addEventListener('input', show); $('depth_shape').addEventListener('change', show); $('style').addEventListener('change', show); $('style_amt').addEventListener('input', show); $('style_ref_amt').addEventListener('input', show); $('drift').addEventListener('input', show); $('smooth').addEventListener('input', show); $('morph').addEventListener('input', show); $('flow').addEventListener('input', show); $('sharpen').addEventListener('input', show); $('depth_light').addEventListener('input', show); $('depth_lines').addEventListener('input', show); $('body_amt').addEventListener('input', show); $('move_now').addEventListener('input', show); show();
+  Object.values(ui).forEach(el => el.addEventListener('input', show)); $('sens').addEventListener('input', show); $('motion_sens').addEventListener('input', show); $('pose_scale').addEventListener('input', show); $('edges_scale').addEventListener('input', show); $('edges').addEventListener('change', show); $('depth_shape_scale').addEventListener('input', show); $('depth_tempo').addEventListener('input', show); $('depth_shape').addEventListener('change', show); $('style').addEventListener('change', show); $('style_amt').addEventListener('input', show); $('style_ref_amt').addEventListener('input', show); $('drift').addEventListener('input', show); $('smooth').addEventListener('input', show); $('morph').addEventListener('input', show); $('flow').addEventListener('input', show); $('sharpen').addEventListener('input', show); $('depth_light').addEventListener('input', show); $('depth_lines').addEventListener('input', show); $('body_amt').addEventListener('input', show); $('move_now').addEventListener('input', show); show();
   // #108: to the cloud the line is the limit – WebP both ways (where the browser can write it), and live sources go
   // up at 5/8 of the size; the cloud scales them back before dreaming. A dream or picture that builds on its last
   // result keeps the full size, so it never gets softer from round to round. On this Mac nothing changes.
@@ -1216,6 +1236,30 @@
   }
   ui.prompt.addEventListener('input', () => softPrompt());
   setInterval(() => { if (promptNow() !== promptWas) softPrompt(); }, 250);   // an inspiration settles: blend over
+  // #355: a new motif shows in "Dream only" (static/keyframe.js): once the motif stands, one request is a key picture
+  // from the prompt alone (the live model at full transformation, the new prompt without its fade, no flow field); it is
+  // not shown but laid into the next inputs, rising and falling, from the next beat on if changes snap to the beat.
+  // Only the motif counts (a scene, typing, Dream Control) – not the inspirations woven in and settling
+  const keyf = DreamKeyframe.create(), KEY_PHASE = { r: 0, l: 0, key: true };   // KEY_PHASE marks its answer in sentPhase
+  let keyPic = null;                                   // the key picture now laid in (an ImageBitmap)
+  const keyOn = () => mode === 'dream' && !passThrough() && !layered() && running;
+  setInterval(() => keyf.watch(motifNow(), performance.now(), keyOn()), 250);
+  const keySettings = () => {
+    const st = settings();
+    for (const k of ['prompt2', 'pt']) delete st[k];
+    return { ...st, prompt: withStyle({ prompt: promptNow() }).prompt, strength: 1, steps: Math.max(2, +ui.quality.value || 2), flow: false };
+  };
+  function keyIn(blob) {
+    const want = motifNow();
+    if (!keyf.arrived(want)) return;
+    createImageBitmap(blob).then(bmp => {
+      onGrid(() => {
+        if (motifNow() !== want || !keyf.start(performance.now(), fade.dur || DreamSoft.SECS)) { bmp.close(); return; }
+        if (keyPic) keyPic.close();
+        keyPic = bmp;
+      }, 'keyframe');
+    }).catch(() => keyf.cancel());
+  }
   const inspNow = () => Object.keys(insp.since).join('|');
   const inspShow = DreamCommon.inspireBox({ word: $('inspword'), add: $('inspadd'), list: $('insplist'), get: inspNow,
     set: v => { insp = DreamInspire.track(insp, v, performance.now(), true); sendCtl({ set: { inspire: DreamInspire.join(DreamInspire.parse(v)) } }); inspShow(); } });
@@ -1316,6 +1360,11 @@
       if (t0) wayMs = wayMs * 0.8 + Math.max(0, performance.now() - t0 - serverMs) * 0.2;
       if (t0) { const trip = Math.min(1500, performance.now() - t0); tripMs = tripMs ? tripMs * 0.6 + trip * 0.4 : trip; }   // #356: from sending a picture to having its dream (a model that loads is no pace)
       answers++;
+      if (sentPhase[0] === KEY_PHASE) {                // #355: the key picture of a new motif – laid into the inputs, not shown
+        sentPhase.shift(); sentNear.shift(); inflight = Math.max(0, inflight - 1);
+        keyIn(new Blob([ev.data])); tick();
+        return;
+      }
       if (sentNear[0] === layer.SENT || layered()) {   // #345: the dream for the material – or a last picture of the input, painted before: not shown any more
         sentPhase.shift(); inflight = Math.max(0, inflight - 1);
         if (sentNear.shift() === layer.SENT) layerIn(new Blob([ev.data])).then(layered() ? layerTick : tick);
@@ -1420,6 +1469,7 @@
   const guideFeed = DreamDepthLight.feed({ put: () => {}, to: '/depth?of=input' }), guide = DreamDepthGuide.create({ feed: guideFeed });
   let depthModel = '', guideState = null;                                  // the depth ControlNet at the renderer: loading, ready, failed
   function guideSource() {                                // what the input shows right now, as it is; null: nothing with a depth of its own
+    if (mode === 'img' && travelMoved() && trav.cv.width) return { id: (srcUrl || 'own') + '#travel', el: trav.cv, w: trav.cv.width, h: trav.cv.height };   // #351: as the camera shows it
     if (mode === 'img') return srcImage && { id: srcUrl || 'own', el: srcImage, w: srcImage.naturalWidth, h: srcImage.naturalHeight };
     if (mode === 'vid') return $('vid').src && $('vid').videoWidth ? { id: srcUrl, el: $('vid'), w: $('vid').videoWidth, h: $('vid').videoHeight } : null;
     if (mode !== 'cam') return null;
@@ -1430,7 +1480,7 @@
     const src = $('depth_shape').checked && depthModel !== 'none' ? guideSource() : null;
     if (!src) return null;
     guideFeed.source(depthSource());
-    return guide.map(src, work.width, work.height, depthSource() ? guideFeed.at(mode === 'vid' ? $('vid').currentTime : 0) : null);
+    return guide.map(src, work.width, work.height, depthSource() && !travelMoved() ? guideFeed.at(mode === 'vid' ? $('vid').currentTime : 0) : null);
   }
   setInterval(() => {
     const key = DreamDepthGuide.says({ on: $('depth_shape').checked, input: hasInput(), rests: passThrough(), model: depthModel, shape: guideState, strength: mod.strength(), has: guide.on });
@@ -1454,7 +1504,7 @@
     if (!depthOn()) return null;
     depthFeed.source(depthSource());
     if (passThrough() && bodyAmt() > 0) return null;       // #343: twelve maps a second trail a quick movement, and the AI rests: the depth of this very picture
-    if (!depthSource() || soft.on || !(passThrough() || DreamDepthLight.keeps(mod.strength(), mod.mix()))) return null;
+    if (!depthSource() || soft.on || travelMoved() || !(passThrough() || DreamDepthLight.keeps(mod.strength(), mod.mix()))) return null;   // (#351: a travelling camera: the picture's own map no longer fits the frame)
     return depthFeed.at(mode === 'vid' ? $('vid').currentTime : 0);
   }
   function depthFor(el, blob, near, got) {
@@ -1465,6 +1515,7 @@
   // the lights of this frame, and to the output windows (numbers only, thirty times a second while it is on)
   function depthStep(dt) {
     const light = depthLight.step({ dt, k: view.renderer === 'webgl2' ? +$('depth_light').value : 0, p: view.renderer === 'webgl2' ? +$('depth_lines').value : 0, world: shownWorld, beat: mu.beatEnv * (1 - 0.7 * apCalmF()), bass: sens() * band.bass * (1 - 0.7 * apCalmF()), level: sens() * (mu.intensity - 0.35) / 1.05, near: depthNear, faces: depthFaces,
+      way: $('depth_move').value, tempo: +$('depth_tempo').value || 1, drop: sens() > 0 ? mu.drop * (1 - 0.7 * apCalmF()) : 0,   // #350
       body: view.renderer === 'webgl2' ? bodyAmt() : 0, dress: asDream() && !layered() ? '' : $('body_look').value, quick: passThrough(),
       grow: +$('body_grow').value, self: $('body_grow_auto').checked });
     depthCard.draw(light);
@@ -1476,9 +1527,10 @@
   // input), for the time until the next one; arrival: where the camera is and how fast it goes on (morph.js)
   function morphNow(arrival) {
     const amt = +($('morph') ? $('morph').value : 1);
-    const share = mode === 'dream' ? 1 : clamp(+ui.mix.value, 0, 1);       // with an input, only the dream's share moves on
+    const travels = mode === 'img' && !!srcImage;      // #351: the camera moves the whole picture, around the frame's middle
+    const share = mode === 'dream' || travels ? 1 : clamp(+ui.mix.value, 0, 1);       // with an input, only the dream's share moves on
     if (passThrough() || amt <= 0.001 || share <= 0.001) return null;
-    return DreamMorph.record(arrival, amt * share, pivot.x, pivot.y);
+    return DreamMorph.record(arrival, amt * share, travels ? 0.5 : pivot.x, travels ? 0.5 : pivot.y, travels);   // travelling: its edges never show
   }
   // Syphon: every shown frame also goes to the server, which publishes it for Resolume
   let outWs = null;
@@ -1593,6 +1645,7 @@
     // #356: zoom pull and rotation count per second, not per picture: this picture's dream will be there one trip from
     // now, its base came at last.at – the step covers that time. The sliders mean what they did at PACE_MS a picture
     // (the Mac's usual pace); a faster renderer takes smaller steps, a slower one larger ones.
+    if (mode === 'img' && srcImage && trav.cam) { travelFeedback(w, h, alpha); return; }   // #351: it flows with the picture
     const pace = DreamMorph.pace(passThrough() || !tripMs || !last.at ? 0 : performance.now() - last.at + tripMs);
     const z = Math.pow(Math.max(0.05, 1 + mod.zoom()), pace), r = noZoom ? 0 : mod.rot() * pace * Math.PI / 180, hue = mod.hue();
     builtPhase = DreamMorph.step(last.phase || DreamMorph.zero(), z - 1, r * 180 / Math.PI);   // #215: where this input stands in the motion
@@ -1603,9 +1656,22 @@
     pivot.x += (tx - pivot.x) * 0.35; pivot.y += (ty - pivot.y) * 0.35;
     // drift: the feedback layer wanders slowly
     const cx = w * pivot.x, cy = h * pivot.y, dd = driftAmt() * h * 0.006;
+    const src = touch.warping ? warped(last, w, h) : last;
+    // #356: where the turned, drifted or zoomed-out picture leaves a corner of the input, the picture itself lies
+    // under it as it was (never black – the AI would keep a black wedge and feed it back). Only where nothing else is
+    // under it: with an input below (camera, video, picture) its own corners show there
+    if (alpha >= 0.999) wctx.drawImage(src, 0, 0, w, h);
     wctx.translate(cx + dd * Math.sin(drift.clock * 0.37), cy + dd * Math.cos(drift.clock * 0.29));
-    wctx.rotate(r); wctx.scale(z, z); wctx.drawImage(touch.warping ? warped(last, w, h) : last, -cx, -cy, w, h);
+    wctx.rotate(r); wctx.scale(z, z); wctx.drawImage(src, -cx, -cy, w, h);
     wctx.restore(); wctx.filter = 'none';
+  }
+  // #355: the key picture of a new motif, laid over the dream's own feedback for a while (keyframe.js share)
+  function keyInto(w, h) {
+    if (!keyPic) return;
+    const now = performance.now(), k = keyf.share(now);
+    if (keyf.done(now) || keyf.state !== 'blend') { keyPic.close(); keyPic = null; return; }
+    if (k <= 0.001) return;
+    wctx.save(); wctx.globalAlpha = k; cover(keyPic, keyPic.width, keyPic.height, w, h); wctx.restore();
   }
   // drift's auto exposure on the pure dream (composite instead of ctx.filter, which older Safari lacks)
   function exposure(w, h) {
@@ -1616,10 +1682,108 @@
     else { wctx.fillStyle = '#000'; wctx.globalAlpha = 1 - g; wctx.fillRect(0, 0, w, h); }
     wctx.restore();
   }
+  // ---------- #351: the camera travels through the input "Picture" (travel.js). Zoom pull and rotation move it: from one
+  // interesting place of the picture (faces, what is near in its depth map) to the next, near things coming closer faster
+  // than the background. The picture's depth map (its own, worked out ahead, or the live model's) is asked once per picture
+  const travel = DreamTravel.create();
+  DreamTravel.stage = travel;                          // #352 hands a new picture over at the end of a journey (reset)
+  const trav = { cv: document.createElement('canvas'), g: document.createElement('canvas'), for: null, map: null, spots: null,
+    asking: false, tries: 0, retry: 0, at: 0, cam: null, key: '', out: null, near: null };
+  const travelFeed = DreamDepthLight.feed({ put: () => {}, to: '/depth?of=input' });
+  const travelMoved = () => mode === 'img' && !!srcImage && DreamTravel.moved(travel.last);
+  async function travelMap(img) {                      // the depth of the whole picture: its own map, else the live model's
+    trav.asking = true; trav.tries++;
+    try {
+      travelFeed.source(srcUrl);
+      if (srcUrl && !travelFeed.at(0) && trav.tries < 3) return;      // its own map may be on its way: asked again shortly
+      const jpeg = () => {
+        const c = document.createElement('canvas'), k = Math.min(1, 640 / Math.max(img.naturalWidth, img.naturalHeight));
+        c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        return new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+      };
+      const got = await travelFeed.pair(jpeg, srcUrl ? travelFeed.at(0) : null);
+      if (!got || trav.for !== img) return;
+      const map = await createImageBitmap(got.blob, { colorSpaceConversion: 'none' }).catch(() => null);
+      if (!map || trav.for !== img) return;
+      const gw = 36, gh = Math.max(3, Math.round(gw * map.height / map.width)), c = document.createElement('canvas');
+      c.width = gw; c.height = gh;
+      const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(map, 0, 0, gw, gh);
+      const px = g.getImageData(0, 0, gw, gh).data, data = new Float32Array(gw * gh);
+      for (let i = 0; i < data.length; i++) data[i] = px[i * 4] / 255;
+      trav.map = map; trav.spots = travel.spots(got.near, got.faces, { w: gw, h: gh, data }, trav.look);
+    } finally {
+      trav.asking = false; trav.retry = performance.now() + 2500;
+    }
+  }
+  function travelDraw(w, h) {
+    const img = srcImage, now = performance.now();
+    if (trav.for !== img) {                            // a new picture: the camera starts at the whole of it
+      trav.for = img; trav.map = null; trav.tries = 0; trav.retry = 0; trav.key = '';
+      if (!travel.fresh) travel.reset();
+      // what catches the eye in the picture itself (travel.js salient): known at once, before its depth map is there
+      trav.look = null;
+      try {
+        const c = document.createElement('canvas'); c.width = 48; c.height = Math.max(5, Math.round(48 * img.naturalHeight / img.naturalWidth));
+        const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, c.width, c.height);
+        trav.look = { w: c.width, h: c.height, data: g.getImageData(0, 0, c.width, c.height).data };
+      } catch (e) { /* a picture the page may not read: the depth map and the thirds lead the camera */ }
+      trav.spots = trav.look ? travel.spots(null, null, null, trav.look) : null;
+    }
+    const dt = trav.at ? now - trav.at : 0, zoom = mod.zoom(), rot = mod.rot();
+    trav.at = now;
+    // with the AI resting the camera stays where it is (the picture goes through as it was last seen)
+    const cam = passThrough() ? (travel.last || travel.reset())
+      : travel.step({ dt, zoom, rot, spots: trav.spots, sharp: DreamTravel.sharpest(w, h, img.naturalWidth, img.naturalHeight) });
+    if (!trav.map && !trav.asking && now > trav.retry && trav.tries < 6 && (Math.abs(zoom) >= DreamTravel.STILL || rot)) travelMap(img);
+    if (cam.cut) softSwitch(false, 2.5);               // a negative pull went to the next place at once: dissolve over to it
+    const p = DreamTravel.place(cam, w, h, img.naturalWidth, img.naturalHeight), c = trav.cv;
+    const key = [w, h, p.x, p.y, p.s, p.turn, !!trav.map].join();
+    if (key !== trav.key) {                            // (the camera has not moved: the frame as it was)
+      trav.key = key;
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.setTransform(...DreamTravel.matrix(p, w, h)); ctx.drawImage(img, 0, 0, p.dw, p.dh); ctx.setTransform(1, 0, 0, 1, 0, 0);
+      if (trav.map && p.s > 1.001) {                   // near things come closer faster: the map read where the camera looks
+        const gw = Math.max(8, Math.round(w / 8)), gh = Math.max(8, Math.round(h / 8)), g = trav.g, f = gw / w;
+        if (g.width !== gw || g.height !== gh) { g.width = gw; g.height = gh; }
+        const gc = g.getContext('2d', { willReadFrequently: true }), m = DreamTravel.matrix(p, w, h);
+        gc.setTransform(m[0] * f, m[1] * f, m[2] * f, m[3] * f, m[4] * f, m[5] * f); gc.drawImage(trav.map, 0, 0, p.dw, p.dh); gc.setTransform(1, 0, 0, 1, 0, 0);
+        const px = gc.getImageData(0, 0, gw, gh).data;
+        if (!trav.near || trav.near.length !== gw * gh) trav.near = new Float32Array(gw * gh);
+        for (let i = 0; i < trav.near.length; i++) trav.near[i] = px[i * 4] / 255;
+        const id = ctx.getImageData(0, 0, w, h);
+        if (!trav.out || trav.out.length !== id.data.length) trav.out = new Uint8ClampedArray(id.data.length);
+        DreamTravel.warp(id.data, w, h, trav.near, gw, gh, p.s, trav.out);
+        id.data.set(trav.out); ctx.putImageData(id, 0, 0);
+      }
+    }
+    wctx.drawImage(c, 0, 0, w, h);
+    // where this input stands in the motion between the pictures (#215): the camera's zoom and turn since the picture it
+    // is built on; the camera itself goes along, so the dream's share of the next picture follows the picture
+    p.round = travel.round;                          // a picture built before the last reset belongs to another picture
+    const base = last && last.phase && last.phase.cam && last.phase.cam.round === p.round ? last.phase.cam : null;
+    // no picture to build on (a new picture, a fresh start): the motion goes on from where the stage's camera stands – a
+    // phase starting at zero again would read as one fast move away from the picture
+    const from = last && last.phase ? last.phase : camera && camera.phase ? camera.phase : DreamMorph.zero();
+    builtPhase = DreamMorph.step(from, base ? p.s / base.s - 1 : 0, base ? p.turn - base.turn : 0);
+    builtPhase.cam = p; trav.cam = p;
+  }
+  // the dream's share of the last picture, carried to where the camera shows the same places now
+  function travelFeedback(w, h, alpha) {
+    const base = last.phase && last.phase.cam, hue = mod.hue();
+    if (!base || base.round !== trav.cam.round) return;   // a dream of the picture before (still on its way at the change): it would lie shrunk and out of place
+    wctx.save(); wctx.globalAlpha = alpha;
+    wctx.filter = hue ? `hue-rotate(${hue.toFixed(1)}deg)` : 'none';
+    wctx.setTransform(...DreamTravel.between(base, trav.cam, w, h));
+    wctx.drawImage(touch.warping ? warped(last, w, h) : last, 0, 0, w, h);
+    wctx.restore(); wctx.filter = 'none';
+  }
   // "Neu": the next frame starts fresh. A flag, because a picture still on its way would otherwise become `last`
   // again right after it was cleared (the restart got lost)
   let freshStart = false, notice = '', noticeUntil = 0;   // notice: a short message as a chip (the status line is overwritten with every picture)
   function restartDream() {
+    keyf.cancel();                                       // #355: a key picture on its way belongs to the dream before
     freshStart = true; last = null; layer.walk = Math.floor(layer.walk) + 7; slowFade = true;     // the fresh start blends in slowly, visibly
     wake = Math.max(wake, 0.5);                          // a short light pulse on the stage
     $('restart').classList.add('pulse'); setTimeout(() => $('restart').classList.remove('pulse'), 600);
@@ -1668,7 +1832,7 @@
     // Pure dream: also when the chosen image or video was removed (it dreams on from the current picture).
     const noSource = (mode === 'img' && !srcImage) || (mode === 'vid' && !$('vid').src);
     if (mode === 'dream' || noSource) {
-      if (!last) seedNoise(w, h); else { wctx.fillStyle = '#000'; wctx.fillRect(0, 0, w, h); feedback(w, h, 1); exposure(w, h); sparkle(w, h); }
+      if (!last) seedNoise(w, h); else { wctx.fillStyle = '#000'; wctx.fillRect(0, 0, w, h); feedback(w, h, 1); keyInto(w, h); exposure(w, h); sparkle(w, h); }
       return true;
     }
     if (mode === 'flow') {
@@ -1692,7 +1856,7 @@
     }
     if (mode === 'img') {
       if (!srcImage) return false;
-      cover(srcImage, srcImage.naturalWidth, srcImage.naturalHeight, w, h);
+      travelDraw(w, h);                                // #351: the picture as the camera travelling through it shows it
       if (!pure()) feedback(w, h, mod.mix());
       return true;
     }
@@ -1767,8 +1931,11 @@
         showFrame(b, () => { busy = false; setTimeout(tick, 30); }, null, undefined, near); }, 'image/jpeg', 0.92);
       return;
     }
-    const s = settings(), key = JSON.stringify(s);
+    const keyNow = keyOn() && !!last && keyf.due(motifNow());   // #355: this request is the key picture of a new motif
+    const s = keyNow ? keySettings() : settings(), key = JSON.stringify(s);
     if (key !== sentKey) { ws.send(key); sentKey = key; }
+    if (keyNow) keyf.asked(motifNow());
+    const sentPh = keyNow ? KEY_PHASE : phase;
     busy = true; inflight++;
     const mapped = guideMap();                           // #348: of this very moment, worked out while the picture is packed
     const withPose = $('pose').checked && poseBlob && performance.now() - poseAt < 2000;
@@ -1789,7 +1956,7 @@
       if (!b) { inflight = Math.max(0, inflight - 1); setTimeout(tick, 200); return; }   // #177: no picture – never send "null"
       if (b) upKB = upKB * 0.8 + b.size / 1024 * 0.2;
       if (ws.readyState !== 1) { inflight = Math.max(0, inflight - 1); return; }
-      sentAt.push(performance.now()); sentPhase.push(phase); sentNear.push(near);
+      sentAt.push(performance.now()); sentPhase.push(sentPh); sentNear.push(near);
       if (map) ws.send(DreamDepthGuide.pack(b, withPose ? poseBlob : null, map));
       else if (!withPose) ws.send(b);
       else {                                           // b"DRM2" + length of the frame + frame JPEG + skeleton JPEG
@@ -1810,10 +1977,11 @@
   function markModeParts() {
     document.querySelectorAll('.modepart').forEach(r => {
       const modes = r.dataset.for.split(' '), on = modes.includes(mode);
-      r.querySelectorAll('.val').forEach(v => { if (on) delete v.dataset.why; else v.dataset.why = T('not with {m}', { m: PART_NAMES[mode] }); });
+      r.querySelectorAll('.val, [data-whyhere]').forEach(v => { if (on) delete v.dataset.why; else v.dataset.why = T('not with {m}', { m: PART_NAMES[mode] }); });
       r.classList.toggle('off', !on); r.title = on ? '' : T('works with the input {m}', { m: modes.map(x => PART_NAMES[x]).join(', ') });
     });
     srcHint();
+    if (typeof renderStack === 'function') try { renderStack(); } catch (e) { /* the stack is set up further down */ }
   }
   // #355: the input "Picture" without a picture, "Video" without a video: the AI dreams on without one – said in place of the hint
   const EMPTY_HINTS = { img: T('⚠ No picture loaded – the AI dreams without one.'),
@@ -1897,6 +2065,7 @@
   document.querySelectorAll('#modes button').forEach(b => b.onclick = () => setMode(b.dataset.m));
   $('imgfile').onchange = e => {
     srcFrom = 'file'; srcUrl = ''; srcBy = 'hand'; if (mode !== 'img') setMode('img');   // picking a file makes it the input
+    autoMake.hand(performance.now());                // #352: pictures made by themselves leave it a while
     const f = e.target.files[0]; if (!f) return;
     const img = new Image(); img.onload = () => { softSwitch(); srcImage = img; last = null; srcHint(); tick(); }; img.src = URL.createObjectURL(f);
   };
@@ -1935,7 +2104,7 @@
   clipRuns = () => !!clipPlay.current; srcHint();
   $('vid').addEventListener('ended', () => clipPlay.ended());
   const clipDeck = DreamClipDeck.mount($('clipdeck'), {
-    send: (op, arg) => { if (op === 'play') srcBy = 'hand'; clipPlay.command({ op, ...(arg || {}) }); },
+    send: (op, arg) => { if (op === 'play') { srcBy = 'hand'; autoMake.hand(performance.now()); stackClip = ''; } clipPlay.command({ op, ...(arg || {}) }); },
     set: (k, v) => { sendCtl({ set: { [k]: v } }); clipPlay.settings({ [k]: v }); },
     make: () => { srcBy = 'hand'; make('clip', makeText()); },
     finder: true,
@@ -2686,9 +2855,9 @@
   if (params.get('stage') === '1') document.body.classList.add('hide', 'stage-only');
   const BIND = { prompt: 'prompt', strength: 'strength', mix: 'mix', zoom: 'zoom', rot: 'rot', hue: 'hue', sens: 'sens',
     quality: 'quality', size: 'size', seed: 'seed', model: 'model', rewrite: 'rewrite', playlist: 'playlist',
-    motion_sens: 'motion_sens', move_mode: 'move_mode', move_cam: 'move_cam', flow_kind: 'flow_kind', dance_kind: 'dance_kind', master: 'master', drift: 'drift', smooth: 'smooth', morph: 'morph', flow: 'flow', sharpen: 'sharpen', depth_light: 'depth_light', depth_lines: 'depth_lines', body_amt: 'body_amt', body_look: 'body_look', body_grow: 'body_grow', body_grow_auto: 'body_grow_auto', depth_ahead: 'depth_ahead', drift_prompt: 'drift_prompt', touch_amt: 'touch_amt', move_now: 'move_now', touch_mirror: 'touch_mirror', ap_words: 'ap_words', music_patterns: 'music_patterns', music_drop: 'music_drop', beat_snap: 'beat_snap', aspect: 'aspect', syphon: 'syphon', pose: 'pose', pose_scale: 'pose_scale',
+    motion_sens: 'motion_sens', move_mode: 'move_mode', move_cam: 'move_cam', flow_kind: 'flow_kind', dance_kind: 'dance_kind', master: 'master', drift: 'drift', smooth: 'smooth', morph: 'morph', flow: 'flow', sharpen: 'sharpen', depth_light: 'depth_light', depth_lines: 'depth_lines', depth_tempo: 'depth_tempo', depth_move: 'depth_move', body_amt: 'body_amt', body_look: 'body_look', body_grow: 'body_grow', body_grow_auto: 'body_grow_auto', depth_ahead: 'depth_ahead', drift_prompt: 'drift_prompt', touch_amt: 'touch_amt', move_now: 'move_now', touch_mirror: 'touch_mirror', ap_words: 'ap_words', music_patterns: 'music_patterns', music_drop: 'music_drop', beat_snap: 'beat_snap', aspect: 'aspect', syphon: 'syphon', pose: 'pose', pose_scale: 'pose_scale',
     interval: 'interval', shuffle: 'shuffle',
-    music_pattern: 'music_pattern', auto: 'auto', auto_level: 'auto_level', auto_media: 'auto_media', auto_cam: 'auto_cam', auto_flow: 'auto_flow', auto_depth: 'auto_depth',
+    music_pattern: 'music_pattern', auto: 'auto', auto_level: 'auto_level', auto_media: 'auto_media', auto_make: 'auto_make', auto_cam: 'auto_cam', auto_flow: 'auto_flow', auto_depth: 'auto_depth',
     cloud_bridge: 'cloud_bridge', fx: 'fx', fx_amt: 'fx_amt', fx_beat: 'fx_beat', cam_device: 'cam_device', flow_device: 'flow_device', flow_unproject: 'flow_unproject', fast: 'fast', edges: 'edges', edges_scale: 'edges_scale', depth_shape: 'depth_shape', depth_shape_scale: 'depth_shape_scale', flow_color: 'flow_color', flow_short: 'flow_short', clutch: 'clutch', dance_set: 'dance_set', dance_profile: 'dance_profile', flow_auto: 'flow_auto', flow_profile: 'flow_profile', flow_markers: 'flow_markers', marker_l: 'marker_l', marker_r: 'marker_r', style: 'style', style_amt: 'style_amt', style_ref: 'style_ref', style_ref_amt: 'style_ref_amt',
     wled: 'wled', wled_amt: 'wled_amt', wled_beat: 'wled_beat',   // #212 (the device's address: on "change", below)
     hue_lamps: 'hue_lamps', hue_lamps_amt: 'hue_lamps_amt',      // #272 (the bridge and the lamps: huecard.js)
@@ -2697,7 +2866,7 @@
     stars: 'stars', stars_amt: 'stars_amt', star_laser: 'star_laser' };   // #271 (the projectors: starcard.js)
   // #224: the style worlds of Dreamy Eyes and the dream windows – the band of worlds asks, Dream says what is
   const worldBand = WorldBand.mount($('worldband'), { send: set => sendCtl({ set }), own: set => { if ('world' in set) shownWorld = String(set.world); for (const k of ['world', 'world_to', 'world_mix']) if (k in set) worldNow[k] = set[k]; } });   // Dream does not echo a choice to the page it was made on
-  const NUM = new Set(['strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'seed', 'interval', 'motion_sens', 'pose_scale', 'drift', 'smooth', 'morph', 'flow', 'sharpen', 'depth_light', 'depth_lines', 'body_amt', 'body_grow', 'touch_amt', 'move_now', 'master', 'auto_level', 'fx_amt', 'edges_scale', 'depth_shape_scale', 'style_amt', 'style_ref_amt', 'wled_amt', 'hue_lamps_amt', 'stars_amt', 'claude_month', 'claude_day']);
+  const NUM = new Set(['strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'seed', 'interval', 'motion_sens', 'pose_scale', 'drift', 'smooth', 'morph', 'flow', 'sharpen', 'depth_light', 'depth_lines', 'depth_tempo', 'body_amt', 'body_grow', 'touch_amt', 'move_now', 'master', 'auto_level', 'fx_amt', 'edges_scale', 'depth_shape_scale', 'style_amt', 'style_ref_amt', 'wled_amt', 'hue_lamps_amt', 'stars_amt', 'claude_month', 'claude_day']);
   let ctl = null, applying = false;
   const sendCtl = m => { if (ctl && ctl.readyState === 1) ctl.send(JSON.stringify(m)); };
   // ---------- #212: the room light – the stage tells Dream the colour of what the audience sees (roomlight.js) ----------
@@ -2817,6 +2986,7 @@
         if (k === 'world') shownWorld = String(v);
         if (k === 'world' || k === 'world_to' || k === 'world_mix') worldNow[k] = v;
         if (k === 'clip_fade' || k === 'clip_speed' || k === 'clip_order') { clipPlay.settings({ [k]: v }); clipDeck.settings({ [k]: v }); }   // #329
+        if (k === 'auto_make') autoSet(v);                                       // #352
         if (k === 'mode' && v !== mode) origSetMode(v);
         if (k === 'backend') switchBackend(v);
         if (k === 'cloud_bridge') showComputing();
@@ -3766,7 +3936,7 @@
     [['playlist'], () => $('plbox')],
     [['quality'], () => $('quality'), () => apLevel() >= 0.67], [['size'], () => $('size'), () => apLevel() >= 0.67],
     [['fx', 'fx_amt', 'fx_beat'], () => $('fxtiles')],
-    [['depth_light', 'depth_lines'], () => $('depth_light').closest('.row'), () => apDepthOn()],      // #349
+    [['depth_light', 'depth_lines', 'depth_tempo', 'depth_move'], () => $('depth_light').closest('.row'), () => apDepthOn()],      // #349, #350
     [['body_amt', 'body_look'], () => $('body_amt').closest('.row'), () => apDepthOn()],
   ];
   const apChips = new Map();
@@ -3920,48 +4090,153 @@
     clipDeck.making(t, busy);                                               // … and the mini player of the input "Video"
     sendCtl({ cmd: 'makestate', arg: { text: t, busy: !!busy } });          // the phone shows it too
   };
-  async function make(kind, prompt, startUrl) {
+  // #352: self – made by itself (static/automake.js): in the background (the renderer leaves the live dream most of the
+  // graphics card), not fed in at once – the stage shows it when its moment comes; returns what the gallery made of it
+  async function make(kind, prompt, startUrl, self) {
     prompt = String(prompt || '').trim();
     if (!prompt) { makeState(T('First type what the picture should show.')); return; }
     if (making) { makeState(T('Already computing – wait a moment.'), true); return; }
     making = true; $('makeimg').disabled = true;
+    let pct = 0;                                    // of a clip made by itself: how far it is
+    const say = self ? (t, busy) => makeState(busy ? (kind === 'clip' ? T('Making the next clip by itself …') + (pct ? ` ${pct} %` : '') : T('Making the next picture by itself …')) : t, busy) : makeState;
+    let made = null;
     const { w, h } = dims(), frames = 48, got = [];
     let start = null;
     try {
       if (startUrl) start = await (await fetch(startUrl)).blob();
-      makeState(start ? T('Computing the clip …') : T('Computing the picture …'), true);
+      say(start ? T('Computing the clip …') : T('Computing the picture …'), true);
       await new Promise((resolve, reject) => {
         const s = new WebSocket(wsUrl().replace(/\/ws$/, '/make')); s.binaryType = 'blob';
         let err = null;
         s.onopen = () => {
-          s.send(JSON.stringify({ kind, prompt, model: $('model').value, w, h, seed: Math.floor(Math.random() * 1e9), frames, start: !!start }));
+          s.send(JSON.stringify({ kind, prompt, model: $('model').value, w, h, seed: Math.floor(Math.random() * 1e9), frames, start: !!start, gentle: !!self }));
           if (start) s.send(start);
         };
         s.onmessage = ev => {
           if (typeof ev.data !== 'string') { got.push(ev.data); return; }
           const m = JSON.parse(ev.data);
-          if (m.type === 'pic' && kind === 'clip') makeState(T('Picture done, computing the clip …'), true);
-          if (m.type === 'frame' && m.n % 6 === 0) makeState(T('Computing the clip … {p} %', { p: Math.round(m.n / m.of * 100) }), true);
+          if (m.type === 'pic' && kind === 'clip') say(T('Picture done, computing the clip …'), true);
+          if (m.type === 'frame' && m.n % 6 === 0) pct = Math.round(m.n / m.of * 100);
+          if (m.type === 'frame' && m.n % 6 === 0) say(T('Computing the clip … {p} %', { p: Math.round(m.n / m.of * 100) }), true);
           if (m.error) err = m.error;
           if (m.done || m.error) s.close();
         };
         s.onclose = () => err ? reject(new Error(err)) : got.length ? resolve() : reject(new Error(T('No connection to the computer.')));
       });
-      makeState(kind === 'clip' ? T('Saving the clip …') : T('The picture goes into the gallery …'), true);
+      say(kind === 'clip' ? T('Saving the clip …') : T('The picture goes into the gallery …'), true);
       const fd = new FormData();
-      fd.append('kind', kind); fd.append('prompt', prompt); fd.append('fps', '12'); fd.append('use', '1');
+      fd.append('kind', kind); fd.append('prompt', prompt); fd.append('fps', '12'); fd.append('use', self ? '0' : '1'); fd.append('auto', self ? '1' : '0');
       const pics = kind === 'clip' && start ? [start, ...got] : got;   // a clip starts with its picture
       pics.forEach((b, i) => fd.append('files', b, `f${i}.jpg`));
       const r = await fetch('/gallery', { method: 'POST', body: fd });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || T('Gallery not reachable.'));
-      makeState(kind === 'clip' ? T('The clip runs – temporary until you keep it (💾 in the library).') : T('The picture is the input now.'));
-    } catch (e) { makeState(T('Did not work: {e}', { e: e.message })); }
+      made = j;
+      say(self ? (kind === 'clip' ? T('The next clip is ready – it comes softly.') : T('The next picture is ready – it comes softly.'))
+        : kind === 'clip' ? T('The clip runs – temporary until you keep it (💾 in the library).') : T('The picture is the input now.'));
+    } catch (e) { say(T('Did not work: {e}', { e: e.message })); }
     finally { making = false; $('makeimg').disabled = false; }
+    return made;
   }
   // one prompt: the dream's prompt makes the picture, unless "anderer Text" holds something
   const makeText = () => $('makeprompt').value.trim() || $('prompt').value.trim();
   $('makeimg').onclick = () => { srcBy = 'hand'; make('img', makeText()); };
+
+  // ---------- #352: the automatic (static/automake.js, auto_make) – the input "Picture" makes new pictures, "Video" new
+  // clips, as fast as the dream allows. Made in the background and kept ready; shown softly
+  // when its time comes – with the camera travelling through the picture (#351, the zoom pull on) once the camera has
+  // arrived in its spot: the new one comes out of it, and the camera starts there anew
+  const autoMake = DreamAutoMake.create();
+  const autoMakes = () => !!autoMake.kindOf(mode);    // the input makes its own pictures or clips now: the autopilot keeps it
+  // the prompt as the dream paints it (the inspirations, the autopilot's words), or "another text" as for "✨ Picture"
+  const autoPrompt = () => withStyle({ prompt: $('makeprompt').value.trim() || promptNow() }).prompt;
+  DreamHoverView.mount(document);                    // previews of the gallery, the stack and the library: large under the mouse
+  const autoSet = v => { autoMake.settings({ auto_make: !!v }, performance.now()); autoHint(); };
+  $('auto_make').addEventListener('change', () => autoSet($('auto_make').checked));
+  // the stack: what Dream made by itself (the server keeps the last 5 pictures and the last 5 clips), newest first
+  // a thumbnail is always one of Dream's own media files – nothing else is put into a page's <img>
+  const mediaPath = u => { const m = /^\/media\/([\w.-]+)$/.exec(String(u || '')); return m ? '/media/' + encodeURIComponent(m[1]) : ''; };
+  let stackNow = [];
+  function renderStack() {
+    const box = $('autostack'), want = mode === 'vid' ? 'clip' : 'img', list = stackNow.filter(g => g.kind === want).slice(0, 5);
+    box.textContent = '';
+    for (const g of list) {
+      const it = document.createElement('div'); it.className = 'gitem';
+      const use = document.createElement('button'); use.className = 'guse';
+      use.title = g.kind === 'clip' ? T('Play this clip of the stack: {p}', { p: g.prompt }) : T('Show this picture of the stack: {p}', { p: g.prompt });
+      use.setAttribute('aria-label', use.title);
+      const im = document.createElement('img'); im.src = mediaPath(g.thumb); im.alt = ''; use.append(im);
+      use.dataset.big = g.url; use.dataset.bigKind = g.kind === 'clip' ? 'clip' : 'img';   // the mouse on it: shown large (hoverview.js)
+      use.onclick = () => {
+        if (g.kind === 'clip') { if (mode !== 'vid') setMode('vid'); srcBy = 'hand'; autoMake.hand(performance.now(), g.id); clipPlay.play(g.clip, 'self'); renderStack(); }
+        else galleryAct(g.id, 'use');
+      };
+      it.append(use);
+      if (g.kind === 'img') {
+        const acts = document.createElement('div'); acts.className = 'gacts';
+        const save = document.createElement('button'); save.textContent = g.saved ? '✓' : '💾'; save.disabled = !!g.saved;
+        save.title = g.saved ? T('Saved: {p}', { p: g.saved }) : T('Save for good (~/Pictures/Dream)'); save.setAttribute('aria-label', save.title);
+        save.onclick = () => galleryAct(g.id, 'save');
+        acts.append(save); it.append(acts);
+      }
+      if ((g.kind === 'img' && g.url === srcUrl && mode === 'img') || (g.kind === 'clip' && mode === 'vid' && stackClip === g.id)) {
+        it.classList.add('playing'); const now = document.createElement('span'); now.className = 'gnow'; now.textContent = T('running'); it.append(now);
+      }
+      box.append(it);
+    }
+    for (let i = list.length; i < 5; i++) { const e = document.createElement('div'); e.className = 'gitem empty'; e.setAttribute('aria-hidden', 'true'); box.append(e); }
+  }
+  let stackClip = '';                                 // the clip of the stack that plays
+  // the pictures the camera goes through: the stack's, newest first – and which of them is on the stage
+  const autoPool = () => stackNow.filter(g => g.kind === 'img');
+  const autoCurrent = () => (autoPool().find(g => g.url === srcUrl) || {}).id || '';
+  // what the automatic does right now, below its switch
+  function autoHint() {
+    const k = autoMake.kindOf(mode), st = autoMake.state();
+    const say = !st.on ? '' : k === 'clip' ? T('A new clip takes about {s} s to make, then Dream rests as long as the dream needs; each clip takes over softly.', { s: Math.round(st.took.clip / 5) * 5 })
+      : k === 'img' && +$('zoom').value > 0 ? T('The camera travels from picture to picture – the zoom pull sets how fast. New pictures first.')
+      : k === 'img' ? T('New pictures take over softly. With the zoom pull the camera travels from picture to picture.') : '';
+    if ($('autohint').textContent !== say) $('autohint').textContent = say;
+  }
+  $('zoom').addEventListener('input', autoHint);
+  const autoPace = { idle: 0, busy: 0, making: false };   // the dream's pictures per second without and while one is made
+  async function autoMakeTick() {
+    autoHint();
+    if (!running) return;
+    if (fps > 0) { const key = autoPace.making ? 'busy' : 'idle'; autoPace[key] = autoPace[key] ? autoPace[key] * 0.9 + fps * 0.1 : fps; }
+    const now = performance.now(), k = autoMake.due({ mode, now, busy: making || ap.busy });
+    if (k) {
+      autoMake.started(k, now); autoPace.making = true; autoPace.busy = 0;
+      const got = await make(k, autoPrompt(), null, true);
+      autoPace.making = false;
+      if (got) autoMake.made(k, got, performance.now(), { idle: autoPace.idle, busy: autoPace.busy }); else autoMake.failed(k, performance.now());
+    }
+    const t = performance.now(), travel = +$('zoom').value > 0 ? DreamAutoMake.travelling(t) : null;
+    const item = autoMake.swap({ mode, now: t, travel, pool: autoPool(), current: autoCurrent() });
+    if (item) autoShow(item, travel);
+  }
+  setInterval(autoMakeTick, 250);
+  function autoShow(item, travel) {
+    const k = item.kind === 'clip' ? 'clip' : 'img';
+    if (k === 'clip') {
+      if (!item.clip) return;
+      srcBy = 'self'; clipPlay.play(item.clip, 'self'); stackClip = item.id; renderStack();   // "self": no list – it plays again and again until the next one
+      autoMake.shown(k, performance.now(), item.id);
+      if (travel) travel.reset(travel.spot);
+      return;
+    }
+    const img = new Image();
+    img.onload = () => {
+      autoMake.shown(k, performance.now(), item.id);
+      if (mode !== 'img') return;
+      if (travel) travel.reset(travel.spot);          // first: the stage keeps a fresh travel for the new picture
+      softSwitch(); srcImage = img; srcUrl = item.url; srcFrom = 'gallery'; srcBy = 'self'; last = null;
+      srcHint(); renderGallery(galleryNow); renderStack(); tick();
+      fetch(`/gallery/${encodeURIComponent(item.id)}/use`, { method: 'POST' }).catch(() => {});   // the phones and the looks know it
+    };
+    img.onerror = () => autoMake.shown(k, performance.now(), item.id);   // gone meanwhile: the next one
+    img.src = item.url;
+  }
   // feed in, save, delete – and #142: a deletion can be taken back for a few seconds, then the files are gone
   const { act: galleryAct } = DreamCommon.gallery({ say: t => makeState(t), undoBox: $('gundo'), buttonClass: 'btn' });
   $('gclear').onclick = () => { if (confirm(T('Delete all pictures and clips of the gallery? (Saved copies in ~/Pictures/Dream stay.)'))) galleryAct('', 'clear'); };
@@ -3973,7 +4248,8 @@
       const use = document.createElement('button'); use.className = 'guse';
       use.title = (g.kind === 'clip' ? T('Feed in the clip as video: {p}', { p: g.prompt }) : T('Feed in the picture: {p}', { p: g.prompt }));
       use.setAttribute('aria-label', use.title);
-      const im = document.createElement('img'); im.src = g.thumb; im.alt = ''; use.append(im);
+      const im = document.createElement('img'); im.src = mediaPath(g.thumb); im.alt = ''; use.append(im);
+      use.dataset.big = g.url; use.dataset.bigKind = g.kind === 'clip' ? 'clip' : 'img';   // the mouse on it: shown large (hoverview.js)
       use.onclick = () => galleryAct(g.id, 'use');
       const kind = document.createElement('span'); kind.className = 'gkind'; kind.textContent = g.kind === 'clip' ? '▶ Clip' : T('Picture');
       const acts = document.createElement('div'); acts.className = 'gacts';
@@ -4734,18 +5010,22 @@
         const set = DreamApDepth.phrase(apBody, { phrase: ap.phrase, mood: ap.mood, level: L, looks: apLooks() });
         apBodySet(set, set && (set.body_amt ? T('transforms the motif for a while') : T('lets the motif be again')));
       }
+      if (!apFree('depth_move')) DreamApDepth.held(apBody, ap.phrase);         // #350: how the light moves, now and then another way
+      else apBodySet(DreamApDepth.way(apBody, { phrase: ap.phrase, mood: ap.mood, level: L, now: $('depth_move').value }), T('the light moves in another way'));
     }
     if (ap.busy || making) return;
+    // #352: the input makes its own pictures or clips: the autopilot keeps the input and changes only the scene
+    if (autoMakes()) apSay(T('leaves the pictures made by themselves running'));
     // after a picture, clip, camera or flowtrack: back to the dream, from the picture as it is (no restart)
-    if (mode !== 'dream') {
+    else if (mode !== 'dream') {
       if (now > ap.holdUntil && apFree('mode')) { srcBy = 'auto'; await setMode('dream', true); apSay(T('back to the dream')); }
       return;
     }
     // now and then a picture or clip of the current scene (rather in calm moments)
     // (rather in calm moments – but when the music never calms down, it comes anyway, at most a minute later)
-    if ($('auto_media').checked && now > ap.mediaAt && apFree('mode') && (ap.mood < 0.6 || r() < 0.3 || now > ap.mediaAt + 60000)) return apMedia();
+    if (!autoMakes() && $('auto_media').checked && now > ap.mediaAt && apFree('mode') && (ap.mood < 0.6 || r() < 0.3 || now > ap.mediaAt + 60000)) return apMedia();
     // camera or flowtrack for a while, only if allowed, rather when it is loud
-    if (apFree('mode') && ap.mood > 0.45 && r() < 0.12 + 0.12 * L) {
+    if (!autoMakes() && apFree('mode') && ap.mood > 0.45 && r() < 0.12 + 0.12 * L) {
       const opts = [];
       if ($('auto_cam').checked) opts.push('cam');
       if ($('auto_flow').checked && flowOn()) opts.push('flow');
@@ -4801,12 +5081,13 @@
     ap.spike = 1 - calmD; ap.mood = Math.max(ap.mood, 0.85 - 0.5 * calmD);
     ap.rotSign = -ap.rotSign; ap.zoomSign = 1;          // a drop turns the dream round and pulls it in
     if (apDepthOn() && apFree('body_amt') && apFree('body_look')) apBodySet(DreamApDepth.drop(apBody, { phrase: ap.phrase, calm: calmD, looks: apLooks() }));   // #349
+    if (apDepthOn() && apFree('depth_move')) apBodySet(DreamApDepth.wayDrop(apBody, { phrase: ap.phrase, calm: calmD, now: $('depth_move').value }));   // #350
     if (apFxAmt > 0.05) {                              // new effects, and now and then a short negative
       if (!fxByHand()) apFxPick(); ap.hueDeg = (ap.hueDeg + 120) % 360;
       if (apLevel() >= 0.6 && performance.now() - ap.invAt > 15000 && Math.random() < 0.5) { ap.inv = 0.85; ap.invAt = performance.now(); }
     }
     if (ap.busy || making) return;
-    if (mode !== 'dream' && apFree('mode')) { setMode('dream', true, true); apSay(T('drop – back into the dream')); return; }
+    if (mode !== 'dream' && apFree('mode') && !autoMakes()) { setMode('dream', true, true); apSay(T('drop – back into the dream')); return; }
     if (apFree('prompt') && apFree('playlist')) {
       onGrid(() => sendCtl({ cmd: 'next' }), 'next', $('beat_snap').value === 'off' ? 'off' : 'beat');
       ap.scenePhrase = ap.phrase; apSay(T('drop – break'));
@@ -4872,7 +5153,7 @@
     const what = layered() ? T('the dream lies on it as material: “{p}”', { p: p.slice(0, 70) + (p.length > 70 ? '…' : '') })
       : passThrough() ? T('AI off – the input is shown directly')
       : T('AI paints: “{p}” · transformation {s}', { p: p.slice(0, 70) + (p.length > 70 ? '…' : ''), s: num(+ui.strength.value, 2) });
-    const t = T('Input: {src}', { src: src + (srcBy === 'auto' && apOn() ? ' (Autopilot)' : '') }) + ' · ' + what;
+    const t = T('Input: {src}', { src: src + (srcBy === 'auto' && apOn() ? ' (Autopilot)' : srcBy === 'self' && autoMakes() ? T(' (made by itself)') : '') }) + ' · ' + what;
     $('prompt').classList.toggle('resting', aiOff());   // transformation 0: the prompt rests (pale, see "Now running")
     $('prompt').title = aiOff() ? T('AI off (transformation 0) – the input is shown directly, the prompt rests') : '';
     if (t !== nowSaid) { nowSaid = t; nowSentAt = 0; $('nowtext').textContent = t; $('nowtext').title = t; }
@@ -4904,15 +5185,18 @@
       srcUrl = '';
     }
     if (c === 'vidclear') $('vidclear').click();
-    if (c === 'clip' && arg) { if (arg.op === 'play') srcBy = 'hand'; clipPlay.command(arg); }   // #329: Dream Control's clip deck
+    if (c === 'clip' && arg) { if (arg.op === 'play') { srcBy = 'hand'; autoMake.hand(performance.now()); stackClip = ''; } clipPlay.command(arg); }   // #329: Dream Control's clip deck
     if (c === 'qr') guestCode();
     if (c === 'calm') calm = true;                     // nobody in front of Dreamy Eyes – the dream calms down
     if (c === 'wake') { calm = false; wake = 1; }      // someone came
     if (c === 'rest') calm = false;                    // no eyes report any more: the calm ends without an impulse
-    if (c === 'media' && arg) {
+    if (c === 'media' && arg && arg.kind === 'img' && arg.url === srcUrl && mode === 'img' && srcImage) { renderGallery(galleryNow); renderStack(); }   // #352: shown already (made by itself)
+    else if (c === 'media' && arg) {
       // setMode (not origSetMode): the phone shows the new source too
+      autoMake.hand(performance.now(), (stackNow.find(g => g.url === arg.url) || {}).id);   // #352: fed in by hand (or a picture made by hand): it stays a while
+      stackClip = '';
       srcUrl = arg.url; srcFrom = arg.url.startsWith('/media/g-') ? 'gallery' : 'phone';
-      if (arg.kind === 'img') { const img = new Image(); img.onload = () => { srcImage = img; last = null; setMode('img'); srcHint(); renderGallery(galleryNow); }; img.src = arg.url; }
+      if (arg.kind === 'img') { const img = new Image(); img.onload = () => { srcImage = img; last = null; setMode('img'); srcHint(); renderGallery(galleryNow); renderStack(); }; img.src = arg.url; }
       else if (arg.clip && arg.clip.url === arg.url) clipPlay.play(arg.clip, 'all');      // #329: a clip made from the dream
       else clipPlay.playUrl(arg.url, srcFrom === 'phone' ? T('Video from the phone') : T('Video'));
     }
@@ -4948,6 +5232,7 @@
       if (m.set && 'clutch' in m.set && (m.by === 'wear' || m.by === 'receiver')) wearPressed(m.set.clutch, m.by);   // … the clutch moved on the wrist or the receiver
       if (m.eyes_cfg) $('trancefreqm').value = String(m.eyes_cfg.trance_every);
       if (m.gallery) renderGallery(m.gallery);
+      if (m.stack) { stackNow = m.stack; renderStack(); }
       if (m.schema) sliders.schema(m.schema);          // #216
       if (m.worlds) worldBand.worlds(m.worlds);             // #224
       if (m.world_drift) worldBand.drift(m.world_drift);

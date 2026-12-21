@@ -290,6 +290,7 @@ uniform vec4 faces[4]; uniform float grown;
 uniform vec4 rect, tint, lampA, lampB, haze, wave, pat, pat2, mat;
 uniform vec3 colA, colB;
 uniform mat3 tone; uniform vec4 how;                   // #352: the patterns' three colours (its rows), and how they run (see depthlight.js)
+uniform vec4 move, ways, hues, src;                    // #350: how the light moves – the way; rings, sheets, water, grid or waves (see depthlight.js SHAPE)
 uniform float lightK, lineK;
 uniform vec3 lay;
 uniform vec2 pxS;
@@ -501,7 +502,7 @@ vec3 contours(vec3 col, vec2 u, vec2 ud, vec3 g, float a) {
     line = max(1. - smoothstep(w, w + soft * 1.5, abs(f - h * .94)), .55 * (1. - smoothstep(w * .7, w * .7 + soft * 1.5, abs(f - h * .55))));
     line *= 1.3 * smoothstep(.5, .2, far); glow = .3 * smoothstep(h, h * .3, f) * smoothstep(0., .2, f);
   }
-  float q = (texture(tD, ud).r - wave.x) / wave.y, much = clamp(mat.w / .6, 0., 1.), light = min(1.3 + .3 * much, .3 + .35 * much + 1.4 * max(g.r, max(g.g, g.b)) + .9 * wave.z * exp(-q * q));   // (much: how far the motif is transformed)
+  float q = (texture(tD, ud).r - wave.x) / wave.y, much = clamp(mat.w / .6, 0., 1.), light = min(1.3 + .3 * much, .3 * (1. - .85 * move.y) + .35 * much + 1.4 * max(g.r, max(g.g, g.b)) + .9 * wave.z * exp(-q * q));   // (much: how far the motif is transformed)
   float steep = length(F.ba - .5) * 16. * n / 540.;    // lines of the form itself per pixel of a small screen
   float clear = 1.;
   if (motif != 1 && motif != 5 && motif != 6 && motif != 9) clear = smoothstep(.3, .1, step1) * smoothstep(.002, .009, steep);   // too close lines would flicker, on a flat place be blots
@@ -546,15 +547,97 @@ vec3 contours(vec3 col, vec2 u, vec2 ud, vec3 g, float a) {
   }
   return col;
 }
+// #350: one of the world's three colours (rows of tone), i running round from the first to the third and back
+vec3 toneAt(float i) {
+  mat3 T = transpose(tone); i = mod(i, 3.);
+  return i < 1. ? mix(T[0], T[1], smoothstep(0., 1., i)) : i < 2. ? mix(T[1], T[2], smoothstep(0., 1., i - 1.)) : mix(T[2], T[0], smoothstep(0., 1., i - 2.));
+}
+// #350, the shapes of light: how far a place is from the lines of a figure (x; 0 on a line) and which of the world's
+// colours its line has (y). fl: the flow in turns – every figure comes back to itself after a whole turn
+vec2 figure(float s, vec2 p, float fl) {
+  if (s < .5) {                                        // honeycomb
+    p.x += 3. * fl; vec2 r = vec2(1., 1.7320508), h = r * .5, a = mod(p, r) - h, b = mod(p - h, r) - h, g = dot(a, a) < dot(b, b) ? a : b;
+    return vec2(.5 - max(abs(g.x), abs(g.x) * .5 + abs(g.y) * .8660254), floor(rnd(floor((p - g) * 2. + .5)) * 3.));
+  }
+  if (s < 1.5) {                                       // triangles: three families of lines, 60° apart
+    p.x += 4. * fl; float best = 1., which = 0.;
+    for (int i = 0; i < 3; i++) { float an = float(i) * 1.0471976, d = abs(fract(dot(p, vec2(cos(an), sin(an))) * .75) - .5); if (d < best) { best = d; which = float(i); } }
+    return vec2(best, which);
+  }
+  vec2 f = fract(p * .42) - .5;                        // nested diamonds, or rings, each in its cell: they run outwards
+  float r = (s < 2.5 ? abs(f.x) + abs(f.y) : length(f) * 1.5) * 3.5 - 3. * fl;
+  return vec2(abs(fract(r) - .5) * .45, floor(r));     // (their lines as broad as the others')
+}
+
+// #350: light that moves over the room (move.x: rings 1, sheets through the depth 3, water 4, shapes 5, crossing waves 6).
+// It comes from src: what faces it is lit, what stands between throws a soft shadow behind the motif as the light
+// runs through. g gets the light, air its glow in the haze.
+void moving(vec2 u, vec2 ud, float z, vec3 n, inout vec3 g, inout vec3 air) {
+  vec2 asp = vec2(box.x / box.y, 1.), way = src.xy - u; vec3 l = vec3(way * asp, (src.z - z) * .55);
+  float lit = max(0., dot(n, normalize(l)) * .6 + .4), shade = 0.;
+  for (int i = 1; i <= 14; i++) {
+    float t = float(i) * .045;
+    shade = max(shade, smoothstep(.05, .35, texture(tD, ud + way * t).r - mix(z, src.z, t)) * (1. - t));
+  }
+  vec3 c = vec3(0.); float band = 0.;
+  if (move.x < 1.5) {
+    float nearD = texture(tD, clamp(move.zw, 0., 1.)).r, rr = length((u - move.zw) * asp) * .85 + .7 * max(0., nearD - z);   // the way out from the motif, through the room
+    for (int i = 0; i < 4; i++) {
+      float R = ways[i]; if (R < 0.) continue;
+      float w = .05 + .04 * R, b = exp(-pow((rr - R) / w, 2.)) * smoothstep(0., .1, R) * (1. - smoothstep(1., 1.6, R));
+      c += toneAt(hues[i]) * b; band += b;
+    }
+  } else if (move.x < 3.5) {
+    for (int i = 0; i < 4; i++) {                        // sheets of light through the depth: each lights what stands just there
+      float Z = ways[i]; if (Z < 0.) continue;       // (slanted through the room, in turn from either side: a flat wall is crossed too)
+      float q = .62 * z + .38 * (mod(hues[i], 2.) < 1. ? u.x : 1. - u.x);
+      float b = exp(-pow((q - Z) / .05, 2.)) * smoothstep(0., .08, Z) * smoothstep(1.11, 1.02, Z);
+      c += toneAt(hues[i]) * b; band += b;
+    }
+  } else if (move.x < 4.5) {
+    // water: a net of light as on the ground of a pool. Two currents bend it (ways.xy, turns); what is nearer shifts
+    // it, so it lies on the motif and breaks at its edge; a beat lets it flare (ways.z)
+    vec2 q = u * asp * 5.5 + vec2(1.7, .9) * z * 1.8; float ta = 6.2832 * ways.x, tb = 6.2832 * ways.y;
+    for (int i = 0; i < 3; i++) { float f = float(i); q += .6 * vec2(sin(q.y * 1.3 + ta + f * 1.7), cos(q.x * 1.2 - tb + f * 2.3)); }
+    float n1 = 1. - abs(sin(q.x * 1.25 + tb)), n2 = 1. - abs(sin(q.y * 1.25 - ta));
+    float b = (pow(n1, 5.) + pow(n2, 5.)) * (.7 + .7 * ways.z); band = min(1., b);
+    c = toneAt(hues.x + n1 + n2 + z) * b;
+  } else if (move.x < 5.5) {
+    // shapes: a pattern of geometric figures lies over the room, turned (ways.y) and flowing (ways.x); what is nearer
+    // pushes it aside, so it bends over the motif. ways.w: which figure – honeycomb 0, triangles 1, nested diamonds 2,
+    // rings in cells 3; between two numbers the one fades into the other. A beat widens the lines
+    vec2 o = (u - .5) * asp; float ca = cos(ways.y), sa = sin(ways.y), par = (z - .5) * 4.2, w = .06 + .07 * ways.z;
+    vec2 p = vec2(ca * o.x + sa * o.y, ca * o.y - sa * o.x) * 6.5 + par * vec2(1., .6);
+    float sh = clamp(ways.w, 0., 3.), s0 = floor(sh), k = smoothstep(0., 1., sh - s0);
+    vec2 A = figure(s0, p, ways.x), B = figure(min(3., s0 + 1.), p, ways.x);
+    float bA = smoothstep(w, 0., A.x) * (1. - k), bB = smoothstep(w, 0., B.x) * k;
+    c = toneAt(hues.x + A.y) * bA + toneAt(hues.x + B.y) * bB; band = min(1., bA + bB);
+  } else {
+    // waves: rings run out from three places at once – the motif and the two lights – through the depth, and cross:
+    // where they meet they shine, between they cancel out. ways.x: their flow (turns), ways.y: the beat's push
+    float sum = 0.;
+    for (int i = 0; i < 3; i++) {
+      vec3 s = i == 0 ? vec3(move.zw, texture(tD, clamp(move.zw, 0., 1.)).r) : i == 1 ? lampA.xyz : lampB.xyz;
+      float dd = length((u - s.xy) * asp) + .6 * abs(z - s.z);
+      sum += cos(6.2832 * (dd * 7. - ways.x)) / (1. + 2.2 * dd);
+    }
+    float b = smoothstep(.25, 1.5, sum) * (1. + .8 * ways.y); band = min(1., b);
+    c = toneAt(hues.x + sum * .8 + 1.) * b * 1.3;
+  }
+  g += c * move.y * 1.5 * lit * (1. - .85 * shade);
+  g -= vec3(.22 * move.y * shade * min(1., band));     // behind the motif its shadow flashes up as the light runs through – soft, never a hard edge
+  air += c * move.y * (.35 + 1.2 * haze.a) * (1. - z) * (1. - z);
+}
 vec3 lighted(vec3 col, vec2 u, vec2 ud, float a) {
   vec3 D = texture(tD, ud).rgb, air = vec3(0.), g = vec3(0.);
   vec2 nn = D.gb * 2. - 1.; vec3 n = normalize(vec3(nn, sqrt(max(.05, 1. - dot(nn, nn)))));
   lamp(u, ud, D.r, n, lampA, colA, g, air); lamp(u, ud, D.r, n, lampB, colB, g, air);
-  vec3 fall = g;
+  if (move.y > 0.) moving(u, ud, D.r, n, g, air);
+  vec3 fall = max(g, vec3(0.));
   col *= 1. - mat.w * (1. - (mat.x < .5 ? .6 : 1.) * smoothstep(.05, .45, D.r));  // #343: the room behind a person gets dark – and the person a little, where light is all that lies on them
   float q = (D.r - wave.x) / wave.y;                   // the wave of light on its way through the room, from far to near
   float full = smoothstep(.55, 1., a);                 // the upper part of the slider: the room gets darker, the lamps and their glow stronger
-  g = mix(vec3(1.), .5 - .25 * full + (2.4 + 2.2 * full) * g + haze.rgb * wave.z * exp(-q * q) * (1. + full), a);
+  g = mix(vec3(1.), max(vec3(.05), .5 - .25 * full + (2.4 + 2.2 * full) * g) + haze.rgb * wave.z * exp(-q * q) * (1. + full), a);
   // darker: less of it; brighter: the dark is lifted, nothing burns out
   col = mix(1. - pow(max(1. - col, 1e-4), g), col * g, step(g, vec3(1.)));
   col += (air * (1. + 1.5 * full) + haze.rgb * haze.a * (.12 + .14 * full) * (1. - D.r) * (1. - D.r)) * a * (1. - col);
@@ -585,7 +668,7 @@ void main() {
   const satMatrix = s => [0.213 + 0.787 * s, 0.715 - 0.715 * s, 0.072 - 0.072 * s,
     0.213 - 0.213 * s, 0.715 + 0.285 * s, 0.072 - 0.072 * s, 0.213 - 0.213 * s, 0.715 - 0.715 * s, 0.072 + 0.928 * s];
   const REST = [0.5, 0.5, 0, 1], FULL = [1, 1, 0, 0];
-  const NO_TINT = [0, 0, 0, 0], NO_TONE = [1, 1, 1, 1, 1, 1, 1, 1, 1];
+  const NO_TINT = [0, 0, 0, 0], NO_TONE = [1, 1, 1, 1, 1, 1, 1, 1, 1], NO_RINGS = [-1, -1, -1, -1];
   const FLOW_UNIT = 508;                                // the field's bytes: steps of 1/508 of the picture (flow.py)
   // a picture of iw × ih covering a buffer of w × h: scale and offset of its texture coordinates
   const cover = (iw, ih, w, h) => {
@@ -877,7 +960,8 @@ void main() {
       //     warp (#282: the motion field, {cols, rows, data: Float32Array of dx, dy, k, energy, n}, or null), sharp (0…1),
       //     light (#344: {k, a, b (lamps: x, y, z, strength), ca, cb (their colours), haze (colour, how much), wave (where,
       //     how wide, how strong, 0),
-      //     p, pat, pat2, tone, how (the patterns along the contours: how much, their numbers and colours – see the shader)} or null), depthA, depthB (the depth maps of the two pictures, or null)}
+      //     p, pat, pat2, tone, how (the patterns along the contours: how much, their numbers and colours – see the shader),
+      //     move, ways, hues, src (#350: how the light moves, depthlight.js)} or null), depthA, depthB (the depth maps of the two pictures, or null)}
       draw(f) {
         for (const el of [f.a, f.b]) { if (!pics.has(el)) pics.set(el, pic()); load(pics.get(el), el); }
         const A = pics.get(f.a), B = pics.get(f.b), front = pics.get(f.front), back = front === A ? B : A;
@@ -948,7 +1032,8 @@ void main() {
           hue: hueMatrix(hue), sat: satMatrix(f.sat), warpK: wp ? wp.k : 0, warpN: wp ? wp.n : 0, sharp,
           pxNew: px(front), pxOld: px(back), pxS: [1 / smooth.w, 1 / smooth.h], paintK: paintTex ? paint.k : 0, tint: tint || NO_TINT,
           lightK, lineK, ...(lineK > 0 ? { pat: li.pat, pat2: li.pat2, tone: li.tone || NO_TONE, how: li.how || [0, 0, 0, 1] } : {}), mat: li && li.mat ? [li.mat[0], li.mat[1] * (li.mat[0] > 4 ? clothNow : 1), 0, li.mat[3] * roomNow] : NO_TINT,
-          grown: li && li.grown ? li.grown[0] : 1, ...(li && li.mat ? { 'faces[0]': new Float32Array(li.faces || 16) } : {}), ...(lightK + lineK > 0 ? { lampA: li.a, lampB: li.b, colA: li.ca, colB: li.cb, haze: li.haze, wave: li.wave } : {}) };
+          grown: li && li.grown ? li.grown[0] : 1, ...(li && li.mat ? { 'faces[0]': new Float32Array(li.faces || 16) } : {}), ...(lightK + lineK > 0 ? { lampA: li.a, lampB: li.b, colA: li.ca, colB: li.cb, haze: li.haze, wave: li.wave, tone: li.tone || NO_TONE,
+            move: li.move || NO_TINT, ways: li.ways || NO_RINGS, hues: li.hues || NO_TINT, src: li.src || NO_TINT } : {}) };
         // a still picture (no motion or fade, the smoothing caught up, no effect, layer or light painting at work) is not drawn again
         const still = (!smoothing || rest <= SETTLED) && !result && !lay.some(Boolean) && !paintTex ? JSON.stringify(vals) : '';
         if (still && still === shown) return;

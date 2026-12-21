@@ -40,6 +40,7 @@ VIDEO_EXTS = (".mp4", ".m4v", ".mov", ".webm")
 SHARP = "-1080p"                                   # #316: a sharpened copy beside its clip (earlier versions) – not a clip
 SECS = 5                                           # what a clip of #316 lasted when nothing else is known
 TEMPS_MAX = 20                                     # clips made from the dream during one run
+AUTO_TEMPS_MAX = 5                                 # #352: of them made by themselves (the automatic's stack): only the last few
 COLL_MAX = 60
 NAME_MAX = 40
 LICENCES = {"sd-turbo": "Stability AI Community License (SD-Turbo)",
@@ -339,16 +340,24 @@ def public_temp(t: dict) -> dict:
             "url": t["url"], "thumb": t["thumb"], "text": t.get("prompt", ""), "temp": True}
 
 
-def temp_add(url: str, thumb: str, prompt: str, files: list, secs=None, world: str = "") -> dict:
-    """media.py: a clip just made from the dream (its files in the media folder, gone at the next start)."""
+def _temp_drop(t: dict) -> None:
+    temps.remove(t)
+    for f in t["files"]:
+        with contextlib.suppress(OSError):
+            os.remove(f)
+
+
+def temp_add(url: str, thumb: str, prompt: str, files: list, secs=None, world: str = "", auto: bool = False) -> dict:
+    """media.py: a clip just made from the dream (its files in the media folder, gone at the next start).
+    #352: `auto` – made by itself; of those only the newest AUTO_TEMPS_MAX stay (💾 keeps one: it leaves the temps)."""
     t = {"id": "t-" + uuid.uuid4().hex[:10], "url": url, "thumb": thumb, "prompt": prompt[:500], "files": files,
          "title": i18n.t("Clip from the dream {t}", t=time.strftime("%H:%M")), "secs": secs, "world": world,
-         "date": time.strftime("%Y-%m-%dT%H:%M:%S")}
+         "date": time.strftime("%Y-%m-%dT%H:%M:%S"), "auto": bool(auto)}
     temps.insert(0, t)
+    while len(autos := [x for x in temps if x.get("auto")]) > AUTO_TEMPS_MAX:
+        _temp_drop(autos[-1])
     while len(temps) > TEMPS_MAX:
-        for f in temps.pop()["files"]:
-            with contextlib.suppress(OSError):
-                os.remove(f)
+        _temp_drop(temps[-1])
     return public_temp(t)
 
 
@@ -436,9 +445,14 @@ def remove(cid: str) -> str | None:
     return f"/library/file/{_q(cid)}"
 
 
+listeners: list = []                               # #352: told when the library changed (media.py: the automatic's stack)
+
+
 async def changed(**extra):
     rev["n"] += 1
     await hub.broadcast({"library": {"rev": rev["n"], **extra}})
+    for tell in listeners:
+        await tell()
 
 
 def _gone():
