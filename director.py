@@ -247,7 +247,10 @@ line what it does. Write each chapter as an artist would:
   the picture. It names a scene one could retell – who or what, doing what, where – and then the picture language it is
   made in (a medium, a technique, an epoch: woodcut, flash photograph, clay stop motion, baroque oil, collage, x-ray,
   tapestry …). Dream like the subconscious does: concrete and strange, things that do not belong together, wrong
-  sizes, bodies and rooms that change – tender, comic, uncanny or drastic, never decorative. Every chapter in another
+  sizes, bodies and rooms that change – tender, comic, uncanny or drastic, never decorative. About every third chapter
+  is a nightmare: fear, disgust, shame, the body going wrong – drastic and unsettling, shown plainly, never softened
+  into ornament. The scene is painted as a proper still first and the dream moves on top of it, so photographs and
+  film stills hold as well as prints and paintings. Every chapter in another
   picture language and another feeling than the last ones.
 - Not again the look every image model falls into: no glowing or bioluminescent things in the dark, no nebulas,
   crystals, neon, fractals, liquid colours, swirls or "abstract shapes" – unless the VJ's wish asks for them.

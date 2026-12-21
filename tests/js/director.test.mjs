@@ -71,9 +71,9 @@ test('the whole of Dream is played before anything repeats often: every world, m
     assert.ok(cs[i].world !== cs[i - 1].world || cs[i].move !== cs[i - 1].move, 'chapter ' + i + ' is a contrast');
     assert.notEqual(cs[i].motif, cs[i - 1].motif);
   }
-  // not every chapter takes the motif apart: clear chapters come as often as the others
+  // most chapters begin clear (#364: a scene begins as a scene), yet some take the motif apart from the start
   const clear = cs.filter(c => !D.abstracting(c)).length;
-  assert.ok(clear >= cs.length / 4 && clear <= cs.length * 0.75, `clear chapters: ${clear} of ${cs.length}`);
+  assert.ok(clear >= cs.length / 4 && clear <= cs.length * 0.9, `clear chapters: ${clear} of ${cs.length}`);
   assert.ok(new Set(cs.map(c => c.motif)).size >= Math.min(cs.length, 25), 'motifs do not repeat while there are new ones');
 });
 

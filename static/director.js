@@ -122,7 +122,17 @@
     'a room where the furniture melts into the floor like wax', 'a diver floating among the stars holding a red umbrella',
     'a fox asleep inside a broken clock in the snow', 'a carnival carousel overgrown by a jungle',
     'a pair of giant scissors cutting the horizon in two', 'a bride and groom made of bees on a church step',
-    'a moth the size of a house resting on a street lamp', 'a ladder leaning against a huge eye in the night sky',
+    'a moth the size of a house resting on a street lamp', 'a ladder leaning against a huge eye in the night sky',    // the dark side of dreaming: what frightens, disgusts or shames – drastic, never tame
+    'a dentist with too many hands pulling glowing teeth from a screaming mouth', 'a dinner party where the guests wear the skinned faces of animals',
+    'a naked mannequin family burning at a breakfast table', 'a child standing at the foot of a bed where a huge black dog with human eyes sits',
+    'a bathtub overflowing with eels and a drowned wedding dress', 'a surgeon sewing a second mouth onto a sleeping man',
+    'a crowd of faceless people in grey coats pointing at one screaming child', 'a porcelain doll with a cracked face and spiders crawling out of its eye',
+    'a butcher with a pig head selling bouquets of raw meat', 'a woman vomiting a river of black birds in a white tiled room',
+    'an endless school corridor where every door is a mouth with teeth', 'a man falling past the windows of a tower made of his own faces',
+    'a bedroom slowly filling with black water while someone sleeps floating', 'a giant baby with an old man face crawling over a motorway',
+    'a priest with a goat skull head blessing a supermarket aisle', 'a row of hanged puppets above a birthday cake with too many candles',
+    'a mother made of wasps holding a pram', 'a staircase of human backs leading down into a red glowing cellar',
+    'a clown weeping blood in an empty swimming pool', 'a forest where the trees are giant fingers with rotting nails',
   ];
   const TONGUES = [
     'bold comic book panel, halftone dots and speech of colour', 'thick oil paint with visible palette knife strokes', 'medieval woodcut print, black ink on rough paper',
@@ -132,7 +142,11 @@
     'screen print poster in three flat colours', 'ceramic tile mosaic, cracked glaze', 'scientific engraving from an old encyclopedia, fine hatching',
     'tarot card illustration with an ornate border', 'renaissance fresco, cracked plaster and pale pigments', 'expressionist film still, tilted sets and painted shadows',
     'linocut in two colours, red and black', 'surreal matte painting, wide lens, sharp long shadows', 'naive folk art on wood, bright flat colours',
-    'chalk drawing on a blackboard, dusty lines', 'ink wash on wet paper, bleeding edges', 'puppet theatre scene with painted cardboard scenery',
+    'chalk drawing on a blackboard, dusty lines', 'ink wash on wet paper, bleeding edges', 'puppet theatre scene with painted cardboard scenery',    // (a painted still grounds the dream: photographs and film hold now too)
+    'harsh flash photograph, 1970s press photo, grain', 'technicolor film still from a 1950s melodrama', 'black and white horror film still, hard light, deep fog',
+    'polaroid photograph, faded colours, light leaks', 'hyperrealistic oil painting, cold light, uncanny detail', 'dutch still life painting, dark background, rotting fruit and insects',
+    'wide angle street photograph at night, neon and wet asphalt', 'anatomical wax model in a museum showcase', 'giallo film poster, saturated red and green',
+    'grotesque etching in the manner of old war prints, aquatint', 'dark fairy tale book illustration, ink and watercolour', 'surreal collage of vintage medical illustrations',
   ];
   function titleOf(motif) {
     const ws = String(motif).split(/[,.;:(]/)[0].trim().split(/\s+/).slice(0, 6);
@@ -230,7 +244,7 @@
       // take them more often than not, within what the liveliness allows, and still what was used longest ago first
       const mus = ctx.music && typeof ctx.music === 'object' ? ctx.music : null;
       const lean = (kind, list, of) => { const l = mus && Array.isArray(of) ? list.filter(v => of.includes(v)) : []; return l.length && rnd() < 0.7 ? l : list; };
-      const scene = !own && !from && (!m || rnd() < 0.55) ? oldest('scene', SCENES) : '';
+      const scene = !own && !from && (!m || rnd() < (mus ? 0.45 : 0.85)) ? oldest('scene', SCENES) : '';
       if (scene) mark('scene', scene);
       const tongue = oldest('tongue', TONGUES); if (scene || mus) mark('tongue', tongue);
       const tune = !own && !from && !scene && mus && Array.isArray(mus.motifs) && mus.motifs.length && (!m || rnd() < 0.4) ? oldest('tune', mus.motifs) : '';
@@ -246,7 +260,7 @@
       const kind = scene && rnd() < 0.5 ? 'clear' : oldest('kind', kinds);
       mark('kind', kind);
       const soft = ok('layer', cat.layer).filter(l => !ABSTRACT.includes(l)), hard = ok('layer', cat.layer).filter(l => ABSTRACT.includes(l));
-      if (kind === 'layer' && hard.length) c.layer = oldest('layer', hard);
+      if (kind === 'layer' && hard.length && !scene) c.layer = oldest('layer', hard);   // a scene begins as a scene: what takes it apart comes as a variation
       else if (kind === 'body') { c.body = oldest('body', bodies(c.world)); if (soft.length && rnd() < 0.4) c.layer = oldest('layer', soft); }
       else if (soft.length && rnd() < 0.5) c.layer = oldest('layer', soft);
       if (cat.light.length && rnd() < 0.75) c.light = oldest('light', lean('light', cat.light, mus && mus.light));

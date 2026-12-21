@@ -868,6 +868,14 @@ Leuchtspuren nimmt er nur dazu, wenn das Häkchen gesetzt ist.
   diesem Mac). Auch das Wunschfeld des Bedienfelds hat 🎙. Das Fenster steuert nichts selbst: Es schickt die Befehle
   `wish`, `next`, `apmore`, `apless` und `apshow` über `/ctl`, wie jedes Bedienfeld es darf.
 
+- **Ein gemaltes Standbild unter dem Traum (#364):** Beim Eingang „Nur Traum“ lässt der Autopilot jede Szene zuerst
+  richtig malen (mehrere Schritte und ein Durchgang für Details, etwa eine Sekunde) und legt dieses Standbild als Grund
+  unter den Traum, mit einer eigenen langsamen Kamera; der Traum atmet nur darüber (die Verwandlung bleibt niedrig), und
+  alle 9 bis 22 Sekunden – je wilder, desto eher – kommt eine neue Fassung derselben Szene, in die der Traum
+  hinübergleitet. So bleibt eine Szene eine Szene, und Fotografien und Filmbilder halten so gut wie Drucke. Was eine
+  Szene zerlegt (Kaleidoskop, Tunnel …), kommt als Variation, nicht am Anfang. Zu den Szenen gehören Albträume –
+  absichtlich drastisch.
+
 - **Szenen statt eines Looks (#364):** Die eigenen Kapitel des Autopiloten sind Szenen, die man nacherzählen kann –
   konkret und seltsam wie Träume –, jede in einer anderen Bildsprache gemalt (Holzschnitt, Knetfiguren, Wandteppich,
   Bleiglas, Comicbild …); Claude als Regisseur bekommt denselben Auftrag und soll den Look meiden, in den Bildmodelle
