@@ -845,6 +845,14 @@ Leuchtspuren nimmt er nur dazu, wenn das Häkchen gesetzt ist.
   Inspirationen bleiben, bis ein Kapitel eigene mitbringt. Solange er Regie führt, ruht deine Playlist (die Liste
   zeigt „aus“); schaltest du den Autopiloten aus, läuft die Playlist wieder.
 
+- **Szenen statt eines Looks (#364):** Die eigenen Kapitel des Autopiloten sind Szenen, die man nacherzählen kann –
+  konkret und seltsam wie Träume –, jede in einer anderen Bildsprache gemalt (Holzschnitt, Knetfiguren, Wandteppich,
+  Bleiglas, Comicbild …); Claude als Regisseur bekommt denselben Auftrag und soll den Look meiden, in den Bildmodelle
+  fallen. Eine klare Szene wird gehalten: Ihr frisches Bild kommt etwa alle 8 s und stärker, ein Ornament
+  (Kaleidoskop, Mandala) darf wandern. Grenze: Die Endlosschleife des schnellen Modells macht aus jedem Bild binnen
+  Sekunden Flächen und Konturen – grafische Bildsprachen überstehen das, fotografische nicht, und Kamerabewegung und
+  Tiefenlicht lösen eine Szene schneller auf. Soll eine Szene lesbar bleiben: Lebendigkeit niedrig bis mittel.
+
 - **Die Musik inspiriert die Bilder (#369):** Mit Musik beschreibt der Autopilot, was für Musik läuft – Tempo, Energie
   und wohin sie geht, schwerer Bass oder helle Höhen, wie stetig der Rhythmus ist, Breaks und Drops – und legt sich auf
   einen von einem Dutzend Charakteren fest (schwebend, fließend, groovig, treibend, stampfend, rasend, dunkel,

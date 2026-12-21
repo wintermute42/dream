@@ -807,6 +807,14 @@ trails are only used when ticked.
   a chapter brings its own. While it directs your playlist rests (the list shows “off”); switch the autopilot off and
   the playlist runs again.
 
+- **Scenes, not one look (#364):** the autopilot's own chapters are scenes one can retell – concrete and strange, as
+  dreams are –, each painted in another picture language (woodcut, clay stop motion, tapestry, stained glass, comic
+  panel …); Claude as the director is asked for the same and told to stay away from the look image models fall into.
+  A clear scene is held: its fresh picture comes about every 8 s and stronger, an ornament (kaleidoscope, mandala) may
+  wander. Limit: the endless loop of the fast model flattens every picture into areas and outlines within seconds –
+  graphic picture languages survive that, photographic ones do not, and camera movement and depth light dissolve a
+  scene faster. For a scene to read, keep the liveliness low to medium.
+
 - **The music inspires the pictures (#369):** with music on, the autopilot describes what kind of music plays – tempo,
   energy and where it is heading, heavy bass or bright highs, how steady the rhythm is, breaks and drops – and settles
   on one character of a dozen (ambient, flowing, groovy, driving, pounding, frantic, dark, glittering, broken, swelling,

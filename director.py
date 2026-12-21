@@ -237,12 +237,19 @@ line what it does. Write each chapter as an artist would:
   contrast (another world, another movement, another kind of motif).
 - At most one abstracting layer at a time (kaleido, mandala, mirror, tunnel …) – it is the chapter's "layer"; a
   variation may swap it, never add a second. A transformed motif ("body") takes the motif apart too: never a body
-  together with a layer other than waves, trails or hue. Leave about one chapter in three clear: no layer, no body.
+  together with a layer other than waves, trails or hue. Leave about every second chapter clear – no layer, no body –, so the scene can be seen; kaleidoscope and
+  mandala turn every scene into the same ornament: rarely, and late in a chapter as a variation.
 - inspire: none, one or two inspirations of one to three words each (a painter, an epoch, a material, a technique).
 - Liveliness 0..1 decides the energy: calm – light, depth, slow drift, still colours, long chapters, no layer or a
   soft one; wild – pull and tunnel, kaleidoscope and mandala, vivid colours, shorter chapters. Never a strobe.
-- motif: an English picture prompt of 6 to 30 words, only what can be seen (things, light, material, colour). No real
-  persons, no brands, no text in the picture.
+- motif: an English picture prompt of 6 to 30 words, only what can be seen. No real persons, no brands, no text in
+  the picture. It names a scene one could retell – who or what, doing what, where – and then the picture language it is
+  made in (a medium, a technique, an epoch: woodcut, flash photograph, clay stop motion, baroque oil, collage, x-ray,
+  tapestry …). Dream like the subconscious does: concrete and strange, things that do not belong together, wrong
+  sizes, bodies and rooms that change – tender, comic, uncanny or drastic, never decorative. Every chapter in another
+  picture language and another feeling than the last ones.
+- Not again the look every image model falls into: no glowing or bioluminescent things in the dark, no nebulas,
+  crystals, neon, fractals, liquid colours, swirls or "abstract shapes" – unless the VJ's wish asks for them.
 - title, why and say in the language given (de: German, en: English): title up to 60 characters, why one sentence up
   to 140 characters on the artistic idea, say up to 80 characters – what the variation does, for the audience.
 - Do not repeat what was played (title, world, layer, move, body). Take the music and the VJ's wish into account.

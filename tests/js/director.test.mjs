@@ -298,3 +298,19 @@ test('#369: the music inspires – its motifs, moves and lights come more often 
   for (n = 0, t = 0; n < 20; t += 500) { const r = calm.step({ now: t, level: 0.1, music }); if (r.fresh) { n++; if (r.chapter.move === 'tunnel') calmTunnel++; } }
   assert.equal(calmTunnel, 0, 'a calm autopilot flies through no tunnel, whatever the music');
 });
+
+test('#364: the rules paint scenes in changing picture languages, and hold a clear scene firmer than an ornament', () => {
+  const d = make(4);
+  const motifs = new Set(), holds = { clear: [], hard: [] };
+  let t = 0, n = 0;
+  for (; n < 40; t += 500) {
+    const r = d.step({ now: t, level: 0.5 });
+    if (r.fresh) { n++; motifs.add(r.chapter.motif); }
+    if (!r.cur.layer && !r.cur.body) holds.clear.push(r.hold); else if (D.abstracting && ['kaleido', 'mandala', 'tunnel'].includes(r.cur.layer)) holds.hard.push(r.hold);
+  }
+  assert.ok(motifs.size >= 36, 'hardly a motif twice in forty chapters: ' + motifs.size);
+  const scenes = [...motifs].filter(m => /,/.test(m) && m.split(' ').length >= 10);
+  assert.ok(scenes.length >= 12, 'many are a scene with its picture language: ' + scenes.length);
+  assert.ok(Math.min(...holds.clear) > 0.8, 'a clear scene is held');
+  if (holds.hard.length) assert.ok(Math.max(...holds.hard) < 0.3, 'an ornament may wander');
+});

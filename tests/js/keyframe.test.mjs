@@ -134,3 +134,12 @@ test('#367: a key picture of the same motif can be asked for at once – one at 
   const k2 = K.create(); run(k2, 'one', 0, 2000); k2.watch('two', 2250, true);
   assert.equal(k2.again(2300), false);
 });
+
+test('#364: a held motif is refreshed sooner and stronger', () => {
+  const first = hold => { const kf = K.create(); kf.hold(hold); kf.watch('m', 0, true);
+    for (let t = 250; t < 40000; t += 250) { kf.watch('m', t, true); if (kf.due('m')) { kf.asked('m'); kf.arrived('m'); kf.start(t, 3); return { t, share: kf.share(t + 2000) }; } }
+    return null; };
+  const loose = first(0), firm = first(1);
+  assert.ok(loose && firm && firm.t < loose.t - 5000, `firm ${firm && firm.t} before loose ${loose && loose.t}`);
+  assert.ok(firm.share > loose.share, 'and more of the input');
+});

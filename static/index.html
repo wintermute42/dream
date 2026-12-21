@@ -5138,6 +5138,7 @@
   function apNext() { if (!apOn() || !ap.plan) return false; apDir.skip(performance.now()); apSay(T('next chapter')); return true; }
   // switched off: the playlist that rested while it directed runs again – unless a hand chose otherwise meanwhile
   function apRest() {
+    keyf.hold(0);
     if (ap.rested && !$('playlist').value && apFree('playlist') && [...$('playlist').options].some(o => o.value === ap.rested)) apSet({ playlist: ap.rested });
     ap.rested = '';
   }
@@ -5196,6 +5197,7 @@
     ap.seenAt = performance.now();
     const res = ap.plan = apDir.step({ now, level: apLevel(), mood: ap.mood, music: apMusicNow() ? DreamMusicDesc.MOODS[ap.music] : null, visits: apVisits().length > 0, prompt: motifNow(), keep: ap.takeOver });
     ap.takeOver = false;
+    keyf.hold(res.hold);                               // #364: a scene stays a scene
     apPlanAsk(now);
     if (res.fresh && res.say.why) apSay(res.say.why);  // #368: the director's idea, for a few seconds
     if (res.fresh) { apEye.tried.clear(); apEye.actAt = Math.max(apEye.actAt, now); try { localStorage.setItem(AP_MEMORY, JSON.stringify(apDir.memory())); } catch (e) { /* no storage: it remembers for this page */ } }
