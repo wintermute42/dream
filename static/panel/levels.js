@@ -8,7 +8,7 @@
 //   what   a setting's key (drawn from the settings' schema) · "cmd:<name>" a command · "part:<name>" a part drawn
 //          by the page itself (PARTS in panel.js)
 //   how    { as, only, big, tray, todo }: as/only as the building blocks take them; big: a main slider; tray: shown
-//          in the input's tray while that input is chosen; todo: not built yet – the old panel still has it
+//          in the input's tray while that input is chosen (one input or a list); todo: not built yet – the old panel still has it
 //
 // Moving a function to another level is changing its number here; the owner's pins (a level-2 row shown on the
 // surface) are kept per device and laid over the table by `placed`. Pure: tests/js/panellevels.test.mjs, and
@@ -62,14 +62,17 @@ export const ITEMS = [
   ['claude', 3, 'part:claudecheck'],
   // ---- input and motif
   ['input', 1, 'mode', { as: 'seg', only: INPUTS }],
-  ['input', 1, 'cam_device', { tray: 'cam' }], ['input', 1, 'part:gallery', { tray: 'img' }], ['input', 1, 'part:ownfile', { tray: 'img' }],
+  // a picture: the automatic and its stack, the gallery, then own file, make, remove in one row
+  ['input', 1, 'cam_device', { tray: 'cam' }],
+  ['input', 1, 'auto_make', { tray: ['img', 'vid'], as: 'toggle' }], ['input', 1, 'part:stack', { tray: 'img' }],
+  ['input', 1, 'part:gallery', { tray: 'img' }], ['input', 1, 'part:ownfile', { tray: 'img' }],
   ['input', 1, 'cmd:makeimg', { tray: 'img' }], ['input', 1, 'cmd:imgclear', { tray: 'img' }],
   ['input', 1, 'part:clip', { tray: 'vid' }],
   ['input', 1, 'cmd:vidclear', { tray: 'vid' }],
   ['input', 1, 'edges'], ['input', 1, 'edges_scale'], ['input', 1, 'depth_shape'], ['input', 1, 'depth_shape_scale'],
   ['input', 1, 'prompt', { as: 'area', live: true }], ['input', 1, 'part:voice'], ['input', 1, 'part:inspire'],
   ['input', 2, 'seed', { as: 'number' }], ['input', 2, 'cmd:reseed'], ['input', 2, 'touch_mirror'], ['input', 2, 'rewrite'],
-  ['input', 2, 'auto_make'], ['input', 2, 'clip_fade'], ['input', 2, 'clip_speed'], ['input', 2, 'clip_order'],
+  ['input', 2, 'clip_fade'], ['input', 2, 'clip_speed'], ['input', 2, 'clip_order'],
   ['input', 2, 'part:galleryclear'], ['input', 2, 'part:promptmix', { todo: true }],
   // ---- dream
   ['dream', 1, 'strength', { big: true }], ['dream', 1, 'mix', { big: true }], ['dream', 1, 'drift', { big: true }],

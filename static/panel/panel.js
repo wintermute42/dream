@@ -115,7 +115,11 @@ const fxPick = read('fxpick', {});
 const gallery = signal([]), looks = signal(null), note = signal('');
 let deck = null, deckState = null;
 const say = (t, ms = 4000) => { note.value = t; setTimeout(() => { if (note.value === t) note.value = ''; }, ms); };
-const galleryAct = globalThis.DreamCommon.gallery({ say, undoBox: document.createElement('span'), fedIn: T('Fed in.') }).act;
+// "Deleted. ↶ Undo" for a few seconds (#142): one element, hung under the gallery
+const undoBox = Object.assign(document.createElement('div'), { id: 'gundo', className: 'says one' });
+const galleryAct = globalThis.DreamCommon.gallery({ say, undoBox, fedIn: T('Fed in.') }).act;
+// #352: what the automatic made by itself (the server keeps the last 5 pictures and clips); what the stages show now
+const stack = signal([]), media = signal(null);
 const STYLES = [['', T('no style')], ['watercolour', T('🎨 Watercolour')], ['crayon', T('🖍️ Crayon')], ['pixel', T('👾 Pixel art')],
   ['papercut', T('✂️ Paper cut')], ['sticker', T('🏷️ Sticker')], ['illustration', T('🖋️ Illustration')]];
 const LOOK_NAMES = { mirror: T('Mirror'), aura: T('Aura'), dreamme: T('Me in the dream'), costume: T('Costume') };
@@ -170,6 +174,21 @@ async function voiceStart() {
 }
 function voiceStop() { if (voice.rec && voice.rec.state === 'recording') voice.rec.stop(); else if (voice.busy) voice.stop = true; }
 const pickFile = (accept, then) => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.onchange = () => i.files[0] && then(i.files[0]); i.click(); };
+// five fixed places of small pictures (nothing moves when one comes or goes)
+function Thumbs({ id, list, acts, none }) {
+  const now = media.value && media.value.url, five = list.slice(0, 5);
+  return html`<div class="thumbs five" id=${id}>${five.map(g => html`<div class=${'g' + (g.url === now ? ' now' : '')} key=${g.id}>
+      <button type="button" class="guse" title=${(g.url === now ? T('Running now') + ' – ' : '') + (g.kind === 'clip' ? T('Feed in the clip as video: {p}', { p: g.prompt }) : T('Feed in the picture: {p}', { p: g.prompt }))}
+        onClick=${() => galleryAct(g.id, 'use')}><img src=${g.thumb} alt="" />${g.kind === 'clip' ? html`<i>▶</i>` : null}</button>
+      <span class="gacts">${g.kind === 'img' ? html`<button type="button" disabled=${!!g.saved} title=${g.saved ? T('Saved: {p}', { p: g.saved }) : T('Save for good (~/Pictures/Dream)')}
+          onClick=${() => galleryAct(g.id, 'save')}>${g.saved ? '✓' : '💾'}</button>` : null}
+        ${acts && g.kind === 'img' ? html`<button type="button" title=${T('Make a clip from this picture')}
+          onClick=${() => send({ cmd: 'make', arg: { kind: 'clip', prompt: g.prompt, start: g.url } })}>🎞</button>` : null}
+        ${acts ? html`<button type="button" title=${T('Delete from the gallery')} onClick=${() => galleryAct(g.id, 'delete')}>🗑</button>` : null}</span></div>`)}
+    ${Array.from({ length: 5 - five.length }, (_, i) => html`<div class="g empty" key=${'e' + i} aria-hidden="true"></div>`)}
+    ${five.length ? null : html`<span class="gnone">${none}</span>`}</div>`;
+}
+
 const PARTS = {
   voice: () => html`<button type="button" id="voice" class=${voice.on.value ? 'on' : ''} title=${T('Hold and speak')}
     onPointerDown=${voiceStart} onPointerUp=${voiceStop} onPointerLeave=${voiceStop}>🎙 ${T('Speak')}</button>`,
@@ -177,7 +196,7 @@ const PARTS = {
   recreveal: () => html`<button type="button" id="recreveal" title=${T('Opens the folder of the recordings on this Mac')}
     onClick=${() => fetch('/rec/reveal', { method: 'POST' }).then(r => { if (!r.ok) say(T('No recording to show yet.')); }).catch(() => say(T('No recording to show yet.')))}>📂 ${T('Show in Finder')}</button>`,
   ownfile: () => html`<button type="button" id="ownfile" title=${T('A picture or a video of your own as the input')}
-    onClick=${() => pickFile('image/*,video/*', f => upload('/upload', f))}>📁 ${T('Own file …')}</button>`,
+    onClick=${() => pickFile('image/*,video/*', f => upload('/upload', f))}>📁 ${T('File …')}</button>`,
   // the style reference picture: its look, not its content
   styleref: () => {
     const h = v('style_ref');
@@ -229,11 +248,13 @@ const PARTS = {
   },
   // the style model: a list, its strength beside it
   style: () => html`<${Setting} store=${store} name="style" as="select" options=${STYLES} short=${T('Style model')} />`,
-  // the gallery: a tap feeds the picture or clip in
-  gallery: () => html`<div class="thumbs" id="gallery">${gallery.value.length ? gallery.value.map(g => html`<button type="button" key=${g.id}
-      title=${g.kind === 'clip' ? T('Feed in the clip as video: {p}', { p: g.prompt }) : T('Feed in the picture: {p}', { p: g.prompt })}
-      onClick=${() => galleryAct(g.id, 'use')}><img src=${g.thumb} alt="" />${g.kind === 'clip' ? html`<i>▶</i>` : null}</button>`)
-    : html`<span class="none">${T('No pictures yet – “✨ Make a picture” fills the gallery.')}</span>`}</div>`,
+  // the gallery (the last 5 made by hand) and the stack (the last 5 the automatic made): five fixed places each; a tap
+  // feeds one in, the one running is framed; 💾 keeps a picture for good, 🎞 makes a clip of it, 🗑 deletes (↶ for 6 s)
+  gallery: () => html`<div class="glabel">${T('Gallery (last 5)')}</div>
+    ${Thumbs({ id: 'gallery', list: gallery.value, acts: true, none: T('“✨ Make a picture” fills it.') })}
+    <div class="gundo" ref=${el => { if (el && !el.contains(undoBox)) el.append(undoBox); }}></div>`,
+  stack: () => html`<div class="glabel">${T('Made by itself (last 5)')}</div>
+    ${Thumbs({ id: 'autostack', list: stack.value.filter(g => g.kind === 'img'), none: v('auto_make') ? T('The first one is on its way …') : T('Off – “✨ Automatic” above switches it on.') })}`,
   // the clip player of the input Video: Dream's own deck (clipdeck.js), the stage plays
   clip: () => html`<div id="clipdeck" ref=${el => {
     if (!el || el.dataset.on) return;
@@ -301,7 +322,7 @@ const PARTS = {
         onClick=${() => store.set('inspire', Inspire.toggle(store.state.inspire, w), { now: true })}>✦ ${w} ✕</button>`) : T('None active.')}</div>`;
   },
 };
-const PART_NAMES = { fxgroups: T('Effect groups'), fxsingle: T('The twelve effects one by one'), inspire: T('Inspiration'), autostate: T('Autopilot'), apdo: T('Work with the autopilot'),
+const PART_NAMES = { fxgroups: T('Effect groups'), fxsingle: T('The twelve effects one by one'), inspire: T('Inspiration'), autostate: T('Autopilot'), stack: T('Made by itself'), apdo: T('Work with the autopilot'),
   outwlan: T('Output over Wi-Fi'), recreveal: T('Show the recording in the Finder'), audiofile: T('Music file and its player'),
   movepages: T('Pages of Dream Dance and Flowtrack'), calibrate: T('Calibrate camera and projector'), dancetable: T('What a movement does (table)'),
   wish: T('Tell Claude'), claudecheck: T('Check the sign-in'), gallery: T('Gallery and your own picture'), clip: T('Clip player and library'),
@@ -317,7 +338,8 @@ const NAMES = { picture: T('Picture and output'), music: T('Music'), body: T('Bo
 
 // the words of a setting drawn as one button; settings whose area already names them (no label of their own)
 const TEXTS = { running: () => [iw('▶ ' + T('Continue')), iw('⏸ ' + T('Pause'))], clutch: () => ['🔓 ' + T('Clutch'), '🔒 ' + T('Clutch')],
-  auto: () => ['🤖 ' + T('OFF'), '🤖 ' + T('ON')] };   // the area's title says whose
+  auto: () => ['🤖 ' + T('OFF'), '🤖 ' + T('ON')],   // the area's title says whose
+  auto_make: () => ['✨ ' + T('Automatic: off'), '✨ ' + T('Automatic: on')] };   // the area's title says whose
 const PLAIN = ['music', 'move_mode', 'mode', 'playlist'];
 // one word where the area already says the rest: nobody reads a sentence during a show (the full label is the hint)
 const SHORT = { drift: T('Drift'), smooth: T('Smoothing'), sharpen: T('Sharpen'), morph: T('Morph'), flow: T('Flow'), fx_amt: T('Strength'),
@@ -386,10 +408,10 @@ function Picture() {
     <div class="cmds signs">${list('picture', 1, isCmd)}</div>${list('picture', 1, it => !isCmd(it))}`;
 }
 function Input() {
-  const mode = v('mode'), inTray = list('input', 1, it => it.tray === mode);
+  const mode = v('mode'), inTray = list('input', 1, it => [].concat(it.tray).includes(mode));
   return html`<${Area} id="input">
     ${list('input', 1, it => it.what === 'mode')}
-    <div class="trayslot" id="inputtray">${inTray.length ? inTray : html`<span class="none">${T('Paints only from the prompt and the last picture.')}</span>`}</div>
+    <div class="trayslot" id="inputtray" data-mode=${mode}>${inTray.length ? inTray : html`<span class="none">${T('Paints only from the prompt and the last picture.')}</span>`}</div>
     ${list('input', 1, it => it.what !== 'mode' && !it.tray)}<//>`;
 }
 function Dream() {
@@ -523,6 +545,9 @@ function connect() {
     if (m.cmd === 'makestate' && m.arg) { const was = making.value; making.value = { text: String(m.arg.text || ''), busy: !!m.arg.busy };
       if (!m.arg.busy && was && was.busy && m.arg.text) say(String(m.arg.text), 8000); }
     if (m.gallery) gallery.value = m.gallery;
+    if (Array.isArray(m.stack)) stack.value = m.stack;
+    if (m.cmd === 'media' && m.arg) media.value = m.arg;
+    if (m.media !== undefined) media.value = m.media;
     if (m.eyes_cfg) trance.value = +m.eyes_cfg.trance_every || 0;
     if (m.claude) claudeSt.value = globalThis.ClaudeCard.say(m.claude);
     if (m.dance && m.dance.slots && Array.isArray(m.dance.slots.sets)) store.list('dance_sets', m.dance.slots.sets);
