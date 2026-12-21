@@ -2911,6 +2911,7 @@
  "spoken prompt": "gesprochener Prompt",
  "AI playlist": "KI-Playlist",
  "calm and wild": "ruhig und wild",
+ "the director": "die Regie",
  "Language model starting …": "Sprachmodell startet …",
  "Ollama is not installed (brew install ollama).": "Ollama ist nicht installiert (brew install ollama).",
  "The local model is missing: ollama pull {m}": "Das lokale Modell fehlt: ollama pull {m}",
