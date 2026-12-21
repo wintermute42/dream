@@ -845,6 +845,18 @@ Leuchtspuren nimmt er nur dazu, wenn das Häkchen gesetzt ist.
   Inspirationen bleiben, bis ein Kapitel eigene mitbringt. Solange er Regie führt, ruht deine Playlist (die Liste
   zeigt „aus“); schaltest du den Autopiloten aus, läuft die Playlist wieder.
 
+- **Er zeigt, was er tut (#370):** Was der Autopilot führt, atmet sanft in seiner Farbe, was er gerade gesetzt hat,
+  blitzt einmal auf, was deine Hand hält, trägt ✋, bis er es zurücknimmt (Regler 1 Minute; Eingang, Prompt, Welten 2).
+  Die Autopilot-Karte zeigt das Kapitel als Titel (✦: von Claude geplant; seine Idee unter dem Mauszeiger), seine Teile
+  als Lichterreihe und zwei kurze Zeilen, **jetzt** und **gleich**. Das 🤖 der Statusreihe sagt alles unter dem
+  Mauszeiger. Das Wort ruhig/mittel/wild ist das des Reglers. Die Leiste der
+  Welten sagt „der Autopilot führt die Welten“, solange er es tut. **Ein Wunsch:** Tippe in das Feld der Karte, was das
+  nächste Kapitel zeigen soll, und drücke Enter – das Sprachmodell plant daraus ein Kapitel, und es beginnt sofort
+  (mit Claude etwa 20 s); ohne Modell ist der Wunsch das nächste Motiv. Andere Bedienfelder bekommen alles über `/ctl`
+  als Befehl `autostate` (`on`, `level`, `mood`, `leads`, `held`, `touch`, `title`, `part`, `parts`, `by`, `now`,
+  `next`, `why`, `music`, `text`) und schicken einen Wunsch als `{"cmd": "wish", "arg": {"text": "…"}}` (dieser Mac und
+  Dream Control, nie ein Gast).
+
 - **Szenen statt eines Looks (#364):** Die eigenen Kapitel des Autopiloten sind Szenen, die man nacherzählen kann –
   konkret und seltsam wie Träume –, jede in einer anderen Bildsprache gemalt (Holzschnitt, Knetfiguren, Wandteppich,
   Bleiglas, Comicbild …); Claude als Regisseur bekommt denselben Auftrag und soll den Look meiden, in den Bildmodelle

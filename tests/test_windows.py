@@ -440,7 +440,7 @@ def test_the_greeting_names_the_worlds_and_where_the_drift_is(server):
         while "state" not in first:
             first = ws.receive_json()
     assert first["worlds"] == list(server.settings.WORLDS)
-    assert set(first["world_drift"]) == {"wait", "next", "idle"} and first["world_drift"]["idle"] is True   # no eyes, no window
+    assert set(first["world_drift"]) == {"wait", "next", "idle", "auto"} and first["world_drift"]["idle"] is True   # no eyes, no window
 
 
 def test_the_pages_are_told_the_worlds_and_where_the_drift_is(server, drifting):
@@ -456,27 +456,27 @@ def test_the_pages_are_told_the_worlds_and_where_the_drift_is(server, drifting):
     server.hub.roles[Page] = "guest"                   # (whoever hears the settings change hears this too – it sets nothing)
     try:
         drift_for(server, 0, 1)
-        assert told == [{"world_drift": {"wait": 0, "next": None, "idle": True}}]   # nobody looks: it rests
+        assert told == [{"world_drift": {"wait": 0, "next": None, "idle": True, "auto": False}}]   # nobody looks: it rests
         come(server, 1)
         told.clear()
         drift_for(server, 1, 10)
-        assert told == [{"world_drift": {"wait": 0, "next": 40, "idle": False}}]    # one word, then the page counts
+        assert told == [{"world_drift": {"wait": 0, "next": 40, "idle": False, "auto": False}}]    # one word, then the page counts
         assert e.drift_msg(21.25)["world_drift"]["next"] == 20
         told.clear()
         drift_for(server, 11, 40)                      # the next world comes: no more countdown
-        assert [m for m in told if "world_drift" in m] == [{"world_drift": {"wait": 0, "next": None, "idle": False}}]
+        assert [m for m in told if "world_drift" in m] == [{"world_drift": {"wait": 0, "next": None, "idle": False, "auto": False}}]
         told.clear()
         # a tap on the very world that shows changes nothing – and still is a hand: the drift waits
         s = server.hub.state
         asyncio.run(server.hub.apply({"world": s["world"], "world_to": s["world_to"], "world_mix": s["world_mix"]}, persist=False, by="remote"))
         held = drift_for(server, 51, 30)
         assert len(set(held)) == 1
-        assert [m["world_drift"] for m in told if "world_drift" in m] == [{"wait": round(e.WORLD_HAND), "next": None, "idle": False}]
+        assert [m["world_drift"] for m in told if "world_drift" in m] == [{"wait": round(e.WORLD_HAND), "next": None, "idle": False, "auto": False}]
         assert e.drift_msg(51.25 + 20)["world_drift"]["wait"] == round(e.WORLD_HAND) - 20
         told.clear()
         asyncio.run(server.hub.apply({"world_auto": 0}, persist=False, by="remote"))   # off: nothing waits, nothing counts
         drift_for(server, 81, 1)
-        assert [m["world_drift"] for m in told if "world_drift" in m] == [{"wait": 0, "next": None, "idle": False}]
+        assert [m["world_drift"] for m in told if "world_drift" in m] == [{"wait": 0, "next": None, "idle": False, "auto": False}]
     finally:
         server.hub.clients.pop(Page, None)
         server.hub.roles.pop(Page, None)

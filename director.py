@@ -381,6 +381,8 @@ def request(sock, raw) -> None:
     """`{"director": {"ask": ctx}}` of /ctl: starts the request in the background, or answers at once why not."""
     ctx = context(raw)
     why = busy()
+    if why == "wait" and ctx["wish"]:              # #370: a wish is the VJ's own word – it does not wait for the gap
+        why = ""
     if why:
         _post(sock, {"plan": [], "by": "", "state": why,
                      "retry": round(max(0.0, GAP - (time.monotonic() - gate["t"])), 1)}, ctx.get("id"))

@@ -220,7 +220,12 @@ async def ctl(sock: WebSocket):
             if msg.get("reset") in (True, "undo") and rights.can(hub.roles.get(sock), "set:all"):   # #216: never a guest
                 await (hub.reset_undo() if msg["reset"] == "undo" else hub.reset())
             if "set" in msg and isinstance(msg["set"], dict):
-                await hub.apply(msg["set"], exclude=sock, by=None if msg.get("auto") else kind)
+                # #370: the drift waits for the autopilot as for a hand – and says which (never a guest's word for it)
+                eyes.drift["by_auto"] = bool(msg.get("auto")) and rights.can(hub.roles.get(sock), "set:all")
+                try:
+                    await hub.apply(msg["set"], exclude=sock, by=None if msg.get("auto") else kind)
+                finally:
+                    eyes.drift["by_auto"] = False
             if is_name(msg.get("cmd")):            # one-off actions, handled by the stage
                 if msg["cmd"] == "next":
                     await scenes.next_scene(force=True)
@@ -229,6 +234,8 @@ async def ctl(sock: WebSocket):
                 elif msg["cmd"] == "rec":              # #276: recording the output – never a guest (GUEST_CMDS)
                     await recording.command(msg.get("arg"), by=kind)
                 else:
+                    if msg["cmd"] == "autostate" and isinstance(msg.get("arg"), dict) and not msg["arg"].get("on"):
+                        eyes.drift["auto"] = False         # #370: the autopilot is off – it leads no world
                     await hub.broadcast({"cmd": msg["cmd"], "arg": msg.get("arg")}, exclude=sock)
             if "midi_learn" in msg:                # the next touched MIDI control gets this target
                 t = msg["midi_learn"]

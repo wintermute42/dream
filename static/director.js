@@ -365,10 +365,20 @@
     return {
       catalog(c) { cat = { ...cat, ...c }; },
       step, plan,
-      offer(chapters, by) {
-        for (const ch of Array.isArray(chapters) ? chapters : []) { const c = normalise(ch, cat); if (c && st.queue.length < 4) st.queue.push({ c, by: by || '' }); }
+      // → how many of them passed the gate. first (#370, a wish): they go before everything that waits, also before
+      // a chapter that was already taken as the next one
+      offer(chapters, by, first = false) {
+        const got = [];
+        for (const ch of Array.isArray(chapters) ? chapters : []) { const c = normalise(ch, cat); if (c) got.push({ c, by: by || '' }); }
+        if (first && got.length) {
+          if (st.next && st.next.by !== 'rules') st.queue.unshift(st.next);
+          st.next = null; st.queue = got.concat(st.queue).slice(0, 4);
+          return got.length;
+        }
+        const room = Math.max(0, 4 - st.queue.length);
+        st.queue.push(...got.slice(0, room));
         if (st.queue.length && st.next && st.next.by === 'rules') st.next = null;   // a plan from elsewhere goes before the rules' next chapter
-        return st.queue.length;
+        return Math.min(got.length, room);
       },
       prefer(list, n = 3) {
         st.prefer = list ? { list, left: n } : null;

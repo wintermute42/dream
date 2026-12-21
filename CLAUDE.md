@@ -64,6 +64,10 @@ command line for now, #231) via `dream-cloud`.
   #369: what kind of music plays is `static/musicdesc.js` (pure: fed by the stage's analysis, one character of a dozen
   with a mood – motifs, palette, moves, layers, light; `tests/js/musicdesc.test.mjs`); the director's rules lean on it
   (`ctx.music`), the language model gets it in words.
+  #370: what the autopilot leads, what a hand holds and what the chapter does is one message, the command `autostate`
+  over `/ctl` (`apState` in the stage: `leads` and `held` are settings keys, read from `AP_MARKS`) – every panel draws
+  its marks from it, none reads the stage; a wish comes back as the command `wish`. A new thing the autopilot steers
+  gets its entry in `AP_MARKS`.
 - #291: the new panel, a prototype beside the old one (`/console`, `static/console.html`, `console.js`, `console.css`; its
   rules pure in `static/consolecore.js` – `tests/js/consolecore.test.mjs`): the picture (the output window in a frame),
   looks on pads (`looks.py`: four fixed looks that set only the sliders and the camera, own looks in the config folder;

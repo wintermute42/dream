@@ -314,3 +314,17 @@ test('#364: the rules paint scenes in changing picture languages, and hold a cle
   assert.ok(Math.min(...holds.clear) > 0.8, 'a clear scene is held');
   if (holds.hard.length) assert.ok(Math.max(...holds.hard) < 0.3, 'an ornament may wander');
 });
+
+test('#370: a wish goes first – before what waits and before a chapter already taken as the next', () => {
+  const d = make(3);
+  const ch = t => ({ title: t, why: '', motif: `${t} standing in a wide field under a grey sky`, variations: [{ vary: 'colour', to: 'vivid', say: 'x' }] });
+  let t = 0; d.step({ now: t, level: 0.5 });
+  assert.equal(d.offer([ch('Early one'), ch('Early two')], 'claude'), 2);
+  for (; t < 400000; t += 500) { const r = d.step({ now: t, level: 0.5 }); if (r.progress > 0.7) break; }   // the next one is taken
+  assert.equal(d.offer([ch('The wish')], 'claude', true), 1);
+  assert.equal(d.offer([{ motif: 'short' }], 'claude', true), 0, 'nothing that passed: nothing changes');
+  d.skip(t); let r; do { t += 500; r = d.step({ now: t, level: 0.5 }); } while (!r.fresh);
+  assert.equal(r.chapter.title, 'The wish');
+  d.skip(t); do { t += 500; r = d.step({ now: t, level: 0.5 }); } while (!r.fresh);
+  assert.match(r.chapter.title, /Early/, 'what waited comes after it');
+});
