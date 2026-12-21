@@ -794,6 +794,15 @@ trails are only used when ticked.
   a chapter brings its own. While it directs your playlist rests (the list shows “off”); switch the autopilot off and
   the playlist runs again.
 
+- **It sees its picture (#367):** once a second the autopilot looks at what the audience sees – small, on this Mac
+  only, nothing of the picture leaves the stage – and notices when it has gone dark, washed out or flat, dissolves
+  into noise, only shimmers in place or keeps coming back. In “Dream only” it then countersteers, one step at a time
+  and for the rest of the chapter: a fresh picture of the motif, without what takes the motif apart, more or less
+  transformation, more movement – and a new chapter when nothing helped. The line below the preview says what it saw
+  and what it does (“sees: the picture stands still – more movement”). Hover over the line to read all of it. A look
+  costs about half a millisecond. Limit: it measures brightness, colour, structure and change, not what the picture
+  shows.
+
 - **The music leads:** switch music on under “Music” (microphone or file). Phrases of 8 bars are its moments for
   changes; the loudness (measured against the music itself) sets the mood from calm to wild; a break calms, a drop
   turns things over (the chapter's next variation, or back into the dream). Without music it has its own calm beat (every 12–26 s). It

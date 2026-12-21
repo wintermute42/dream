@@ -122,7 +122,11 @@
     white-space: nowrap; flex: 0 1 auto; min-width: 3em; overflow: hidden; text-overflow: ellipsis; }
   #chips .warn { background: var(--warn); color: #140b1f; border-color: transparent; }
   #chips .ok { color: var(--ok); }
-  #chips span:hover { flex: 0 0 auto; overflow: visible; }   /* under the pointer a badge shows all of its text (title too) */
+  /* under the pointer a badge shows all of its text, on as many lines as it needs, laid over the row (nothing moves) */
+  #chips { position: relative; } #chips:hover { overflow: visible; }
+  #chips span:hover { position: absolute; left: 0; right: 0; top: 0; z-index: 7; white-space: normal; overflow: visible; border-radius: 14px;
+    background: var(--panelsolid); box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+  #chips span.warn:hover { background: var(--warn); }
   .runbar .btn { flex: 1 1 auto; min-height: 48px; font-size: 1.05em; }
   #restart.pulse { animation: pulse .6s ease-out; }
   @keyframes pulse { 0% { transform: scale(1); } 30% { transform: scale(.94); } 100% { transform: scale(1); } }

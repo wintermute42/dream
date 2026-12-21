@@ -53,6 +53,10 @@ command line for now, #231) via `dream-cloud`.
   `tests/js/director.test.mjs`) says what to set, the stage (`apDirect` in `static/index.html`) does it and leaves
   alone what a hand holds. Which input the autopilot keeps and what it does with an empty one is `static/apinput.js`.
   A new feature the autopilot should play gets its place in the director's chapter, never a dice roll in the stage.
+  #367: it looks at its own picture – `static/apsight.js` (pure: measures of a small picture, a tracker with flags,
+  advice; `tests/js/apsight.test.mjs`; its thresholds are measured on the live dream, not on painted pictures), read
+  back beside the drawing (`view.pixels(…, 'sight')`) and averaged down; the stage acts on the advice in "Dream only"
+  (`apSee`: a key picture, or `director.sees`). Nothing of the picture is kept or sent.
 - #291: the new panel, a prototype beside the old one (`/console`, `static/console.html`, `console.js`, `console.css`; its
   rules pure in `static/consolecore.js` – `tests/js/consolecore.test.mjs`): the picture (the output window in a frame),
   looks on pads (`looks.py`: four fixed looks that set only the sliders and the camera, own looks in the config folder;
