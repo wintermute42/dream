@@ -281,7 +281,9 @@ Worte stehen im Tooltip (Maus) und kommen beim Antippen (oder Enter) als kurze N
 sie vor. Die Zeile ändert weder Höhe noch Breite, egal wie viele Zustände an sind. Ein kurzes Ereignis („Zurückgesetzt“,
 „Der Traum beginnt neu“) liegt ein paar Sekunden über der Zeile und verschiebt nichts. Das neue Bedienfeld und Dream
 Control zeigen dieselben Symbole an denselben Plätzen, soweit sie sie kennen (Pause, Rechnen, Autopilot, Playlist, Musik,
-Bewegung, Aufnahme, Master).
+Bewegung, Aufnahme, Master). #359: ♪ zeigt Musik nur, wo Musik klingt – ist **Musikdatei** gewählt, aber keine
+Datei (noch nicht, oder nach einem Neuladen wieder nicht: der Browser kann die Datei nicht behalten), ist es gelb und sagt
+„♪ Musikdatei: keine gewählt – Datei …“.
 
 **📏 Messen** (unter der Auslastung, #180) läuft 60 s mit festen Einstellungen (fester Prompt und Seed, 512 px, 2 Schritte,
 ohne Effekte, Umrisse, Pose oder Stil; danach ist alles wie vorher) und zeigt, wohin die Zeit eines Bildes geht: Warten,
@@ -296,7 +298,8 @@ mit der GPU gestoppt, deshalb ist der Lauf selbst etwas langsamer als sonst. Sta
 - Die Schrift im Bedienfeld passt sich selbst an (#125: Show-Ansicht, A−/A+ und Nachtmodus gibt es dort nicht mehr).
 - **DE | EN – Sprache (#132):** oben rechts im Bedienfeld und am Handy. Die ganze Oberfläche (Bühne, Handy, Ausgabe,
   Meldungen von Dream und der Cloud-GPU) gibt es auf Deutsch und Englisch; gemerkt pro Gerät, beim ersten Mal nach der
-  Sprache des Browsers. Ein Wechsel lädt die Seite neu (kurz, die Einstellungen bleiben). Code, Doku und gespeicherte
+  Sprache des Browsers. Ein Wechsel übersetzt die Seite an Ort und Stelle (#359): nichts lädt neu – eine Musikdatei
+  spielt weiter, Musikreaktion, Kamera und Traum laufen weiter. Code, Doku und gespeicherte
   Namen sind Englisch (#133), die deutschen Texte liegen in `static/i18n/de.json` – auch die deutschen Namen der
   mitgelieferten Playlists und Musik-Muster („Fire“ heißt auf Deutsch „Feuer“). Terminal-Meldungen (`dream.sh`,
   `dream-cloud`, Autostart) folgen der Systemsprache bzw. `DREAM_LANG=de`. Was die Bühne ans Handy meldet
@@ -317,6 +320,8 @@ mit der GPU gestoppt, deshalb ist der Lauf selbst etwas langsamer als sonst. Sta
   - **● Aufnehmen** fürs Tanz-Labor im Teil „Dream Dance“ der Bewegungskarte, solange das Labor
     auf seiner Seite offen ist.
 - Die Handy-Fernbedienung hat Show, A−/A+ und 🌙 weiterhin; ihre Abschnitte lassen sich durch Tippen auf die Überschrift zuklappen.
+  Auf dem Handy ist ihr Kopf eine Zeile (#360): „Dream“ und **☰** – Entlasten, Reset, Show, A−/A+, 🌙, DE | EN und
+  Vollbild öffnen sich darunter als Menü (Tippen daneben oder Escape schließt es).
 
 - **Rechnen auf:** „Lokal (Mac)“ oder „Cloud-GPU“. Umschalten geht jederzeit, ohne Neustart. Das **Abzeichen** oben
   in der Karte sagt, wer gerade rechnet – „Rechnet gerade: Mac“, „Rechnet gerade: Cloud ✓“, „Mac überbrückt – Cloud:
@@ -915,7 +920,10 @@ Statt eigene Bilder vorzubereiten, lässt du Dream gezielt ein Bild oder einen k
 - **✨ Clip aus dem Traum** (im Clip-Player, Reiter **Video**): Erst das Bild, daraus rechnet Dream 48 Bilder, in denen
   die Kamera langsam hineinzoomt und sich leicht dreht, während der Traum weitermalt (jedes Bild bleibt nah am
   Ausgangsbild, damit nichts verschwimmt). Vorwärts und rückwärts abgespielt ergibt das eine nahtlose Schleife von etwa
-  8 s, die als Quelle „Video“ läuft. Dauer lokal etwa 20–30 s. Der Knopf 🎞 unter einem Bild in der Galerie macht aus
+  8 s, die als Quelle „Video“ läuft. Gemessen auf dem Mac (#361, SD-Turbo, 512 px): etwa 10 s, wenn sonst nichts
+  rechnet, etwa 15–20 s, während der Traum läuft – Clip und Traum nehmen die Grafikkarte abwechselnd, der Traum läuft
+  so lange mit etwa halb so vielen Bildern pro Sekunde. Mit SDXL-Turbo oder 768 px dauert es länger. Der Fortschritt
+  zeigt, wie weit er ist und wie lange es noch etwa dauert. Der Knopf 🎞 unter einem Bild in der Galerie macht aus
   genau diesem Bild einen Clip. Ein solcher Clip ist **temporär**: Er steht mit ⌛ oben in der Clip-Library und ist nach
   einem Neustart von Dream weg, außer du behältst ihn mit **💾 Behalten** (dann kommt er dauerhaft in den
   Library-Ordner).
@@ -1972,7 +1980,8 @@ tuya-local, kennen ein Modell oft auch) – und trage dem Gerät in `~/.config/d
 ```
 
 Dann ist Dream zusätzlich im Heim-WLAN erreichbar – aber nur mit einem geheimen Link. Auf der Bühne **Q** drücken
-(oder „📱 Handy“): ein QR-Code erscheint in einer Ecke der Bühne, mit dem Handy scannen, fertig. Das Handy merkt sich den Zugang.
+(oder „📱 Handy“): ein QR-Code erscheint in einer Ecke der Bühne, mit dem Handy scannen, fertig. Ohne `--lan` sagt
+**Q** nur, wie man Dream fürs Heimnetz startet (#362). Das Handy merkt sich den Zugang.
 Alles, was du am Handy änderst, passiert sofort auf der Bühne. Sprechen am Handy: Diktierfunktion der Tastatur.
 Mehrere Handys gleichzeitig gehen auch.
 

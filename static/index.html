@@ -857,7 +857,7 @@
 
   <div class="row">
     <label>Sensor input (phone on the arm, wristband)</label>
-    <div id="sensstate" style="font-size:12px;color:var(--muted)">no sensor data (OSC port 7020, see README)</div>
+    <div id="sensstate" style="font-size:12px;color:var(--muted)">no sensor data (see README)</div>
     <div id="sensbars" style="font-size:11px;margin-top:4px;height:5.6em;overflow:hidden"></div>
     <div class="btns" style="margin-top:4px">
       <select id="senstarget" style="width:62%"><option value="strength">Transformation</option><option value="mix">Dream share</option><option value="zoom">Zoom pull</option><option value="rot">Rotation</option><option value="hue">Colour drift</option><option value="drift">Drift</option><option value="sens">Music reaction</option><option value="motion_sens">Movement: strength</option><option value="pose_scale">Pose strength</option><option value="master">Master brightness</option><option value="depth_light">Depth light</option><option value="depth_lines">Patterns of light along the contours</option><option value="depth_tempo">Tempo of the light</option><option value="body_amt">More or less transformation of the motif</option><option value="body_grow">How far the material has grown</option></select>
@@ -1122,8 +1122,8 @@
   I18N.apply();
   DreamCommon.fillGpus(document.getElementById('gpu'));   // #231: the cloud GPUs on offer, the default chosen
   document.documentElement.style.setProperty('--off-label', JSON.stringify(T('off')));   // the badge on idle cards
-  document.querySelectorAll('.langsw button').forEach(b => {          // the header switch: the page reloads in it
-    b.setAttribute('aria-pressed', b.dataset.lang === I18N.lang); b.onclick = () => I18N.setLang(b.dataset.lang); });
+  I18N.buttons(document.querySelector('.langsw'));   // #359: the header switch translates in place, the show goes on
+  window.addEventListener('dream-lang', () => document.documentElement.style.setProperty('--off-label', JSON.stringify(T('off'))));
   let sensLive = false;                // a sensor sends values (the status chip)
 (() => {
   'use strict';
@@ -2225,6 +2225,8 @@
   // ---------- playlists: edit and save (in the owner's own file), AI playlist from a keyword ----------
   const plState = t => { $('plstate').textContent = t; };
   let sceneLine = '', heldNames = [];       // which scene plays, and the sliders a hand keeps from it
+  function sceneOff() { if (sceneLine) { sceneLine = ''; plState(''); sceneSync(); } }
+  $('playlist').addEventListener('change', () => { if (!$('playlist').value) sceneOff(); });
   function sceneSync() {
     if (!sceneLine && !heldNames.length) return;
     plState([sceneLine, heldNames.length ? T('stays as you set it: {names}', { names: heldNames.map(n => T(n)).join(', ') }) : ''].filter(Boolean).join(' · '));
@@ -2752,6 +2754,11 @@
     analyser = an;
     if (recDest) srcNode.connect(recDest);             // #276: a recording with sound hears the new input too
   }
+  // #359: what the music does right now – off, on, or "file" with no file to play (the badges must not claim music)
+  function musicNow() {
+    const k = $('music').value;
+    return k === 'off' ? 'off' : k === 'file' && !$('player').getAttribute('src') ? 'nofile' : 'on';
+  }
   $('music').onchange = e => startMusic(e.target.value);
   $('pickaudio').onclick = () => $('audiofile').click();
   $('audiofile').onchange = e => {
@@ -2991,6 +2998,7 @@
         if (k === 'music' && v !== $('music').value) { $('music').value = v; startMusic(v); }
         if (k === 'running' && !!v !== running) toggleRun();
         if (k === 'music_pattern') applyFixedPattern();
+        if (k === 'playlist' && !v) sceneOff();           // #362: no playlist, no "Scene 5/8 · …" left standing
         if (k === 'pose') poseFeed(!!v);
         if (k === 'move_off') moveOff = String(v);
         if (k === 'calib') calibApply(v);
@@ -3985,7 +3993,9 @@
     if (memWarn) add('model', 'err', T('⚠ Memory short – close other programs or AI models (e.g. Ollama)'), '⚠');
     if (apOn()) add('auto', 'on', ap.said || '🤖 Autopilot');
     if ($('playlist').value) add('playlist', 'on', '▶ ' + I18N.name($('playlist').value));
-    if ($('music').value !== 'off') add('music', 'on', T('♪ Music'));
+    // #359: the note shows music only where music sounds – a music file not chosen (yet, or again after a reload) says so
+    if (musicNow() === 'nofile') add('music', 'warn', T('♪ Music file: none chosen – File …'));
+    else if (musicNow() !== 'off') add('music', 'on', T('♪ Music'));
     // movement: the mode, whether it has its source – and in Dream Dance the clutch (released: the dance does nothing)
     if (document.body.classList.contains('flow-missing')) add('move', 'err', T('Movement: no camera'));
     else if (flowOn()) add('move', mo && performance.now() - moAt < 2000 ? 'on' : 'warn', mo && performance.now() - moAt < 2000 ? T('Movement ✓') : T('Movement is starting …'));
@@ -4047,7 +4057,7 @@
   function showSensors(m) {
     if ('rate' in m) {
       sensLive = !!m.rate; $('sensstate').textContent = m.rate ? T('{n} values/s from {s}', { n: m.rate, s: m.source }) + (m.swing != null ? T(' · swing {p} %', { p: Math.round(m.swing * 100) }) : '')
-        + (m.strikes ? T(' · strikes {n}', { n: m.strikes }) : '') : T('no sensor data (OSC port 7020)');   // #240: what set off a flash
+        + (m.strikes ? T(' · strikes {n}', { n: m.strikes }) : '') : T('no sensor data (OSC port {p})', { p: m.port || 7020 });   // #362: the port set   // #240: what set off a flash
       const bars = $('sensbars'); bars.textContent = '';
       for (const [k, v] of Object.entries(m.channels || {})) {
         const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:6px;align-items:center';
@@ -4101,6 +4111,7 @@
     const say = self ? (t, busy) => makeState(busy ? (kind === 'clip' ? T('Making the next clip by itself …') + (pct ? ` ${pct} %` : '') : T('Making the next picture by itself …')) : t, busy) : makeState;
     let made = null;
     const { w, h } = dims(), frames = 48, got = [];
+    let clipT0 = 0;                                  // when the clip's first picture came
     let start = null;
     try {
       if (startUrl) start = await (await fetch(startUrl)).blob();
@@ -4117,7 +4128,12 @@
           const m = JSON.parse(ev.data);
           if (m.type === 'pic' && kind === 'clip') say(T('Picture done, computing the clip …'), true);
           if (m.type === 'frame' && m.n % 6 === 0) pct = Math.round(m.n / m.of * 100);
-          if (m.type === 'frame' && m.n % 6 === 0) say(T('Computing the clip … {p} %', { p: Math.round(m.n / m.of * 100) }), true);
+          if (m.type === 'frame' && !clipT0) clipT0 = performance.now();
+          if (m.type === 'frame' && m.n % 6 === 0) {                      // #361: how far, and about how long still
+            const left = m.n ? (performance.now() - clipT0) / m.n * (m.of - m.n) / 1000 : 0;
+            say(left > 2 ? T('Computing the clip … {p} % · about {s} s left', { p: Math.round(m.n / m.of * 100), s: Math.ceil(left / 5) * 5 })
+              : T('Computing the clip … {p} %', { p: Math.round(m.n / m.of * 100) }), true);
+          }
           if (m.error) err = m.error;
           if (m.done || m.error) s.close();
         };
@@ -4637,7 +4653,7 @@
       return { strength: { music: p.music, body: p.motion }, zoom: { music: modPart.zoom.music(), body: modPart.zoom.body() },
         hue: { music: modPart.hue.music(), body: modPart.hue.body() },
         fx_amt: { music: $('fx_beat').checked ? 0.3 * mu.beatEnv : 0, body: 0.5 * fxBody },
-        beat: mu.beatEnv, clutch: clutchOn(),
+        beat: mu.beatEnv, clutch: clutchOn(), music: musicNow(),
         // the picture or clip fed in: what an own look keeps of the input (null: none the server has – a file picked here)
         src: (mode === 'img' || mode === 'vid') && srcUrl ? { kind: mode, url: srcUrl } : null };
     },
@@ -4788,7 +4804,8 @@
   async function recCmd(arg) {
     if (arg === 'stop') { await recorder.stop(); return; }
     if (arg !== 'start' || recorder.on) return;
-    const wide = $('aspect').value === 'wide', pw = front.naturalWidth || (wide ? 16 : 1), ph = front.naturalHeight || (wide ? 9 : 1);
+    // #362: the format chosen, not the last picture's – right after a switch to 16:9 that one is still square
+    const { w: pw, h: ph } = dims();
     const audio = !!(actx && srcNode && analyser);     // Dream listens to music: its sound comes along, else silent
     recFrameAt = 0;
     await recorder.start({ pw, ph, audio });
@@ -5147,6 +5164,7 @@
     if (mode === 'vid') src = $('vid').src ? (clipPlay.current && clipPlay.current.title ? T('Clip: {t}', { t: clipPlay.current.title }) : srcFrom === 'phone' ? T('Video from the phone') : T('Video'))
       : T('Video – none chosen, dreams on');
     if (mode === 'flow' && !flowOn()) src += T(' – movement is off');
+    if (mode === 'cam' && !devCam() && !$('cam').srcObject) src += T(' – no camera, dreams on');   // #362: say it, not "Camera"
     const g = (mode === 'img' || mode === 'vid') && srcFrom === 'gallery' ? galleryNow.find(x => x.url === srcUrl) : null;
     if (g && g.prompt) src += ' ' + T('“{t}”', { t: g.prompt.slice(0, 40) + (g.prompt.length > 40 ? '…' : '') });
     const p = $('prompt').value.trim();
@@ -5284,12 +5302,19 @@
 
   // ---------- phone remote: the guests' QR code (button, key Q, "QR on the stage" in Dream Control; only with --lan) ----------
   // It stands small in a corner of the stage, for the audience: the dream goes on and the keys keep working.
+  let lanOn = null;                                    // #362: known once /remote-info answered
   function guestCode(show = !document.body.classList.contains('show-qr')) {   // loaded when shown, gone when hidden
+    if (show && lanOn === false) {                     // without --lan there is no code to show: say how, no broken picture
+      statusRow().say(T('The phone remote needs Dream started for the home network: ./dream.sh --lan'), 6000); show = false;
+    }
     document.body.classList.toggle('show-qr', show);
     if (show) $('qrimg').src = '/qr.svg?t=' + Date.now(); else $('qrimg').removeAttribute('src');
   }
   $('qrbtn').onclick = () => guestCode();
+  $('qrimg').onerror = () => { if ($('qrimg').getAttribute('src')) guestCode(false); };   // no code came: no broken picture
   fetch('/remote-info').then(r => r.json()).then(info => {
+    lanOn = !!info.lan;
+    if (info.sensor_port && !sensLive) $('sensstate').textContent = T('no sensor data (OSC port {p})', { p: info.sensor_port });   // #362
     if (!info.lan) return;
     $('qrbtn').style.display = '';
     if (params.get('stage') === '1') { guestCode(true); setTimeout(() => guestCode(false), 30000); }
