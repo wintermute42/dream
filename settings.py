@@ -365,7 +365,7 @@ SETTINGS: dict[str, Setting] = {
     "master": num(1.0, 0.0, 1.0, target=True, step=0.01, label="Master brightness", fmt="pct"),
     "auto": flag(False, label="Autopilot", help="Runs Dream by itself, led by the music."),   # autopilot steers Dream by itself
     "auto_level": num(0.5, 0.0, 1.0, step=0.05, label="Liveliness", fmt="level"),
-    "auto_media": flag(True, label="Make pictures & clips and work them in"),   # … camera/flowtrack only if allowed
+    "auto_media": flag(True, label="Work in clips & pictures that are there"),   # … camera/flowtrack only if allowed
     "auto_cam": flag(False, label="Include the camera"),
     "auto_flow": flag(False, label="Include light trails (when movement is on)"),
     "auto_depth": flag(True, label="Include the depth effects",       # #349

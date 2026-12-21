@@ -662,9 +662,8 @@ Nur Helligkeit und Farbe ändern sich – **im Bild verschiebt und verbiegt sich
     `light_prev`); der Schalter der Drehregler-Box kann jede davon übernehmen, und ein **Knopf** kann „nächste Bewegung des
     Lichts“ nehmen: nach rechts die nächste, nach links die vorige (Schritt für Schritt), Drücken: Kreisen; sein Licht ist
     umso heller, je weiter hinten die Bewegung in der Liste steht.
-  - **Autopilot** (mit „Tiefeneffekte einbeziehen“): Alle zwei bis vier Phrasen wählt er eine Bewegung, die zur Stimmung
-    passt – ruhig: Atmen, Kreisen oder Wasserlicht, lebhaft: Ringe, Gitter, Lichtscheiben oder Wellen –, und ein Drop lässt die Ringe laufen. Eine von Hand
-    gewählte Bewegung bleibt eine Weile.
+  - **Autopilot** (mit „Tiefeneffekte einbeziehen“): Jedes Kapitel hat seine Lichtbewegung oder keine, und eine
+    Variation kann sie ändern (#366). Eine von Hand gewählte Bewegung bleibt bis zum nächsten Wechsel im Kapitel.
 - **Gesichter bleiben fast frei:** Dream sucht Gesichter mit Apples Vision, nur auf diesem Mac, und nimmt die Muster dort auf
   ein Fünftel zurück. Es merkt sich nur ihren Platz im Bild (bis zu vier). Auch wo das Bild feine Einzelheiten hat, etwa
   Augen und Haare, treten die Muster zurück.
@@ -814,45 +813,62 @@ Was es hat, von oben nach unten – ein Fenster, nichts blendet von selbst ein o
 
 ### Autopilot
 
-Der Autopilot steuert Dream von selbst und abwechslungsreich, geführt von der Musik. Einschalten mit
+Der Autopilot steuert Dream von selbst: Er führt Regie in Kapiteln (siehe unten), geführt von der Musik. Einschalten mit
 **„🤖 Autopilot“** unter der Vorschau (oder am Handy in der Karte „Autopilot“). In der Karte „Autopilot“:
 **Lebendigkeit** (ruhig … wild) – sie hat Vorrang: Sie legt fest, wie dynamisch das Bild ist (Regler-Ausschläge,
 Tempo der Wechsel, Effekte, Tempo vor Qualität); die Musik-Erkennung kommt nur obendrauf. **Ruhig** heißt ruhig und
 fließend: kein Flackern, keine Blitze, keine Rucke oder Sprünge (nur das weiche Muster „Fluss“), lange Überblendungen,
 Regler gleiten langsam, Wechsel nur alle 16 Takte, höchstens sanfte Effekte (Wellen, Nachleuchten, Spiegel, Mandala).
 **Wild** heißt Power: volle Regler-Ausschläge, alle Effekte in voller Stärke, kräftiger Puls und Blitz auf den Beat,
-die harten Muster (Puls, Ruck, Sprung) im schnelleren Wechsel, Wechsel alle 4 Takte. **Bilder & Clips erzeugen**,
-**Kamera einbeziehen**, **Leuchtspuren einbeziehen** (nur wenn die Bewegung an ist). Kamera und Leuchtspuren nimmt er nur
-dazu, wenn das Häkchen gesetzt ist.
+die harten Muster (Puls, Ruck, Sprung) im schnelleren Wechsel, Wechsel alle 4 Takte. **Vorhandene Clips & Bilder
+einbauen**, **Kamera einbeziehen**, **Leuchtspuren einbeziehen** (nur wenn die Bewegung an ist). Kamera und
+Leuchtspuren nimmt er nur dazu, wenn das Häkchen gesetzt ist.
+
+- **Er führt Regie in Kapiteln (#366):** Der Autopilot würfelt nicht. Er spielt ein **Kapitel** nach dem anderen,
+  jedes etwa zwei bis vier Minuten (ruhig: länger). Ein Kapitel ist eine Idee: ein **Motiv** (eine Szene deiner
+  Playlists), eine **Stilwelt**, eine **Kamerabewegung** (sie steht, treibt, zieht nach innen, schiebt nach außen,
+  dreht, reist nach innen, fliegt durch den Tunnel), höchstens **eines, das das Motiv auflöst** (ein Effekt oder das
+  verwandelte Motiv, nie beides), eine **Bewegung des Tiefenlichts** und wie sich die **Farben** verhalten. Das spielt
+  er als Thema mit zwei bis vier **Variationen**, und jede Variation ändert genau eine Sache: dasselbe Motiv in einer
+  anderen Welt, durch einen Effekt, mit anderer Bewegung, ein verwandtes Motiv derselben Playlist … Ein Kapitel hat
+  einen Bogen: Es baut sich auf, steigt und fällt oder beruhigt sich. Das nächste Kapitel ist ein **Kontrast**, und was
+  am längsten nicht dran war, kommt zuerst: Jede Welt, jeder Effekt, jede Bewegung, jeder Look kommt an die Reihe,
+  bevor sich etwas wiederholt, auch über einen Neustart hinweg (die Bühne merkt sich, was gespielt wurde). Jedes dritte
+  Kapitel lässt das Motiv klar, damit das Bild nicht immer abstrakter wird; in „Nur Traum“ wird jedes neue Motiv als
+  frisches Schlüsselbild eingelegt (#355).
+  **Die Lebendigkeit bestimmt die Mittel:** Ruhig hat die stehende und treibende Kamera, Wellen und Nachleuchten,
+  ruhende Farben; ab mittel kommen Kaleidoskop, Feedback und das drehende Bild dazu; Tunnel, Pixel, Raster und Glitch
+  erst, wenn es wild ist. Drehst du die Lebendigkeit weit, endet ein Kapitel, das nicht mehr passt, sofort.
+  Die Zeile unter der Vorschau sagt es: das Kapitel, wo es steht (2/4), was er jetzt macht und was dann kommt.
+  **Nächste Szene** (der Knopf, Dream Control, ein MIDI-Knopf) geht zum nächsten Kapitel. Ein Motiv, das du tippst,
+  bleibt zwei Minuten, dann spielt das nächste Kapitel dieses Motiv mit Variationen. Dein eigener Bildstil und deine
+  Inspirationen bleiben, bis ein Kapitel eigene mitbringt. Solange er Regie führt, ruht deine Playlist (die Liste
+  zeigt „aus“); schaltest du den Autopiloten aus, läuft die Playlist wieder.
 
 - **Musik führt:** Musik unter „Musik“ einschalten (Mikrofon oder Datei). Phrasen von 8 Takten sind seine Zeitpunkte
   für Wechsel; die Lautstärke (gemessen an der Musik selbst) bestimmt die Stimmung von ruhig bis wild; ein Break
-  beruhigt, ein Drop gibt einen Umbruch (nächste Szene, bzw. zurück in den Traum). Ohne Musik hat er einen eigenen,
+  beruhigt, ein Drop gibt einen Umbruch (die nächste Variation des Kapitels, bzw. zurück in den Traum). Ohne Musik hat er einen eigenen,
   ruhigen Takt (alle 12–26 s). Ruhige Phasen braucht er nicht: Bleibt die Musik durchgehend gleich laut, hält eine
-  eigene langsame Welle die Stimmung in Bewegung, und Bilder/Clips kommen dann trotzdem (spätestens eine Minute
-  nach ihrer Zeit). Auch sehr laute, dichte Musik erkennt die Beat-Erkennung zuverlässig.
-- **Tiefeneffekte (#349):** Ist **Tiefeneffekte einbeziehen** angehakt (das ist die Vorgabe), gleiten **Licht um das
-  Motiv und dahinter** und **Lichtmuster entlang der Konturen** mit der Stimmung, wenig bei ruhiger, viel bei wilder.
-  Ab und zu **verwandelt er das Motiv** für ein oder zwei Phrasen, im Look der Stilwelt oder als Lichtringe: Es wächst
-  aus den Konturen heraus und zieht sich dorthin zurück. Ein Drop bringt es kräftig (nicht beim ruhigen Autopiloten).
-  Dafür wird die Tiefe jedes Bildes berechnet, das kostet auf dem Mac etwas Rechenzeit; ohne Haken bleiben die
-  Tiefeneffekte deiner Hand überlassen. Den Traum als Material wählt er nie.
-- **Traum:** Verwandlung, Traum-Anteil, Zoom (auch mal heraus), Drehung (wechselt die Richtung), Farbdrift und Drift
-  gleiten weich zur Stimmung – nie Sprünge.
+  eigene langsame Welle die Stimmung in Bewegung, und die Kapitel gehen in ihrem eigenen Tempo weiter. Auch sehr laute, dichte Musik erkennt die Beat-Erkennung zuverlässig.
+- **Tiefeneffekte (#349):** Ist **Tiefeneffekte einbeziehen** angehakt (das ist die Vorgabe), sagt das Kapitel, ob
+  das **Licht um das Motiv und dahinter** zu sehen ist, **wie es sich bewegt** und ob das **Motiv verwandelt** wird
+  (im Look der Stilwelt oder als Lichtringe); die Stärke folgt dem Bogen des Kapitels. Dafür wird die Tiefe jedes
+  Bildes berechnet, das kostet auf dem Mac etwas Rechenzeit; ohne Haken bleiben die Tiefeneffekte deiner Hand
+  überlassen. Den Traum als Material wählt er nie.
+- **Traum:** Verwandlung, Traum-Anteil, Zoom, Drehung, Farbdrift und Drift gleiten weich dorthin, wo das Kapitel sie
+  haben will – nie Sprünge. Unter einem Effekt oder einem verwandelten Motiv bleibt die Verwandlung niedriger, damit
+  das Motiv erhalten bleibt.
 - **Musik-Charakter:** Aus Tempo, Beat-Regelmäßigkeit, Dynamik und dem Verhältnis Bass zu Höhen erkennt er grob, wie
   die Musik wirkt: **ruhig/flächig** (kein Beat oder langsam), **treibend** (gleichmäßiger Beat ab ~112 BPM),
   **gebrochen** (Beat fällt oft aus dem Raster), **dunkel/bassig**, **hell/glitzernd**. Der Charakter wechselt erst,
   wenn er 6 s anhält, und steht im Chip. Er färbt die Regler, hängt passende Wörter an den Prompt, den die KI bekommt
-  (der sichtbare Prompt bleibt, z. B. „psychedelic tunnel, kaleidoscope, fractal patterns, neon“ bei treibend), und
-  wählt passende Playlists (treibend: Psychedelisch, Retro, Stadt …; ruhig: Ruhe, Wasser, Natur …).
-- **Effekte:** Ab etwa einem Drittel Lebendigkeit legt er Effekte über das Bild, dazu Tunnel-Puls und Lichtblitz –
-  auf die Beats der Musik, ohne Beat auf einen eigenen Puls (je wilder, desto schneller). Die Palette: Kaleidoskop,
-  Mandala, Spiegel, Endlos-Tunnel, Wellen, Rückkopplung, Nachleuchten, Pixel, Raster (Punkte oder Linien),
-  RGB-Versatz, Glitch-Streifen, Farbrotation und – selten und kurz, nur auf Drops – Invertieren. Er stellt daraus
-  Sets zusammen (ruhig: 1 Effekt, wild: 3), passend zum Musik-Charakter (treibend z. B. Tunnel, Rückkopplung,
-  Mandala; gebrochen Glitch, RGB-Versatz, Pixel; ruhig Wellen, Nachleuchten, Spiegel), wechselt sie auf Phrasen,
-  Drops und bei neuem Charakter, blendet in ~1,5 s über und wiederholt die letzten Sets nicht. Welches Set gerade
-  läuft, steht kurz im Chip. Die Stärke bestimmt die Lebendigkeit; ein Beat und treibende (oder gebrochene) Musik
+  (der sichtbare Prompt bleibt, z. B. „psychedelic tunnel, kaleidoscope, fractal patterns, neon“ bei treibend).
+- **Effekte:** Das Kapitel nennt seinen Effekt – einen zur Zeit, und viele Kapitel haben keinen –, dazu Tunnel-Puls
+  und Lichtblitz auf die Beats der Musik, ohne Beat auf einen eigenen Puls (je wilder, desto schneller). Die Palette:
+  Kaleidoskop, Mandala, Spiegel, Endlos-Tunnel, Wellen, Rückkopplung, Nachleuchten, Pixel, Raster (Punkte oder
+  Linien), RGB-Versatz, Glitch-Streifen, Farbrotation und – selten und kurz, nur auf Drops – Invertieren. Ein Effekt
+  blendet in ~1,5 s ein und aus. Seine Stärke folgt dem Bogen des Kapitels und der Lebendigkeit; ein Beat und
+  treibende (oder gebrochene) Musik
   legen etwas drauf, ruhige Musik nimmt etwas weg. Kein Stroboskop, keine harten Schwarzbilder. Die Effekte laufen
   mit voller Bildrate (60 fps), egal wie schnell die KI rechnet (auf dem Mac mit Grafikchip gemessen: 60 fps mit
   drei Effekten), und erscheinen auch im Ausgabefenster (Beamer, WLAN-Ausgabe), nicht aber in Syphon.
@@ -885,15 +901,22 @@ dazu, wenn das Häkchen gesetzt ist.
   Überblendungen und **Tempo vor Qualität**: 1 Schritt und 384 px (etwa doppelt so viele KI-Bilder pro Sekunde,
   gröber). Unter wild stellt er Qualität und Auflösung zurück. Hast du sie selbst verstellt, lässt er sie in Ruhe.
 - **Treibende Musik** (gleichmäßiger Beat ab ~100 BPM) färbt zusätzlich: mehr Tunnel-Sog, schnellere Drehung und
-  Farbdrift, psychedelische Wörter im Prompt, Playlists wie „Psychedelisch“. Ein Break schaltet den Charakter nicht
+  Farbdrift, psychedelische Wörter im Prompt. Ein Break schaltet den Charakter nicht
   gleich auf ruhig.
-- **Szenen & Playlists:** nächste Szene alle 2–4 Phrasen (je wilder, desto öfter) und bei Drops; alle paar Minuten
-  eine andere Playlist. Ist keine gewählt, wählt er eine.
-- **Quelle:** meist der Prompt-Traum. Alle paar Minuten (eher in ruhigen Momenten) rechnet er ein Bild oder einen
-  Clip aus der aktuellen Szene oder nimmt etwas aus der Galerie, lässt es ein, zwei Phrasen laufen und kehrt dann
-  nahtlos in den Traum zurück (aus dem Bild heraus, ohne Neustart).
-- **Deine Hand hat Vorrang:** Was du am Mac, am Handy oder per MIDI verstellst, lässt er 1 Minute in Ruhe; eine
-  selbst gewählte Quelle, Playlist oder einen getippten Prompt 2 Minuten.
+- **Motive & Playlists:** Die Motive sind die Szenen all deiner Playlists (die mitgelieferten, deine eigenen, die
+  der KI); der Autopilot nimmt eine Playlist nach der anderen, so wechseln die Themen. Während er Regie führt, ruht
+  die Playlist selbst („Playlist: aus“) – ihre Szenen würden das Motiv mitten im Kapitel wechseln. Ein **Drop** bringt
+  sofort die nächste Variation des Kapitels. Wählst du selbst eine Playlist, läuft sie ihre zwei Minuten, wie du sie
+  gewählt hast; danach nehmen die nächsten drei Kapitel ihre Motive aus ihr.
+- **Eingang:** Er bleibt im Traum. Höchstens einmal pro Kapitel, in einem ruhigen Teil, kommt für eine halbe Minute
+  etwas Vorhandenes dazu – ein Clip der gezeigten Stilwelt oder der Library, ein Bild der Galerie, die Kamera oder die
+  Leuchtspuren, wenn angehakt –, dann geht der Traum nahtlos aus diesem Bild heraus weiter, ohne Neustart. Eigene
+  Bilder oder Clips erzeugt er dafür nicht (dafür ist „✨ Automatik“ bei den Eingängen Bild und Video da).
+- **Deine Hand hat Vorrang:** Was du am Mac, am Handy oder per MIDI verstellst, lässt er 1 Minute in Ruhe; einen
+  selbst gewählten Eingang, eine Playlist oder einen getippten Prompt 2 Minuten. Eine Welt, einen Effekt, einen Look
+  oder eine Lichtbewegung, die du gewählt hast, behält er bis zum nächsten Wechsel dieses Reglers im Kapitel. Ist „Von
+  selbst durch die Welten wandern“ aus, lässt der Autopilot die Stilwelt in Ruhe; ist es an, führt der Autopilot die
+  Welten, und Dreams eigenes Wandern wartet.
 - **Was er steuert, ist eingefärbt:** Läuft der Autopilot, liegt hinter allem, was er verstellen darf, ein dezenter
   blauer Ton, und die Karte zeigt im Titel 🤖. Getönt sind die Traum-Regler
   (Verwandlung, Traum-Anteil, Zoom-Sog, Drehung, Farbdrift, Drift), Eingang, Prompt, Playlist, die Effekte und bei
@@ -1050,9 +1073,9 @@ solange keiner läuft).
   steht in der Liste – der Titel ist der Dateiname (im Finder umbenennen), Vorschaubild und Länge macht Dream selbst
   (ffmpeg; abgelegt in `~/.local/state/dream/library-thumbs/`). Im Browser läuft ein Video nur in einem Format, das
   Chrome abspielt (H.264 oder VP9; HEVC-`.mov` eventuell nicht).
-- **Autopilot:** spielt ab und zu einen Clip der gezeigten Stilwelt ein (die Clips des Unterbewusstseins kennen ihre),
-  Favoriten dreimal so oft, und macht mit den Clips dieser Welt weiter. Während zwei Welten ineinander überblenden, nimmt
-  er die Welt, der das Bild näher ist.
+- **Autopilot:** spielt höchstens einmal pro Kapitel für etwa eine halbe Minute einen Clip der gezeigten Stilwelt ein
+  (die Clips des Unterbewusstseins kennen ihre), Favoriten dreimal so oft; ohne einen solchen irgendeinen Clip der
+  Library. Während zwei Welten ineinander überblenden, nimmt er die Welt, der das Bild näher ist.
 - **Dateien:** `~/Pictures/Dream/Library/` (der Speicherordner, `DREAM_SAVE_DIR`). Neben einem Clip können zwei
   gleichnamige Dateien liegen: `.jpg` (sein Bild) und `.json` (Titel, Prompt, Welt, die Akte einer Szene, Modell,
   Lizenz, Datum). Favoriten und Collections stehen nach Dateinamen in `~/.config/dream/library.json`. Kein DXV:

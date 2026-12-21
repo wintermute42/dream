@@ -1,0 +1,239 @@
+// #366: the autopilot's direction – chapters, a theme with variations, contrast, the whole of Dream within liveliness.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const D = require('../../static/director.js');
+
+// a seeded random, so a run is the same every time
+const seeded = s => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+const CAT = {
+  world: ['classic', 'ink', 'glass', 'smoke'],
+  layer: ['kaleido', 'mandala', 'mirror', 'tunnel', 'waves', 'feedback', 'trails', 'pixel', 'raster', 'rgb', 'glitch', 'hue'],
+  body: ['stone', 'water', 'light'], light: ['wander', 'rings', 'grid', 'breathe'], style: ['watercolour', 'papercut'],
+  motifs: Array.from({ length: 30 }, (_, i) => ({ text: `a quiet invented motif number ${i} with soft light and slow shapes`, list: ['One', 'Two', 'Three'][i % 3] })),
+};
+const make = (seed = 7) => { const d = D.create({ rnd: seeded(seed) }); d.catalog(CAT); return d; };
+/** play for `mins` minutes at this liveliness, two steps a second; → every step's result */
+function play(d, level, mins, from = 0) {
+  const out = [];
+  for (let t = from; t < from + mins * 60000; t += 500) out.push({ t, ...d.step({ now: t, level, mood: 0.5, visits: true }) });
+  return out;
+}
+const chaptersOf = run => run.filter(r => r.fresh).map(r => r.chapter);
+
+test('a chapter is a theme with variations: each variation changes exactly one thing', () => {
+  for (const level of [0, 0.4, 1]) {
+    const d = make(3);
+    for (let i = 0; i < 12; i++) {
+      const c = d.plan({ level });
+      assert.ok(c.motif.split(' ').length >= 6);
+      assert.ok(c.variations.length >= 2 && c.variations.length <= 5, 'variations: ' + c.variations.length);
+      const cur = { ...c };
+      for (const v of c.variations) {
+        assert.ok(D.VARY.includes(v.vary));
+        assert.notEqual(v.to, cur[v.vary], 'a variation changes something');
+        cur[v.vary] = v.to;
+        assert.ok(!(cur.body && D.ABSTRACT.includes(cur.layer)), 'never a transformed motif and an abstracting effect at once');
+      }
+      assert.equal(new Set(c.variations.map(v => v.vary)).size, c.variations.length, 'each variation another kind of change');
+      assert.ok(c.secs >= D.SECS[0] && c.secs <= D.SECS[1]);
+    }
+  }
+});
+
+test('liveliness decides the means: calm has no tunnel, no glitch, no glowing colours', () => {
+  const calm = chaptersOf(play(make(1), 0.1, 90));
+  assert.ok(calm.length >= 10);
+  for (const c of calm) {
+    const all = [c, ...c.variations.reduce((a, v) => [...a, { ...a[a.length - 1], [v.vary]: v.to }], [c])];
+    for (const s of all) {
+      assert.ok(D.allowed('move', s.move, 0.1), s.move);
+      assert.ok(D.allowed('layer', s.layer, 0.1), s.layer);
+      assert.ok(D.allowed('colour', s.colour, 0.1), s.colour);
+    }
+  }
+  const wild = chaptersOf(play(make(1), 1, 90));
+  assert.ok(wild.some(c => c.move === 'tunnel' || c.variations.some(v => v.to === 'tunnel')), 'wild flies through the tunnel');
+  assert.ok(wild.every(c => c.move !== 'still'), 'wild never stands');
+});
+
+test('the whole of Dream is played before anything repeats often: every world, movement and kind of chapter comes', () => {
+  const run = play(make(11), 0.6, 120), cs = chaptersOf(run);
+  const seen = k => new Set(cs.flatMap(c => [c[k], ...c.variations.filter(v => v.vary === k).map(v => v.to)]).filter(Boolean));
+  assert.deepEqual([...seen('world')].sort(), [...CAT.world].sort());
+  assert.deepEqual([...seen('body')].sort(), [...CAT.body].sort());
+  assert.deepEqual([...seen('light')].sort(), [...CAT.light].sort());
+  for (const m of D.MOVES.filter(m => D.allowed('move', m, 0.6))) assert.ok(seen('move').has(m), m);
+  for (const l of CAT.layer.filter(l => D.allowed('layer', l, 0.6))) assert.ok(seen('layer').has(l), l);
+  // contrast: two chapters in a row never share world and movement, and never the same motif
+  for (let i = 1; i < cs.length; i++) {
+    assert.ok(cs[i].world !== cs[i - 1].world || cs[i].move !== cs[i - 1].move, 'chapter ' + i + ' is a contrast');
+    assert.notEqual(cs[i].motif, cs[i - 1].motif);
+  }
+  // not every chapter takes the motif apart: clear chapters come as often as the others
+  const clear = cs.filter(c => !D.abstracting(c)).length;
+  assert.ok(clear >= cs.length / 4 && clear <= cs.length * 0.75, `clear chapters: ${clear} of ${cs.length}`);
+  assert.ok(new Set(cs.map(c => c.motif)).size >= Math.min(cs.length, 25), 'motifs do not repeat while there are new ones');
+});
+
+test('within a chapter only what a variation names changes, and it says what it does and what comes', () => {
+  const d = make(5), run = play(d, 0.5, 30);
+  let sets = 0;
+  for (let i = 1; i < run.length; i++) {
+    const r = run[i], keys = Object.keys(r.set);
+    if (r.fresh) continue;
+    if (keys.length) {
+      sets++;
+      assert.equal(keys.filter(k => k !== 'inspire').length, 1, 'one thing at a time: ' + keys.join());
+      assert.ok(r.say.part > 1);
+    }
+    assert.ok(r.say.now && r.say.title, 'it always says what it does');
+    assert.ok(r.say.next, 'and what comes next');
+  }
+  assert.ok(sets >= 10);
+  const last = run[run.length - 1];
+  assert.ok(last.say.part >= 1 && last.say.part <= last.say.parts);
+});
+
+test('the sliders stay in their ranges, an abstracting chapter keeps the motif under it, the arc is felt', () => {
+  for (const level of [0, 0.5, 1]) {
+    for (const r of play(make(9), level, 40)) {
+      const t = r.targets;
+      assert.ok(t.strength >= 0.22 && t.strength <= 0.7, 'strength ' + t.strength);
+      assert.ok(t.zoom >= -0.04 && t.zoom <= 0.06 && Math.abs(t.rot) <= 3 && t.hue >= 0 && t.hue <= 20);
+      assert.ok(t.fx_amt >= 0 && t.fx_amt <= 1 && t.body_amt >= 0 && t.body_amt <= 1 && t.depth_light <= 1);
+    }
+  }
+  const heavy = D.targets({ move: 'drift', layer: 'kaleido', colour: 'shift' }, 1, 1), clear = D.targets({ move: 'drift', layer: '', colour: 'shift' }, 1, 1);
+  assert.ok(heavy.strength < clear.strength && heavy.strength <= 0.58);
+  assert.ok(D.arcAt('rise', 0.95) > D.arcAt('rise', 0.1) && D.arcAt('fall', 0.95) < D.arcAt('fall', 0.1));
+  assert.ok(D.arcAt('wave', 0.5) > D.arcAt('wave', 0.05) && D.arcAt('wave', 0.5) > D.arcAt('wave', 0.98));
+  assert.equal(D.targets({ move: 'still', layer: '', colour: 'calm' }, 0.5, 0.2).zoom, 0);
+});
+
+test('a chapter from elsewhere passes the gate, is played first and fitted to the liveliness', () => {
+  const good = { title: 'Glass garden', why: 'a calm contrast', motif: 'a garden of glass flowers under a pale morning sky', world: 'glass', move: 'tunnel', layer: 'glitch',
+    body: 'stone', light: 'rings', colour: 'vivid', arc: 'rise', secs: 9999, inspire: ['dew', 'x|y', 'third'],
+    variations: [{ vary: 'world', to: 'nowhere' }, { vary: 'move', to: 'tunnel' }, { vary: 'layer', to: 'kaleido', say: 'through a kaleidoscope' }, { vary: 'colour', to: 'calm' }, { vary: 'bogus', to: 1 }] };
+  const c = D.normalise(good, CAT);
+  assert.equal(c.secs, 360);
+  assert.equal(c.layer, '', 'a transformed motif and an abstracting effect: the effect goes');
+  assert.deepEqual(c.variations.map(v => v.vary), ['colour'], 'unknown values, no change and two-at-a-time fall away');
+  assert.equal(c.inspire.length, 2);
+  assert.ok(!c.inspire.some(w => /[|]/.test(w)));
+  assert.equal(D.normalise({ motif: 'too short' }, CAT), null);
+  assert.equal(D.normalise(null, CAT), null);
+  assert.equal(D.normalise({ motif: 'a garden of glass flowers under a pale sky', world: '<script>' }, CAT).world, '');
+  const calm = D.fit(c, 0.1, CAT);
+  assert.ok(D.allowed('move', calm.move, 0.1) && D.allowed('colour', calm.colour, 0.1));
+
+  const d = make(2);
+  play(d, 0.5, 1);
+  assert.equal(d.offer([good, { motif: 'x' }], 'claude'), 1);
+  d.skip(60000);
+  const r = d.step({ now: 60001, level: 0.5 });
+  assert.ok(r.fresh);
+  assert.equal(r.say.title, 'Glass garden');
+  assert.equal(r.say.by, 'claude');
+  assert.equal(r.set.prompt, c.motif);
+});
+
+test('it asks for a plan only when it has none, the drop turns to the next part, the memory survives a restart', () => {
+  const d = make(4);
+  assert.equal(d.wants(0), false);
+  const first = d.step({ now: 0, level: 0.5 });
+  assert.ok(first.fresh && first.set.prompt);
+  assert.equal(d.wants(1000), false);
+  const dur = first.chapter.secs * 1000;
+  assert.equal(d.wants(dur * 0.5), true);
+  d.offer([{ motif: 'a slow river of light between dark hills at night' }], 'local');
+  assert.equal(d.wants(dur * 0.5), false);
+  const a = d.step({ now: 1000, level: 0.5 });
+  d.drop(1500);
+  const b = d.step({ now: 2000, level: 0.5 });
+  assert.equal(b.say.part, a.say.part + 1);
+  assert.ok(!b.fresh);
+
+  const m = JSON.parse(JSON.stringify(d.memory())), e = D.create({ rnd: seeded(4) });
+  e.catalog(CAT); e.restore(m);
+  const played = first.chapter.world, next = e.plan({ level: 0.5 });
+  assert.notEqual(next.world, played, 'after a restart the world just played does not come first');
+  e.restore({ v: 99 }); e.restore(null);                                   // an unknown memory: ignored
+});
+
+test('a visit comes at most once per chapter and only when the stage allows it', () => {
+  const run = play(make(6), 0.6, 60), cs = run.filter(r => r.fresh).length;
+  const visits = run.filter(r => r.visit).length;
+  assert.ok(visits >= 1 && visits <= cs, `${visits} visits in ${cs} chapters`);
+  const d = make(6);
+  let none = 0;
+  for (let t = 0; t < 30 * 60000; t += 500) none += d.step({ now: t, level: 0.6, visits: false }).visit ? 1 : 0;
+  assert.equal(none, 0);
+});
+
+test('it takes over the motif that shows, a hand\'s playlist leads the next chapters, liveliness turned far begins anew', () => {
+  const d = make(8), mine = 'a red paper lantern drifting over a quiet lake at dusk';
+  const r = d.step({ now: 0, level: 0.5, prompt: mine, keep: true });
+  assert.equal(r.set.prompt, mine, 'the first chapter keeps what is there');
+  assert.equal(r.cur.motif, mine);
+  d.prefer('Two');
+  const lists = [];
+  for (let i = 1; i <= 5; i++) { d.skip(i * 1000); const c = d.step({ now: i * 1000 + 1, level: 0.5 }).chapter; lists.push(c.list); }
+  assert.deepEqual(lists.slice(0, 3), ['Two', 'Two', 'Two'], 'three chapters from the chosen list: ' + lists.join());
+  assert.notEqual(lists[3], 'Two', 'then the others have their turn again');
+
+  // wild chapter, then liveliness goes to calm: what calm does not have ends the chapter
+  const w = make(12);
+  let t = 0, res = w.step({ now: t, level: 1 });
+  while (D.allowed('move', res.cur.move, 0.05) && D.allowed('layer', res.cur.layer, 0.05) && D.allowed('colour', res.cur.colour, 0.05)) { w.skip(t += 1000); res = w.step({ now: t += 1, level: 1 }); }
+  const calm = w.step({ now: t + 500, level: 0.05 });
+  assert.ok(calm.fresh, 'a new chapter');
+  assert.ok(D.allowed('move', calm.cur.move, 0.05) && D.allowed('layer', calm.cur.layer, 0.05) && D.allowed('colour', calm.cur.colour, 0.05));
+});
+
+test('every movement of the camera moves it its own way: the journey and the tunnel are the fastest', () => {
+  const zoom = move => D.targets({ move, layer: '', body: '', light: '', colour: 'shift' }, 0.8, 0.8).zoom;
+  assert.ok(zoom('tunnel') > zoom('travel') && zoom('travel') > zoom('pull') && zoom('pull') > zoom('drift'), D.MOVES.map(zoom).join(' '));
+  assert.equal(new Set(D.MOVES.map(m => JSON.stringify(D.targets({ move: m, layer: '', body: '', light: '', colour: 'shift' }, 0.8, 0.8)))).size, D.MOVES.length);
+});
+
+test('what the owner had set stays: no picture style and no inspirations are taken away that the director did not set', () => {
+  const d = make(5), first = d.step({ now: 0, level: 0.5, prompt: 'an invented motif that shows right now on the stage', keep: true });
+  assert.ok(!('inspire' in first.set), 'the inspirations stay');
+  if (!first.chapter.style) assert.ok(!('style' in first.set), 'the picture style stays');
+  // a chapter with a style sets it, the next one without takes it away again; forgotten (a hand's), it stays
+  const styled = { motif: 'an invented motif of glass towers over a quiet sea', style: 'papercut', secs: 60, variations: [] };
+  const plain = { motif: 'an invented motif of red dunes under a pale moon', secs: 60, variations: [] };
+  const e = make(5); e.offer([styled, plain], 'test');
+  assert.equal(e.step({ now: 0, level: 0.5 }).set.style, 'papercut');
+  let t = 0, r; do { t += 500; r = e.step({ now: t, level: 0.5 }); } while (!r.fresh);
+  assert.equal(r.set.style, '', 'its own style goes with its chapter');
+  // a hand moved it: the chapter takes its own up again, and a chapter without one leaves the hand's
+  const f = make(5); f.offer([styled, plain], 'test'); f.step({ now: 0, level: 0.5 }); f.forget('style');
+  assert.equal(f.step({ now: 500, level: 0.5 }).set.style, 'papercut');
+  t = 500; do { t += 500; r = f.step({ now: t, level: 0.5 }); } while (!r.fresh);
+  f.forget('style');
+  assert.ok(!('style' in f.step({ now: t + 500, level: 0.5 }).set));
+  // switched off and on: everything is told again
+  const g = make(5); g.step({ now: 0, level: 0.5 }); g.reset();
+  assert.ok('prompt' in g.step({ now: 500, level: 0.5 }).set);
+});
+
+test('a playlist chosen by hand leads at once, also when the next chapter was already planned', () => {
+  const d = make(9);
+  let t = 0, r; do { t += 500; r = d.step({ now: t, level: 0.5 }); } while (r.progress < 0.7);   // the next chapter is planned
+  assert.ok(d.played().next);
+  d.prefer('Two'); d.skip(t);
+  r = d.step({ now: t + 500, level: 0.5 });
+  assert.ok(r.fresh && CAT.motifs.some(m => m.list === 'Two' && m.text === r.chapter.motif), r.chapter.motif);
+});
+
+test('fitted to another liveliness a chapter still has one thing at a time', () => {
+  for (const layer of D.ABSTRACT.concat('trails', 'waves', 'hue')) for (const L of [0, 0.3, 0.5, 0.7, 0.9, 1]) {
+    const c = D.fit({ motif: 'm', move: 'drift', colour: 'shift', layer, body: 'stone', variations: [{ vary: 'layer', to: 'glitch' }, { vary: 'layer', to: 'trails' }] }, L, CAT);
+    const cur = { ...c };
+    assert.ok(!(cur.body && D.ABSTRACT.includes(cur.layer)), `${layer} at ${L}: ${cur.layer}`);
+    for (const v of c.variations) { cur[v.vary] = v.to; assert.ok(!(cur.body && D.ABSTRACT.includes(cur.layer)), `${layer} at ${L}: variation ${v.to}`); }
+  }
+});

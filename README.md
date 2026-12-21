@@ -634,9 +634,8 @@ colour change – **nothing in the picture moves or bends, so a face stays the f
     `light_prev`); the knob box's switch can take any of them, and a **knob** can take “next movement of the light”: turned
     right the next way, left the one before (one step at a time), pressed: circling; its light is brighter the further on
     the way is.
-  - **Autopilot** (with “Include the depth effects”): every two to four phrases it chooses a way that fits the mood –
-    calm: breathing, circling or the water light, lively: rings, the grid, the sheets or the waves –, and a drop sets the rings running. A way you choose by hand
-    stays for a while.
+  - **Autopilot** (with “Include the depth effects”): each chapter has its way of the light, or none, and a variation
+    may change it (#366). A way you choose by hand stays until the chapter's next change.
 - **Faces stay nearly free:** Dream looks for faces with Apple's Vision, on this Mac only, and takes the patterns back to a
   fifth there. It keeps nothing but their place in the picture (up to four). Where the picture has fine detail, such as
   eyes and hair, the patterns step back as well.
@@ -778,44 +777,60 @@ What it has, from top to bottom – one window, nothing shows or hides by itself
 
 ### Autopilot
 
-The autopilot runs Dream by itself, varied, led by the music. Switch it on with **“🤖 Autopilot”** below the preview
+The autopilot runs Dream by itself: it directs the show in chapters (see below), led by the music. Switch it on with **“🤖 Autopilot”** below the preview
 (or on the phone in the Autopilot card). In the Autopilot card: **Liveliness** (calm … wild) – it has priority: it
 sets how dynamic the picture is (slider swings, pace of changes, effects, speed before quality); the music detection
 only comes on top. **Calm** means calm and flowing: no flicker, no flashes, no jolts or jumps (only the soft pattern
 “Flow”), long blends, sliders glide slowly, changes only every 16 bars, at most gentle effects (waves, afterglow,
 mirror, mandala). **Wild** means power: full slider swings, all effects at full strength, strong pulse and flash on
-the beat, the hard patterns (Pulse, Jolt, Jump) changing faster, changes every 4 bars. **Make pictures & clips**,
-**Include the camera**, **Include light trails** (only when movement is on): camera and light trails are only used
-when ticked.
+the beat, the hard patterns (Pulse, Jolt, Jump) changing faster, changes every 4 bars. **Work in clips & pictures
+that are there**, **Include the camera**, **Include light trails** (only when movement is on): camera and light
+trails are only used when ticked.
+
+- **It directs in chapters (#366):** the autopilot does not roll dice. It plays one **chapter** after the other, each
+  about two to four minutes (calm: longer). A chapter is one idea: a **motif** (a scene of your playlists), a **style
+  world**, a **movement of the camera** (it stands, drifts, pulls inwards, pushes outwards, turns, travels inwards,
+  flies through the tunnel), at most **one thing that takes the motif apart** (one effect, or the transformed motif –
+  never both), a **way of the depth light** and how the **colours** behave. It plays that as a theme with two to four
+  **variations**, and each variation changes exactly one thing: the same motif in another world, through an effect,
+  with another movement, a related motif of the same playlist … A chapter has an arc: it builds up, rises and falls,
+  or calms down. The next chapter is a **contrast**, and whatever was used longest ago comes first – every world,
+  every effect, every movement, every look has its turn before one repeats, also across a restart (the stage
+  remembers what was played). One chapter in three leaves the motif clear, so the picture does not grow ever more
+  abstract; in “Dream only” every new motif is laid in as a fresh key picture (#355).
+  **Liveliness decides the means:** calm has the standing and drifting camera, waves and afterglow, resting colours;
+  from medium on the kaleidoscope, feedback and the turning picture come; the tunnel, pixels, the grid and glitch
+  only when it is wild. Turn liveliness far and a chapter that no longer fits ends at once.
+  The line below the preview says it: the chapter, where it stands (2/4), what it does now and what comes then.
+  **Next scene** (the button, Dream Control, a MIDI button) goes to the next chapter. A motif you type holds for two
+  minutes, then the next chapter plays that motif with variations. Your own picture style and inspirations stay until
+  a chapter brings its own. While it directs your playlist rests (the list shows “off”); switch the autopilot off and
+  the playlist runs again.
 
 - **The music leads:** switch music on under “Music” (microphone or file). Phrases of 8 bars are its moments for
   changes; the loudness (measured against the music itself) sets the mood from calm to wild; a break calms, a drop
-  turns things over (next scene, or back into the dream). Without music it has its own calm beat (every 12–26 s). It
+  turns things over (the chapter's next variation, or back into the dream). Without music it has its own calm beat (every 12–26 s). It
   does not need calm phases: if the music stays equally loud, a slow wave of its own keeps the mood moving, and
-  pictures/clips still come (at the latest a minute after their time). The beat detection also handles very loud,
+  the chapters go on at their own pace. The beat detection also handles very loud,
   dense music reliably.
-- **Depth effects (#349):** with **Include the depth effects** ticked (it is by default) **Light around and behind the
-  motif** and **Patterns of light along the contours** glide with the mood – little when it is calm, much when it is
-  wild. Now and then it **transforms the motif** for one or two phrases, in the look of the style world or as rings of
-  light: it grows out of the contours and goes back there. A drop brings it strongly (not for a calm autopilot). The
-  depth of every picture is worked out for this, which costs some computing time on the Mac; untick it to leave the
-  depth effects to your hand. The dream as material it never chooses.
-- **Dream:** transformation, dream share, zoom (sometimes out), rotation (changes direction), colour drift and drift
-  glide softly to the mood – never jumps.
+- **Depth effects (#349):** with **Include the depth effects** ticked (it is by default) the chapter says whether the
+  **light around and behind the motif** shows, **how it moves**, and whether the **motif is transformed** (in the look
+  of the style world or as rings of light); their strength follows the chapter's arc. The depth of every picture is
+  worked out for this, which costs some computing time on the Mac; untick it to leave the depth effects to your hand.
+  The dream as material it never chooses.
+- **Dream:** transformation, dream share, zoom, rotation, colour drift and drift glide softly to what the chapter
+  asks – never jumps. Under an effect or a transformed motif the transformation stays lower, so the motif remains.
 - **Music character:** from tempo, beat regularity, dynamics and the balance of bass to highs it roughly recognises
   how the music feels: **calm/flat** (no beat or slow), **driving** (steady beat from ~112 BPM), **broken** (the beat
   often falls out of the grid), **dark/bassy**, **bright/glittering**. The character changes only after it has lasted
   6 s and shows in the chip. It colours the sliders, adds fitting words to the prompt the AI gets (the visible prompt
-  stays, e.g. “psychedelic tunnel, kaleidoscope, fractal patterns, neon” when driving) and chooses fitting playlists
-  (driving: Psychedelic, Retro, City …; calm: Calm, Water, Nature …).
-- **Effects:** from about a third of liveliness it lays effects over the picture, plus tunnel pulse and light flash –
-  on the music's beats, without a beat on a pulse of its own (the wilder, the faster). The palette: kaleidoscope,
-  mandala, mirror, endless tunnel, waves, feedback, afterglow, pixel, grid (dots or lines), RGB shift, glitch stripes,
-  colour rotation and – rarely and briefly, only on drops – invert. It builds sets from them (calm: 1 effect, wild: 3)
-  fitting the music character (driving e.g. tunnel, feedback, mandala; broken glitch, RGB shift, pixel; calm waves,
-  afterglow, mirror), changes them on phrases, drops and a new character, blends over in ~1.5 s and does not repeat
-  the last sets. Which set is running shows briefly in the chip. The strength follows the liveliness; a beat and
-  driving (or broken) music add a little, calm music takes a little away. No strobe, no hard black frames. The
+  stays, e.g. “psychedelic tunnel, kaleidoscope, fractal patterns, neon” when driving).
+- **Effects:** the chapter names its effect – one at a time, and many chapters have none –, with tunnel pulse and
+  light flash on the music's beats, without a beat on a pulse of its own (the wilder, the faster). The palette:
+  kaleidoscope, mandala, mirror, endless tunnel, waves, feedback, afterglow, pixel, grid (dots or lines), RGB shift,
+  glitch stripes, colour rotation and – rarely and briefly, only on drops – invert. An effect blends in and out in
+  ~1.5 s. Its strength follows the chapter's arc and the liveliness; a beat and driving (or broken) music add a
+  little, calm music takes a little away. No strobe, no hard black frames. The
   effects run at the full frame rate (60 fps) however fast the AI computes (measured on a Mac with graphics chip: 60
   fps with three effects) and appear in the output window too (projector, Wi-Fi output), not in Syphon.
 - **Drawn on the graphics card (#204, #210):** the stage and the output window draw the picture as one chain in
@@ -846,14 +861,20 @@ when ticked.
   and **speed before quality**: 1 step and 384 px (about twice the AI pictures per second, coarser). Below wild it sets
   quality and resolution back. If you changed them yourself, it leaves them alone.
 - **Driving music** (steady beat from ~100 BPM) colours further: more tunnel pull, faster rotation and colour drift,
-  psychedelic words in the prompt, playlists like “Psychedelic”. A break does not switch the character to calm at once.
-- **Scenes & playlists:** next scene every 2–4 phrases (the wilder, the more often) and on drops; every few minutes
-  another playlist. If none is chosen, it chooses one.
-- **Input:** mostly the prompt dream. Every few minutes (rather in calm moments) it makes a picture or a clip from the
-  current scene or takes something from the gallery, lets it run for a phrase or two and then returns seamlessly into
-  the dream (out of the picture, without a restart).
+  psychedelic words in the prompt. A break does not switch the character to calm at once.
+- **Motifs & playlists:** the motifs are the scenes of all your playlists (the built-in ones, your own, the AI's);
+  the autopilot takes one playlist after the other, so the themes change. While it directs, the playlist itself rests
+  (“Playlist: off”) – its scenes would change the motif in the middle of a chapter. A **drop** brings the chapter's
+  next variation at once. Choose a playlist yourself and it runs as you chose it for its two minutes; then the next
+  three chapters take their motifs from it.
+- **Input:** it stays in the dream. At most once per chapter, in a calm part, something that is there comes for half
+  a minute – a clip of the style world shown or of the library, a picture of the gallery, the camera or the light
+  trails if ticked – and then the dream goes on seamlessly out of that picture, without a restart. It makes no
+  pictures or clips of its own for this (that is what “✨ Automatic” at the inputs Picture and Video is for).
 - **Your hand has priority:** what you change on the Mac, on the phone or by MIDI it leaves alone for 1 minute; an
-  input, playlist or typed prompt you chose yourself for 2 minutes.
+  input, playlist or typed prompt you chose yourself for 2 minutes. A world, effect, look or way of the light you
+  chose stays until the chapter's next change of that control. With “Wander through the worlds by itself” off, the
+  autopilot leaves the style world alone; with it on, the autopilot leads the worlds and Dream's own wandering waits.
 - **What it steers is tinted:** while the autopilot runs, everything it may change has a subtle blue tone behind it,
   and the card shows 🤖 in its title. Tinted are the dream sliders (transformation, dream share, zoom pull, rotation,
   colour drift, drift), input, prompt, playlist, the effects and, when wild, quality and
@@ -1000,9 +1021,9 @@ the clip is (no second one meanwhile), and **💾** keeps the clip just made for
   `.webm`) is in the list – the title is the file name (rename it in the Finder), the picture and the length Dream
   makes itself (ffmpeg; kept in `~/.local/state/dream/library-thumbs/`). A video plays in the browser only in a format
   Chrome plays (H.264 or VP9; HEVC `.mov` may not).
-- **Autopilot:** now and then it plays a clip of the style world shown (the subconscious's clips know theirs), favourites
-  three times as often, and goes on with that world's clips. While two worlds crossfade, it takes the world the picture
-  is nearer to.
+- **Autopilot:** at most once per chapter it plays a clip of the style world shown for about half a minute (the
+  subconscious's clips know theirs), favourites three times as often; without one, any clip of the library. While two
+  worlds crossfade, it takes the world the picture is nearer to.
 - **Files:** `~/Pictures/Dream/Library/` (the save folder, `DREAM_SAVE_DIR`). A clip may have two files of the same
   name beside it: `.jpg` (its picture) and `.json` (title, prompt, world, the acts of a scene, model, licence, date).
   Favourites and collections are kept by file name in `~/.config/dream/library.json`. No DXV: Resolume's Alley
