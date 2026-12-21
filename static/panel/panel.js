@@ -95,12 +95,29 @@ const fxPick = read('fxpick', {});
 // what Dream sends beside the settings: the gallery, the looks, what the clip player plays
 const gallery = signal([]), looks = signal(null), note = signal('');
 let deck = null, deckState = null;
-const say = t => { note.value = t; setTimeout(() => { if (note.value === t) note.value = ''; }, 4000); };
+const say = (t, ms = 4000) => { note.value = t; setTimeout(() => { if (note.value === t) note.value = ''; }, ms); };
 const galleryAct = globalThis.DreamCommon.gallery({ say, undoBox: document.createElement('span'), fedIn: T('Fed in.') }).act;
 const STYLES = [['', T('no style')], ['watercolour', T('🎨 Watercolour')], ['crayon', T('🖍️ Crayon')], ['pixel', T('👾 Pixel art')],
   ['papercut', T('✂️ Paper cut')], ['sticker', T('🏷️ Sticker')], ['illustration', T('🖋️ Illustration')]];
 const LOOK_NAMES = { mirror: T('Mirror'), aura: T('Aura'), dreamme: T('Me in the dream'), costume: T('Costume') };
+const wish = signal({});
+const WishCard = globalThis.WishCard;
 const PARTS = {
+  // the Claude field (wish.py): a wish, a new motif or a problem; the answer in the line at the top, ↶ takes it back
+  wish: () => {
+    const w = wish.value, can = WishCard.offer(w, false);
+    const ask = ev => {
+      ev.preventDefault();
+      const el = ev.currentTarget.elements.wish, t = el.value.trim();
+      if (!t) return;
+      send({ wish: t }); wish.value = { ...w, st: 'working', changes: [] }; el.value = '';
+    };
+    return html`<form class="row wishrow" id="wishcard" onSubmit=${ask}>
+      <input type="text" name="wish" id="wishtext" maxlength="500" style="flex:1" placeholder=${T('Tell Claude')} aria-label=${T('Tell Claude')} autocomplete="off" />
+      <button type="submit" id="wishgo" disabled=${w.st === 'working'} title=${T('Do it')}>↵</button>
+      ${can ? html`<button type="button" id="wishdo" title=${T('Does what the answer offers')} onClick=${() => { send({ wish_do: true }); wish.value = { ...w, offer: {} }; }}>✓</button>` : null}
+      <button type="button" id="wishundo" disabled=${!w.undo} title=${T('Undo')} onClick=${() => send({ wish_undo: true })}>↶</button></form>`;
+  },
   // the style model: a list, its strength beside it
   style: () => html`<${Setting} store=${store} name="style" as="select" options=${STYLES} short=${T('Style model')} />`,
   // the gallery: a tap feeds the picture or clip in
@@ -378,6 +395,11 @@ function connect() {
       if (a.on !== false && Array.isArray(a.leads)) pilot.value = { on: true, leads: a.leads, now: a.now || '', next: a.next || '', touch: a.touch || '' };
     }
     if (m.gallery) gallery.value = m.gallery;
+    if (m.wish) {
+      wish.value = m.wish;
+      const said = [WishCard.say(m.wish), ...WishCard.chips(m.wish).map(c => c.name + ': ' + c.from + ' → ' + c.to)].filter(Boolean).join(' · ');
+      if (said) say(said, 12000);
+    }
     if (m.looks) looks.value = { ...(looks.value || {}), ...m.looks };
     if (m.cmd === 'clipdeck' && m.arg) { deckState = m.arg; if (deck) deck.state(m.arg); }
     if (m.library && deck) deck.changed(m.library);

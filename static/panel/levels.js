@@ -56,7 +56,7 @@ export const ITEMS = [
   ['body', 2, 'touch_amt'], ['body', 2, 'dance_fb_secs'], ['body', 2, 'part:dancetable', { todo: true }],
   // ---- autopilot and Claude
   ['auto', 1, 'auto', { as: 'toggle' }], ['auto', 1, 'auto_level'], ['auto', 1, 'part:autostate'],
-  ['auto', 1, 'part:wish', { todo: true }],
+  ['auto', 1, 'part:wish'],
   ['auto', 2, 'auto_media'], ['auto', 2, 'auto_cam'], ['auto', 2, 'auto_depth'], ['auto', 2, 'ap_words'],
   ['claude', 3, 'claude'], ['claude', 3, 'words_local'], ['claude', 3, 'claude_month'], ['claude', 3, 'claude_day'],
   ['claude', 3, 'part:claudecheck', { todo: true }],

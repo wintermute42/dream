@@ -127,3 +127,7 @@ dialog::backdrop { background: rgba(5, 4, 9, .7); }
 .thumbs i { position: absolute; left: 3px; bottom: 2px; font-style: normal; font-size: 10px; text-shadow: 0 0 3px #000; }
 .pads.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .pads.three button { white-space: nowrap; text-overflow: ellipsis; }
+.wishrow { flex-wrap: nowrap !important; }
+.wishrow input { min-width: 0; }
+.wishrow button { padding: 6px 9px; }
+.top .sp { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
