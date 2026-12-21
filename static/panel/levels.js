@@ -47,10 +47,10 @@ export const ITEMS = [
   ['music', 2, 'part:audiofile', { todo: true }],
   // ---- body
   ['body', 1, 'move_mode'], ['body', 1, 'motion_sens'], ['body', 1, 'clutch', { as: 'toggle' }],
-  ['body', 2, 'part:movepages', { todo: true }], ['body', 2, 'dance_set', { todo: true }], ['body', 2, 'dance_profile', { todo: true }],
+  ['body', 2, 'part:movepages', { todo: true }], ['body', 2, 'dance_set'], ['body', 2, 'dance_profile'],
   ['body', 2, 'flow_auto'], ['body', 2, 'flow_profile', { todo: true }], ['body', 2, 'move_cam'],
   ['body', 2, 'move_off', { todo: true }], ['body', 2, 'dance_kind'], ['body', 2, 'flow_kind'],
-  ['body', 2, 'flow_device', { todo: true }], ['body', 2, 'flow_color', { todo: true }], ['body', 2, 'flow_short'], ['body', 2, 'marker_l'],
+  ['body', 2, 'flow_device'], ['body', 2, 'flow_color', { todo: true }], ['body', 2, 'flow_short'], ['body', 2, 'marker_l'],
   ['body', 2, 'marker_r'], ['body', 2, 'flow_markers'], ['body', 2, 'fast'], ['body', 2, 'move_now'],
   ['body', 2, 'part:calibrate', { todo: true }], ['body', 2, 'flow_unproject'], ['body', 2, 'pose'], ['body', 2, 'pose_scale'],
   ['body', 2, 'touch_amt'], ['body', 2, 'dance_fb_secs'], ['body', 2, 'part:dancetable', { todo: true }],
@@ -59,7 +59,7 @@ export const ITEMS = [
   ['auto', 1, 'part:wish'],
   ['auto', 2, 'auto_media'], ['auto', 2, 'auto_cam'], ['auto', 2, 'auto_depth'], ['auto', 2, 'ap_words'],
   ['claude', 3, 'claude'], ['claude', 3, 'words_local'], ['claude', 3, 'claude_month'], ['claude', 3, 'claude_day'],
-  ['claude', 3, 'part:claudecheck', { todo: true }],
+  ['claude', 3, 'part:claudecheck'],
   // ---- input and motif
   ['input', 1, 'mode', { as: 'seg', only: INPUTS }],
   ['input', 1, 'cam_device', { tray: 'cam' }], ['input', 1, 'part:gallery', { tray: 'img' }],
@@ -70,7 +70,7 @@ export const ITEMS = [
   ['input', 1, 'prompt', { as: 'area' }], ['input', 1, 'part:voice', { todo: true }], ['input', 1, 'part:inspire'],
   ['input', 2, 'seed', { as: 'number' }], ['input', 2, 'cmd:reseed'], ['input', 2, 'touch_mirror'], ['input', 2, 'rewrite'],
   ['input', 2, 'auto_make'], ['input', 2, 'clip_fade'], ['input', 2, 'clip_speed'], ['input', 2, 'clip_order'],
-  ['input', 2, 'part:galleryclear', { todo: true }], ['input', 2, 'part:promptmix', { todo: true }],
+  ['input', 2, 'part:galleryclear'], ['input', 2, 'part:promptmix', { todo: true }],
   // ---- dream
   ['dream', 1, 'strength', { big: true }], ['dream', 1, 'mix', { big: true }], ['dream', 1, 'drift', { big: true }],
   ['dream', 1, 'zoom', { big: true }], ['dream', 1, 'rot', { big: true }], ['dream', 1, 'hue', { big: true }],
@@ -98,7 +98,7 @@ export const ITEMS = [
   ['roomlight', 3, 'hue_lamps_sel', { todo: true }], ['roomlight', 3, 'stars'], ['roomlight', 3, 'stars_amt'],
   ['roomlight', 3, 'stars_sel', { todo: true }], ['roomlight', 3, 'star_laser'],
   ['guests', 3, 'world_mix'], ['guests', 3, 'world_auto'], ['guests', 3, 'part:links', { todo: true }],
-  ['guests', 3, 'part:trance', { todo: true }],
+  ['guests', 3, 'part:trance'],
 ].map(([where, level, what, how]) => ({ where, level, what, ...(how || {}) }));
 
 // settings the panel draws through a part of its own (the part's name), not as a plain control

@@ -100,6 +100,7 @@ dialog::backdrop { background: rgba(5, 4, 9, .7); }
 .says b { display: block; color: var(--text, #eee); font-weight: 600; }
 .says span { display: block; }
 .says.one { min-height: 16px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#claudestat { white-space: normal; }
 #fxgroups { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 /* a surface the owner filled with pins scrolls in its column rather than losing its last rows */
 .col { overflow-y: auto; scrollbar-width: thin; }

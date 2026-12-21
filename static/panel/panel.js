@@ -37,6 +37,13 @@ const openTray = id => { tray.value = id; pref('tray', id); };
 // the values Dream sends as lists of their own, as the page offers them
 const OPTIONS = {
   playlist: computed(() => [['', T('– off (free prompt) –')], ...store.list('playlists').value.map(n => [n, globalThis.I18N.name(n)])]),
+  // the movement sets and the measured dancers: names that reach only this Mac and Dream Control
+  dance_set: computed(() => {
+    const sets = store.list('dance_sets').value, cur = v('dance_set') || '';
+    return [...sets, ...(cur && !sets.includes(cur) ? [cur] : [])].map(n => [n, n === 'standard' ? T('Standard') : n]);
+  }),
+  dance_profile: computed(() => [['', T('– standard ranges –')], ...store.list('dance_profiles').value.map(n => [n, n])]),
+  flow_device: computed(() => [['', T('like the picture')], ...store.list('cams').value.map(n => [n, n])]),
   cam_device: computed(() => {
     const cams = store.list('cams').value, cur = v('cam_device') || '';
     return [['', T('Default camera')], ...cams.map(n => [n, n]), ['device', T('📱 Live camera of a phone')],
@@ -100,9 +107,20 @@ const galleryAct = globalThis.DreamCommon.gallery({ say, undoBox: document.creat
 const STYLES = [['', T('no style')], ['watercolour', T('🎨 Watercolour')], ['crayon', T('🖍️ Crayon')], ['pixel', T('👾 Pixel art')],
   ['papercut', T('✂️ Paper cut')], ['sticker', T('🏷️ Sticker')], ['illustration', T('🖋️ Illustration')]];
 const LOOK_NAMES = { mirror: T('Mirror'), aura: T('Aura'), dreamme: T('Me in the dream'), costume: T('Costume') };
-const wish = signal({});
+const wish = signal({}), claudeSt = signal('');
 const WishCard = globalThis.WishCard;
+const trance = signal(12), TRANCE = [[0, T('only by hand')], [25, T('rarely')], [12, T('now and then')], [5, T('often')]];
 const PARTS = {
+  // the trance of Dreamy Eyes: now, and how often it may come by itself
+  trance: () => html`<label>${T('Trance of Dreamy Eyes')}</label><div class="seg" id="trancefreq" role="group" style="--n:4">${TRANCE.map(([n, t]) => html`<button type="button"
+      key=${n} class=${trance.value === n ? 'on' : ''} aria-pressed=${String(trance.value === n)} onClick=${() => { trance.value = n; send({ eyes_cfg: { trance_every: n } }); }}>${t}</button>`)}</div>
+    <button type="button" id="trance" onClick=${() => { send({ eyes_trance: true }); say(T('The eyes go into trance.')); }}>👁 ${T('Trance now')}</button>`,
+  // Claude: asks whether the sign-in works (costs nothing); the answer comes as Claude's state
+  claudecheck: () => html`<button type="button" id="claudecheck" title=${T('Asks Anthropic whether the sign-in works – costs nothing')}
+    onClick=${() => send({ claude_check: true })}>🔌 ${T('Check the sign-in')}</button><span class="says one" id="claudestat">${claudeSt.value}</span>`,
+  // the gallery emptied: asks first, a deletion can be taken back in the old panel only
+  galleryclear: () => html`<button type="button" id="gclear" disabled=${!gallery.value.length}
+    onClick=${() => { if (confirm(T('Delete all pictures and clips of the gallery? (Saved copies in ~/Pictures/Dream stay.)'))) galleryAct('', 'clear'); }}>🗑 ${T('Gallery: delete all')}</button>`,
   // the Claude field (wish.py): a wish, a new motif or a problem; the answer in the line at the top, ↶ takes it back
   wish: () => {
     const w = wish.value, can = WishCard.offer(w, false);
@@ -400,6 +418,10 @@ function connect() {
       if (a.on !== false && Array.isArray(a.leads)) pilot.value = { on: true, leads: a.leads, now: a.now || '', next: a.next || '', touch: a.touch || '' };
     }
     if (m.gallery) gallery.value = m.gallery;
+    if (m.eyes_cfg) trance.value = +m.eyes_cfg.trance_every || 0;
+    if (m.claude) claudeSt.value = globalThis.ClaudeCard.say(m.claude);
+    if (m.dance && m.dance.slots && Array.isArray(m.dance.slots.sets)) store.list('dance_sets', m.dance.slots.sets);
+    if (m.dance && m.dance.profiles && Array.isArray(m.dance.profiles.names)) store.list('dance_profiles', m.dance.profiles.names);
     if (m.wish) {
       wish.value = m.wish;
       const said = [WishCard.say(m.wish), ...WishCard.chips(m.wish).map(c => c.name + ': ' + c.from + ' → ' + c.to)].filter(Boolean).join(' · ');
