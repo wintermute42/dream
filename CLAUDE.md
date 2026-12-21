@@ -61,6 +61,9 @@ command line for now, #231) via `dream-cloud`.
   Control only; Claude's tier "words", then Ollama; its `normalise` is the server's gate, `tests/test_director.py`),
   asked by the stage (`apPlanAsk`) and played through `DreamDirector.offer`, whose `normalise` is the stage's gate. A
   picture goes along only in "Dream only". The chapter format is the same in both files: change them together.
+  #369: what kind of music plays is `static/musicdesc.js` (pure: fed by the stage's analysis, one character of a dozen
+  with a mood – motifs, palette, moves, layers, light; `tests/js/musicdesc.test.mjs`); the director's rules lean on it
+  (`ctx.music`), the language model gets it in words.
 - #291: the new panel, a prototype beside the old one (`/console`, `static/console.html`, `console.js`, `console.css`; its
   rules pure in `static/consolecore.js` – `tests/js/consolecore.test.mjs`): the picture (the output window in a frame),
   looks on pads (`looks.py`: four fixed looks that set only the sliders and the camera, own looks in the config folder;

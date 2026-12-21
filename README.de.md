@@ -845,6 +845,16 @@ Leuchtspuren nimmt er nur dazu, wenn das Häkchen gesetzt ist.
   Inspirationen bleiben, bis ein Kapitel eigene mitbringt. Solange er Regie führt, ruht deine Playlist (die Liste
   zeigt „aus“); schaltest du den Autopiloten aus, läuft die Playlist wieder.
 
+- **Die Musik inspiriert die Bilder (#369):** Mit Musik beschreibt der Autopilot, was für Musik läuft – Tempo, Energie
+  und wohin sie geht, schwerer Bass oder helle Höhen, wie stetig der Rhythmus ist, Breaks und Drops – und legt sich auf
+  einen von einem Dutzend Charakteren fest (schwebend, fließend, groovig, treibend, stampfend, rasend, dunkel,
+  glitzernd, gebrochen, anschwellend, karg; die Zeile unter der Vorschau nennt ihn). Jeder Charakter hat eigene Motive,
+  Farben, Kamerafahrten, Effekte und Lichter: Die Regeln nehmen sie für die nächsten Kapitel meistens, zwei seiner
+  Farben gehen in den Prompt (mit „Autopilot: neue Wörter für den Prompt“), ein neuer Abschnitt der Musik bringt die
+  nächste Variation, und das Sprachmodell bekommt die Beschreibung in Worten. Wie weit er geht, bestimmt weiter die
+  Lebendigkeit. Grenze: Er hört Zahlen, keine Genres oder Instrumente; die Schwellen sind an Testklängen gesetzt und
+  wollen mit deiner Musik geprüft werden.
+
 - **Ein Sprachmodell als Regisseur (#368):** Mit **Ein Sprachmodell plant die Kapitel** (ab Werk an) fragt die Bühne
   Dream nach den nächsten zwei Kapiteln, während das laufende spielt: zuerst **Claude** (das kleine, schnelle Modell,
   strukturierte Antworten – ein paar Cent pro Abend), dann das **lokale Modell** (Ollama), und ohne Antwort planen
