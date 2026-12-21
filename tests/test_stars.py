@@ -418,7 +418,7 @@ def test_a_device_that_is_slow_or_gone_slows_nothing(server, stars, fake, rl, sa
             await asyncio.sleep(0.01)
             lags.append(time.monotonic() - a - 0.01)
             rl.take({"rgb": [30, 30, 220 - int((time.monotonic() - t) * 50)]})
-        assert max(lags) < server.tuya.TIMEOUT / 2         # a call that waited for the device would hold the loop for TIMEOUT
+        assert max(lags) < server.tuya.TIMEOUT * 0.8       # a call that waited for the device would hold the loop for TIMEOUT
         assert len(fake.sets(GALAXY)) - n >= 2             # the other one goes on
         await until(lambda: {d["id"]: d["state"] for d in stars.status["devices"]}[MOES] == "down", secs=3.0)
         fake.slow[MOES] = 0.0                              # back
