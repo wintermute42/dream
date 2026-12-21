@@ -13,6 +13,8 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
 
 <p align="center"><img src="docs/images/dreams.webp" alt="Sechs Bilder, die Dream mit SD-Turbo gemalt hat: ein Quallennebel, ein Lotostempel in der Dämmerung, ein Koi zwischen Galaxien, leuchtende Pilze unter Nordlicht, ein Wal über den Wolken, ein Neon-Kaleidoskop" width="900"></p>
 
+<p align="center"><b>Neu hier? <a href="https://wintermute42.github.io/dream/de.html">Die Kurzanleitung</a></b> zeigt Dream in Bildern und Filmen: der erste Traum in fünf Minuten, dann zwölf Rezepte.</p>
+
 <h3 align="center">Hier unten steht viel Text. Ehrlich gesagt: Geh einfach spielen. Viel Spaß.</h3>
 
 ## Inhalt

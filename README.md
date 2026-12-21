@@ -17,6 +17,8 @@ The whole interface is available in English and German (switch **DE | EN** at th
 
 <p align="center"><img src="docs/images/dreams.webp" alt="Six pictures Dream painted with SD-Turbo: a jellyfish nebula, a lotus temple at dusk, a koi among galaxies, glowing mushrooms under an aurora, a whale over the clouds, a neon kaleidoscope" width="900"></p>
 
+<p align="center"><b>New here? <a href="https://wintermute42.github.io/dream/">The short guide</a></b> shows Dream in pictures and films: your first dream in five minutes, then twelve recipes.</p>
+
 <h3 align="center">There's lots of text down there. Honestly, just go and play. Have fun.</h3>
 
 ## Contents
