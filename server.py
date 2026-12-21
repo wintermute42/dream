@@ -34,6 +34,7 @@ This file only puts the parts together (#189):
                mdns.py         devices that announce themselves in the home network (WLED, Hue Bridge)
                cloud.py        the cloud GPU through ./dream-cloud
                claude.py       Claude: the sign-in, the budget and its ledger, one request (#294)
+               director.py     Claude as the director: the plan of the autopilot's next chapters (#368)
                wish.py         the Claude field: a wish, a new picture, a problem – one line in words (#296, #307)
                words.py        the language model: Claude first, the local model (Ollama, started if needed) after (#207)
                diagnose.py     Dream's own numbers for a problem, and the plain rules without Claude (#305)
@@ -77,6 +78,7 @@ if config.ROLE == "app":
     import build
     import claude
     import cloud
+    import director
     import ctl
     import dance
     import dancelab

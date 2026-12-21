@@ -16,6 +16,7 @@ import config
 import dance
 import danceprofiles
 import depthfeed
+import director
 import eyes
 import hub
 import hue
@@ -180,6 +181,8 @@ async def ctl(sock: WebSocket):
                     looks_tell()
                 if isinstance(msg.get("wish"), str) and (not hub.live.get("wish") or hub.live["wish"].done()):
                     hub.live["wish"] = asyncio.create_task(wish.wish(msg["wish"]))   # #296, #307: costs (Haiku)
+                if isinstance(msg.get("director"), dict) and "ask" in msg["director"]:   # #368: the next chapters (costs: Haiku)
+                    director.request(sock, msg["director"]["ask"])
                 if msg.get("wish_undo") is True:
                     await wish.undo()
                 if msg.get("wish_do") is True:          # #308: "Do it" under an answer from the manual
