@@ -282,6 +282,8 @@ async def ctl(sock: WebSocket):
         hub.clients.pop(sock, None)
         if kind == "stage" and hub.live.pop("dance_lab", None):   # #243: the lab is the stage's – gone with it
             await hub.broadcast({"dance": {"lab": {}}})
+        if kind == "stage" and "stage" not in hub.clients.values() and hub.live.pop("stagesays", None):   # #372: no stage, no lines
+            await hub.broadcast({"cmd": "stagesays", "arg": {k: {"t": "", "warn": False} for k in STAGE_SAYS}})
         hub.roles.pop(sock, None)
         hub.key_roles.pop(sock, None)
         eyes.eyes_pages.discard(sock)

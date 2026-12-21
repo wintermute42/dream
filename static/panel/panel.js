@@ -124,7 +124,18 @@ const galleryAct = globalThis.DreamCommon.gallery({ say, undoBox, fedIn: T('Fed 
 const stack = signal([]), media = signal(null);
 // what the stage says in its hint lines (the old panel's lines of the same id): {id: {t, warn}} – the message `stagesays`
 const says = signal({}), feeds = signal({});   // feeds: what another device lends (the camera: who)
-let bodyBefore = null;                        // what the motif button gives back when pressed again (bodycard.js)
+let bodyBefore = null;
+// #372: the playlist editor of the old panel (DreamCommon.playlists): edit, new, AI playlist from a keyword, keep, delete
+const pl = signal({ open: false, name: '', text: '', topic: '', busy: false, say: '' });
+const plSet = o => { pl.value = { ...pl.value, ...o }; };
+async function plOpen(name) {
+  plSet({ open: true, name: name || '', text: '', say: '' });
+  if (!name) return;
+  try {
+    const r = await globalThis.DreamCommon.playlists.read(name);
+    plSet({ text: r.text || '', say: r.temp ? T('AI playlist (temporary) – Save keeps it for good.') : r.builtin && !r.own ? T('Built in – Save creates your own version.') : T('Your playlist.') });
+  } catch (e) { plSet({ say: T('Could not load the playlist.') }); }
+}                        // what the motif button gives back when pressed again (bodycard.js)
 const sayOf = id => (says.value[id] || {}).t || '';
 // one hint line of the stage: always its place (nothing jumps), the whole text under the mouse
 const Hint = ({ id, lines = 1 }) => {
@@ -201,6 +212,43 @@ function Thumbs({ id, list, acts, none }) {
 }
 
 const PARTS = {
+  playlistedit: () => {
+    const p = pl.value, P = globalThis.DreamCommon.playlists, cur = String(v('playlist') || '');
+    const save = async () => {
+      const { ok, r } = await P.save(p.name, p.text);
+      if (ok) { plSet({ open: false, say: T('Saved: “{name}” ({n} scenes).', { name: r.name, n: r.count }) }); store.set('playlist', r.name, { now: true }); }
+      else plSet({ say: T('Not saved: a name and at least one scene are needed.') });
+    };
+    const remove = async () => { const n = p.name.trim(); if (!n) return; await P.remove(n); plSet({ open: false, say: T('Your own version of “{n}” deleted.', { n }) }); };
+    const keep = async () => {
+      if (!cur.startsWith('AI: ')) { plSet({ say: T('Choose an AI playlist first.') }); return; }
+      plSet({ say: await P.keep(cur) ? T('“{name}” is your playlist now (it stays).', { name: cur }) : T('Could not save.') });
+    };
+    const gen = async ev => {
+      ev.preventDefault();
+      const topic = p.topic.trim(); if (!topic) { plSet({ say: T('Type or speak a keyword first.') }); return; }
+      plSet({ busy: true, say: T('The local language model writes scenes … (up to a minute)') });
+      try {
+        const { ok, r } = await P.generate(topic);
+        if (ok) { plSet({ say: T('New playlist “{name}” with {n} scenes – running (temporary, “📌 Keep” saves it).', { name: r.name, n: r.prompts.length }) }); store.set('playlist', r.name, { now: true }); send({ cmd: 'next' }); }
+        else plSet({ say: r.error === 'ollama' ? T('Neither Claude nor the local language model answered (Ollama: install it, get the model once with ollama pull llama3.2:3b).') : T('The language model gave too few usable scenes – try again.') });
+      } catch (e) { plSet({ say: T('Error: {e}', { e: e.message }) }); }
+      plSet({ busy: false });
+    };
+    return html`<div class="pled" id="pled">
+      <div class="row pledrow"><button type="button" id="pledit" title=${T('Edit the chosen playlist or create a new one')} onClick=${() => plOpen(cur && !cur.startsWith('✨') ? cur : '')}>✎ ${T('Edit')}</button>
+        <button type="button" id="plnew" title=${T('New playlist')} onClick=${() => plOpen('')}>＋ ${T('New')}</button>
+        <button type="button" id="plkeep" disabled=${!cur.startsWith('AI: ')} title=${T('An AI playlist of this run becomes your own')} onClick=${keep}>📌 ${T('Keep')}</button></div>
+      <form class="row pledrow" onSubmit=${gen}><input type="text" id="pltopic" placeholder=${T('✨ AI playlist: a keyword')} value=${p.topic} style="flex:1;min-width:0"
+          onInput=${ev => plSet({ topic: ev.currentTarget.value })} /><button type="submit" id="plgen" disabled=${p.busy}>${T('Make')}</button></form>
+      ${p.open ? html`<div id="pleditor"><input type="text" id="plname" placeholder=${T('Name of the playlist')} value=${p.name} onInput=${ev => plSet({ name: ev.currentTarget.value })} />
+        <textarea id="pltext" placeholder=${T('One scene per line (in English). Optional: | strength=0.6 drift=0.4 hue=6 pattern=Flow secs=40. First line “# Journey” = dream journey (fixed order, long transitions).')}
+          value=${p.text} onInput=${ev => plSet({ text: ev.currentTarget.value })}></textarea>
+        <div class="row pledrow"><button type="button" class="on" id="plsave" onClick=${save}>${T('Save')}</button>
+          <button type="button" id="pldelete" title=${T('Delete your own version')} onClick=${remove}>${T('Delete')}</button>
+          <button type="button" id="plclose" onClick=${() => plSet({ open: false })}>${T('Close')}</button></div></div>` : null}
+      <div class="says two hint" id="plstate" title=${p.say}>${p.say}</div></div>`;
+  },
   // ✨ with a text of its own instead of the prompt
   makeother: () => html`<input type="text" id="makeprompt" class="makeother" value=${makeOther.value} maxlength="300"
     placeholder=${T('a text other than the prompt …')} title=${T('leave empty = prompt below; e.g. an old lighthouse on a cliff at night')}

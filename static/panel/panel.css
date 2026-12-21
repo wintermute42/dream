@@ -222,3 +222,11 @@ button.busy { opacity: .6; cursor: progress; }
 .feedrow .says { flex: 1; min-width: 0; }
 #bodygo { width: 100%; }
 #bodygo.on { background: var(--c); color: #111; }
+/* the playlist editor in the tray */
+.pled { display: flex; flex-direction: column; gap: 5px; }
+.pled { padding-right: 18px; }   /* the tray's 📌 stays free */
+.pledrow { display: flex; gap: 5px; flex-wrap: wrap !important; margin: 0 !important; }
+.pledrow button { flex: 1 0 auto; padding: 5px 6px; font-size: 12px; white-space: nowrap; }
+.pledrow input { font-size: 12px; }
+#pleditor { display: flex; flex-direction: column; gap: 5px; }
+#pltext { height: 150px; font-size: 12px; }

@@ -90,7 +90,7 @@ export const ITEMS = [
   ['scenes', 1, 'part:looks'], ['scenes', 1, 'playlist'], ['scenes', 1, 'cmd:next'],
   // the style world is one of the few things a hand changes beside the autopilot: on the surface, with the scenes
   ['scenes', 1, 'world'],
-  ['scenes', 2, 'interval', { as: 'number' }], ['scenes', 2, 'shuffle'], ['scenes', 2, 'part:playlistedit', { todo: true }],
+  ['scenes', 2, 'interval', { as: 'number' }], ['scenes', 2, 'shuffle'], ['scenes', 2, 'part:playlistedit'],
   // ---- settings page
   ['compute', 3, 'backend'], ['compute', 3, 'cloud_bridge'], ['compute', 3, 'model'], ['compute', 3, 'quality'],
   ['compute', 3, 'depth_ahead'], ['compute', 3, 'part:cloud', { todo: true }], ['compute', 3, 'part:measure', { todo: true }],
