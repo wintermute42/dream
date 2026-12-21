@@ -84,6 +84,8 @@ export const ITEMS = [
   ['light', 2, 'part:depthpicture', { todo: true }],
   ['material', 1, 'body_amt'], ['material', 1, 'body_look'], ['material', 2, 'body_grow'], ['material', 2, 'body_grow_auto'],
   ['scenes', 1, 'part:looks', { todo: true }], ['scenes', 1, 'playlist'], ['scenes', 1, 'cmd:next'],
+  // the style world is one of the few things a hand changes beside the autopilot: on the surface, with the scenes
+  ['scenes', 1, 'world'],
   ['scenes', 2, 'interval', { as: 'number' }], ['scenes', 2, 'shuffle'], ['scenes', 2, 'part:playlistedit', { todo: true }],
   // ---- settings page
   ['compute', 3, 'backend'], ['compute', 3, 'cloud_bridge'], ['compute', 3, 'model'], ['compute', 3, 'quality'],
@@ -94,7 +96,7 @@ export const ITEMS = [
   ['roomlight', 3, 'hue_lamps'], ['roomlight', 3, 'hue_bridge'], ['roomlight', 3, 'hue_lamps_amt'],
   ['roomlight', 3, 'hue_lamps_sel', { todo: true }], ['roomlight', 3, 'stars'], ['roomlight', 3, 'stars_amt'],
   ['roomlight', 3, 'stars_sel', { todo: true }], ['roomlight', 3, 'star_laser'],
-  ['guests', 3, 'world'], ['guests', 3, 'world_mix'], ['guests', 3, 'world_auto'], ['guests', 3, 'part:links', { todo: true }],
+  ['guests', 3, 'world_mix'], ['guests', 3, 'world_auto'], ['guests', 3, 'part:links', { todo: true }],
   ['guests', 3, 'part:trance', { todo: true }],
 ].map(([where, level, what, how]) => ({ where, level, what, ...(how || {}) }));
 

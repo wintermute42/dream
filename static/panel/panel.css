@@ -104,3 +104,18 @@ dialog::backdrop { background: rgba(5, 4, 9, .7); }
 /* a surface the owner filled with pins scrolls in its column rather than losing its last rows */
 .col { overflow-y: auto; scrollbar-width: thin; }
 .it.rests > label, .it.rests .check { color: var(--dim); }
+
+/* every slider is as easy to grab as the big ones */
+.it input[type=range] { height: 22px; }
+.it.rests .val { visibility: hidden; }
+.it.held { box-shadow: -7px 0 0 -3px var(--text); outline: 1px dashed var(--line); outline-offset: 2px; }
+#autostate { height: 32px; overflow: hidden; }
+#autostate b, #autostate span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cmdrow .it:has(#cmd-fxnew), .cmdrow .it:has(#cmd-fxoff) { flex: 0 0 34px; }
+.cmdrow .it button { white-space: nowrap; overflow: hidden; }
+.player .it input[type=range] { height: 16px; }
+.col[data-col=picture] { gap: 7px; }
+.cmdrow .it:has(#cmd-jolt), .cmdrow .it:has(#cmd-flash) { flex: 1 0 40%; }
+.it.plain > small.why { top: -15px; background: none; }
+.col[data-col=picture] { gap: 5px; padding-top: 10px; padding-bottom: 8px; }
+.col[data-col=picture] .player { padding-top: 6px; padding-bottom: 6px; gap: 5px; }

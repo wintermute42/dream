@@ -26,11 +26,12 @@ function offered(e, options) {
   return (e.choices || e.steps || []).map(v => [v, String(v)]);
 }
 
-export function Setting({ store, name, as, id = name, only, texts, options, cls }) {
+export function Setting({ store, name, as, id = name, only, texts, options, cls, short }) {
   const e = store.schema.value[name];
   if (!e || !store.may(name)) return null;
   const sig = store.value(name);
-  const label = T(e.label || name), help = e.help ? T(e.help) : undefined;
+  // a page with little room names a control with one word (short); the full label then leads the hint
+  const full = T(e.label || name), label = short || full, help = e.help ? T(e.help) : short ? full : undefined;
   const kind = as || (e.kind === 'bool' ? 'check' : e.kind === 'text' ? (e.names || e.choices || e.listed ? 'select' : 'text')
     : e.names || e.steps ? 'select' : 'slider');
   if (kind === 'slider') return html`<${Slider} store=${store} name=${name} e=${e} id=${id} sig=${sig} label=${label} help=${help} />`;

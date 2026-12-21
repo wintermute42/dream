@@ -53,9 +53,12 @@ const resting = computed(() => {
     depth: v('depth_shape'), style: !!v('style'), ref: !!v('style_ref') });
   for (const k in r) out[k] = r[k] === 'off' ? T('AI rests') : r[k] === 'switch' ? T('switched off') : T('no effect');
   const e = store.schema.value.mode, name = e && e.names ? T((e.names.find(n => n[0] === mode) || [0, mode])[1]) : mode;
-  for (const k in ONLY) if (!ONLY[k].includes(mode)) out[k] = T('not with “{input}”', { input: name });
+  for (const k in ONLY) if (!ONLY[k].includes(mode)) out[k] = '⊘ ' + name;
   if (!String(v('fx') || '')) out.fx_amt = T('no effect is on');
   if (pilot.value.on && v('auto')) out.playlist = T('rests: autopilot');
+  // a player that is off: its finer settings wait
+  const off = { music: !v('music') || v('music') === 'off', body: !v('move_mode') || v('move_mode') === 'off' };
+  for (const it of ITEMS) if (off[it.where] && settingOf(it) && !['music', 'move_mode', 'clutch'].includes(it.what) && !out[it.what]) out[it.what] = T('switched off');
   return out;
 });
 
@@ -70,7 +73,7 @@ const CMDS = {
   tapoff: ['✕', T('End tap tempo: only the music\'s beats again'), () => send({ cmd: 'tapoff' })],
   next: ['⏭ ' + T('Next'), T('Next scene'), () => send({ cmd: 'next' })],
   fxnew: ['🎲', T('A new, fitting mix of 2–3 effects'), () => send({ cmd: 'fx', arg: 'new' })],
-  fxoff: [T('All off'), T('All effects off'), () => store.set('fx', '', { now: true })],
+  fxoff: ['✕', T('All effects off'), () => store.set('fx', '', { now: true })],
   jolt: ['🌀 ' + T('Jolt'), T('One jolt of rotation through the picture'), () => send({ cmd: 'jolt', arg: 0.7 })],
   flash: ['⚡ ' + T('Flash'), T('One flash of light'), () => send({ cmd: 'flash', arg: 0.7 })],
   makeimg: ['✨ ' + T('Make a picture'), T('Make a picture from the prompt'), () => send({ cmd: 'make', arg: { kind: 'img', prompt: makePrompt() } })],
@@ -141,7 +144,7 @@ const PART_NAMES = { fxgroups: T('Effect groups'), fxsingle: T('The twelve effec
   knobs: T('Knob box'), links: T('Dream Control, Dreamy Eyes, dream windows, guests'), trance: T('Trance of Dreamy Eyes') };
 // the areas' and sections' names (the table keeps ids; the words are the page's, so the translation check sees them)
 const NAMES = { picture: T('Picture and output'), music: T('Music'), body: T('Body'), auto: T('Autopilot'), input: T('Input and motif'),
-  dream: T('Dream'), fx: T('Effects'), light: T('Depth light'), material: T('Transform the motif'), scenes: T('Scenes and playlists'),
+  dream: T('Dream'), fx: T('Effects'), light: T('Depth light'), material: T('Transform the motif'), scenes: T('Scenes'),
   compute: T('Computing'), output: T('Output'), devices: T('Devices'), roomlight: T('Room light'), claude: T('Claude'), guests: T('Guests and windows') };
 
 
@@ -149,6 +152,24 @@ const NAMES = { picture: T('Picture and output'), music: T('Music'), body: T('Bo
 const TEXTS = { running: () => ['▶ ' + T('Continue'), '⏸ ' + T('Pause')], clutch: () => ['🔓 ' + T('Clutch'), '🔒 ' + T('Clutch')],
   auto: () => ['🤖 ' + T('Autopilot: OFF'), '🤖 ' + T('Autopilot: ON')] };
 const PLAIN = ['music', 'move_mode', 'mode', 'playlist'];
+// one word where the area already says the rest: nobody reads a sentence during a show (the full label is the hint)
+const SHORT = { drift: T('Drift'), smooth: T('Smoothing'), sharpen: T('Sharpen'), morph: T('Morph'), flow: T('Flow'), fx_amt: T('Strength'),
+  sens: T('Reaction'), motion_sens: T('Strength'), depth_light: T('Light'), depth_lines: T('Contours'), body_amt: T('Strength'),
+  edges: T('Outlines'), edges_scale: T('Strength'), depth_shape: T('Depth'), depth_shape_scale: T('Strength'), fx_beat: '♪ ' + T('on the beat'),
+  style_amt: T('Style'), style_ref_amt: T('Reference'), drift_prompt: T('Vary the prompt') };
+// how long the autopilot leaves a control to the hand that moved it (the stage's rule, told here so the hand is seen)
+const HOLD = { prompt: 120, playlist: 120, world: 120, mode: 120 };
+const held = signal({});
+const hold = k => {
+  if (!pilot.value.on || !v('auto')) return;
+  const until = Date.now() + (HOLD[k] || 60) * 1000;
+  held.value = { ...held.value, [k]: until };
+  setTimeout(() => { if (held.value[k] === until) { const h = { ...held.value }; delete h[k]; held.value = h; } }, (HOLD[k] || 60) * 1000);
+};
+for (const type of ['input', 'change']) document.addEventListener(type, ev => {
+  const el = ev.target.closest && ev.target.closest('[data-setting]');
+  if (el && ev.isTrusted) hold(el.dataset.setting);
+}, true);
 
 // ---------- one row of the table ----------
 function label(it) {
@@ -161,8 +182,8 @@ function label(it) {
 function Item({ it, inTray }) {
   const id = idOf(it), k = settingOf(it), why = k ? resting.value[k] : '';
   const part = it.what.startsWith('part:') ? Object.keys(BY_PART).find(s => BY_PART[s] === it.what.slice(5)) : null;
-  const led = leads(k || part), touched = pilot.value.on && pilot.value.touch === (k || part);
-  const cls = ['it', PLAIN.includes(k) ? 'plain' : '', it.big ? 'big' : '', it.pinned ? 'pinned' : '', why !== undefined && why !== '' ? 'rests' : '', led ? 'led' : '', touched ? 'touched' : '', inTray || it.pinned ? 'haspin' : ''].filter(Boolean).join(' ');
+  const mine = !!held.value[k || part] && pilot.value.on, led = !mine && leads(k || part), touched = pilot.value.on && pilot.value.touch === (k || part);
+  const cls = ['it', PLAIN.includes(k) ? 'plain' : '', it.big ? 'big' : '', it.pinned ? 'pinned' : '', why !== undefined && why !== '' ? 'rests' : '', led ? 'led' : '', mine ? 'held' : '', touched ? 'touched' : '', inTray || it.pinned ? 'haspin' : ''].filter(Boolean).join(' ');
   const pinBtn = (inTray || it.pinned) && !it.todo ? html`<button type="button" class=${'pin' + (pins.value.includes(id) ? ' on' : '')} data-pin=${id}
     title=${pins.value.includes(id) ? T('On the surface. Put it back into the detail tray') : T('Bring onto the surface: then it is always in view')}
     onClick=${() => pin(id)}>📌</button>` : null;
@@ -170,10 +191,11 @@ function Item({ it, inTray }) {
   let body;
   if (it.what.startsWith('cmd:')) body = html`<${Cmd} name=${it.what.slice(4)} />`;
   else if (it.what.startsWith('part:')) body = PARTS[it.what.slice(5)]();
-  else body = html`<${Setting} store=${store} name=${k} as=${it.as} only=${it.only} options=${OPTIONS[k]} texts=${TEXTS[k] && TEXTS[k]()} />`;
+  else body = html`<${Setting} store=${store} name=${k} as=${it.as} only=${it.only} options=${OPTIONS[k]} short=${SHORT[k]} texts=${TEXTS[k] && TEXTS[k]()} />`;
   return html`<div class=${cls} data-item=${id} title=${why ? T('No effect right now: {why}. The control keeps its value.', { why })
-      : led ? T('The autopilot leads this. Move it and it leaves it to you for a while.') : undefined}>
-    ${body}${why ? html`<small class="why">${why}</small>` : null}${led ? html`<span class="ledmark" aria-hidden="true">🤖</span>` : null}${pinBtn}</div>`;
+      : led ? T('The autopilot leads this. Move it and it leaves it to you for a while.')
+      : mine ? T('Yours for now: the autopilot takes it back after a minute or two.') : undefined}>
+    ${body}${why ? html`<small class="why">${why}</small>` : null}${led ? html`<span class="ledmark" aria-hidden="true">🤖</span>` : mine ? html`<span class="ledmark" aria-hidden="true">✋</span>` : null}${pinBtn}</div>`;
 }
 const list = (where, level, test = () => true) => rows(items.value, where, level).filter(test).map(it => html`<${Item} key=${idOf(it)} it=${it} />`);
 
@@ -233,7 +255,7 @@ function App() {
         aria-pressed=${String(l === lang)} onClick=${() => globalThis.I18N.setLang(l)}>${l.toUpperCase()}</button>`)}</span>
       <button type="button" class="btn" id="relieve" title=${T('Relieve: takes back, step by step and softly, what costs the most – until Dream runs smoothly again')}
         onClick=${() => send({ cmd: 'relieve' })}>${relief.value ? relief.value.face : '🔮'} ${relief.value && relief.value.busy ? relief.value.step + '/' + relief.value.total : T('Relieve')}</button>
-      <button type="button" class="btn" id="reset" title=${T('Everything back to its home value')} onClick=${() => send({ reset: true })}>↺ ${T('Reset')}</button>
+      <button type="button" class="btn" id="reset" title=${T('Sliders, effects, style and master back to their home values')} onClick=${() => send({ reset: true })}>↺ ${T('Reset')}</button>
       <button type="button" class="btn" id="resetundo" title=${T('Undo the reset')} onClick=${() => send({ reset: 'undo' })}>↶</button>
       <button type="button" class="btn" id="opensettings" title=${T('What you hardly ever change')} onClick=${() => { section.value = SECTIONS[0].id; }}>⚙ ${T('Settings')}</button>
       <a class="btn" id="oldpanel" href="/" target="dream-stage" title=${T('The old panel with the stage: everything this panel does not have yet')}>${T('Old panel')}</a>
@@ -309,7 +331,9 @@ function connect() {
     if (m.cmd === 'autostate' && m.arg) {
       store.live('autostate', m.arg.text);
       const a = m.arg;
-      pilot.value = { on: a.on !== false && Array.isArray(a.leads), leads: Array.isArray(a.leads) ? a.leads : [], now: a.now || '', next: a.next || '', touch: a.touch || '' };
+      // a message that only carries the sentence changes nothing of what was told before
+      if (a.on === false) pilot.value = { on: false, leads: [], now: '', next: '', touch: '' };
+      else if (Array.isArray(a.leads)) pilot.value = { on: true, leads: a.leads, now: a.now || '', next: a.next || '', touch: a.touch || '' };
     }
     if (m.cmd === 'tapstate' && m.arg) tapText.value = m.arg.on ? String(m.arg.text || '').replace(/^Tap:\s*/, '') : '';
     if (m.cmd === 'relievestate' && m.arg) relief.value = m.arg;
