@@ -49,6 +49,17 @@
   .tools { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   .tools button { padding: 8px 10px; min-width: 48px; }
   .tools button[aria-pressed="true"] { background: var(--accent); color: #140b1f; }
+  /* #360: on a phone the head is one line – the name and ☰; the tools open below it as a menu */
+  #menubtn { display: none; padding: 8px 12px; min-width: 48px; font-size: 1.1em; }
+  @media (max-width: 699px) {
+    .top { position: relative; flex-wrap: nowrap; }
+    .top h1 { white-space: nowrap; }
+    #menubtn { display: block; }
+    .top .tools { display: none; position: absolute; right: 0; top: 100%; z-index: 30; margin-top: 4px; padding: 10px;
+      max-width: calc(100vw - 24px); background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+      box-shadow: 0 8px 30px rgba(0,0,0,.5); }
+    .top.open .tools { display: flex; }
+  }
   .langsw { display: inline-flex; } .langsw button { min-width: 44px; }   /* #132: language */
   .langsw button:first-child { border-radius: 10px 0 0 10px; } .langsw button:last-child { border-radius: 0 10px 10px 0; margin-left: -1px; }
   label { display: block; color: var(--muted); font-size: .85em; margin: 10px 0 4px; }
@@ -171,7 +182,8 @@
 <body>
 <main>
   <div class="top"><h1 translate="no"><img class="logo" src="/static/icons/mark.svg" alt="">Dream</h1>
-    <div class="tools">
+    <button id="menubtn" aria-expanded="false" aria-controls="tools" aria-label="Menu" title="Menu">☰</button>
+    <div class="tools" id="tools">
       <button id="relieve" class="relieve" data-only="control" hidden title="Relieve: takes back, step by step and softly, what costs the most – until Dream runs smoothly again">🔮 Relieve</button>
       <button id="relieveundo" data-only="control" hidden aria-label="Undo the relief: everything back as it was">↶</button>
       <button id="reset" data-only="control" hidden>↺ Reset</button>
@@ -444,8 +456,16 @@
   I18N.apply();
   DreamCommon.fillGpus(document.getElementById('gpu'));   // #231: the cloud GPUs on offer, the default chosen
   document.documentElement.style.setProperty('--off-label', JSON.stringify(' · ' + T('off')));
-  document.querySelectorAll('.langsw button').forEach(b => {
-    b.setAttribute('aria-pressed', b.dataset.lang === I18N.lang); b.onclick = () => I18N.setLang(b.dataset.lang); });
+  // #360: the head's menu on a phone – open and closed by ☰, closed again by a tap beside it or by Escape
+  (() => {
+    const top = document.querySelector('.top'), btn = document.getElementById('menubtn');
+    const open = on => { top.classList.toggle('open', on); btn.setAttribute('aria-expanded', String(on)); };
+    btn.onclick = e => { e.stopPropagation(); open(!top.classList.contains('open')); };
+    document.addEventListener('click', e => { if (top.classList.contains('open') && !top.contains(e.target)) open(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') open(false); });
+  })();
+  I18N.buttons(document.querySelector('.langsw'));   // #359: the header switch translates in place, the show goes on
+  window.addEventListener('dream-lang', () => document.documentElement.style.setProperty('--off-label', JSON.stringify(' · ' + T('off'))));
 {
   // sections open/close (remembered), show view, font size, night mode – per phone
   const uiPref = DreamCommon.prefs('dream-rui-');

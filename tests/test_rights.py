@@ -825,7 +825,7 @@ def test_eyes_hear_only_the_beat(server, monkeypatch):
                 heard.append(text)
         assert heard == ['{"pulse": 0.52}', '{"pulse": 0.25}']
     by = {r: [t for who, t in told if who == r and '"master"' not in t and '"motif"' not in t and '"window"' not in t
-              and '"aimasks"' not in t] for r in ("eyes", "guest", "window")}      # late greetings aside
+              and '"aimasks"' not in t and '"stage"' not in t] for r in ("eyes", "guest", "window")}   # late greetings aside (#362: whether a stage is open)
     assert by["eyes"] == ['{"pulse": 0.52}', '{"pulse": 0.25}']                   # two numbers, nothing else
     assert by["window"] == STAGE_SAYS                                              # the dream window: everything, as before
     assert by["guest"] == STAGE_SAYS                                               # the guest's output window too – once:

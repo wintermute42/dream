@@ -468,15 +468,41 @@ def _perf_wrap(obj, name: str, label: str):
     setattr(obj, name, timed)
 
 
+# #361: pictures take the card in turns, in the order they asked for it. A lock alone is not fair: the live dream
+# took it back at once after every picture, and a clip made beside it (✨ Clip from the dream) waited – measured with
+# SD-Turbo at 512 px: 9 s alone, 62 s beside the dream. In turns the two share the card evenly while the clip is made.
+_turns = threading.Condition()
+_queue: list = []
+_in_turn = threading.local()
+TURN_WAIT_S = 5.0                                     # never stuck behind a turn that does not end
+
+
 @contextlib.contextmanager
 def _gpu_turn():
-    """The GPU for one picture – and, while measuring, how long the picture waited for it."""
+    """The GPU for one picture, in turn – and, while measuring, how long the picture waited for it."""
     t = time.perf_counter()
-    with gpu_lock:
-        cur = getattr(_perf_frame, "cur", None)
-        if cur is not None:
-            cur["wait_gpu"] = cur.get("wait_gpu", 0.0) + (time.perf_counter() - t) * 1000
-        yield
+    nested = getattr(_in_turn, "on", False)
+    me = object()
+    if not nested:
+        with _turns:
+            _queue.append(me)
+            _turns.wait_for(lambda: _queue[0] is me, timeout=TURN_WAIT_S)
+    try:
+        with gpu_lock:
+            _in_turn.on = True
+            cur = getattr(_perf_frame, "cur", None)
+            if cur is not None:
+                cur["wait_gpu"] = cur.get("wait_gpu", 0.0) + (time.perf_counter() - t) * 1000
+            try:
+                yield
+            finally:
+                _in_turn.on = nested
+    finally:
+        if not nested:
+            with _turns:
+                if me in _queue:
+                    _queue.remove(me)
+                _turns.notify_all()
 
 
 def _render(key, img, prompt, strength, steps, seed, pose=None, pose_scale=0.8, seed2=None, st=0.0, prompt2=None, pt=0.0,
