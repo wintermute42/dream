@@ -3148,7 +3148,6 @@
  "Recording": "Aufnahme",
  "Master brightness {p} %": "Master-Helligkeit {p} %",
  "not with “{input}”": "nicht bei „{input}“",
- "no effect on": "wirkt nicht auf",
  "Blackout": "Blackout",
  "Master to black and back to the brightness before": "Master auf Schwarz und zurück zur Helligkeit davor",
  "Record what the audience sees as a video": "Aufnehmen, was das Publikum sieht, als Video",
@@ -3166,5 +3165,9 @@
  "Remove the video": "Video entfernen",
  "Remove the video – dreams on from the prompt": "Video entfernen – träumt aus dem Prompt weiter",
  "Another seed, another motif": "Anderer Seed, anderes Motiv",
- "The twelve effects one by one": "Die zwölf Effekte einzeln"
+ "The twelve effects one by one": "Die zwölf Effekte einzeln",
+ "Effect groups": "Effektgruppen",
+ "The autopilot leads this. Move it and it leaves it to you for a while.": "Das führt der Autopilot. Beweg es, dann lässt er es dir eine Weile.",
+ "no effect is on": "kein Effekt an",
+ "rests: autopilot": "ruht: Autopilot"
 }

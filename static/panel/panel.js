@@ -9,7 +9,7 @@
 import { html, render, signal, computed, effect } from '../ui/ui.js';
 import { createStore } from '../ui/store.js';
 import { Setting } from '../ui/setting.js';
-import { AREAS, SECTIONS, ITEMS, placed, rows, flip, idOf, settingOf, areaOf } from './levels.js';
+import { AREAS, SECTIONS, ITEMS, BY_PART, placed, rows, flip, idOf, settingOf, areaOf } from './levels.js';
 
 const T = (t, v) => globalThis.I18N.t(t, v);
 const pref = globalThis.DreamCommon.prefs('dream-panel-');
@@ -22,6 +22,9 @@ const send = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
 const store = createStore({ send });
 store.role({ can: ['set:all'] });                       // this Mac's page; the server checks every change anyway
 const online = signal(false), rec = signal(false), auto = store.live('autostate', '');
+// what the autopilot tells of itself (the message autostate): the settings it leads right now, what it does and plans
+const pilot = signal({ on: false, leads: [], now: '', next: '', touch: '' }), tapText = signal(''), relief = signal(null);
+const leads = k => pilot.value.on && pilot.value.leads.includes(k);
 const v = k => store.value(k).value;
 
 // ---------- what the owner arranged on this device ----------
@@ -30,6 +33,16 @@ const pins = signal(read('pins', [])), tray = signal(pref('tray') || 'light'), h
 const section = signal(''), items = computed(() => placed(pins.value));
 const pin = id => { pins.value = flip(pins.value, id); pref('pins', JSON.stringify(pins.value)); };
 const openTray = id => { tray.value = id; pref('tray', id); };
+
+// the values Dream sends as lists of their own, as the page offers them
+const OPTIONS = {
+  playlist: computed(() => [['', T('– off (free prompt) –')], ...store.list('playlists').value.map(n => [n, globalThis.I18N.name(n)])]),
+  cam_device: computed(() => {
+    const cams = store.list('cams').value, cur = v('cam_device') || '';
+    return [['', T('Default camera')], ...cams.map(n => [n, n]), ['device', T('📱 Live camera of a phone')],
+      ...(cur && cur !== 'device' && !cams.includes(cur) ? [[cur, cur + T(' (not connected)')]] : [])];
+  }),
+};
 
 // ---------- what rests right now, and why (static/resting.js plus the inputs' own rules) ----------
 const ONLY = { mix: ['cam', 'img', 'vid'], zoom: ['dream', 'img'], rot: ['dream', 'img'], hue: ['dream', 'img'],
@@ -41,7 +54,8 @@ const resting = computed(() => {
   for (const k in r) out[k] = r[k] === 'off' ? T('AI rests') : r[k] === 'switch' ? T('switched off') : T('no effect');
   const e = store.schema.value.mode, name = e && e.names ? T((e.names.find(n => n[0] === mode) || [0, mode])[1]) : mode;
   for (const k in ONLY) if (!ONLY[k].includes(mode)) out[k] = T('not with “{input}”', { input: name });
-  if (!String(v('fx') || '')) out.fx_amt = T('no effect on');
+  if (!String(v('fx') || '')) out.fx_amt = T('no effect is on');
+  if (pilot.value.on && v('auto')) out.playlist = T('rests: autopilot');
   return out;
 });
 
@@ -49,10 +63,10 @@ const resting = computed(() => {
 const makePrompt = () => Inspire.prompt(store.state.prompt, Inspire.track(null, store.state.inspire, 0, false), 0);
 const CMDS = {
   restart: ['🎲 ' + T('New'), T('Start the dream anew'), () => send({ cmd: 'restart' })],
-  blackout: ['■ ' + T('Blackout'), T('Master to black and back to the brightness before'), () => send({ cmd: 'blackout' })],
+  blackout: ['■ ' + T('Blackout'), T('Master to black and back to the brightness before'), () => send({ cmd: 'blackout' }), () => +v('master') === 0],
   rec: ['● ' + T('Record'), T('Record what the audience sees as a video'), () => send({ cmd: 'rec', arg: 'toggle' }), () => rec.value],
   output: ['⧉ ' + T('Output'), T('Pure picture output for a projector or a second screen'), () => window.open('/output', 'dream-output', 'popup,width=960,height=540')],
-  tap: ['👆 ' + T('Tap'), T('Tap on the beat, starting on the one'), () => send({ cmd: 'tap' })],
+  tap: [() => '👆 ' + (tapText.value || T('Tap')), T('Tap on the beat, starting on the one'), () => send({ cmd: 'tap' })],
   tapoff: ['✕', T('End tap tempo: only the music\'s beats again'), () => send({ cmd: 'tapoff' })],
   next: ['⏭ ' + T('Next'), T('Next scene'), () => send({ cmd: 'next' })],
   fxnew: ['🎲', T('A new, fitting mix of 2–3 effects'), () => send({ cmd: 'fx', arg: 'new' })],
@@ -67,7 +81,7 @@ const CMDS = {
 };
 function Cmd({ name }) {
   const [text, title, run, on] = CMDS[name];
-  return html`<button type="button" id=${'cmd-' + name} class=${on && on() ? 'on' : ''} title=${title} onClick=${run}>${text}</button>`;
+  return html`<button type="button" id=${'cmd-' + name} class=${on && on() ? 'on' : ''} title=${title} onClick=${run}>${typeof text === 'function' ? text() : text}</button>`;
 }
 
 // ---------- parts the page draws itself ----------
@@ -76,13 +90,19 @@ const FX_NAMES = { kaleido: T('Kaleidoscope'), mandala: T('Mandala'), mirror: T(
 const GROUP_NAMES = { symmetry: ['❄️', T('Symmetry')], space: ['🌀', T('Space')], afterglow: ['♾️', T('Afterglow')], glitch: ['👾', T('Glitch')], colour: ['🎨', T('Colour')] };
 const fxPick = read('fxpick', {});
 const PARTS = {
-  autostate: () => html`<div class="says" id="autostate" role="status">${auto.value || T('Runs Dream by itself, led by the music.')}</div>`,
+  // now and next in two short lines; the sentence only until the autopilot tells more
+  autostate: () => {
+    const a = pilot.value;
+    return html`<div class="says" id="autostate" role="status">${a.on && (a.now || a.next)
+      ? html`<b>${a.now}</b>${a.next ? html`<span>→ ${a.next}</span>` : null}` : auto.value || T('Runs Dream by itself, led by the music.')}</div>`;
+  },
   // the five effect groups: a group's key is lit while one of its effects is on
   fxgroups: () => {
     const fx = v('fx'), on = C.groupsOn(fx);
     return html`<div class="pads" id="fxgroups">${C.GROUPS.map(g => html`<button type="button" key=${g.id} data-group=${g.id}
       class=${on.includes(g.id) ? 'on' : ''} title=${g.fx.map(e => FX_NAMES[e]).join(' · ')}
-      onClick=${() => store.set('fx', C.toggleGroup(fx, g.id, fxPick), { now: true })}>${GROUP_NAMES[g.id][0]}<br/>${GROUP_NAMES[g.id][1]}</button>`)}</div>`;
+      onClick=${() => store.set('fx', C.toggleGroup(fx, g.id, fxPick), { now: true })}>${GROUP_NAMES[g.id][0]}<br/>${GROUP_NAMES[g.id][1]}</button>`)}</div>
+      <div class="says one" id="fxnow">${String(fx || '').split('+').filter(e => FX_NAMES[e]).map(e => FX_NAMES[e]).join(' + ') || '–'}</div>`;
   },
   // the twelve effects one by one (at most three groups at once, of alike effects only one: consolecore.js)
   fxsingle: () => {
@@ -99,8 +119,8 @@ const PARTS = {
   inspire: () => {
     const words = Inspire.parse(v('inspire'));
     const add = ev => {
-      const el = ev.currentTarget.form.elements.word, w = el.value.trim();
       ev.preventDefault();
+      const el = ev.currentTarget.elements.word, w = el.value.trim();
       if (w && !words.some(x => x.toLowerCase() === w.toLowerCase())) store.set('inspire', Inspire.toggle(store.state.inspire, w), { now: true });
       el.value = '';
     };
@@ -111,7 +131,8 @@ const PARTS = {
         onClick=${() => store.set('inspire', Inspire.toggle(store.state.inspire, w), { now: true })}>✦ ${w} ✕</button>`) : T('None active.')}</div>`;
   },
 };
-const PART_NAMES = { outwlan: T('Output over Wi-Fi'), recreveal: T('Show the recording in the Finder'), audiofile: T('Music file and its player'),
+const PART_NAMES = { fxgroups: T('Effect groups'), fxsingle: T('The twelve effects one by one'), inspire: T('Inspiration'), autostate: T('Autopilot'),
+  outwlan: T('Output over Wi-Fi'), recreveal: T('Show the recording in the Finder'), audiofile: T('Music file and its player'),
   movepages: T('Pages of Dream Dance and Flowtrack'), calibrate: T('Calibrate camera and projector'), dancetable: T('What a movement does (table)'),
   wish: T('Tell Claude'), claudecheck: T('Check the sign-in'), gallery: T('Gallery and your own picture'), clip: T('Clip player and library'),
   voice: T('Speak the prompt'), galleryclear: T('Gallery: delete all'), promptmix: T('What the AI gets'), style: T('Style model'), styleref: T('Style reference picture'),
@@ -134,11 +155,14 @@ function label(it) {
   const k = settingOf(it), e = k && store.schema.value[k];
   if (e) return T(e.label || k);
   const name = it.what.split(':')[1];
-  return it.what.startsWith('cmd:') ? CMDS[name][0] : PART_NAMES[name] || name;
+  if (it.what.startsWith('cmd:')) return typeof CMDS[name][0] === 'function' ? CMDS[name][0]() : CMDS[name][0];
+  return PART_NAMES[name] || name;
 }
 function Item({ it, inTray }) {
   const id = idOf(it), k = settingOf(it), why = k ? resting.value[k] : '';
-  const cls = ['it', PLAIN.includes(k) ? 'plain' : '', it.big ? 'big' : '', it.pinned ? 'pinned' : '', why !== undefined && why !== '' ? 'rests' : '', inTray || it.pinned ? 'haspin' : ''].filter(Boolean).join(' ');
+  const part = it.what.startsWith('part:') ? Object.keys(BY_PART).find(s => BY_PART[s] === it.what.slice(5)) : null;
+  const led = leads(k || part), touched = pilot.value.on && pilot.value.touch === (k || part);
+  const cls = ['it', PLAIN.includes(k) ? 'plain' : '', it.big ? 'big' : '', it.pinned ? 'pinned' : '', why !== undefined && why !== '' ? 'rests' : '', led ? 'led' : '', touched ? 'touched' : '', inTray || it.pinned ? 'haspin' : ''].filter(Boolean).join(' ');
   const pinBtn = (inTray || it.pinned) && !it.todo ? html`<button type="button" class=${'pin' + (pins.value.includes(id) ? ' on' : '')} data-pin=${id}
     title=${pins.value.includes(id) ? T('On the surface. Put it back into the detail tray') : T('Bring onto the surface: then it is always in view')}
     onClick=${() => pin(id)}>📌</button>` : null;
@@ -146,9 +170,10 @@ function Item({ it, inTray }) {
   let body;
   if (it.what.startsWith('cmd:')) body = html`<${Cmd} name=${it.what.slice(4)} />`;
   else if (it.what.startsWith('part:')) body = PARTS[it.what.slice(5)]();
-  else body = html`<${Setting} store=${store} name=${k} as=${it.as} only=${it.only} texts=${TEXTS[k] && TEXTS[k]()} />`;
-  return html`<div class=${cls} data-item=${id} title=${why ? T('No effect right now: {why}. The control keeps its value.', { why }) : undefined}>
-    ${body}${why ? html`<small class="hint">${why}</small>` : null}${pinBtn}</div>`;
+  else body = html`<${Setting} store=${store} name=${k} as=${it.as} only=${it.only} options=${OPTIONS[k]} texts=${TEXTS[k] && TEXTS[k]()} />`;
+  return html`<div class=${cls} data-item=${id} title=${why ? T('No effect right now: {why}. The control keeps its value.', { why })
+      : led ? T('The autopilot leads this. Move it and it leaves it to you for a while.') : undefined}>
+    ${body}${why ? html`<small class="why">${why}</small>` : null}${led ? html`<span class="ledmark" aria-hidden="true">🤖</span>` : null}${pinBtn}</div>`;
 }
 const list = (where, level, test = () => true) => rows(items.value, where, level).filter(test).map(it => html`<${Item} key=${idOf(it)} it=${it} />`);
 
@@ -207,7 +232,7 @@ function App() {
       <span class="seg" role="group" aria-label="Language">${['de', 'en'].map(l => html`<button type="button" key=${l} class=${'btn' + (l === lang ? ' on' : '')}
         aria-pressed=${String(l === lang)} onClick=${() => globalThis.I18N.setLang(l)}>${l.toUpperCase()}</button>`)}</span>
       <button type="button" class="btn" id="relieve" title=${T('Relieve: takes back, step by step and softly, what costs the most – until Dream runs smoothly again')}
-        onClick=${() => send({ cmd: 'relieve' })}>🔮 ${T('Relieve')}</button>
+        onClick=${() => send({ cmd: 'relieve' })}>${relief.value ? relief.value.face : '🔮'} ${relief.value && relief.value.busy ? relief.value.step + '/' + relief.value.total : T('Relieve')}</button>
       <button type="button" class="btn" id="reset" title=${T('Everything back to its home value')} onClick=${() => send({ reset: true })}>↺ ${T('Reset')}</button>
       <button type="button" class="btn" id="resetundo" title=${T('Undo the reset')} onClick=${() => send({ reset: 'undo' })}>↶</button>
       <button type="button" class="btn" id="opensettings" title=${T('What you hardly ever change')} onClick=${() => { section.value = SECTIONS[0].id; }}>⚙ ${T('Settings')}</button>
@@ -241,14 +266,30 @@ effect(() => {
 
 // ---------- hints: short pop-up texts instead of a help page; one switch turns them on or off ----------
 const tip = document.getElementById('tip');
+let tipWait = 0;
 document.addEventListener('mouseover', ev => {
   const el = ev.target.closest && ev.target.closest('[title], [data-tip]');
   if (el && el.hasAttribute('title')) { if (el.title) el.dataset.tip = el.title; el.removeAttribute('title'); }
-  if (!hints.value || !el || !el.dataset.tip) { tip.style.display = 'none'; return; }
-  tip.textContent = el.dataset.tip; tip.style.display = 'block';
-  const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
-  tip.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left)) + 'px';
-  tip.style.top = (r.bottom + h + 10 > innerHeight ? r.top - h - 6 : r.bottom + 6) + 'px';
+  clearTimeout(tipWait); tip.style.display = 'none';
+  if (!hints.value || !el || !el.dataset.tip) return;
+  tipWait = setTimeout(() => {                             // only for a mouse that rests: never in the way of a quick hand
+    tip.textContent = el.dataset.tip; tip.style.display = 'block';
+    const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left)) + 'px';
+    tip.style.top = (r.bottom + h + 10 > innerHeight ? r.top - h - 6 : r.bottom + 6) + 'px';
+  }, 700);
+});
+document.addEventListener('pointerdown', () => { clearTimeout(tipWait); tip.style.display = 'none'; }, true);
+// a double click brings a slider home
+document.addEventListener('dblclick', ev => {
+  const el = ev.target.closest && ev.target.closest('input[type=range][data-setting]'), e = el && store.schema.value[el.dataset.setting];
+  if (e && e.d !== undefined) store.set(el.dataset.setting, e.d, { now: true });
+});
+// the keys of the stage that make sense without it: space pauses, T taps
+document.addEventListener('keydown', ev => {
+  if (ev.target.closest('input[type=text], textarea, select, dialog') || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  if (ev.code === 'Space') { ev.preventDefault(); store.set('running', !store.state.running, { now: true }); }
+  else if (ev.key === 't' || ev.key === 'T') send({ cmd: 'tap' });
 });
 effect(() => { if (!hints.value) tip.style.display = 'none'; });
 
@@ -265,7 +306,13 @@ function connect() {
     if (m.state) store.apply(m.state);
     if (m.set) store.apply(m.set);
     if (m.rec) rec.value = !!m.rec.on;
-    if (m.cmd === 'autostate' && m.arg) store.live('autostate', m.arg.text);
+    if (m.cmd === 'autostate' && m.arg) {
+      store.live('autostate', m.arg.text);
+      const a = m.arg;
+      pilot.value = { on: a.on !== false && Array.isArray(a.leads), leads: Array.isArray(a.leads) ? a.leads : [], now: a.now || '', next: a.next || '', touch: a.touch || '' };
+    }
+    if (m.cmd === 'tapstate' && m.arg) tapText.value = m.arg.on ? String(m.arg.text || '').replace(/^Tap:\s*/, '') : '';
+    if (m.cmd === 'relievestate' && m.arg) relief.value = m.arg;
   };
   ws.onopen = () => { online.value = true; };
   ws.onclose = () => { ws = null; online.value = false; setTimeout(connect, 2000); };
