@@ -210,3 +210,10 @@ button.busy { opacity: .6; cursor: progress; }
 .gundo { min-height: 16px; }
 .gundo .says { min-height: 16px; }
 .gundo button { padding: 0 6px !important; font-size: 11px; min-height: 0; margin-left: 4px; }
+.says.hint { min-height: 0; font-size: 11px; line-height: 14px; color: var(--dim); overflow: hidden; }
+.says.hint.one { height: 14px; white-space: nowrap; text-overflow: ellipsis; }
+.says.hint.two { height: 28px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.says.hint.warn { color: var(--warn); }
+/* "depth shapes the figure": its state on the switch's own line, right of the short label */
+.it[data-item=part-guideline] { margin: -23px 0 0 70px; height: 14px; pointer-events: auto; }
+.it[data-item=part-guideline] .says.hint { text-align: right; }

@@ -120,6 +120,14 @@ const undoBox = Object.assign(document.createElement('div'), { id: 'gundo', clas
 const galleryAct = globalThis.DreamCommon.gallery({ say, undoBox, fedIn: T('Fed in.') }).act;
 // #352: what the automatic made by itself (the server keeps the last 5 pictures and clips); what the stages show now
 const stack = signal([]), media = signal(null);
+// what the stage says in its hint lines (the old panel's lines of the same id): {id: {t, warn}} – the message `stagesays`
+const says = signal({});
+const sayOf = id => (says.value[id] || {}).t || '';
+// one hint line of the stage: always its place (nothing jumps), the whole text under the mouse
+const Hint = ({ id, lines = 1 }) => {
+  const h = says.value[id] || {};
+  return html`<div class=${'says hint' + (lines > 1 ? ' two' : ' one') + (h.warn ? ' warn' : '')} id=${'say-' + id} role="status" title=${h.t || ''}>${h.t || ''}</div>`;
+};
 const STYLES = [['', T('no style')], ['watercolour', T('🎨 Watercolour')], ['crayon', T('🖍️ Crayon')], ['pixel', T('👾 Pixel art')],
   ['papercut', T('✂️ Paper cut')], ['sticker', T('🏷️ Sticker')], ['illustration', T('🖋️ Illustration')]];
 const LOOK_NAMES = { mirror: T('Mirror'), aura: T('Aura'), dreamme: T('Me in the dream'), costume: T('Costume') };
@@ -190,6 +198,13 @@ function Thumbs({ id, list, acts, none }) {
 }
 
 const PARTS = {
+  // the stage's hint lines, each where the old panel has it
+  autohint: () => html`<${Hint} id="autohint" lines=${2} />`,
+  guideline: () => html`<${Hint} id="guideline" />`,
+  lookhint: () => html`<${Hint} id="lookhint" lines=${2} />`,
+  depthline: () => html`<${Hint} id="depthline" lines=${2} />`,
+  bodyline: () => html`<${Hint} id="bodyline" lines=${2} />`,
+  movesays: () => html`${['flowwhy', 'clutchnote', 'calibstate', 'posestate'].map(id => html`<${Hint} key=${id} id=${id} lines=${2} />`)}`,
   voice: () => html`<button type="button" id="voice" class=${voice.on.value ? 'on' : ''} title=${T('Hold and speak')}
     onPointerDown=${voiceStart} onPointerUp=${voiceStop} onPointerLeave=${voiceStop}>🎙 ${T('Speak')}</button>`,
   // a picture or video of one's own as the input: Dream feeds it in at once
@@ -293,7 +308,7 @@ const PARTS = {
     return html`<div class="pads" id="fxgroups">${C.GROUPS.map(g => html`<button type="button" key=${g.id} data-group=${g.id}
       class=${on.includes(g.id) ? 'on' : ''} title=${g.fx.map(e => FX_NAMES[e]).join(' · ')}
       onClick=${() => store.set('fx', C.toggleGroup(fx, g.id, fxPick), { now: true })}>${GROUP_NAMES[g.id][0]}<br/>${GROUP_NAMES[g.id][1]}</button>`)}</div>
-      <div class="says one" id="fxnow">${String(fx || '').split('+').filter(e => FX_NAMES[e]).map(e => FX_NAMES[e]).join(' + ') || '–'}</div>`;
+      <div class="says one" id="fxnow" title=${sayOf('fxstate')}>${sayOf('fxstate') || String(fx || '').split('+').filter(e => FX_NAMES[e]).map(e => FX_NAMES[e]).join(' + ') || '–'}</div>`;
   },
   // the twelve effects one by one (at most three groups at once, of alike effects only one: consolecore.js)
   fxsingle: () => {
@@ -322,7 +337,7 @@ const PARTS = {
         onClick=${() => store.set('inspire', Inspire.toggle(store.state.inspire, w), { now: true })}>✦ ${w} ✕</button>`) : T('None active.')}</div>`;
   },
 };
-const PART_NAMES = { fxgroups: T('Effect groups'), fxsingle: T('The twelve effects one by one'), inspire: T('Inspiration'), autostate: T('Autopilot'), stack: T('Made by itself'), apdo: T('Work with the autopilot'),
+const PART_NAMES = { fxgroups: T('Effect groups'), fxsingle: T('The twelve effects one by one'), inspire: T('Inspiration'), autostate: T('Autopilot'), autohint: T('What the automatic does'), guideline: T('What the depth does to the figure'), lookhint: T('Style model: state'), depthline: T('Depth light: state'), bodyline: T('Motif transformed: state'), movesays: T('Movement: what it says'), stack: T('Made by itself'), apdo: T('Work with the autopilot'),
   outwlan: T('Output over Wi-Fi'), recreveal: T('Show the recording in the Finder'), audiofile: T('Music file and its player'),
   movepages: T('Pages of Dream Dance and Flowtrack'), calibrate: T('Calibrate camera and projector'), dancetable: T('What a movement does (table)'),
   wish: T('Tell Claude'), claudecheck: T('Check the sign-in'), gallery: T('Gallery and your own picture'), clip: T('Clip player and library'),
@@ -411,7 +426,8 @@ function Input() {
   const mode = v('mode'), inTray = list('input', 1, it => [].concat(it.tray).includes(mode));
   return html`<${Area} id="input">
     ${list('input', 1, it => it.what === 'mode')}
-    <div class="trayslot" id="inputtray" data-mode=${mode}>${inTray.length ? inTray : html`<span class="none">${T('Paints only from the prompt and the last picture.')}</span>`}</div>
+    <div class="trayslot" id="inputtray" data-mode=${mode}>${(says.value.srchint || {}).warn ? html`<${Hint} id="srchint" />` : null}${inTray.length ? inTray
+      : html`<span class="none">${sayOf('srchint') || T('Paints only from the prompt and the last picture.')}</span>`}</div>
     ${list('input', 1, it => it.what !== 'mode' && !it.tray)}<//>`;
 }
 function Dream() {
@@ -544,6 +560,8 @@ function connect() {
     if (m.live) stages.value = +m.live.stages || 0;
     if (m.cmd === 'makestate' && m.arg) { const was = making.value; making.value = { text: String(m.arg.text || ''), busy: !!m.arg.busy };
       if (!m.arg.busy && was && was.busy && m.arg.text) say(String(m.arg.text), 8000); }
+    if (m.cmd === 'stagesays' && m.arg && typeof m.arg === 'object') says.value = { ...says.value, ...m.arg };
+    if (m.stagesays && typeof m.stagesays === 'object') says.value = m.stagesays;
     if (m.gallery) gallery.value = m.gallery;
     if (Array.isArray(m.stack)) stack.value = m.stack;
     if (m.cmd === 'media' && m.arg) media.value = m.arg;

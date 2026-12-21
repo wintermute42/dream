@@ -117,6 +117,10 @@ def scrub(role: str | None, msg):
         out.pop("cmd", None)
         out.pop("arg", None)
     out.pop("stack", None)                            # #352: the automatic's stack carries clips' descriptions too
+    if out.get("cmd") == "stagesays":                 # #372: the stage's hint lines – for this Mac and Dream Control only
+        out.pop("cmd", None)
+        out.pop("arg", None)
+    out.pop("stagesays", None)
     if out.get("cmd") == "media" and isinstance(out.get("arg"), dict) and "clip" in out["arg"]:
         out["arg"] = {k: v for k, v in out["arg"].items() if k != "clip"}
     for key, private in (("set", NAMED_SETTINGS), ("state", NAMED_SETTINGS), ("dance", NAMED_DANCE)):

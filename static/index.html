@@ -5501,6 +5501,21 @@
   addEventListener('keydown', e => { if ((e.key === 'q' || e.key === 'Q') && e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'INPUT') guestCode(); });
 
   connect();
+  // ---------- #372: the hint lines of this panel, told to the new panel (/panel) – changed ones at once, all now and then ----------
+  {
+    const SAYS = ['srchint', 'autohint', 'guideline', 'lookhint', 'fxstate', 'flowwhy', 'calibstate', 'posestate',
+      'clutchnote', 'outcount', 'depthline', 'bodyline'];
+    let told = {}, full = 0;
+    setInterval(() => {
+      const now = {}, all = ++full % 30 === 0;                 // every 15 s all of them: a restarted Dream hears them again
+      for (const id of SAYS) {
+        const el = $(id); if (!el) continue;
+        const t = el.textContent.trim(), warn = el.classList.contains('warn'), was = told[id];
+        if (all || !was || was.t !== t || was.warn !== warn) now[id] = { t, warn };
+      }
+      if (Object.keys(now).length) { sendCtl({ cmd: 'stagesays', arg: now }); Object.assign(told, now); }
+    }, 500);
+  }
 })();
 </script>
 </body>

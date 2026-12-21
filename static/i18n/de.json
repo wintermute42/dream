@@ -3218,5 +3218,11 @@
  "Off – “✨ Automatic” above switches it on.": "Aus – „✨ Automatik“ oben schaltet sie ein.",
  "Running now": "Läuft gerade",
  "Automatic: off": "Automatik: aus",
- "Automatic: on": "Automatik: an"
+ "Automatic: on": "Automatik: an",
+ "What the automatic does": "Was die Automatik tut",
+ "What the depth does to the figure": "Was die Tiefe mit der Figur macht",
+ "Style model: state": "Stil-Modell: Zustand",
+ "Depth light: state": "Tiefenlicht: Zustand",
+ "Motif transformed: state": "Motiv verwandeln: Zustand",
+ "Movement: what it says": "Bewegung: was sie meldet"
 }

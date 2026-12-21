@@ -47,7 +47,7 @@ export const ITEMS = [
   ['music', 2, 'part:audiofile', { todo: true }],
   // ---- body
   ['body', 1, 'move_mode'], ['body', 1, 'motion_sens'], ['body', 1, 'clutch', { as: 'toggle' }],
-  ['body', 2, 'part:movepages', { todo: true }], ['body', 2, 'dance_set'], ['body', 2, 'dance_profile'],
+  ['body', 2, 'part:movesays'], ['body', 2, 'part:movepages', { todo: true }], ['body', 2, 'dance_set'], ['body', 2, 'dance_profile'],
   ['body', 2, 'flow_auto'], ['body', 2, 'flow_profile'], ['body', 2, 'move_cam'],
   ['body', 2, 'move_off', { todo: true }], ['body', 2, 'dance_kind'], ['body', 2, 'flow_kind'],
   ['body', 2, 'flow_device'], ['body', 2, 'flow_color', { as: 'select' }], ['body', 2, 'flow_short'], ['body', 2, 'marker_l'],
@@ -64,12 +64,12 @@ export const ITEMS = [
   ['input', 1, 'mode', { as: 'seg', only: INPUTS }],
   // a picture: the automatic and its stack, the gallery, then own file, make, remove in one row
   ['input', 1, 'cam_device', { tray: 'cam' }],
-  ['input', 1, 'auto_make', { tray: ['img', 'vid'], as: 'toggle' }], ['input', 1, 'part:stack', { tray: 'img' }],
+  ['input', 1, 'auto_make', { tray: ['img', 'vid'], as: 'toggle' }], ['input', 1, 'part:autohint', { tray: ['img', 'vid'] }], ['input', 1, 'part:stack', { tray: 'img' }],
   ['input', 1, 'part:gallery', { tray: 'img' }], ['input', 1, 'part:ownfile', { tray: 'img' }],
   ['input', 1, 'cmd:makeimg', { tray: 'img' }], ['input', 1, 'cmd:imgclear', { tray: 'img' }],
   ['input', 1, 'part:clip', { tray: 'vid' }],
   ['input', 1, 'cmd:vidclear', { tray: 'vid' }],
-  ['input', 1, 'edges'], ['input', 1, 'edges_scale'], ['input', 1, 'depth_shape'], ['input', 1, 'depth_shape_scale'],
+  ['input', 1, 'edges'], ['input', 1, 'edges_scale'], ['input', 1, 'depth_shape'], ['input', 1, 'depth_shape_scale'], ['input', 1, 'part:guideline'],
   ['input', 1, 'prompt', { as: 'area', live: true }], ['input', 1, 'part:voice'], ['input', 1, 'part:inspire'],
   ['input', 2, 'seed', { as: 'number' }], ['input', 2, 'cmd:reseed'], ['input', 2, 'touch_mirror'], ['input', 2, 'rewrite'],
   ['input', 2, 'clip_fade'], ['input', 2, 'clip_speed'], ['input', 2, 'clip_order'],
@@ -77,16 +77,16 @@ export const ITEMS = [
   // ---- dream
   ['dream', 1, 'strength', { big: true }], ['dream', 1, 'mix', { big: true }], ['dream', 1, 'drift', { big: true }],
   ['dream', 1, 'zoom', { big: true }], ['dream', 1, 'rot', { big: true }], ['dream', 1, 'hue', { big: true }],
-  ['dream', 1, 'smooth'], ['dream', 1, 'morph'], ['dream', 1, 'part:style'], ['dream', 1, 'style_amt'],
+  ['dream', 1, 'smooth'], ['dream', 1, 'morph'], ['dream', 1, 'part:style'], ['dream', 1, 'style_amt'], ['dream', 1, 'part:lookhint'],
   // the dream's own detail: what is set once per evening rather than played
   ['dream', 2, 'sharpen'], ['dream', 2, 'flow'], ['dream', 2, 'drift_prompt'], ['dream', 2, 'part:styleref'],
   ['dream', 2, 'style_ref_amt'],
   // ---- effects, depth light, the motif transformed, scenes
   ['fx', 1, 'part:fxgroups'], ['fx', 1, 'fx_amt'], ['fx', 1, 'fx_beat'], ['fx', 1, 'cmd:fxnew'], ['fx', 1, 'cmd:fxoff'],
   ['fx', 1, 'cmd:jolt'], ['fx', 1, 'cmd:flash'], ['fx', 2, 'part:fxsingle'],
-  ['light', 1, 'depth_light'], ['light', 1, 'depth_lines'], ['light', 2, 'depth_tempo'], ['light', 2, 'depth_move'],
+  ['light', 1, 'depth_light'], ['light', 1, 'depth_lines'], ['light', 2, 'part:depthline'], ['light', 2, 'depth_tempo'], ['light', 2, 'depth_move'],
   ['light', 2, 'part:depthpicture', { todo: true }],
-  ['material', 1, 'body_amt'], ['material', 2, 'body_look'], ['material', 2, 'body_grow'], ['material', 2, 'body_grow_auto'],
+  ['material', 1, 'body_amt'], ['material', 2, 'part:bodyline'], ['material', 2, 'body_look'], ['material', 2, 'body_grow'], ['material', 2, 'body_grow_auto'],
   ['scenes', 1, 'part:looks'], ['scenes', 1, 'playlist'], ['scenes', 1, 'cmd:next'],
   // the style world is one of the few things a hand changes beside the autopilot: on the surface, with the scenes
   ['scenes', 1, 'world'],
