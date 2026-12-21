@@ -2334,7 +2334,7 @@
   const mu = { pattern: 0, beats: 0, lastBeat: 0, period: 500, nextSwitch: 64, energy: 0, eShort: 0, eLong: 0.05,
     dyn: 1, intensity: 1, beatEnv: 0, jolt: 0, joltDir: 1, seedOff: 0, inBreak: 0, breakFor: 0, drop: 0, events: [] };
   const musicPattern = () => MUSIC_PATTERNS[mu.pattern];
-  const apMusic = { desc: DreamMusicDesc.create(), at: 0, now: null, section: 0 };   // #369: what kind of music plays
+  const apMusic = { desc: DreamMusicDesc.create(), at: 0, now: null, section: undefined, quiet: true, turnAt: 0 };   // #369: what kind of music plays
   function musicStep(raw, energy, now, opts) {
     // dynamics: short (~1 s) against long (~10 s) energy; quiet → soft and slow, loud → wild and fast
     mu.eShort = mu.eShort * 0.95 + energy * 0.05;
@@ -4407,14 +4407,23 @@
   const apMusicNow = () => analyser && ap.music && apMusic.now && apMusic.now.heard ? apMusic.now : null;
   function apCharacter(now) {
     const d = apMusic.now = analyser ? apMusic.desc.desc(now) : null, was = ap.music || '';
-    ap.music = d && d.heard && d.character !== 'silence' ? d.character : '';
-    ap.char = d ? DreamMusicDesc.legacy(d) : '';
+    const c = d && d.heard && d.character !== 'silence' ? d.character : '';
+    // a short silence (a stop before the drop, the gap between two tracks) is no change: the character holds for 12 s
+    if (c) { ap.music = c; ap.musicAt = now; } else if (now - (ap.musicAt || 0) > 12000) ap.music = '';
+    ap.char = c ? DreamMusicDesc.legacy(d) : ap.music ? ap.char : '';
     if (ap.music !== was) {
       apDir.replan();                                  // the chapter after this one is planned for the new music
       if (ap.music) apSay(T('Music feels {c}', { c: (MUSIC_NAMES[ap.music] || (() => ap.music))() }));
       ap.hues = ap.music ? DreamMusicDesc.MOODS[ap.music].palette.slice().sort(() => Math.random() - 0.5).slice(0, 2).join(', ') : '';
     }
-    if (d && d.heard && d.sectionAt && d.sectionAt !== apMusic.section) { if (apMusic.section) apDir.drop(now); apMusic.section = d.sectionAt; }
+    // a new section of the music (its counter; not the one a silence begins or ends) brings the next variation – like
+    // a drop, with its guards, and no sooner than 20 s after the last turn
+    if (c && d.section !== apMusic.section) {
+      const first = apMusic.section === undefined || apMusic.quiet;
+      apMusic.section = d.section;
+      if (!first && now - (apMusic.turnAt || 0) > 20000 && !ap.busy && !making && mode === 'dream') { apMusic.turnAt = now; apDir.drop(now); }
+    }
+    apMusic.quiet = !c;
     apStyle = ap.music && ap.hues && apFree('prompt') && $('ap_words').checked ? ap.hues : '';
   }
   // a wild autopilot: speed before quality (1 step, 384 px); back when liveliness goes down or it is switched off

@@ -197,7 +197,7 @@
       // take them more often than not, within what the liveliness allows, and still what was used longest ago first
       const mus = ctx.music && typeof ctx.music === 'object' ? ctx.music : null;
       const lean = (kind, list, of) => { const l = mus && Array.isArray(of) ? list.filter(v => of.includes(v)) : []; return l.length && rnd() < 0.7 ? l : list; };
-      const tune = !own && mus && Array.isArray(mus.motifs) && mus.motifs.length && (!m || rnd() < 0.4) ? oldest('tune', mus.motifs) : '';
+      const tune = !own && !from && mus && Array.isArray(mus.motifs) && mus.motifs.length && (!m || rnd() < 0.4) ? oldest('tune', mus.motifs) : '';
       if (tune) mark('tune', tune);
       const hues = tune && Array.isArray(mus.palette) ? mus.palette.slice().sort(() => rnd() - 0.5).slice(0, 2).join(' and ') : '';
       const text0 = own || (tune ? tune + (hues ? ', ' + hues : '') + ', rich detail' : m ? m.text : (ctx.prompt || 'slow flowing shapes of light in the dark, soft colours'));
@@ -335,7 +335,11 @@
         st.prefer = list ? { list, left: n } : null;
         if (st.next && st.next.by === 'rules') st.next = null;              // the chapter the rules had ready was planned without it
       },
-      replan() { if (st.next && st.next.by === 'rules') st.next = null; },   // #369: the music changed – the rules' next chapter is planned anew
+      replan() {
+        if (!st.next || st.next.by !== 'rules') return;
+        if (st.prefer && st.next.c.list === st.prefer.list) st.prefer.left++;      // its turn of the chosen playlist comes back
+        st.next = null;
+      },   // #369: the music changed – the rules' next chapter is planned anew
       wants: now => !!st.ch && !st.queue.length && (!st.next || st.next.by === 'rules') && (now - st.at) / st.dur > 0.35,
       drop(now) {                                        // the drop turns it over: the next part now (never past the chapter)
         if (!st.ch) return;
