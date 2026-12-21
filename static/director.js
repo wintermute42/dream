@@ -1,0 +1,339 @@
+/* Dream – the autopilot's direction (#366). The autopilot does not roll dice: it plays the show in chapters. A chapter
+   is one artistic idea – a motif, a style world, a movement of the camera, at most one layer that takes the motif
+   apart (an effect or a transformation of the motif), a way of the depth light, how the colours behave – played as a
+   theme with variations: each variation changes exactly one thing and keeps the rest, and the chapter has an arc
+   (builds up, rises and falls, calms down). The next chapter is a contrast: what was used longest ago comes first, so
+   everything Dream can do is played before anything repeats.
+
+   Liveliness (0 calm … 1 wild) decides which means there are and how far they go: calm is light, depth and a slow
+   camera; wild is the pull, the kaleidoscope, the tunnel. Nothing here flashes.
+
+   Pure – the stage asks twice a second and does what comes back: tests/js/director.test.mjs.
+
+     const d = DreamDirector.create({ rnd });
+     d.catalog(cat)        what there is right now: { world: [..], layer: [..], body: [..], light: [..], style: [..],
+                           motifs: [{ text, list }], names: { world: { key: label }, … }, bodyFor: world => [looks] }
+     d.step(ctx)           ctx: { now (ms), level, mood (0..1, the music's or the autopilot's own wave), visits (bool),
+                                  prompt (the motif that shows now), keep (true: the next chapter keeps that motif –
+                                  the autopilot takes over what is there) }
+                           → { targets: { strength, mix, zoom, rot, hue, drift, depth_light, depth_lines, depth_tempo,
+                                          body_amt, fx_amt },          numbers the sliders glide to
+                               set: { prompt, inspire, world, style, depth_move, body_look, fx },   only what changed
+                               visit: true once per chapter when a clip (or the camera) may come for a while,
+                               fresh: true when a new chapter began (a fresh picture of the motif),
+                               say: { title, why, now, next, part, parts, by }, chapter,
+                               cur: the chapter as it stands now (after its variations so far) }
+     d.prefer(list, n)     the next n chapters take their motifs from this list (a playlist a hand chose)
+     d.offer(chapters, by) chapters planned elsewhere (Claude, the local model) – played before the rules plan again
+     d.wants(now)          → true when a plan from elsewhere would be taken now (the queue is empty, the chapter half over)
+     d.drop(now)           the music's drop: the next variation now
+     d.skip(now)           the next chapter now
+     d.sees(advice)        what the look at the picture advises: 'key' | 'less_layer' | 'less_strength' | … (#367)
+     d.memory() / d.restore(m)   what was played – kept by the stage across restarts
+     DreamDirector.normalise(chapter, cat)   the gate for a chapter from elsewhere (as director.py's): repaired or null
+     DreamDirector.fit(chapter, level, cat)  the same chapter with only the means this liveliness has
+
+   A global `DreamDirector`. */
+(function (root) {
+  'use strict';
+  const T = (text, vars) => (root.I18N ? root.I18N.t(text, vars) : vars ? text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m)) : text);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const V = 1;
+  const MOVES = ['still', 'drift', 'pull', 'push', 'turn', 'travel', 'tunnel'];
+  const COLOURS = ['calm', 'shift', 'vivid'];
+  const ARCS = ['rise', 'wave', 'fall'];
+  const VARY = ['world', 'move', 'layer', 'body', 'light', 'colour', 'motif', 'style'];
+  const OPTIONAL = ['world', 'style', 'layer', 'body', 'light'];
+  const SECS = [60, 360], MAX_VARIATIONS = 5, MOTIF_WORDS = [6, 30];
+  // where each means sits on liveliness: [from, to]
+  const RANGE = {
+    move: { still: [0, 0.45], drift: [0, 0.7], pull: [0, 1], push: [0.2, 1], turn: [0.25, 1], travel: [0.3, 1], tunnel: [0.55, 1] },
+    layer: { '': [0, 1], waves: [0, 1], trails: [0, 0.8], mirror: [0.25, 0.9], mandala: [0.25, 1], hue: [0.2, 1], kaleido: [0.3, 1], feedback: [0.3, 1],
+      tunnel: [0.45, 1], raster: [0.45, 1], rgb: [0.55, 1], pixel: [0.6, 1], glitch: [0.7, 1] },
+    colour: { calm: [0, 0.6], shift: [0, 1], vivid: [0.45, 1] },
+  };
+  // layers that take the motif apart: of these and a transformed motif (body) a chapter has one at a time, never two
+  const ABSTRACT = ['kaleido', 'mandala', 'mirror', 'tunnel', 'feedback', 'raster', 'rgb', 'pixel', 'glitch'];
+  const LINE_WAYS = ['rings', 'grid', 'waves', 'scan'];   // ways of the light that also draw the patterns along the contours
+  const MOVE_NAMES = { still: () => T('the camera stands'), drift: () => T('a slow drift'), pull: () => T('a pull inwards'), push: () => T('a push outwards'),
+    turn: () => T('the picture turns'), travel: () => T('a journey inwards'), tunnel: () => T('a flight through the tunnel') };
+  const COLOUR_NAMES = { calm: () => T('the colours rest'), shift: () => T('the colours wander'), vivid: () => T('the colours glow') };
+  const allowed = (kind, v, L) => { const r = (RANGE[kind] || {})[v]; return !r || (L >= r[0] - 1e-9 && L <= r[1] + 1e-9); };
+  const abstracting = c => !!c.body || ABSTRACT.includes(c.layer);
+
+  // ---------- the gate: a chapter from elsewhere ----------
+  const text = (v, n) => (typeof v === 'string' ? v.replace(/[\x00-\x1f\x7f<>{}[\]`\\]/g, ' ').split(/\s+/).filter(Boolean).join(' ').slice(0, n).trim() : '');
+  function motifOf(v) {
+    const ws = text(v, 400).split(' ').filter(Boolean);
+    return ws.length < MOTIF_WORDS[0] ? '' : ws.slice(0, MOTIF_WORDS[1]).join(' ').replace(/[ ,;:–-]+$/, '');
+  }
+  const has = (cat, kind, v) => typeof v === 'string' && ((OPTIONAL.includes(kind) && v === '') || ((cat && cat[kind]) || []).includes(v));
+  function value(kind, v, cat) {
+    if (kind === 'motif') return motifOf(v) || null;
+    if (kind === 'move') return MOVES.includes(v) ? v : null;
+    if (kind === 'colour') return COLOURS.includes(v) ? v : null;
+    return has(cat, kind, v) ? v : null;
+  }
+  /** a chapter as the format says, every value one the catalog has – or null */
+  function normalise(ch, cat) {
+    if (!ch || typeof ch !== 'object') return null;
+    const motif = motifOf(ch.motif);
+    if (!motif) return null;
+    const pick = (kind, v, d) => { const x = value(kind, v, cat); return x === null ? d : x; };
+    const out = { v: V, title: text(ch.title, 60) || titleOf(motif), why: text(ch.why, 140), motif,
+      inspire: (Array.isArray(ch.inspire) ? ch.inspire : []).map(w => text(w, 32).replace(/[|,;()]/g, ' ').trim()).filter(Boolean).slice(0, 2),
+      world: pick('world', ch.world, ''), style: pick('style', ch.style, ''), move: pick('move', ch.move, 'drift'), layer: pick('layer', ch.layer, ''),
+      body: pick('body', ch.body, ''), light: pick('light', ch.light, ''), colour: pick('colour', ch.colour, 'shift'),
+      arc: ARCS.includes(ch.arc) ? ch.arc : 'wave', secs: clamp(Math.round(+ch.secs) || 180, SECS[0], SECS[1]), variations: [] };
+    if (out.body && ABSTRACT.includes(out.layer)) out.layer = '';          // one at a time
+    const cur = { ...out };
+    for (const va of Array.isArray(ch.variations) ? ch.variations : []) {
+      if (out.variations.length >= MAX_VARIATIONS || !va || !VARY.includes(va.vary)) continue;
+      const to = value(va.vary, va.to, cat);
+      if (to === null || to === cur[va.vary]) continue;                     // nothing changes: no variation
+      const then = { ...cur, [va.vary]: to };
+      if (then.body && ABSTRACT.includes(then.layer)) continue;             // would be two at a time
+      cur[va.vary] = to;
+      out.variations.push({ vary: va.vary, to, say: text(va.say, 80) });
+    }
+    return out;
+  }
+  // a chapter without a title is called after its motif: its first clause, a few words, never ending on a small word
+  const SMALL = ['a', 'an', 'the', 'of', 'in', 'on', 'at', 'to', 'from', 'with', 'and', 'or', 'by', 'for', 'into', 'over', 'under', 'above', 'full', 'made'];
+  function titleOf(motif) {
+    const ws = String(motif).split(/[,.;:(]/)[0].trim().split(/\s+/).slice(0, 6);
+    while (ws.length > 1 && SMALL.includes(ws[ws.length - 1].toLowerCase())) ws.pop();
+    const t = ws.join(' ');
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  /** the same chapter with only what this liveliness has: a means out of range becomes the nearest that is in */
+  function fit(ch, L, cat) {
+    const near = (kind, v) => {
+      if (allowed(kind, v, L)) return v;
+      const list = kind === 'move' ? MOVES : kind === 'colour' ? COLOURS : ['', ...((cat && cat.layer) || [])];
+      const ok = list.filter(x => allowed(kind, x, L));
+      const at = list.indexOf(v);
+      return ok.sort((a, b) => Math.abs(list.indexOf(a) - at) - Math.abs(list.indexOf(b) - at))[0] ?? (kind === 'layer' ? '' : v);
+    };
+    const out = { ...ch, move: near('move', ch.move), layer: near('layer', ch.layer), colour: near('colour', ch.colour), variations: [] };
+    const cur = { ...out };
+    for (const va of ch.variations || []) {
+      const to = RANGE[va.vary] ? near(va.vary, va.to) : va.to;
+      if (to === cur[va.vary]) continue;
+      cur[va.vary] = to; out.variations.push({ ...va, to });
+    }
+    return out;
+  }
+
+  // ---------- where the sliders go: the chapter as it stands now, its arc (0..1) and liveliness ----------
+  function arcAt(arc, p) {
+    p = clamp(p, 0, 1);
+    if (arc === 'rise') return 0.2 + 0.8 * p * p;
+    if (arc === 'fall') return 1 - 0.75 * p * p;
+    return 0.3 + 0.7 * Math.sin(Math.PI * clamp(p * 1.05, 0, 1));           // wave: up, and down again towards the end
+  }
+  function targets(cur, a, L, sign = 1) {
+    const w = 0.4 + 0.9 * L, heavy = abstracting(cur);
+    const M = {
+      still: [0, 0, 0.75], drift: [0.003, 0.1 + 0.25 * a, 0.7], pull: [0.006 + 0.022 * a * w, 0.1, 0.5], push: [-(0.005 + 0.018 * a * w), 0.15, 0.5],
+      turn: [0.004, 0.3 + 1.0 * a * w, 0.45],   // (faster and the motif is lost in the turning) travel: [0.012 + 0.02 * a, 0.2 + 0.5 * a, 0.45], tunnel: [0.035 + 0.025 * a, 0.2 + 0.8 * a * L, 0.35],
+    }[cur.move] || [0.003, 0.1, 0.6];
+    return {
+      // a layer already takes the motif apart: the transformation stays lower, so the motif is still there under it
+      strength: clamp(0.3 + 0.26 * a * (0.5 + 0.8 * L) - (heavy ? 0.06 : 0), 0.22, heavy ? 0.58 : 0.7),
+      mix: clamp(0.5 - 0.22 * a, 0.15, 0.6),
+      zoom: clamp(M[0], -0.04, 0.06), rot: clamp(sign * M[1], -3, 3), drift: M[2],
+      // the colours wander only as far as the motif keeps its own (the colour rotation of the effects is for more)
+      hue: cur.colour === 'calm' ? 0.6 : cur.colour === 'vivid' ? 3 + 5 * a * (0.5 + 0.5 * L) : 1.5 + 2.5 * a,
+      depth_light: cur.light ? 0.2 + 0.55 * a : 0,
+      depth_lines: cur.light && LINE_WAYS.includes(cur.light) ? 0.15 + 0.4 * a : 0,
+      depth_tempo: clamp(0.7 + 1.6 * L * a, 0.5, 4),
+      body_amt: cur.body ? 0.3 + 0.5 * a : 0,
+      fx_amt: cur.layer ? 0.3 + 0.6 * a * (0.5 + 0.5 * L) : 0,
+    };
+  }
+
+  function create(o = {}) {
+    const rnd = o.rnd || Math.random;
+    let cat = { world: [], layer: [], body: [], light: [], style: [], motifs: [], names: {}, bodyFor: null };
+    const st = { ch: null, by: '', at: 0, dur: 0, part: -1, cur: null, sign: 1, n: 0, sent: {}, queue: [], next: null, visited: false,
+      used: {}, motifs: [], less: {}, prefer: null };
+    const name = (kind, v) => ((cat.names || {})[kind] || {})[v] || v;
+    // what was used longest ago comes first; never-used first of all; among equals the dice
+    const age = (kind, v) => { const u = (st.used[kind] || {})[v]; return u === undefined ? 1e9 : st.n - u; };
+    function oldest(kind, list, not = []) {
+      const c = list.filter(v => !not.includes(v));
+      if (!c.length) return list[0];
+      const top = Math.max(...c.map(v => age(kind, v)));
+      const best = c.filter(v => age(kind, v) >= Math.min(top, Math.max(2, top - 1)));
+      return best[Math.floor(rnd() * best.length) % best.length];
+    }
+    const mark = (kind, v) => { (st.used[kind] = st.used[kind] || {})[v] = st.n; };
+    const bodies = world => (cat.bodyFor ? cat.bodyFor(world) : cat.body) || [];
+    function motif(L, list) {
+      const pool = (cat.motifs || []).filter(m => m && m.text && !st.motifs.includes(m.text) && (!list || m.list === list));
+      const all = pool.length ? pool : (cat.motifs || []).filter(m => m && m.text && (!list || m.list === list));
+      if (!all.length) return null;
+      if (list) return all[Math.floor(rnd() * all.length) % all.length];
+      const lists = [...new Set(all.map(m => m.list || ''))];
+      const l = oldest('list', lists), of = all.filter(m => (m.list || '') === l);
+      return of[Math.floor(rnd() * of.length) % of.length];
+    }
+
+    /** the rules plan a chapter: a contrast to what was, a theme with variations */
+    function plan(ctx) {
+      const L = clamp(+ctx.level || 0, 0, 1), own = ctx.keep && ctx.prompt ? String(ctx.prompt) : '';
+      const from = !own && st.prefer && st.prefer.left > 0 && (cat.motifs || []).some(x => x && x.list === st.prefer.list) ? st.prefer.list : undefined;
+      if (from) st.prefer.left--;
+      const m = own ? null : motif(L, from);
+      const text0 = own || (m ? m.text : (ctx.prompt || 'slow flowing shapes of light in the dark, soft colours'));
+      const ok = (kind, list) => list.filter(v => allowed(kind, v, L));
+      const c = { v: V, motif: motifOf(text0) || text0, list: m ? m.list || '' : '', title: titleOf(text0), why: '', inspire: [],
+        world: cat.world.length ? oldest('world', cat.world) : '', style: '', move: oldest('move', ok('move', MOVES)),
+        colour: oldest('colour', ok('colour', COLOURS)), arc: oldest('arc', ARCS), layer: '', body: '', light: '' };
+      // one thing that takes the motif apart, or none: a clear chapter, an effect, a transformed motif – in turn
+      const kinds = ['clear', 'layer', ...(bodies(c.world).length ? ['body'] : [])];
+      const kind = oldest('kind', kinds);
+      mark('kind', kind);
+      const soft = ok('layer', cat.layer).filter(l => !ABSTRACT.includes(l)), hard = ok('layer', cat.layer).filter(l => ABSTRACT.includes(l));
+      if (kind === 'layer' && hard.length) c.layer = oldest('layer', hard);
+      else if (kind === 'body') { c.body = oldest('body', bodies(c.world)); if (soft.length && rnd() < 0.4) c.layer = oldest('layer', soft); }
+      else if (soft.length && rnd() < 0.5) c.layer = oldest('layer', soft);
+      if (cat.light.length && rnd() < 0.75) c.light = oldest('light', cat.light);
+      if (cat.style.length && rnd() < 0.3) c.style = oldest('style', cat.style);
+      c.secs = clamp(Math.round((250 - 130 * L) * (0.85 + 0.3 * rnd())), SECS[0], SECS[1]);
+      // variations: 2 calm … 4 wild, each another kind of change, the kind used longest ago first
+      const cur = { ...c }, n = 2 + Math.round(2 * L), vs = [], done = [];
+      for (let i = 0; i < n; i++) {
+        const can = VARY.filter(k => !done.includes(k) && option(k, cur, L, c.list) !== null);
+        if (!can.length) break;
+        const k = oldest('vary', can), to = option(k, cur, L, c.list);
+        done.push(k); mark('vary', k); cur[k] = to;
+        vs.push({ vary: k, to, say: '' });
+      }
+      c.variations = vs;
+      return c;
+    }
+    /** another value of this kind for the chapter as it stands – or null when there is none */
+    function option(kind, cur, L, list) {
+      const others = l => l.filter(v => v !== cur[kind]);
+      if (kind === 'world') {                            // a world shows in the depth light and in the transformed motif: only with one of them
+        const l = others(cat.world).filter(w => !cur.body || bodies(w).includes(cur.body));
+        return l.length && (cur.light || cur.body) ? oldest('world', l) : null;
+      }
+      if (kind === 'move') { const l = others(MOVES.filter(v => allowed('move', v, L))); return l.length ? oldest('move', l) : null; }
+      if (kind === 'colour') { const l = others(COLOURS.filter(v => allowed('colour', v, L))); return l.length ? oldest('colour', l) : null; }
+      if (kind === 'light') { const l = others(['', ...cat.light]); return cat.light.length ? (cur.light && rnd() < 0.25 ? '' : oldest('light', l.filter(Boolean)) ?? null) : null; }
+      if (kind === 'style') return cat.style.length ? (cur.style ? '' : oldest('style', cat.style)) : null;
+      if (kind === 'layer') {
+        const l = others(cat.layer.filter(v => allowed('layer', v, L) && !(cur.body && ABSTRACT.includes(v))));
+        if (cur.layer && (rnd() < 0.3 || !l.length)) return '';
+        return l.length ? oldest('layer', l) : null;
+      }
+      if (kind === 'body') {
+        if (cur.body) return '';
+        const l = bodies(cur.world);
+        return l.length && !ABSTRACT.includes(cur.layer) ? oldest('body', l) : null;
+      }
+      if (kind === 'motif') { const m = motif(L, list || undefined); return m && m.text !== cur.motif ? motifOf(m.text) || null : null; }
+      return null;
+    }
+    function sayOf(va) {
+      if (va.say) return va.say;
+      const k = va.vary, v = va.to;
+      if (k === 'world') return T('the same motif in the world “{w}”', { w: name('world', v) });
+      if (k === 'move') return MOVE_NAMES[v]();
+      if (k === 'colour') return COLOUR_NAMES[v]();
+      if (k === 'layer') return v ? T('through the effect “{e}”', { e: name('layer', v) }) : T('without the effect');
+      if (k === 'body') return v ? T('the motif becomes “{b}”', { b: name('body', v) }) : T('the motif as it is');
+      if (k === 'light') return v ? T('the light moves as “{l}”', { l: name('light', v) }) : T('without the depth light');
+      if (k === 'style') return v ? T('painted as “{s}”', { s: name('style', v) }) : T('without the picture style');
+      return T('a related motif');
+    }
+    const themeSay = c => [MOVE_NAMES[c.move](), c.body ? T('the motif as “{b}”', { b: name('body', c.body) }) : c.layer ? name('layer', c.layer) : T('the motif clear'),
+      c.world ? T('world “{w}”', { w: name('world', c.world) }) : ''].filter(Boolean).join(' · ');
+
+    function begin(c, by, now, ctx) {
+      st.n++; st.ch = c; st.by = by || ''; st.at = now; st.part = -1; st.visited = false; st.less = {};
+      st.dur = c.secs * 1000 * (1.25 - 0.5 * clamp(+ctx.level || 0, 0, 1));   // calm: longer chapters
+      st.sign = -st.sign;
+      st.cur = { motif: c.motif, world: c.world, style: c.style, move: c.move, layer: c.layer, body: c.body, light: c.light, colour: c.colour, inspire: c.inspire || [] };
+      for (const k of ['world', 'move', 'layer', 'body', 'light', 'colour', 'style', 'arc']) if (c[k]) mark(k, c[k]);
+      if (c.list !== undefined) mark('list', c.list || '');
+      st.motifs = st.motifs.concat(c.motif).slice(-40);
+      st.next = null;
+    }
+    function ahead(ctx) {                                // the chapter after this one, known early: "next" can name it
+      if (st.next) return;
+      const q = st.queue.shift();
+      st.next = q ? { c: fit(q.c, clamp(+ctx.level || 0, 0, 1), cat), by: q.by } : { c: plan(ctx), by: 'rules' };
+    }
+    const parts = () => (st.ch ? st.ch.variations.length + 1 : 1);
+    const fits = L => ['move', 'layer', 'colour'].every(k => allowed(k, st.cur[k], L) && st.ch.variations.slice(Math.max(0, st.part)).every(v => v.vary !== k || allowed(k, v.to, L)));
+    function step(ctx) {
+      const now = ctx.now, L = clamp(+ctx.level || 0, 0, 1);
+      let fresh = false;
+      // liveliness was turned so far that the chapter uses what it no longer has (or lacks what it now asks for): a new one
+      if (st.ch && !fits(L)) { st.at = -Infinity; if (st.next && st.next.by === 'rules') st.next = null; }
+      if (!st.ch || now - st.at >= st.dur) {
+        if (ctx.keep && st.next && st.next.by === 'rules') st.next = null;
+        ahead(ctx);
+        begin(fit(st.next.c, L, cat), st.next.by, now, ctx); fresh = true;
+      }
+      const c = st.ch, n = parts(), p = clamp((now - st.at) / st.dur, 0, 0.9999), part = Math.min(n - 1, Math.floor(p * n));
+      while (st.part < part) {                           // a new part: its one change
+        st.part++;
+        if (st.part > 0) { const va = c.variations[st.part - 1]; st.cur[va.vary] = va.to; mark(va.vary, va.to); if (va.vary === 'motif') st.motifs = st.motifs.concat(va.to).slice(-40); }
+      }
+      if (p > 0.6) ahead(ctx);
+      const cur = { ...st.cur, ...st.less };            // what the look at the picture took away for this chapter
+      const a = clamp(arcAt(c.arc, p) * (0.8 + 0.4 * clamp(ctx.mood === undefined ? 0.5 : +ctx.mood, 0, 1)), 0, 1);
+      const want = { prompt: cur.motif, inspire: (cur.inspire || []).join('|'), world: cur.world, style: cur.style, depth_move: cur.light, body_look: cur.body, fx: cur.layer };
+      const set = {};
+      for (const [k, v] of Object.entries(want)) {
+        if (st.sent[k] === v) continue;
+        st.sent[k] = v;
+        if (v === '' && (k === 'world' || k === 'depth_move' || k === 'body_look')) continue;   // none named: it stays as it is, its amount goes to 0
+        set[k] = v;
+      }
+      // once per chapter, in a calm part after its middle: a clip of the world (or the camera) may come for a while
+      let visit = false;
+      if (!st.visited && ctx.visits && p > 0.45 && p < 0.8 && a < 0.75) { st.visited = true; visit = rnd() < 0.25 + 0.25 * L; }
+      const va = st.part > 0 ? c.variations[st.part - 1] : null, nx = c.variations[st.part] || null;
+      const say = { title: c.title, why: c.why || '', by: st.by, part: st.part + 1, parts: n,
+        now: va ? sayOf(va) : themeSay(c),
+        next: nx ? sayOf(nx) : st.next ? T('next chapter: {t}', { t: st.next.c.title }) : '' };
+      return { targets: targets(cur, a, L, st.sign), set, visit, fresh, say, chapter: c, cur, progress: p };
+    }
+    return {
+      catalog(c) { cat = { ...cat, ...c }; },
+      step, plan,
+      offer(chapters, by) {
+        for (const ch of Array.isArray(chapters) ? chapters : []) { const c = normalise(ch, cat); if (c && st.queue.length < 4) st.queue.push({ c, by: by || '' }); }
+        if (st.queue.length && st.next && st.next.by === 'rules') st.next = null;   // a plan from elsewhere goes before the rules' next chapter
+        return st.queue.length;
+      },
+      prefer(list, n = 3) { st.prefer = list ? { list, left: n } : null; },
+      wants: now => !!st.ch && !st.queue.length && (!st.next || st.next.by === 'rules') && (now - st.at) / st.dur > 0.35,
+      drop(now) {                                        // the drop turns it over: the next part now (never past the chapter)
+        if (!st.ch) return;
+        const n = parts(), into = (st.part + 1) / n;
+        if (st.part + 1 < n) st.at = now - into * st.dur - 1;
+      },
+      skip(now) { if (st.ch) st.at = now - st.dur; },
+      sees(advice) {                                     // #367: for the rest of this chapter
+        if (!st.ch) return;
+        if (advice === 'less_layer') { if (ABSTRACT.includes(st.cur.layer)) st.less.layer = ''; else if (st.cur.body) st.less.body = ''; }
+        if (advice === 'new_chapter') st.at = -Infinity;
+      },
+      played: () => ({ n: st.n, chapter: st.ch, by: st.by, cur: st.cur ? { ...st.cur } : null, queue: st.queue.length, next: st.next ? st.next.c : null }),
+      forget(k) { delete st.sent[k]; },                  // a hand moved it: when the hand lets go, the chapter sets it again
+      memory: () => ({ v: V, n: st.n, used: st.used, motifs: st.motifs }),
+      restore(m) { if (m && m.v === V && m.used && typeof m.used === 'object') { st.n = +m.n || 0; st.used = m.used; st.motifs = Array.isArray(m.motifs) ? m.motifs.slice(-40) : []; } },
+    };
+  }
+
+  const api = { create, normalise, fit, targets, arcAt, allowed, abstracting, V, MOVES, COLOURS, ARCS, VARY, RANGE, ABSTRACT, SECS };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.DreamDirector = api;
+})(typeof window !== 'undefined' ? window : globalThis);
