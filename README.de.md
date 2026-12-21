@@ -958,7 +958,12 @@ Bild, ohne dass du tippen musst:
 - **Hand und Autopilot:** Ein Bild, Clip oder eine Datei, die du von Hand wählst, wird gezeigt wie jedes andere: ohne
   Zoom-Sog bleibt es seine 15 s (ein Clip 30 s), mit Zoom-Sog, bis die Kamera in ihrer Stelle angekommen ist. Solange der Eingang seine Bilder
   selbst erzeugt, lässt der Autopilot den Eingang in Ruhe – kein „zurück in den Traum“, keine Kamera, keine eigenen
-  Bilder – und wechselt nur Szene und Playlist. Ein ✨ Bild von Hand wartet währenddessen, bis das gerade entstehende
+  Bilder – und wechselt nur Szene und Playlist. Das gilt für einen Eingang, den du selbst gewählt hast: Einen
+  Eingang, auf den der Autopilot selbst geschaltet hat (sein Clip, sein Bild, die Kamera), verlässt er immer wieder, und
+  für diesen Besuch wird nichts von selbst erzeugt (#365). „Video“ ohne Clip oder „Bild“ ohne Bild – übrig von vor
+  einem Neustart oder Neuladen, oder nachdem ein Clip gelöscht wurde – bleibt mit Autopilot nie stehen: Innerhalb von
+  zwei Sekunden spielt er einen Clip der Library (zuerst aus der gezeigten Stilwelt; nur mit Häkchen bei „Bilder & Clips
+  erzeugen“) oder geht zurück in den Traum. Einen von Hand gewählten Eingang lässt er seine zwei Minuten in Ruhe. Ein ✨ Bild von Hand wartet währenddessen, bis das gerade entstehende
   fertig ist („Es wird schon gerechnet“).
 - „Läuft gerade“ sagt „(von selbst erzeugt)“.
 

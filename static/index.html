@@ -1114,6 +1114,7 @@
 <script src="/static/claudecard.js"></script>
 <script src="/static/clipplay.js"></script>
 <script src="/static/automake.js"></script>
+<script src="/static/apinput.js"></script>
 <script src="/static/hoverview.js"></script>
 <script src="/static/clipdeck.js"></script>
 <script src="/static/wishcard.js"></script>
@@ -1146,6 +1147,7 @@
   let layoutKey = '';              // what the panel layout was last computed for (see layoutAll)
   let sizeKey = '';                // the same plus panel hidden / show view: only the preview's size depends on it
   let srcUrl = '', srcFrom = '', srcBy = '';   // "Now running": which gallery item/file is the input, and who chose it
+  let modeBy = '';   // #365: who chose the input – 'hand', 'auto' (the autopilot's visit) or '' (what Dream was left in): static/apinput.js
   let statsMaxH = 0;                // the load tiles' tallest height so far (their area never shrinks back)
   let last = null;                  // last output as an ImageBitmap/Image
   let srcImage = null;              // uploaded image
@@ -2064,7 +2066,7 @@
   }
   document.querySelectorAll('#modes button').forEach(b => b.onclick = () => setMode(b.dataset.m));
   $('imgfile').onchange = e => {
-    srcFrom = 'file'; srcUrl = ''; srcBy = 'hand'; if (mode !== 'img') setMode('img');   // picking a file makes it the input
+    srcFrom = 'file'; srcUrl = ''; srcBy = 'hand'; modeBy = 'hand'; if (mode !== 'img') setMode('img');   // picking a file makes it the input
     autoMake.hand(performance.now());                // #352: pictures made by themselves leave it a while
     const f = e.target.files[0]; if (!f) return;
     const img = new Image(); img.onload = () => { softSwitch(); srcImage = img; last = null; srcHint(); tick(); }; img.src = URL.createObjectURL(f);
@@ -2104,7 +2106,11 @@
   clipRuns = () => !!clipPlay.current; srcHint();
   $('vid').addEventListener('ended', () => clipPlay.ended());
   const clipDeck = DreamClipDeck.mount($('clipdeck'), {
-    send: (op, arg) => { if (op === 'play') { srcBy = 'hand'; autoMake.hand(performance.now()); stackClip = ''; } clipPlay.command({ op, ...(arg || {}) }); },
+    send: (op, arg) => {
+      if (op === 'play') { srcBy = 'hand'; modeBy = 'hand'; autoMake.hand(performance.now()); stackClip = ''; }
+      if (op === 'play' || op === 'stop') apManual('mode');   // #365: a hand on the clips: the autopilot leaves the input a while
+      clipPlay.command({ op, ...(arg || {}) });
+    },
     set: (k, v) => { sendCtl({ set: { [k]: v } }); clipPlay.settings({ [k]: v }); },
     make: () => { srcBy = 'hand'; make('clip', makeText()); },
     finder: true,
@@ -2965,7 +2971,7 @@
   // controls with their own handlers report too
   const origSetMode = setMode;
   setMode = async (m, keep, hard) => { await origSetMode(m, keep, hard); if (!applying) sendCtl({ set: { mode: m } }); };
-  document.querySelectorAll('#modes button').forEach(b => b.onclick = () => { apManual('mode'); srcBy = 'hand'; setMode(b.dataset.m); });
+  document.querySelectorAll('#modes button').forEach(b => b.onclick = () => { apManual('mode'); srcBy = 'hand'; modeBy = 'hand'; setMode(b.dataset.m); });
   document.querySelectorAll('#backends button').forEach(x => x.onclick = () => { switchBackend(x.dataset.b); sendCtl({ set: { backend: x.dataset.b } }); });
   $('music_pattern').addEventListener('change', applyFixedPattern);
   $('music').addEventListener('change', () => { if (!applying) sendCtl({ set: { music: $('music').value } }); });
@@ -4147,7 +4153,9 @@
   // when its time comes – with the camera travelling through the picture (#351, the zoom pull on) once the camera has
   // arrived in its spot: the new one comes out of it, and the camera starts there anew
   const autoMake = DreamAutoMake.create();
-  const autoMakes = () => !!autoMake.kindOf(mode);    // the input makes its own pictures or clips now: the autopilot keeps it
+  const autoMakes = () => !!autoMake.kindOf(mode);    // the input makes its own pictures or clips now
+  // #365: … and the autopilot keeps it – only when a hand chose it: an input it went to itself it always leaves again
+  const apKeeps = () => DreamApInput.keeps({ by: modeBy, makes: autoMakes() });
   // the prompt as the dream paints it (the inspirations, the autopilot's words), or "another text" as for "✨ Picture"
   const autoPrompt = () => withStyle({ prompt: $('makeprompt').value.trim() || promptNow() }).prompt;
   DreamHoverView.mount(document);                    // previews of the gallery, the stack and the library: large under the mouse
@@ -4168,7 +4176,7 @@
       const im = document.createElement('img'); im.src = mediaPath(g.thumb); im.alt = ''; use.append(im);
       use.dataset.big = g.url; use.dataset.bigKind = g.kind === 'clip' ? 'clip' : 'img';   // the mouse on it: shown large (hoverview.js)
       use.onclick = () => {
-        if (g.kind === 'clip') { if (mode !== 'vid') setMode('vid'); srcBy = 'hand'; autoMake.hand(performance.now(), g.id); clipPlay.play(g.clip, 'self'); renderStack(); }
+        if (g.kind === 'clip') { if (mode !== 'vid') setMode('vid'); srcBy = 'hand'; modeBy = 'hand'; apManual('mode'); autoMake.hand(performance.now(), g.id); clipPlay.play(g.clip, 'self'); renderStack(); }
         else galleryAct(g.id, 'use');
       };
       it.append(use);
@@ -4204,7 +4212,9 @@
     autoHint();
     if (!running) return;
     if (fps > 0) { const key = autoPace.making ? 'busy' : 'idle'; autoPace[key] = autoPace[key] ? autoPace[key] * 0.9 + fps * 0.1 : fps; }
-    const now = performance.now(), k = autoMake.due({ mode, now, busy: making || ap.busy });
+    // #365: an input the autopilot only visits makes nothing by itself – it goes back to the dream soon
+    const autoMode = () => (DreamApInput.visiting({ by: modeBy, on: apOn() }) ? 'dream' : mode);
+    const now = performance.now(), k = autoMake.due({ mode: autoMode(), now, busy: making || ap.busy });
     if (k) {
       autoMake.started(k, now); autoPace.making = true; autoPace.busy = 0;
       const got = await make(k, autoPrompt(), null, true);
@@ -4212,7 +4222,7 @@
       if (got) autoMake.made(k, got, performance.now(), { idle: autoPace.idle, busy: autoPace.busy }); else autoMake.failed(k, performance.now());
     }
     const t = performance.now(), travel = +$('zoom').value > 0 ? DreamAutoMake.travelling(t) : null;
-    const item = autoMake.swap({ mode, now: t, travel, pool: autoPool(), current: autoCurrent() });
+    const item = autoMake.swap({ mode: autoMode(), now: t, travel, pool: autoPool(), current: autoCurrent() });
     if (item) autoShow(item, travel);
   }
   setInterval(autoMakeTick, 250);
@@ -4320,7 +4330,7 @@
   }
   const ap = { mood: 0.4, phrase: 0, scenePhrase: 0, lastBar: -1, phraseAt: 0, manual: {}, spike: 0, rotSign: 1,
     zoomSign: 1, playlistAt: 0, mediaAt: 0, holdUntil: 0, busy: false, doing: '', said: '', pend: {}, sentAt: 0,
-    wander: Math.random() * 100, wasOn: false, cur: {}, char: '', charCand: '', charSince: 0, speedSaved: null, spin: 0 };
+    wander: Math.random() * 100, wasOn: false, fedUntil: 0, emptySince: 0, cur: {}, char: '', charCand: '', charSince: 0, speedSaved: null, spin: 0 };
   let galleryNow = [];                                // the gallery as last shown (the autopilot reuses it)
   const apOn = () => $('auto').checked;
   const apLevel = () => +$('auto_level').value;       // 0 calm … 1 wild
@@ -5015,23 +5025,23 @@
     }
     if (ap.busy || making) return;
     // #352: the input makes its own pictures or clips: the autopilot keeps the input and changes only the scene
-    if (autoMakes()) apSay(T('leaves the pictures made by themselves running'));
+    if (apKeeps()) apSay(T('leaves the pictures made by themselves running'));
     // after a picture, clip, camera or flowtrack: back to the dream, from the picture as it is (no restart)
     else if (mode !== 'dream') {
-      if (now > ap.holdUntil && apFree('mode')) { srcBy = 'auto'; await setMode('dream', true); apSay(T('back to the dream')); }
+      if (now > ap.holdUntil && apFree('mode')) { await apToDream(); apSay(T('back to the dream')); }
       return;
     }
     // now and then a picture or clip of the current scene (rather in calm moments)
     // (rather in calm moments – but when the music never calms down, it comes anyway, at most a minute later)
-    if (!autoMakes() && $('auto_media').checked && now > ap.mediaAt && apFree('mode') && (ap.mood < 0.6 || r() < 0.3 || now > ap.mediaAt + 60000)) return apMedia();
+    if (!apKeeps() && $('auto_media').checked && now > ap.mediaAt && apFree('mode') && (ap.mood < 0.6 || r() < 0.3 || now > ap.mediaAt + 60000)) return apMedia();
     // camera or flowtrack for a while, only if allowed, rather when it is loud
-    if (!autoMakes() && apFree('mode') && ap.mood > 0.45 && r() < 0.12 + 0.12 * L) {
+    if (!apKeeps() && apFree('mode') && ap.mood > 0.45 && r() < 0.12 + 0.12 * L) {
       const opts = [];
       if ($('auto_cam').checked) opts.push('cam');
       if ($('auto_flow').checked && flowOn()) opts.push('flow');
       if (opts.length) {
         const m = opts[Math.floor(r() * opts.length)];
-        srcBy = 'auto'; await setMode(m); ap.holdUntil = performance.now() + apPhraseMs() * (1 + Math.floor(r() * 2));
+        srcBy = 'auto'; modeBy = 'auto'; await setMode(m); ap.holdUntil = performance.now() + apPhraseMs() * (1 + Math.floor(r() * 2));
         apSay(m === 'cam' ? T('camera for a while') : T('light trails for a while')); return;
       }
     }
@@ -5050,7 +5060,7 @@
       const worldClip = DreamClipPlay.pickWorld(clipDeck.lib(), world, r);   // #329: now and then a clip of the shown world
       if (worldClip && r() < 0.4) {
         apSay(T('plays a clip of the style world'));
-        srcBy = 'auto'; clipPlay.play(worldClip, 'world:' + world);
+        srcBy = 'auto'; modeBy = 'auto'; clipPlay.play(worldClip, 'world:' + world);
       } else if (galleryNow.length && r() < 0.3) {
         const g = galleryNow[Math.floor(r() * galleryNow.length)];
         apSay(g.kind === 'clip' ? T('plays a clip from the gallery') : T('takes a picture from the gallery'));
@@ -5062,7 +5072,29 @@
         if (mode === 'img' || mode === 'vid') apSay(clip ? T('plays the new clip') : T('dreams on the new picture'));
       }
       ap.holdUntil = performance.now() + apPhraseMs() * (1 + Math.floor(r() * 2));
-    } finally { ap.busy = false; }
+    } finally { ap.busy = false; ap.fedUntil = performance.now() + 3000; }   // its picture may arrive a moment after the answer
+  }
+  // #365: the autopilot leaves an input: the dream goes on from the picture as it is, and no clip stays "playing" behind it
+  async function apToDream(hard) {
+    const wasVid = mode === 'vid';
+    srcBy = 'auto'; modeBy = '';
+    await setMode('dream', true, hard);
+    if (wasVid) clipPlay.cleared();
+  }
+  // #365: "Video" without a clip, "Picture" without a picture (left over from before the start, a clip that was
+  // deleted): never left standing – a clip of the library, or back to the dream. A hand's choice waits its two minutes.
+  function apEmpty(now) {
+    const empty = DreamApInput.empty({ mode, clip: clipPlay.current, picture: srcImage });
+    if (!empty || ap.busy || !apFree('mode') || apKeeps()) { ap.emptySince = 0; return; }
+    if (!ap.emptySince) { ap.emptySince = now; return; }
+    if (now - ap.emptySince < DreamApInput.EMPTY_MS) return;
+    ap.emptySince = 0;
+    const todo = DreamApInput.rescue({ mode, lib: clipDeck.lib(), world: DreamClipPlay.worldOf(worldNow), media: $('auto_media').checked });
+    if (todo.play) {
+      srcBy = 'auto'; modeBy = 'auto'; clipPlay.play(todo.play, todo.from);
+      ap.holdUntil = now + apPhraseMs() * (1 + Math.floor(Math.random() * 2));
+      apSay(T('plays a clip of the library'));
+    } else { apToDream(); apSay(T('nothing to show – back to the dream')); }
   }
   function apPlaylist(now) {
     ap.playlistAt = now + (300000 + Math.random() * 300000) * (1.4 - apLevel());   // the next in ~3–10 minutes
@@ -5087,7 +5119,7 @@
       if (apLevel() >= 0.6 && performance.now() - ap.invAt > 15000 && Math.random() < 0.5) { ap.inv = 0.85; ap.invAt = performance.now(); }
     }
     if (ap.busy || making) return;
-    if (mode !== 'dream' && apFree('mode') && !autoMakes()) { setMode('dream', true, true); apSay(T('drop – back into the dream')); return; }
+    if (mode !== 'dream' && apFree('mode') && !apKeeps()) { apToDream(true); apSay(T('drop – back into the dream')); return; }
     if (apFree('prompt') && apFree('playlist')) {
       onGrid(() => sendCtl({ cmd: 'next' }), 'next', $('beat_snap').value === 'off' ? 'off' : 'beat');
       ap.scenePhrase = ap.phrase; apSay(T('drop – break'));
@@ -5125,6 +5157,7 @@
       ap.mood += (apMoodGoal() - ap.mood) * 0.05; ap.spike *= 0.9;
       apCharacter(now); apSpeed();
       apGlide();
+      apEmpty(now);
       if (apPhraseDue(now)) apPhrase(now);
     }
     apStatus();
@@ -5185,7 +5218,11 @@
       srcUrl = '';
     }
     if (c === 'vidclear') $('vidclear').click();
-    if (c === 'clip' && arg) { if (arg.op === 'play') { srcBy = 'hand'; autoMake.hand(performance.now()); stackClip = ''; } clipPlay.command(arg); }   // #329: Dream Control's clip deck
+    if (c === 'clip' && arg) {
+      if (arg.op === 'play') { srcBy = 'hand'; modeBy = 'hand'; autoMake.hand(performance.now()); stackClip = ''; }
+      if (arg.op === 'play' || arg.op === 'stop') apManual('mode');   // #365
+      clipPlay.command(arg);
+    }   // #329: Dream Control's clip deck
     if (c === 'qr') guestCode();
     if (c === 'calm') calm = true;                     // nobody in front of Dreamy Eyes – the dream calms down
     if (c === 'wake') { calm = false; wake = 1; }      // someone came
@@ -5195,6 +5232,9 @@
       // setMode (not origSetMode): the phone shows the new source too
       autoMake.hand(performance.now(), (stackNow.find(g => g.url === arg.url) || {}).id);   // #352: fed in by hand (or a picture made by hand): it stays a while
       stackClip = '';
+      // #365: the autopilot's own picture or clip (it is making or feeding one right now) – or a hand's, which it leaves a while
+      if (apOn() && (ap.busy || performance.now() < ap.fedUntil)) modeBy = 'auto';
+      else { modeBy = 'hand'; apManual('mode'); if (srcBy === 'auto') srcBy = 'hand'; }
       srcUrl = arg.url; srcFrom = arg.url.startsWith('/media/g-') ? 'gallery' : 'phone';
       if (arg.kind === 'img') { const img = new Image(); img.onload = () => { srcImage = img; last = null; setMode('img'); srcHint(); renderGallery(galleryNow); renderStack(); }; img.src = arg.url; }
       else if (arg.clip && arg.clip.url === arg.url) clipPlay.play(arg.clip, 'all');      // #329: a clip made from the dream
@@ -5242,6 +5282,7 @@
       if ((m.set && 'inspire' in m.set) || (m.state && 'inspire' in m.state)) inspShow();
       if (m.state) applyState(m.state);
       if (m.set && m.by) Object.keys(m.set).forEach(apManual);     // changed by hand on the phone, MIDI, …
+      if (m.set && m.by && 'mode' in m.set) modeBy = 'hand';       // #365: … the input too
       if (m.set && m.by) { if ('flow_kind' in m.set) flowHand('kind'); if ('flow_short' in m.set) flowHand('short'); }   // #252: … is the hand's, not the automatic's
       if (m.set) applyState(m.set);
       if (m.set && m.by) softPrompt();                 // #211: a prompt changed by hand blends in

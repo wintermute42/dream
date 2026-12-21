@@ -2736,6 +2736,8 @@
  "The last 5 pictures made, until Dream restarts – tap one to feed it in (clips are in the library)": "Die letzten 5 gemachten Bilder, bis zum Neustart von Dream – antippen speist ein (Clips sind in der Library)",
  "The library folder in the Finder: every video you put there is in this list": "Der Library-Ordner im Finder: jedes Video, das du dort ablegst, steht in dieser Liste",
  "plays a clip of the style world": "spielt einen Clip der Stilwelt",
+ "plays a clip of the library": "spielt einen Clip der Library",
+ "nothing to show – back to the dream": "nichts zu zeigen – zurück zum Traum",
  "{n} clips": "{n} Clips",
  "Moved the dream workshop's queue, archetypes and influences to the subconscious.": "Warteschlange, Archetypen und Einflüsse der Traumwerkstatt sind ins Unterbewusstsein umgezogen.",
  "Could not move the dream workshop's folders: {e}": "Die Ordner der Traumwerkstatt ließen sich nicht verschieben: {e}",
