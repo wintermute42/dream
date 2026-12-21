@@ -454,6 +454,8 @@ mit der GPU gestoppt, deshalb ist der Lauf selbst etwas langsamer als sonst. Sta
   auf dem Mac. Der Wert eines Reglers ist das, was ein Bild beim üblichen Tempo des Mac tut (etwa 2,7 Bilder pro
   Sekunde); ein schnellerer Rechner macht pro Bild kleinere Schritte, ein langsamerer größere. Viel Verwandlung malt
   weiterhin einen Teil der Bewegung weg.
+- **Das Ende des Zoom-Sogs ist ein Tunnel (#363):** Bis 0,040 ist der Regler so fein wie bisher; darüber wächst der
+  Sog steil, und am Anschlag (0,060) zieht er etwa zweieinhalbmal so schnell – bei „Nur Traum“ ein Sog in einen Tunnel.
 - **Zoom-Sog und Drehung wirken bei „Nur Traum“ und „Bild“:** Über einer Kamera, einem Video oder den Lichtspuren sind
   sie ausgegraut („nicht bei Kamera“) – der Eingang wird für jedes Bild neu hingelegt, bewegen würde sich nur der Traum-Anteil.
 - **Das Bild füllt immer seinen Rahmen (#356):** Wie auch immer Drehung, Musik (Muster Ruck und Fluss, Autopilot),

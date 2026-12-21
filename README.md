@@ -436,6 +436,8 @@ together with the GPU, which makes the run itself a little slower than usual. On
 - **Zoom pull and rotation count per second (#356):** the dream moves as fast on a quick cloud GPU as on the Mac. A
   slider's value is what one picture does at the Mac's usual pace (about 2.7 pictures a second); a faster renderer takes
   smaller steps per picture, a slower one larger ones. Much transformation still paints part of the motion away.
+- **The zoom pull's end is a tunnel (#363):** up to 0.040 the slider is as fine as before; above it the pull grows
+  steeply, and at its end (0.060) it pulls about two and a half times as fast – with “Dream only” a rush into a tunnel.
 - **Zoom pull and rotation work with “Dream only” and “Picture”:** over a camera, a video or the light trails they are
   greyed (“not with Camera”) – the input is laid down anew for every picture, so only the dream's share would move.
 - **The picture always fills its frame (#356):** however the rotation slider, the music (patterns Jolt and Flow, the

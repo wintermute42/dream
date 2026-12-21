@@ -125,7 +125,19 @@
     return f > n ? n + (f - n) * Math.exp(-Math.max(0, +dt || 0) / SETTLE_MS) : n;
   }
 
-  const api = { step, at, arrive, record, valid, moved, ease, zero, pace, cover, fill, settle, PACE_MS, MAX_FILL, SETTLE_MS };
+  // #363: the zoom pull's last stretch pulls into a tunnel. Up to TUNNEL_FROM a slider's value is the step as it is
+  // (fine for small values); above it the step grows steeply, to TUNNEL_TOP at the slider's end (0.06) – about two and
+  // a half times as fast – and joins without a kink. Pulling out (negative) stays as it is.
+  const TUNNEL_FROM = 0.04, TUNNEL_TOP = 0.15, ZOOM_END = 0.06;
+  function pull(z) {
+    z = +z || 0;
+    if (z <= TUNNEL_FROM) return z;
+    const u = Math.min(z, ZOOM_END) - TUNNEL_FROM, span = ZOOM_END - TUNNEL_FROM;
+    const k = (TUNNEL_TOP - TUNNEL_FROM - span) / (span * span);   // z + k·u²: slope 1 at the start, TUNNEL_TOP at the end
+    return TUNNEL_FROM + u + k * u * u;
+  }
+
+  const api = { step, at, arrive, record, valid, moved, ease, zero, pace, cover, fill, settle, pull, PACE_MS, MAX_FILL, SETTLE_MS, TUNNEL_FROM, TUNNEL_TOP };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DreamMorph = api;
 })(typeof window !== 'undefined' ? window : globalThis);

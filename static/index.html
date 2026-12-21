@@ -2644,7 +2644,7 @@
   };
   const mod = {
     strength: () => strengthParts().total,
-    zoom: () => (noZoom ? 0 : +ui.zoom.value * damp(0.35) + modPart.zoom.music()) + modPart.zoom.body()
+    zoom: () => (noZoom ? 0 : DreamMorph.pull(+ui.zoom.value) * damp(0.35) + modPart.zoom.music()) + modPart.zoom.body()   // #363: pull – the tunnel
       + driftAmt() * (0.004 + 0.003 * Math.sin(drift.clock * 0.6)),     // drift: a slow breathing zoom
     rot: () => +ui.rot.value * damp(0.35) * (1 + sens() * 1.5 * band.high) + sens() * 6 * mu.jolt * mu.joltDir
       + (+ui.rot.value < 0 ? -1 : 1) * msens() * 2.5 * mspeed() + driftAmt() * 0.6 * Math.sin(drift.clock * 0.23) + 2.5 * danceAi('rot'),

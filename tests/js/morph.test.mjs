@@ -264,3 +264,15 @@ test('the fill does not pulse when the turning changes from picture to picture',
   assert.ok(mean(raw) > 0.02, `one scale per picture alone jumps (${mean(raw).toFixed(4)})`);
   assert.ok(mean(steps) < 0.006, `settled, a new picture changes the scale by ${mean(steps).toFixed(4)} on average`);
 });
+
+// #363: the zoom pull's end pulls into a tunnel – steeper above TUNNEL_FROM, small values as they were
+test('the zoom pull grows steeply at its end, small values stay as they are', () => {
+  for (const z of [-0.04, -0.01, 0, 0.008, 0.02, 0.04]) assert.equal(M.pull(z), z);
+  assert.ok(Math.abs(M.pull(0.06) - M.TUNNEL_TOP) < 1e-12, 'the end: the tunnel');
+  assert.ok(M.pull(0.07) === M.pull(0.06), 'not beyond the end');
+  let last = M.pull(0.04);
+  for (let z = 0.0405; z <= 0.06; z += 0.0005) { const p = M.pull(z); assert.ok(p > last, 'rises'); last = p; }
+  const slope = (M.pull(0.0401) - M.pull(0.04)) / 0.0001;
+  assert.ok(Math.abs(slope - 1) < 0.05, `no kink where it begins (${slope})`);
+  assert.ok(Math.log(1 + M.pull(0.06)) / Math.log(1.06) > 2.3, 'about two and a half times as fast at the end');
+});
