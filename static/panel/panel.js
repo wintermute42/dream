@@ -346,7 +346,7 @@ function Item({ it, inTray }) {
   let body;
   if (it.what.startsWith('cmd:')) body = html`<${Cmd} name=${it.what.slice(4)} />`;
   else if (it.what.startsWith('part:')) body = PARTS[it.what.slice(5)]();
-  else body = html`<${Setting} store=${store} name=${k} as=${it.as} only=${it.only} options=${OPTIONS[k]} short=${SHORT[k]} texts=${TEXTS[k] && TEXTS[k]()} />`;
+  else body = html`<${Setting} store=${store} name=${k} as=${it.as} only=${it.only} options=${OPTIONS[k]} short=${SHORT[k]} texts=${TEXTS[k] && TEXTS[k]()} live=${it.live} />`;
   return html`<div class=${cls} data-item=${id} style=${mine ? { '--secs': secs } : undefined} title=${why ? T('No effect right now: {why}. The control keeps its value.', { why })
       : led ? T('The autopilot leads this. Move it and it leaves it to you for a while.')
       : mine ? T('Yours for now: the autopilot takes it back after a minute or two.') : undefined}>
@@ -386,7 +386,7 @@ function Tray() {
   const style = { '--c': a.colour ? `var(--c-${a.colour})` : 'var(--accent)' };
   const ordered = ITEMS.filter(it => it.where === a.id && it.level === 2).map(it => all.find(x => x.what === it.what)).filter(Boolean);
   return html`<div class="col tray" id="tray" data-tray=${a.id} style=${style}>
-    <section class="area"><h3>${T('Detail')}<small>${T('changed more rarely')}</small></h3>
+    <section class="area"><h3>${T('Detail')}</h3>
       <select id="traypick" aria-label=${T('Detail of')} value=${a.id} onChange=${ev => openTray(ev.currentTarget.value)}>
         ${AREAS.filter(x => ITEMS.some(it => it.where === x.id && it.level === 2)).map(x => html`<option key=${x.id} value=${x.id}>${NAMES[x.id]}</option>`)}</select></section>
     <div class="traybody">${ordered.map(it => (it.pinned

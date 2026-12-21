@@ -4,7 +4,7 @@
 //                                                 or a text with named values, a switch for a bool, a text field for a text
 //   <Setting … as="seg" only=${['dream', 'img']} />   a row of buttons (of some of its values)
 //   <Setting … as="toggle" texts=${[off, on]} />  a bool as one big button
-//   <Setting … as="number" /> · as="select" · as="check" · as="area" (a text with "Apply")
+//   <Setting … as="number" /> · as="select" · as="check" · as="area" (a text with "Apply"; live: sent while typing, ✕ empties it)
 //   <Card store title sec idle remember>…</Card>  a card that folds (remembered per device)
 //   <Chips items=${signal} />                     status chips: [tone, text] each
 //
@@ -26,7 +26,7 @@ function offered(e, options) {
   return (e.choices || e.steps || []).map(v => [v, String(v)]);
 }
 
-export function Setting({ store, name, as, id = name, only, texts, options, cls, short }) {
+export function Setting({ store, name, as, id = name, only, texts, options, cls, short, live }) {
   const e = store.schema.value[name];
   if (!e || !store.may(name)) return null;
   const sig = store.value(name);
@@ -55,7 +55,7 @@ export function Setting({ store, name, as, id = name, only, texts, options, cls,
       <span class="ui-num"><input type="number" id=${id} data-setting=${name} min=${e.lo} max=${e.hi} step=${e.step} inputmode="numeric" value=${sig}
         onInput=${ev => ev.currentTarget.value !== '' && store.set(name, ev.currentTarget.value)} />${e.fmt === 's' ? html`<span aria-hidden="true">s</span>` : null}</span>`;
   }
-  return html`<${Text} store=${store} name=${name} id=${id} sig=${sig} label=${label} help=${help} area=${kind === 'area'} />`;
+  return html`<${Text} store=${store} name=${name} id=${id} sig=${sig} label=${label} help=${help} area=${kind === 'area'} live=${live} />`;
 }
 
 function Slider({ store, name, e, id, sig, label, help }) {
@@ -94,20 +94,33 @@ function Select({ store, name, e, id, sig, label, help, options }) {
       ${!has && cur != null && cur !== '' ? html`<option value=${String(cur)}>${nameOf(e, cur, T)}</option>` : null}</select>`;
 }
 
-// a text: sent on "Apply" or Enter, never overwritten while it is being typed in
-function Text({ store, name, id, sig, label, help, area }) {
-  const ref = useRef(null);
+// a text: sent on "Apply" or Enter, never overwritten while it is being typed in. live: sent while typing too (a pause
+// of 400 ms, as the old panel's prompt), with a short "✓ taken" and ✕ to empty it at once – no "Apply" then
+function Text({ store, name, id, sig, label, help, area, live }) {
+  const ref = useRef(null), wait = useRef(0), took = useSignal(false);
   useEffect(() => {
     const el = ref.current;
     const put = () => { if (el && document.activeElement !== el) el.value = sig.peek() ?? ''; };
     put();
     return sig.subscribe(put);
   }, [sig]);
-  const apply = () => { store.set(name, ref.current.value.trim(), { now: true }); ref.current.blur(); };
+  useEffect(() => () => clearTimeout(wait.current), []);
+  const taken = () => { took.value = true; clearTimeout(taken.t); taken.t = setTimeout(() => { took.value = false; }, 1500); };
+  const send = () => { clearTimeout(wait.current); store.set(name, ref.current.value.trim(), { now: true }); if (live) taken(); };
+  const apply = () => { send(); ref.current.blur(); };
   const keys = ev => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); apply(); } };
+  const typed = () => { if (!live) return; clearTimeout(wait.current); wait.current = setTimeout(send, 400); };
+  const empty = () => { ref.current.value = ''; send(); ref.current.focus(); };
+  const field = area ? html`<textarea id=${id} ref=${ref} data-setting=${name} enterkeyhint="done" placeholder=${help} onKeyDown=${keys} onInput=${typed}></textarea>`
+    : html`<input type="text" id=${id} ref=${ref} data-setting=${name} enterkeyhint="done" placeholder=${help} onKeyDown=${keys} onInput=${typed} />`;
+  if (live) {
+    return html`<div class="ui-textline"><label for=${id} title=${help}>${label}</label>
+      <span class=${'ui-taken' + (took.value ? ' on' : '')} role="status" aria-live="polite">${took.value ? '✓ ' + T('taken') : ''}</span>
+      <button type="button" class="ui-empty" data-empty=${name} title=${T('Empty the field')} aria-label=${T('Empty the field')} onClick=${empty}>✕</button></div>
+      ${field}`;
+  }
   return html`<label for=${id} title=${help}>${label}</label>
-    ${area ? html`<textarea id=${id} ref=${ref} data-setting=${name} enterkeyhint="done" placeholder=${help} onKeyDown=${keys}></textarea>`
-      : html`<input type="text" id=${id} ref=${ref} data-setting=${name} enterkeyhint="done" placeholder=${help} onKeyDown=${keys} />`}
+    ${field}
     <div class="row" style="margin-top:10px"><button type="button" data-apply=${name} onClick=${apply}>${T('Apply')}</button></div>`;
 }
 

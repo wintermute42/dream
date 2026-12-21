@@ -767,7 +767,7 @@ Beide steuern denselben Traum. Eine Seite nur für diesen Mac (nicht übers WLAN
 
 Was gerade nicht wirkt, bleibt an seinem Platz, grau, mit dem Grund. Bei laufendem Autopiloten zeigen ein
 cyanfarbener Strich und 🤖, was er führt, ✋ mit den restlichen Sekunden, was du ihm für eine Weile abgenommen hast; in
-seinem Bereich stehen der Titel des Kapitels, seine Teile als Lichterreihe und was er jetzt und gleich tut. Leertaste pausiert, T tippt den Takt, ein Doppelklick bringt einen Regler auf den Grundwert. Die Vorschau wächst mit dem Fenster (ein Klick darauf tut nichts); Die Befehle unter dem Bild sind Zeichen in einer Reihe, ihre Worte stehen in den Hinweisen. „↗“ öffnet das Bild in einem
+seinem Bereich stehen der Titel des Kapitels, seine Teile als Lichterreihe und was er jetzt und gleich tut. Leertaste pausiert, T tippt den Takt, ein Doppelklick bringt einen Regler auf den Grundwert. Der Prompt wird schon beim Tippen übernommen (nach einer kurzen Pause, wie im alten Bedienfeld; Enter sofort), „✓ übernommen“ zeigt es, ✕ leert ihn. Die Vorschau wächst mit dem Fenster (ein Klick darauf tut nichts); Die Befehle unter dem Bild sind Zeichen in einer Reihe, ihre Worte stehen in den Hinweisen. „↗“ öffnet das Bild in einem
 eigenen Fenster, dort ist F Vollbild. Ist keine Bühne offen, sagt es die Vorschau: Die Bühne malt, spielt und macht
 Bilder, das Bedienfeld steuert sie nur. Während ein Bild oder Clip entsteht, sagt die Zeile oben, wie weit es ist. „💬 Hinweise“ oben schaltet die Erklärungen unter
 der Maus an oder aus. **Grenzen vorerst:** Eine Zeile mit gestricheltem Rahmen und „altes Bedienfeld“ ist hier noch

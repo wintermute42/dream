@@ -174,7 +174,4 @@ button.busy { opacity: .6; cursor: progress; }
 @media (prefers-reduced-motion: reduce) { .top .sp.busy::before { animation: none; } }
 .top .sp.offline { color: var(--warn); }
 /* the prompt is read and changed often: five lines of room; "Apply" moves into its title line (owner 2026-12-22) */
-.it[data-item=prompt] { position: relative; }
 .it[data-item=prompt] textarea { height: 100px; min-height: 100px; resize: none; line-height: 1.35; }
-.it[data-item=prompt] > .row { position: absolute; top: -4px; right: 24px; margin: 0 !important; }
-.it[data-item=prompt] > .row button { padding: 2px 10px; font-size: 12px; min-height: 0; }

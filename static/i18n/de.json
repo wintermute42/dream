@@ -3139,7 +3139,6 @@
  "The picture the audience sees": "Das Bild, das das Publikum sieht",
  "Paints only from the motif and the last picture.": "Malt nur aus dem Motiv und dem letzten Bild.",
  "Detail": "Detail",
- "changed more rarely": "seltener umgestellt",
  "Detail of": "Detail von",
  "Stays until you choose another one. Covers nothing. 📌 brings a setting onto the surface.": "Bleibt, bis du ein anderes wählst. Verdeckt nichts. 📌 holt eine Einstellung auf die Oberfläche.",
  "Settings": "Einstellungen",
@@ -3200,5 +3199,7 @@
  "No stage is open – the stage paints, plays and makes. Open it with “Open the stage”.": "Keine Bühne offen – die Bühne malt, spielt und macht Bilder. Öffne sie mit „Bühne öffnen“.",
  "No stage is open": "Keine Bühne offen",
  "The stage paints the picture. Without it nothing moves here.": "Die Bühne malt das Bild. Ohne sie bewegt sich hier nichts.",
- "Open the stage": "Bühne öffnen"
+ "Open the stage": "Bühne öffnen",
+ "taken": "übernommen",
+ "Empty the field": "Feld leeren"
 }

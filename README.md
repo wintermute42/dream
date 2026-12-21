@@ -736,7 +736,7 @@ only (not over Wi-Fi).
 What has no effect right now stays in its place, greyed, with the reason. With the autopilot on, a cyan mark and 🤖 show
 what it leads, ✋ with the seconds left what you took from it for a while; in its area stand the chapter's title, its
 parts as a row of lights, and what it does now and next. Space pauses, T taps,
-a double click brings a slider home. The preview grows with the window (a click on it does nothing); The commands under the picture are signs in one row, their words are in the hints. “↗” opens the picture in a
+a double click brings a slider home. The prompt is taken while you type (a short pause, as in the old panel; Enter at once), “✓ taken” shows it, ✕ empties it. The preview grows with the window (a click on it does nothing); The commands under the picture are signs in one row, their words are in the hints. “↗” opens the picture in a
 window of its own, F there is fullscreen. Without an open stage the preview says so: the stage paints, plays and makes
 pictures, the panel only steers it. While a picture or clip is being made, the line at the top says how far it is. “💬 Hints” at the top switches the
 explanations under the mouse on or off. **Limits for now:** a row with a dashed frame and “old panel” is not built here
