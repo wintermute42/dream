@@ -18,7 +18,8 @@
   const $ = id => document.getElementById(id), box = document.querySelector('.mixer');
   if (box) {
     const say = JSON.parse(box.dataset.say), t = $('mix-t'), m = $('mix-m'), pic = $('mixpic');
-    const url = (a, b) => `guide/media/mix-${a}${b}.webp`;
+    const pos = (v, n) => Math.min(n - 1, Math.max(0, Math.round(+v) || 0));   // only the positions there are pictures for
+    const url = (a, b) => `guide/media/mix-${pos(a, 4)}${pos(b, 3)}.webp`;
     const show = () => {
       pic.src = url(t.value, m.value);
       $('mix-tv').textContent = say.sv[t.value]; $('mix-mv').textContent = say.mv[m.value];
