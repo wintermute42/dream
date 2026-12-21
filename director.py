@@ -247,9 +247,10 @@ line what it does. Write each chapter as an artist would:
   the picture. It names a scene one could retell – who or what, doing what, where – and then the picture language it is
   made in (a medium, a technique, an epoch: woodcut, flash photograph, clay stop motion, baroque oil, collage, x-ray,
   tapestry …). Dream like the subconscious does: concrete and strange, things that do not belong together, wrong
-  sizes, bodies and rooms that change – tender, comic, uncanny or drastic, never decorative. About every third chapter
-  is a nightmare: fear, disgust, shame, the body going wrong – drastic and unsettling, shown plainly, never softened
-  into ornament. The scene is painted as a proper still first and the dream moves on top of it, so photographs and
+  sizes, bodies and rooms that change. Range like a grown-up artist: tender, funny, absurd, sensual, melancholy,
+  everyday-strange, joyful, uncanny – never decorative. Now and then (about one chapter in six, not in a row) the
+  dream may turn dark or drastic: fear, disgust, shame, the body going wrong, shown plainly, not softened into
+  ornament; most chapters are not dark. The scene is painted as a proper still first and the dream moves on top of it, so photographs and
   film stills hold as well as prints and paintings. Every chapter in another
   picture language and another feeling than the last ones.
 - Not again the look every image model falls into: no glowing or bioluminescent things in the dark, no nebulas,

@@ -122,7 +122,11 @@
     'a room where the furniture melts into the floor like wax', 'a diver floating among the stars holding a red umbrella',
     'a fox asleep inside a broken clock in the snow', 'a carnival carousel overgrown by a jungle',
     'a pair of giant scissors cutting the horizon in two', 'a bride and groom made of bees on a church step',
-    'a moth the size of a house resting on a street lamp', 'a ladder leaning against a huge eye in the night sky',    // the dark side of dreaming: what frightens, disgusts or shames – drastic, never tame
+    'a moth the size of a house resting on a street lamp', 'a ladder leaning against a huge eye in the night sky',
+  ];
+  // the dark side of dreaming: what frightens, disgusts or shames – now and then, as in a night's dreams (one chapter in
+  // six or so), never as the rule
+  const DARK = [
     'a dentist with too many hands pulling glowing teeth from a screaming mouth', 'a dinner party where the guests wear the skinned faces of animals',
     'a naked mannequin family burning at a breakfast table', 'a child standing at the foot of a bed where a huge black dog with human eyes sits',
     'a bathtub overflowing with eels and a drowned wedding dress', 'a surgeon sewing a second mouth onto a sleeping man',
@@ -134,6 +138,7 @@
     'a mother made of wasps holding a pram', 'a staircase of human backs leading down into a red glowing cellar',
     'a clown weeping blood in an empty swimming pool', 'a forest where the trees are giant fingers with rotting nails',
   ];
+  const DARK_SHARE = 0.15;
   const TONGUES = [
     'bold comic book panel, halftone dots and speech of colour', 'thick oil paint with visible palette knife strokes', 'medieval woodcut print, black ink on rough paper',
     'cut paper collage from old magazines, torn edges', 'stop motion clay figures on a miniature set, shallow depth of field', 'japanese woodblock print, flat colours and fine outlines',
@@ -244,7 +249,7 @@
       // take them more often than not, within what the liveliness allows, and still what was used longest ago first
       const mus = ctx.music && typeof ctx.music === 'object' ? ctx.music : null;
       const lean = (kind, list, of) => { const l = mus && Array.isArray(of) ? list.filter(v => of.includes(v)) : []; return l.length && rnd() < 0.7 ? l : list; };
-      const scene = !own && !from && (!m || rnd() < (mus ? 0.45 : 0.85)) ? oldest('scene', SCENES) : '';
+      const scene = !own && !from && (!m || rnd() < (mus ? 0.45 : 0.85)) ? (rnd() < DARK_SHARE ? oldest('dark', DARK) : oldest('scene', SCENES)) : '';
       if (scene) mark('scene', scene);
       const tongue = oldest('tongue', TONGUES); if (scene || mus) mark('tongue', tongue);
       const tune = !own && !from && !scene && mus && Array.isArray(mus.motifs) && mus.motifs.length && (!m || rnd() < 0.4) ? oldest('tune', mus.motifs) : '';
