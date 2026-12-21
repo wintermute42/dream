@@ -1274,7 +1274,7 @@
   }
   const inspNow = () => Object.keys(insp.since).join('|');
   const inspShow = DreamCommon.inspireBox({ word: $('inspword'), add: $('inspadd'), list: $('insplist'), get: inspNow,
-    set: v => { insp = DreamInspire.track(insp, v, performance.now(), true); sendCtl({ set: { inspire: DreamInspire.join(DreamInspire.parse(v)) } }); inspShow(); } });
+    set: v => { apManual('inspire'); insp = DreamInspire.track(insp, v, performance.now(), true); sendCtl({ set: { inspire: DreamInspire.join(DreamInspire.parse(v)) } }); inspShow(); } });
 
   // ---------- drift: keeps the dream alive without new input ----------
   // With a fixed seed and prompt the image-to-image loop settles on one picture. Drift lets the start noise
@@ -4342,7 +4342,7 @@
   const apDepthOn = () => $('auto_depth').checked && view.renderer === 'webgl2';
   // what the autopilot sets itself: shown here, told to Dream – never as a hand
   function apSet(set) { applyState(set); sendCtl({ set, auto: true }); }
-  const ap = { mood: 0.4, manual: {}, spike: 0, rotSign: 1, plan: null, held: false, worldGo: null, worldAt: 0, layer: null,
+  const ap = { mood: 0.4, manual: {}, spike: 0, rotSign: 1, plan: null, held: false, worldGo: null, worldAt: 0, layer: null, seenAt: 0, rested: '',
     holdUntil: 0, busy: false, doing: '', said: '', pend: {}, sentAt: 0,
     wander: Math.random() * 100, wasOn: false, feeds: null, emptySince: 0, cur: {}, char: '', charCand: '', charSince: 0, speedSaved: null, spin: 0 };
   let galleryNow = [];                                // the gallery as last shown (the autopilot reuses it)
@@ -5048,23 +5048,27 @@
   function apMotif(v, secs) {
     if (!apOn() || !apFree('prompt') || !apFree('playlist')) { apDir.forget('prompt'); return; }
     const set = { prompt: v };
-    if ($('playlist').value) { set.playlist = ''; sceneLine = ''; }
+    if ($('playlist').value) { ap.rested = $('playlist').value; set.playlist = ''; sceneLine = ''; }   // it comes back when the autopilot is switched off
     apSet(set); softPrompt(secs);
   }
   // a style world comes in a soft crossfade of about twelve seconds, stepped here (the eyes and windows follow it)
+  // – never a cut: two worlds that are mixed right now (Dream's own wandering, an earlier crossfade) first go on to
+  // the one the picture is nearer to, from where the mix stands
   function apWorldTo(w) {
-    const v = WorldBand.view(worldNow);
+    const v = WorldBand.view(worldNow), now = performance.now();
     if (!w || !apWorldList.includes(w) || (v.cur === w && !v.mixing)) { ap.worldGo = null; return; }
-    ap.worldGo = { to: w, k: 0.02, at: performance.now() };
-    apSet({ world: v.cur, world_to: w, world_mix: 0.02 }); ap.worldAt = performance.now();
+    if (v.mixing) { ap.worldGo = { a: v.a, b: v.b, k: v.mix, dir: w === v.b || (w !== v.a && v.mix >= 0.5) ? 1 : -1, then: w, at: now }; return; }
+    ap.worldGo = { a: v.cur, b: w, k: 0.02, dir: 1, then: w, at: now };
+    apSet({ world: v.cur, world_to: w, world_mix: 0.02 }); ap.worldAt = now;
   }
   function apWorldStep(now) {
     const g = ap.worldGo;
     if (g && !apWorldFree()) { ap.worldGo = null; return; }   // a hand took the worlds
     if (g) {
-      g.k = Math.min(1, g.k + (now - g.at) / 12000); g.at = now;
-      apSet(g.k >= 1 ? WorldBand.tap(apWorldList, g.to) : { world_mix: +g.k.toFixed(3) }); ap.worldAt = now;
-      if (g.k >= 1) ap.worldGo = null;
+      g.k = clamp(g.k + g.dir * (now - g.at) / 12000, 0, 1); g.at = now;
+      const end = g.k >= 1 ? g.b : g.k <= 0 ? g.a : null;
+      apSet(end ? WorldBand.tap(apWorldList, end) || { world: end, world_to: end, world_mix: 0 } : { world_mix: +g.k.toFixed(3) }); ap.worldAt = now;
+      if (end) { ap.worldGo = null; if (g.then !== end) apWorldTo(g.then); }
     // while it leads the worlds, Dream's own wandering waits: told again before its three minutes are over
     } else if (worldAuto() > 0 && apWorldFree() && apWorldList.length && now - ap.worldAt > 120000) { sendCtl({ set: { world: worldNow.world }, auto: true }); ap.worldAt = now; }
   }
@@ -5105,6 +5109,14 @@
       ap.holdUntil = performance.now() + 20000 + 25000 * r();
     } finally { ap.busy = false; }
   }
+  const AP_DIR_HANDS = { prompt: ['prompt', 'playlist'], inspire: ['inspire'], world: ['world', 'world_to', 'world_mix'], style: ['style'], depth_move: ['depth_move'], body_look: ['body_look'] };
+  // "next scene" while it directs (the panel, Dream Control, a MIDI button, a movement rule): the next chapter
+  function apNext() { if (!apOn() || !ap.plan) return false; apDir.skip(performance.now()); apSay(T('next chapter')); return true; }
+  // switched off: the playlist that rested while it directed runs again – unless a hand chose otherwise meanwhile
+  function apRest() {
+    if (ap.rested && !$('playlist').value && apFree('playlist') && [...$('playlist').options].some(o => o.value === ap.rested)) apSet({ playlist: ap.rested });
+    ap.rested = '';
+  }
   function apDirect(now) {
     apCatalog();
     const motifFree = apFree('prompt') && apFree('playlist');
@@ -5112,16 +5124,23 @@
     else if (ap.held) {                                // the hand let go of the motif: its playlist leads the next chapters
       ap.held = false;
       if ($('playlist').value) apDir.prefer($('playlist').value);
+      else ap.takeOver = true;                         // a motif typed by hand: the next chapter plays that one
       apDir.skip(now);
     }
+    // what a hand has set since the last look is no longer what the director last set
+    for (const [k, hands] of Object.entries(AP_DIR_HANDS)) if (hands.some(h => (ap.manual[h] || 0) > ap.seenAt)) apDir.forget(k);
+    ap.seenAt = performance.now();
     const res = ap.plan = apDir.step({ now, level: apLevel(), mood: ap.mood, visits: apVisits().length > 0, prompt: motifNow(), keep: ap.takeOver });
     ap.takeOver = false;
     if (res.fresh) { try { localStorage.setItem(AP_MEMORY, JSON.stringify(apDir.memory())); } catch (e) { /* no storage: it remembers for this page */ } }
     const set = {};
     for (const [k, v] of Object.entries(res.set)) {
       if (k === 'fx') continue;                        // the effect is the instant layer's (below), never the hand's field
-      const free = k === 'prompt' ? motifFree : k === 'inspire' ? motifFree && apFree('inspire') : k === 'world' ? apWorldFree()
-        : k === 'body_look' ? apFree('body_look') && apFree('body_amt') : apFree(k);
+      // (a chapter planned before the depth effects were excluded, the wandering switched off or the model changed
+      // still names them: what the catalog no longer has is not set)
+      const free = k === 'prompt' ? motifFree : k === 'inspire' ? motifFree && apFree('inspire') : k === 'world' ? worldAuto() > 0 && apWorldFree()
+        : k === 'body_look' ? apDepthOn() && apFree('body_look') && apFree('body_amt') : k === 'depth_move' ? apDepthOn() && apFree(k)
+        : k === 'style' ? $('model').value === 'sdxl-turbo' && apFree(k) : apFree(k);
       if (!free) { apDir.forget(k); continue; }
       if (k === 'prompt') onGrid(() => apMotif(v, res.fresh ? 6 : 10), 'motif');
       else if (k === 'world') apWorldTo(v);
@@ -5195,12 +5214,12 @@
     $('autobtn').textContent = on ? T('🤖 Autopilot: ON') : '🤖 Autopilot';
     if (!on) {
       apStyle = ''; apSpeed();
-      if (ap.wasOn) { ap.wasOn = false; ap.said = ''; ap.plan = null; ap.worldGo = null; ap.layer = null; $('autostate').textContent = T('Off – “🤖 Autopilot” below the preview switches it on.'); sendCtl({ cmd: 'autostate', arg: { text: T('Autopilot off') } }); }
+      if (ap.wasOn) { ap.wasOn = false; ap.said = ''; ap.plan = null; ap.worldGo = null; ap.layer = null; apDir.reset(); apRest(); $('autostate').textContent = T('Off – “🤖 Autopilot” below the preview switches it on.'); sendCtl({ cmd: 'autostate', arg: { text: T('Autopilot off') } }); }
       return;
     }
     if (!ap.wasOn) {                                   // just switched on
       ap.wasOn = true; ap.mood = apMoodGoal(); ap.held = false; ap.layer = null; ap.worldAt = now;
-      ap.takeOver = true; apDir.skip(now);             // its first chapter keeps the motif that shows
+      ap.takeOver = true; apDir.reset(); apDir.skip(now);   // its first chapter keeps the motif that shows
       apMotifs(); apSay(T('takes over'));
     }
     if (running) {
@@ -5258,6 +5277,7 @@
     if (c === 'rec') recCmd(String(arg));              // #276: from the panel, Dream Control or a MIDI button
     if (c === 'dance_lab') danceLab.show();
     if (c === 'tap') tapBeat();                       // from the phone or a MIDI button
+    if (c === 'next') apNext();                        // #366: Dream had no scene to go to (no playlist runs while the autopilot directs)
     if (c === 'relieve') relieve();                    // #152: from Dream Control (guests cannot send it)
     if (c === 'relieve_undo') relieveUndo();
     if (c === 'relieve_ask') { rel.sent = ''; relShow(); }

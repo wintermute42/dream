@@ -116,10 +116,13 @@
       return ok.sort((a, b) => Math.abs(list.indexOf(a) - at) - Math.abs(list.indexOf(b) - at))[0] ?? (kind === 'layer' ? '' : v);
     };
     const out = { ...ch, move: near('move', ch.move), layer: near('layer', ch.layer), colour: near('colour', ch.colour), variations: [] };
+    if (out.body && ABSTRACT.includes(out.layer)) out.layer = '';          // the nearest must not make it two at a time
     const cur = { ...out };
     for (const va of ch.variations || []) {
       const to = RANGE[va.vary] ? near(va.vary, va.to) : va.to;
       if (to === cur[va.vary]) continue;
+      const then = { ...cur, [va.vary]: to };
+      if (then.body && ABSTRACT.includes(then.layer)) continue;
       cur[va.vary] = to; out.variations.push({ ...va, to });
     }
     return out;
@@ -136,7 +139,8 @@
     const w = 0.4 + 0.9 * L, heavy = abstracting(cur);
     const M = {
       still: [0, 0, 0.75], drift: [0.003, 0.1 + 0.25 * a, 0.7], pull: [0.006 + 0.022 * a * w, 0.1, 0.5], push: [-(0.005 + 0.018 * a * w), 0.15, 0.5],
-      turn: [0.004, 0.3 + 1.0 * a * w, 0.45],   // (faster and the motif is lost in the turning) travel: [0.012 + 0.02 * a, 0.2 + 0.5 * a, 0.45], tunnel: [0.035 + 0.025 * a, 0.2 + 0.8 * a * L, 0.35],
+      turn: [0.004, 0.3 + 1.0 * a * w, 0.45],   // (faster and the motif is lost in the turning)
+      travel: [0.012 + 0.02 * a, 0.2 + 0.5 * a, 0.45], tunnel: [0.035 + 0.025 * a, 0.2 + 0.8 * a * L, 0.35],
     }[cur.move] || [0.003, 0.1, 0.6];
     return {
       // a layer already takes the motif apart: the transformation stays lower, so the motif is still there under it
@@ -156,7 +160,7 @@
   function create(o = {}) {
     const rnd = o.rnd || Math.random;
     let cat = { world: [], layer: [], body: [], light: [], style: [], motifs: [], names: {}, bodyFor: null };
-    const st = { ch: null, by: '', at: 0, dur: 0, part: -1, cur: null, sign: 1, n: 0, sent: {}, queue: [], next: null, visited: false,
+    const st = { ch: null, by: '', at: 0, dur: 0, part: -1, cur: null, sign: 1, n: 0, sent: {}, gave: {}, queue: [], next: null, visited: false,
       used: {}, motifs: [], less: {}, prefer: null };
     const name = (kind, v) => ((cat.names || {})[kind] || {})[v] || v;
     // what was used longest ago comes first; never-used first of all; among equals the dice
@@ -294,6 +298,9 @@
         if (st.sent[k] === v) continue;
         st.sent[k] = v;
         if (v === '' && (k === 'world' || k === 'depth_move' || k === 'body_look')) continue;   // none named: it stays as it is, its amount goes to 0
+        // no picture style, no inspirations: taken away only if this director had set some – the owner's own stay
+        if (v === '' && (k === 'style' || k === 'inspire') && !st.gave[k]) continue;
+        if (v !== '') st.gave[k] = true; else delete st.gave[k];
         set[k] = v;
       }
       // once per chapter, in a calm part after its middle: a clip of the world (or the camera) may come for a while
@@ -313,7 +320,10 @@
         if (st.queue.length && st.next && st.next.by === 'rules') st.next = null;   // a plan from elsewhere goes before the rules' next chapter
         return st.queue.length;
       },
-      prefer(list, n = 3) { st.prefer = list ? { list, left: n } : null; },
+      prefer(list, n = 3) {
+        st.prefer = list ? { list, left: n } : null;
+        if (st.next && st.next.by === 'rules') st.next = null;              // the chapter the rules had ready was planned without it
+      },
       wants: now => !!st.ch && !st.queue.length && (!st.next || st.next.by === 'rules') && (now - st.at) / st.dur > 0.35,
       drop(now) {                                        // the drop turns it over: the next part now (never past the chapter)
         if (!st.ch) return;
@@ -327,7 +337,8 @@
         if (advice === 'new_chapter') st.at = -Infinity;
       },
       played: () => ({ n: st.n, chapter: st.ch, by: st.by, cur: st.cur ? { ...st.cur } : null, queue: st.queue.length, next: st.next ? st.next.c : null }),
-      forget(k) { delete st.sent[k]; },                  // a hand moved it: when the hand lets go, the chapter sets it again
+      forget(k) { delete st.sent[k]; delete st.gave[k]; },   // a hand moved it: when the hand lets go, the chapter sets it again
+      reset() { st.sent = {}; st.gave = {}; },           // switched off or on: nothing is known of what the controls show
       memory: () => ({ v: V, n: st.n, used: st.used, motifs: st.motifs }),
       restore(m) { if (m && m.v === V && m.used && typeof m.used === 'object') { st.n = +m.n || 0; st.used = m.used; st.motifs = Array.isArray(m.motifs) ? m.motifs.slice(-40) : []; } },
     };

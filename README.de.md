@@ -824,13 +824,16 @@ Leuchtspuren nimmt er nur dazu, wenn das Häkchen gesetzt ist.
   ruhende Farben; ab mittel kommen Kaleidoskop, Feedback und das drehende Bild dazu; Tunnel, Pixel, Raster und Glitch
   erst, wenn es wild ist. Drehst du die Lebendigkeit weit, endet ein Kapitel, das nicht mehr passt, sofort.
   Die Zeile unter der Vorschau sagt es: das Kapitel, wo es steht (2/4), was er jetzt macht und was dann kommt.
+  **Nächste Szene** (der Knopf, Dream Control, ein MIDI-Knopf) geht zum nächsten Kapitel. Ein Motiv, das du tippst,
+  bleibt zwei Minuten, dann spielt das nächste Kapitel dieses Motiv mit Variationen. Dein eigener Bildstil und deine
+  Inspirationen bleiben, bis ein Kapitel eigene mitbringt. Solange er Regie führt, ruht deine Playlist (die Liste
+  zeigt „aus“); schaltest du den Autopiloten aus, läuft die Playlist wieder.
 
 - **Musik führt:** Musik unter „Musik“ einschalten (Mikrofon oder Datei). Phrasen von 8 Takten sind seine Zeitpunkte
   für Wechsel; die Lautstärke (gemessen an der Musik selbst) bestimmt die Stimmung von ruhig bis wild; ein Break
-  beruhigt, ein Drop gibt einen Umbruch (nächste Szene, bzw. zurück in den Traum). Ohne Musik hat er einen eigenen,
+  beruhigt, ein Drop gibt einen Umbruch (die nächste Variation des Kapitels, bzw. zurück in den Traum). Ohne Musik hat er einen eigenen,
   ruhigen Takt (alle 12–26 s). Ruhige Phasen braucht er nicht: Bleibt die Musik durchgehend gleich laut, hält eine
-  eigene langsame Welle die Stimmung in Bewegung, und Bilder/Clips kommen dann trotzdem (spätestens eine Minute
-  nach ihrer Zeit). Auch sehr laute, dichte Musik erkennt die Beat-Erkennung zuverlässig.
+  eigene langsame Welle die Stimmung in Bewegung, und die Kapitel gehen in ihrem eigenen Tempo weiter. Auch sehr laute, dichte Musik erkennt die Beat-Erkennung zuverlässig.
 - **Tiefeneffekte (#349):** Ist **Tiefeneffekte einbeziehen** angehakt (das ist die Vorgabe), sagt das Kapitel, ob
   das **Licht um das Motiv und dahinter** zu sehen ist, **wie es sich bewegt** und ob das **Motiv verwandelt** wird
   (im Look der Stilwelt oder als Lichtringe); die Stärke folgt dem Bogen des Kapitels. Dafür wird die Tiefe jedes

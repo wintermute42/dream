@@ -191,3 +191,49 @@ test('it takes over the motif that shows, a hand\'s playlist leads the next chap
   assert.ok(calm.fresh, 'a new chapter');
   assert.ok(D.allowed('move', calm.cur.move, 0.05) && D.allowed('layer', calm.cur.layer, 0.05) && D.allowed('colour', calm.cur.colour, 0.05));
 });
+
+test('every movement of the camera moves it its own way: the journey and the tunnel are the fastest', () => {
+  const zoom = move => D.targets({ move, layer: '', body: '', light: '', colour: 'shift' }, 0.8, 0.8).zoom;
+  assert.ok(zoom('tunnel') > zoom('travel') && zoom('travel') > zoom('pull') && zoom('pull') > zoom('drift'), D.MOVES.map(zoom).join(' '));
+  assert.equal(new Set(D.MOVES.map(m => JSON.stringify(D.targets({ move: m, layer: '', body: '', light: '', colour: 'shift' }, 0.8, 0.8)))).size, D.MOVES.length);
+});
+
+test('what the owner had set stays: no picture style and no inspirations are taken away that the director did not set', () => {
+  const d = make(5), first = d.step({ now: 0, level: 0.5, prompt: 'an invented motif that shows right now on the stage', keep: true });
+  assert.ok(!('inspire' in first.set), 'the inspirations stay');
+  if (!first.chapter.style) assert.ok(!('style' in first.set), 'the picture style stays');
+  // a chapter with a style sets it, the next one without takes it away again; forgotten (a hand's), it stays
+  const styled = { motif: 'an invented motif of glass towers over a quiet sea', style: 'papercut', secs: 60, variations: [] };
+  const plain = { motif: 'an invented motif of red dunes under a pale moon', secs: 60, variations: [] };
+  const e = make(5); e.offer([styled, plain], 'test');
+  assert.equal(e.step({ now: 0, level: 0.5 }).set.style, 'papercut');
+  let t = 0, r; do { t += 500; r = e.step({ now: t, level: 0.5 }); } while (!r.fresh);
+  assert.equal(r.set.style, '', 'its own style goes with its chapter');
+  // a hand moved it: the chapter takes its own up again, and a chapter without one leaves the hand's
+  const f = make(5); f.offer([styled, plain], 'test'); f.step({ now: 0, level: 0.5 }); f.forget('style');
+  assert.equal(f.step({ now: 500, level: 0.5 }).set.style, 'papercut');
+  t = 500; do { t += 500; r = f.step({ now: t, level: 0.5 }); } while (!r.fresh);
+  f.forget('style');
+  assert.ok(!('style' in f.step({ now: t + 500, level: 0.5 }).set));
+  // switched off and on: everything is told again
+  const g = make(5); g.step({ now: 0, level: 0.5 }); g.reset();
+  assert.ok('prompt' in g.step({ now: 500, level: 0.5 }).set);
+});
+
+test('a playlist chosen by hand leads at once, also when the next chapter was already planned', () => {
+  const d = make(9);
+  let t = 0, r; do { t += 500; r = d.step({ now: t, level: 0.5 }); } while (r.progress < 0.7);   // the next chapter is planned
+  assert.ok(d.played().next);
+  d.prefer('Two'); d.skip(t);
+  r = d.step({ now: t + 500, level: 0.5 });
+  assert.ok(r.fresh && CAT.motifs.some(m => m.list === 'Two' && m.text === r.chapter.motif), r.chapter.motif);
+});
+
+test('fitted to another liveliness a chapter still has one thing at a time', () => {
+  for (const layer of D.ABSTRACT.concat('trails', 'waves', 'hue')) for (const L of [0, 0.3, 0.5, 0.7, 0.9, 1]) {
+    const c = D.fit({ motif: 'm', move: 'drift', colour: 'shift', layer, body: 'stone', variations: [{ vary: 'layer', to: 'glitch' }, { vary: 'layer', to: 'trails' }] }, L, CAT);
+    const cur = { ...c };
+    assert.ok(!(cur.body && D.ABSTRACT.includes(cur.layer)), `${layer} at ${L}: ${cur.layer}`);
+    for (const v of c.variations) { cur[v.vary] = v.to; assert.ok(!(cur.body && D.ABSTRACT.includes(cur.layer)), `${layer} at ${L}: variation ${v.to}`); }
+  }
+});

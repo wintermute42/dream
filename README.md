@@ -789,12 +789,16 @@ trails are only used when ticked.
   from medium on the kaleidoscope, feedback and the turning picture come; the tunnel, pixels, the grid and glitch
   only when it is wild. Turn liveliness far and a chapter that no longer fits ends at once.
   The line below the preview says it: the chapter, where it stands (2/4), what it does now and what comes then.
+  **Next scene** (the button, Dream Control, a MIDI button) goes to the next chapter. A motif you type holds for two
+  minutes, then the next chapter plays that motif with variations. Your own picture style and inspirations stay until
+  a chapter brings its own. While it directs your playlist rests (the list shows “off”); switch the autopilot off and
+  the playlist runs again.
 
 - **The music leads:** switch music on under “Music” (microphone or file). Phrases of 8 bars are its moments for
   changes; the loudness (measured against the music itself) sets the mood from calm to wild; a break calms, a drop
-  turns things over (next scene, or back into the dream). Without music it has its own calm beat (every 12–26 s). It
+  turns things over (the chapter's next variation, or back into the dream). Without music it has its own calm beat (every 12–26 s). It
   does not need calm phases: if the music stays equally loud, a slow wave of its own keeps the mood moving, and
-  pictures/clips still come (at the latest a minute after their time). The beat detection also handles very loud,
+  the chapters go on at their own pace. The beat detection also handles very loud,
   dense music reliably.
 - **Depth effects (#349):** with **Include the depth effects** ticked (it is by default) the chapter says whether the
   **light around and behind the motif** shows, **how it moves**, and whether the **motif is transformed** (in the look
