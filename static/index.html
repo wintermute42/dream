@@ -122,11 +122,12 @@
     white-space: nowrap; flex: 0 1 auto; min-width: 3em; overflow: hidden; text-overflow: ellipsis; }
   #chips .warn { background: var(--warn); color: #140b1f; border-color: transparent; }
   #chips .ok { color: var(--ok); }
-  /* under the pointer a badge shows all of its text, on as many lines as it needs, laid over the row (nothing moves) */
+  /* under the pointer a badge shows all of its text, on as many lines as it needs: a box across the row, below it
+     (the badges stay where they are, so the pointer can go on to the next one) */
   #chips { position: relative; } #chips:hover { overflow: visible; }
-  #chips span:hover { position: absolute; left: 0; right: 0; top: 0; z-index: 7; white-space: normal; overflow: visible; border-radius: 14px;
-    background: var(--panelsolid); box-shadow: 0 6px 18px rgba(0,0,0,.5); }
-  #chips span.warn:hover { background: var(--warn); }
+  #chips span:hover::after { content: attr(title); position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 7; white-space: normal;
+    padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panelsolid); color: var(--text); font-weight: 500;
+    box-shadow: 0 6px 18px rgba(0,0,0,.5); pointer-events: none; }
   .runbar .btn { flex: 1 1 auto; min-height: 48px; font-size: 1.05em; }
   #restart.pulse { animation: pulse .6s ease-out; }
   @keyframes pulse { 0% { transform: scale(1); } 30% { transform: scale(.94); } 100% { transform: scale(1); } }
@@ -5138,7 +5139,7 @@
     ap.seenAt = performance.now();
     const res = ap.plan = apDir.step({ now, level: apLevel(), mood: ap.mood, visits: apVisits().length > 0, prompt: motifNow(), keep: ap.takeOver });
     ap.takeOver = false;
-    if (res.fresh) { apEye.tried.clear(); try { localStorage.setItem(AP_MEMORY, JSON.stringify(apDir.memory())); } catch (e) { /* no storage: it remembers for this page */ } }
+    if (res.fresh) { apEye.tried.clear(); apEye.actAt = Math.max(apEye.actAt, now); try { localStorage.setItem(AP_MEMORY, JSON.stringify(apDir.memory())); } catch (e) { /* no storage: it remembers for this page */ } }
     const set = {};
     for (const [k, v] of Object.entries(res.set)) {
       if (k === 'fx') continue;                        // the effect is the instant layer's (below), never the hand's field
@@ -5194,7 +5195,9 @@
   // the motif, without what takes the motif apart, more or less transformation, more movement – and a new chapter
   // when nothing helped. It says what it saw and what it does. Nothing of the picture leaves the stage.
   const SIGHT = { side: 48, read: 4, every: 1000, wait: 20000 };   // read: it is read back so many times larger and averaged down
-  const apEye = { track: DreamApSight.create(), at: 0, actAt: 0, tried: new Set(), cost: 0, state: null, m: null };
+  const apEye = { track: DreamApSight.create(), at: 0, lookAt: 0, away: true, actAt: 0, tried: new Set(), skips: 0, cost: 0, state: null, m: null };
+  // what an advice acts on must be free: a control a hand holds does not move, so the step would only be said
+  const SIGHT_NEEDS = { less_strength: ['strength'], more_strength: ['strength'], more_move: ['zoom', 'drift'], less_layer: [], brighter: [] };
   const SIGHT_WHY = {
     'The picture is too dark': () => T('the picture is too dark'), 'The picture is washed out': () => T('the picture is washed out'),
     'The picture has gone flat': () => T('the picture has gone flat'), 'The picture dissolves into noise': () => T('the picture dissolves into noise'),
@@ -5206,26 +5209,39 @@
   function apLook(now) {                               // every frame, after drawing
     if (now - apEye.at < SIGHT.every) return;
     apEye.at = now;
-    if (!apOn() || !running || mode !== 'dream') return;   // a paused picture, a clip that visits: not the dream's own
+    // a paused picture, a clip that visits, no new picture from the renderer: not the dream's own doing – it looks away
+    if (!apOn() || !running || mode !== 'dream' || performance.now() - lastT > 5000) { apEye.away = true; return; }
     const big = SIGHT.side * SIGHT.read, t0 = performance.now(), px = view.pixels(big, big, 'sight');   // the copy the look before asked for
-    if (px) { apEye.m = DreamApSight.measure(DreamApSight.shrink(px, big, big, SIGHT.read), SIGHT.side, SIGHT.side); apEye.track.add(apEye.m, now - SIGHT.every); }
+    if (apEye.away) {                                  // back again: fresh eyes, and the copy asked for before it looked away is old
+      apEye.away = false; apEye.track = DreamApSight.create(); apEye.tried.clear(); apEye.actAt = now; return;
+    }
+    if (px) { apEye.m = DreamApSight.measure(DreamApSight.shrink(px, big, big, SIGHT.read), SIGHT.side, SIGHT.side); apEye.track.add(apEye.m, now - SIGHT.every); apEye.lookAt = now; }
     apEye.cost += (performance.now() - t0 - apEye.cost) * 0.1;
   }
   function apSee(now) {                                // twice a second, with the director
+    if (apEye.away || now - apEye.lookAt > 3 * SIGHT.every) return;   // no fresh look (a hidden window draws nothing): no judgement
     const st = apEye.state = apEye.track.state(now);
     if (!keyOn() || ap.busy || now < ap.holdUntil) return;
     const advice = DreamApSight.advise(st);
-    if (!advice.length) { apEye.tried.clear(); return; }
+    if (!advice.length) { apEye.tried.clear(); apEye.skips = 0; return; }
     if (now - apEye.actAt < SIGHT.wait) return;        // what it did last needs its time
     const say = (a, what) => apSay(T('sees: {why} – {what}', { why: (SIGHT_WHY[a.why] || (() => a.why))(), what: SIGHT_DO[what]() }));
-    apEye.actAt = now;
+    const fxHeld = apHands('fx') || apHands('fx_amt') || apHands('body_amt') || apHands('body_look');
     for (const a of advice) {
-      if (apEye.tried.has(a.do)) continue;
-      const helps = a.do === 'key' ? keyf.again(now) : apDir.sees(a.do);
-      if (a.do !== 'key' || helps) apEye.tried.add(a.do);
-      if (helps) { say(a, a.do); return; }
+      if (apEye.tried.has(a.do) || a.do === 'new_chapter') continue;
+      if (a.do === 'key') {
+        if (keyf.again(now)) { apEye.tried.add('key'); apEye.actAt = now; say(a, 'key'); }
+        return;                                        // one is on its way or laid in: that is the try – look again next time
+      }
+      if ((SIGHT_NEEDS[a.do] || []).some(k => apHands(k)) || ((a.do === 'less_layer' || a.do === 'brighter') && fxHeld)) continue;
+      apEye.tried.add(a.do);
+      if (apDir.sees(a.do)) { apEye.actAt = now; say(a, a.do); return; }
     }
-    apDir.sees('new_chapter'); apEye.tried.clear(); say(advice[0], 'new_chapter');   // nothing helped: on to something else
+    // nothing (more) helps here: on to something else – twice at most, then it waits until the picture is well again
+    // (a cause no chapter changes, like a brightness held low by hand, must not burn through the chapters)
+    if (apEye.skips >= 2 || !apFree('prompt') || !apFree('playlist')) return;
+    apEye.skips++; apDir.sees('new_chapter'); say(advice[0], 'new_chapter');
+    apEye.track = DreamApSight.create(); apEye.tried.clear(); apEye.actAt = now + 2 * SIGHT.wait;   // the new chapter gets a minute
   }
   function apDrop() {
     const calmD = apCalmF(), now = performance.now();
