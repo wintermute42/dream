@@ -16,6 +16,7 @@
 //                             // swaps the picture it lays in for this one
 //   kf.share(now)             // how much of the next input is the key picture, 0…PEAK
 //   kf.done(now)              // its blend is over: the picture can go
+//   kf.again(now)             // #367: a key picture of the same motif now (true: it is wanted)
 //   kf.cancel()               // forget all (a fresh start)
 //
 // Acceptance 2026-12-21: "Dream only" still drifted into abstract shapes between two motifs. So the same motif is
@@ -74,6 +75,13 @@
       done(now) {
         if (s.blend && now - s.blend.t0 >= s.blend.dur) { s.blend = null; return true; }
         return false;
+      },
+      // #367: the autopilot saw the picture go flat or come back again and again – a key picture of the same motif now,
+      // not only when its time has come (true: it is wanted; false: one is on its way or laid in already)
+      again(now) {
+        if (s.motif === null || s.since || s.state || s.blend) return false;
+        Object.assign(s, { want: s.motif, state: 'want', refresh: true }); s.last = now;
+        return true;
       },
       cancel() { drop(); s.blend = null; },
       get state() { return s.blend ? 'blend' : s.state; },

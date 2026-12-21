@@ -1116,6 +1116,7 @@
 <script src="/static/automake.js"></script>
 <script src="/static/apinput.js"></script>
 <script src="/static/director.js"></script>
+<script src="/static/apsight.js"></script>
 <script src="/static/hoverview.js"></script>
 <script src="/static/clipdeck.js"></script>
 <script src="/static/wishcard.js"></script>
@@ -4964,6 +4965,7 @@
     roomLight.dance(dn, danceNow(), now);              // #270: the dance's flash, running pulse and brightness for the LEDs
     recFrame(now, plain ? 1 : look.sc, view.drawn !== drawnBefore);   // #276: the same frame into the recording
     roomLight.tick(now);                               // #212: a dozen times a second, the colour for the room light
+    apLook(now);                                       // #367: once a second, the autopilot looks at its picture
     if ((outViewers || $('syphon').checked) && outWs && outWs.readyState === 1 && now - smoothSentAt > 1000) {
       outWs.send(JSON.stringify({ smooth: plain ? 0 : +tau.toFixed(3), sharp: plain ? 0 : +$('sharpen').value })); smoothSentAt = now;
     }
@@ -5132,7 +5134,7 @@
     ap.seenAt = performance.now();
     const res = ap.plan = apDir.step({ now, level: apLevel(), mood: ap.mood, visits: apVisits().length > 0, prompt: motifNow(), keep: ap.takeOver });
     ap.takeOver = false;
-    if (res.fresh) { try { localStorage.setItem(AP_MEMORY, JSON.stringify(apDir.memory())); } catch (e) { /* no storage: it remembers for this page */ } }
+    if (res.fresh) { apEye.tried.clear(); try { localStorage.setItem(AP_MEMORY, JSON.stringify(apDir.memory())); } catch (e) { /* no storage: it remembers for this page */ } }
     const set = {};
     for (const [k, v] of Object.entries(res.set)) {
       if (k === 'fx') continue;                        // the effect is the instant layer's (below), never the hand's field
@@ -5181,6 +5183,46 @@
       apSay(T('plays a clip of the library'));
     } else { apToDream(); apSay(T('nothing to show – back to the dream')); }
   }
+  // ---------- #367: the autopilot sees its picture (static/apsight.js) ----------
+  // Once a second it looks at what the audience sees, small (a copy read back beside the drawing and averaged down to
+  // 48 × 48 – well under a millisecond a look), and notices mush, a picture gone flat or dark, standstill and repetition. In
+  // "Dream only" it countersteers, one step at a time and each for the rest of the chapter: a fresh key picture of
+  // the motif, without what takes the motif apart, more or less transformation, more movement – and a new chapter
+  // when nothing helped. It says what it saw and what it does. Nothing of the picture leaves the stage.
+  const SIGHT = { side: 48, read: 4, every: 1000, wait: 20000 };   // read: it is read back so many times larger and averaged down
+  const apEye = { track: DreamApSight.create(), at: 0, actAt: 0, tried: new Set(), cost: 0, state: null, m: null };
+  const SIGHT_WHY = {
+    'The picture is too dark': () => T('the picture is too dark'), 'The picture is washed out': () => T('the picture is washed out'),
+    'The picture has gone flat': () => T('the picture has gone flat'), 'The picture dissolves into noise': () => T('the picture dissolves into noise'),
+    'The picture keeps coming back': () => T('the picture keeps coming back'), 'The picture has stood still for a long time': () => T('the picture has stood still for a long time'),
+    'The picture stands still': () => T('the picture stands still'),
+  };
+  const SIGHT_DO = { key: () => T('a fresh key picture'), less_layer: () => T('without what takes the motif apart'), less_strength: () => T('less transformation'),
+    more_strength: () => T('more transformation'), more_move: () => T('more movement'), brighter: () => T('brighter'), new_chapter: () => T('a new chapter') };
+  function apLook(now) {                               // every frame, after drawing
+    if (now - apEye.at < SIGHT.every) return;
+    apEye.at = now;
+    if (!apOn() || !running || mode !== 'dream') return;   // a paused picture, a clip that visits: not the dream's own
+    const big = SIGHT.side * SIGHT.read, t0 = performance.now(), px = view.pixels(big, big, 'sight');   // the copy the look before asked for
+    if (px) { apEye.m = DreamApSight.measure(DreamApSight.shrink(px, big, big, SIGHT.read), SIGHT.side, SIGHT.side); apEye.track.add(apEye.m, now - SIGHT.every); }
+    apEye.cost += (performance.now() - t0 - apEye.cost) * 0.1;
+  }
+  function apSee(now) {                                // twice a second, with the director
+    const st = apEye.state = apEye.track.state(now);
+    if (!keyOn() || ap.busy || now < ap.holdUntil) return;
+    const advice = DreamApSight.advise(st);
+    if (!advice.length) { apEye.tried.clear(); return; }
+    if (now - apEye.actAt < SIGHT.wait) return;        // what it did last needs its time
+    const say = (a, what) => apSay(T('sees: {why} – {what}', { why: (SIGHT_WHY[a.why] || (() => a.why))(), what: SIGHT_DO[what]() }));
+    apEye.actAt = now;
+    for (const a of advice) {
+      if (apEye.tried.has(a.do)) continue;
+      const helps = a.do === 'key' ? keyf.again(now) : apDir.sees(a.do);
+      if (a.do !== 'key' || helps) apEye.tried.add(a.do);
+      if (helps) { say(a, a.do); return; }
+    }
+    apDir.sees('new_chapter'); apEye.tried.clear(); say(advice[0], 'new_chapter');   // nothing helped: on to something else
+  }
   function apDrop() {
     const calmD = apCalmF(), now = performance.now();
     ap.spike = 1 - calmD; ap.mood = Math.max(ap.mood, 0.85 - 0.5 * calmD);
@@ -5220,12 +5262,13 @@
     if (!ap.wasOn) {                                   // just switched on
       ap.wasOn = true; ap.mood = apMoodGoal(); ap.held = false; ap.layer = null; ap.worldAt = now;
       ap.takeOver = true; apDir.reset(); apDir.skip(now);   // its first chapter keeps the motif that shows
+      apEye.track = DreamApSight.create(); apEye.tried.clear(); apEye.actAt = now;   // #367: it looks with fresh eyes
       apMotifs(); apSay(T('takes over'));
     }
     if (running) {
       ap.mood += (apMoodGoal() - ap.mood) * 0.05; ap.spike *= 0.9;
       apCharacter(now); apSpeed();
-      apDirect(now);
+      apDirect(now); apSee(now);
       apGlide();
       apWorldStep(now);
       apEmpty(now);

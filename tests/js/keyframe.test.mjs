@@ -117,3 +117,20 @@ test('the same motif is refreshed now and then, gentler than a new one', () => {
   for (; u < 5000 + K.REFRESH_MS; u += 250) k2.watch(m, u, false);
   k2.watch(m, u, true); assert.equal(k2.due(m), false);
 });
+
+test('#367: a key picture of the same motif can be asked for at once – one at a time, gentle like a refresh', () => {
+  const kf = K.create(), m = 'a quiet harbour';
+  assert.equal(kf.again(500), false, 'no motif seen yet');
+  run(kf, m, 1000, 3000);
+  assert.equal(kf.due(m), false);
+  assert.equal(kf.again(3000), true);
+  assert.equal(kf.due(m), true);
+  assert.equal(kf.again(3100), false, 'it is wanted already');
+  kf.asked(m); assert.equal(kf.arrived(m), true); assert.equal(kf.start(3500, 6), true);
+  assert.equal(kf.again(3600), false, 'not while one is laid in');
+  const peak = Math.max(...Array.from({ length: 41 }, (_, i) => kf.share(3500 + i * K.REFRESH_S * 25)));
+  assert.ok(Math.abs(peak - K.REFRESH_PEAK) < 0.01);
+  // the motif just changed: its own key picture comes anyway
+  const k2 = K.create(); run(k2, 'one', 0, 2000); k2.watch('two', 2250, true);
+  assert.equal(k2.again(2300), false);
+});

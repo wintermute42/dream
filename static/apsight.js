@@ -14,6 +14,7 @@
          fine       share of fine against coarse structure (1: noise and mush, 0: large shapes; 0 when nothing differs)
          sig        Float32Array: 8×8 brightness, then 12 hue bins (sum 1, or 0 for grey)
      DreamApSight.distance(sigA, sigB)  → 0 the same … 1 nothing alike
+     DreamApSight.shrink(rgba, w, h, k) → the picture k times smaller, averaged (RGBA; the buffer is reused)
 
      const t = DreamApSight.create()
      t.add(m, tMs)                      a measured picture at time tMs (at least every few seconds; 1–4 per s is fine)
@@ -105,8 +106,24 @@
     return clamp(0.7 * dl + 0.3 * dh, 0, 1);
   }
 
+  // ── a look made small: k × k pixels become one (their average) ──
+  // The stage reads its picture back a few times larger than it is measured and shrinks it here: a picture sampled
+  // point by point flickers with every fine line that moves under the sample points, and that would read as motion
+  // and as noise. → RGBA bytes (w/k × h/k), a buffer reused from call to call
+  let shrunk = new Uint8ClampedArray(0);
+  function shrink(px, w, h, k) {
+    const W = Math.floor(w / k), H = Math.floor(h / k), n = k * k;
+    if (shrunk.length !== W * H * 4) shrunk = new Uint8ClampedArray(W * H * 4);
+    for (let y = 0, o = 0; y < H; y++) for (let x = 0; x < W; x++, o += 4) {
+      let r = 0, g = 0, b = 0;
+      for (let j = 0; j < k; j++) { let p = ((y * k + j) * w + x * k) * 4; for (let i = 0; i < k; i++, p += 4) { r += px[p]; g += px[p + 1]; b += px[p + 2]; } }
+      shrunk[o] = r / n; shrunk[o + 1] = g / n; shrunk[o + 2] = b / n; shrunk[o + 3] = 255;
+    }
+    return shrunk;
+  }
+
   // ── the tracker ──
-  const CHANGE_FULL = 0.05;        // signature distance per second that counts as full motion (1)
+  const CHANGE_FULL = 0.2;         // signature distance per second that counts as full motion (1) – the live dream: 0.1–0.2
   const MOTION_LAG = 3;            // s: motion compares with the picture about this long ago
   const MOTION_TAU = 4;            // s: motion is smoothed over about this long
   const LEVEL_TAU = 2;             // s: the measures behind the flags are smoothed over about this long
@@ -115,13 +132,16 @@
   const KEEP_EVERY = 1;            // s: the long history keeps one picture every so often
   const LOOP_DECAY = 0.05;         // loopness held, sinking by this much per second
   const AWAY = 0.5;                // loop: in between, the picture was at most this similar to now
+  // Measured on the live dream (SD-Turbo, the picture averaged down from 192 × 192; 2026-12): a lively picture has
+  // motion 0.4–0.8 and fine 0.3–0.5 at any liveliness; one that only shimmers in place (little transformation, no
+  // drift, no camera) has motion 0.05–0.4 and fine around 0.5. A picture that does not change at all is 0.
   // each flag: the value it reads, on beyond `on`, off beyond `off` (hysteresis), after `minOn` / `minOff` s held
   const FLAGS = {
     dark:  { on: 0.08, off: 0.13, below: true, minOn: 3, minOff: 2 },     // luma
     blown: { on: 0.9, off: 0.84, minOn: 3, minOff: 2 },                    // luma
     flat:  { on: 0.08, off: 0.13, below: true, minOn: 4, minOff: 2 },     // contrast
-    busy:  { on: 0.55, off: 0.45, minOn: 5, minOff: 3 },                     // fine (only with some contrast)
-    still: { on: 0.03, off: 0.06, below: true, minOn: 20, minOff: 3 },     // motion
+    busy:  { on: 0.56, off: 0.5, minOn: 5, minOff: 3 },                      // fine (only with some contrast)
+    still: { on: 0.3, off: 0.4, below: true, minOn: 20, minOff: 3 },       // motion
     loop:  { on: 0.8, off: 0.6, minOn: 10, minOff: 5 },                    // loopness: same, if it went away in between
   };
   const NAMES = Object.keys(FLAGS);
@@ -210,7 +230,7 @@
     return out;
   }
 
-  const api = { measure, distance, create, advise, FLAGS, CHANGE_FULL, MOTION_LAG, SAME_AGE, SAME_FULL, MOVE_LONG, GRID, SIG, HUES };
+  const api = { measure, shrink, distance, create, advise, FLAGS, CHANGE_FULL, MOTION_LAG, SAME_AGE, SAME_FULL, MOVE_LONG, GRID, SIG, HUES };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DreamApSight = api;
 })(typeof window !== 'undefined' ? window : globalThis);
