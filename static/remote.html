@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="/static/claudecard.css">
 <link rel="stylesheet" href="/static/clipdeck.css">
 <link rel="stylesheet" href="/static/wishcard.css">
+<link rel="stylesheet" href="/static/statusbar.css">
 <link rel="stylesheet" href="/static/ui/ui.css"><!-- #256: the drawn controls answer the hand -->
 <style>
   :root { --idle: #35353e; --idle2: #24242a; --bg: #0b0a10; --card: #17141f; --text: #f2eefb; --muted: #b9b1cf; --accent: #c78bff; --line: rgba(255,255,255,.16);
@@ -48,12 +49,19 @@
   .tools { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   .tools button { padding: 8px 10px; min-width: 48px; }
   .tools button[aria-pressed="true"] { background: var(--accent); color: #140b1f; }
+  /* #360: on a phone the head is one line – the name and ☰; the tools open below it as a menu */
+  #menubtn { display: none; padding: 8px 12px; min-width: 48px; font-size: 1.1em; }
+  @media (max-width: 699px) {
+    .top { position: relative; flex-wrap: nowrap; }
+    .top h1 { white-space: nowrap; }
+    #menubtn { display: block; }
+    .top .tools { display: none; position: absolute; right: 0; top: 100%; z-index: 30; margin-top: 4px; padding: 10px;
+      max-width: calc(100vw - 24px); background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+      box-shadow: 0 8px 30px rgba(0,0,0,.5); }
+    .top.open .tools { display: flex; }
+  }
   .langsw { display: inline-flex; } .langsw button { min-width: 44px; }   /* #132: language */
   .langsw button:first-child { border-radius: 10px 0 0 10px; } .langsw button:last-child { border-radius: 0 10px 10px 0; margin-left: -1px; }
-  #chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
-  #chips span { padding: 4px 12px; border-radius: 999px; font-size: .8em; font-weight: 600; border: 1px solid var(--line); }
-  #chips .warn { background: var(--warn); color: #140b1f; border-color: transparent; }
-  #chips .ok { color: var(--ok); }
   label { display: block; color: var(--muted); font-size: .85em; margin: 10px 0 4px; }
   .val { float: right; color: var(--text); }
   textarea, select, input[type=number] { width: 100%; background: rgba(255,255,255,.06); color: var(--text); border: 1px solid var(--line);
@@ -174,7 +182,8 @@
 <body>
 <main>
   <div class="top"><h1 translate="no"><img class="logo" src="/static/icons/mark.svg" alt="">Dream</h1>
-    <div class="tools">
+    <button id="menubtn" aria-expanded="false" aria-controls="tools" aria-label="Menu" title="Menu">☰</button>
+    <div class="tools" id="tools">
       <button id="relieve" class="relieve" data-only="control" hidden title="Relieve: takes back, step by step and softly, what costs the most – until Dream runs smoothly again">🔮 Relieve</button>
       <button id="relieveundo" data-only="control" hidden aria-label="Undo the relief: everything back as it was">↶</button>
       <button id="reset" data-only="control" hidden>↺ Reset</button>
@@ -200,7 +209,7 @@
   </div>
   <div id="fsback" hidden><button id="fsagain">⛶ Fullscreen again?</button><button id="fsno" aria-label="No">✕</button></div>
   <dialog id="pvbig" aria-label="Live preview"><img id="pvlarge" alt="Live preview"><button id="pvclose">✕</button></dialog>
-  <div id="chips" role="status" aria-live="polite"></div>
+  <div id="chips" aria-label="Status"></div>
   <div id="live">connecting …</div>
   <div id="nowline" class="hint" role="status" aria-live="off"></div>
   <div id="err"></div>
@@ -434,6 +443,7 @@
 <script src="/static/compute.js"></script>
 <script src="/static/movecard.js"></script>
 <script src="/static/reccard.js"></script>
+<script src="/static/statusbar.js"></script>
 <script src="/static/claudecard.js"></script>
 <script src="/static/clipplay.js"></script>
 <script src="/static/clipdeck.js"></script>
@@ -446,8 +456,16 @@
   I18N.apply();
   DreamCommon.fillGpus(document.getElementById('gpu'));   // #231: the cloud GPUs on offer, the default chosen
   document.documentElement.style.setProperty('--off-label', JSON.stringify(' · ' + T('off')));
-  document.querySelectorAll('.langsw button').forEach(b => {
-    b.setAttribute('aria-pressed', b.dataset.lang === I18N.lang); b.onclick = () => I18N.setLang(b.dataset.lang); });
+  // #360: the head's menu on a phone – open and closed by ☰, closed again by a tap beside it or by Escape
+  (() => {
+    const top = document.querySelector('.top'), btn = document.getElementById('menubtn');
+    const open = on => { top.classList.toggle('open', on); btn.setAttribute('aria-expanded', String(on)); };
+    btn.onclick = e => { e.stopPropagation(); open(!top.classList.contains('open')); };
+    document.addEventListener('click', e => { if (top.classList.contains('open') && !top.contains(e.target)) open(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') open(false); });
+  })();
+  I18N.buttons(document.querySelector('.langsw'));   // #359: the header switch translates in place, the show goes on
+  window.addEventListener('dream-lang', () => document.documentElement.style.setProperty('--off-label', JSON.stringify(' · ' + T('off'))));
 {
   // sections open/close (remembered), show view, font size, night mode – per phone
   const uiPref = DreamCommon.prefs('dream-rui-');
@@ -925,7 +943,7 @@
       if (m.playlists) store.list('playlists', m.playlists);   // #256: the lists the drawn controls offer
       if (m.role) { setRole(m); pollCloud(); }
       if (m.cloud) showCloud(m.cloud);                 // #176: pushed by the server
-      if (m.rec) recCard.show(m.rec);                  // #276: recording the output
+      if (m.rec) { recCard.show(m.rec); store.live('rec', m.rec); }   // #276: recording the output; #358: its symbol
       if (m.claude) claudeCard.show(m.claude);         // #294
       if (m.words) claudeCard.words(m.words);          // #207: which way wrote the words
       if (m.wish) wishCard.show(m.wish);               // #296

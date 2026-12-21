@@ -12,8 +12,7 @@
   const pref = DreamCommon.prefs('dream-console-');
   const num = (v, d = 0) => { const s = (+v).toFixed(d); return I18N.lang === 'de' ? s.replace('.', ',') : s; };
   I18N.apply();
-  document.querySelectorAll('.langsw button').forEach(b => {
-    b.setAttribute('aria-pressed', b.dataset.lang === I18N.lang); b.onclick = () => I18N.setLang(b.dataset.lang); });
+  I18N.buttons(document.querySelector('.langsw'));   // #359: the header switch translates in place, the show goes on
 
   // ---------- the line to Dream ----------
   let ws = null, state = {}, schema = {}, homes = {}, looks = null, recOn = false, fps = 0;
@@ -125,8 +124,9 @@
   function tick() {
     if (document.hidden) return;
     const b = bridge(), live = b ? safeLive(b) : null, now = performance.now() / 1000, pl = players();
-    $('sg-stage').textContent = b ? T('stage connected') : T('stage not connected: open this panel from the old one (🎛) to see music and body');
-    $('sg-stage').classList.toggle('pale', !b);
+    if (!!b !== stageSeen) { stageSeen = !!b; showStatus(); }
+    const mus = live && live.music;                   // #359: the stage tells whether its music really sounds
+    if (mus !== stageMusic) { stageMusic = mus; showStatus(); }
     for (const item of Object.values(mains)) {
       const { s } = item, r = s.key && schema[s.key];
       const part = live && s.key && live[s.key] ? live[s.key] : {};
@@ -365,7 +365,6 @@
   function showDream() {
     const held = state.running === false;
     $('hold').setAttribute('aria-pressed', String(held)); $('hold').classList.toggle('on', held);
-    $('sg-hold').textContent = held ? T('📌 held') : T('📌 runs'); $('sg-hold').classList.toggle('pale', !held);
   }
 
   // ---------- 3 effects ----------
@@ -416,7 +415,30 @@
     const dark = (+state.master || 0) <= 0.05;
     $('blackout').setAttribute('aria-pressed', String(dark)); $('blackout').classList.toggle('on', dark);
     $('rec').setAttribute('aria-pressed', String(recOn)); $('rec').classList.toggle('rec', recOn);
-    $('sg-rec').textContent = recOn ? T('● recording') : T('● no recording'); $('sg-rec').classList.toggle('pale', !recOn); $('sg-rec').classList.toggle('hot', recOn);
+  }
+
+  // ---------- #358: the status row – the same symbols at the same places as in the old panel and Dream Control ----------
+  const statusBar = DreamStatus.mount($('status'), { only: ['pause', 'compute', 'auto', 'playlist', 'music', 'move', 'rec', 'master'] });
+  let stageSeen = false, online = false, stageMusic = null;
+  function showStatus() {
+    const c = [], add = (slot, level, text, icon) => c.push([slot, level, text, icon]);
+    const noStage = T('stage not connected: open this panel from the old one (🎛) to see music and body');
+    if (!online) add('pause', 'err', T('Dream not reachable – trying again …'), '⚠');
+    else if (state.running === false) add('pause', 'warn', T('📌 held'), '📌');
+    add('compute', fps ? 'on' : 'off', fps ? T('AI {n} pictures/s', { n: num(fps, 1) }) : T('AI –'));
+    if (state.auto) add('auto', 'on', '🤖 Autopilot');
+    if (state.playlist) add('playlist', 'on', '▶ ' + (I18N.name ? I18N.name(state.playlist) : state.playlist));
+    if (state.music && state.music !== 'off') {
+      if (stageMusic === 'nofile') add('music', 'warn', T('♪ Music file: none chosen – File … in ⚙ Setup'));
+      else add('music', stageSeen ? 'on' : 'warn', stageSeen ? T('♪ Music') : noStage);
+    }
+    const move = state.move_mode;
+    if (move && move !== 'off') add('move', stageSeen ? 'on' : 'warn', stageSeen ? ({ mood: T('Mood'), flowtrack: 'Flowtrack', dance: 'Dream Dance' }[move] || move) : noStage);
+    if (move === 'dance') add('move', state.clutch ? 'on' : 'off', state.clutch ? T('Clutch: engaged') : T('Clutch: released'));
+    if (recOn) add('rec', 'on', T('● recording'));
+    const m = +state.master;
+    if (m <= 0.05) add('master', 'warn', '■ Blackout'); else if (m < 0.98) add('master', 'on', 'Master ' + Math.round(m * 100) + ' %', '◧');
+    statusBar.show(c);
   }
 
   // ---------- the playlist (fine settings of the looks) ----------
@@ -479,7 +501,7 @@
   // ---------- everything shown anew ----------
   function showAll() {
     showPlain(); showMains(); showPlayers(); showSource(); showDream(); showEffects(); showOutput(); renderLooks(); showFolds(); sliders.paint();
-    $('sg-fps').textContent = fps ? T('AI {n} pictures/s', { n: num(fps, 1) }) : T('AI –'); $('sg-fps').classList.toggle('pale', !fps);
+    showStatus();
   }
   function onSet(set, by) {
     Object.assign(state, set);
@@ -513,7 +535,8 @@
       if (m.cmd === 'makestate' && m.arg) { $('makestate').textContent = m.arg.text || ''; $('makestate').classList.toggle('busy', !!m.arg.busy); }
       if (m.state || m.looks || m.rec || m.live) showAll();
     };
-    ws.onclose = () => { ws = null; $('sg-stage').textContent = T('Dream not reachable – trying again …'); setTimeout(connect, 2000); };
+    ws.onopen = () => { online = true; showStatus(); };
+    ws.onclose = () => { ws = null; online = false; showStatus(); setTimeout(connect, 2000); };
   }
   connect();
 })();

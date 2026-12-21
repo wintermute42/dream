@@ -33,7 +33,7 @@ new panel (owner's decision), still in the old panel.
 | | Autopilot | S players: 🤖 Autopilot |
 | | New | S 3 Effects: trigger 🎲 New |
 | | Fullscreen, save picture, phone QR | stage keys F, S, Q (unchanged) |
-| | Status line, chips | S sign line under the picture (input, motif, held, recording, AI pictures/s, stage) |
+| | Status line, status row (#358) | S under the picture: the same status row (`statusbar.js`: pause, computing with AI pictures/s, autopilot, playlist, music, movement and clutch, recording, master), then input and motif on one line |
 | | Measure, statistics | ⚙ |
 | | Movement diagnostics (D) | stage key D (part 2: “What Dream sees”) |
 | Autopilot | on/off | S players |

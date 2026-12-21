@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="/static/claudecard.css">
 <link rel="stylesheet" href="/static/clipdeck.css">
 <link rel="stylesheet" href="/static/wishcard.css">
+<link rel="stylesheet" href="/static/statusbar.css">
 <style>
   :root { --ap: rgba(80,190,255,.16); --apline: rgba(80,190,255,.55); --idle: #35353e; --idle2: #24242a; --bg: #0b0a10; --panel: rgba(20,18,30,.9); --panelsolid: #141220; --text: #f2eefb; --muted: #b9b1cf; --accent: #c78bff; --line: rgba(255,255,255,.16);
     --fs: 16px; --warn: #ff6b7d; --ok: #7fe3a0; }
@@ -117,17 +118,7 @@
   details.sec[open] > summary::after { transform: rotate(90deg); }
   details.sec > summary:focus-visible, .btn:focus-visible, .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   /* always visible: what is going on, and the main buttons */
-  #chips { display: flex; flex-wrap: nowrap; gap: 6px; margin: 4px 0 8px; overflow: hidden; }   /* one line: never pushes the rest down */
-  #chips span { padding: 3px 10px; border-radius: 999px; font-size: .85em; font-weight: 600; border: 1px solid var(--line);
-    white-space: nowrap; flex: 0 1 auto; min-width: 3em; overflow: hidden; text-overflow: ellipsis; }
-  #chips .warn { background: var(--warn); color: #140b1f; border-color: transparent; }
-  #chips .ok { color: var(--ok); }
-  /* under the pointer a badge shows all of its text, on as many lines as it needs: a box across the row, below it
-     (the badges stay where they are, so the pointer can go on to the next one) */
-  #chips { position: relative; } #chips:hover { overflow: visible; }
-  #chips span:hover::after { content: attr(title); position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 7; white-space: normal;
-    padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panelsolid); color: var(--text); font-weight: 500;
-    box-shadow: 0 6px 18px rgba(0,0,0,.5); pointer-events: none; }
+  /* #358: the status row is statusbar.css – one symbol per state at a fixed place */
   .runbar .btn { flex: 1 1 auto; min-height: 48px; font-size: 1.05em; }
   #restart.pulse { animation: pulse .6s ease-out; }
   @keyframes pulse { 0% { transform: scale(1); } 30% { transform: scale(.94); } 100% { transform: scale(1); } }
@@ -395,7 +386,7 @@
 <body class="m-dream">
 <div id="stage"><img id="a" alt=""><img id="b" alt=""><canvas id="smoothcv" class="layer" aria-hidden="true"></canvas><canvas id="warpcv" class="layer" aria-hidden="true"></canvas><canvas id="paintcv" class="layer" aria-hidden="true"></canvas><canvas id="lightcv" class="layer" aria-hidden="true"></canvas><canvas id="fxcv" class="layer" aria-hidden="true"></canvas><div id="poitint" class="layer" aria-hidden="true"></div><canvas id="poipaint" class="layer" aria-hidden="true"></canvas><canvas id="glcv" aria-hidden="true"></canvas><div id="calibcover" class="layer" hidden><i></i></div></div>
 <div id="dock" aria-label="Status and load">
-  <div id="chips" role="status" aria-live="polite"></div>
+  <div id="chips" aria-label="Status"></div>
   <div id="nowline"><canvas id="inthumb" width="88" height="88" role="img" aria-label="Input: the picture the AI is painting from"></canvas><div id="nowtext"></div><div id="character"></div></div>
   <div class="btns runbar">
     <button class="btn on" id="run">⏸ Pause</button>
@@ -867,7 +858,7 @@
 
   <div class="row">
     <label>Sensor input (phone on the arm, wristband)</label>
-    <div id="sensstate" style="font-size:12px;color:var(--muted)">no sensor data (OSC port 7020, see README)</div>
+    <div id="sensstate" style="font-size:12px;color:var(--muted)">no sensor data (see README)</div>
     <div id="sensbars" style="font-size:11px;margin-top:4px;height:5.6em;overflow:hidden"></div>
     <div class="btns" style="margin-top:4px">
       <select id="senstarget" style="width:62%"><option value="strength">Transformation</option><option value="mix">Dream share</option><option value="zoom">Zoom pull</option><option value="rot">Rotation</option><option value="hue">Colour drift</option><option value="drift">Drift</option><option value="sens">Music reaction</option><option value="motion_sens">Movement: strength</option><option value="pose_scale">Pose strength</option><option value="master">Master brightness</option><option value="depth_light">Depth light</option><option value="depth_lines">Patterns of light along the contours</option><option value="depth_tempo">Tempo of the light</option><option value="body_amt">More or less transformation of the motif</option><option value="body_grow">How far the material has grown</option></select>
@@ -1114,6 +1105,7 @@
 <script src="/static/huecard.js"></script>
 <script src="/static/starcard.js"></script>
 <script src="/static/reccard.js"></script>
+<script src="/static/statusbar.js"></script>
 <script src="/static/recorder.js"></script>
 <script src="/static/wearcard.js"></script>
 <script src="/static/knobbox.js"></script>
@@ -1135,8 +1127,8 @@
   I18N.apply();
   DreamCommon.fillGpus(document.getElementById('gpu'));   // #231: the cloud GPUs on offer, the default chosen
   document.documentElement.style.setProperty('--off-label', JSON.stringify(T('off')));   // the badge on idle cards
-  document.querySelectorAll('.langsw button').forEach(b => {          // the header switch: the page reloads in it
-    b.setAttribute('aria-pressed', b.dataset.lang === I18N.lang); b.onclick = () => I18N.setLang(b.dataset.lang); });
+  I18N.buttons(document.querySelector('.langsw'));   // #359: the header switch translates in place, the show goes on
+  window.addEventListener('dream-lang', () => document.documentElement.style.setProperty('--off-label', JSON.stringify(T('off'))));
   let sensLive = false;                // a sensor sends values (the status chip)
 (() => {
   'use strict';
@@ -2254,6 +2246,8 @@
   // ---------- playlists: edit and save (in the owner's own file), AI playlist from a keyword ----------
   const plState = t => { $('plstate').textContent = t; };
   let sceneLine = '', heldNames = [];       // which scene plays, and the sliders a hand keeps from it
+  function sceneOff() { if (sceneLine) { sceneLine = ''; plState(''); sceneSync(); } }
+  $('playlist').addEventListener('change', () => { if (!$('playlist').value) sceneOff(); });
   function sceneSync() {
     if (!sceneLine && !heldNames.length) return;
     plState([sceneLine, heldNames.length ? T('stays as you set it: {names}', { names: heldNames.map(n => T(n)).join(', ') }) : ''].filter(Boolean).join(' · '));
@@ -2408,6 +2402,7 @@
   function beatShow(ev) {                             // the dot of this beat in the bar; held through a break: pale
     const dots = $('beatdots');
     [...dots.children].forEach((d, i) => d.classList.toggle('on', i === ev.beatInBar));
+    if (!ev.held && $('music').value !== 'off') statusRow().pulse('music');   // #358: the music's symbol blinks on the beat
     dots.classList.toggle('held', !!ev.held);
   }
   function beatStateText() {
@@ -2782,6 +2777,11 @@
     analyser = an;
     if (recDest) srcNode.connect(recDest);             // #276: a recording with sound hears the new input too
   }
+  // #359: what the music does right now – off, on, or "file" with no file to play (the badges must not claim music)
+  function musicNow() {
+    const k = $('music').value;
+    return k === 'off' ? 'off' : k === 'file' && !$('player').getAttribute('src') ? 'nofile' : 'on';
+  }
   $('music').onchange = e => startMusic(e.target.value);
   $('pickaudio').onclick = () => $('audiofile').click();
   $('audiofile').onchange = e => {
@@ -3026,6 +3026,7 @@
         if (k === 'music' && v !== $('music').value) { $('music').value = v; startMusic(v); }
         if (k === 'running' && !!v !== running) toggleRun();
         if (k === 'music_pattern') applyFixedPattern();
+        if (k === 'playlist' && !v) sceneOff();           // #362: no playlist, no "Scene 5/8 · …" left standing
         if (k === 'pose') poseFeed(!!v);
         if (k === 'move_off') moveOff = String(v);
         if (k === 'calib') calibApply(v);
@@ -3990,57 +3991,61 @@
   let midiPorts = 0;                                  // #179: MIDI devices connected (from the server)
   // #237: a phone that lends its motion and glows as a light marker – its colour, and the hand Dream follows it for
   function glowChip(feed, text) {
-    if (!feed.glow) return ['ok', text];
+    if (!feed.glow) return ['on', text];
     const name = v => ({ cyan: T('cyan'), magenta: T('magenta'), green: T('green'), blue: T('blue') })[v] || v;
     const hand = feed.glow === $('marker_l').value ? T('left hand') : feed.glow === $('marker_r').value ? T('right hand') : '';
-    return hand ? ['ok', T('{t} · glows {c} ({h})', { t: text, c: name(feed.glow), h: hand })]
+    return hand ? ['on', T('{t} · glows {c} ({h})', { t: text, c: name(feed.glow), h: hand })]
       : ['warn', T('{t} · glows {c} – no hand has this marker colour', { t: text, c: name(feed.glow) })];
   }
+  // #358: the status row – every state one symbol at its fixed place (statusbar.js); the words only in the tooltip
+  var statusBar = null, noticeSaid = 0, recNow = null;   // var: chips() may run before this line
+  function statusRow() { return statusBar || (statusBar = DreamStatus.mount($('chips'))); }   // on first use (chips() can come early)
   function chips() {
     markIdle(); markAp(); bodyCard.show();
-    const c = [];
-    if (performance.now() < noticeUntil) c.push(['ok', notice]);
-    if (apOn()) c.push(['ok', ap.said || '🤖 Autopilot']);
+    const c = [], add = (slot, level, text, icon) => c.push([slot, level, text, icon]);
+    // a short event lies over the row for a moment – it moves nothing
+    if (performance.now() < noticeUntil && noticeUntil !== noticeSaid) { noticeSaid = noticeUntil; statusRow().say(notice, noticeUntil - performance.now()); }
+    if (!running) add('pause', 'warn', '⏸ Pause');
+    // who computes: the Mac, or the cloud GPU (amber: it costs money)
+    if (cloud.busy || cloud.work) add('compute', 'warn', `☁ ${cloud.provider === 'runpod' ? 'RunPod' : 'Cloud'}-GPU` + (cloud.cost_eur ? ` · ${num(cloud.cost_eur, 2)} ${cloud.currency === 'USD' ? '$' : '€'}` : ''), '☁');
+    else if (backend === 'cloud') add('compute', 'warn', T('☁ Cloud: not started'), '☁');
+    else add('compute', 'on', T('Computing now: Mac'));
+    if (backend === 'cloud' && painting === 'mac') add('compute', 'warn', T('💻 The Mac bridges'));
     // while a model loads the old one keeps painting – unless memory was too short for both: then the picture holds
     const held = performance.now() - lastT > 3000;
-    if (modelLoading && modelFirst) c.push(['', T('⏳ {m} is being downloaded – only on the first start, about {gb} GB; the terminal shows the progress', { m: MODEL_NAMES[modelLoading] || modelLoading, gb: (modelLoading === 'sdxl-turbo' ? 7 : 2.6).toLocaleString(I18N.lang) })]);
-    else if (modelLoading && !modelUsed) c.push(['', T('⏳ {m} is loading – the first picture comes in a moment', { m: MODEL_NAMES[modelLoading] || modelLoading })]);
-    else if (modelLoading) c.push(['', T('⏳ {m} is loading – ', { m: MODEL_NAMES[modelLoading] || modelLoading }) +
-      (held ? T('memory is not enough for both, the picture holds meanwhile') : T('{m} dreams on', { m: MODEL_NAMES[modelUsed] || T('the old one') }))]);
-    if (modelError && !modelLoading) c.push(['warn', T('Model not loaded – {m} runs on', { m: MODEL_NAMES[modelUsed] || T('the old one') })]);
-    if (memWarn) c.push(['warn', T('⚠ Memory short – close other programs or AI models (e.g. Ollama)')]);
-    if (!running) c.push(['warn', '⏸ Pause']);
-    // red while a cloud GPU runs or starts (it costs money) – #238: also while the Mac computes
-    if (cloud.busy || cloud.work) c.push(['warn', `☁ ${cloud.provider === 'runpod' ? 'RunPod' : 'Cloud'}-GPU` + (cloud.cost_eur ? ` · ${num(cloud.cost_eur, 2)} ${cloud.currency === 'USD' ? '$' : '€'}` : '')]);
-    else if (backend === 'cloud') c.push(['', T('☁ Cloud: not started')]);
-    if (backend === 'cloud' && painting === 'mac') c.push(['', T('💻 The Mac bridges')]);
-    if (document.body.classList.contains('flow-missing')) c.push(['warn', T('Movement: no camera')]);
-    else if (flowOn()) c.push(['ok', mo && performance.now() - moAt < 2000 ? T('Movement ✓') : T('Movement is starting …')]);
-    else if (moveMode() !== 'off') c.push([mover.room.conf > 0 ? 'ok' : '', mover.room.conf > 0 ? T('Mood ✓') : T('Mood: no source yet')]);
-    if ($('playlist').value) c.push(['', '▶ ' + I18N.name($('playlist').value)]);
-    if ($('music').value !== 'off') c.push(['ok', T('♪ Music')]);
-    if ($('syphon').checked) c.push(['', 'Syphon']);
-    // #306: another stage window feeds the outputs – a click here takes them over
-    if (!outFeeds) c.push(['warn', T('⚠ The output shows another stage window – click here')]);
-    else if (outStages > 1) c.push(['warn', T('⚠ {n} stage windows open – the output shows this one', { n: outStages })]);
-    if (+$('master').value < 0.05) c.push(['warn', '■ Blackout']); else if (+$('master').value < 0.98) c.push(['', 'Master ' + Math.round($('master').value * 100) + ' %']);
-    if (midiPorts) c.push(['ok', '🎛 MIDI']);   // #179: by the state, not by a (German) text
-    if (knobThere) c.push(['ok', T('🎚 Knob box')]);   // #336
-    if (sensLive) c.push(['ok', '📡 Sensor']);
+    if (modelLoading && modelFirst) add('model', 'on', T('⏳ {m} is being downloaded – only on the first start, about {gb} GB; the terminal shows the progress', { m: MODEL_NAMES[modelLoading] || modelLoading, gb: (modelLoading === 'sdxl-turbo' ? 7 : 2.6).toLocaleString(I18N.lang) }));
+    else if (modelLoading && !modelUsed) add('model', 'on', T('⏳ {m} is loading – the first picture comes in a moment', { m: MODEL_NAMES[modelLoading] || modelLoading }));
+    else if (modelLoading) add('model', held ? 'warn' : 'on', T('⏳ {m} is loading – ', { m: MODEL_NAMES[modelLoading] || modelLoading }) +
+      (held ? T('memory is not enough for both, the picture holds meanwhile') : T('{m} dreams on', { m: MODEL_NAMES[modelUsed] || T('the old one') })));
+    if (modelError && !modelLoading) add('model', 'err', T('Model not loaded – {m} runs on', { m: MODEL_NAMES[modelUsed] || T('the old one') }), '⚠');
+    if (memWarn) add('model', 'err', T('⚠ Memory short – close other programs or AI models (e.g. Ollama)'), '⚠');
+    if (apOn()) add('auto', 'on', ap.said || '🤖 Autopilot');
+    if ($('playlist').value) add('playlist', 'on', '▶ ' + I18N.name($('playlist').value));
+    // #359: the note shows music only where music sounds – a music file not chosen (yet, or again after a reload) says so
+    if (musicNow() === 'nofile') add('music', 'warn', T('♪ Music file: none chosen – File …'));
+    else if (musicNow() !== 'off') add('music', 'on', T('♪ Music'));
+    // movement: the mode, whether it has its source – and in Dream Dance the clutch (released: the dance does nothing)
+    if (document.body.classList.contains('flow-missing')) add('move', 'err', T('Movement: no camera'));
+    else if (flowOn()) add('move', mo && performance.now() - moAt < 2000 ? 'on' : 'warn', mo && performance.now() - moAt < 2000 ? T('Movement ✓') : T('Movement is starting …'));
+    else if (moveMode() !== 'off') add('move', mover.room.conf > 0 ? 'on' : 'warn', mover.room.conf > 0 ? T('Mood ✓') : T('Mood: no source yet'));
+    if (moveMode() === 'dance') add('move', clutchOn() ? 'on' : 'off', clutchOn() ? T('Clutch: engaged') : T('Clutch: released'));
+    if (typeof rel !== 'undefined' && rel.undo.length && !rel.busy) add('relieve', 'on', T('🐢 relieved: {s}', { s: rel.done.map(n => REL_NAMES()[n]).join(', ') }));
+    if (recNow && recNow.on) add('rec', 'on', T('● Recording {t}', { t: RecCard.clock(+recNow.secs || 0) }));
+    if (+$('master').value < 0.05) add('master', 'warn', '■ Blackout'); else if (+$('master').value < 0.98) add('master', 'on', 'Master ' + Math.round($('master').value * 100) + ' %', '◧');
+    // #306: another stage window feeds the outputs – a click on the stage takes them over
+    if (!outFeeds) add('output', 'err', T('⚠ The output shows another stage window – click here'));
+    else if (outStages > 1) add('output', 'warn', T('⚠ {n} stage windows open – the output shows this one', { n: outStages }));
+    if ($('syphon').checked) add('output', 'on', 'Syphon');
+    if (midiPorts) add('devices', 'on', '🎛 MIDI');   // #179: by the state, not by a (German) text
+    if (knobThere) add('devices', 'on', T('🎚 Knob box'));   // #336
+    if (sensLive) add('devices', 'on', '📡 Sensor');
     for (const d of wearNow.devices || []) if (d.kind === 'sticks3' && d.paired) {   // #277: connected, gone, battery low
-      c.push(!d.live ? ['warn', T('⌚ {d} gone', { d: d.name })] : d.low ? ['warn', T('⌚ {d}: battery {p} %', { d: d.name, p: d.battery })] : ['ok', '⌚ ' + d.name]);
+      if (!d.live) add('devices', 'err', T('⌚ {d} gone', { d: d.name }), '⌚'); else if (d.low) add('devices', 'warn', T('⌚ {d}: battery {p} %', { d: d.name, p: d.battery }), '⌚'); else add('devices', 'on', '⌚ ' + d.name);
     }
-    if (typeof rel !== 'undefined' && rel.undo.length && !rel.busy) c.push(['', T('🐢 relieved: {s}', { s: rel.done.map(n => REL_NAMES()[n]).join(', ') })]);
-    if (feedsNow.cam) c.push([performance.now() - devAt < 2000 ? 'ok' : 'warn', feedsNow.cam.by === 'Dreamy Eyes' ? T('👀 Live camera: Dreamy Eyes') : T('📱 Live camera: Dream Control')]);   // #146/#156: who sends
-    if (feedsNow.motion) c.push(glowChip(feedsNow.motion, T('📱 Motion: Dream Control')));
-    if (feedsNow.motion2) c.push(glowChip(feedsNow.motion2, T('📱 Motion: second phone')));   // #237
-    const box = $('chips');                            // updated in place, so a badge under the pointer stays hovered
-    c.forEach(([cls, t], i) => {
-      const sp = box.children[i] || box.appendChild(document.createElement('span'));
-      if (sp.className !== cls) sp.className = cls;
-      if (sp.textContent !== t) { sp.textContent = t; sp.title = t; }
-    });
-    while (box.children.length > c.length) box.lastChild.remove();
+    if (feedsNow.cam) add('phone', performance.now() - devAt < 2000 ? 'on' : 'warn', feedsNow.cam.by === 'Dreamy Eyes' ? T('👀 Live camera: Dreamy Eyes') : T('📱 Live camera: Dream Control'));   // #146/#156: who sends
+    if (feedsNow.motion) add('phone', ...glowChip(feedsNow.motion, T('📱 Motion: Dream Control')));
+    if (feedsNow.motion2) add('phone', ...glowChip(feedsNow.motion2, T('📱 Motion: second phone')));   // #237
+    statusRow().show(c);                                 // updated in place: a symbol under the pointer stays hovered
   }
   setInterval(chips, 700);
 
@@ -4080,7 +4085,7 @@
   function showSensors(m) {
     if ('rate' in m) {
       sensLive = !!m.rate; $('sensstate').textContent = m.rate ? T('{n} values/s from {s}', { n: m.rate, s: m.source }) + (m.swing != null ? T(' · swing {p} %', { p: Math.round(m.swing * 100) }) : '')
-        + (m.strikes ? T(' · strikes {n}', { n: m.strikes }) : '') : T('no sensor data (OSC port 7020)');   // #240: what set off a flash
+        + (m.strikes ? T(' · strikes {n}', { n: m.strikes }) : '') : T('no sensor data (OSC port {p})', { p: m.port || 7020 });   // #362: the port set   // #240: what set off a flash
       const bars = $('sensbars'); bars.textContent = '';
       for (const [k, v] of Object.entries(m.channels || {})) {
         const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:6px;align-items:center';
@@ -4134,6 +4139,7 @@
     const say = self ? (t, busy) => makeState(busy ? (kind === 'clip' ? T('Making the next clip by itself …') + (pct ? ` ${pct} %` : '') : T('Making the next picture by itself …')) : t, busy) : makeState;
     let made = null;
     const { w, h } = dims(), frames = 48, got = [];
+    let clipT0 = 0;                                  // when the clip's first picture came
     let start = null;
     try {
       if (startUrl) start = await (await fetch(startUrl)).blob();
@@ -4150,7 +4156,12 @@
           const m = JSON.parse(ev.data);
           if (m.type === 'pic' && kind === 'clip') say(T('Picture done, computing the clip …'), true);
           if (m.type === 'frame' && m.n % 6 === 0) pct = Math.round(m.n / m.of * 100);
-          if (m.type === 'frame' && m.n % 6 === 0) say(T('Computing the clip … {p} %', { p: Math.round(m.n / m.of * 100) }), true);
+          if (m.type === 'frame' && !clipT0) clipT0 = performance.now();
+          if (m.type === 'frame' && m.n % 6 === 0) {                      // #361: how far, and about how long still
+            const left = m.n ? (performance.now() - clipT0) / m.n * (m.of - m.n) / 1000 : 0;
+            say(left > 2 ? T('Computing the clip … {p} % · about {s} s left', { p: Math.round(m.n / m.of * 100), s: Math.ceil(left / 5) * 5 })
+              : T('Computing the clip … {p} %', { p: Math.round(m.n / m.of * 100) }), true);
+          }
           if (m.error) err = m.error;
           if (m.done || m.error) s.close();
         };
@@ -4663,7 +4674,7 @@
       return { strength: { music: p.music, body: p.motion }, zoom: { music: modPart.zoom.music(), body: modPart.zoom.body() },
         hue: { music: modPart.hue.music(), body: modPart.hue.body() },
         fx_amt: { music: $('fx_beat').checked ? 0.3 * mu.beatEnv : 0, body: 0.5 * fxBody },
-        beat: mu.beatEnv, clutch: clutchOn(),
+        beat: mu.beatEnv, clutch: clutchOn(), music: musicNow(),
         // the picture or clip fed in: what an own look keeps of the input (null: none the server has – a file picked here)
         src: (mode === 'img' || mode === 'vid') && srcUrl ? { kind: mode, url: srcUrl } : null };
     },
@@ -4814,7 +4825,8 @@
   async function recCmd(arg) {
     if (arg === 'stop') { await recorder.stop(); return; }
     if (arg !== 'start' || recorder.on) return;
-    const wide = $('aspect').value === 'wide', pw = front.naturalWidth || (wide ? 16 : 1), ph = front.naturalHeight || (wide ? 9 : 1);
+    // #362: the format chosen, not the last picture's – right after a switch to 16:9 that one is still square
+    const { w: pw, h: ph } = dims();
     const audio = !!(actx && srcNode && analyser);     // Dream listens to music: its sound comes along, else silent
     recFrameAt = 0;
     await recorder.start({ pw, ph, audio });
@@ -5366,6 +5378,7 @@
     if (mode === 'vid') src = $('vid').src ? (clipPlay.current && clipPlay.current.title ? T('Clip: {t}', { t: clipPlay.current.title }) : srcFrom === 'phone' ? T('Video from the phone') : T('Video'))
       : T('Video – none chosen, dreams on');
     if (mode === 'flow' && !flowOn()) src += T(' – movement is off');
+    if (mode === 'cam' && !devCam() && !$('cam').srcObject) src += T(' – no camera, dreams on');   // #362: say it, not "Camera"
     const g = (mode === 'img' || mode === 'vid') && srcFrom === 'gallery' ? galleryNow.find(x => x.url === srcUrl) : null;
     if (g && g.prompt) src += ' ' + T('“{t}”', { t: g.prompt.slice(0, 40) + (g.prompt.length > 40 ? '…' : '') });
     const p = $('prompt').value.trim();
@@ -5452,7 +5465,7 @@
       if (m.hue) { hueCard.show(m.hue); if (m.hue.found) hueCard.found(m.hue.found); }   // #272
       if (m.stars) starCard.show(m.stars);                                                 // #271
       if (m.depth) { depthCard.show(m.depth); depthModel = m.depth.model; }            // #344, #348
-      if (m.rec) recCard.show(m.rec);                  // #276
+      if (m.rec) { recCard.show(m.rec); recNow = m.rec; chips(); }   // #276; #358: its symbol
       if (m.claude) claudeCard.show(m.claude);         // #294
       if (m.director) apPlanned(m.director);            // #368: the chapters a language model planned
       if (m.words) claudeCard.words(m.words);          // #207: which way wrote the words
@@ -5516,12 +5529,19 @@
 
   // ---------- phone remote: the guests' QR code (button, key Q, "QR on the stage" in Dream Control; only with --lan) ----------
   // It stands small in a corner of the stage, for the audience: the dream goes on and the keys keep working.
+  let lanOn = null;                                    // #362: known once /remote-info answered
   function guestCode(show = !document.body.classList.contains('show-qr')) {   // loaded when shown, gone when hidden
+    if (show && lanOn === false) {                     // without --lan there is no code to show: say how, no broken picture
+      statusRow().say(T('The phone remote needs Dream started for the home network: ./dream.sh --lan'), 6000); show = false;
+    }
     document.body.classList.toggle('show-qr', show);
     if (show) $('qrimg').src = '/qr.svg?t=' + Date.now(); else $('qrimg').removeAttribute('src');
   }
   $('qrbtn').onclick = () => guestCode();
+  $('qrimg').onerror = () => { if ($('qrimg').getAttribute('src')) guestCode(false); };   // no code came: no broken picture
   fetch('/remote-info').then(r => r.json()).then(info => {
+    lanOn = !!info.lan;
+    if (info.sensor_port && !sensLive) $('sensstate').textContent = T('no sensor data (OSC port {p})', { p: info.sensor_port });   // #362
     if (!info.lan) return;
     $('qrbtn').style.display = '';
     if (params.get('stage') === '1') { guestCode(true); setTimeout(() => guestCode(false), 30000); }

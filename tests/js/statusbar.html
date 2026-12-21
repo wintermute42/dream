@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- #358: the status row (static/statusbar.js, static/statusbar.css) in a real browser; tests/js/statusbar.test.mjs reads the report -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Status row</title>
+<link rel="stylesheet" href="/static/statusbar.css">
+<style>body { background: #141220; color: #f2eefb; font: 16px system-ui, sans-serif; margin: 0; } #wide { width: 420px; margin: 8px; } #narrow { width: 360px; margin: 8px; }</style>
+</head>
+<body>
+<div id="wide"></div><div id="narrow"></div><p id="after">below the row</p>
+<script src="/static/statusbar.js"></script>
+<script>
+(async () => {
+  const report = {};
+  const wide = DreamStatus.mount(document.getElementById('wide')), narrow = DreamStatus.mount(document.getElementById('narrow'), { only: ['pause', 'auto', 'music', 'master'] });
+  const box = id => { const r = document.getElementById(id).getBoundingClientRect(); return [r.width, r.height]; };
+  const after = () => document.getElementById('after').getBoundingClientRect().top;
+  const cells = id => [...document.querySelectorAll('#' + id + ' .ds-i')].map(c => ({ slot: c.dataset.slot, cls: c.className, title: c.title, label: c.getAttribute('aria-label'),
+    icon: c.textContent, w: Math.round(c.getBoundingClientRect().width), over: c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1 }));
+  report.empty = { wide: box('wide'), narrow: box('narrow'), after: after(), cells: cells('wide'), narrowCells: cells('narrow') };
+  const long = 'a very long text that would never fit into the row at all, '.repeat(4);
+  const all = DreamStatus.SLOTS.map((s, i) => [s, ['on', 'warn', 'err'][i % 3], long + s]);
+  wide.show(all); narrow.show(all);
+  report.full = { wide: box('wide'), narrow: box('narrow'), after: after(), cells: cells('wide'), narrowCells: cells('narrow') };
+  wide.say(long, 5000);
+  const note = document.querySelector('#wide .ds-note');
+  report.note = { wide: box('wide'), after: after(), on: note.classList.contains('on'), text: note.textContent === long, role: note.getAttribute('role') };
+  // a tap on a symbol says its words
+  document.querySelector('#narrow .ds-i[data-slot="music"]').click();
+  report.tap = document.querySelector('#narrow .ds-note').textContent;
+  // in place: the same element stays (a symbol under the pointer stays hovered)
+  const before = document.querySelector('#wide .ds-i');
+  wide.show([]); report.same = before === document.querySelector('#wide .ds-i');
+  report.back = cells('wide').every(c => c.cls === 'ds-i off');
+  await fetch('/result', { method: 'POST', body: JSON.stringify(report) });
+})();
+</script>
+</body>
+</html>
