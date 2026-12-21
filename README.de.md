@@ -446,8 +446,9 @@ mit der GPU gestoppt, deshalb ist der Lauf selbst etwas langsamer als sonst. Sta
 - **Das Bild füllt immer seinen Rahmen (#356):** Wie auch immer Drehung, Musik (Muster Ruck und Fluss, Autopilot),
   Bewegung oder Hand den Traum drehen oder zoomen – es zeigt sich kein schwarzer Keil und keine Bildkante: auf der Bühne,
   im Ausgabefenster, in der Vorschau des neuen Bedienfelds, in der Aufnahme und über Syphon. Zwischen zwei KI-Bildern wird
-  jedes Bild gerade so groß gezeigt, wie es die stärkste Drehung in seiner Zeit braucht (ein Maß pro Bild, nichts pumpt;
-  ein Drehpunkt direkt am Rand ist auf doppelte Größe begrenzt). Bei „Nur Traum“ füllt das letzte Bild selbst die Ecken,
+  jedes Bild gerade so groß gezeigt, wie es die stärkste Drehung in seiner Zeit braucht (ein Drehpunkt direkt am Rand
+  ist auf doppelte Größe begrenzt). Drehen Musik oder Drift ein Bild stärker als das nächste, folgt die Größe nicht
+  jedem Bild: ein neues Bild beginnt in der Größe, die die Bühne hat, und gleitet über ein paar Sekunden – nichts pulsiert. Bei „Nur Traum“ füllt das letzte Bild selbst die Ecken,
   die die Drehung im nächsten Eingang frei lässt, statt Schwarz – so malt die KI nie einen schwarzen Keil in den Traum.
 - **Kamerafahrt durchs Bild (#351):** Beim Eingang **Bild** bewegt der Zoom-Sog eine Kamera durch das Bild: Sie fährt
   auf eine interessante Stelle zu – zuerst ein Gesicht, dann **das, was im Bild selbst ins Auge fällt** (ein Ding, dessen Farbe oder

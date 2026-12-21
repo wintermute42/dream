@@ -429,8 +429,9 @@ together with the GPU, which makes the run itself a little slower than usual. On
 - **The picture always fills its frame (#356):** however the rotation slider, the music (patterns Jolt and Flow, the
   autopilot), movement or a hand turn or zoom the dream, no black wedge or picture edge shows – on the stage, in the
   output window, in the new panel's preview, in a recording and over Syphon. Between two AI pictures each picture is
-  shown just large enough for the furthest it turns in its time (one scale per picture, so nothing pumps; a pivot right
-  at the frame's edge is bounded at twice the size). In “Dream only” the corners the turn leaves free in the next input
+  shown just large enough for the furthest it turns in its time (a pivot right at the frame's edge is bounded at twice
+  the size). When the music or the drift turn one picture more than the next, the scale does not follow each picture:
+  a new picture starts at the scale the stage has and settles over a few seconds, so the picture does not pulse. In “Dream only” the corners the turn leaves free in the next input
   are filled with the last picture itself instead of black, so the AI never paints a black wedge into the dream.
 - **Camera travel through a picture (#351):** with the input **Picture** the zoom pull moves a camera through the
   picture instead: it goes in towards an interesting place – a face first, then **what catches the eye in the picture

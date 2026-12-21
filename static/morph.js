@@ -113,7 +113,19 @@
     return Math.max(1, Math.min(MAX_FILL, Math.ceil(need * 1e6) / 1e6));           // (rounded up: never a hair too small)
   }
 
-  const api = { step, at, arrive, record, valid, moved, ease, zero, pace, cover, fill, PACE_MS, MAX_FILL };
+  // #356 (acceptance): the fill a picture is shown with dt ms after it took over. Each record has its own need, and
+  // the music and the drift change the turning from picture to picture – one scale per record alone made the stage
+  // pulse with every new picture. So a picture starts at the fill the stage had (`from`) and settles down to its own
+  // need over a few seconds, slower than the turning changes, so the stage holds one scale; never below that need (the
+  // corners stay filled). A need above `from` is taken at once – only so the corners stay filled – and comes only
+  // when the turning grows.
+  const SETTLE_MS = 3000;
+  function settle(from, need, dt) {
+    const f = +from || 0, n = +need || 1;
+    return f > n ? n + (f - n) * Math.exp(-Math.max(0, +dt || 0) / SETTLE_MS) : n;
+  }
+
+  const api = { step, at, arrive, record, valid, moved, ease, zero, pace, cover, fill, settle, PACE_MS, MAX_FILL, SETTLE_MS };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DreamMorph = api;
 })(typeof window !== 'undefined' ? window : globalThis);

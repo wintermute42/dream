@@ -236,3 +236,31 @@ test('a picture fills its frame for its whole time on the stage, with one scale 
   }
   assert.ok(Math.max(...fills) - Math.min(...fills) < 0.005, `the fill changes by ${Math.max(...fills) - Math.min(...fills)}`);
 });
+
+// #356 (acceptance): the drift and the music change the turning from picture to picture, and with it each picture's
+// fill – shown one by one, the stage pulsed with every new picture (about 4 % at 4–5 pictures per second). A new picture
+// starts at the fill the stage had and settles slowly to its own need, never below it.
+test('the fill does not pulse when the turning changes from picture to picture', () => {
+  assert.equal(M.settle(undefined, 1.1, 0), 1.1, 'the first picture: its own need');
+  assert.equal(M.settle(1.05, 1.1, 0), 1.1, 'a larger need is taken at once (the corners stay filled)');
+  assert.equal(M.settle(1.2, 1.1, 0), 1.2, 'it starts where the stage was');
+  assert.ok(M.settle(1.2, 1.1, M.SETTLE_MS * 5) - 1.1 < 0.001, 'and settles to its need');
+  const aspect = 704 / 384;
+  let st = null, t = 0, r = 0, shown = null, steps = [], raw = [], last = null;
+  for (let i = 0; i < 200; i++) {
+    r -= 3 * (0.6 + 0.4 * Math.sin(i * 0.9));                 // rotation 3° with the drift swinging it
+    st = M.arrive(st, { r, l: 0.01 * i }, t, 217); t += 217;
+    const rec = M.record(st, 1, 0.5, 0.5);
+    if (!rec) continue;
+    const need = M.fill(rec, aspect), start = M.settle(shown, need, 0);
+    if (i > 20) { steps.push(Math.abs(start - shown)); raw.push(Math.abs(need - last)); }
+    for (let dt = 0; dt <= 217; dt += 31) {                    // filled all the time
+      const p = M.moved(rec, dt);
+      assert.ok(filled(p.r, Math.exp(p.l) * M.settle(start, need, dt), rec.px, rec.py, aspect), `picture ${i} after ${dt} ms: a corner is empty`);
+    }
+    shown = M.settle(start, need, 217); last = need;
+  }
+  const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+  assert.ok(mean(raw) > 0.02, `one scale per picture alone jumps (${mean(raw).toFixed(4)})`);
+  assert.ok(mean(steps) < 0.006, `settled, a new picture changes the scale by ${mean(steps).toFixed(4)} on average`);
+});
