@@ -416,7 +416,7 @@ def test_output_windows_get_map_and_light_dream_windows_do_not(server, monkeypat
                 break
             time.sleep(0.02)
         time.sleep(0.1)
-    mine = [(v, next(iter(json.loads(t)))) for v, t in told if v in ("o", "w") and "feeds" not in t]
+    mine = [(v, next(iter(json.loads(t)))) for v, t in told if v in ("o", "w") and "feeds" not in t and '"stage"' not in t]   # #362: whether a stage is open aside
     assert sorted(mine) == [("o", "depth"), ("o", "light"), ("o", "smooth"), ("o", "stuff"), ("w", "smooth")]   # (#345: stuff)
 
 
