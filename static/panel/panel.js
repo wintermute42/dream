@@ -110,7 +110,70 @@ const LOOK_NAMES = { mirror: T('Mirror'), aura: T('Aura'), dreamme: T('Me in the
 const wish = signal({}), claudeSt = signal('');
 const WishCard = globalThis.WishCard;
 const trance = signal(12), TRANCE = [[0, T('only by hand')], [25, T('rarely')], [12, T('now and then')], [5, T('often')]];
+// a file handed to one of Dream's upload routes; what goes wrong is said in the line at the top
+async function upload(route, file, field = 'file') {
+  const fd = new FormData(); fd.append(field, file);
+  try {
+    const r = await fetch(route, { method: 'POST', body: fd }), j = await r.json().catch(() => ({}));
+    if (!r.ok) { say(j.error || T('Upload failed.')); return null; }
+    return j;
+  } catch (e) { say(T('Upload failed.')); return null; }
+}
+// the spoken prompt: hold the button, speak, let go – Whisper on this Mac writes it (voice.py), as in the old panel
+const VOICE_TYPES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+const VOICE_ERRORS = { too_short: T('Too short – hold the button, speak, then let go.'),
+  unreadable: T('The recording could not be read. Please once more, speak a little longer.'), failed: T('Whisper just stumbled. Please try again.') };
+const voice = { rec: null, busy: false, stop: false, on: signal(false) };
+async function voiceStart() {
+  if (voice.busy) return;
+  voice.busy = true; voice.stop = false;
+  let st, chunks = [], t0 = 0;
+  try {
+    st = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const type = window.MediaRecorder && MediaRecorder.isTypeSupported ? VOICE_TYPES.find(t => MediaRecorder.isTypeSupported(t)) : undefined;
+    voice.rec = new MediaRecorder(st, type ? { mimeType: type } : undefined);
+  } catch (e) {
+    if (st) st.getTracks().forEach(t => t.stop());
+    voice.busy = false; voice.rec = null; say(T('Microphone not available: {e}', { e: e.message })); return;
+  }
+  const rec = voice.rec;
+  rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  rec.onstop = async () => {
+    st.getTracks().forEach(t => t.stop());
+    const mime = rec.mimeType || 'audio/webm', blob = new Blob(chunks, { type: mime });
+    voice.rec = null; voice.busy = false; voice.on.value = false;
+    if (performance.now() - t0 < 600 || blob.size < 1000) { say(VOICE_ERRORS.too_short); return; }
+    say(T('Listening … (Whisper, local)'), 30000);
+    const fd = new FormData();
+    fd.append('audio', blob, 'voice.' + (mime.includes('mp4') ? 'mp4' : mime.includes('ogg') ? 'ogg' : 'webm'));
+    fd.append('rewrite', store.state.rewrite ? '1' : '0');
+    try {
+      const res = await fetch('/voice', { method: 'POST', body: fd }), r = await res.json().catch(() => ({}));
+      if (r.text) { say(T('“{t}”', { t: r.text })); store.set('prompt', r.prompt || r.text, { now: true }); }
+      else say(r.error ? VOICE_ERRORS[r.error] || VOICE_ERRORS.failed : T('Nothing understood.'));
+    } catch (e) { say(T('Speech recognition not reachable: {e}', { e: e.message })); }
+  };
+  rec.start(); t0 = performance.now(); voice.on.value = true;
+  if (voice.stop) voiceStop();
+}
+function voiceStop() { if (voice.rec && voice.rec.state === 'recording') voice.rec.stop(); else if (voice.busy) voice.stop = true; }
+const pickFile = (accept, then) => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.onchange = () => i.files[0] && then(i.files[0]); i.click(); };
 const PARTS = {
+  voice: () => html`<button type="button" id="voice" class=${voice.on.value ? 'on' : ''} title=${T('Hold and speak')}
+    onPointerDown=${voiceStart} onPointerUp=${voiceStop} onPointerLeave=${voiceStop}>🎙 ${T('Speak')}</button>`,
+  // a picture or video of one's own as the input: Dream feeds it in at once
+  ownfile: () => html`<button type="button" id="ownfile" title=${T('A picture or a video of your own as the input')}
+    onClick=${() => pickFile('image/*,video/*', f => upload('/upload', f))}>📁 ${T('Own file …')}</button>`,
+  // the style reference picture: its look, not its content
+  styleref: () => {
+    const h = v('style_ref');
+    const set = ref => store.set('style_ref', ref, { now: true });
+    return html`<label>${T('Style reference picture')}</label><div class="row" id="refrow">
+      ${h ? html`<img class="refthumb" id="refthumb" src=${'/style-ref/' + h} alt="" />` : null}
+      <button type="button" id="refpick" title=${T('Choose a picture whose colours, strokes and textures the AI takes over')}
+        onClick=${() => pickFile('image/*', async f => { const j = await upload('/style-ref', f); if (j && j.ref) set(j.ref); })}>🖼️ ${h ? T('another …') : T('Picture …')}</button>
+      ${h ? html`<button type="button" id="refclear" title=${T('Remove the reference picture')} onClick=${() => set('')}>✕</button>` : null}</div>`;
+  },
   // the trance of Dreamy Eyes: now, and how often it may come by itself
   trance: () => html`<label>${T('Trance of Dreamy Eyes')}</label><div class="seg" id="trancefreq" role="group" style="--n:4">${TRANCE.map(([n, t]) => html`<button type="button"
       key=${n} class=${trance.value === n ? 'on' : ''} aria-pressed=${String(trance.value === n)} onClick=${() => { trance.value = n; send({ eyes_cfg: { trance_every: n } }); }}>${t}</button>`)}</div>

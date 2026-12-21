@@ -769,8 +769,9 @@ Was gerade nicht wirkt, bleibt an seinem Platz, grau, mit dem Grund. Bei laufend
 cyanfarbener Strich und 🤖, was er führt, ✋, was du ihm für eine Weile abgenommen hast; seine zwei Zeilen sagen, was
 er jetzt und gleich tut. Leertaste pausiert, T tippt den Takt, ein Doppelklick bringt einen Regler auf den Grundwert. „💬 Hinweise“ oben schaltet die Erklärungen unter
 der Maus an oder aus. **Grenzen vorerst:** Eine Zeile mit gestricheltem Rahmen und „altes Bedienfeld“ ist hier noch
-nicht gebaut – ein eigenes Bild, das Stil-Referenzbild, Prompt sprechen, der Playlist-Editor, die Bewegungs-Seiten
-und Sets, die Geräte-Karten, die Cloud-GPU und die Links für Gäste gibt es noch nur im alten Bedienfeld. Es gibt noch kein
+nicht gebaut – der Playlist-Editor, die Bewegungs-Seiten und die Tabelle, was eine Bewegung bewirkt, die
+Geräte-Karten (MIDI, Sensoren, Armband, Drehregler-Box), die Cloud-GPU, das Messen und die Links für Gäste gibt es noch
+nur im alten Bedienfeld. Es gibt noch kein
 Befehlsfeld, kein eigenes Fenster für das Fach und keine Tablet-Ansicht.
 
 ### Das neue Bedienfeld (Prototyp)

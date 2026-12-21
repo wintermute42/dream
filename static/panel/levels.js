@@ -62,12 +62,12 @@ export const ITEMS = [
   ['claude', 3, 'part:claudecheck'],
   // ---- input and motif
   ['input', 1, 'mode', { as: 'seg', only: INPUTS }],
-  ['input', 1, 'cam_device', { tray: 'cam' }], ['input', 1, 'part:gallery', { tray: 'img' }],
+  ['input', 1, 'cam_device', { tray: 'cam' }], ['input', 1, 'part:gallery', { tray: 'img' }], ['input', 1, 'part:ownfile', { tray: 'img' }],
   ['input', 1, 'cmd:makeimg', { tray: 'img' }], ['input', 1, 'cmd:imgclear', { tray: 'img' }],
   ['input', 1, 'part:clip', { tray: 'vid' }],
   ['input', 1, 'cmd:vidclear', { tray: 'vid' }],
   ['input', 1, 'edges'], ['input', 1, 'edges_scale'], ['input', 1, 'depth_shape'], ['input', 1, 'depth_shape_scale'],
-  ['input', 1, 'prompt', { as: 'area' }], ['input', 1, 'part:voice', { todo: true }], ['input', 1, 'part:inspire'],
+  ['input', 1, 'prompt', { as: 'area' }], ['input', 1, 'part:voice'], ['input', 1, 'part:inspire'],
   ['input', 2, 'seed', { as: 'number' }], ['input', 2, 'cmd:reseed'], ['input', 2, 'touch_mirror'], ['input', 2, 'rewrite'],
   ['input', 2, 'auto_make'], ['input', 2, 'clip_fade'], ['input', 2, 'clip_speed'], ['input', 2, 'clip_order'],
   ['input', 2, 'part:galleryclear'], ['input', 2, 'part:promptmix', { todo: true }],
@@ -76,7 +76,7 @@ export const ITEMS = [
   ['dream', 1, 'zoom', { big: true }], ['dream', 1, 'rot', { big: true }], ['dream', 1, 'hue', { big: true }],
   ['dream', 1, 'smooth'], ['dream', 1, 'morph'], ['dream', 1, 'part:style'], ['dream', 1, 'style_amt'],
   // the dream's own detail: what is set once per evening rather than played
-  ['dream', 2, 'sharpen'], ['dream', 2, 'flow'], ['dream', 2, 'drift_prompt'], ['dream', 2, 'part:styleref', { todo: true }],
+  ['dream', 2, 'sharpen'], ['dream', 2, 'flow'], ['dream', 2, 'drift_prompt'], ['dream', 2, 'part:styleref'],
   ['dream', 2, 'style_ref_amt'],
   // ---- effects, depth light, the motif transformed, scenes
   ['fx', 1, 'part:fxgroups'], ['fx', 1, 'fx_amt'], ['fx', 1, 'fx_beat'], ['fx', 1, 'cmd:fxnew'], ['fx', 1, 'cmd:fxoff'],
