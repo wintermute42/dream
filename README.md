@@ -922,7 +922,8 @@ without a tap:
   it always leaves again, and nothing is made by itself for that visit (#365). “Video” without a clip or “Picture”
   without a picture – left over from before a restart or a reload, or after a clip was deleted – never stays with the
   autopilot on: within two seconds it plays a clip of the library (of the shown style world first; only with “Make
-  pictures & clips” ticked) or goes back to the dream. An input you chose by hand it leaves alone for its two minutes.
+  pictures & clips” ticked) or goes back to the dream. An input you chose by hand it leaves alone for its two minutes;
+  that you chose it is remembered on this device, so a reload keeps an input with its pictures made by themselves.
   A ✨ Picture by hand meanwhile waits until the one being made is done (“Already computing”).
 - “Now running” says “(made by itself)”.
 

@@ -963,7 +963,8 @@ Bild, ohne dass du tippen musst:
   für diesen Besuch wird nichts von selbst erzeugt (#365). „Video“ ohne Clip oder „Bild“ ohne Bild – übrig von vor
   einem Neustart oder Neuladen, oder nachdem ein Clip gelöscht wurde – bleibt mit Autopilot nie stehen: Innerhalb von
   zwei Sekunden spielt er einen Clip der Library (zuerst aus der gezeigten Stilwelt; nur mit Häkchen bei „Bilder & Clips
-  erzeugen“) oder geht zurück in den Traum. Einen von Hand gewählten Eingang lässt er seine zwei Minuten in Ruhe. Ein ✨ Bild von Hand wartet währenddessen, bis das gerade entstehende
+  erzeugen“) oder geht zurück in den Traum. Einen von Hand gewählten Eingang lässt er seine zwei Minuten in Ruhe;
+  dass du ihn gewählt hast, merkt sich dieses Gerät, ein Neuladen behält also einen Eingang mit selbst erzeugten Bildern. Ein ✨ Bild von Hand wartet währenddessen, bis das gerade entstehende
   fertig ist („Es wird schon gerechnet“).
 - „Läuft gerade“ sagt „(von selbst erzeugt)“.
 
