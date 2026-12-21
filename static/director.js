@@ -318,7 +318,7 @@
       c.world ? T('world “{w}”', { w: name('world', c.world) }) : ''].filter(Boolean).join(' · ');
 
     function begin(c, by, now, ctx) {
-      st.n++; st.ch = c; st.by = by || ''; st.at = now; st.part = -1; st.visited = false; st.less = {}; st.bias = { strength: 0, move: 0 };
+      st.n++; st.ch = c; st.by = by || ''; st.at = now; st.part = -1; st.again = 0; st.visited = false; st.less = {}; st.bias = { strength: 0, move: 0 };
       st.hist = st.hist.concat({ title: c.title, world: c.world, layer: c.layer, move: c.move, body: c.body }).slice(-12);
       st.dur = c.secs * 1000 * (1.25 - 0.5 * clamp(+ctx.level || 0, 0, 1));   // calm: longer chapters
       st.sign = -st.sign;
@@ -411,7 +411,12 @@
       },
       skip(now) { if (st.ch) st.at = now - st.dur; },
       // #371: more of this – the chapter goes on from its second part once more (at most twice per chapter)
-      again(now) { if (!st.ch || (st.again || 0) >= 2) return false; st.again = (st.again || 0) + 1; st.at = now - st.dur / parts() - 1; return true; },
+      again(now) {
+        if (!st.ch || (st.again || 0) >= 2) return false;
+        st.again = (st.again || 0) + 1;
+        st.at = parts() < 2 ? now : Math.max(st.at, now - st.dur / parts() - 1);   // only ever longer
+        return true;
+      },
       // #367: what the look at the picture advises (static/apsight.js), for the rest of this chapter – true: it helps
       // here (false: nothing of the kind is left to do, the stage tries the next advice)
       sees(advice) {

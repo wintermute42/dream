@@ -328,3 +328,15 @@ test('#370: a wish goes first – before what waits and before a chapter already
   d.skip(t); do { t += 500; r = d.step({ now: t, level: 0.5 }); } while (!r.fresh);
   assert.match(r.chapter.title, /Early/, 'what waited comes after it');
 });
+
+test('#371: more of this – twice per chapter, and only ever longer', () => {
+  const d = make(5);
+  let t = 0, r = d.step({ now: t, level: 0.5 });
+  t += 2000; d.step({ now: t, level: 0.5 });
+  const before = d.step({ now: t, level: 0.5 }).progress;
+  assert.equal(d.again(t), true);
+  assert.ok(d.step({ now: t, level: 0.5 }).progress <= before + 1e-9, 'early in the chapter nothing is cut');
+  assert.equal(d.again(t), true); assert.equal(d.again(t), false);
+  d.skip(t); do { t += 500; r = d.step({ now: t, level: 0.5 }); } while (!r.fresh);
+  assert.equal(d.again(t), true, 'a new chapter counts anew');
+});

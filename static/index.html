@@ -1277,7 +1277,7 @@
   const keyf = DreamKeyframe.create(), KEY_PHASE = { r: 0, l: 0, key: true };   // KEY_PHASE marks its answer in sentPhase
   let keyPic = null;                                   // the key picture now laid in (an ImageBitmap)
   const dreamOnly = () => mode === 'dream' && !passThrough() && !layered() && running;
-  const keyOn = () => dreamOnly() && !anchor.on;        // (while a painted still grounds the dream it is the key picture)
+  const keyOn = () => dreamOnly() && !(anchor.on && anchor.pic && anchor.have === anchor.want);   // (a painted still of this motif is the key picture)
   // #364: the autopilot's scenes stay scenes – the dream alone flattens every motif into areas and outlines within
   // seconds (one step per picture, fed its own output). So the scene is painted properly once (the renderer's still:
   // several steps and a pass for detail, about a second) and laid under the dream as its ground, with a slow camera of
@@ -1291,7 +1291,7 @@
       try { s = new WebSocket(wsUrl().replace(/\/ws$/, '/make')); } catch (e) { resolve(null); return; }
       s.binaryType = 'blob';
       const end = setTimeout(() => { try { s.close(); } catch (e) {} }, 20000);
-      s.onopen = () => s.send(JSON.stringify({ kind: 'img', prompt, model: $('model').value, w, h, seed: Math.floor(Math.random() * 1e9) }));
+      s.onopen = () => s.send(JSON.stringify({ kind: 'img', prompt, model: $('model').value, w, h, seed: Math.floor(Math.random() * 1e9), gentle: true }));
       s.onmessage = ev => { if (typeof ev.data !== 'string') { got = ev.data; return; } let m = {}; try { m = JSON.parse(ev.data); } catch (e) {} if (m.done || m.error) s.close(); };
       s.onerror = () => {};
       s.onclose = () => { clearTimeout(end); if (!got) { resolve(null); return; } createImageBitmap(got).then(resolve, () => resolve(null)); };
@@ -1302,14 +1302,19 @@
     const on = share > 0.01 && dreamOnly();
     if (!on) { if (anchor.on || anchor.pic) anchorDrop(); return; }
     anchor.on = true; anchor.share = share; anchor.zoom = zoom; anchor.rot = rot;
-    const want = promptNow();                          // the scene's own words: its picture language is in them
-    const fresh = want !== anchor.have, due = fresh ? now - anchor.askedAt > 1500 : now - anchor.at > every;
+    const want = promptNow();                          // the scene's own words: its picture language is in them (the world shapes the dream on top)
+    if (want !== anchor.want) { anchor.want = want; anchor.wantAt = now; }
+    const fresh = want !== anchor.have;
+    // another motif and no still of it within a few seconds (painting failed, the card is busy): the old one goes
+    if (fresh && anchor.pic && now - anchor.wantAt > 8000) { for (const k of ['pic', 'old']) if (anchor[k]) { anchor[k].close(); anchor[k] = null; } anchor.have = ''; }
+    // typing is one change, not one per letter: the motif must stand for a moment
+    const due = fresh ? now - anchor.wantAt > 1000 && now - anchor.askedAt > 1500 : now - anchor.at > every;
     if (anchor.busy || !due || now - anchor.failed < 15000) return;
     anchor.busy = true; anchor.askedAt = now;
     anchorStill(want).then(bmp => {
       anchor.busy = false;
       if (!bmp) { anchor.failed = performance.now(); return; }
-      if (!anchor.on) { bmp.close(); return; }
+      if (!anchor.on || want !== anchor.want) { bmp.close(); return; }
       if (anchor.old) anchor.old.close();
       anchor.old = anchor.pic; anchor.oldAt = anchor.at;
       anchor.pic = bmp; anchor.at = performance.now(); anchor.have = want; anchor.takes++;
@@ -1317,7 +1322,7 @@
   }
   function anchorDrop() {
     for (const k of ['pic', 'old']) if (anchor[k]) { anchor[k].close(); anchor[k] = null; }
-    Object.assign(anchor, { on: false, have: '', share: 0 });
+    Object.assign(anchor, { on: false, have: '', want: '', share: 0 });
   }
   function anchorInto(w, h) {
     if (!anchor.on || !anchor.pic) return;
@@ -2317,6 +2322,7 @@
   $('wishvoice').addEventListener('mouseup', stopVoice);
   $('ap_wishvoice').addEventListener('mousedown', e => startVoice(e, 'apwish'));   // #371: a wish for the autopilot, spoken
   $('ap_wishvoice').addEventListener('mouseup', stopVoice);
+  $('ap_wishvoice').addEventListener('mouseleave', () => { if (!voiceTap) stopVoice(); });
   $('ap_window').addEventListener('click', () => window.open('/director', 'dream-director', 'width=560,height=820'));
   $('wishvoice').addEventListener('mouseleave', () => { if (!voiceTap) stopVoice(); });
   $('pltopicvoice').addEventListener('mousedown', e => startVoice(e, 'topic'));
@@ -5250,7 +5256,7 @@
   function apPicture(now) {                            // the dream's own picture, small – or nothing
     // the look's last copy (#367), a second old at most – and only once the dream has been on its own for a minute:
     // right after a visit of the camera or a clip the loop still carries what that input showed
-    if (mode !== 'dream' || !keyOn() || !apEye.px || now - apEye.lookAt > 3000 || now - apEye.backAt < 60000) return '';
+    if (mode !== 'dream' || !dreamOnly() || !apEye.px || now - apEye.lookAt > 3000 || now - apEye.backAt < 60000) return '';
     try {
       const n = SIGHT.side * SIGHT.read, cv = document.createElement('canvas'); cv.width = cv.height = n;
       cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(apEye.px), n, n), 0, 0);
@@ -5382,7 +5388,7 @@
   function apSee(now) {                                // twice a second, with the director
     if (apEye.away || now - apEye.lookAt > 3 * SIGHT.every) return;   // no fresh look (a hidden window draws nothing): no judgement
     const st = apEye.state = apEye.track.state(now);
-    if (!keyOn() || ap.busy || now < ap.holdUntil) return;
+    if (!dreamOnly() || ap.busy || now < ap.holdUntil) return;
     const advice = DreamApSight.advise(st);
     if (!advice.length) { apEye.tried.clear(); apEye.skips = 0; return; }
     if (now - apEye.actAt < SIGHT.wait) return;        // what it did last needs its time
@@ -5472,7 +5478,7 @@
     text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 300);
     if (!text) return;
     if (!apOn()) { apSet({ prompt: text }); return; }  // no autopilot: it is simply the motif
-    apSay(T('wish: {t}', { t: text }));
+    apSay(T('wish: {t}', { t: text })); apAsk.less = false;
     if ($('auto_plan').checked) { apAsk.wish = text; apAsk.wishAt = performance.now(); apAsk.at = -1e9; apAsk.open = false; apAsk.failed = 0; }
     else apWishPlain(text);
   }
@@ -5480,7 +5486,7 @@
   function apLess() {
     const title = ap.plan && ap.plan.say && ap.plan.say.title || '';
     apDir.skip(performance.now()); apSay(T('not this – on to something else'));
-    if ($('auto_plan').checked && title) { apAsk.wish = `something entirely different from “${title}”: another subject, another picture language, another mood`; apAsk.wishAt = performance.now(); apAsk.at = -1e9; apAsk.open = false; apAsk.failed = 0; apAsk.less = true; }
+    if ($('auto_plan').checked && title && !apAsk.wish) { apAsk.wish = `something entirely different from “${title}”: another subject, another picture language, another mood`; apAsk.wishAt = performance.now(); apAsk.at = -1e9; apAsk.open = false; apAsk.failed = 0; apAsk.less = true; }
   }
   function apShow(keys) {                              // the rows flash, the other panels hear it as `touch`
     ap.touch = keys; ap.touchAt = performance.now();
@@ -5500,7 +5506,7 @@
     $('autobtn').setAttribute('aria-pressed', String(on));
     $('autobtn').textContent = on ? T('🤖 Autopilot: ON') : '🤖 Autopilot';
     if (!on) {
-      apStyle = ''; apSpeed(); apAsk.wish = '';
+      apStyle = ''; apSpeed(); apAsk.wish = ''; apAsk.less = false;
       if (ap.wasOn) { ap.wasOn = false; ap.said = ''; ap.plan = null; ap.worldGo = null; ap.layer = null; apDir.reset(); apRest(); $('autostate').textContent = T('Off – “🤖 Autopilot” below the preview switches it on.'); ap.said = T('Autopilot off'); sendCtl({ cmd: 'autostate', arg: { ...apState(), text: ap.said } }); ap.said = ''; $('apnow').hidden = true; $('autostate').hidden = false; }
       return;
     }
