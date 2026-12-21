@@ -265,22 +265,35 @@ window.DreamFx = (() => {
   // fast it goes on (a record), so a new picture joins the motion instead of starting it anew.
   const Morph = window.DreamMorph;
   const raw = (el, now) => (el._morph ? Morph.moved(el._morph, now - el._morph.born) : null);
+  // #356: how much larger a picture is shown right now – its own need (one number per record), reached from the fill
+  // the stage had when it took over (Morph.settle), so a new picture does not make the stage pulse
+  function fillOf(el, now) {
+    const g = el._morph;
+    if (!g) return 1;
+    if (g.fill == null) g.fill = Morph.fill(g, (el.naturalWidth || el.width || 1) / (el.naturalHeight || el.height || 1));
+    return Morph.settle(g.from, g.fill, now - g.born);
+  }
   const morph = {
     start(el, m, now) { el._morph = Morph.valid(m) ? { ...m, born: now } : null; },
     // a new picture `front` with record m takes over from `back`: that one goes on from where it is, at the new pace –
     // the two move as one while they cross-fade
     show(front, back, m, now) {
-      const was = raw(back, now), old = back._morph;
+      const was = raw(back, now), old = back._morph, from = fillOf(back, now);   // #356: the fill the stage has now
       morph.start(front, m, now);
+      if (front._morph) front._morph.from = from;
       const f = front._morph, by = f || old;
       const up = f && f.up > 0 ? f.up : 0;               // the new one covers the stage while moving away: the old one with it
       back._morph = by && (f || was.r || was.l) ? { r0: was ? was.r : 0, l0: (was ? was.l : 0) - up, vr: f ? f.vr : 0, vl: f ? f.vl : 0,
-        period: by.period, px: (old || f).px, py: (old || f).py, born: now, ...(up ? { up } : {}) } : null;
+        period: by.period, px: (old || f).px, py: (old || f).py, born: now, from, ...(up ? { up } : {}) } : null;
     },
-    // how far the picture has moved by now: turned by r degrees and scaled by s around (px, py); null = it rests
+    // how far the picture has moved by now: turned by r degrees and scaled by s around (px, py); null = it rests.
+    // #356: shown larger by its fill (morph.js), so however it turns or zooms out it fills its frame – the
+    // frame has the picture's shape (the stage's box, the output window's picture)
     at(el, now) {
       const m = raw(el, now);
-      return m ? { r: m.r, s: Math.exp(m.l), px: el._morph.px, py: el._morph.py } : null;
+      if (!m) return null;
+      const g = el._morph;
+      return { r: m.r, s: Math.exp(m.l) * fillOf(el, now), px: g.px, py: g.py };
     },
     // how `old` lies against `el` right now (what was drawn of it stays in place when the drawing turns to el); null: just as el
     rel(old, el, now) {

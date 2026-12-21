@@ -173,6 +173,98 @@ test('a picture that covers the stage is never shown smaller than it, also while
   assert.deepEqual(M.record(st, 1, 0.5, 0.5, true), M.record(st, 1, 0.5, 0.5));
 });
 
+// #356 (board): a picture turned (music, autopilot, movement, hand) or zoomed out between two AI pictures still fills
+// its frame – no black wedge at a corner. Checked by sampling the frame's edge: every point of it must come from inside
+// the picture, as the stage draws it (turned by r, scaled by s around the pivot).
+function filled(r, s, px, py, aspect) {
+  const a = r * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), cx = px * aspect, cy = py, tol = 1e-9;
+  for (let i = 0; i <= 200; i++) {
+    const k = i / 200;
+    for (const [x, y] of [[k * aspect, 0], [k * aspect, 1], [0, k], [aspect, k]]) {
+      const dx = x - cx, dy = y - cy, u = cx + (dx * cs + dy * sn) / s, v = cy + (dy * cs - dx * sn) / s;
+      if (u < -tol || v < -tol || u > aspect + tol || v > 1 + tol) return false;
+    }
+  }
+  return true;
+}
+
+test('a turned picture is shown just large enough to fill its frame (square and 16:9)', () => {
+  for (const aspect of [1, 16 / 9]) {
+    assert.equal(M.cover(0, 0.5, 0.5, aspect), 1, 'not turned: as it is');
+    for (const r of [-12, -6, -1.3, 0.4, 3, 9]) {
+      for (const [px, py] of [[0.5, 0.5], [0.3, 0.62], [0.8, 0.2]]) {
+        const s = M.cover(r, px, py, aspect);
+        if (s === M.MAX_FILL) continue;                // (far off the middle and turned far: bounded, see below)
+        assert.ok(filled(r, s, px, py, aspect), `${r}° at ${px}, ${py} (${aspect.toFixed(2)}): a corner is empty at ${s}`);
+        assert.ok(!filled(r, s * 0.995, px, py, aspect), `${r}° at ${px}, ${py}: ${s} is more than it needs`);
+      }
+    }
+    // the centre: cos + the other side's share of sin
+    const want = Math.cos(0.1) + Math.max(aspect, 1 / aspect) * Math.sin(0.1);
+    assert.ok(Math.abs(M.cover(0.1 * 180 / Math.PI, 0.5, 0.5, aspect) - want) < 1e-9);
+  }
+  assert.equal(M.cover(30, 0, 0.5, 1), M.MAX_FILL, 'a pivot on the edge is bounded');
+});
+
+test('a picture fills its frame for its whole time on the stage, with one scale and without pumping', () => {
+  for (const aspect of [1, 16 / 9]) {
+    // the pattern Flow with the autopilot's turn, a jolt of the pattern Jolt, zooming out, a camera that waits
+    const cases = [
+      { r0: -0.6, l0: 0.002, vr: -0.0035, vl: 0.00002, period: 370, px: 0.5, py: 0.5 },
+      { r0: 7.5, l0: 0, vr: 0.004, vl: 0, period: 370, px: 0.45, py: 0.55 },
+      { r0: 0.5, l0: -0.01, vr: 0.001, vl: -0.00008, period: 400, px: 0.5, py: 0.5 },
+      { r0: -3, l0: -0.02, vr: 0, vl: 0, period: 300, px: 0.62, py: 0.4 },
+    ];
+    for (const m of cases) {
+      const k = M.fill(m, aspect);
+      assert.ok(k >= 1 && k < 1.5, `${JSON.stringify(m)}: ${k}`);
+      for (let dt = 0; dt <= 3000; dt += 25) {
+        const p = M.moved(m, dt);
+        assert.ok(filled(p.r, Math.exp(p.l) * k, m.px, m.py, aspect), `${JSON.stringify(m)} after ${dt} ms (${aspect.toFixed(2)}): a corner is empty`);
+      }
+    }
+  }
+  assert.equal(M.fill(null), 1);
+  assert.equal(M.fill({ r0: 0, l0: 0.01, vr: 0, vl: 0.0001, period: 370, px: 0.5, py: 0.5 }), 1, 'only zooming in: as it is');
+  // the scale hardly changes from one picture to the next while the dream turns evenly – nothing pumps
+  let st = null, t = 0;
+  const fills = [];
+  for (let i = 0; i < 40; i++) {
+    st = M.arrive(st, { r: -1.3 * i, l: 0.008 * i }, t, 370); t += 370;
+    const rec = M.record(st, 1, 0.5, 0.5);
+    if (i > 6 && rec) fills.push(M.fill(rec, 16 / 9));
+  }
+  assert.ok(Math.max(...fills) - Math.min(...fills) < 0.005, `the fill changes by ${Math.max(...fills) - Math.min(...fills)}`);
+});
+
+// #356 (acceptance): the drift and the music change the turning from picture to picture, and with it each picture's
+// fill – shown one by one, the stage pulsed with every new picture (about 4 % at 4–5 pictures per second). A new picture
+// starts at the fill the stage had and settles slowly to its own need, never below it.
+test('the fill does not pulse when the turning changes from picture to picture', () => {
+  assert.equal(M.settle(undefined, 1.1, 0), 1.1, 'the first picture: its own need');
+  assert.equal(M.settle(1.05, 1.1, 0), 1.1, 'a larger need is taken at once (the corners stay filled)');
+  assert.equal(M.settle(1.2, 1.1, 0), 1.2, 'it starts where the stage was');
+  assert.ok(M.settle(1.2, 1.1, M.SETTLE_MS * 5) - 1.1 < 0.001, 'and settles to its need');
+  const aspect = 704 / 384;
+  let st = null, t = 0, r = 0, shown = null, steps = [], raw = [], last = null;
+  for (let i = 0; i < 200; i++) {
+    r -= 3 * (0.6 + 0.4 * Math.sin(i * 0.9));                 // rotation 3° with the drift swinging it
+    st = M.arrive(st, { r, l: 0.01 * i }, t, 217); t += 217;
+    const rec = M.record(st, 1, 0.5, 0.5);
+    if (!rec) continue;
+    const need = M.fill(rec, aspect), start = M.settle(shown, need, 0);
+    if (i > 20) { steps.push(Math.abs(start - shown)); raw.push(Math.abs(need - last)); }
+    for (let dt = 0; dt <= 217; dt += 31) {                    // filled all the time
+      const p = M.moved(rec, dt);
+      assert.ok(filled(p.r, Math.exp(p.l) * M.settle(start, need, dt), rec.px, rec.py, aspect), `picture ${i} after ${dt} ms: a corner is empty`);
+    }
+    shown = M.settle(start, need, 217); last = need;
+  }
+  const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+  assert.ok(mean(raw) > 0.02, `one scale per picture alone jumps (${mean(raw).toFixed(4)})`);
+  assert.ok(mean(steps) < 0.006, `settled, a new picture changes the scale by ${mean(steps).toFixed(4)} on average`);
+});
+
 // #363: the zoom pull's end pulls into a tunnel – steeper above TUNNEL_FROM, small values as they were
 test('the zoom pull grows steeply at its end, small values stay as they are', () => {
   for (const z of [-0.04, -0.01, 0, 0.008, 0.02, 0.04]) assert.equal(M.pull(z), z);

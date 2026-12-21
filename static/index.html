@@ -1101,6 +1101,7 @@
 <script src="/static/motion.js"></script>
 <script src="/static/beat.js"></script>
 <script src="/static/soft.js"></script>
+<script src="/static/keyframe.js"></script>
 <script src="/static/apdepth.js"></script>
 <script src="/static/inspire.js"></script>
 <script src="/static/roomlight.js"></script>
@@ -1235,6 +1236,30 @@
   }
   ui.prompt.addEventListener('input', () => softPrompt());
   setInterval(() => { if (promptNow() !== promptWas) softPrompt(); }, 250);   // an inspiration settles: blend over
+  // #355: a new motif shows in "Dream only" (static/keyframe.js): once the motif stands, one request is a key picture
+  // from the prompt alone (the live model at full transformation, the new prompt without its fade, no flow field); it is
+  // not shown but laid into the next inputs, rising and falling, from the next beat on if changes snap to the beat.
+  // Only the motif counts (a scene, typing, Dream Control) – not the inspirations woven in and settling
+  const keyf = DreamKeyframe.create(), KEY_PHASE = { r: 0, l: 0, key: true };   // KEY_PHASE marks its answer in sentPhase
+  let keyPic = null;                                   // the key picture now laid in (an ImageBitmap)
+  const keyOn = () => mode === 'dream' && !passThrough() && !layered() && running;
+  setInterval(() => keyf.watch(motifNow(), performance.now(), keyOn()), 250);
+  const keySettings = () => {
+    const st = settings();
+    for (const k of ['prompt2', 'pt']) delete st[k];
+    return { ...st, prompt: withStyle({ prompt: promptNow() }).prompt, strength: 1, steps: Math.max(2, +ui.quality.value || 2), flow: false };
+  };
+  function keyIn(blob) {
+    const want = motifNow();
+    if (!keyf.arrived(want)) return;
+    createImageBitmap(blob).then(bmp => {
+      onGrid(() => {
+        if (motifNow() !== want || !keyf.start(performance.now(), fade.dur || DreamSoft.SECS)) { bmp.close(); return; }
+        if (keyPic) keyPic.close();
+        keyPic = bmp;
+      }, 'keyframe');
+    }).catch(() => keyf.cancel());
+  }
   const inspNow = () => Object.keys(insp.since).join('|');
   const inspShow = DreamCommon.inspireBox({ word: $('inspword'), add: $('inspadd'), list: $('insplist'), get: inspNow,
     set: v => { insp = DreamInspire.track(insp, v, performance.now(), true); sendCtl({ set: { inspire: DreamInspire.join(DreamInspire.parse(v)) } }); inspShow(); } });
@@ -1335,6 +1360,11 @@
       if (t0) wayMs = wayMs * 0.8 + Math.max(0, performance.now() - t0 - serverMs) * 0.2;
       if (t0) { const trip = Math.min(1500, performance.now() - t0); tripMs = tripMs ? tripMs * 0.6 + trip * 0.4 : trip; }   // #356: from sending a picture to having its dream (a model that loads is no pace)
       answers++;
+      if (sentPhase[0] === KEY_PHASE) {                // #355: the key picture of a new motif – laid into the inputs, not shown
+        sentPhase.shift(); sentNear.shift(); inflight = Math.max(0, inflight - 1);
+        keyIn(new Blob([ev.data])); tick();
+        return;
+      }
       if (sentNear[0] === layer.SENT || layered()) {   // #345: the dream for the material – or a last picture of the input, painted before: not shown any more
         sentPhase.shift(); inflight = Math.max(0, inflight - 1);
         if (sentNear.shift() === layer.SENT) layerIn(new Blob([ev.data])).then(layered() ? layerTick : tick);
@@ -1626,9 +1656,22 @@
     pivot.x += (tx - pivot.x) * 0.35; pivot.y += (ty - pivot.y) * 0.35;
     // drift: the feedback layer wanders slowly
     const cx = w * pivot.x, cy = h * pivot.y, dd = driftAmt() * h * 0.006;
+    const src = touch.warping ? warped(last, w, h) : last;
+    // #356: where the turned, drifted or zoomed-out picture leaves a corner of the input, the picture itself lies
+    // under it as it was (never black – the AI would keep a black wedge and feed it back). Only where nothing else is
+    // under it: with an input below (camera, video, picture) its own corners show there
+    if (alpha >= 0.999) wctx.drawImage(src, 0, 0, w, h);
     wctx.translate(cx + dd * Math.sin(drift.clock * 0.37), cy + dd * Math.cos(drift.clock * 0.29));
-    wctx.rotate(r); wctx.scale(z, z); wctx.drawImage(touch.warping ? warped(last, w, h) : last, -cx, -cy, w, h);
+    wctx.rotate(r); wctx.scale(z, z); wctx.drawImage(src, -cx, -cy, w, h);
     wctx.restore(); wctx.filter = 'none';
+  }
+  // #355: the key picture of a new motif, laid over the dream's own feedback for a while (keyframe.js share)
+  function keyInto(w, h) {
+    if (!keyPic) return;
+    const now = performance.now(), k = keyf.share(now);
+    if (keyf.done(now) || keyf.state !== 'blend') { keyPic.close(); keyPic = null; return; }
+    if (k <= 0.001) return;
+    wctx.save(); wctx.globalAlpha = k; cover(keyPic, keyPic.width, keyPic.height, w, h); wctx.restore();
   }
   // drift's auto exposure on the pure dream (composite instead of ctx.filter, which older Safari lacks)
   function exposure(w, h) {
@@ -1740,6 +1783,7 @@
   // again right after it was cleared (the restart got lost)
   let freshStart = false, notice = '', noticeUntil = 0;   // notice: a short message as a chip (the status line is overwritten with every picture)
   function restartDream() {
+    keyf.cancel();                                       // #355: a key picture on its way belongs to the dream before
     freshStart = true; last = null; layer.walk = Math.floor(layer.walk) + 7; slowFade = true;     // the fresh start blends in slowly, visibly
     wake = Math.max(wake, 0.5);                          // a short light pulse on the stage
     $('restart').classList.add('pulse'); setTimeout(() => $('restart').classList.remove('pulse'), 600);
@@ -1788,7 +1832,7 @@
     // Pure dream: also when the chosen image or video was removed (it dreams on from the current picture).
     const noSource = (mode === 'img' && !srcImage) || (mode === 'vid' && !$('vid').src);
     if (mode === 'dream' || noSource) {
-      if (!last) seedNoise(w, h); else { wctx.fillStyle = '#000'; wctx.fillRect(0, 0, w, h); feedback(w, h, 1); exposure(w, h); sparkle(w, h); }
+      if (!last) seedNoise(w, h); else { wctx.fillStyle = '#000'; wctx.fillRect(0, 0, w, h); feedback(w, h, 1); keyInto(w, h); exposure(w, h); sparkle(w, h); }
       return true;
     }
     if (mode === 'flow') {
@@ -1887,8 +1931,11 @@
         showFrame(b, () => { busy = false; setTimeout(tick, 30); }, null, undefined, near); }, 'image/jpeg', 0.92);
       return;
     }
-    const s = settings(), key = JSON.stringify(s);
+    const keyNow = keyOn() && !!last && keyf.due(motifNow());   // #355: this request is the key picture of a new motif
+    const s = keyNow ? keySettings() : settings(), key = JSON.stringify(s);
     if (key !== sentKey) { ws.send(key); sentKey = key; }
+    if (keyNow) keyf.asked(motifNow());
+    const sentPh = keyNow ? KEY_PHASE : phase;
     busy = true; inflight++;
     const mapped = guideMap();                           // #348: of this very moment, worked out while the picture is packed
     const withPose = $('pose').checked && poseBlob && performance.now() - poseAt < 2000;
@@ -1909,7 +1956,7 @@
       if (!b) { inflight = Math.max(0, inflight - 1); setTimeout(tick, 200); return; }   // #177: no picture – never send "null"
       if (b) upKB = upKB * 0.8 + b.size / 1024 * 0.2;
       if (ws.readyState !== 1) { inflight = Math.max(0, inflight - 1); return; }
-      sentAt.push(performance.now()); sentPhase.push(phase); sentNear.push(near);
+      sentAt.push(performance.now()); sentPhase.push(sentPh); sentNear.push(near);
       if (map) ws.send(DreamDepthGuide.pack(b, withPose ? poseBlob : null, map));
       else if (!withPose) ws.send(b);
       else {                                           // b"DRM2" + length of the frame + frame JPEG + skeleton JPEG
