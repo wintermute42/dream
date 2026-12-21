@@ -76,7 +76,9 @@ const resting = computed(() => {
 });
 
 // ---------- commands: one-off actions ----------
-const makePrompt = () => Inspire.prompt(store.state.prompt, Inspire.track(null, store.state.inspire, 0, false), 0);
+// #372: "a text other than the prompt" for ✨ (as in the old panel); empty: the prompt with its inspirations
+const makeOther = signal('');
+const makePrompt = () => makeOther.value.trim() || Inspire.prompt(store.state.prompt, Inspire.track(null, store.state.inspire, 0, false), 0);
 const CMDS = {
   restart: ['🎲 ' + T('New'), T('Start the dream anew'), () => send({ cmd: 'restart' })],
   blackout: ['■ ' + T('Blackout'), T('Master to black and back to the brightness before'), () => send({ cmd: 'blackout' }), () => +v('master') === 0],
@@ -121,7 +123,8 @@ const galleryAct = globalThis.DreamCommon.gallery({ say, undoBox, fedIn: T('Fed 
 // #352: what the automatic made by itself (the server keeps the last 5 pictures and clips); what the stages show now
 const stack = signal([]), media = signal(null);
 // what the stage says in its hint lines (the old panel's lines of the same id): {id: {t, warn}} – the message `stagesays`
-const says = signal({});
+const says = signal({}), feeds = signal({});   // feeds: what another device lends (the camera: who)
+let bodyBefore = null;                        // what the motif button gives back when pressed again (bodycard.js)
 const sayOf = id => (says.value[id] || {}).t || '';
 // one hint line of the stage: always its place (nothing jumps), the whole text under the mouse
 const Hint = ({ id, lines = 1 }) => {
@@ -198,6 +201,24 @@ function Thumbs({ id, list, acts, none }) {
 }
 
 const PARTS = {
+  // ✨ with a text of its own instead of the prompt
+  makeother: () => html`<input type="text" id="makeprompt" class="makeother" value=${makeOther.value} maxlength="300"
+    placeholder=${T('a text other than the prompt …')} title=${T('leave empty = prompt below; e.g. an old lighthouse on a cliff at night')}
+    onInput=${ev => { makeOther.value = ev.currentTarget.value; }} />`,
+  // a live camera another device lends: who, and "End" (as in the old panel)
+  feedend: () => {
+    const cam = feeds.value.cam;
+    return cam ? html`<div class="row feedrow"><span class="says one">${T('The live camera comes from: {by}', { by: cam.by })}</span>
+      <button type="button" id="feedend" title=${T('Ends the live camera this device lends – the input goes back to the Mac')} onClick=${() => send({ feed_end: 'cam' })}>${T('■ End')}</button></div>` : null;
+  },
+  // "Transform motifs live": the transformation on, the AI resting while there is an input – pressed again: off (bodycard.js)
+  bodygo: () => {
+    const s = { cam: v('mode') === 'cam', input: v('mode') !== 'dream', rests: !(+v('strength') > 0), strength: +v('strength'), amt: +v('body_amt') };
+    const on = s.amt > 0 && (s.rests || !s.input);
+    return html`<button type="button" id="bodygo" class=${on ? 'on' : ''} aria-pressed=${on}
+      title=${T('Camera, picture or clip stays on the stage as it is and the AI rests; light, rings and material follow the person. The input stays the one you chose. Pressed again: off')}
+      onClick=${() => { const p = globalThis.DreamBodyCard.press(s, bodyBefore); bodyBefore = p.before; for (const [k, x] of Object.entries(p.set)) store.set(k, x, { now: true }); }}>${T('Transform motifs live')}</button>`;
+  },
   // the stage's hint lines, each where the old panel has it
   autohint: () => html`<${Hint} id="autohint" lines=${2} />`,
   guideline: () => html`<${Hint} id="guideline" />`,
@@ -337,7 +358,7 @@ const PARTS = {
         onClick=${() => store.set('inspire', Inspire.toggle(store.state.inspire, w), { now: true })}>✦ ${w} ✕</button>`) : T('None active.')}</div>`;
   },
 };
-const PART_NAMES = { fxgroups: T('Effect groups'), fxsingle: T('The twelve effects one by one'), inspire: T('Inspiration'), autostate: T('Autopilot'), autohint: T('What the automatic does'), guideline: T('What the depth does to the figure'), lookhint: T('Style model: state'), depthline: T('Depth light: state'), bodyline: T('Motif transformed: state'), movesays: T('Movement: what it says'), stack: T('Made by itself'), apdo: T('Work with the autopilot'),
+const PART_NAMES = { fxgroups: T('Effect groups'), fxsingle: T('The twelve effects one by one'), inspire: T('Inspiration'), autostate: T('Autopilot'), autohint: T('What the automatic does'), guideline: T('What the depth does to the figure'), lookhint: T('Style model: state'), depthline: T('Depth light: state'), bodyline: T('Motif transformed: state'), movesays: T('Movement: what it says'), makeother: T('A text other than the prompt'), feedend: T('End the lent camera'), bodygo: T('Transform motifs live'), stack: T('Made by itself'), apdo: T('Work with the autopilot'),
   outwlan: T('Output over Wi-Fi'), recreveal: T('Show the recording in the Finder'), audiofile: T('Music file and its player'),
   movepages: T('Pages of Dream Dance and Flowtrack'), calibrate: T('Calibrate camera and projector'), dancetable: T('What a movement does (table)'),
   wish: T('Tell Claude'), claudecheck: T('Check the sign-in'), gallery: T('Gallery and your own picture'), clip: T('Clip player and library'),
@@ -562,6 +583,7 @@ function connect() {
       if (!m.arg.busy && was && was.busy && m.arg.text) say(String(m.arg.text), 8000); }
     if (m.cmd === 'stagesays' && m.arg && typeof m.arg === 'object') says.value = { ...says.value, ...m.arg };
     if (m.stagesays && typeof m.stagesays === 'object') says.value = m.stagesays;
+    if (m.feeds && typeof m.feeds === 'object') feeds.value = m.feeds;
     if (m.gallery) gallery.value = m.gallery;
     if (Array.isArray(m.stack)) stack.value = m.stack;
     if (m.cmd === 'media' && m.arg) media.value = m.arg;

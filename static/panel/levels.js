@@ -63,9 +63,9 @@ export const ITEMS = [
   // ---- input and motif
   ['input', 1, 'mode', { as: 'seg', only: INPUTS }],
   // a picture: the automatic and its stack, the gallery, then own file, make, remove in one row
-  ['input', 1, 'cam_device', { tray: 'cam' }],
-  ['input', 1, 'auto_make', { tray: ['img', 'vid'], as: 'toggle' }], ['input', 1, 'part:autohint', { tray: ['img', 'vid'] }], ['input', 1, 'part:stack', { tray: 'img' }],
-  ['input', 1, 'part:gallery', { tray: 'img' }], ['input', 1, 'part:ownfile', { tray: 'img' }],
+  ['input', 1, 'cam_device', { tray: 'cam' }], ['input', 1, 'part:feedend', { tray: 'cam' }],
+  ['input', 1, 'auto_make', { tray: ['img', 'vid'], as: 'toggle' }], ['input', 1, 'part:autohint', { tray: 'img' }], ['input', 1, 'part:stack', { tray: 'img' }],
+  ['input', 1, 'part:gallery', { tray: 'img' }], ['input', 1, 'part:makeother', { tray: 'img' }], ['input', 1, 'part:ownfile', { tray: 'img' }],
   ['input', 1, 'cmd:makeimg', { tray: 'img' }], ['input', 1, 'cmd:imgclear', { tray: 'img' }],
   ['input', 1, 'part:clip', { tray: 'vid' }],
   ['input', 1, 'cmd:vidclear', { tray: 'vid' }],
@@ -86,7 +86,7 @@ export const ITEMS = [
   ['fx', 1, 'cmd:jolt'], ['fx', 1, 'cmd:flash'], ['fx', 2, 'part:fxsingle'],
   ['light', 1, 'depth_light'], ['light', 1, 'depth_lines'], ['light', 2, 'part:depthline'], ['light', 2, 'depth_tempo'], ['light', 2, 'depth_move'],
   ['light', 2, 'part:depthpicture', { todo: true }],
-  ['material', 1, 'body_amt'], ['material', 2, 'part:bodyline'], ['material', 2, 'body_look'], ['material', 2, 'body_grow'], ['material', 2, 'body_grow_auto'],
+  ['material', 1, 'part:bodygo'], ['material', 2, 'body_amt'], ['material', 2, 'part:bodyline'], ['material', 2, 'body_look'], ['material', 2, 'body_grow'], ['material', 2, 'body_grow_auto'],
   ['scenes', 1, 'part:looks'], ['scenes', 1, 'playlist'], ['scenes', 1, 'cmd:next'],
   // the style world is one of the few things a hand changes beside the autopilot: on the surface, with the scenes
   ['scenes', 1, 'world'],

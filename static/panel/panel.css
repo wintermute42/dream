@@ -217,3 +217,8 @@ button.busy { opacity: .6; cursor: progress; }
 /* "depth shapes the figure": its state on the switch's own line, right of the short label */
 .it[data-item=part-guideline] { margin: -23px 0 0 70px; height: 14px; pointer-events: auto; }
 .it[data-item=part-guideline] .says.hint { text-align: right; }
+.makeother { width: 100%; font-size: 12px; padding: 5px 8px; }
+.feedrow { display: flex; gap: 6px; align-items: center; flex-wrap: nowrap !important; }
+.feedrow .says { flex: 1; min-width: 0; }
+#bodygo { width: 100%; }
+#bodygo.on { background: var(--c); color: #111; }
