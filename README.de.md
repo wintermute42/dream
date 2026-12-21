@@ -845,6 +845,17 @@ Leuchtspuren nimmt er nur dazu, wenn das Häkchen gesetzt ist.
   Inspirationen bleiben, bis ein Kapitel eigene mitbringt. Solange er Regie führt, ruht deine Playlist (die Liste
   zeigt „aus“); schaltest du den Autopiloten aus, läuft die Playlist wieder.
 
+- **Ein Sprachmodell als Regisseur (#368):** Mit **Ein Sprachmodell plant die Kapitel** (ab Werk an) fragt die Bühne
+  Dream nach den nächsten zwei Kapiteln, während das laufende spielt: zuerst **Claude** (das kleine, schnelle Modell,
+  strukturierte Antworten – ein paar Cent pro Abend), dann das **lokale Modell** (Ollama), und ohne Antwort planen
+  die eigenen Regeln des Autopiloten, die Show wartet also nie. In die Planung gehen die Lebendigkeit, was schon
+  gespielt wurde, was der Blick aufs Bild sagt, der Charakter der Musik und – nur in „Nur Traum“ – ein kleines Bild
+  des Traums selbst (nie von einer Kamera oder deinen eigenen Bildern). Was zurückkommt, geht durch zwei Schleusen
+  (die von Dream und die der Bühne): nur Werte, die Dream hat, eine Sache zur Zeit, die das Motiv auflöst, passend zur
+  Lebendigkeit. Ein von Claude geplantes Kapitel trägt ✦ in der Zeile unter der Vorschau, und seine Idee steht ein
+  paar Sekunden dort, wenn es beginnt. „Wörter nur auf diesem Mac“ schickt nichts an Claude. Grenze: Das lokale
+  Modell trifft das Format nicht immer; dann planen die Regeln.
+
 - **Er sieht sein Bild (#367):** Einmal pro Sekunde schaut der Autopilot auf das, was das Publikum sieht – klein, nur
   auf diesem Mac, nichts vom Bild verlässt die Bühne – und merkt, wenn es dunkel, ausgewaschen oder flach geworden
   ist, in Rauschen zerfällt, nur noch auf der Stelle flimmert oder immer wiederkehrt. In „Nur Traum“ steuert er dann

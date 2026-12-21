@@ -164,7 +164,7 @@
     const rnd = o.rnd || Math.random;
     let cat = { world: [], layer: [], body: [], light: [], style: [], motifs: [], names: {}, bodyFor: null };
     const st = { ch: null, by: '', at: 0, dur: 0, part: -1, cur: null, sign: 1, n: 0, sent: {}, gave: {}, queue: [], next: null, visited: false,
-      used: {}, motifs: [], less: {}, bias: { strength: 0, move: 0 }, prefer: null };
+      used: {}, motifs: [], less: {}, bias: { strength: 0, move: 0 }, prefer: null, hist: [] };
     const name = (kind, v) => ((cat.names || {})[kind] || {})[v] || v;
     // what was used longest ago comes first; never-used first of all; among equals the dice
     const age = (kind, v) => { const u = (st.used[kind] || {})[v]; return u === undefined ? 1e9 : st.n - u; };
@@ -262,6 +262,7 @@
 
     function begin(c, by, now, ctx) {
       st.n++; st.ch = c; st.by = by || ''; st.at = now; st.part = -1; st.visited = false; st.less = {}; st.bias = { strength: 0, move: 0 };
+      st.hist = st.hist.concat({ title: c.title, world: c.world, layer: c.layer, move: c.move, body: c.body }).slice(-12);
       st.dur = c.secs * 1000 * (1.25 - 0.5 * clamp(+ctx.level || 0, 0, 1));   // calm: longer chapters
       st.sign = -st.sign;
       st.cur = { motif: c.motif, world: c.world, style: c.style, move: c.move, layer: c.layer, body: c.body, light: c.light, colour: c.colour, inspire: c.inspire || [] };
@@ -351,6 +352,7 @@
         return false;
       },
       played: () => ({ n: st.n, chapter: st.ch, by: st.by, cur: st.cur ? { ...st.cur } : null, queue: st.queue.length, next: st.next ? st.next.c : null }),
+      history: () => st.hist.slice(),                    // #368: the last chapters, for whoever plans the next ones
       forget(k) { delete st.sent[k]; delete st.gave[k]; },   // a hand moved it: when the hand lets go, the chapter sets it again
       reset() { st.sent = {}; st.gave = {}; },           // switched off or on: nothing is known of what the controls show
       memory: () => ({ v: V, n: st.n, used: st.used, motifs: st.motifs }),

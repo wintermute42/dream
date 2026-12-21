@@ -271,3 +271,18 @@ test('#367: what the look at the picture advises acts for the rest of the chapte
   assert.equal(e.sees('brighter'), true); assert.equal(e.step({ now: 500, level: 0.3 }).cur.body, '');
   assert.equal(e.sees('brighter'), true); assert.equal(e.sees('brighter'), true); assert.equal(e.sees('brighter'), false);
 });
+
+test('#368: it remembers the last chapters for whoever plans the next ones, and plays a plan from elsewhere first', () => {
+  const d = make(6);
+  let t = 0; const seen = [];
+  for (; seen.length < 14; t += 500) { const r = d.step({ now: t, level: 0.6 }); if (r.fresh) seen.push(r.chapter.title); }
+  const h = d.history();
+  assert.equal(h.length, 12, 'the last twelve');
+  assert.deepEqual(h.map(c => c.title), seen.slice(-12));
+  assert.deepEqual(Object.keys(h[0]).sort(), ['body', 'layer', 'move', 'title', 'world']);
+  // a plan with a value this stage does not have and a body with an abstracting layer: repaired at the gate
+  assert.equal(d.offer([{ title: 'Glass', why: 'an idea', motif: 'an invented motif of glass towers over a quiet sea', world: 'nowhere', body: 'stone', layer: 'kaleido', variations: [{ vary: 'layer', to: 'glitch', say: 'x' }] }, { motif: 'short' }], 'claude'), 1);
+  let r; do { t += 500; r = d.step({ now: t, level: 0.6 }); } while (!r.fresh);
+  assert.equal(r.say.by, 'claude'); assert.equal(r.say.why, 'an idea'); assert.equal(r.chapter.world, ''); assert.equal(r.chapter.layer, '');
+  assert.equal(r.chapter.variations.length, 0);
+});

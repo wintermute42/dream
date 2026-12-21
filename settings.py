@@ -370,6 +370,10 @@ SETTINGS: dict[str, Setting] = {
     "auto_flow": flag(False, label="Include light trails (when movement is on)"),
     "auto_depth": flag(True, label="Include the depth effects",       # #349
                        help="Depth light and patterns glide with the mood, and now and then the motif is transformed for a while."),
+    # #368: the chapters are planned by a language model (Claude, else the local one), the rules as fallback
+    "auto_plan": flag(True, label="A language model plans the chapters",
+                      help="Claude plans the next chapters as a director would (a few cents an evening), else the local "
+                           "model; without an answer the autopilot plans by its own rules."),
     "ap_words": flag(True, label="Autopilot: new words for the prompt"),
     "cam_device": text("", label="Camera at the Mac", listed="cams", names=(("", "Default camera"),)),
     "flow_device": text("", label="Movement camera", listed="cams", names=(("", "like the picture"),)),
