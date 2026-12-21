@@ -443,6 +443,13 @@ mit der GPU gestoppt, deshalb ist der Lauf selbst etwas langsamer als sonst. Sta
   weiterhin einen Teil der Bewegung weg.
 - **Zoom-Sog und Drehung wirken bei „Nur Traum“ und „Bild“:** Über einer Kamera, einem Video oder den Lichtspuren sind
   sie ausgegraut („nicht bei Kamera“) – der Eingang wird für jedes Bild neu hingelegt, bewegen würde sich nur der Traum-Anteil.
+- **Das Bild füllt immer seinen Rahmen (#356):** Wie auch immer Drehung, Musik (Muster Ruck und Fluss, Autopilot),
+  Bewegung oder Hand den Traum drehen oder zoomen – es zeigt sich kein schwarzer Keil und keine Bildkante: auf der Bühne,
+  im Ausgabefenster, in der Vorschau des neuen Bedienfelds, in der Aufnahme und über Syphon. Zwischen zwei KI-Bildern wird
+  jedes Bild gerade so groß gezeigt, wie es die stärkste Drehung in seiner Zeit braucht (ein Drehpunkt direkt am Rand
+  ist auf doppelte Größe begrenzt). Drehen Musik oder Drift ein Bild stärker als das nächste, folgt die Größe nicht
+  jedem Bild: ein neues Bild beginnt in der Größe, die die Bühne hat, und gleitet über ein paar Sekunden – nichts pulsiert. Bei „Nur Traum“ füllt das letzte Bild selbst die Ecken,
+  die die Drehung im nächsten Eingang frei lässt, statt Schwarz – so malt die KI nie einen schwarzen Keil in den Traum.
 - **Kamerafahrt durchs Bild (#351):** Beim Eingang **Bild** bewegt der Zoom-Sog eine Kamera durch das Bild: Sie fährt
   auf eine interessante Stelle zu – zuerst ein Gesicht, dann **das, was im Bild selbst ins Auge fällt** (ein Ding, dessen Farbe oder
   Helligkeit anders ist als der Rest und als seine Umgebung: ein Tier, eine Lampe, ein Turm – keine feine Textur wie

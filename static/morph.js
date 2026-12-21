@@ -88,7 +88,44 @@
     return { r: m.r0 + m.vr * k, l: (m.vl > 0 && l < 0) || (m.vl < 0 && l > 0) ? 0 : l };
   }
 
-  const api = { step, at, arrive, record, valid, moved, ease, zero, pace, PACE_MS };
+  // #356: how much larger than its frame a picture must be shown so that, turned by r degrees around (px, py),
+  // it still fills that frame – no corner of the stage left empty (aspect: the frame's width / height). 1: not turned.
+  // A pivot on the very edge could only be covered without end; MAX_FILL bounds it.
+  const MAX_FILL = 2;
+  function cover(r, px, py, aspect = 1) {
+    const a = (+r || 0) * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), w = aspect > 0 ? aspect : 1;
+    const cx = clamp(+px || 0, 0, 1) * w, cy = clamp(+py || 0, 0, 1);
+    let need = 1;
+    for (const [x, y] of [[0, 0], [w, 0], [0, 1], [w, 1]]) {
+      const dx = x - cx, dy = y - cy, qx = dx * cs + dy * sn, qy = dy * cs - dx * sn;   // where the frame's corner is in the picture
+      need = Math.max(need, qx > 0 ? qx / (w - cx) : qx < 0 ? -qx / cx : 0, qy > 0 ? qy / (1 - cy) : qy < 0 ? -qy / cy : 0);
+    }
+    return Math.min(MAX_FILL, need);
+  }
+  // The one scale a picture with record m is shown larger by, for its whole time on the stage: enough for the furthest
+  // it turns at the least it is zoomed (the motion is even, so both are at its start or its end; a picture zoomed in
+  // far enough needs nothing more). One number per picture, and nearly the same from picture to picture – the picture
+  // fills the frame without pumping.
+  function fill(m, aspect = 1) {
+    if (!valid(m)) return 1;
+    const a = moved(m, 0), b = moved(m, 1e9);
+    const need = Math.max(cover(a.r, m.px, m.py, aspect), cover(b.r, m.px, m.py, aspect)) / Math.exp(Math.min(a.l, b.l));
+    return Math.max(1, Math.min(MAX_FILL, Math.ceil(need * 1e6) / 1e6));           // (rounded up: never a hair too small)
+  }
+
+  // #356 (acceptance): the fill a picture is shown with dt ms after it took over. Each record has its own need, and
+  // the music and the drift change the turning from picture to picture – one scale per record alone made the stage
+  // pulse with every new picture. So a picture starts at the fill the stage had (`from`) and settles down to its own
+  // need over a few seconds, slower than the turning changes, so the stage holds one scale; never below that need (the
+  // corners stay filled). A need above `from` is taken at once – only so the corners stay filled – and comes only
+  // when the turning grows.
+  const SETTLE_MS = 3000;
+  function settle(from, need, dt) {
+    const f = +from || 0, n = +need || 1;
+    return f > n ? n + (f - n) * Math.exp(-Math.max(0, +dt || 0) / SETTLE_MS) : n;
+  }
+
+  const api = { step, at, arrive, record, valid, moved, ease, zero, pace, cover, fill, settle, PACE_MS, MAX_FILL, SETTLE_MS };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DreamMorph = api;
 })(typeof window !== 'undefined' ? window : globalThis);

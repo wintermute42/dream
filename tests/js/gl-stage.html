@@ -241,9 +241,24 @@
     // #205 on the camera of #215: both pictures are shown moved alike (zoomed and turned, as the camera has them) – the
     // field then works within that motion, and half-way the picture is the half-way picture, moved the same
     const cam = { z: 0.1, r: 5 }, both = { a: cam, b: cam }, ref = canvas(), rc = ref.getContext('2d');
-    rc.translate(W / 2, H / 2); rc.rotate(cam.r * Math.PI / 180); rc.scale(1 + cam.z, 1 + cam.z); rc.translate(-W / 2, -H / 2); rc.drawImage(cut(8), 0, 0);
+    const camS = (1 + cam.z) * DreamMorph.fill({ r0: cam.r, l0: Math.log(1 + cam.z), vr: 0, vl: 0, period: 400, px: 0.5, py: 0.5 }, W / H);   // (#356: shown large enough to fill the frame)
+    rc.translate(W / 2, H / 2); rc.rotate(cam.r * Math.PI / 180); rc.scale(camS, camS); rc.translate(-W / 2, -H / 2); rc.drawImage(cut(8), 0, 0);
     report.morph.camera = { flow: differ(pixels(ref), await half(field, both)), fade: differ(pixels(ref), await half(null, both)) };
     for (const k of ['a', 'b']) Fx.morph.start(gl[k], null, 0);
+    // #356: turned and zoomed out as the music, the autopilot or a hand move it, the picture still fills its
+    // frame in both drawings – no black corner (the share of black pixels; the test pictures have none of their own)
+    const dark = px => { let n = 0; for (let i = 0; i < px.length; i += 4) if (Math.max(px[i], px[i + 1], px[i + 2]) < 10) n++; return +(n / (px.length / 4) * 100).toFixed(2); };
+    report.corners = {};
+    for (const [name, s] of [['canvas', cv2d], ['webgl', gl]]) {
+      const seen = [];
+      for (const motion of [{ z: 0, r: -6, px: 0.5, py: 0.5 }, { z: -0.03, r: 9, px: 0.35, py: 0.6 }, { z: 0.008, r: -1.3, px: 0.5, py: 0.5 }]) {
+        await play(s, [{}]);
+        const f = await play(s, [{ motion: { a: motion } }]);
+        seen.push(dark(pixels(s === cv2d ? stacked(s, f) : await shot(s.view))));
+      }
+      report.corners[name] = seen;
+      await play(s, [{}]);                             // (at rest again for what follows)
+    }
     // #282: the movement's field bends the shown picture at once. A field that pushes everything 8 pixels to the right
     // shows the picture moved 8 pixels; at rest (energy 0) it is not used; the same field again draws nothing new.
     const still = async (warp, sharp = 0, src = srcs[0]) => {
