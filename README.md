@@ -794,6 +794,17 @@ trails are only used when ticked.
   a chapter brings its own. While it directs your playlist rests (the list shows “off”); switch the autopilot off and
   the playlist runs again.
 
+- **It shows what it does (#370):** what the autopilot leads breathes softly in its colour, what it has just set
+  flashes once, what your hand holds carries ✋ until it takes it back (sliders 1 minute; input, prompt, worlds 2). The
+  autopilot card shows the chapter as a title (✦: planned by Claude; its idea under the pointer), its parts as a row of
+  lights, and two short lines, **now** and **next**. The line below the preview is short – chapter and part –, all of it
+  shows under the pointer. The word calm/medium/wild is the slider's. The band of worlds says “the autopilot leads the
+  worlds” while it does. **A wish:** type what the next chapter should show into the field of the card and press
+  Enter – the language model plans a chapter from it and it begins at once (about 20 s with Claude); without a model
+  the wish is the next motif. Other panels get all of it over `/ctl` as the command `autostate` (`on`, `level`, `mood`,
+  `leads`, `held`, `touch`, `title`, `part`, `parts`, `by`, `now`, `next`, `why`, `music`, `text`) and send a wish as
+  `{"cmd": "wish", "arg": {"text": "…"}}` (this Mac and Dream Control, never a guest).
+
 - **Scenes, not one look (#364):** the autopilot's own chapters are scenes one can retell – concrete and strange, as
   dreams are –, each painted in another picture language (woodcut, clay stop motion, tapestry, stained glass, comic
   panel …); Claude as the director is asked for the same and told to stay away from the look image models fall into.

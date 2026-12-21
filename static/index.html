@@ -174,6 +174,25 @@
   .aphand { box-shadow: 0 0 0 3px transparent; outline: 1px dashed var(--muted); outline-offset: 3px; border-radius: 6px; position: relative; }
   div.aphand::after, label.aphand::after { content: '✋'; position: absolute; right: -8px; top: -11px; font-size: .75em; line-height: 1;
     padding: 2px; border-radius: 50%; background: var(--panelsolid); pointer-events: none; }
+  /* #370: what the autopilot leads breathes softly in its colour, what it has just set flashes once – seen at a
+     glance, nothing to read (only opacity moves; still for whoever asked for less motion) */
+  div.ap, label.ap, div.aptouch, label.aptouch { position: relative; }
+  div.ap::before, label.ap::before { content: ''; position: absolute; inset: -4px; border-radius: 8px; pointer-events: none;
+    box-shadow: 0 0 0 1px var(--apline), 0 0 14px 2px var(--apline); opacity: .25; animation: apbreathe 3.2s ease-in-out infinite; }
+  div.aptouch::before, label.aptouch::before { content: ''; position: absolute; inset: -4px; border-radius: 8px; pointer-events: none;
+    box-shadow: 0 0 0 2px #7ff, 0 0 22px 6px #7ff; animation: aptouch 1.4s ease-out 1 both; }
+  textarea.aptouch, input.aptouch, select.aptouch { animation: aptouchbox 1.4s ease-out 1; }
+  @keyframes apbreathe { 0%, 100% { opacity: .15; } 50% { opacity: .7; } }
+  @keyframes aptouch { 0% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes aptouchbox { 0% { box-shadow: 0 0 0 2px #7ff, 0 0 22px 6px #7ff; } 100% { box-shadow: 0 0 0 4px var(--ap); } }
+  @media (prefers-reduced-motion: reduce) { div.ap::before, label.ap::before { animation: none; opacity: .4; } }
+  #apnow { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: baseline; margin: 2px 0 6px; }
+  #apnow[hidden] { display: none; }
+  #apnow b { font-size: 1.05em; grid-column: 1 / -1; } #apnow i { font-style: normal; color: var(--muted); font-size: .8em; }
+  #apnow span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #apparts { grid-column: 1 / -1; display: flex; gap: 4px; margin: 2px 0; }
+  #apparts u { flex: 1; height: 4px; border-radius: 2px; background: var(--line); text-decoration: none; }
+  #apparts u.done { background: var(--apline); } #apparts u.on { background: #7ff; box-shadow: 0 0 8px #7ff; }
   .apchip { font-size: .8em; padding: 0 6px; border-radius: 999px; background: var(--ap); box-shadow: inset 0 0 0 1px var(--apline); font-weight: 600; }
   /* effects by hand: twelve tiles, lit when on (also when the autopilot chose them) */
   #bodyline { font-size: 11px; color: var(--muted); height: 2.6em; line-height: 1.3em; margin-top: 4px; overflow: hidden; }
@@ -494,6 +513,8 @@
     <input type="checkbox" id="auto" hidden aria-hidden="true">
     <div id="autostate" role="status" aria-live="polite">Off – “🤖 Autopilot” below the preview switches it on.</div>
   </div>
+  <div id="apnow" hidden aria-hidden="true"><b id="apnow_title"></b><div id="apparts"></div><i>now</i><span id="apnow_now"></span><i>next</i><span id="apnow_next"></span></div>
+  <div class="row keep"><input type="text" id="ap_wish" maxlength="300" placeholder="A wish for the autopilot – what the next chapter should show" aria-label="A wish for the autopilot" style="width:100%"></div>
   <div class="row">
     <label for="auto_level">Liveliness <span class="val" id="v-auto_level"></span></label>
     <input type="range" id="auto_level" min="0" max="1" step="0.05" value="0.5">
@@ -3971,6 +3992,8 @@
     [['fx', 'fx_amt', 'fx_beat'], () => $('fxtiles')],
     [['depth_light', 'depth_lines', 'depth_tempo', 'depth_move'], () => $('depth_light').closest('.row'), () => apDepthOn()],      // #349, #350
     [['body_amt', 'body_look'], () => $('body_amt').closest('.row'), () => apDepthOn()],
+    [['world', 'world_to', 'world_mix'], () => $('worldband'), () => worldAuto() > 0],          // #370
+    [['inspire'], () => $('insplist').parentElement, () => !!(ap.plan && ap.plan.chapter && ap.plan.chapter.inspire.length)],
   ];
   const apChips = new Map();
   function markAp() {
@@ -4000,7 +4023,7 @@
     markIdle(); markAp(); bodyCard.show();
     const c = [];
     if (performance.now() < noticeUntil) c.push(['ok', notice]);
-    if (apOn()) c.push(['ok', ap.said || '🤖 Autopilot']);
+    if (apOn()) c.push(['ok', ap.short || '🤖 Autopilot', ap.said]);
     // while a model loads the old one keeps painting – unless memory was too short for both: then the picture holds
     const held = performance.now() - lastT > 3000;
     if (modelLoading && modelFirst) c.push(['', T('⏳ {m} is being downloaded – only on the first start, about {gb} GB; the terminal shows the progress', { m: MODEL_NAMES[modelLoading] || modelLoading, gb: (modelLoading === 'sdxl-turbo' ? 7 : 2.6).toLocaleString(I18N.lang) })]);
@@ -4035,10 +4058,11 @@
     if (feedsNow.motion) c.push(glowChip(feedsNow.motion, T('📱 Motion: Dream Control')));
     if (feedsNow.motion2) c.push(glowChip(feedsNow.motion2, T('📱 Motion: second phone')));   // #237
     const box = $('chips');                            // updated in place, so a badge under the pointer stays hovered
-    c.forEach(([cls, t], i) => {
+    c.forEach(([cls, t, full], i) => {
       const sp = box.children[i] || box.appendChild(document.createElement('span'));
       if (sp.className !== cls) sp.className = cls;
-      if (sp.textContent !== t) { sp.textContent = t; sp.title = t; }
+      if (sp.textContent !== t) sp.textContent = t;
+      if (sp.title !== (full || t)) sp.title = full || t;
     });
     while (box.children.length > c.length) box.lastChild.remove();
   }
@@ -4351,7 +4375,14 @@
   const AP_DEPTH = ['depth_light', 'depth_lines', 'depth_tempo', 'body_amt'];
   const apDepthOn = () => $('auto_depth').checked && view.renderer === 'webgl2';
   // what the autopilot sets itself: shown here, told to Dream – never as a hand
-  function apSet(set) { applyState(set); sendCtl({ set, auto: true }); }
+  function apSet(set) { applyState(set); sendCtl({ set, auto: true }); apTouch(Object.keys(set)); }
+  // #370: what the autopilot has just set flashes once in the panel, and the other panels hear of it (`touch`)
+  function apTouch(keys) {
+    if (keys.every(k => k === 'world_mix')) return;      // a step of a crossfade is no new move
+    ap.touch = keys.slice(0, 6); ap.touchAt = performance.now();
+    for (const [ks, el] of AP_MARKS) if (ks.some(k => keys.includes(k))) { const e = el(); if (!e) continue; e.classList.remove('aptouch'); void e.offsetWidth; e.classList.add('aptouch'); setTimeout(() => e.classList.remove('aptouch'), 1500); }
+    apTell();
+  }
   const ap = { mood: 0.4, manual: {}, spike: 0, rotSign: 1, plan: null, held: false, worldGo: null, worldAt: 0, layer: null, seenAt: 0, rested: '',
     holdUntil: 0, busy: false, doing: '', said: '', pend: {}, sentAt: 0,
     wander: Math.random() * 100, wasOn: false, feeds: null, emptySince: 0, cur: {}, char: '', charCand: '', charSince: 0, speedSaved: null, spin: 0 };
@@ -5166,7 +5197,8 @@
     if (d.state === 'wait' || d.state === 'busy') { apAsk.at = performance.now() - 30000 + 1000 * Math.min(30, +d.retry || 10); return; }
     apCatalog();
     const got = apOn() && Array.isArray(d.plan) && d.plan.length && apDir.offer(d.plan, d.by === 'claude' ? 'claude' : 'local');
-    if (got) { apAsk.wish = ''; apAsk.failed = 0; return; }
+    if (got) { if (apAsk.wish) apDir.skip(performance.now()); apAsk.wish = ''; apAsk.failed = 0; return; }
+    if (apAsk.wish) { apWishPlain(apAsk.wish); return; }
     // nothing came, or nothing this stage can play: the rules plan – and it asks again later and later (1, 2, 4 … 16 min)
     apAsk.failed++; apAsk.at = performance.now() + Math.min(16, Math.pow(2, apAsk.failed - 1)) * 60000;
   }
@@ -5186,6 +5218,7 @@
     const res = ap.plan = apDir.step({ now, level: apLevel(), mood: ap.mood, music: apMusicNow() ? DreamMusicDesc.MOODS[ap.music] : null, visits: apVisits().length > 0, prompt: motifNow(), keep: ap.takeOver });
     ap.takeOver = false;
     keyf.hold(res.hold);                               // #364: a scene stays a scene
+    if (apAsk.wish && now - apAsk.wishAt > 25000) apWishPlain(apAsk.wish);   // no answer in time: the wish is the motif
     apPlanAsk(now);
     if (res.fresh && res.say.why) apSay(res.say.why);  // #368: the director's idea, for a few seconds
     if (res.fresh) { apEye.tried.clear(); apEye.actAt = Math.max(apEye.actAt, now); try { localStorage.setItem(AP_MEMORY, JSON.stringify(apDir.memory())); } catch (e) { /* no storage: it remembers for this page */ } }
@@ -5305,19 +5338,69 @@
     apDir.drop(now); apSay(T('drop – the next turn'));   // #366: the chapter's next variation now
   }
   function apSay(t) { ap.doing = t; ap.doingAt = performance.now(); }
+  // #370: what every panel shows of the autopilot – sent over /ctl as the command `autostate` to all control clients,
+  // on every change and at least every 5 s (a panel opened later has it soon):
+  //   on · level (the slider) · mood (where it is right now, 0..1) · leads: the settings it steers now · held: the
+  //   settings a hand holds, with the seconds until it takes them back · touch: what it has just set (for a flash) ·
+  //   title, part, parts, by ('rules' | 'claude' | 'local'), now, next, why: the chapter · music · text: all of it in a line
+  const AP_HOLD = k => ['mode', 'prompt', 'playlist', 'world', 'world_to', 'world_mix', 'inspire'].includes(k) ? 120000 : 60000;
+  function apState() {
+    const on = apOn(), now = performance.now(), leads = [], held = {};
+    if (on) for (const [keys, , cond] of AP_MARKS) {
+      if (keys[0] === 'playlist' || keys[0] === 'quality' || keys[0] === 'size' || (cond && !cond())) continue;
+      const hand = keys.map(h => ap.manual[h] || 0).reduce((x, y) => Math.max(x, y), 0);
+      for (const k of keys) {
+        if (k === 'fx' || k === 'fx_beat') continue;   // the effects are the stage's own: `fx_amt` stands for them
+        const left = hand ? AP_HOLD(k) - (now - hand) : 0;
+        if (left > 0) held[k] = Math.ceil(left / 1000); else leads.push(k);
+      }
+    }
+    const say = on && ap.plan && ap.plan.say || null;
+    return { on, level: +apLevel().toFixed(2), mood: +(+ap.mood || 0).toFixed(2), leads, held,
+      ...(ap.touch && now - ap.touchAt < 1500 ? { touch: ap.touch } : {}),
+      ...(say ? { title: say.title, part: say.part, parts: say.parts, by: say.by || 'rules', now: say.now, next: say.next || '', why: say.why || '' } : {}),
+      music: on && ap.music ? (MUSIC_NAMES[ap.music] || (() => ap.music))() : '', text: on ? ap.said : '' };
+  }
+  function apTell() {
+    const st = apState(), key = JSON.stringify({ ...st, held: Object.keys(st.held), mood: 0 });
+    if (key === ap.toldKey && performance.now() - (ap.toldAt || 0) < 5000) return;
+    ap.toldKey = key; ap.toldAt = performance.now();
+    sendCtl({ cmd: 'autostate', arg: st });
+    // the panel's own picture of the chapter: its title, its parts as a row of lights, now and next – little to read
+    const box = $('apnow'); box.hidden = !st.title; $('autostate').hidden = !!st.title;   // the line only while there is no chapter to show
+    if (st.title) {
+      $('apnow_title').textContent = (st.by === 'claude' ? '✦ ' : '') + st.title; $('apnow_title').title = st.why || '';
+      $('apnow_now').textContent = st.now; $('apnow_now').title = st.now; $('apnow_next').textContent = st.next; $('apnow_next').title = st.next;
+      const row = $('apparts'); while (row.children.length < st.parts) row.append(document.createElement('u')); while (row.children.length > st.parts) row.lastChild.remove();
+      [...row.children].forEach((u, i) => { u.className = i + 1 < st.part ? 'done' : i + 1 === st.part ? 'on' : ''; });
+    }
+  }
   function apStatus() {
-    // the word changes only when the mood is clearly past the border (no flicker between two words)
-    const m = ap.mood, w = ap.word || 'medium';
-    const mood = ap.word = m < (w === 'calm' ? 0.34 : 0.26) ? 'calm' : m > (w === 'wild' ? 0.58 : 0.66) ? 'wild' : 'medium';
+    // the word is the slider's (#370: the mood breathes around it – a word that says "medium" at "wild" misleads)
+    const L = apLevel(), mood = L < 0.34 ? 'calm' : L < 0.67 ? 'medium' : 'wild';
     const lead = tap.on ? T('👆 tap beat') : analyser ? (apBeating() ? T('♪ follows the beat') : T('♪ music without beat')) : T('own beat (no music)');
     const ch = ap.music ? ' · ' + (MUSIC_NAMES[ap.music] || (() => ap.music))() : '';
     // #366: the chapter, where it stands, what it does now and what comes; what just happened for a few seconds
     const say = ap.plan && ap.plan.say, chapter = say ? ` · ${say.by === 'claude' ? '✦ ' : ''}“${say.title}” ${say.part}/${say.parts}: ${say.now}` + (say.next ? ' · ' + T('then: {t}', { t: say.next }) : '') : '';
-    const t = `🤖 ${T(mood)}${ch} · ${lead}` + (ap.speedSaved ? T(' · speed before quality') : '') + chapter + (ap.doing && performance.now() - ap.doingAt < 8000 ? ' · ' + ap.doing : '');
-    if (t === ap.said) return;
-    ap.said = t; $('autostate').textContent = t;
-    sendCtl({ cmd: 'autostate', arg: { text: t } });
+    const doing = ap.doing && performance.now() - ap.doingAt < 8000 ? ap.doing : '';
+    const t = `🤖 ${T(mood)}${ch} · ${lead}` + (ap.speedSaved ? T(' · speed before quality') : '') + chapter + (doing ? ' · ' + doing : '');
+    // below the preview: short – the chapter and what just happened; all of it under the pointer
+    ap.short = (say ? `🤖 ${say.by === 'claude' ? '✦ ' : ''}“${say.title}” ${say.part}/${say.parts}` : `🤖 ${T(mood)}`) + (doing ? ' · ' + doing : '');
+    if (t !== ap.said) { ap.said = t; $('autostate').textContent = t; }
+    apTell();
   }
+  // #370: a wish – typed in the panel or sent by another panel (`{"cmd": "wish", "arg": {"text"}}`, never a guest). The
+  // language model plans the next chapter from it and it begins at once; without a model the wish is the next motif.
+  function apWish(text) {
+    text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+    if (!text) return;
+    if (!apOn()) { apSet({ prompt: text }); return; }  // no autopilot: it is simply the motif
+    apSay(T('wish: {t}', { t: text }));
+    if ($('auto_plan').checked) { apAsk.wish = text; apAsk.wishAt = performance.now(); apAsk.at = -1e9; apAsk.open = false; apAsk.failed = 0; }
+    else apWishPlain(text);
+  }
+  function apWishPlain(text) { apAsk.wish = ''; apSet({ prompt: text }); ap.takeOver = true; apDir.skip(performance.now()); }
+  $('ap_wish').addEventListener('keydown', e => { if (e.key === 'Enter' && $('ap_wish').value.trim()) { apWish($('ap_wish').value); $('ap_wish').value = ''; } });
   function apTick() {
     const on = apOn(), now = performance.now();
     document.body.classList.toggle('auto-on', on);
@@ -5325,7 +5408,7 @@
     $('autobtn').textContent = on ? T('🤖 Autopilot: ON') : '🤖 Autopilot';
     if (!on) {
       apStyle = ''; apSpeed();
-      if (ap.wasOn) { ap.wasOn = false; ap.said = ''; ap.plan = null; ap.worldGo = null; ap.layer = null; apDir.reset(); apRest(); $('autostate').textContent = T('Off – “🤖 Autopilot” below the preview switches it on.'); sendCtl({ cmd: 'autostate', arg: { text: T('Autopilot off') } }); }
+      if (ap.wasOn) { ap.wasOn = false; ap.said = ''; ap.plan = null; ap.worldGo = null; ap.layer = null; apDir.reset(); apRest(); $('autostate').textContent = T('Off – “🤖 Autopilot” below the preview switches it on.'); ap.said = T('Autopilot off'); sendCtl({ cmd: 'autostate', arg: { ...apState(), text: ap.said } }); ap.said = ''; $('apnow').hidden = true; $('autostate').hidden = false; }
       return;
     }
     if (!ap.wasOn) {                                   // just switched on
@@ -5389,6 +5472,7 @@
     if (c === 'rec') recCmd(String(arg));              // #276: from the panel, Dream Control or a MIDI button
     if (c === 'dance_lab') danceLab.show();
     if (c === 'tap') tapBeat();                       // from the phone or a MIDI button
+    if (c === 'wish' && arg && typeof arg === 'object') apWish(arg.text);   // #370
     if (c === 'next') apNext();                        // #366: Dream had no scene to go to (no playlist runs while the autopilot directs)
     if (c === 'relieve') relieve();                    // #152: from Dream Control (guests cannot send it)
     if (c === 'relieve_undo') relieveUndo();

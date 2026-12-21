@@ -130,7 +130,8 @@ for _k in WORLD_KEYS:
 WORLD_STEP = 0.25                                  # seconds between two steps of the mix
 WORLD_STAY = 0.4                                   # the share of its time a world is shown alone
 WORLD_HAND = 180.0                                 # seconds the drift waits after a hand on the worlds
-drift: dict = {"left": None, "stay_from": None, "wait_until": 0.0, "at": None, "hand": False, "own": False, "told": None}
+drift: dict = {"left": None, "stay_from": None, "wait_until": 0.0, "at": None, "hand": False, "own": False, "told": None,
+               "auto": False}                      # #370: the last change of the worlds was the autopilot's, not a hand's
 
 
 def _world_hand() -> None:
@@ -150,14 +151,14 @@ def drift_msg(now: float) -> dict:
     wait = max(0.0, drift["wait_until"] - now) if every else 0.0
     ahead = max(0.0, every * WORLD_STAY - (now - stay)) if every and not wait and stay is not None else None
     return {"world_drift": {"wait": round(wait), "next": None if ahead is None else round(ahead),
-                            "idle": bool(every) and not world_watchers()}}
+                            "idle": bool(every) and not world_watchers(), "auto": bool(wait and drift["auto"])}}
 
 
 async def world_step(now: float) -> None:
     """One step of the drift at the time `now` (seconds, monotonic) – and a word to the pages when its state changed."""
     await _drift_step(now)
     every = hub.state["world_auto"]
-    state = (every, drift["wait_until"] if every and now < drift["wait_until"] else 0.0, drift["stay_from"], bool(world_watchers()))
+    state = (every, drift["wait_until"] if every and now < drift["wait_until"] else 0.0, drift["stay_from"], bool(world_watchers()), drift["auto"])
     if state != drift["told"]:
         drift["told"] = state
         await hub.broadcast(drift_msg(now))

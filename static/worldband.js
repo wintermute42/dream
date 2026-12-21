@@ -85,6 +85,7 @@
     const v = view(st), d = drift || {}, ago = Math.max(0, +since || 0);
     if (!(st.world_auto > 0)) return T('{a} · wandering off', { a: name(v.cur) });
     const wait = (+d.wait || 0) - ago;
+    if (wait > 0 && d.auto) return v.mixing ? T('🤖 {a} → {b} · the autopilot leads the worlds', { a: name(v.a), b: name(v.b) }) : T('🤖 {a} · the autopilot leads the worlds', { a: name(v.cur) });
     if (wait > 0) return v.mixing ? T('Mix by hand · wandering paused for another {t}', { t: clock(wait) }) : T('{a} chosen · wandering paused for another {t}', { a: name(v.cur), t: clock(wait) });
     if (v.mixing) return T('now: {a} → {b} · {n} %', { a: name(v.a), b: name(v.b), n: Math.round(v.mix * 100) });
     if (d.idle) return T('now: {a} · wandering rests while no Dreamy Eyes and no dream window are on', { a: name(v.cur) });
@@ -95,6 +96,7 @@
   function spoken(st, drift) {
     const v = view(st), d = drift || {};
     if (!(st.world_auto > 0)) return T('{a} · wandering off', { a: name(v.cur) });
+    if (d.wait > 0 && d.auto) return T('🤖 {a} · the autopilot leads the worlds', { a: name(v.cur) });
     if (d.wait > 0) return v.mixing ? T('Mix by hand · wandering paused') : T('{a} chosen · wandering paused', { a: name(v.cur) });
     if (v.mixing) return T('now: {a} → {b}', { a: name(v.a), b: name(v.b) });
     return T('now: {a}', { a: name(v.cur) });
@@ -298,7 +300,7 @@
         worlds = next; chips(); show();
       },
       // Dream's word on the drift
-      drift(d) { drift = { wait: +d.wait || 0, next: d.next == null ? null : +d.next, idle: !!d.idle }; heard = performance.now(); show(); },
+      drift(d) { drift = { wait: +d.wait || 0, next: d.next == null ? null : +d.next, idle: !!d.idle, auto: !!d.auto }; heard = performance.now(); show(); },
       get state() { return { ...st, worlds: [...worlds], drift: { ...drift }, status: line.textContent }; },
       stop() { clearInterval(timer); clearTimeout(hand.timer); clearTimeout(hand.settle); if (watch) watch.disconnect(); },
     };
