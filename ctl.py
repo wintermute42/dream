@@ -110,6 +110,8 @@ async def ctl(sock: WebSocket):
             outbox.post(sock, json.dumps(wled.msg()))
             outbox.post(sock, json.dumps(hue.msg(), ensure_ascii=False))   # #272: the Hue lamps' (never the bridge's key)
             outbox.post(sock, json.dumps(stars.msg(), ensure_ascii=False))   # #271: the star projectors' (never a Local Key)
+            if kind != "stage" and isinstance(hub.live.get("autostate"), dict):   # #371: the autopilot as the stage last told it
+                outbox.post(sock, json.dumps({"cmd": "autostate", "arg": hub.live["autostate"]}, ensure_ascii=False))
             outbox.post(sock, json.dumps(depthfeed.msg()))        # #344: whether the depth of pictures is there
             recording.greet(sock)                      # #276: whether the output is recorded, the room left
             outbox.post(sock, json.dumps(inputs.wear_msg()))   # #277: the worn devices (never a token)
@@ -238,6 +240,8 @@ async def ctl(sock: WebSocket):
                 else:
                     if msg["cmd"] == "autostate" and isinstance(msg.get("arg"), dict) and not msg["arg"].get("on"):
                         eyes.drift["auto"] = False         # #370: the autopilot is off – it leads no world
+                    if msg["cmd"] == "autostate" and kind == "stage" and isinstance(msg.get("arg"), dict):
+                        hub.live["autostate"] = msg["arg"]   # a panel or window that comes later knows at once what it leads
                     await hub.broadcast({"cmd": msg["cmd"], "arg": msg.get("arg")}, exclude=sock)
             if "midi_learn" in msg:                # the next touched MIDI control gets this target
                 t = msg["midi_learn"]
@@ -287,6 +291,8 @@ async def ctl(sock: WebSocket):
         pass
     finally:
         hub.clients.pop(sock, None)
+        if kind == "stage":
+            hub.live.pop("autostate", None)      # #371: what the autopilot leads went with the stage
         if kind == "stage" and hub.live.pop("dance_lab", None):   # #243: the lab is the stage's – gone with it
             await hub.broadcast({"dance": {"lab": {}}})
         hub.roles.pop(sock, None)
