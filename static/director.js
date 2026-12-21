@@ -101,6 +101,39 @@
   }
   // a chapter without a title is called after its motif: its first clause, a few words, never ending on a small word
   const SMALL = ['a', 'an', 'the', 'of', 'in', 'on', 'at', 'to', 'from', 'with', 'and', 'or', 'by', 'for', 'into', 'over', 'under', 'above', 'full', 'made'];
+  // #364: picture ideas of the rules' own – a scene one can name (concrete, strange, sometimes drastic: as dreams
+  // are), and a picture language to paint it in. Every chapter of the rules pairs one of each, the one used longest
+  // ago first: a dozens-by-dozens grid of looks instead of one. All invented for this file.
+  const SCENES = [
+    'a whale swimming through the nave of a flooded cathedral', 'a giant hand rising out of a wheat field holding a small house',
+    'a staircase of open books spiralling into storm clouds', 'a deer with antlers of burning candles standing in a kitchen',
+    'a city growing upside down from the ceiling of a cave', 'an old woman knitting a river that flows out of the window',
+    'a horse made of smoke galloping across a frozen lake', 'a bathtub sailing on a sea of red poppies',
+    'a tower of stacked chairs reaching to the moon', 'a man with a birdcage for a head and a bird flying out of it',
+    'a forest of giant teeth under a pink sky', 'a train crossing a desert on the back of a sleeping giant',
+    'a crowd of faceless dancers in a ballroom filling with water', 'an octopus conducting an orchestra of empty suits',
+    'a child pulling the sun on a string like a balloon', 'a house with long bird legs walking through fog',
+    'a wolf wearing a wedding dress on a rooftop at dawn', 'a library where the shelves are waterfalls',
+    'a heart-shaped fruit cut open with a small city inside', 'two giant chess pieces kissing on a salt plain',
+    'a swarm of keys flying out of an open mouth', 'a lighthouse standing in a field of sunflowers with eyes',
+    'a snail carrying a tiny lit theatre on its back', 'a skeleton watering flowers that grow from its ribs',
+    'a road of piano keys leading into a mountain', 'a woman whose hair is a black thundercloud with lightning',
+    'a fish market in the sky with boats moored to chimneys', 'an elephant on stilts crossing a mirror lake',
+    'a room where the furniture melts into the floor like wax', 'a diver floating among the stars holding a red umbrella',
+    'a fox asleep inside a broken clock in the snow', 'a carnival carousel overgrown by a jungle',
+    'a pair of giant scissors cutting the horizon in two', 'a bride and groom made of bees on a church step',
+    'a moth the size of a house resting on a street lamp', 'a ladder leaning against a huge eye in the night sky',
+  ];
+  const TONGUES = [
+    'bold comic book panel, halftone dots and speech of colour', 'thick oil paint with visible palette knife strokes', 'medieval woodcut print, black ink on rough paper',
+    'cut paper collage from old magazines, torn edges', 'stop motion clay figures on a miniature set, shallow depth of field', 'japanese woodblock print, flat colours and fine outlines',
+    'baroque painting, dramatic candle light and deep shadows', 'hand embroidered tapestry, coloured wool threads', 'paper cut silhouette theatre, backlit layers',
+    'stained glass window, lead lines and glowing colours', 'soviet space poster, limited colours, bold shapes', 'charcoal drawing, smudged and rough on grey paper',
+    'screen print poster in three flat colours', 'ceramic tile mosaic, cracked glaze', 'scientific engraving from an old encyclopedia, fine hatching',
+    'tarot card illustration with an ornate border', 'renaissance fresco, cracked plaster and pale pigments', 'expressionist film still, tilted sets and painted shadows',
+    'linocut in two colours, red and black', 'surreal matte painting, wide lens, sharp long shadows', 'naive folk art on wood, bright flat colours',
+    'chalk drawing on a blackboard, dusty lines', 'ink wash on wet paper, bleeding edges', 'puppet theatre scene with painted cardboard scenery',
+  ];
   function titleOf(motif) {
     const ws = String(motif).split(/[,.;:(]/)[0].trim().split(/\s+/).slice(0, 6);
     while (ws.length > 1 && SMALL.includes(ws[ws.length - 1].toLowerCase())) ws.pop();
@@ -197,17 +230,20 @@
       // take them more often than not, within what the liveliness allows, and still what was used longest ago first
       const mus = ctx.music && typeof ctx.music === 'object' ? ctx.music : null;
       const lean = (kind, list, of) => { const l = mus && Array.isArray(of) ? list.filter(v => of.includes(v)) : []; return l.length && rnd() < 0.7 ? l : list; };
-      const tune = !own && !from && mus && Array.isArray(mus.motifs) && mus.motifs.length && (!m || rnd() < 0.4) ? oldest('tune', mus.motifs) : '';
+      const scene = !own && !from && (!m || rnd() < 0.55) ? oldest('scene', SCENES) : '';
+      if (scene) mark('scene', scene);
+      const tongue = oldest('tongue', TONGUES); if (scene || mus) mark('tongue', tongue);
+      const tune = !own && !from && !scene && mus && Array.isArray(mus.motifs) && mus.motifs.length && (!m || rnd() < 0.4) ? oldest('tune', mus.motifs) : '';
       if (tune) mark('tune', tune);
       const hues = tune && Array.isArray(mus.palette) ? mus.palette.slice().sort(() => rnd() - 0.5).slice(0, 2).join(' and ') : '';
-      const text0 = own || (tune ? tune + (hues ? ', ' + hues : '') + ', rich detail' : m ? m.text : (ctx.prompt || 'slow flowing shapes of light in the dark, soft colours'));
+      const text0 = own || (scene ? scene + ', ' + tongue : tune ? tune + (hues ? ', ' + hues : '') + ', ' + tongue : m ? m.text : (ctx.prompt || 'slow flowing shapes of light in the dark, soft colours'));
       const ok = (kind, list) => lean(kind, list.filter(v => allowed(kind, v, L)), mus && { move: mus.moves, layer: mus.layers }[kind]);
-      const c = { v: V, motif: motifOf(text0) || text0, list: m && !tune ? m.list || '' : '', title: titleOf(text0), why: '', inspire: [],
+      const c = { v: V, motif: motifOf(text0) || text0, list: m && !tune && !scene ? m.list || '' : '', title: titleOf(text0), why: '', inspire: [],
         world: cat.world.length ? oldest('world', cat.world) : '', style: '', move: oldest('move', ok('move', MOVES)),
         colour: oldest('colour', ok('colour', COLOURS)), arc: oldest('arc', ARCS), layer: '', body: '', light: '' };
       // one thing that takes the motif apart, or none: a clear chapter, an effect, a transformed motif – in turn
       const kinds = ['clear', 'layer', ...(bodies(c.world).length ? ['body'] : [])];
-      const kind = oldest('kind', kinds);
+      const kind = scene && rnd() < 0.5 ? 'clear' : oldest('kind', kinds);
       mark('kind', kind);
       const soft = ok('layer', cat.layer).filter(l => !ABSTRACT.includes(l)), hard = ok('layer', cat.layer).filter(l => ABSTRACT.includes(l));
       if (kind === 'layer' && hard.length) c.layer = oldest('layer', hard);
@@ -321,7 +357,10 @@
       const say = { title: c.title, why: c.why || '', by: st.by, part: st.part + 1, parts: n,
         now: va ? sayOf(va) : themeSay(c),
         next: nx ? sayOf(nx) : st.next ? T('next chapter: {t}', { t: st.next.c.title }) : '' };
-      return { targets: targets(cur, a, L, st.sign, st.bias), set, visit, fresh, say, chapter: c, cur, progress: p };
+      // #364: how firmly the stage holds the motif – a clear scene must stay a scene, an effect or a transformed motif
+      // may wander further; a calm autopilot holds firmer than a wild one
+      const hold = clamp((ABSTRACT.includes(cur.layer) ? 0.2 : cur.body ? 0.45 : cur.layer ? 0.7 : 1) * (1.1 - 0.4 * L), 0, 1);
+      return { targets: targets(cur, a, L, st.sign, st.bias), set, visit, fresh, say, chapter: c, cur, progress: p, hold };
     }
     return {
       catalog(c) { cat = { ...cat, ...c }; },
