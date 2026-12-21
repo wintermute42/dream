@@ -62,11 +62,12 @@ export function runPage(chrome, page, { gl = true } = {}) {
       }
       const wanted = req.url === '/' ? path.join(ROOT, 'tests', 'js', page)
         : /^\/static\/(?:(?:ui|vendor)\/)?[\w-]+\.(js|css)$/.test(req.url) ? path.join(ROOT, req.url.slice(1))
+        : /^\/static\/i18n\/[a-z]{2}\.json$/.test(req.url) ? path.join(ROOT, req.url.slice(1))   // #359: the languages
         : /^\/tests\/[\w-]+\.js$/.test(req.url) ? path.join(ROOT, 'tests', 'js', req.url.slice(7)) : '';   // what test pages share
       // only files inside the repository, whatever the address says
       const file = wanted ? path.resolve(wanted) : '';
       if (!file || !file.startsWith(path.resolve(ROOT) + path.sep) || !existsSync(file)) { res.writeHead(404); res.end(); return; }
-      res.writeHead(200, { 'Content-Type': file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : 'text/html' });
+      res.writeHead(200, { 'Content-Type': file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : file.endsWith('.json') ? 'application/json' : 'text/html' });
       res.end(readFileSync(file));
     });
     const timer = process.env.KEEP ? null : setTimeout(() => { finish(); reject(new Error('no report from the browser within 180 s')); }, 180000);

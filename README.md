@@ -263,7 +263,8 @@ instead of rearranging.
   changed meanwhile.
 - **DE | EN – language:** top right in the panel and on the phone. The whole interface (stage, phone, output, the
   messages of Dream and of the cloud GPU) is available in English and German; remembered per device, the first time
-  by the browser's language. Switching reloads the page (briefly, the settings stay). Terminal messages
+  by the browser's language. Switching translates the page where it stands (#359): nothing reloads – a music file
+  plays on, the music reaction, the camera and the dream go on Terminal messages
   (`dream.sh`, `dream-cloud`, autostart) follow the system language or `DREAM_LANG=de`.
 
 **The panel is the main control (#241):** everything Dream Control can set or trigger, the panel on the Mac can too –
@@ -296,7 +297,9 @@ blackout, the cloud GPU costs money), **red** = error (no camera for movement, w
 are in the tooltip (mouse) and come as a short note over the row on a tap (or Enter); screen readers read them. The row
 never changes its height or width, however many states are on. A short event (“Reset”, “The dream starts anew”) lies
 over the row for a few seconds and moves nothing. The new panel and Dream Control show the same symbols at the same
-places, those they know (pause, computing, autopilot, playlist, music, movement, recording, master).
+places, those they know (pause, computing, autopilot, playlist, music, movement, recording, master). #359: ♪ shows
+music only where music sounds – with **Music file** chosen but no file picked (yet, or again after a reload: a browser
+cannot keep the file) it is amber and says “♪ Music file: none chosen – File …”.
 
 **📏 Measure** (below the load, #180) runs for 60 s with fixed settings (a fixed prompt and seed, 512 px, 2 steps, no
 effects, outlines, pose or style; afterwards everything is as before) and shows where the time of a picture goes: waiting,
@@ -901,7 +904,10 @@ Instead of preparing your own pictures, let Dream make a picture or a short clip
 - **✨ Clip from the dream** (in the clip deck, tab **Video**): first the picture, from it Dream computes 48 pictures in
   which the camera slowly zooms in and turns a little while the dream paints on (each picture stays close to the
   starting picture so nothing blurs). Played forward and backward that gives a seamless loop of about 8 s that runs as
-  input “Video”. About 20–30 s locally. The button 🎞 below a picture in the gallery makes a clip from exactly that
+  input “Video”. Measured on the Mac (#361, SD-Turbo, 512 px): about 10 s when nothing else computes, about 15–20 s
+  while the dream runs – the clip and the dream take the graphics card in turns, so the dream runs at about half its
+  pictures per second for that time. With SDXL-Turbo or 768 px it takes longer. The progress shows how far it is and
+  about how long it still takes. The button 🎞 below a picture in the gallery makes a clip from exactly that
   picture. Such a clip is **temporary**: it stands on top of the clip library with ⌛ and is gone after Dream restarts,
   unless you keep it with **💾 Keep** (then it moves into the library folder for good).
 - **Gallery:** the last 5 pictures (clips are in the library). Tapping feeds them in again; what is running is marked
@@ -1895,7 +1901,8 @@ of tuya-local, often know a model too) – and add your own mapping to the devic
 ```
 
 Then Dream is also reachable in the home Wi-Fi – but only with a secret link. Press **Q** on the stage (or
-“📱 Phone”): a QR code appears in a corner of the stage, scan it with the phone, done. The phone remembers the access. Everything you
+“📱 Phone”): a QR code appears in a corner of the stage, scan it with the phone, done. Without `--lan`, **Q** only
+says how to start Dream for the home network (#362). The phone remembers the access. Everything you
 change on the phone happens at once on the stage. To speak on the phone: the keyboard's dictation. Several phones at
 once work too.
 
@@ -1924,6 +1931,9 @@ There are two keys, so the audience may play along without being able to cost yo
   QR code – scan it with your own phone or tablet, never in front of the audience (the code is gone again when you
   close its lightbox). Only one device is Dream Control at a time: a second one starts as a guest with the button
   **“Take over Dream Control”**; the first then steers as a guest and may take it back the same way.
+- **On a phone the head is one line (#360):** “Dream” and **☰**. Relieve, Reset, Show, A−/A+, 🌙, DE | EN and
+  fullscreen open below it as a menu; a tap beside it or Escape closes it. On a tablet or a wide screen they stay in the
+  head as before.
 - **↻ New guest code** (panel, under “Output”) asks once, then makes a new guests' key: every guest phone and every
   output window opened with the old one loses access at once, the stage shows the new QR code. Dream Control keeps its
   access. Handy after an event, or when a link went round further than it should.

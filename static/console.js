@@ -12,8 +12,7 @@
   const pref = DreamCommon.prefs('dream-console-');
   const num = (v, d = 0) => { const s = (+v).toFixed(d); return I18N.lang === 'de' ? s.replace('.', ',') : s; };
   I18N.apply();
-  document.querySelectorAll('.langsw button').forEach(b => {
-    b.setAttribute('aria-pressed', b.dataset.lang === I18N.lang); b.onclick = () => I18N.setLang(b.dataset.lang); });
+  I18N.buttons(document.querySelector('.langsw'));   // #359: the header switch translates in place, the show goes on
 
   // ---------- the line to Dream ----------
   let ws = null, state = {}, schema = {}, homes = {}, looks = null, recOn = false, fps = 0;
@@ -126,6 +125,8 @@
     if (document.hidden) return;
     const b = bridge(), live = b ? safeLive(b) : null, now = performance.now() / 1000, pl = players();
     if (!!b !== stageSeen) { stageSeen = !!b; showStatus(); }
+    const mus = live && live.music;                   // #359: the stage tells whether its music really sounds
+    if (mus !== stageMusic) { stageMusic = mus; showStatus(); }
     for (const item of Object.values(mains)) {
       const { s } = item, r = s.key && schema[s.key];
       const part = live && s.key && live[s.key] ? live[s.key] : {};
@@ -418,7 +419,7 @@
 
   // ---------- #358: the status row – the same symbols at the same places as in the old panel and Dream Control ----------
   const statusBar = DreamStatus.mount($('status'), { only: ['pause', 'compute', 'auto', 'playlist', 'music', 'move', 'rec', 'master'] });
-  let stageSeen = false, online = false;
+  let stageSeen = false, online = false, stageMusic = null;
   function showStatus() {
     const c = [], add = (slot, level, text, icon) => c.push([slot, level, text, icon]);
     const noStage = T('stage not connected: open this panel from the old one (🎛) to see music and body');
@@ -427,7 +428,10 @@
     add('compute', fps ? 'on' : 'off', fps ? T('AI {n} pictures/s', { n: num(fps, 1) }) : T('AI –'));
     if (state.auto) add('auto', 'on', '🤖 Autopilot');
     if (state.playlist) add('playlist', 'on', '▶ ' + (I18N.name ? I18N.name(state.playlist) : state.playlist));
-    if (state.music && state.music !== 'off') add('music', stageSeen ? 'on' : 'warn', stageSeen ? T('♪ Music') : noStage);
+    if (state.music && state.music !== 'off') {
+      if (stageMusic === 'nofile') add('music', 'warn', T('♪ Music file: none chosen – File … in ⚙ Setup'));
+      else add('music', stageSeen ? 'on' : 'warn', stageSeen ? T('♪ Music') : noStage);
+    }
     const move = state.move_mode;
     if (move && move !== 'off') add('move', stageSeen ? 'on' : 'warn', stageSeen ? ({ mood: T('Mood'), flowtrack: 'Flowtrack', dance: 'Dream Dance' }[move] || move) : noStage);
     if (move === 'dance') add('move', state.clutch ? 'on' : 'off', state.clutch ? T('Clutch: engaged') : T('Clutch: released'));

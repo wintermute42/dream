@@ -224,7 +224,7 @@ async def sensor_loop():
         await wear_events()
         if time.time() - shown_at > 0.5 and sens.ch:
             shown_at = time.time()
-            await hub.broadcast({"sensors": sens.live()})
+            await hub.broadcast({"sensors": {**sens.live(), "port": SENSOR_PORT}})   # #362: the port in use, for the page's hint
 
 
 # what ctl.feed_motion names the phones that lend their motion: Dream Control, and (#237) a second phone that stands by
