@@ -23,7 +23,7 @@ const store = createStore({ send });
 store.role({ can: ['set:all'] });                       // this Mac's page; the server checks every change anyway
 const online = signal(false), rec = signal(false), auto = store.live('autostate', '');
 // what the autopilot tells of itself (the message autostate): the settings it leads right now, what it does and plans
-const pilot = signal({ on: false, leads: [], now: '', next: '', touch: '' }), tapText = signal(''), relief = signal(null);
+const pilot = signal({ on: false, leads: [], now: '', next: '', touch: [] }), tapText = signal(''), relief = signal(null);
 const leads = k => pilot.value.on && pilot.value.leads.includes(k);
 const v = k => store.value(k).value;
 
@@ -254,7 +254,7 @@ function label(it) {
 function Item({ it, inTray }) {
   const id = idOf(it), k = settingOf(it), why = k ? resting.value[k] : '';
   const part = it.what.startsWith('part:') ? Object.keys(BY_PART).find(s => BY_PART[s] === it.what.slice(5)) : null;
-  const mine = !!held.value[k || part] && pilot.value.on, led = !mine && leads(k || part), touched = pilot.value.on && pilot.value.touch === (k || part);
+  const mine = !!held.value[k || part] && pilot.value.on, led = !mine && leads(k || part), touched = pilot.value.on && pilot.value.touch.includes(k || part);
   const cls = ['it', PLAIN.includes(k) ? 'plain' : '', it.big ? 'big' : '', it.pinned ? 'pinned' : '', why !== undefined && why !== '' ? 'rests' : '', led ? 'led' : '', mine ? 'held' : '', touched ? 'touched' : '', inTray || it.pinned ? 'haspin' : ''].filter(Boolean).join(' ');
   const pinBtn = (inTray || it.pinned) && !it.todo ? html`<button type="button" class=${'pin' + (pins.value.includes(id) ? ' on' : '')} data-pin=${id}
     title=${pins.value.includes(id) ? T('On the surface. Put it back into the detail tray') : T('Bring onto the surface: then it is always in view')}
@@ -409,13 +409,14 @@ function connect() {
       store.live('autostate', m.arg.text);
       const a = m.arg;
       // a message that only carries the sentence changes nothing of what was told before
-      if (a.on === false) { pilot.value = { on: false, leads: [], now: '', next: '', touch: '' }; held.value = {}; }
+      if (a.on === false) { pilot.value = { on: false, leads: [], now: '', next: '', touch: [] }; held.value = {}; }
       if (a.held && typeof a.held === 'object') {
         const now = Date.now(), h = {};
         for (const k in a.held) h[k] = now + (+a.held[k] || 0) * 1000;
         held.value = h;
       }
-      if (a.on !== false && Array.isArray(a.leads)) pilot.value = { on: true, leads: a.leads, now: a.now || '', next: a.next || '', touch: a.touch || '' };
+      if (a.on !== false && Array.isArray(a.leads)) pilot.value = { on: true, leads: a.leads, now: a.now || '', next: a.next || '',
+        touch: Array.isArray(a.touch) ? a.touch : a.touch ? [a.touch] : [] };   // a list of the keys just set (one key in an earlier form)
     }
     if (m.gallery) gallery.value = m.gallery;
     if (m.eyes_cfg) trance.value = +m.eyes_cfg.trance_every || 0;
