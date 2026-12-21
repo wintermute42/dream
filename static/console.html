@@ -8,10 +8,12 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/static/icons/favicon-32.png">
 <link rel="stylesheet" href="/static/sliders.css">
 <link rel="stylesheet" href="/static/console.css">
+<link rel="stylesheet" href="/static/statusbar.css">
 <script src="/static/i18n.js"></script>
 <script src="/static/common.js"></script>
 <script src="/static/sliders.js"></script>
 <script src="/static/consolecore.js"></script>
+<script src="/static/statusbar.js"></script>
 <script src="/static/inspire.js"></script>
 </head>
 <body>
@@ -49,9 +51,10 @@
       </div>
       <div class="lamps" aria-hidden="true"><i class="p-music" id="lamp-music"></i><i class="p-body" id="lamp-body"></i><i class="p-auto" id="lamp-auto"></i></div>
     </div>
-    <!-- the sign line: fixed places, pale when off -->
+    <!-- #358: the states as symbols at fixed places (statusbar.js), then the input and the motif on one line -->
+    <div id="status" aria-label="Status"></div>
     <div class="signs" id="signs" role="status" aria-live="off">
-      <span id="sg-src"></span><span id="sg-motif"></span><span id="sg-hold"></span><span id="sg-rec"></span><span id="sg-fps"></span><span id="sg-stage"></span>
+      <span id="sg-src"></span><span id="sg-motif"></span>
     </div>
   </section>
 

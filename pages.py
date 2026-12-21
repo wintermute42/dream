@@ -67,7 +67,8 @@ def remote_info(request: Request):
                 "https": net.tls_state["on"], "source": config.SOURCE_URL}
     if not rights.can(role, "stage"):
         return {"lan": lan, "source": config.SOURCE_URL}   # #178: everybody may see where the code is
-    return {"lan": lan, "source": config.SOURCE_URL, "url": net.remote_url() if lan else None, "output": net.output_url() if lan else None,
+    import inputs                                         # #362: the sensor port in use, for the panel's hint
+    return {"lan": lan, "source": config.SOURCE_URL, "sensor_port": inputs.SENSOR_PORT, "url": net.remote_url() if lan else None, "output": net.output_url() if lan else None,
             "control": net.control_url() if lan else None, "window": net.window_url() if lan else None, "https": net.tls_state["on"],
             "https_error": net.tls_state["error"], "ca": net.ca_url() if lan and net.tls_state["on"] else None}
 

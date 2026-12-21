@@ -19,7 +19,7 @@ command line for now, #231) via `dream-cloud`.
   another part with the part (`hub.state`, `rights.can(...)`), never `from part import name` – tests replace such names.
 - `static/index.html` is the stage (with optional panel), `static/remote.html` the phone remote, `static/output.html`
   the output window; what the pages share is in `static/common.js` (#189: no page keeps its own copy of a helper that
-  is there). What has no effect right now is greyed with the reason in place of its value: which and why is in `static/resting.js` – a new setting the AI's pictures depend on belongs into its lists. The sliders of the panel and of Dream Control are drawn by `static/sliders.js` and `sliders.css` (#216)
+  is there). What has no effect right now is greyed with the reason in place of its value: which and why is in `static/resting.js` – a new setting the AI's pictures depend on belongs into its lists. The status row under the picture is `static/statusbar.js` and `statusbar.css` (#358): every state one symbol at a fixed place (dimmed off, coloured on, amber, red), the words only in the tooltip – the panel, the new panel and Dream Control draw it with that one module, never chips of their own. The sliders of the panel and of Dream Control are drawn by `static/sliders.js` and `sliders.css` (#216)
   from the settings table (`settings.page_schema()`, sent over `/ctl`): zero mark, influence colour, "Reset". The moving signs beside the sliders and the shape of the picture's character by `static/signs.js` and `signs.css` (#217),
   hung into the sliders' drawing (`painted`) – only transform and opacity move, paused while not on screen.
   Dreamy Eyes (`static/eyes.html`) and the dream windows (`static/window.html`) decide the scene (what, when, where);
