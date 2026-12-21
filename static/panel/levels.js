@@ -74,9 +74,10 @@ export const ITEMS = [
   // ---- dream
   ['dream', 1, 'strength', { big: true }], ['dream', 1, 'mix', { big: true }], ['dream', 1, 'drift', { big: true }],
   ['dream', 1, 'zoom', { big: true }], ['dream', 1, 'rot', { big: true }], ['dream', 1, 'hue', { big: true }],
-  ['dream', 1, 'smooth'], ['dream', 1, 'sharpen'], ['dream', 1, 'morph'], ['dream', 1, 'flow'],
-  ['dream', 1, 'part:style'], ['dream', 1, 'style_amt'], ['dream', 1, 'part:styleref', { todo: true }],
-  ['dream', 1, 'style_ref_amt'], ['dream', 1, 'drift_prompt'],
+  ['dream', 1, 'smooth'], ['dream', 1, 'morph'], ['dream', 1, 'part:style'], ['dream', 1, 'style_amt'],
+  // the dream's own detail: what is set once per evening rather than played
+  ['dream', 2, 'sharpen'], ['dream', 2, 'flow'], ['dream', 2, 'drift_prompt'], ['dream', 2, 'part:styleref', { todo: true }],
+  ['dream', 2, 'style_ref_amt'],
   // ---- effects, depth light, the motif transformed, scenes
   ['fx', 1, 'part:fxgroups'], ['fx', 1, 'fx_amt'], ['fx', 1, 'fx_beat'], ['fx', 1, 'cmd:fxnew'], ['fx', 1, 'cmd:fxoff'],
   ['fx', 1, 'cmd:jolt'], ['fx', 1, 'cmd:flash'], ['fx', 2, 'part:fxsingle'],

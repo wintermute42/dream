@@ -356,11 +356,6 @@ document.addEventListener('mouseover', ev => {
   }, 700);
 });
 document.addEventListener('pointerdown', () => { clearTimeout(tipWait); tip.style.display = 'none'; }, true);
-// a double click brings a slider home
-document.addEventListener('dblclick', ev => {
-  const el = ev.target.closest && ev.target.closest('input[type=range][data-setting]'), e = el && store.schema.value[el.dataset.setting];
-  if (e && e.d !== undefined) store.set(el.dataset.setting, e.d, { now: true });
-});
 // the keys of the stage that make sense without it: space pauses, T taps
 document.addEventListener('keydown', ev => {
   if (ev.target.closest('input[type=text], textarea, select, dialog') || ev.metaKey || ev.ctrlKey || ev.altKey) return;
@@ -368,6 +363,16 @@ document.addEventListener('keydown', ev => {
   else if (ev.key === 't' || ev.key === 'T') send({ cmd: 'tap' });
 });
 effect(() => { if (!hints.value) tip.style.display = 'none'; });
+
+// ---------- the sliders' own drawing (sliders.js), as in the old panel: zero mark and "0" button, the fill's colour
+// for how much a setting shapes the picture, a double click brings a slider home ----------
+const sliders = globalThis.DreamSliders.create({ on: k => !!store.state[k] && store.state[k] !== 'off' });
+let scanWait = 0;
+effect(() => {                                            // after rows were drawn or moved: take them in
+  store.schema.value; items.value; tray.value; section.value; v('mode');
+  clearTimeout(scanWait); scanWait = setTimeout(() => { sliders.scan(); sliders.paint(); }, 0);
+});
+store.on(() => queueMicrotask(sliders.paint));
 
 // ---------- connect ----------
 function connect() {
@@ -378,7 +383,7 @@ function connect() {
     if (m.playlists) store.list('playlists', m.playlists);
     if (m.cams) store.list('cams', m.cams);
     if (m.can) store.role(m);
-    if (m.schema) store.greet({ schema: m.schema });
+    if (m.schema) { store.greet({ schema: m.schema }); sliders.schema(m.schema); }
     if (m.state) store.apply(m.state);
     if (m.set) store.apply(m.set);
     if (m.rec) rec.value = !!m.rec.on;
