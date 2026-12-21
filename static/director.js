@@ -396,6 +396,8 @@
         if (st.part + 1 < n) st.at = now - into * st.dur - 1;
       },
       skip(now) { if (st.ch) st.at = now - st.dur; },
+      // #371: more of this – the chapter goes on from its second part once more (at most twice per chapter)
+      again(now) { if (!st.ch || (st.again || 0) >= 2) return false; st.again = (st.again || 0) + 1; st.at = now - st.dur / parts() - 1; return true; },
       // #367: what the look at the picture advises (static/apsight.js), for the rest of this chapter – true: it helps
       // here (false: nothing of the kind is left to do, the stage tries the next advice)
       sees(advice) {

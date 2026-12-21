@@ -818,6 +818,16 @@ trails are only used when ticked.
   `leads`, `held`, `touch`, `title`, `part`, `parts`, `by`, `now`, `next`, `why`, `music`, `text`) and send a wish as
   `{"cmd": "wish", "arg": {"text": "…"}}` (this Mac and Dream Control, never a guest).
 
+- **Direction – a second VJ (#371):** 🎬 beside the wish field opens a window of its own (this Mac only). It shows the
+  chapter, its parts as lights, now and next, and nine signs for what the autopilot leads (they breathe), what your
+  hand holds (✋ with the seconds left) and what it has just set (a flash). Four buttons: 👍 more of this (the chapter
+  goes on, at most twice), 👎 not this (it ends now; a language model is told to go somewhere else entirely), ⏭ next
+  chapter, 🎓 **how do you do this?** – the autopilot shows the look in up to four steps: each step lights its signs
+  and lets the controls flash on the panel, with one short sentence (Claude's stronger model, about 8 s and a cent or
+  two per lesson; without Claude the plain rule names what each led control does). A wish is typed or spoken (🎙:
+  tap, speak, tap; understood on this Mac). The wish field of the panel has 🎙 too. The window steers nothing by
+  itself: it sends the commands `wish`, `next`, `apmore`, `apless` and `apshow` over `/ctl`, as any panel may.
+
 - **Scenes, not one look (#364):** the autopilot's own chapters are scenes one can retell – concrete and strange, as
   dreams are –, each painted in another picture language (woodcut, clay stop motion, tapestry, stained glass, comic
   panel …); Claude as the director is asked for the same and told to stay away from the look image models fall into.

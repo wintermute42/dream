@@ -276,3 +276,45 @@ def test_an_endless_length_and_a_bare_chapter_are_repaired(d, server):
           "arc": "wave", "secs": float("inf"), "variations": [{"vary": "colour", "to": "vivid", "say": "c"}]}
     out = d.mod.normalise(ch)
     assert len(out) == 1 and out[0]["secs"] == 180
+
+
+# ---------- #371: the director explains how it does it ----------
+def test_an_explanation_passes_only_known_keys_and_few_steps(server):
+    d = server.director
+    out = d.explain_gate_of({"say": "x" * 500, "steps": [{"keys": ["zoom", "rm -rf", "zoom", "rot", "hue", "mix"], "say": "the camera travels"},
+                                                         {"keys": ["nonsense"], "say": "dropped"}, {"keys": ["hue"], "say": ""}, "junk",
+                                                         *[{"keys": ["hue"], "say": f"s{i}"} for i in range(9)]]})
+    assert len(out["say"]) <= 200
+    assert out["steps"][0] == {"keys": ["zoom", "rot"], "say": "the camera travels"}
+    assert len(out["steps"]) == d.EXPLAIN_STEPS and all(set(s["keys"]) <= set(d.EXPLAIN_KEYS) for s in out["steps"])
+    assert d.explain_gate_of("nonsense") == {"say": "", "steps": []}
+
+
+def test_without_a_model_the_rule_explains_what_is_led_and_acts_now(server):
+    d = server.director
+    server.hub.state.update({"zoom": 0.02, "rot": 0.0, "strength": 0.5, "depth_light": 0.0})
+    ctx = d.explain_context({"title": "A lighthouse", "leads": ["zoom", "rot", "strength", "depth_light", "bogus"], "lang": "en", "q": "how?", "id": 7})
+    assert ctx["leads"] == ["zoom", "rot", "strength", "depth_light"] and ctx["id"] == 7
+    out = d.explain_by_rule(ctx)
+    assert [s["keys"] for s in out["steps"]] == [["strength"], ["zoom"]]        # what is at zero does nothing now
+    assert out["say"] == "A lighthouse"
+
+
+def test_words_only_on_this_mac_never_asks_claude_to_explain(server, monkeypatch):
+    d = server.director
+    monkeypatch.setitem(server.hub.state, "words_local", True)
+    monkeypatch.setattr(d.claude, "ask", lambda *a, **k: (_ for _ in ()).throw(AssertionError("asked")))
+    assert d.explain_sync(d.explain_context({"leads": ["strength"]}))["by"] == "rules"
+
+
+def test_claude_explains_with_the_stronger_tier_and_no_picture(server, monkeypatch):
+    d = server.director
+    seen = {}
+    def ask(what, tier, system, content, **kw):
+        seen.update(tier=tier, content=content)
+        return {"data": {"say": "A slow fall", "steps": [{"keys": ["zoom"], "say": "the pull inwards"}]}}
+    monkeypatch.setitem(server.hub.state, "words_local", False)
+    monkeypatch.setattr(d.claude, "ask", ask)
+    out = d.explain_sync(d.explain_context({"leads": ["zoom"], "title": "T"}))
+    assert out["by"] == "claude" and out["steps"][0]["keys"] == ["zoom"]
+    assert seen["tier"] == "plan" and isinstance(seen["content"], str)
