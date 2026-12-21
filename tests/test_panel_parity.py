@@ -74,6 +74,7 @@ PHONE_ONLY = {
     "fsagain": "this page in fullscreen", "fsno": "this page in fullscreen",
     "pvbtn": "a live preview of the stage (the panel is the stage)", "pvclose": "the large live preview",
     "takectl": "this device takes over the role Dream Control", "installapp": "installs this page as an app",
+    "menubtn": "the menu of this page's head on a phone (#360)",
 }
 # Dream Control's control → the panel's control that does the same, where the two are named differently
 SAME_AS = {

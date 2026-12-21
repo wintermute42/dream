@@ -61,10 +61,10 @@ main { padding: 10px 16px 24px; display: grid; gap: 12px; }
 .lamps i.lit { opacity: 1; }
 .lamps .p-music { background: var(--music); } .lamps .p-body { background: var(--body); } .lamps .p-auto { background: var(--auto); }
 .lamps i.lit.p-music { box-shadow: 0 0 10px var(--music); } .lamps i.lit.p-body { box-shadow: 0 0 10px var(--body); } .lamps i.lit.p-auto { box-shadow: 0 0 10px var(--auto); }
-.signs { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 6px 2px 0; font-size: 13px; }
-.signs span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40ch; }
-.signs .pale { opacity: .45; }
-.signs .hot { color: #ff7a8a; }
+.signs { display: flex; flex-wrap: nowrap; gap: 16px; padding: 0 2px; font-size: 13px; height: 1.5em; overflow: hidden; }   /* one line: never grows */
+.signs span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.signs #sg-src { flex: 0 0 auto; } .signs #sg-motif { flex: 1 1 auto; }
+#status { margin: 6px 0 4px; }
 
 /* ---------- looks ---------- */
 .looks, .players .player, .stage { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
