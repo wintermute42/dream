@@ -28,6 +28,7 @@ import time
 
 import claude
 import hub
+import i18n
 import outbox
 import playlists
 import settings
@@ -389,3 +390,138 @@ def request(sock, raw) -> None:
         return
     gate["t"] = time.monotonic()
     gate["task"] = hub.live["director"] = asyncio.create_task(_run(sock, ctx))
+
+
+# ---------- #371: the director explains how it does it ----------
+# The window "Direction" asks; the answer is a few steps, each naming the controls it is about – the stage lets them
+# flash, so the explanation is seen on the panel and hardly read. Claude with the stronger tier (a VJ who teaches),
+# else the rule below. Never a picture, never more than the settings' values and the chapter's own words.
+EXPLAIN_GAP = 8.0
+EXPLAIN_STEPS = 4
+EXPLAIN_KEYS = ("prompt", "inspire", "world", "strength", "mix", "zoom", "rot", "hue", "drift", "mode", "fx_amt",
+                "depth_light", "depth_lines", "depth_tempo", "depth_move", "body_amt", "body_look", "style")
+# what each control does, said once – the rule's sentences and what the model is told
+KEY_SAYS = {
+    "prompt": "The motif: what the picture shows. Everything else is how it is shown.",
+    "inspire": "Inspirations: one or two words woven into the motif, strong at first, then settled.",
+    "world": "The style world: one picture language for the motif.",
+    "strength": "Transformation: how far each picture moves away from the last. Low keeps the motif, high dissolves it.",
+    "mix": "Dream share: how much the dream paints over the input.",
+    "zoom": "Zoom pull: the camera travels into the picture or out of it.",
+    "rot": "Rotation: the picture turns while it travels.",
+    "hue": "Colour drift: how fast the colours wander.",
+    "drift": "Drift: how freely the dream wanders away from its start.",
+    "mode": "The input: what the dream paints from.",
+    "fx_amt": "Effect strength: how much the effect takes the picture apart.",
+    "depth_light": "Depth light: light around and behind the motif, from the picture's own depth.",
+    "depth_lines": "Contours: patterns of light along the motif's edges.",
+    "depth_tempo": "Tempo of the light.",
+    "depth_move": "The way the light moves.",
+    "body_amt": "Transform the motif: how much of another material it becomes.",
+    "body_look": "The material the motif becomes.",
+    "style": "The picture style.",
+}
+RULE_ORDER = ("prompt", "world", "strength", "zoom", "rot", "hue", "depth_light", "body_amt", "fx_amt", "inspire")
+explain_gate: dict = {"t": -1e9, "task": None}
+
+EXPLAIN_SYSTEM = """You are the second VJ at Dream, a live AI dream machine (an endless image-to-image loop on a
+projector). You direct the show as an autopilot and the VJ beside you asks how you do what is on now. Teach like a
+master at the desk: show, hardly talk. Answer in at most 4 steps. Each step names one to three controls (their keys)
+and says in ONE short sentence (at most 10 words) what that control does to the picture right now and why you set it
+so - concrete, no filler, no praise. Name a control as a VJ would say it ("transformation", "zoom pull", "depth
+light"), never by its key, and give at most one number per step. Order the steps as you would build the look by
+hand. `say` is one sentence that sums the look up (at most 16 words). Use only keys from the list. Write in the
+language asked for. The controls and what they do:
+""" + "\n".join(f"- {k}: {v}" for k, v in KEY_SAYS.items())
+
+
+def explain_schema() -> dict:
+    return {"type": "object", "additionalProperties": False, "required": ["say", "steps"], "properties": {
+        "say": {"type": "string"},
+        "steps": {"type": "array", "items": {"type": "object", "additionalProperties": False, "required": ["keys", "say"],
+                  "properties": {"keys": {"type": "array", "items": {"type": "string", "enum": list(EXPLAIN_KEYS)}},
+                                 "say": {"type": "string"}}}}}}
+
+
+def explain_gate_of(out) -> dict:
+    """What an explanation may be, whoever wrote it: a sentence and at most EXPLAIN_STEPS steps with known keys."""
+    o = out if isinstance(out, dict) else {}
+    steps = []
+    for st in o.get("steps") if isinstance(o.get("steps"), list) else ():
+        if not isinstance(st, dict):
+            continue
+        keys = [k for k in (st.get("keys") if isinstance(st.get("keys"), list) else ()) if k in EXPLAIN_KEYS][:3]
+        say = _text(st.get("say"), 160)
+        if keys and say:
+            steps.append({"keys": list(dict.fromkeys(keys)), "say": say})
+    return {"say": _text(o.get("say"), 200), "steps": steps[:EXPLAIN_STEPS]}
+
+
+def explain_context(raw) -> dict:
+    r = raw if isinstance(raw, dict) else {}
+    leads = [k for k in (r.get("leads") if isinstance(r.get("leads"), list) else ()) if k in EXPLAIN_KEYS]
+    ask_id = r.get("id")
+    return {"q": _text(r.get("q"), 200), "lang": r.get("lang") if r.get("lang") in ("de", "en") else "en",
+            "title": _text(r.get("title"), 80), "now": _text(r.get("now"), 200), "why": _text(r.get("why"), 200),
+            "leads": leads,
+            "id": ask_id if isinstance(ask_id, (int, str)) and not isinstance(ask_id, bool) and len(str(ask_id)) <= 40 else None}
+
+
+def _values(keys) -> dict:
+    out = {}
+    for k in keys:
+        v = hub.state.get(k)
+        out[k] = round(v, 3) if isinstance(v, float) else _text(v, 200) if isinstance(v, str) else v
+    return out
+
+
+def explain_by_rule(ctx: dict) -> dict:
+    """Without a language model: what the controls it leads do, the ones that shape the look most first."""
+    lead = [k for k in RULE_ORDER if k in ctx["leads"]] or [k for k in RULE_ORDER if k in ("prompt", "strength", "zoom")]
+    vals, steps = _values(lead), []
+    for k in lead:
+        v = vals[k]
+        if k in ("depth_light", "body_amt", "fx_amt", "zoom", "rot", "hue") and not v:
+            continue                                   # at zero it does nothing now: nothing to show
+        if k == "inspire" and not v:
+            continue
+        steps.append({"keys": [k], "say": i18n.t(KEY_SAYS[k], lang=ctx["lang"])})
+        if len(steps) == EXPLAIN_STEPS:
+            break
+    return {"say": ctx["title"], "steps": steps}
+
+
+def explain_sync(ctx: dict) -> dict:
+    by, out = "", None
+    if not hub.state.get("words_local", False):
+        text = (f"Language: {'German' if ctx['lang'] == 'de' else 'English'}\n"
+                f"The chapter on now: {ctx['title'] or '-'}\nWhat it does now: {ctx['now'] or '-'}\n"
+                f"Its idea: {ctx['why'] or '-'}\n"
+                f"The controls you lead right now, with their values: {json.dumps(_values(ctx['leads'] or EXPLAIN_KEYS), ensure_ascii=False)}\n"
+                f"The VJ asks: {ctx['q'] or 'How do you do this?'}")
+        res = claude.ask("director", "plan", EXPLAIN_SYSTEM, text, schema=explain_schema(), max_tokens=700, timeout=30.0)
+        out = explain_gate_of((res or {}).get("data"))
+        by = "claude" if out["steps"] else ""
+    if not by:
+        out, by = explain_by_rule(ctx), "rules"
+    return {**out, "by": by}
+
+
+async def _explain_run(sock, ctx: dict) -> None:
+    try:
+        out = await asyncio.get_running_loop().run_in_executor(None, explain_sync, ctx)
+    except Exception as e:  # noqa: BLE001 - never the message (it may quote a request)
+        print("Director explains:", type(e).__name__, flush=True)
+        out = {**explain_by_rule(ctx), "by": "rules"}
+    _post(sock, {"explain": out}, ctx.get("id"))
+
+
+def explain_request(sock, raw) -> None:
+    """`{"director": {"explain": {q, lang, title, now, why, leads, id}}}` of /ctl (Control only)."""
+    ctx = explain_context(raw)
+    now = time.monotonic()
+    if (explain_gate["task"] is not None and not explain_gate["task"].done()) or now - explain_gate["t"] < EXPLAIN_GAP:
+        _post(sock, {"explain": {**explain_by_rule(ctx), "by": "rules"}}, ctx.get("id"))   # asked too fast: the rule answers
+        return
+    explain_gate["t"] = now
+    explain_gate["task"] = asyncio.create_task(_explain_run(sock, ctx))

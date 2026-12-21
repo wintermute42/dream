@@ -857,6 +857,17 @@ Leuchtspuren nimmt er nur dazu, wenn das Häkchen gesetzt ist.
   `next`, `why`, `music`, `text`) und schicken einen Wunsch als `{"cmd": "wish", "arg": {"text": "…"}}` (dieser Mac und
   Dream Control, nie ein Gast).
 
+- **Regie – ein zweiter VJ (#371):** 🎬 neben dem Wunschfeld öffnet ein eigenes Fenster (nur dieser Mac). Es zeigt das
+  Kapitel, seine Teile als Lichter, jetzt und gleich und neun Zeichen dafür, was der Autopilot führt (sie atmen), was
+  deine Hand hält (✋ mit den restlichen Sekunden) und was er gerade gesetzt hat (ein Aufblitzen). Vier Knöpfe: 👍 mehr
+  davon (das Kapitel geht weiter, höchstens zweimal), 👎 das nicht (es endet sofort; ein Sprachmodell bekommt gesagt,
+  ganz woanders hinzugehen), ⏭ nächstes Kapitel, 🎓 **wie machst du das?** – der Autopilot zeigt den Look in bis zu
+  vier Schritten: Jeder Schritt lässt seine Zeichen leuchten und die Regler am Bedienfeld aufblitzen, dazu ein kurzer
+  Satz (Claudes stärkeres Modell, etwa 8 s und ein, zwei Cent je Lektion; ohne Claude nennt die einfache Regel, was
+  jeder geführte Regler tut). Ein Wunsch wird getippt oder gesprochen (🎙: tippen, sprechen, tippen; verstanden auf
+  diesem Mac). Auch das Wunschfeld des Bedienfelds hat 🎙. Das Fenster steuert nichts selbst: Es schickt die Befehle
+  `wish`, `next`, `apmore`, `apless` und `apshow` über `/ctl`, wie jedes Bedienfeld es darf.
+
 - **Szenen statt eines Looks (#364):** Die eigenen Kapitel des Autopiloten sind Szenen, die man nacherzählen kann –
   konkret und seltsam wie Träume –, jede in einer anderen Bildsprache gemalt (Holzschnitt, Knetfiguren, Wandteppich,
   Bleiglas, Comicbild …); Claude als Regisseur bekommt denselben Auftrag und soll den Look meiden, in den Bildmodelle

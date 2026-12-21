@@ -183,6 +183,8 @@ async def ctl(sock: WebSocket):
                     hub.live["wish"] = asyncio.create_task(wish.wish(msg["wish"]))   # #296, #307: costs (Haiku)
                 if isinstance(msg.get("director"), dict) and "ask" in msg["director"]:   # #368: the next chapters (costs: Haiku)
                     director.request(sock, msg["director"]["ask"])
+                if isinstance(msg.get("director"), dict) and "explain" in msg["director"]:   # #371: how it does it (the stronger tier)
+                    director.explain_request(sock, msg["director"]["explain"])
                 if msg.get("wish_undo") is True:
                     await wish.undo()
                 if msg.get("wish_do") is True:          # #308: "Do it" under an answer from the manual

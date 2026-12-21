@@ -506,7 +506,7 @@
     <div id="autostate" role="status" aria-live="polite">Off – “🤖 Autopilot” below the preview switches it on.</div>
   </div>
   <div id="apnow" hidden aria-hidden="true"><b id="apnow_title"></b><div id="apparts"></div><i>now</i><span id="apnow_now"></span><i>next</i><span id="apnow_next"></span></div>
-  <div class="row keep"><input type="text" id="ap_wish" maxlength="300" placeholder="A wish for the autopilot – what the next chapter should show" aria-label="A wish for the autopilot" style="width:100%"></div>
+  <div class="row keep"><input type="text" id="ap_wish" maxlength="300" placeholder="A wish for the autopilot – what the next chapter should show" aria-label="A wish for the autopilot" style="flex:1;min-width:0"><button class="btn" id="ap_wishvoice" title="Hold and speak – or tap, speak, tap again">🎙</button><button class="btn" id="ap_window" title="Direction: a window of its own to work with the autopilot as with a second VJ – its plan, more or less of it, and how it does it">🎬</button></div>
   <div class="row">
     <label for="auto_level">Liveliness <span class="val" id="v-auto_level"></span></label>
     <input type="range" id="auto_level" min="0" max="1" step="0.05" value="0.5">
@@ -2192,7 +2192,7 @@
   let rec = null, chunks = [], voiceBusy = false, voiceStopWanted = false, recStart = 0, voiceTarget = 'prompt';
   // #307: the button that records shows it (not always the prompt's 🎙), and the Claude field's words go to its own line;
   // a short tap on the Claude field's 🎙 starts, a second tap stops (holding works as before)
-  const voiceBtn = () => $({ wish: 'wishvoice', topic: 'pltopicvoice' }[voiceTarget] || 'voice');
+  const voiceBtn = () => $({ wish: 'wishvoice', topic: 'pltopicvoice', apwish: 'ap_wishvoice' }[voiceTarget] || 'voice');
   const heard = text => { if (voiceTarget === 'wish' && $('wishsay')) $('wishsay').textContent = text; else $('heard').textContent = text; };
   let voiceTap = false, pressAt = 0;
   async function startVoice(e, target = 'prompt') {
@@ -2225,7 +2225,7 @@
     };
     rec.start(); recStart = performance.now();
     voiceBtn().classList.add('rec');
-    heard(voiceTarget === 'wish' ? T('Recording … let go, or tap again, to take it') : T('Recording … let go to take it'));
+    heard(voiceTarget === 'wish' || voiceTarget === 'apwish' ? T('Recording … let go, or tap again, to take it') : T('Recording … let go to take it'));
     // Released while the microphone was still being opened (e.g. the first permission prompt): stop right away.
     if (voiceStopWanted) stopVoice();
   }
@@ -2239,6 +2239,7 @@
       const r = (res.headers.get('content-type') || '').includes('json') ? await res.json() : {};
       if (r.text && voiceTarget === 'feedback') { $('heard').textContent = T('“{t}”', { t: r.text }); danceLab.voice(r.text); }
       else if (r.text && voiceTarget === 'wish') { $('heard').textContent = ''; $('wishtext').value = r.text; wishCard.ask(r.text); }
+      else if (r.text && voiceTarget === 'apwish') { $('heard').textContent = ''; apWish(r.text); }   // #371
       else if (r.text && voiceTarget === 'topic') { $('heard').textContent = T('“{t}”', { t: r.text }); $('pltopic').value = r.text.replace(/[.!?]+$/, ''); }
       else if (r.text) {                                 // #309: "kept" – not rewritten (the model declined): the words as spoken
         $('heard').textContent = r.kept && $('rewrite').checked ? T('“{t}” – taken as spoken, without rewriting.', { t: r.text }) : T('“{t}”', { t: r.text });
@@ -2250,7 +2251,7 @@
     } catch (e) { heard(T('Speech recognition not reachable: {e}', { e: e.message })); }
   }
   const stopVoice = () => {
-    if (voiceTarget === 'wish' && voiceBusy && !voiceTap && performance.now() - pressAt < 400) { voiceTap = true; return; }
+    if ((voiceTarget === 'wish' || voiceTarget === 'apwish') && voiceBusy && !voiceTap && performance.now() - pressAt < 400) { voiceTap = true; return; }
     if (voiceTap) return;                                    // tapped: the next tap stops
     if (rec && rec.state === 'recording') rec.stop();
     else if (voiceBusy) voiceStopWanted = true;
@@ -2260,6 +2261,9 @@
   $('voice').addEventListener('mouseleave', stopVoice);
   $('wishvoice').addEventListener('mousedown', e => startVoice(e, 'wish'));   // #296: a wish, spoken
   $('wishvoice').addEventListener('mouseup', stopVoice);
+  $('ap_wishvoice').addEventListener('mousedown', e => startVoice(e, 'apwish'));   // #371: a wish for the autopilot, spoken
+  $('ap_wishvoice').addEventListener('mouseup', stopVoice);
+  $('ap_window').addEventListener('click', () => window.open('/director', 'dream-director', 'width=560,height=820'));
   $('wishvoice').addEventListener('mouseleave', () => { if (!voiceTap) stopVoice(); });
   $('pltopicvoice').addEventListener('mousedown', e => startVoice(e, 'topic'));
   $('pltopicvoice').addEventListener('mouseup', stopVoice);
@@ -5211,7 +5215,7 @@
     apCatalog();
     if (!apOn()) { apAsk.wish = ''; return; }
     const got = Array.isArray(d.plan) && d.plan.length && apDir.offer(d.plan, d.by === 'claude' ? 'claude' : 'local', !!apAsk.wish);
-    if (got) { if (apAsk.wish) apDir.skip(performance.now()); apAsk.wish = ''; apAsk.failed = 0; return; }
+    if (got) { if (apAsk.wish && !apAsk.less) apDir.skip(performance.now()); apAsk.wish = ''; apAsk.less = false; apAsk.failed = 0; return; }
     if (apAsk.wish) { apWishPlain(apAsk.wish); return; }
     // nothing came, or nothing this stage can play: the rules plan – and it asks again later and later (1, 2, 4 … 16 min)
     apAsk.failed++; apAsk.at = performance.now() + Math.min(16, Math.pow(2, apAsk.failed - 1)) * 60000;
@@ -5411,9 +5415,21 @@
     if ($('auto_plan').checked) { apAsk.wish = text; apAsk.wishAt = performance.now(); apAsk.at = -1e9; apAsk.open = false; apAsk.failed = 0; }
     else apWishPlain(text);
   }
+  // #371: not this – the chapter ends now; a language model is told to go somewhere else entirely
+  function apLess() {
+    const title = ap.plan && ap.plan.say && ap.plan.say.title || '';
+    apDir.skip(performance.now()); apSay(T('not this – on to something else'));
+    if ($('auto_plan').checked && title) { apAsk.wish = `something entirely different from “${title}”: another subject, another picture language, another mood`; apAsk.wishAt = performance.now(); apAsk.at = -1e9; apAsk.open = false; apAsk.failed = 0; apAsk.less = true; }
+  }
+  function apShow(keys) {                              // the rows flash, the other panels hear it as `touch`
+    ap.touch = keys; ap.touchAt = performance.now();
+    for (const [ks, el] of AP_MARKS) if (ks.some(k => keys.includes(k))) { const e = el(); if (!e) continue; e.classList.remove('aptouch'); void e.offsetWidth; e.classList.add('aptouch'); e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); setTimeout(() => e.classList.remove('aptouch'), 1500); }
+    ap.toldKey = ''; apTell();
+  }
   function apWishPlain(text) {                         // (an answer that still comes is no longer wanted)
+    const less = apAsk.less; apAsk.less = false;
     apAsk.wish = ''; apAsk.id++; apAsk.open = false;
-    if (!apOn()) return;
+    if (!apOn() || less) return;
     apSet({ prompt: text }); ap.takeOver = true; apDir.skip(performance.now());
   }
   $('ap_wish').addEventListener('keydown', e => { if (e.key === 'Enter' && $('ap_wish').value.trim()) { apWish($('ap_wish').value); $('ap_wish').value = ''; } });
@@ -5490,6 +5506,10 @@
     if (c === 'dance_lab') danceLab.show();
     if (c === 'tap') tapBeat();                       // from the phone or a MIDI button
     if (c === 'wish' && arg && typeof arg === 'object') apWish(arg.text);   // #370
+    // #371: the window "Direction" – show these controls (a flash, nothing is set), more of this chapter, not this one
+    if (c === 'apshow' && arg && Array.isArray(arg.keys)) apShow(arg.keys.filter(k => typeof k === 'string').slice(0, 6));
+    if (c === 'apmore' && apOn() && ap.plan) apSay(apDir.again(performance.now()) ? T('more of this') : T('next chapter'));
+    if (c === 'apless' && apOn() && ap.plan) apLess();
     if (c === 'next') apNext();                        // #366: Dream had no scene to go to (no playlist runs while the autopilot directs)
     if (c === 'relieve') relieve();                    // #152: from Dream Control (guests cannot send it)
     if (c === 'relieve_undo') relieveUndo();
