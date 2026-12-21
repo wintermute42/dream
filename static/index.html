@@ -186,6 +186,7 @@
   @keyframes aptouch { 0% { opacity: 1; } 100% { opacity: 0; } }
   @keyframes aptouchbox { 0% { box-shadow: 0 0 0 2px #7ff, 0 0 22px 6px #7ff; } 100% { box-shadow: 0 0 0 4px var(--ap); } }
   @media (prefers-reduced-motion: reduce) { div.ap::before, label.ap::before { animation: none; opacity: .4; } }
+  #autostate[hidden] { display: block !important; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* still read aloud */
   #apnow { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: baseline; margin: 2px 0 6px; }
   #apnow[hidden] { display: none; }
   #apnow b { font-size: 1.05em; grid-column: 1 / -1; } #apnow i { font-style: normal; color: var(--muted); font-size: .8em; }
@@ -3984,22 +3985,23 @@
   }
   // #83: with the autopilot on, everything it may move is tinted (and its card shows 🤖); what your hand holds is
   // neutral with a ✋ for the minute it is yours. Directness, liveliness, master, MIDI and the outputs stay neutral.
+  const AP_HOLD = k => ['mode', 'prompt', 'playlist', 'world', 'world_to', 'world_mix', 'inspire', 'depth_move', 'body_look', 'style'].includes(k) ? 120000 : 60000;
   const AP_MARKS = [
     ...['strength', 'mix', 'zoom', 'rot', 'hue'].map(k => [[k], () => $(k).closest('.row')]),
-    [['drift'], () => $('driftbox')], [['mode'], () => $('modes')], [['prompt'], () => $('prompt')],
+    [['drift'], () => $('driftbox')], [['mode'], () => $('modes')], [['prompt'], () => $('prompt'), () => apFree('playlist')],
     [['playlist'], () => $('plbox')],
     [['quality'], () => $('quality'), () => apLevel() >= 0.67], [['size'], () => $('size'), () => apLevel() >= 0.67],
     [['fx', 'fx_amt', 'fx_beat'], () => $('fxtiles')],
     [['depth_light', 'depth_lines', 'depth_tempo', 'depth_move'], () => $('depth_light').closest('.row'), () => apDepthOn()],      // #349, #350
     [['body_amt', 'body_look'], () => $('body_amt').closest('.row'), () => apDepthOn()],
     [['world', 'world_to', 'world_mix'], () => $('worldband'), () => worldAuto() > 0],          // #370
-    [['inspire'], () => $('insplist').parentElement, () => !!(ap.plan && ap.plan.chapter && ap.plan.chapter.inspire.length)],
+    [['inspire'], () => $('insplist'), () => !!(ap.plan && ap.plan.chapter && ap.plan.chapter.inspire.length) && apFree('prompt') && apFree('playlist')],
   ];
   const apChips = new Map();
   function markAp() {
     const on = apOn(), cards = new Set();
     for (const [keys, el, cond] of AP_MARKS) {
-      const e = el(), mine = keys.some(k => apHands(k, k === 'mode' || k === 'prompt' || k === 'playlist' ? 120000 : 60000));
+      const e = el(), mine = keys.some(k => apHands(k, AP_HOLD(k)));
       const ap = on && !mine && (!cond || cond()), hand = on && mine;
       e.classList.toggle('ap', ap); e.classList.toggle('aphand', hand);
       if (ap || hand) cards.add(e.closest('details.sec'));
@@ -5196,7 +5198,8 @@
     apAsk.open = false;
     if (d.state === 'wait' || d.state === 'busy') { apAsk.at = performance.now() - 30000 + 1000 * Math.min(30, +d.retry || 10); return; }
     apCatalog();
-    const got = apOn() && Array.isArray(d.plan) && d.plan.length && apDir.offer(d.plan, d.by === 'claude' ? 'claude' : 'local');
+    if (!apOn()) { apAsk.wish = ''; return; }
+    const got = Array.isArray(d.plan) && d.plan.length && apDir.offer(d.plan, d.by === 'claude' ? 'claude' : 'local', !!apAsk.wish);
     if (got) { if (apAsk.wish) apDir.skip(performance.now()); apAsk.wish = ''; apAsk.failed = 0; return; }
     if (apAsk.wish) { apWishPlain(apAsk.wish); return; }
     // nothing came, or nothing this stage can play: the rules plan – and it asks again later and later (1, 2, 4 … 16 min)
@@ -5218,7 +5221,7 @@
     const res = ap.plan = apDir.step({ now, level: apLevel(), mood: ap.mood, music: apMusicNow() ? DreamMusicDesc.MOODS[ap.music] : null, visits: apVisits().length > 0, prompt: motifNow(), keep: ap.takeOver });
     ap.takeOver = false;
     keyf.hold(res.hold);                               // #364: a scene stays a scene
-    if (apAsk.wish && now - apAsk.wishAt > 25000) apWishPlain(apAsk.wish);   // no answer in time: the wish is the motif
+    if (apAsk.wish && now - apAsk.wishAt > 30000) apWishPlain(apAsk.wish);   // no answer in time: the wish is the motif
     apPlanAsk(now);
     if (res.fresh && res.say.why) apSay(res.say.why);  // #368: the director's idea, for a few seconds
     if (res.fresh) { apEye.tried.clear(); apEye.actAt = Math.max(apEye.actAt, now); try { localStorage.setItem(AP_MEMORY, JSON.stringify(apDir.memory())); } catch (e) { /* no storage: it remembers for this page */ } }
@@ -5343,15 +5346,13 @@
   //   on · level (the slider) · mood (where it is right now, 0..1) · leads: the settings it steers now · held: the
   //   settings a hand holds, with the seconds until it takes them back · touch: what it has just set (for a flash) ·
   //   title, part, parts, by ('rules' | 'claude' | 'local'), now, next, why: the chapter · music · text: all of it in a line
-  const AP_HOLD = k => ['mode', 'prompt', 'playlist', 'world', 'world_to', 'world_mix', 'inspire'].includes(k) ? 120000 : 60000;
   function apState() {
     const on = apOn(), now = performance.now(), leads = [], held = {};
     if (on) for (const [keys, , cond] of AP_MARKS) {
       if (keys[0] === 'playlist' || keys[0] === 'quality' || keys[0] === 'size' || (cond && !cond())) continue;
-      const hand = keys.map(h => ap.manual[h] || 0).reduce((x, y) => Math.max(x, y), 0);
       for (const k of keys) {
         if (k === 'fx' || k === 'fx_beat') continue;   // the effects are the stage's own: `fx_amt` stands for them
-        const left = hand ? AP_HOLD(k) - (now - hand) : 0;
+        const left = Math.max(...keys.map(h => ap.manual[h] ? AP_HOLD(h) - (now - ap.manual[h]) : 0));
         if (left > 0) held[k] = Math.ceil(left / 1000); else leads.push(k);
       }
     }
@@ -5399,7 +5400,11 @@
     if ($('auto_plan').checked) { apAsk.wish = text; apAsk.wishAt = performance.now(); apAsk.at = -1e9; apAsk.open = false; apAsk.failed = 0; }
     else apWishPlain(text);
   }
-  function apWishPlain(text) { apAsk.wish = ''; apSet({ prompt: text }); ap.takeOver = true; apDir.skip(performance.now()); }
+  function apWishPlain(text) {                         // (an answer that still comes is no longer wanted)
+    apAsk.wish = ''; apAsk.id++; apAsk.open = false;
+    if (!apOn()) return;
+    apSet({ prompt: text }); ap.takeOver = true; apDir.skip(performance.now());
+  }
   $('ap_wish').addEventListener('keydown', e => { if (e.key === 'Enter' && $('ap_wish').value.trim()) { apWish($('ap_wish').value); $('ap_wish').value = ''; } });
   function apTick() {
     const on = apOn(), now = performance.now();
@@ -5407,7 +5412,7 @@
     $('autobtn').setAttribute('aria-pressed', String(on));
     $('autobtn').textContent = on ? T('🤖 Autopilot: ON') : '🤖 Autopilot';
     if (!on) {
-      apStyle = ''; apSpeed();
+      apStyle = ''; apSpeed(); apAsk.wish = '';
       if (ap.wasOn) { ap.wasOn = false; ap.said = ''; ap.plan = null; ap.worldGo = null; ap.layer = null; apDir.reset(); apRest(); $('autostate').textContent = T('Off – “🤖 Autopilot” below the preview switches it on.'); ap.said = T('Autopilot off'); sendCtl({ cmd: 'autostate', arg: { ...apState(), text: ap.said } }); ap.said = ''; $('apnow').hidden = true; $('autostate').hidden = false; }
       return;
     }

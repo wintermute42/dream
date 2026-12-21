@@ -131,12 +131,13 @@ WORLD_STEP = 0.25                                  # seconds between two steps o
 WORLD_STAY = 0.4                                   # the share of its time a world is shown alone
 WORLD_HAND = 180.0                                 # seconds the drift waits after a hand on the worlds
 drift: dict = {"left": None, "stay_from": None, "wait_until": 0.0, "at": None, "hand": False, "own": False, "told": None,
-               "auto": False}                      # #370: the last change of the worlds was the autopilot's, not a hand's
+               "auto": False, "by_auto": False}    # #370: the last change of the worlds was the autopilot's, not a hand's
 
 
 def _world_hand() -> None:
     if not drift["own"]:                           # (not the drift's own step)
         drift["hand"] = True
+        drift["auto"] = drift["by_auto"]
 
 
 for _k in WORLD_KEYS:
