@@ -736,8 +736,9 @@ only (not over Wi-Fi).
 What has no effect right now stays in its place, greyed, with the reason. With the autopilot on, a cyan mark and 🤖 show
 what it leads, ✋ with the seconds left what you took from it for a while; in its area stand the chapter's title, its
 parts as a row of lights, and what it does now and next. Space pauses, T taps,
-a double click brings a slider home. The preview grows with the window (a click on it does nothing); “↗ Window” opens the picture in a
-window of its own, F there is fullscreen. “💬 Hints” at the top switches the
+a double click brings a slider home. The preview grows with the window (a click on it does nothing); The commands under the picture are signs in one row, their words are in the hints. “↗” opens the picture in a
+window of its own, F there is fullscreen. Without an open stage the preview says so: the stage paints, plays and makes
+pictures, the panel only steers it. While a picture or clip is being made, the line at the top says how far it is. “💬 Hints” at the top switches the
 explanations under the mouse on or off. **Limits for now:** a row with a dashed frame and “old panel” is not built here
 yet – the playlist editor, the movement pages and the table of what a movement does, the device cards (MIDI,
 sensors, wristband, knob box), the cloud GPU, measuring and the links for guests are still only in the old panel. There is no command field, no window of its own for

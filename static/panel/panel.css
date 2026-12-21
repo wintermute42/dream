@@ -20,7 +20,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .btn:focus-visible, .it :focus-visible { outline: 2px solid var(--c, var(--accent)); outline-offset: 2px; }
 .btn.on, .it button.on, .seg button.on { background: var(--c, var(--accent)); color: #14101c; border-color: var(--c, var(--accent)); font-weight: 600; }
 /* the picture's column takes most of what a larger window adds, the detail tray the rest */
-.cols { display: grid; grid-template-columns: minmax(308px, 1fr) 296px 280px 240px minmax(248px, .6fr); gap: 10px; padding: 12px 14px 14px; min-height: 0; }
+.cols { display: grid; grid-template-columns: minmax(340px, 1fr) 296px 276px 236px minmax(224px, .6fr); gap: 10px; padding: 12px 14px 14px; min-height: 0; }
 .col { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 9px; min-height: 0; overflow: hidden; }
 .col[data-col=input] { --c: var(--c-input); } .col[data-col=dream] { --c: var(--c-dream); } .col[data-col=fx] { --c: var(--c-fx); }
 .col[data-col=input], .col[data-col=dream], .col[data-col=fx], .col.tray { background: color-mix(in srgb, var(--c) 8%, var(--panel)); border-color: color-mix(in srgb, var(--c) 55%, var(--line)); border-top: 4px solid var(--c); }
@@ -29,7 +29,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .area.player { border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 10px; padding: 8px; }
 .area .more { margin-left: auto; padding: 2px 8px; font-size: 12px; font-weight: 400; }
 /* never taller than the column has room for below the players (measured at 1440×900 and 1920×1080) */
-.frame { pointer-events: none; aspect-ratio: 16 / 9; max-width: calc((100vh - 742px) * 16 / 9); margin: 0 auto; border-radius: 8px; overflow: hidden; background: #000; border: 0; width: 100%; display: block; }
+.frame { pointer-events: none; aspect-ratio: 16 / 9; max-width: calc((100vh - 700px) * 16 / 9); margin: 0 auto; border-radius: 8px; overflow: hidden; background: #000; border: 0; width: 100%; display: block; }
 .it { display: flex; flex-direction: column; gap: 3px; min-width: 0; position: relative; }
 .it > label { font-weight: 500; display: flex; justify-content: space-between; gap: 8px; }
 .it .val { color: var(--dim); font-variant-numeric: tabular-nums; }
@@ -49,6 +49,10 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .it .resting, .resting { opacity: .45; }
 .cmds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .cmds .it button { width: 100%; padding: 8px 2px; }
+/* under the picture: the five commands as signs in one row, their words in the hint (owner 2026-12-22) – the room goes to the picture */
+.cmds.signs { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.cmds.signs .w { display: none; }
+.cmds.signs .it button { font-size: 17px; line-height: 1; padding: 7px 0; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
 .pads { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
 .pads.wide { grid-template-columns: 1fr 1fr; }
@@ -157,3 +161,15 @@ dialog::backdrop { background: rgba(5, 4, 9, .7); }
 .refthumb { width: 54px; height: 34px; object-fit: cover; border-radius: 6px; }
 /* the input's column is the fullest: a little less air between its rows gives the video's tray its last line */
 .col[data-col=input] .area { gap: 6px; }
+
+/* no stage open: said where the picture would be, with the way to open one */
+.framebox { position: relative; }
+.nostage { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  padding: 10px; text-align: center; font-size: 12px; color: var(--text); background: color-mix(in srgb, #000 70%, #e0a030); border-radius: 8px; }
+.nostage b { font-size: 14px; }
+.top .sp.busy::before { content: ''; display: inline-block; width: .7em; height: .7em; margin-right: 6px; border-radius: 50%;
+  border: 2px solid var(--dim); border-top-color: var(--text); animation: spin 1s linear infinite; vertical-align: -1px; }
+button.busy { opacity: .6; cursor: progress; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .top .sp.busy::before { animation: none; } }
+.top .sp.offline { color: var(--warn); }

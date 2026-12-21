@@ -3196,5 +3196,9 @@
  "No recording to show yet.": "Noch keine Aufnahme zum Zeigen.",
  "Opens the folder of the recordings on this Mac": "Öffnet den Ordner der Aufnahmen auf diesem Mac",
  "Window": "Fenster",
- "Opens the picture in a window of its own – for a projector or a second screen (F there = fullscreen)": "Öffnet das Bild in einem eigenen Fenster – für Beamer oder zweiten Bildschirm (dort F = Vollbild)"
+ "Opens the picture in a window of its own – for a projector or a second screen (F there = fullscreen)": "Öffnet das Bild in einem eigenen Fenster – für Beamer oder zweiten Bildschirm (dort F = Vollbild)",
+ "No stage is open – the stage paints, plays and makes. Open it with “Open the stage”.": "Keine Bühne offen – die Bühne malt, spielt und macht Bilder. Öffne sie mit „Bühne öffnen“.",
+ "No stage is open": "Keine Bühne offen",
+ "The stage paints the picture. Without it nothing moves here.": "Die Bühne malt das Bild. Ohne sie bewegt sich hier nichts.",
+ "Open the stage": "Bühne öffnen"
 }

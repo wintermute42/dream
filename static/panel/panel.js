@@ -21,6 +21,9 @@ let ws = null;
 const send = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
 const store = createStore({ send });
 store.role({ can: ['set:all'] });                       // this Mac's page; the server checks every change anyway
+// stages: how many stage windows are connected (-1 = not told yet) – the stage paints, plays and makes; without one
+// every command waits; making: what the stage says about a picture or clip being made ({text, busy})
+const stages = signal(-1), making = signal(null);
 const online = signal(false), rec = signal(false), auto = store.live('autostate', '');
 // what the autopilot tells of itself (the message autostate): the settings it leads right now, what it does and plans
 const pilot = signal({ on: false, leads: [], now: '', next: '', touch: [] }), tapText = signal(''), relief = signal(null);
@@ -92,9 +95,15 @@ const CMDS = {
   vidclear: ['✕ ' + T('Remove the video'), T('Remove the video – dreams on from the prompt'), () => send({ cmd: 'vidclear' })],
   reseed: ['🎲 ' + T('New seed'), T('Another seed, another motif'), () => store.set('seed', Math.floor(Math.random() * 2147483647), { now: true })],
 };
+// a label as its sign and its word: where a row shows signs only (under the picture), the word is in the hint
+const iw = text => { const t = String(text), i = t.indexOf(' '); return i < 0 ? t : html`${t.slice(0, i)}<span class="w">${t.slice(i)}</span>`; };
+const NO_STAGE = () => T('No stage is open – the stage paints, plays and makes. Open it with “Open the stage”.');
 function Cmd({ name }) {
-  const [text, title, run, on] = CMDS[name];
-  return html`<button type="button" id=${'cmd-' + name} class=${on && on() ? 'on' : ''} title=${title} onClick=${run}>${typeof text === 'function' ? text() : text}</button>`;
+  const [text, title, run, on] = CMDS[name], t = typeof text === 'function' ? text() : text, word = String(t).slice(String(t).indexOf(' ') + 1);
+  const busy = (name === 'makeimg' || name === 'makeclip') && making.value && making.value.busy;
+  const go = () => { if (stages.value === 0 && name !== 'output') { say(NO_STAGE(), 6000); return; } run(); };
+  return html`<button type="button" id=${'cmd-' + name} class=${[on && on() ? 'on' : '', busy ? 'busy' : ''].filter(Boolean).join(' ')} disabled=${busy}
+    aria-label=${word} title=${word + ' – ' + title} onClick=${go}>${iw(t)}</button>`;
 }
 
 // ---------- parts the page draws itself ----------
@@ -293,7 +302,7 @@ const NAMES = { picture: T('Picture and output'), music: T('Music'), body: T('Bo
 
 
 // the words of a setting drawn as one button; settings whose area already names them (no label of their own)
-const TEXTS = { running: () => ['▶ ' + T('Continue'), '⏸ ' + T('Pause')], clutch: () => ['🔓 ' + T('Clutch'), '🔒 ' + T('Clutch')],
+const TEXTS = { running: () => [iw('▶ ' + T('Continue')), iw('⏸ ' + T('Pause'))], clutch: () => ['🔓 ' + T('Clutch'), '🔒 ' + T('Clutch')],
   auto: () => ['🤖 ' + T('Autopilot: OFF'), '🤖 ' + T('Autopilot: ON')] };
 const PLAIN = ['music', 'move_mode', 'mode', 'playlist'];
 // one word where the area already says the rest: nobody reads a sentence during a show (the full label is the hint)
@@ -356,8 +365,11 @@ function Area({ id, player, children }) {
 }
 const isCmd = it => it.what.startsWith('cmd:') || it.as === 'toggle';
 function Picture() {
-  return html`<iframe class="frame" id="out" src="/output?preview" tabindex="-1" title=${T('The picture the audience sees')}></iframe>
-    <div class="cmds">${list('picture', 1, isCmd)}</div>${list('picture', 1, it => !isCmd(it))}`;
+  const none = online.value && stages.value === 0;
+  return html`<div class="framebox">${none ? html`<div class="nostage" role="alert"><b>${T('No stage is open')}</b>
+      <span>${T('The stage paints the picture. Without it nothing moves here.')}</span>
+      <a class="btn" href="/" target="dream-stage">${T('Open the stage')}</a></div>` : null}<iframe class="frame" id="out" src="/output?preview" tabindex="-1" title=${T('The picture the audience sees')}></iframe></div>
+    <div class="cmds signs">${list('picture', 1, isCmd)}</div>${list('picture', 1, it => !isCmd(it))}`;
 }
 function Input() {
   const mode = v('mode'), inTray = list('input', 1, it => it.tray === mode);
@@ -396,7 +408,8 @@ function Settings() {
 function App() {
   const lang = globalThis.I18N.lang;
   return html`<header class="top"><b ref=${el => { if (el) { el.setAttribute('translate', 'no'); el.textContent = 'Dream'; } }}></b><div id="status"></div>
-      <span class=${'sp' + (online.value ? '' : ' offline')} role="status">${online.value ? note.value : T('Dream not reachable – trying again …')}</span>
+      <span class=${'sp' + (online.value ? (stages.value === 0 ? ' offline' : making.value && making.value.busy ? ' busy' : '') : ' offline')} role="status">${!online.value ? T('Dream not reachable – trying again …')
+        : stages.value === 0 ? T('No stage is open') : making.value && making.value.busy ? making.value.text : note.value}</span>
       <span class="seg" role="group" aria-label="Language">${['de', 'en'].map(l => html`<button type="button" key=${l} class=${'btn' + (l === lang ? ' on' : '')}
         aria-pressed=${String(l === lang)} onClick=${() => globalThis.I18N.setLang(l)}>${l.toUpperCase()}</button>`)}</span>
       <button type="button" class="btn" id="relieve" title=${T('Relieve: takes back, step by step and softly, what costs the most – until Dream runs smoothly again')}
@@ -492,6 +505,9 @@ function connect() {
       if (a.on !== false && Array.isArray(a.leads)) pilot.value = { on: true, leads: a.leads, now: a.now || '', next: a.next || '', title: a.title || '', part: +a.part || 0, parts: +a.parts || 0, by: a.by || '', why: a.why || '',
         touch: Array.isArray(a.touch) ? a.touch : a.touch ? [a.touch] : [] };   // a list of the keys just set (one key in an earlier form)
     }
+    if (m.live) stages.value = +m.live.stages || 0;
+    if (m.cmd === 'makestate' && m.arg) { const was = making.value; making.value = { text: String(m.arg.text || ''), busy: !!m.arg.busy };
+      if (!m.arg.busy && was && was.busy && m.arg.text) say(String(m.arg.text), 8000); }
     if (m.gallery) gallery.value = m.gallery;
     if (m.eyes_cfg) trance.value = +m.eyes_cfg.trance_every || 0;
     if (m.claude) claudeSt.value = globalThis.ClaudeCard.say(m.claude);
