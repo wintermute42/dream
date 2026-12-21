@@ -46,6 +46,12 @@ command line for now, #231) via `dream-cloud`.
   `tests/js/you.test.mjs`). What Dreamy Eyes take for fire in their camera and what it does to them (#218) is `static/dreamfire.js`: pure, tested on painted camera pictures (`tests/js/fire.test.mjs`). A Dream started only to try Dreamy Eyes (a sandbox, a test in a browser) is started with `DREAM_AIMASK=0`: otherwise the eyes make it load the image model for their painted faces. Who computes right now (#238) is `static/compute.js` and `compute.css`: from the owner's choice, the cloud's status (`cloud.py` makes one step of what `dream-cloud status` and the renderer's `/health` report: `render.progress`) and the bridge switch it tells where the stage's pictures are painted and draws the badge of the panel and of Dream Control – no page shows a line of a log (`tests/test_compute.py`, `tests/js/compute.test.mjs`). A model is compiled (torch.compile) only before its first picture, never beside or inside a picture: in one process that gave 0.2–0.4 pictures/s and broken pictures (cloud test 2026-11-17); afterwards PyTorch only runs what is compiled (`render._stance`), anything else is painted uncompiled and told as `unoptimized` – the Mac bridges only while the cloud cannot paint. `tls.py` makes the certificates for https in the home network (#145); `outbox.py` is the send queue of
   every connected device (#187: messages to control clients and viewers are queued with `outbox.post`/`post_frame`,
   never awaited). `dream-cloud` starts/stops the cloud GPU (scw CLI or `cloud_runpod.py`, SSH tunnel).
+- #372: the panel in three levels, to try beside the old one (`/panel`, `static/panel.html`, `static/panel/panel.js` and
+  `panel.css`, Preact on the blocks of `static/ui/`; this Mac only). What stands where is one table,
+  `static/panel/levels.js` (pure): a row is an area or a settings section, a level (1 surface, 2 detail tray, 3 settings
+  page) and a setting, a command (`cmd:…`) or a part (`part:…`); `todo` marks what only the old panel has so far. A new
+  setting gets a row there (`tests/test_panel_levels.py`); a move between levels is that one line. The old panel stays
+  unchanged and holds the stage.
 - #291: the new panel, a prototype beside the old one (`/console`, `static/console.html`, `console.js`, `console.css`; its
   rules pure in `static/consolecore.js` – `tests/js/consolecore.test.mjs`): the picture (the output window in a frame),
   looks on pads (`looks.py`: four fixed looks that set only the sliders and the camera, own looks in the config folder;

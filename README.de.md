@@ -743,6 +743,29 @@ eines Tieres können Muster und Material liegen. Beim ersten Mal läuft die Kame
 Tiefenmodell geladen ist. Wer weit hinten zwischen Näheren steht, bekommt wenig Material. Mehrere Menschen gehen;
 mehr als vier Gesichter werden nicht einzeln geschützt.
 
+### Das Bedienfeld in drei Ebenen (zum Ausprobieren)
+
+Ein drittes Bedienfeld neben den beiden anderen, zum Ausprobieren, bevor irgendetwas das alte ersetzt (#372): ein
+Bildschirm, nichts klappt oder scrollt. **Öffnen:** `http://127.0.0.1:7860/panel` in einem eigenen Fenster, das alte
+Bedienfeld bleibt in einem anderen Fenster offen (dort lebt die Bühne – ohne sie wartet das Bild im neuen Bedienfeld).
+Beide steuern denselben Traum. Eine Seite nur für diesen Mac (nicht übers WLAN).
+
+- **Ebene 1 – die Oberfläche:** was du im laufenden Betrieb brauchst, immer im Blick: das Bild mit Pause, Neu, Blackout,
+  Aufnahme und Master; Musik, Körper und Autopilot; dann drei Spalten, jede mit ihrer Farbe – **Eingang und Motiv**
+  (grün), **Traum** mit seinen sechs großen Reglern (violett), **Effekte**, Tiefenlicht, Motiv verwandeln und die Szenen
+  (orange).
+- **Ebene 2 – das Detail-Fach:** die Spalte rechts. „mehr ›“ an einem Bereich legt dessen seltenere Einstellungen
+  dorthin; es verdeckt nichts und bleibt, bis du einen anderen Bereich wählst. Das Fach nimmt die Farbe des Bereichs an.
+  📌 holt eine einzelne Einstellung dauerhaft auf die Oberfläche (in diesem Browser gemerkt), 📌 dort legt sie zurück.
+- **Ebene 3 – ⚙ Einstellungen:** was du kaum je änderst, in Bereichen: Rechnen, Ausgabe, Geräte, Raumlicht, Claude,
+  Gäste und Fenster.
+
+Was gerade nicht wirkt, bleibt an seinem Platz, grau, mit dem Grund. „💬 Hinweise“ oben schaltet die Erklärungen unter
+der Maus an oder aus. **Grenzen vorerst:** Eine Zeile mit gestricheltem Rahmen und „altes Bedienfeld“ ist hier noch
+nicht gebaut – die Galerie, der Clip-Player, die Stil-Liste, die Szenen-Tasten, der Playlist-Editor, die
+Bewegungs-Seiten, die Geräte-Karten und die Links für Gäste gibt es noch nur im alten Bedienfeld. Es gibt noch kein
+Befehlsfeld, kein eigenes Fenster für das Fach und keine Tablet-Ansicht.
+
 ### Das neue Bedienfeld (Prototyp)
 
 Ein zweites Bedienfeld neben dem alten, gebaut nach dem Bedienkonzept „Dream als Instrument“ (#291, Teil 1). Das alte
@@ -4684,7 +4707,8 @@ Bühne nach ihrem Code fragen.
 Seite findet die Bühne, die sie geöffnet hat, und merkt, wenn sie neu geladen wird; wer den Schlag gibt, wenn die Uhr
 des Tanzes und die der Musik verglichen werden; und dass die Seite von Dream Dance keinen eigenen Socket und keine
 eigene Kamera öffnet. `tests/js/movement.test.mjs` spielt auch die Kupplung (ein in einer Drittelsekunde, aus gleitend in 1,5 s,
-ohne Sprung) und den Tanz auf der Grundlage. Das neue Bedienfeld (#291): `node --test tests/js/consolecore.test.mjs` prüft
+ohne Sprung) und den Tanz auf der Grundlage. Das Bedienfeld in drei Ebenen (#372): `node --test tests/js/panellevels.test.mjs` prüft seine Tabelle (jede Zeile hat einen Platz, 📌 bewegt nur
+eine Zeile des Detail-Fachs), `tests/test_panel_levels.py`, dass jede Einstellung eine Zeile hat und die Seite nur diesem Mac gehört. Das neue Bedienfeld (#291): `node --test tests/js/consolecore.test.mjs` prüft
 seine Regeln (die Hauptregler und ihre Einstellungen, höchstens drei Effektgruppen, wer einen Regler
 bewegt und die Balken von Musik und Körper), `tests/test_looks.py` die Looks (die festen stellen nur die Regler und die
 Kamera, eigene merken den Stand und holen ihn zurück, eine kaputte Datei, der Übergang, und dass nur dieser Mac und Dream

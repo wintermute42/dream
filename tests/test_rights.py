@@ -51,6 +51,7 @@ HTTP = {
     ("GET", "/dance"): ("/dance", {"local"}),            # #251: the page of Dream Dance is this Mac's
     ("GET", "/flowtrack"): ("/flowtrack", {"local"}),    # #252: … and so is the page of Flowtrack
     ("GET", "/console"): ("/console", {"local"}),        # #291: … and the new panel (prototype)
+    ("GET", "/panel"): ("/panel", {"local"}),            # #372: … and the panel in three levels
     ("GET", "/eyes"): ("/eyes", {"local", "control", "eyes"}),
     ("GET", "/window"): ("/window", {"local", "control", "window"}),
     ("GET", "/control"): ("/control", LC),

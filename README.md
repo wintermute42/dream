@@ -713,6 +713,29 @@ material can lie. The first time the camera runs without rings until the depth m
 is loaded. People far back among others who stand nearer get little material. Several people work; more than four
 faces are not protected one by one.
 
+### The panel in three levels (to try out)
+
+A third panel beside the two others, to try before anything replaces the old one (#372): one screen, nothing folds or
+scrolls. **Open it:** `http://127.0.0.1:7860/panel` in a window of its own, with the old panel open in another window
+(the stage lives there – without it the picture in the new panel waits). Both steer the same dream. A page of this Mac
+only (not over Wi-Fi).
+
+- **Level 1 – the surface:** what you use while the dream runs, always in view: the picture with pause, new, blackout,
+  recording and master; music, body and autopilot; then three columns, each with its colour – **input and motif**
+  (green), **dream** with its six big sliders (violet), **effects**, depth light, the motif transformed and the scenes
+  (orange).
+- **Level 2 – the detail tray:** the column on the right. “more ›” on an area puts its rarer settings there; it covers
+  nothing and stays until you choose another area. The tray takes that area's colour. 📌 brings a single setting onto the
+  surface for good (kept in this browser), 📌 there puts it back.
+- **Level 3 – ⚙ Settings:** what you hardly ever change, in sections: computing, output, devices, room light, Claude,
+  guests and windows.
+
+What has no effect right now stays in its place, greyed, with the reason. “💬 Hints” at the top switches the
+explanations under the mouse on or off. **Limits for now:** a row with a dashed frame and “old panel” is not built here
+yet – the gallery, the clip player, the style list, the scene pads, the playlist editor, the movement pages, the device
+cards and the links for guests are still only in the old panel. There is no command field, no window of its own for
+the tray and no tablet view yet.
+
 ### The new panel (prototype)
 
 A second panel beside the old one, built after the control concept “Dream as an instrument” (#291, part 1). The old
@@ -4368,7 +4391,8 @@ fingerprint (only code changes it; every role may ask), the note on an operated 
 page finds the stage that opened it and notices when it is reloaded, who gives the beat when the dancer's clock and
 the music's are compared, and that the page of Dream Dance opens no socket and no camera of its own;
 `tests/js/movement.test.mjs` also plays the clutch (in within a third of a second, out gliding in 1.5 s, without a step) and the
-dance on top of the base. The new panel (#291): `node --test tests/js/consolecore.test.mjs` checks its rules (the main
+dance on top of the base. The panel in three levels (#372): `node --test tests/js/panellevels.test.mjs` checks its table (every row has a place, a pin moves only
+a row of the detail tray), `tests/test_panel_levels.py` that every setting has a row and that the page is this Mac's. The new panel (#291): `node --test tests/js/consolecore.test.mjs` checks its rules (the main
 sliders and their settings, at most three effect groups, who moves a slider and the bars of
 music and body), `tests/test_looks.py` the looks (the fixed ones set only the sliders and the camera, own ones keep and
 bring back the stand, a broken file, the transition, and that only this Mac and Dream Control play, keep or delete one);

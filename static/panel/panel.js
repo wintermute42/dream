@@ -1,0 +1,273 @@
+// #372: the panel in three levels – drawn from the table static/panel/levels.js and the settings' schema with the
+// building blocks of static/ui/. It talks to Dream over /ctl like every panel: it hears the shared state and sends
+// changes and commands; the picture is the output window's (/output in a frame). The stage keeps running in its own
+// window (the old panel), which stays as it is.
+//
+// Level 1 is always in view; "more ›" at an area puts its level-2 rows into the detail tray, a column of its own that
+// covers nothing and changes only by the owner's click; level 3 is the settings dialog. A 📌 at a tray row brings it
+// onto the surface (kept per device). What has no effect right now stays in place, greyed, with the reason.
+import { html, render, signal, computed, effect } from '../ui/ui.js';
+import { createStore } from '../ui/store.js';
+import { Setting } from '../ui/setting.js';
+import { AREAS, SECTIONS, ITEMS, placed, rows, flip, idOf, settingOf, areaOf } from './levels.js';
+
+const T = (t, v) => globalThis.I18N.t(t, v);
+const pref = globalThis.DreamCommon.prefs('dream-panel-');
+const C = globalThis.DreamConsole, Inspire = globalThis.DreamInspire;
+globalThis.I18N.apply();
+
+// ---------- the line to Dream ----------
+let ws = null;
+const send = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
+const store = createStore({ send });
+store.role({ can: ['set:all'] });                       // this Mac's page; the server checks every change anyway
+const online = signal(false), rec = signal(false), auto = store.live('autostate', '');
+const v = k => store.value(k).value;
+
+// ---------- what the owner arranged on this device ----------
+const read = (k, d) => { try { const x = JSON.parse(pref(k)); return x == null ? d : x; } catch (e) { return d; } };
+const pins = signal(read('pins', [])), tray = signal(pref('tray') || 'light'), hints = signal(pref('hints') !== '0');
+const section = signal(''), items = computed(() => placed(pins.value));
+const pin = id => { pins.value = flip(pins.value, id); pref('pins', JSON.stringify(pins.value)); };
+const openTray = id => { tray.value = id; pref('tray', id); };
+
+// ---------- what rests right now, and why (static/resting.js plus the inputs' own rules) ----------
+const ONLY = { mix: ['cam', 'img', 'vid'], zoom: ['dream', 'img'], rot: ['dream', 'img'], hue: ['dream', 'img'],
+  edges: ['cam', 'img', 'vid'], edges_scale: ['cam', 'img', 'vid'], depth_shape: ['cam', 'img', 'vid'], depth_shape_scale: ['cam', 'img', 'vid'] };
+const resting = computed(() => {
+  const mode = v('mode'), input = mode !== 'dream', out = {};
+  const r = globalThis.DreamResting.reasons({ ai: +v('strength') === 0 ? 'off' : 'paints', input, edges: v('edges'), pose: v('pose'),
+    depth: v('depth_shape'), style: !!v('style'), ref: !!v('style_ref') });
+  for (const k in r) out[k] = r[k] === 'off' ? T('AI rests') : r[k] === 'switch' ? T('switched off') : T('no effect');
+  const e = store.schema.value.mode, name = e && e.names ? T((e.names.find(n => n[0] === mode) || [0, mode])[1]) : mode;
+  for (const k in ONLY) if (!ONLY[k].includes(mode)) out[k] = T('not with “{input}”', { input: name });
+  if (!String(v('fx') || '')) out.fx_amt = T('no effect on');
+  return out;
+});
+
+// ---------- commands: one-off actions ----------
+const makePrompt = () => Inspire.prompt(store.state.prompt, Inspire.track(null, store.state.inspire, 0, false), 0);
+const CMDS = {
+  restart: ['🎲 ' + T('New'), T('Start the dream anew'), () => send({ cmd: 'restart' })],
+  blackout: ['■ ' + T('Blackout'), T('Master to black and back to the brightness before'), () => send({ cmd: 'blackout' })],
+  rec: ['● ' + T('Record'), T('Record what the audience sees as a video'), () => send({ cmd: 'rec', arg: 'toggle' }), () => rec.value],
+  output: ['⧉ ' + T('Output'), T('Pure picture output for a projector or a second screen'), () => window.open('/output', 'dream-output', 'popup,width=960,height=540')],
+  tap: ['👆 ' + T('Tap'), T('Tap on the beat, starting on the one'), () => send({ cmd: 'tap' })],
+  tapoff: ['✕', T('End tap tempo: only the music\'s beats again'), () => send({ cmd: 'tapoff' })],
+  next: ['⏭ ' + T('Next'), T('Next scene'), () => send({ cmd: 'next' })],
+  fxnew: ['🎲', T('A new, fitting mix of 2–3 effects'), () => send({ cmd: 'fx', arg: 'new' })],
+  fxoff: [T('All off'), T('All effects off'), () => store.set('fx', '', { now: true })],
+  jolt: ['🌀 ' + T('Jolt'), T('One jolt of rotation through the picture'), () => send({ cmd: 'jolt', arg: 0.7 })],
+  flash: ['⚡ ' + T('Flash'), T('One flash of light'), () => send({ cmd: 'flash', arg: 0.7 })],
+  makeimg: ['✨ ' + T('Make a picture'), T('Make a picture from the prompt'), () => send({ cmd: 'make', arg: { kind: 'img', prompt: makePrompt() } })],
+  makeclip: ['✨ ' + T('Make a clip'), T('Make a clip from the dream'), () => send({ cmd: 'make', arg: { kind: 'clip', prompt: makePrompt() } })],
+  imgclear: ['✕ ' + T('Remove the picture'), T('Remove the picture – dreams on from the prompt'), () => send({ cmd: 'imgclear' })],
+  vidclear: ['✕ ' + T('Remove the video'), T('Remove the video – dreams on from the prompt'), () => send({ cmd: 'vidclear' })],
+  reseed: ['🎲 ' + T('New seed'), T('Another seed, another motif'), () => store.set('seed', Math.floor(Math.random() * 2147483647), { now: true })],
+};
+function Cmd({ name }) {
+  const [text, title, run, on] = CMDS[name];
+  return html`<button type="button" id=${'cmd-' + name} class=${on && on() ? 'on' : ''} title=${title} onClick=${run}>${text}</button>`;
+}
+
+// ---------- parts the page draws itself ----------
+const FX_NAMES = { kaleido: T('Kaleidoscope'), mandala: T('Mandala'), mirror: T('Mirror'), tunnel: T('Tunnel'), waves: T('Waves'), feedback: T('Feedback'),
+  trails: T('Afterglow'), pixel: T('Pixel'), raster: T('Grid'), rgb: T('RGB shift'), glitch: T('Glitch'), hue: T('Colour rotation') };
+const GROUP_NAMES = { symmetry: ['❄️', T('Symmetry')], space: ['🌀', T('Space')], afterglow: ['♾️', T('Afterglow')], glitch: ['👾', T('Glitch')], colour: ['🎨', T('Colour')] };
+const fxPick = read('fxpick', {});
+const PARTS = {
+  autostate: () => html`<div class="says" id="autostate" role="status">${auto.value || T('Runs Dream by itself, led by the music.')}</div>`,
+  // the five effect groups: a group's key is lit while one of its effects is on
+  fxgroups: () => {
+    const fx = v('fx'), on = C.groupsOn(fx);
+    return html`<div class="pads" id="fxgroups">${C.GROUPS.map(g => html`<button type="button" key=${g.id} data-group=${g.id}
+      class=${on.includes(g.id) ? 'on' : ''} title=${g.fx.map(e => FX_NAMES[e]).join(' · ')}
+      onClick=${() => store.set('fx', C.toggleGroup(fx, g.id, fxPick), { now: true })}>${GROUP_NAMES[g.id][0]}<br/>${GROUP_NAMES[g.id][1]}</button>`)}</div>`;
+  },
+  // the twelve effects one by one (at most three groups at once, of alike effects only one: consolecore.js)
+  fxsingle: () => {
+    const fx = v('fx'), cur = String(fx || '').split('+');
+    const flipFx = e => {
+      const next = C.toggleEffect(fx, e);
+      if (next.split('+').includes(e)) { fxPick[C.groupOf(e)] = e; pref('fxpick', JSON.stringify(fxPick)); }
+      store.set('fx', next, { now: true });
+    };
+    return html`<label>${T('The twelve effects one by one')}</label><div class="pads wide" id="fxsingle">${C.ALL_FX.map(e => html`<button type="button"
+      key=${e} data-fx=${e} class=${cur.includes(e) ? 'on' : ''} onClick=${() => flipFx(e)}>${FX_NAMES[e]}</button>`)}</div>`;
+  },
+  // inspirations: at most two words, a third replaces the oldest (static/inspire.js)
+  inspire: () => {
+    const words = Inspire.parse(v('inspire'));
+    const add = ev => {
+      const el = ev.currentTarget.form.elements.word, w = el.value.trim();
+      ev.preventDefault();
+      if (w && !words.some(x => x.toLowerCase() === w.toLowerCase())) store.set('inspire', Inspire.toggle(store.state.inspire, w), { now: true });
+      el.value = '';
+    };
+    return html`<label for="inspword">${T('Inspiration')}</label>
+      <form class="row" onSubmit=${add}><input type="text" id="inspword" name="word" style="flex:1" placeholder=${T('a word, then Enter')} autocomplete="off" />
+        <button type="submit" id="inspadd" title=${T('A word the dream shows clearly: strongly for a few seconds, then woven in.')}>✦</button></form>
+      <div class="chips" id="insplist">${words.length ? words.map(w => html`<button type="button" key=${w} class="on" title=${T('Fade out')}
+        onClick=${() => store.set('inspire', Inspire.toggle(store.state.inspire, w), { now: true })}>✦ ${w} ✕</button>`) : T('None active.')}</div>`;
+  },
+};
+const PART_NAMES = { outwlan: T('Output over Wi-Fi'), recreveal: T('Show the recording in the Finder'), audiofile: T('Music file and its player'),
+  movepages: T('Pages of Dream Dance and Flowtrack'), calibrate: T('Calibrate camera and projector'), dancetable: T('What a movement does (table)'),
+  wish: T('Tell Claude'), claudecheck: T('Check the sign-in'), gallery: T('Gallery and your own picture'), clip: T('Clip player and library'),
+  voice: T('Speak the prompt'), galleryclear: T('Gallery: delete all'), promptmix: T('What the AI gets'), style: T('Style model'), styleref: T('Style reference picture'),
+  depthpicture: T('The depth Dream sees'), looks: T('Scene pads'), playlistedit: T('Edit, new and AI playlist'), cloud: T('Cloud GPU: start and delete'),
+  measure: T('Measure'), midi: T('MIDI: learn and forget'), sensors: T('Sensors: learn, hit target'), wearables: T('Wristband and receiver'),
+  knobs: T('Knob box'), links: T('Dream Control, Dreamy Eyes, dream windows, guests'), trance: T('Trance of Dreamy Eyes') };
+// the areas' and sections' names (the table keeps ids; the words are the page's, so the translation check sees them)
+const NAMES = { picture: T('Picture and output'), music: T('Music'), body: T('Body'), auto: T('Autopilot'), input: T('Input and motif'),
+  dream: T('Dream'), fx: T('Effects'), light: T('Depth light'), material: T('Transform the motif'), scenes: T('Scenes and playlists'),
+  compute: T('Computing'), output: T('Output'), devices: T('Devices'), roomlight: T('Room light'), claude: T('Claude'), guests: T('Guests and windows') };
+
+
+// the words of a setting drawn as one button; settings whose area already names them (no label of their own)
+const TEXTS = { running: () => ['▶ ' + T('Continue'), '⏸ ' + T('Pause')], clutch: () => ['🔓 ' + T('Clutch'), '🔒 ' + T('Clutch')],
+  auto: () => ['🤖 ' + T('Autopilot: OFF'), '🤖 ' + T('Autopilot: ON')] };
+const PLAIN = ['music', 'move_mode', 'mode', 'playlist'];
+
+// ---------- one row of the table ----------
+function label(it) {
+  const k = settingOf(it), e = k && store.schema.value[k];
+  if (e) return T(e.label || k);
+  const name = it.what.split(':')[1];
+  return it.what.startsWith('cmd:') ? CMDS[name][0] : PART_NAMES[name] || name;
+}
+function Item({ it, inTray }) {
+  const id = idOf(it), k = settingOf(it), why = k ? resting.value[k] : '';
+  const cls = ['it', PLAIN.includes(k) ? 'plain' : '', it.big ? 'big' : '', it.pinned ? 'pinned' : '', why !== undefined && why !== '' ? 'rests' : '', inTray || it.pinned ? 'haspin' : ''].filter(Boolean).join(' ');
+  const pinBtn = (inTray || it.pinned) && !it.todo ? html`<button type="button" class=${'pin' + (pins.value.includes(id) ? ' on' : '')} data-pin=${id}
+    title=${pins.value.includes(id) ? T('On the surface. Put it back into the detail tray') : T('Bring onto the surface: then it is always in view')}
+    onClick=${() => pin(id)}>📌</button>` : null;
+  if (it.todo) return html`<div class="it todo" data-item=${id} title=${T('Not in this panel yet – the old panel has it.')}><span>${label(it)}</span><small>${T('old panel')}</small></div>`;
+  let body;
+  if (it.what.startsWith('cmd:')) body = html`<${Cmd} name=${it.what.slice(4)} />`;
+  else if (it.what.startsWith('part:')) body = PARTS[it.what.slice(5)]();
+  else body = html`<${Setting} store=${store} name=${k} as=${it.as} only=${it.only} texts=${TEXTS[k] && TEXTS[k]()} />`;
+  return html`<div class=${cls} data-item=${id} title=${why ? T('No effect right now: {why}. The control keeps its value.', { why }) : undefined}>
+    ${body}${why ? html`<small class="hint">${why}</small>` : null}${pinBtn}</div>`;
+}
+const list = (where, level, test = () => true) => rows(items.value, where, level).filter(test).map(it => html`<${Item} key=${idOf(it)} it=${it} />`);
+
+// ---------- the areas of the surface ----------
+function Area({ id, player, children }) {
+  const a = areaOf(id), more = ITEMS.some(it => it.where === id && it.level === 2);
+  const style = a.colour ? { '--c': `var(--c-${a.colour})` } : undefined;
+  return html`<section class=${'area' + (player ? ' player' : '')} data-area=${id} style=${style}>
+    <h3>${NAMES[a.id]}${more ? html`<button type="button" class=${'btn more' + (tray.value === id ? ' on' : '')} data-more=${id}
+      title=${T('The rarer settings of “{a}” in the detail tray', { a: NAMES[a.id] })} onClick=${() => openTray(id)}>${T('more ›')}</button>` : null}</h3>
+    ${children || (player ? html`<div class="cmdrow">${list(id, 1, isCmd)}</div>${list(id, 1, it => !isCmd(it))}` : html`${list(id, 1, it => !isCmd(it))}<div class="cmdrow">${list(id, 1, isCmd)}</div>`)}</section>`;
+}
+const isCmd = it => it.what.startsWith('cmd:') || it.as === 'toggle';
+function Picture() {
+  return html`<iframe class="frame" id="out" src="/output" title=${T('The picture the audience sees')}></iframe>
+    <div class="cmds">${list('picture', 1, isCmd)}</div>${list('picture', 1, it => !isCmd(it))}`;
+}
+function Input() {
+  const mode = v('mode'), inTray = list('input', 1, it => it.tray === mode);
+  return html`<${Area} id="input">
+    ${list('input', 1, it => it.what === 'mode')}
+    <div class="trayslot" id="inputtray">${inTray.length ? inTray : html`<span class="none">${T('Paints only from the motif and the last picture.')}</span>`}</div>
+    ${list('input', 1, it => it.what !== 'mode' && !it.tray)}<//>`;
+}
+function Dream() {
+  return html`<${Area} id="dream">${list('dream', 1, it => it.big)}<div class="two">${list('dream', 1, it => !it.big)}</div><//>`;
+}
+function Tray() {
+  const a = areaOf(tray.value) || areaOf('light'), all = rows(items.value, a.id, 2).concat(rows(items.value, a.id, 1).filter(it => it.pinned));
+  const style = { '--c': a.colour ? `var(--c-${a.colour})` : 'var(--accent)' };
+  const ordered = ITEMS.filter(it => it.where === a.id && it.level === 2).map(it => all.find(x => x.what === it.what)).filter(Boolean);
+  return html`<div class="col tray" id="tray" data-tray=${a.id} style=${style}>
+    <section class="area"><h3>${T('Detail')}<small>${T('changed more rarely')}</small></h3>
+      <select id="traypick" aria-label=${T('Detail of')} value=${a.id} onChange=${ev => openTray(ev.currentTarget.value)}>
+        ${AREAS.filter(x => ITEMS.some(it => it.where === x.id && it.level === 2)).map(x => html`<option key=${x.id} value=${x.id}>${NAMES[x.id]}</option>`)}</select></section>
+    <div class="traybody">${ordered.map(it => (it.pinned
+      ? html`<div class="it todo" key=${idOf(it)} data-item=${'tray-' + idOf(it)}><span>${label(it)}</span><button type="button" class="pin on" style="position:static"
+          data-pin=${idOf(it)} title=${T('On the surface. Put it back into the detail tray')} onClick=${() => pin(idOf(it))}>📌</button></div>`
+      : html`<${Item} key=${idOf(it)} it=${it} inTray=${true} />`))}</div>
+    <p class="hint">${T('Stays until you choose another one. Covers nothing. 📌 brings a setting onto the surface.')}</p></div>`;
+}
+function Settings() {
+  const cur = section.value;
+  if (!cur) return null;
+  return html`<dialog id="settings" ref=${el => { if (el && !el.open) el.showModal(); }} onClose=${() => { section.value = ''; }}
+      onClick=${ev => { if (ev.target === ev.currentTarget) ev.currentTarget.close(); }}>
+    <div class="dhead"><h2>⚙ ${T('Settings')}</h2><button type="button" class="btn" id="settingsclose" aria-label=${T('Close')} onClick=${ev => ev.currentTarget.closest('dialog').close()}>✕</button></div>
+    <div class="setpage"><nav class="setnav" aria-label=${T('Sections')}>${SECTIONS.map(s => html`<button type="button" key=${s.id} data-section=${s.id}
+      aria-current=${String(s.id === cur)} onClick=${() => { section.value = s.id; }}>${NAMES[s.id]}</button>`)}</nav>
+      <div class="setbody">${list(cur, 3)}</div></div></dialog>`;
+}
+function App() {
+  const lang = globalThis.I18N.lang;
+  return html`<header class="top"><b ref=${el => { if (el) { el.setAttribute('translate', 'no'); el.textContent = 'Dream'; } }}></b><div id="status"></div>
+      <span class=${'sp' + (online.value ? '' : ' offline')}>${online.value ? '' : T('Dream not reachable – trying again …')}</span>
+      <span class="seg" role="group" aria-label="Language">${['de', 'en'].map(l => html`<button type="button" key=${l} class=${'btn' + (l === lang ? ' on' : '')}
+        aria-pressed=${String(l === lang)} onClick=${() => globalThis.I18N.setLang(l)}>${l.toUpperCase()}</button>`)}</span>
+      <button type="button" class="btn" id="relieve" title=${T('Relieve: takes back, step by step and softly, what costs the most – until Dream runs smoothly again')}
+        onClick=${() => send({ cmd: 'relieve' })}>🔮 ${T('Relieve')}</button>
+      <button type="button" class="btn" id="reset" title=${T('Everything back to its home value')} onClick=${() => send({ reset: true })}>↺ ${T('Reset')}</button>
+      <button type="button" class="btn" id="resetundo" title=${T('Undo the reset')} onClick=${() => send({ reset: 'undo' })}>↶</button>
+      <button type="button" class="btn" id="opensettings" title=${T('What you hardly ever change')} onClick=${() => { section.value = SECTIONS[0].id; }}>⚙ ${T('Settings')}</button>
+      <a class="btn" id="oldpanel" href="/" target="dream-stage" title=${T('The old panel with the stage: everything this panel does not have yet')}>${T('Old panel')}</a>
+      <button type="button" class=${'btn' + (hints.value ? ' on' : '')} id="hints" aria-pressed=${String(hints.value)}
+        title=${T('Hints while the mouse is over a control: on or off')} onClick=${() => { hints.value = !hints.value; pref('hints', hints.value ? '1' : '0'); }}>💬 ${T('Hints')}</button>
+    </header>
+    <div class="cols">
+      <div class="col" data-col="picture"><${Picture} /><${Area} id="music" player=${true} /><${Area} id="body" player=${true} /><${Area} id="auto" player=${true} /></div>
+      <div class="col" data-col="input"><${Input} /></div>
+      <div class="col" data-col="dream"><${Dream} /></div>
+      <div class="col" data-col="fx"><${Area} id="fx" /><${Area} id="light" /><${Area} id="material" /><div class="spacer"></div><${Area} id="scenes" /></div>
+      <${Tray} />
+    </div><${Settings} />`;
+}
+render(html`<${App} />`, document.getElementById('app'));
+
+// ---------- the status row (#358) ----------
+const bar = globalThis.DreamStatus.mount(document.getElementById('status'), { only: ['pause', 'auto', 'playlist', 'music', 'move', 'rec', 'master'] });
+effect(() => {
+  const it = [], move = v('move_mode');
+  if (v('running') === false) it.push(['pause', 'warn', '⏸ ' + T('Pause')]);
+  if (v('auto')) it.push(['auto', 'on', '🤖 ' + T('Autopilot')]);
+  if (v('playlist')) it.push(['playlist', 'on', '▶ ' + globalThis.I18N.name(v('playlist'))]);
+  if (v('music') && v('music') !== 'off') it.push(['music', 'on', T('♪ Music')]);
+  if (move && move !== 'off') it.push(['move', 'on', { mood: T('Mood'), flowtrack: 'Flowtrack', dance: 'Dream Dance' }[move] || move]);
+  if (rec.value) it.push(['rec', 'warn', '● ' + T('Recording')]);
+  if (+v('master') < 1) it.push(['master', 'warn', T('Master brightness {p} %', { p: Math.round(+v('master') * 100) })]);
+  bar.show(it);
+});
+
+// ---------- hints: short pop-up texts instead of a help page; one switch turns them on or off ----------
+const tip = document.getElementById('tip');
+document.addEventListener('mouseover', ev => {
+  const el = ev.target.closest && ev.target.closest('[title], [data-tip]');
+  if (el && el.hasAttribute('title')) { if (el.title) el.dataset.tip = el.title; el.removeAttribute('title'); }
+  if (!hints.value || !el || !el.dataset.tip) { tip.style.display = 'none'; return; }
+  tip.textContent = el.dataset.tip; tip.style.display = 'block';
+  const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left)) + 'px';
+  tip.style.top = (r.bottom + h + 10 > innerHeight ? r.top - h - 6 : r.bottom + 6) + 'px';
+});
+effect(() => { if (!hints.value) tip.style.display = 'none'; });
+
+// ---------- connect ----------
+function connect() {
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ctl`);
+  ws.onmessage = ev => {
+    if (typeof ev.data !== 'string') return;
+    let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+    if (m.playlists) store.list('playlists', m.playlists);
+    if (m.cams) store.list('cams', m.cams);
+    if (m.can) store.role(m);
+    if (m.schema) store.greet({ schema: m.schema });
+    if (m.state) store.apply(m.state);
+    if (m.set) store.apply(m.set);
+    if (m.rec) rec.value = !!m.rec.on;
+    if (m.cmd === 'autostate' && m.arg) store.live('autostate', m.arg.text);
+  };
+  ws.onopen = () => { online.value = true; };
+  ws.onclose = () => { ws = null; online.value = false; setTimeout(connect, 2000); };
+}
+connect();

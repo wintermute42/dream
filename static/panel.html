@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dream · Panel in three levels</title>
+<link rel="icon" type="image/svg+xml" href="/static/icons/logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/icons/favicon-32.png">
+<link rel="stylesheet" href="/static/sliders.css">
+<link rel="stylesheet" href="/static/statusbar.css">
+<link rel="stylesheet" href="/static/ui/ui.css">
+<link rel="stylesheet" href="/static/panel/panel.css">
+<script src="/static/i18n.js"></script>
+<script src="/static/common.js"></script>
+<script src="/static/reloadnote.js" data-page="panel"></script>
+<script src="/static/sliders.js"></script>
+<script src="/static/resting.js"></script>
+<script src="/static/consolecore.js"></script>
+<script src="/static/statusbar.js"></script>
+<script src="/static/inspire.js"></script>
+</head>
+<body>
+<!-- #372: the panel in three levels, beside the old panel (static/index.html stays as it is and stays the stage).
+     What is where is static/panel/levels.js; the page is drawn by static/panel/panel.js from that table and the
+     settings' schema. One fixed screen from 1440 × 900 on; nothing shows or hides by itself. -->
+<div id="app"></div>
+<div id="tip" role="tooltip"></div>
+<script type="module" src="/static/panel/panel.js"></script>
+</body>
+</html>
