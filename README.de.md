@@ -760,10 +760,12 @@ Beide steuern denselben Traum. Eine Seite nur für diesen Mac (nicht übers WLAN
 - **Ebene 3 – ⚙ Einstellungen:** was du kaum je änderst, in Bereichen: Rechnen, Ausgabe, Geräte, Raumlicht, Claude,
   Gäste und Fenster.
 
-Was gerade nicht wirkt, bleibt an seinem Platz, grau, mit dem Grund. „💬 Hinweise“ oben schaltet die Erklärungen unter
+Was gerade nicht wirkt, bleibt an seinem Platz, grau, mit dem Grund. Bei laufendem Autopiloten zeigen ein
+cyanfarbener Strich und 🤖, was er führt, ✋, was du ihm für eine Weile abgenommen hast; seine zwei Zeilen sagen, was
+er jetzt und gleich tut. Leertaste pausiert, T tippt den Takt, ein Doppelklick bringt einen Regler auf den Grundwert. „💬 Hinweise“ oben schaltet die Erklärungen unter
 der Maus an oder aus. **Grenzen vorerst:** Eine Zeile mit gestricheltem Rahmen und „altes Bedienfeld“ ist hier noch
-nicht gebaut – die Galerie, der Clip-Player, die Stil-Liste, die Szenen-Tasten, der Playlist-Editor, die
-Bewegungs-Seiten, die Geräte-Karten und die Links für Gäste gibt es noch nur im alten Bedienfeld. Es gibt noch kein
+nicht gebaut – ein eigenes Bild, das Stil-Referenzbild, Prompt sprechen, der Playlist-Editor, die Bewegungs-Seiten
+und Sets, die Geräte-Karten, die Cloud-GPU und die Links für Gäste gibt es noch nur im alten Bedienfeld. Es gibt noch kein
 Befehlsfeld, kein eigenes Fenster für das Fach und keine Tablet-Ansicht.
 
 ### Das neue Bedienfeld (Prototyp)

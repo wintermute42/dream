@@ -730,10 +730,12 @@ only (not over Wi-Fi).
 - **Level 3 – ⚙ Settings:** what you hardly ever change, in sections: computing, output, devices, room light, Claude,
   guests and windows.
 
-What has no effect right now stays in its place, greyed, with the reason. “💬 Hints” at the top switches the
+What has no effect right now stays in its place, greyed, with the reason. With the autopilot on, a cyan mark and 🤖 show
+what it leads, ✋ what you took from it for a while; its two lines say what it does now and next. Space pauses, T taps,
+a double click brings a slider home. “💬 Hints” at the top switches the
 explanations under the mouse on or off. **Limits for now:** a row with a dashed frame and “old panel” is not built here
-yet – the gallery, the clip player, the style list, the scene pads, the playlist editor, the movement pages, the device
-cards and the links for guests are still only in the old panel. There is no command field, no window of its own for
+yet – a picture of your own, the style reference picture, speaking the prompt, the playlist editor, the movement
+pages and sets, the device cards, the cloud GPU and the links for guests are still only in the old panel. There is no command field, no window of its own for
 the tray and no tablet view yet.
 
 ### The new panel (prototype)

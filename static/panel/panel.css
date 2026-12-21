@@ -119,3 +119,11 @@ dialog::backdrop { background: rgba(5, 4, 9, .7); }
 .it.plain > small.why { top: -15px; background: none; }
 .col[data-col=picture] { gap: 5px; padding-top: 10px; padding-bottom: 8px; }
 .col[data-col=picture] .player { padding-top: 6px; padding-bottom: 6px; gap: 5px; }
+
+.trayslot { height: 300px; overflow-y: auto; scrollbar-width: thin; }
+.thumbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.thumbs button { position: relative; padding: 0; border-radius: 6px; overflow: hidden; aspect-ratio: 16 / 9; }
+.thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumbs i { position: absolute; left: 3px; bottom: 2px; font-style: normal; font-size: 10px; text-shadow: 0 0 3px #000; }
+.pads.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pads.three button { white-space: nowrap; text-overflow: ellipsis; }

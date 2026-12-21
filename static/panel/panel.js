@@ -92,7 +92,44 @@ const FX_NAMES = { kaleido: T('Kaleidoscope'), mandala: T('Mandala'), mirror: T(
   trails: T('Afterglow'), pixel: T('Pixel'), raster: T('Grid'), rgb: T('RGB shift'), glitch: T('Glitch'), hue: T('Colour rotation') };
 const GROUP_NAMES = { symmetry: ['❄️', T('Symmetry')], space: ['🌀', T('Space')], afterglow: ['♾️', T('Afterglow')], glitch: ['👾', T('Glitch')], colour: ['🎨', T('Colour')] };
 const fxPick = read('fxpick', {});
+// what Dream sends beside the settings: the gallery, the looks, what the clip player plays
+const gallery = signal([]), looks = signal(null), note = signal('');
+let deck = null, deckState = null;
+const say = t => { note.value = t; setTimeout(() => { if (note.value === t) note.value = ''; }, 4000); };
+const galleryAct = globalThis.DreamCommon.gallery({ say, undoBox: document.createElement('span'), fedIn: T('Fed in.') }).act;
+const STYLES = [['', T('no style')], ['watercolour', T('🎨 Watercolour')], ['crayon', T('🖍️ Crayon')], ['pixel', T('👾 Pixel art')],
+  ['papercut', T('✂️ Paper cut')], ['sticker', T('🏷️ Sticker')], ['illustration', T('🖋️ Illustration')]];
+const LOOK_NAMES = { mirror: T('Mirror'), aura: T('Aura'), dreamme: T('Me in the dream'), costume: T('Costume') };
 const PARTS = {
+  // the style model: a list, its strength beside it
+  style: () => html`<${Setting} store=${store} name="style" as="select" options=${STYLES} short=${T('Style model')} />`,
+  // the gallery: a tap feeds the picture or clip in
+  gallery: () => html`<div class="thumbs" id="gallery">${gallery.value.length ? gallery.value.map(g => html`<button type="button" key=${g.id}
+      title=${g.kind === 'clip' ? T('Feed in the clip as video: {p}', { p: g.prompt }) : T('Feed in the picture: {p}', { p: g.prompt })}
+      onClick=${() => galleryAct(g.id, 'use')}><img src=${g.thumb} alt="" />${g.kind === 'clip' ? html`<i>▶</i>` : null}</button>`)
+    : html`<span class="none">${T('No pictures yet – “✨ Make a picture” fills the gallery.')}</span>`}</div>`,
+  // the clip player of the input Video: Dream's own deck (clipdeck.js), the stage plays
+  clip: () => html`<div id="clipdeck" ref=${el => {
+    if (!el || el.dataset.on) return;
+    el.dataset.on = '1';
+    deck = globalThis.DreamClipDeck.mount(el, { send: (op, arg) => send({ cmd: 'clip', arg: { op, ...(arg || {}) } }),
+      set: (k, val) => store.set(k, val, { now: true }), make: () => CMDS.makeclip[2]() });
+    deck.settings({ clip_fade: store.state.clip_fade, clip_speed: store.state.clip_speed, clip_order: store.state.clip_order });
+    if (deckState) deck.state(deckState);
+  }}></div>`,
+  // the looks on pads: a tap plays one with its transition; ＋ keeps the stand of now on a free pad
+  looks: () => {
+    const l = looks.value;
+    if (!l) return html`<div class="pads three" id="looks"></div>`;
+    const free = l.own.findIndex(o => !o);
+    return html`<div class="pads three" id="looks">
+      ${l.fixed.map(f => html`<button type="button" key=${f.id} data-look=${f.id} class=${l.now && l.now.id === f.id ? 'on' : ''}
+        onClick=${() => send({ looks: { play: f.id } })}>${f.icon} ${LOOK_NAMES[f.id] || f.name}</button>`)}
+      ${l.own.map((o, i) => (o ? html`<button type="button" key=${'own' + i} data-look=${'own:' + i} class=${l.now && l.now.id === 'own:' + i ? 'on' : ''}
+        onClick=${() => send({ looks: { play: 'own:' + i } })}>★ ${o.name}</button>` : null))}
+      ${free >= 0 ? html`<button type="button" id="lookkeep" title=${T('Keep the stand of now on a free pad')}
+        onClick=${() => { send({ looks: { keep: free, name: C.lookName(store.state.prompt, T('Look {n}', { n: free + 1 })) } }); say(T('Kept on pad {n}.', { n: free + 1 })); }}>＋</button>` : null}</div>`;
+  },
   // now and next in two short lines; the sentence only until the autopilot tells more
   autostate: () => {
     const a = pilot.value;
@@ -250,7 +287,7 @@ function Settings() {
 function App() {
   const lang = globalThis.I18N.lang;
   return html`<header class="top"><b ref=${el => { if (el) { el.setAttribute('translate', 'no'); el.textContent = 'Dream'; } }}></b><div id="status"></div>
-      <span class=${'sp' + (online.value ? '' : ' offline')}>${online.value ? '' : T('Dream not reachable – trying again …')}</span>
+      <span class=${'sp' + (online.value ? '' : ' offline')} role="status">${online.value ? note.value : T('Dream not reachable – trying again …')}</span>
       <span class="seg" role="group" aria-label="Language">${['de', 'en'].map(l => html`<button type="button" key=${l} class=${'btn' + (l === lang ? ' on' : '')}
         aria-pressed=${String(l === lang)} onClick=${() => globalThis.I18N.setLang(l)}>${l.toUpperCase()}</button>`)}</span>
       <button type="button" class="btn" id="relieve" title=${T('Relieve: takes back, step by step and softly, what costs the most – until Dream runs smoothly again')}
@@ -332,9 +369,18 @@ function connect() {
       store.live('autostate', m.arg.text);
       const a = m.arg;
       // a message that only carries the sentence changes nothing of what was told before
-      if (a.on === false) pilot.value = { on: false, leads: [], now: '', next: '', touch: '' };
-      else if (Array.isArray(a.leads)) pilot.value = { on: true, leads: a.leads, now: a.now || '', next: a.next || '', touch: a.touch || '' };
+      if (a.on === false) { pilot.value = { on: false, leads: [], now: '', next: '', touch: '' }; held.value = {}; }
+      if (a.held && typeof a.held === 'object') {
+        const now = Date.now(), h = {};
+        for (const k in a.held) h[k] = now + (+a.held[k] || 0) * 1000;
+        held.value = h;
+      }
+      if (a.on !== false && Array.isArray(a.leads)) pilot.value = { on: true, leads: a.leads, now: a.now || '', next: a.next || '', touch: a.touch || '' };
     }
+    if (m.gallery) gallery.value = m.gallery;
+    if (m.looks) looks.value = { ...(looks.value || {}), ...m.looks };
+    if (m.cmd === 'clipdeck' && m.arg) { deckState = m.arg; if (deck) deck.state(m.arg); }
+    if (m.library && deck) deck.changed(m.library);
     if (m.cmd === 'tapstate' && m.arg) tapText.value = m.arg.on ? String(m.arg.text || '').replace(/^Tap:\s*/, '') : '';
     if (m.cmd === 'relievestate' && m.arg) relief.value = m.arg;
   };
