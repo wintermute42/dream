@@ -3193,5 +3193,7 @@
  "Own file …": "Eigene Datei …",
  "Choose a picture whose colours, strokes and textures the AI takes over": "Ein Bild wählen, dessen Farben, Striche und Texturen die KI übernimmt",
  "Picture …": "Bild …",
- "another …": "anderes …"
+ "another …": "anderes …",
+ "No recording to show yet.": "Noch keine Aufnahme zum Zeigen.",
+ "Opens the folder of the recordings on this Mac": "Öffnet den Ordner der Aufnahmen auf diesem Mac"
 }

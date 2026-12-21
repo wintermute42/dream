@@ -43,6 +43,8 @@ const OPTIONS = {
     return [...sets, ...(cur && !sets.includes(cur) ? [cur] : [])].map(n => [n, n === 'standard' ? T('Standard') : n]);
   }),
   dance_profile: computed(() => [['', T('– standard ranges –')], ...store.list('dance_profiles').value.map(n => [n, n])]),
+  flow_profile: computed(() => [['', T('Performer: no profile')], ...store.list('flow_profiles').value.filter(p => p && typeof p.id === 'string').map(p => [p.id, String(p.name || p.id)])]),
+  flow_color: [['', T('Light: anything bright')], ['green', T('Light: green LED')], ['magenta', T('Light: magenta LED')], ['blue', T('Light: blue LED')], ['red', T('Light: red LED')]],
   flow_device: computed(() => [['', T('like the picture')], ...store.list('cams').value.map(n => [n, n])]),
   cam_device: computed(() => {
     const cams = store.list('cams').value, cur = v('cam_device') || '';
@@ -162,6 +164,8 @@ const PARTS = {
   voice: () => html`<button type="button" id="voice" class=${voice.on.value ? 'on' : ''} title=${T('Hold and speak')}
     onPointerDown=${voiceStart} onPointerUp=${voiceStop} onPointerLeave=${voiceStop}>🎙 ${T('Speak')}</button>`,
   // a picture or video of one's own as the input: Dream feeds it in at once
+  recreveal: () => html`<button type="button" id="recreveal" title=${T('Opens the folder of the recordings on this Mac')}
+    onClick=${() => fetch('/rec/reveal', { method: 'POST' }).then(r => { if (!r.ok) say(T('No recording to show yet.')); }).catch(() => say(T('No recording to show yet.')))}>📂 ${T('Show in Finder')}</button>`,
   ownfile: () => html`<button type="button" id="ownfile" title=${T('A picture or a video of your own as the input')}
     onClick=${() => pickFile('image/*,video/*', f => upload('/upload', f))}>📁 ${T('Own file …')}</button>`,
   // the style reference picture: its look, not its content
@@ -293,7 +297,7 @@ const SHORT = { drift: T('Drift'), smooth: T('Smoothing'), sharpen: T('Sharpen')
   edges: T('Outlines'), edges_scale: T('Strength'), depth_shape: T('Depth'), depth_shape_scale: T('Strength'), fx_beat: '♪ ' + T('on the beat'),
   style_amt: T('Style'), style_ref_amt: T('Reference'), drift_prompt: T('Vary the prompt') };
 // how long the autopilot leaves a control to the hand that moved it (the stage's rule, told here so the hand is seen)
-const HOLD = { prompt: 120, playlist: 120, world: 120, mode: 120 };
+const HOLD = { prompt: 120, playlist: 120, world: 120, world_to: 120, world_mix: 120, mode: 120, inspire: 120, depth_move: 120, body_look: 120, style: 120 };
 const held = signal({});
 const hold = k => {
   if (!pilot.value.on || !v('auto')) return;
@@ -486,6 +490,7 @@ function connect() {
     if (m.claude) claudeSt.value = globalThis.ClaudeCard.say(m.claude);
     if (m.dance && m.dance.slots && Array.isArray(m.dance.slots.sets)) store.list('dance_sets', m.dance.slots.sets);
     if (m.dance && m.dance.profiles && Array.isArray(m.dance.profiles.names)) store.list('dance_profiles', m.dance.profiles.names);
+    if (m.dance && Array.isArray(m.dance.performers)) store.list('flow_profiles', m.dance.performers);
     if (m.wish) {
       wish.value = m.wish;
       const said = [WishCard.say(m.wish), ...WishCard.chips(m.wish).map(c => c.name + ': ' + c.from + ' → ' + c.to)].filter(Boolean).join(' · ');
@@ -497,7 +502,10 @@ function connect() {
     if (m.cmd === 'tapstate' && m.arg) tapText.value = m.arg.on ? String(m.arg.text || '').replace(/^Tap:\s*/, '') : '';
     if (m.cmd === 'relievestate' && m.arg) relief.value = m.arg;
   };
-  ws.onopen = () => { online.value = true; };
+  ws.onopen = () => {
+    online.value = true;
+    fetch('/flow/profiles').then(r => (r.ok ? r.json() : null)).then(d => { if (d && Array.isArray(d.profiles)) store.list('flow_profiles', d.profiles); }).catch(() => { /* comes with the next change */ });
+  };
   ws.onclose = () => { ws = null; online.value = false; setTimeout(connect, 2000); };
 }
 connect();

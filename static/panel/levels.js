@@ -40,7 +40,7 @@ export const ITEMS = [
   ['picture', 1, 'running', { as: 'toggle' }], ['picture', 1, 'cmd:restart'], ['picture', 1, 'cmd:blackout'],
   ['picture', 1, 'cmd:rec'], ['picture', 1, 'cmd:output'], ['picture', 1, 'master'],
   ['output', 3, 'aspect'], ['output', 3, 'size'], ['output', 3, 'syphon'],
-  ['output', 3, 'part:outwlan', { todo: true }], ['output', 3, 'part:recreveal', { todo: true }],
+  ['output', 3, 'part:outwlan', { todo: true }], ['output', 3, 'part:recreveal'],
   // ---- music
   ['music', 1, 'music'], ['music', 1, 'sens'], ['music', 1, 'cmd:tap'], ['music', 1, 'cmd:tapoff'],
   ['music', 2, 'music_pattern'], ['music', 2, 'music_patterns'], ['music', 2, 'music_drop'], ['music', 2, 'beat_snap'],
@@ -48,9 +48,9 @@ export const ITEMS = [
   // ---- body
   ['body', 1, 'move_mode'], ['body', 1, 'motion_sens'], ['body', 1, 'clutch', { as: 'toggle' }],
   ['body', 2, 'part:movepages', { todo: true }], ['body', 2, 'dance_set'], ['body', 2, 'dance_profile'],
-  ['body', 2, 'flow_auto'], ['body', 2, 'flow_profile', { todo: true }], ['body', 2, 'move_cam'],
+  ['body', 2, 'flow_auto'], ['body', 2, 'flow_profile'], ['body', 2, 'move_cam'],
   ['body', 2, 'move_off', { todo: true }], ['body', 2, 'dance_kind'], ['body', 2, 'flow_kind'],
-  ['body', 2, 'flow_device'], ['body', 2, 'flow_color', { todo: true }], ['body', 2, 'flow_short'], ['body', 2, 'marker_l'],
+  ['body', 2, 'flow_device'], ['body', 2, 'flow_color', { as: 'select' }], ['body', 2, 'flow_short'], ['body', 2, 'marker_l'],
   ['body', 2, 'marker_r'], ['body', 2, 'flow_markers'], ['body', 2, 'fast'], ['body', 2, 'move_now'],
   ['body', 2, 'part:calibrate', { todo: true }], ['body', 2, 'flow_unproject'], ['body', 2, 'pose'], ['body', 2, 'pose_scale'],
   ['body', 2, 'touch_amt'], ['body', 2, 'dance_fb_secs'], ['body', 2, 'part:dancetable', { todo: true }],
