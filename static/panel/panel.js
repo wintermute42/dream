@@ -495,7 +495,9 @@ function Input() {
   const mode = v('mode'), inTray = list('input', 1, it => [].concat(it.tray).includes(mode));
   return html`<${Area} id="input">
     ${list('input', 1, it => it.what === 'mode')}
-    <div class="trayslot" id="inputtray" data-mode=${mode}>${(says.value.srchint || {}).warn ? html`<${Hint} id="srchint" />` : null}${inTray.length ? inTray
+    <div class="trayslot" id="inputtray" data-mode=${mode}>${(says.value.srchint || {}).warn ? (v('auto_make') && (mode === 'img' || mode === 'vid')
+      ? html`<div class="says hint one" id="say-srchint" role="status">${mode === 'vid' ? T('✨ The automatic is making the first clip …') : T('✨ The automatic is painting the first picture …')}</div>`
+      : html`<${Hint} id="srchint" />`) : null}${inTray.length ? inTray
       : html`<span class="none">${sayOf('srchint') || T('Paints only from the prompt and the last picture.')}</span>`}</div>
     ${list('input', 1, it => it.what !== 'mode' && !it.tray)}<//>`;
 }
