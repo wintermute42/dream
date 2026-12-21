@@ -237,3 +237,37 @@ test('fitted to another liveliness a chapter still has one thing at a time', () 
     for (const v of c.variations) { cur[v.vary] = v.to; assert.ok(!(cur.body && D.ABSTRACT.includes(cur.layer)), `${layer} at ${L}: variation ${v.to}`); }
   }
 });
+
+test('#367: what the look at the picture advises acts for the rest of the chapter, in bounds, and says when nothing is left', () => {
+  const ch = { motif: 'an invented motif of a lighthouse above slow grey waves', move: 'still', layer: 'kaleido', colour: 'calm', secs: 120, variations: [] };
+  const d = make(4); d.offer([ch], 'test');
+  const at = t => d.step({ now: t, level: 0.3, mood: 0.5 });
+  const base = at(0);
+  assert.equal(base.cur.layer, 'kaleido');
+  // the effect goes (and stays away for this chapter), then nothing of the kind is left
+  assert.equal(d.sees('less_layer'), true); assert.equal(at(500).cur.layer, '');
+  assert.equal(d.sees('less_layer'), false);
+  // more and less transformation: a step at a time, never beyond the bound
+  const s0 = at(1000).targets.strength;
+  assert.equal(d.sees('more_strength'), true); const s1 = at(1500).targets.strength; assert.ok(s1 > s0);
+  assert.equal(d.sees('more_strength'), true); assert.equal(d.sees('more_strength'), false, 'the bound');
+  for (let i = 0; i < 4; i++) d.sees('less_strength');
+  assert.equal(d.sees('less_strength'), false);
+  assert.ok(at(2000).targets.strength < s0 && at(2000).targets.strength >= 0.22);
+  // the camera stood: it moves now, whatever the chapter said
+  assert.equal(at(2500).targets.zoom, 0);
+  assert.equal(d.sees('more_move'), true); assert.ok(at(3000).targets.zoom > 0 && at(3000).targets.drift >= 0.7);
+  assert.equal(d.sees('more_move'), true); assert.equal(d.sees('more_move'), false);
+  // unknown advice and the stage's own ("key") change nothing here
+  assert.equal(d.sees('key'), false); assert.equal(d.sees('dance'), false);
+  // a new chapter begins without what was taken away
+  assert.equal(d.sees('new_chapter'), true);
+  const next = at(3500);
+  assert.ok(next.fresh);
+  const plain = D.targets(next.cur, 0.5, 0.5, 1), biased = D.targets(next.cur, 0.5, 0.5, 1, { strength: 0.14, move: 1 });
+  assert.ok(biased.strength >= plain.strength && Math.abs(biased.zoom) >= Math.abs(plain.zoom));
+  // a transformed motif goes when the picture is too dark, then more transformation helps
+  const e = make(4); e.offer([{ ...ch, layer: '', body: 'stone' }], 'test'); e.step({ now: 0, level: 0.3 });
+  assert.equal(e.sees('brighter'), true); assert.equal(e.step({ now: 500, level: 0.3 }).cur.body, '');
+  assert.equal(e.sees('brighter'), true); assert.equal(e.sees('brighter'), true); assert.equal(e.sees('brighter'), false);
+});

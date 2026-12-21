@@ -54,6 +54,7 @@
   };
   // layers that take the motif apart: of these and a transformed motif (body) a chapter has one at a time, never two
   const ABSTRACT = ['kaleido', 'mandala', 'mirror', 'tunnel', 'feedback', 'raster', 'rgb', 'pixel', 'glitch'];
+  const SEE_STRENGTH = [0.07, 0.14];   // #367: one step of more or less transformation after a look at the picture, and the most
   const LINE_WAYS = ['rings', 'grid', 'waves', 'scan'];   // ways of the light that also draw the patterns along the contours
   const MOVE_NAMES = { still: () => T('the camera stands'), drift: () => T('a slow drift'), pull: () => T('a pull inwards'), push: () => T('a push outwards'),
     turn: () => T('the picture turns'), travel: () => T('a journey inwards'), tunnel: () => T('a flight through the tunnel') };
@@ -135,16 +136,18 @@
     if (arc === 'fall') return 1 - 0.75 * p * p;
     return 0.3 + 0.7 * Math.sin(Math.PI * clamp(p * 1.05, 0, 1));           // wave: up, and down again towards the end
   }
-  function targets(cur, a, L, sign = 1) {
-    const w = 0.4 + 0.9 * L, heavy = abstracting(cur);
-    const M = {
+  function targets(cur, a, L, sign = 1, bias = null) {
+    const w = 0.4 + 0.9 * L, heavy = abstracting(cur), more = (bias && bias.strength) || 0, go = (bias && bias.move) || 0;
+    let M = {
       still: [0, 0, 0.75], drift: [0.003, 0.1 + 0.25 * a, 0.7], pull: [0.006 + 0.022 * a * w, 0.1, 0.5], push: [-(0.005 + 0.018 * a * w), 0.15, 0.5],
       turn: [0.004, 0.3 + 1.0 * a * w, 0.45],   // (faster and the motif is lost in the turning)
       travel: [0.012 + 0.02 * a, 0.2 + 0.5 * a, 0.45], tunnel: [0.035 + 0.025 * a, 0.2 + 0.8 * a * L, 0.35],
     }[cur.move] || [0.003, 0.1, 0.6];
+    // #367: the picture stood still – the camera moves at least a little, whatever the chapter's movement is
+    if (go > 0) M = [(M[0] < 0 ? -1 : 1) * Math.max(Math.abs(M[0]), 0.012 * go), Math.max(M[1], 0.25 * go), Math.max(M[2], 0.7)];
     return {
       // a layer already takes the motif apart: the transformation stays lower, so the motif is still there under it
-      strength: clamp(0.3 + 0.26 * a * (0.5 + 0.8 * L) - (heavy ? 0.06 : 0), 0.22, heavy ? 0.58 : 0.7),
+      strength: clamp(0.3 + 0.26 * a * (0.5 + 0.8 * L) - (heavy ? 0.06 : 0) + more, 0.22, heavy ? 0.58 : 0.7),
       mix: clamp(0.5 - 0.22 * a, 0.15, 0.6),
       zoom: clamp(M[0], -0.04, 0.06), rot: clamp(sign * M[1], -3, 3), drift: M[2],
       // the colours wander only as far as the motif keeps its own (the colour rotation of the effects is for more)
@@ -161,7 +164,7 @@
     const rnd = o.rnd || Math.random;
     let cat = { world: [], layer: [], body: [], light: [], style: [], motifs: [], names: {}, bodyFor: null };
     const st = { ch: null, by: '', at: 0, dur: 0, part: -1, cur: null, sign: 1, n: 0, sent: {}, gave: {}, queue: [], next: null, visited: false,
-      used: {}, motifs: [], less: {}, prefer: null };
+      used: {}, motifs: [], less: {}, bias: { strength: 0, move: 0 }, prefer: null };
     const name = (kind, v) => ((cat.names || {})[kind] || {})[v] || v;
     // what was used longest ago comes first; never-used first of all; among equals the dice
     const age = (kind, v) => { const u = (st.used[kind] || {})[v]; return u === undefined ? 1e9 : st.n - u; };
@@ -258,7 +261,7 @@
       c.world ? T('world “{w}”', { w: name('world', c.world) }) : ''].filter(Boolean).join(' · ');
 
     function begin(c, by, now, ctx) {
-      st.n++; st.ch = c; st.by = by || ''; st.at = now; st.part = -1; st.visited = false; st.less = {};
+      st.n++; st.ch = c; st.by = by || ''; st.at = now; st.part = -1; st.visited = false; st.less = {}; st.bias = { strength: 0, move: 0 };
       st.dur = c.secs * 1000 * (1.25 - 0.5 * clamp(+ctx.level || 0, 0, 1));   // calm: longer chapters
       st.sign = -st.sign;
       st.cur = { motif: c.motif, world: c.world, style: c.style, move: c.move, layer: c.layer, body: c.body, light: c.light, colour: c.colour, inspire: c.inspire || [] };
@@ -310,7 +313,7 @@
       const say = { title: c.title, why: c.why || '', by: st.by, part: st.part + 1, parts: n,
         now: va ? sayOf(va) : themeSay(c),
         next: nx ? sayOf(nx) : st.next ? T('next chapter: {t}', { t: st.next.c.title }) : '' };
-      return { targets: targets(cur, a, L, st.sign), set, visit, fresh, say, chapter: c, cur, progress: p };
+      return { targets: targets(cur, a, L, st.sign, st.bias), set, visit, fresh, say, chapter: c, cur, progress: p };
     }
     return {
       catalog(c) { cat = { ...cat, ...c }; },
@@ -331,10 +334,21 @@
         if (st.part + 1 < n) st.at = now - into * st.dur - 1;
       },
       skip(now) { if (st.ch) st.at = now - st.dur; },
-      sees(advice) {                                     // #367: for the rest of this chapter
-        if (!st.ch) return;
-        if (advice === 'less_layer') { if (ABSTRACT.includes(st.cur.layer)) st.less.layer = ''; else if (st.cur.body) st.less.body = ''; }
-        if (advice === 'new_chapter') st.at = -Infinity;
+      // #367: what the look at the picture advises (static/apsight.js), for the rest of this chapter – true: it helps
+      // here (false: nothing of the kind is left to do, the stage tries the next advice)
+      sees(advice) {
+        if (!st.ch) return false;
+        const cur = { ...st.cur, ...st.less }, b = st.bias;
+        if (advice === 'less_layer' || advice === 'brighter') {          // what takes the motif apart goes: the effect, else the transformed motif
+          if (cur.layer) { st.less.layer = ''; return true; }
+          if (cur.body) { st.less.body = ''; return true; }
+          if (advice === 'less_layer') return false;
+        }
+        if (advice === 'less_strength') { if (b.strength <= -SEE_STRENGTH[1]) return false; b.strength -= SEE_STRENGTH[0]; return true; }
+        if (advice === 'more_strength' || advice === 'brighter') { if (b.strength >= SEE_STRENGTH[1]) return false; b.strength += SEE_STRENGTH[0]; return true; }
+        if (advice === 'more_move') { if (b.move >= 1) return false; b.move = Math.min(1, b.move + 0.5); return true; }
+        if (advice === 'new_chapter') { st.at = -Infinity; return true; }
+        return false;
       },
       played: () => ({ n: st.n, chapter: st.ch, by: st.by, cur: st.cur ? { ...st.cur } : null, queue: st.queue.length, next: st.next ? st.next.c : null }),
       forget(k) { delete st.sent[k]; delete st.gave[k]; },   // a hand moved it: when the hand lets go, the chapter sets it again

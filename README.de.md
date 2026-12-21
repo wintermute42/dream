@@ -845,6 +845,15 @@ Leuchtspuren nimmt er nur dazu, wenn das Häkchen gesetzt ist.
   Inspirationen bleiben, bis ein Kapitel eigene mitbringt. Solange er Regie führt, ruht deine Playlist (die Liste
   zeigt „aus“); schaltest du den Autopiloten aus, läuft die Playlist wieder.
 
+- **Er sieht sein Bild (#367):** Einmal pro Sekunde schaut der Autopilot auf das, was das Publikum sieht – klein, nur
+  auf diesem Mac, nichts vom Bild verlässt die Bühne – und merkt, wenn es dunkel, ausgewaschen oder flach geworden
+  ist, in Rauschen zerfällt, nur noch auf der Stelle flimmert oder immer wiederkehrt. In „Nur Traum“ steuert er dann
+  gegen, einen Schritt nach dem anderen und für den Rest des Kapitels: ein frisches Bild des Motivs, ohne das, was
+  das Motiv auflöst, mehr oder weniger Verwandlung, mehr Bewegung – und ein neues Kapitel, wenn nichts half. Die
+  Zeile unter der Vorschau sagt, was er sah und was er tut („sieht: das Bild steht – mehr Bewegung“). Mit der Maus
+  über der Zeile liest du sie ganz. Ein Blick kostet etwa eine halbe Millisekunde. Grenze: Er misst Helligkeit,
+  Farbe, Struktur und Veränderung, nicht, was das Bild zeigt.
+
 - **Musik führt:** Musik unter „Musik“ einschalten (Mikrofon oder Datei). Phrasen von 8 Takten sind seine Zeitpunkte
   für Wechsel; die Lautstärke (gemessen an der Musik selbst) bestimmt die Stimmung von ruhig bis wild; ein Break
   beruhigt, ein Drop gibt einen Umbruch (die nächste Variation des Kapitels, bzw. zurück in den Traum). Ohne Musik hat er einen eigenen,

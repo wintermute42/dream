@@ -1100,7 +1100,7 @@ void main() {
     const asked = new URLSearchParams(location.search).get('render');
     const canvasOnly = o.canvas || asked === 'canvas';
     let chain = null, master = null, front = a, fxK = 0, rect = [0, 0, 1, 1], drawnAt = -1e9, owed = 0;
-    let small = null;                                  // #212: the canvas the Canvas 2D drawing is read from for the room light
+    const small = {};                                  // #212: the canvases the Canvas 2D drawing is read from (the room light's, #367 the autopilot's)
     let rebase = null;                                 // #215: a new picture took over: how the one before lies against it (Fx.morph.rel)
     // #205: the picture now coming – since when, over how long, and the flow field it comes along
     const coming = { at: 0, ms: 0, flow: null };
@@ -1250,13 +1250,15 @@ void main() {
       // #212: the pixels of what the audience sees, w × h, without the master fader – for the room light. The WebGL
       // chain hands out its own copy (slot "light", a frame old, never waited for: null until the first has come);
       // the Canvas 2D drawing dims with the box's opacity, so drawing its elements small is already without it.
-      pixels(w, h) {
-        if (chain) { const shot = chain.snapshot(w, h, 'light', true, true); return shot.n && shot.px && shot.px.width === w ? shot.px.data : null; }
-        if (!small) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; small = cv.getContext('2d', { willReadFrequently: true }); }
-        if (small.canvas.width !== w || small.canvas.height !== h) { small.canvas.width = w; small.canvas.height = h; }
-        small.clearRect(0, 0, w, h);
-        this.snapshot(small, w, h);
-        return small.getImageData(0, 0, w, h).data;
+      // slot: whose copy – each reader its own (#367: the autopilot looks too, at another size and pace)
+      pixels(w, h, slot = 'light') {
+        if (chain) { const shot = chain.snapshot(w, h, slot, true, true); return shot.n && shot.px && shot.px.width === w ? shot.px.data : null; }
+        let sm = small[slot];
+        if (!sm) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; sm = small[slot] = cv.getContext('2d', { willReadFrequently: true }); }
+        if (sm.canvas.width !== w || sm.canvas.height !== h) { sm.canvas.width = w; sm.canvas.height = h; }
+        sm.clearRect(0, 0, w, h);
+        this.snapshot(sm, w, h);
+        return sm.getImageData(0, 0, w, h).data;
       },
       get renderer() { return chain ? 'webgl2' : 'canvas'; },
       get rect() { return rect; },                     // #276: the picture's place on the WebGL canvas, as shares
