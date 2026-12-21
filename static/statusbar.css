@@ -1,0 +1,25 @@
+/* Dream – the status row (#358, statusbar.js): one symbol per state at a fixed place; the row's height and width never
+   change. Off dimmed, on coloured, a warning amber, an error red; a short event lies over the row as a note. */
+.dstatus { position: relative; height: 34px; margin: 4px 0 8px; }
+.dstatus .ds-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 52px); gap: 3px; height: 100%; }   /* at most 52 px a place: wide pages keep them together */
+.dstatus .ds-i { display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; height: 100%;
+  border-radius: 8px; border: 1px solid transparent; cursor: help; user-select: none; -webkit-user-select: none;
+  font-size: 17px; line-height: 1; transition: opacity .2s, background-color .2s, border-color .2s, transform .1s; }
+.dstatus .ds-i b { font-weight: 400; }
+.dstatus .ds-i.off { opacity: .28; filter: grayscale(1); }
+.dstatus .ds-i.on { background: rgba(140, 230, 170, .14); border-color: var(--ok, #8ce6aa); }
+.dstatus .ds-i.warn { background: rgba(255, 196, 80, .22); border-color: #ffc450; }
+.dstatus .ds-i.err { background: rgba(255, 80, 96, .32); border-color: #ff5060; }
+.dstatus .ds-i:hover { border-color: var(--accent, #c9a2ff); opacity: 1; filter: none; }
+.dstatus .ds-i:active { transform: scale(.92); }
+.dstatus .ds-i:focus-visible { outline: 2px solid var(--accent, #c9a2ff); outline-offset: 1px; }
+/* the beat: the music's symbol blinks once (without motion: no blink) */
+.dstatus .ds-i.beat b { animation: ds-beat .22s ease-out; }
+@keyframes ds-beat { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .dstatus .ds-i.beat b { animation: none; } .dstatus .ds-i:active { transform: none; } }
+/* a short event: over the row, never beside it – nothing moves */
+.dstatus .ds-note { position: absolute; inset: 0; display: flex; align-items: center; padding: 1px 10px; border-radius: 8px;
+  background: rgba(20, 12, 34, .94); border: 1px solid var(--accent, #c9a2ff); color: #fff; font-size: 13px; line-height: 15px;
+  font-weight: 600; overflow: hidden; opacity: 0; pointer-events: none; transition: opacity .25s; }
+.dstatus .ds-note.on { opacity: 1; }
+.dstatus .ds-i.on[data-slot="rec"] b { color: #ff5060; }   /* recording: the red dot, as on every recorder */
