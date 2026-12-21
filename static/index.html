@@ -5238,7 +5238,7 @@
   function apRest() {
     keyf.hold(0); anchorDrop();
     // its own inspirations go with it (a hand's own stay)
-    const mine = ap.inspSet;
+    let mine = ap.inspSet; try { mine = mine || localStorage.getItem('dreamApInspire') || ''; localStorage.removeItem('dreamApInspire'); } catch (e) {}
     if (mine && inspNow() === mine) apSet({ inspire: '' });
     if (ap.rested && !$('playlist').value && apFree('playlist') && [...$('playlist').options].some(o => o.value === ap.rested)) apSet({ playlist: ap.rested });
     ap.rested = '';
@@ -5311,7 +5311,10 @@
     if (res.fresh && res.say.why) apSay(res.say.why);  // #368: the director's idea, for a few seconds
     if (res.fresh) { apEye.tried.clear(); apEye.actAt = Math.max(apEye.actAt, now); try { localStorage.setItem(AP_MEMORY, JSON.stringify(apDir.memory())); } catch (e) { /* no storage: it remembers for this page */ } }
     const set = {};
-    if (res.set.inspire) ap.inspSet = res.set.inspire;
+    // its own inspirations are remembered across a reload, so that a later chapter without any, or switching off, takes them away
+    const insMine = () => { try { return localStorage.getItem('dreamApInspire') || ''; } catch (e) { return ''; } };
+    if (res.set.inspire) { ap.inspSet = res.set.inspire; try { localStorage.setItem('dreamApInspire', res.set.inspire); } catch (e) {} }
+    else if (res.fresh && !(res.cur && res.cur.inspire && res.cur.inspire.length) && inspNow() && inspNow() === insMine() && apFree('inspire')) apSet({ inspire: '' });
     for (const [k, v] of Object.entries(res.set)) {
       if (k === 'fx') continue;                        // the effect is the instant layer's (below), never the hand's field
       // (a chapter planned before the depth effects were excluded, the wandering switched off or the model changed
