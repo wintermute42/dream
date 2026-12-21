@@ -5237,6 +5237,9 @@
   // switched off: the playlist that rested while it directed runs again – unless a hand chose otherwise meanwhile
   function apRest() {
     keyf.hold(0); anchorDrop();
+    // its own inspirations go with it (a hand's own stay)
+    const mine = ap.inspSet;
+    if (mine && inspNow() === mine) apSet({ inspire: '' });
     if (ap.rested && !$('playlist').value && apFree('playlist') && [...$('playlist').options].some(o => o.value === ap.rested)) apSet({ playlist: ap.rested });
     ap.rested = '';
   }
@@ -5308,6 +5311,7 @@
     if (res.fresh && res.say.why) apSay(res.say.why);  // #368: the director's idea, for a few seconds
     if (res.fresh) { apEye.tried.clear(); apEye.actAt = Math.max(apEye.actAt, now); try { localStorage.setItem(AP_MEMORY, JSON.stringify(apDir.memory())); } catch (e) { /* no storage: it remembers for this page */ } }
     const set = {};
+    if (res.set.inspire) ap.inspSet = res.set.inspire;
     for (const [k, v] of Object.entries(res.set)) {
       if (k === 'fx') continue;                        // the effect is the instant layer's (below), never the hand's field
       // (a chapter planned before the depth effects were excluded, the wandering switched off or the model changed
@@ -5479,6 +5483,7 @@
     if (!text) return;
     if (!apOn()) { apSet({ prompt: text }); return; }  // no autopilot: it is simply the motif
     apSay(T('wish: {t}', { t: text })); apAsk.less = false;
+    for (const k of ['prompt', 'inspire', 'playlist']) delete ap.manual[k];   // the wish is the hand's newer word: it does not wait for an older grip on the motif
     if ($('auto_plan').checked) { apAsk.wish = text; apAsk.wishAt = performance.now(); apAsk.at = -1e9; apAsk.open = false; apAsk.failed = 0; }
     else apWishPlain(text);
   }
@@ -5486,7 +5491,7 @@
   function apLess() {
     const title = ap.plan && ap.plan.say && ap.plan.say.title || '';
     apDir.skip(performance.now()); apSay(T('not this – on to something else'));
-    if ($('auto_plan').checked && title && !apAsk.wish) { apAsk.wish = `something entirely different from “${title}”: another subject, another picture language, another mood`; apAsk.wishAt = performance.now(); apAsk.at = -1e9; apAsk.open = false; apAsk.failed = 0; apAsk.less = true; }
+    if ($('auto_plan').checked && title && !apAsk.wish) { apAsk.wish = `something entirely different from “${title}”: another subject, another place, another element, another picture language, another mood`; apAsk.wishAt = performance.now(); apAsk.at = -1e9; apAsk.open = false; apAsk.failed = 0; apAsk.less = true; }
   }
   function apShow(keys) {                              // the rows flash, the other panels hear it as `touch`
     ap.touch = keys; ap.touchAt = performance.now();
@@ -5507,7 +5512,7 @@
     $('autobtn').textContent = on ? T('🤖 Autopilot: ON') : '🤖 Autopilot';
     if (!on) {
       apStyle = ''; apSpeed(); apAsk.wish = ''; apAsk.less = false;
-      if (ap.wasOn) { ap.wasOn = false; ap.said = ''; ap.plan = null; ap.worldGo = null; ap.layer = null; apDir.reset(); apRest(); $('autostate').textContent = T('Off – “🤖 Autopilot” below the preview switches it on.'); ap.said = T('Autopilot off'); sendCtl({ cmd: 'autostate', arg: { ...apState(), text: ap.said } }); ap.said = ''; $('apnow').hidden = true; $('autostate').hidden = false; }
+      if (ap.wasOn) { ap.wasOn = false; apRest(); ap.said = ''; ap.plan = null; ap.worldGo = null; ap.layer = null; apDir.reset(); $('autostate').textContent = T('Off – “🤖 Autopilot” below the preview switches it on.'); ap.said = T('Autopilot off'); sendCtl({ cmd: 'autostate', arg: { ...apState(), text: ap.said } }); ap.said = ''; $('apnow').hidden = true; $('autostate').hidden = false; }
       return;
     }
     if (!ap.wasOn) {                                   // just switched on

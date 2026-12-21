@@ -257,6 +257,8 @@ line what it does. Write each chapter as an artist would:
 - title, why and say in the language given (de: German, en: English): title up to 60 characters, why one sentence up
   to 140 characters on the artistic idea, say up to 80 characters – what the variation does, for the audience.
 - Do not repeat what was played (title, world, layer, move, body). Take the music and the VJ's wish into account.
+- No device twice: what a played title turns on (a flood, a melting, a growing, an animal, a church, a kitchen …) is
+  used up. Each chapter takes another place, another element and another thing that goes wrong than all played ones.
 - Only the values of the catalog below; "" where a field may be empty means none (or: as the style world has it).
 - secs 60 to 360 per chapter; 1 to 5 variations, spread over the chapter.
 
