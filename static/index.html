@@ -1291,7 +1291,7 @@
       try { s = new WebSocket(wsUrl().replace(/\/ws$/, '/make')); } catch (e) { resolve(null); return; }
       s.binaryType = 'blob';
       const end = setTimeout(() => { try { s.close(); } catch (e) {} }, 20000);
-      s.onopen = () => s.send(JSON.stringify({ kind: 'img', prompt, model: $('model').value, w, h, seed: Math.floor(Math.random() * 1e9), gentle: true }));
+      s.onopen = () => s.send(JSON.stringify({ kind: 'img', prompt, model: $('model').value, w, h, seed: Math.floor(Math.random() * 1e9) }));   // (not "gentle": its rests stretch one still past the timeout – it would never come)
       s.onmessage = ev => { if (typeof ev.data !== 'string') { got = ev.data; return; } let m = {}; try { m = JSON.parse(ev.data); } catch (e) {} if (m.done || m.error) s.close(); };
       s.onerror = () => {};
       s.onclose = () => { clearTimeout(end); if (!got) { resolve(null); return; } createImageBitmap(got).then(resolve, () => resolve(null)); };
