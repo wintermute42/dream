@@ -3137,7 +3137,7 @@
  "The rarer settings of “{a}” in the detail tray": "Die selteneren Einstellungen von „{a}“ im Detail-Fach",
  "more ›": "mehr ›",
  "The picture the audience sees": "Das Bild, das das Publikum sieht",
- "Paints only from the motif and the last picture.": "Malt nur aus dem Motiv und dem letzten Bild.",
+ "Paints only from the prompt and the last picture.": "Malt nur aus dem Prompt und dem letzten Bild.",
  "Detail": "Detail",
  "Detail of": "Detail von",
  "Stays until you choose another one. Covers nothing. 📌 brings a setting onto the surface.": "Bleibt, bis du ein anderes wählst. Verdeckt nichts. 📌 holt eine Einstellung auf die Oberfläche.",
@@ -3201,5 +3201,14 @@
  "The stage paints the picture. Without it nothing moves here.": "Die Bühne malt das Bild. Ohne sie bewegt sich hier nichts.",
  "Open the stage": "Bühne öffnen",
  "taken": "übernommen",
- "Empty the field": "Feld leeren"
+ "Empty the field": "Feld leeren",
+ "More of this": "Mehr davon",
+ "Not this": "Das nicht",
+ "Direction": "Regie",
+ "Work with the autopilot": "Mit dem Autopiloten arbeiten",
+ "The autopilot is off or has no chapter yet": "Der Autopilot ist aus oder hat noch kein Kapitel",
+ "More of this: the chapter goes on (at most twice)": "Mehr davon: das Kapitel geht weiter (höchstens zweimal)",
+ "Not this: on to something entirely different": "Das nicht: weiter zu etwas ganz anderem",
+ "Next chapter": "Nächstes Kapitel",
+ "Direction: a window of its own to work with the autopilot as with a second VJ – its plan, more or less of it, and how it does it": "Regie: ein eigenes Fenster, um mit dem Autopiloten wie mit einem zweiten VJ zu arbeiten – sein Plan, mehr oder weniger davon und wie er es macht"
 }

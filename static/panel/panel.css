@@ -119,7 +119,7 @@ dialog::backdrop { background: rgba(5, 4, 9, .7); }
 .it input[type=range] { height: 22px; }
 .it.rests .val { visibility: hidden; }
 .it.held { outline: 1px dashed var(--line); outline-offset: 2px; }
-#autostate { height: 47px; line-height: 1.25; overflow: hidden; }
+#autostate { height: 44px; line-height: 1.2; overflow: hidden; }
 #autostate .chapter { display: flex; align-items: center; gap: 6px; min-width: 0; }
 #autostate .chapter b { flex: 1 1 auto; min-width: 0; }
 #autostate .parts { display: flex; gap: 3px; flex: none; }
@@ -174,4 +174,15 @@ button.busy { opacity: .6; cursor: progress; }
 @media (prefers-reduced-motion: reduce) { .top .sp.busy::before { animation: none; } }
 .top .sp.offline { color: var(--warn); }
 /* the prompt is read and changed often: five lines of room; "Apply" moves into its title line (owner 2026-12-22) */
-.it[data-item=prompt] textarea { height: 100px; min-height: 100px; resize: none; line-height: 1.35; }
+.it[data-item=prompt] textarea { height: 84px; min-height: 84px; resize: none; line-height: 1.35; }
+/* #371: more of this, not this, next chapter, the direction window – four signs; Claude's answer under its field */
+.cmds.signs.apdo { grid-template-columns: repeat(4, 36px); gap: 4px; }
+/* the switch and the four signs share one row */
+.area[data-area=auto] { flex-flow: row wrap; column-gap: 6px; row-gap: 4px; }
+.area[data-area=auto] > * { flex: 1 0 100%; order: 2; }
+.area[data-area=auto] > h3, .area[data-area=auto] > .cmdrow { order: 0; }
+.area[data-area=auto] > .cmdrow { flex: 1 1 0; min-width: 0; }
+.area[data-area=auto] > [data-item=part-apdo] { flex: none; order: 1; }
+.cmds.signs.apdo button { font-size: 15px; line-height: 1; padding: 5px 0; min-height: 0; }
+#wishsay { height: 28px; min-height: 0; margin-top: 2px; line-height: 1.17; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.area[data-area=auto] .wishrow input, .area[data-area=auto] .wishrow button { padding-top: 4px; padding-bottom: 4px; }

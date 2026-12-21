@@ -201,6 +201,7 @@ const PARTS = {
   // the Claude field (wish.py): a wish, a new motif or a problem; the answer in the line at the top, ↶ takes it back
   wish: () => {
     const w = wish.value, can = WishCard.offer(w, false);
+    const said = [WishCard.say(w), ...WishCard.chips(w).map(c => c.name + ': ' + c.from + ' → ' + c.to)].filter(Boolean).join(' · ');
     const ask = ev => {
       ev.preventDefault();
       const el = ev.currentTarget.elements.wish, t = el.value.trim();
@@ -211,7 +212,20 @@ const PARTS = {
       <input type="text" name="wish" id="wishtext" maxlength="500" style="flex:1" placeholder=${T('Tell Claude')} aria-label=${T('Tell Claude')} autocomplete="off" />
       <button type="submit" id="wishgo" disabled=${w.st === 'working'} title=${T('Do it')}>↵</button>
       ${can ? html`<button type="button" id="wishdo" title=${T('Does what the answer offers')} onClick=${() => { send({ wish_do: true }); wish.value = { ...w, offer: {} }; }}>✓</button>` : null}
-      <button type="button" id="wishundo" disabled=${!w.undo} title=${T('Undo')} onClick=${() => send({ wish_undo: true })}>↶</button></form>`;
+      <button type="button" id="wishundo" disabled=${!w.undo} title=${T('Undo')} onClick=${() => send({ wish_undo: true })}>↶</button></form>
+      <div class="says" id="wishsay" role="status" aria-live="polite" title=${said}>${said}</div>`;
+  },
+  // #371: working with the autopilot as with a second VJ – more of this, not this, the next chapter, and its window
+  apdo: () => {
+    const a = pilot.value, can = a.on && !!(a.title || a.now), off = can ? undefined : T('The autopilot is off or has no chapter yet');
+    const b = (id, sign, word, hint, act, ok = can) => html`<button type="button" id=${id} disabled=${!ok}
+      title=${ok ? hint : off} aria-label=${word} onClick=${act}>${sign}<span class="w"> ${word}</span></button>`;
+    return html`<div class="cmds signs apdo">
+      ${b('apmore', '👍', T('More of this'), T('More of this: the chapter goes on (at most twice)'), () => send({ cmd: 'apmore' }))}
+      ${b('apless', '👎', T('Not this'), T('Not this: on to something entirely different'), () => send({ cmd: 'apless' }))}
+      ${b('apnext', '⏭', T('Next chapter'), T('Next chapter'), () => send({ cmd: 'next' }))}
+      ${b('apwin', '🎬', T('Direction'), T('Direction: a window of its own to work with the autopilot as with a second VJ – its plan, more or less of it, and how it does it'),
+        () => window.open('/director', 'dream-director', 'popup,width=560,height=820'), true)}</div>`;
   },
   // the style model: a list, its strength beside it
   style: () => html`<${Setting} store=${store} name="style" as="select" options=${STYLES} short=${T('Style model')} />`,
@@ -287,7 +301,7 @@ const PARTS = {
         onClick=${() => store.set('inspire', Inspire.toggle(store.state.inspire, w), { now: true })}>✦ ${w} ✕</button>`) : T('None active.')}</div>`;
   },
 };
-const PART_NAMES = { fxgroups: T('Effect groups'), fxsingle: T('The twelve effects one by one'), inspire: T('Inspiration'), autostate: T('Autopilot'),
+const PART_NAMES = { fxgroups: T('Effect groups'), fxsingle: T('The twelve effects one by one'), inspire: T('Inspiration'), autostate: T('Autopilot'), apdo: T('Work with the autopilot'),
   outwlan: T('Output over Wi-Fi'), recreveal: T('Show the recording in the Finder'), audiofile: T('Music file and its player'),
   movepages: T('Pages of Dream Dance and Flowtrack'), calibrate: T('Calibrate camera and projector'), dancetable: T('What a movement does (table)'),
   wish: T('Tell Claude'), claudecheck: T('Check the sign-in'), gallery: T('Gallery and your own picture'), clip: T('Clip player and library'),
@@ -303,7 +317,7 @@ const NAMES = { picture: T('Picture and output'), music: T('Music'), body: T('Bo
 
 // the words of a setting drawn as one button; settings whose area already names them (no label of their own)
 const TEXTS = { running: () => [iw('▶ ' + T('Continue')), iw('⏸ ' + T('Pause'))], clutch: () => ['🔓 ' + T('Clutch'), '🔒 ' + T('Clutch')],
-  auto: () => ['🤖 ' + T('Autopilot: OFF'), '🤖 ' + T('Autopilot: ON')] };
+  auto: () => ['🤖 ' + T('OFF'), '🤖 ' + T('ON')] };   // the area's title says whose
 const PLAIN = ['music', 'move_mode', 'mode', 'playlist'];
 // one word where the area already says the rest: nobody reads a sentence during a show (the full label is the hint)
 const SHORT = { drift: T('Drift'), smooth: T('Smoothing'), sharpen: T('Sharpen'), morph: T('Morph'), flow: T('Flow'), fx_amt: T('Strength'),
@@ -375,7 +389,7 @@ function Input() {
   const mode = v('mode'), inTray = list('input', 1, it => it.tray === mode);
   return html`<${Area} id="input">
     ${list('input', 1, it => it.what === 'mode')}
-    <div class="trayslot" id="inputtray">${inTray.length ? inTray : html`<span class="none">${T('Paints only from the motif and the last picture.')}</span>`}</div>
+    <div class="trayslot" id="inputtray">${inTray.length ? inTray : html`<span class="none">${T('Paints only from the prompt and the last picture.')}</span>`}</div>
     ${list('input', 1, it => it.what !== 'mode' && !it.tray)}<//>`;
 }
 function Dream() {
@@ -516,8 +530,6 @@ function connect() {
     if (m.dance && Array.isArray(m.dance.performers)) store.list('flow_profiles', m.dance.performers);
     if (m.wish) {
       wish.value = m.wish;
-      const said = [WishCard.say(m.wish), ...WishCard.chips(m.wish).map(c => c.name + ': ' + c.from + ' → ' + c.to)].filter(Boolean).join(' · ');
-      if (said) say(said, 12000);
     }
     if (m.looks) looks.value = { ...(looks.value || {}), ...m.looks };
     if (m.cmd === 'clipdeck' && m.arg) { deckState = m.arg; if (deck) deck.state(m.arg); }
