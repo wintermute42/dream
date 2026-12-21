@@ -78,7 +78,7 @@ const CMDS = {
   restart: ['🎲 ' + T('New'), T('Start the dream anew'), () => send({ cmd: 'restart' })],
   blackout: ['■ ' + T('Blackout'), T('Master to black and back to the brightness before'), () => send({ cmd: 'blackout' }), () => +v('master') === 0],
   rec: ['● ' + T('Record'), T('Record what the audience sees as a video'), () => send({ cmd: 'rec', arg: 'toggle' }), () => rec.value],
-  output: ['⧉ ' + T('Output'), T('Pure picture output for a projector or a second screen'), () => window.open('/output', 'dream-output', 'popup,width=960,height=540')],
+  output: ['↗ ' + T('Window'), T('Opens the picture in a window of its own – for a projector or a second screen (F there = fullscreen)'), () => window.open('/output', 'dream-output', 'popup,width=960,height=540')],
   tap: [() => '👆 ' + (tapText.value || T('Tap')), T('Tap on the beat, starting on the one'), () => send({ cmd: 'tap' })],
   tapoff: ['✕', T('End tap tempo: only the music\'s beats again'), () => send({ cmd: 'tapoff' })],
   next: ['⏭ ' + T('Next'), T('Next scene'), () => send({ cmd: 'next' })],
@@ -356,7 +356,7 @@ function Area({ id, player, children }) {
 }
 const isCmd = it => it.what.startsWith('cmd:') || it.as === 'toggle';
 function Picture() {
-  return html`<iframe class="frame" id="out" src="/output" title=${T('The picture the audience sees')}></iframe>
+  return html`<iframe class="frame" id="out" src="/output?preview" tabindex="-1" title=${T('The picture the audience sees')}></iframe>
     <div class="cmds">${list('picture', 1, isCmd)}</div>${list('picture', 1, it => !isCmd(it))}`;
 }
 function Input() {

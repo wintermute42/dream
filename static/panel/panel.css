@@ -19,7 +19,8 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .btn:active, .it button:active, .seg button:active { transform: translateY(1px); background: var(--line); }
 .btn:focus-visible, .it :focus-visible { outline: 2px solid var(--c, var(--accent)); outline-offset: 2px; }
 .btn.on, .it button.on, .seg button.on { background: var(--c, var(--accent)); color: #14101c; border-color: var(--c, var(--accent)); font-weight: 600; }
-.cols { display: grid; grid-template-columns: 308px 296px 280px 240px 1fr; gap: 10px; padding: 12px 14px 14px; min-height: 0; }
+/* the picture's column takes most of what a larger window adds, the detail tray the rest */
+.cols { display: grid; grid-template-columns: minmax(308px, 1fr) 296px 280px 240px minmax(248px, .6fr); gap: 10px; padding: 12px 14px 14px; min-height: 0; }
 .col { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 9px; min-height: 0; overflow: hidden; }
 .col[data-col=input] { --c: var(--c-input); } .col[data-col=dream] { --c: var(--c-dream); } .col[data-col=fx] { --c: var(--c-fx); }
 .col[data-col=input], .col[data-col=dream], .col[data-col=fx], .col.tray { background: color-mix(in srgb, var(--c) 8%, var(--panel)); border-color: color-mix(in srgb, var(--c) 55%, var(--line)); border-top: 4px solid var(--c); }
@@ -27,7 +28,8 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .area > h3 { margin: 0; font: 600 14px/1 inherit; display: flex; align-items: center; gap: 8px; min-height: 24px; }
 .area.player { border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 10px; padding: 8px; }
 .area .more { margin-left: auto; padding: 2px 8px; font-size: 12px; font-weight: 400; }
-.frame { aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: #000; border: 0; width: 100%; display: block; }
+/* never taller than the column has room for below the players (measured at 1440×900 and 1920×1080) */
+.frame { pointer-events: none; aspect-ratio: 16 / 9; max-width: calc((100vh - 742px) * 16 / 9); margin: 0 auto; border-radius: 8px; overflow: hidden; background: #000; border: 0; width: 100%; display: block; }
 .it { display: flex; flex-direction: column; gap: 3px; min-width: 0; position: relative; }
 .it > label { font-weight: 500; display: flex; justify-content: space-between; gap: 8px; }
 .it .val { color: var(--dim); font-variant-numeric: tabular-nums; }

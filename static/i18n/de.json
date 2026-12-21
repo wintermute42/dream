@@ -3155,7 +3155,6 @@
  "Blackout": "Blackout",
  "Master to black and back to the brightness before": "Master auf Schwarz und zurück zur Helligkeit davor",
  "Record what the audience sees as a video": "Aufnehmen, was das Publikum sieht, als Video",
- "Pure picture output for a projector or a second screen": "Reine Bildausgabe für einen Projektor oder einen zweiten Bildschirm",
  "Tap": "Tap",
  "Tap on the beat, starting on the one": "Im Takt tippen, auf der Eins anfangen",
  "Jolt": "Dreh-Ruck",
@@ -3195,5 +3194,7 @@
  "Picture …": "Bild …",
  "another …": "anderes …",
  "No recording to show yet.": "Noch keine Aufnahme zum Zeigen.",
- "Opens the folder of the recordings on this Mac": "Öffnet den Ordner der Aufnahmen auf diesem Mac"
+ "Opens the folder of the recordings on this Mac": "Öffnet den Ordner der Aufnahmen auf diesem Mac",
+ "Window": "Fenster",
+ "Opens the picture in a window of its own – for a projector or a second screen (F there = fullscreen)": "Öffnet das Bild in einem eigenen Fenster – für Beamer oder zweiten Bildschirm (dort F = Vollbild)"
 }
