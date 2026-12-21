@@ -47,7 +47,7 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  let front = $('a'), back = $('b'), lastT = 0, hideHint = null, nextFade = 0, nextMorph = null;
+  let front = $('a'), back = $('b'), lastT = 0, nextFade = 0, nextMorph = null;
   let nextFlow = null, nextN = 0, shownN = 0;         // #205: the flow field for the next picture, and which picture that is
   // #204: one chain draws the pictures, their motion (#194), the smoothing and the effects as the stage shows them –
   // on the graphics card, or with Canvas 2D without WebGL 2. The effects fade out by themselves if the stage stops
@@ -124,6 +124,9 @@
     ws.onmessage = ev => {
       if (typeof ev.data === 'string') {                 // master brightness from the stage's fader, slow fade at a model switch
         let m; try { m = JSON.parse(ev.data); } catch (e) { return; }   // a broken message: skip it
+        // #362: no stage open – only then "waiting for pictures" (a still picture is no reason: nothing moves, nothing comes)
+        if ('stage' in m && !m.stage) hint(WAIT);
+        else if (m.stage && front.naturalWidth) document.body.classList.add('live');   // #362: a picture stands: no hint over it
         if ('master' in m) master = Math.max(0, Math.min(1, +m.master || 0));
         if (m.fade) nextFade = Math.min(4000, +m.fade);
         if ('morph' in m) {                              // #194: the motion for the next picture, #205: and its flow field
@@ -157,9 +160,7 @@
         if (early && early.n <= n) early = null;
         DreamFx.morph.show(front, back, nextMorph, performance.now());   // #194, #215: it joins the motion like on the stage
         setTimeout(() => { if (back.src.startsWith('blob:')) URL.revokeObjectURL(back.src); }, 1500);
-        document.body.classList.add('live');
-        clearTimeout(hideHint);
-        hideHint = setTimeout(() => document.body.classList.remove('live'), 5000);   // no pictures for 5 s: hint again
+        document.body.classList.add('live');           // #362: the hint stays away while a stage is open, even if the picture stands still
       };
       img.src = url;
     };

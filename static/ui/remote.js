@@ -14,7 +14,7 @@
 // it – is written here or in the page: it comes from settings.py.
 import { html, render, computed, effect } from './ui.js';
 import { createStore } from './store.js';
-import { Setting, Card, Chips } from './setting.js';
+import { Setting, Card } from './setting.js';
 
 const T = (t, v) => (globalThis.I18N ? globalThis.I18N.t(t, v) : t);
 
@@ -73,21 +73,30 @@ export function mountRemote({ send, remember, root = document } = {}) {
   return store;
 }
 
-// status chips: what matters during a show, without opening anything – drawn when one of them changes, nothing else
+// #358: the status row – the same symbols at the same places as in the panel (statusbar.js); the words only in the
+// tooltip and on a tap. Redrawn when one of the states changes, nothing else.
+export const STATUS_SLOTS = ['pause', 'compute', 'auto', 'playlist', 'music', 'move', 'rec', 'master'];
 export function mountChips(box, store) {
   const v = k => store.value(k).value;
-  const items = computed(() => {
-    const c = [], cloud = store.live('cloud').value || {}, move = v('move_mode');
-    if (v('running') === false) c.push(['warn', '⏸ Pause']);
-    if (v('auto')) c.push(['ok', '🤖 Autopilot']);
-    if (cloud.busy || cloud.work || v('backend') === 'cloud') c.push(['warn', T('☁ Cloud GPU')]);   // #238: it costs, whoever computes
-    if (v('playlist')) c.push(['', '▶ ' + (globalThis.I18N ? globalThis.I18N.name(v('playlist')) : v('playlist'))]);
-    if (v('music') && v('music') !== 'off') c.push(['ok', T('♪ Music')]);
-    if (move && move !== 'off') c.push(['ok', { mood: T('Mood'), flowtrack: 'Flowtrack', dance: 'Dream Dance' }[move] || move]);
-    if (store.live('online').value === false) c.push(['warn', T('no connection')]);
-    return c;
+  const bar = globalThis.DreamStatus.mount(box, { only: STATUS_SLOTS });
+  return effect(() => {
+    const c = [], add = (slot, level, text, icon) => c.push([slot, level, text, icon]);
+    const cloud = store.live('cloud').value || {}, move = v('move_mode'), rec = store.live('rec').value || {};
+    if (store.live('online').value === false) add('pause', 'err', T('no connection'), '⚠');
+    else if (v('running') === false) add('pause', 'warn', '⏸ Pause');
+    if (cloud.busy || cloud.work) add('compute', 'warn', T('☁ Cloud GPU'), '☁');   // #238: it costs, whoever computes
+    else if (v('backend') === 'cloud') add('compute', 'warn', T('☁ Cloud: not started'), '☁');
+    else add('compute', 'on', T('Computing now: Mac'));
+    if (v('auto')) add('auto', 'on', '🤖 Autopilot');
+    if (v('playlist')) add('playlist', 'on', '▶ ' + (globalThis.I18N ? globalThis.I18N.name(v('playlist')) : v('playlist')));
+    if (v('music') && v('music') !== 'off') add('music', 'on', T('♪ Music'));
+    if (move && move !== 'off') add('move', 'on', { mood: T('Mood'), flowtrack: 'Flowtrack', dance: 'Dream Dance' }[move] || move);
+    if (move === 'dance') add('move', v('clutch') ? 'on' : 'off', v('clutch') ? T('Clutch: engaged') : T('Clutch: released'));
+    if (rec.on) add('rec', 'on', T('● recording'));
+    const m = +v('master');
+    if (m <= 0.05) add('master', 'warn', '■ Blackout'); else if (m < 0.98) add('master', 'on', 'Master ' + Math.round(m * 100) + ' %', '◧');
+    bar.show(c);
   });
-  render(html`<${Chips} items=${items} />`, box);
 }
 
 // after the controls were drawn anew (a role, the schema): fn runs once they stand in the page

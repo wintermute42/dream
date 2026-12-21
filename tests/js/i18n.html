@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- #359: a switch of language translates the page where it stands (static/i18n.js); tests/js/i18n.test.mjs reads the report -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Language</title>
+<script>localStorage.setItem('dream-lang', 'de');</script>
+<script src="/static/i18n.js"></script>
+</head>
+<body>
+<span class="langsw"><button data-lang="de">DE</button><button data-lang="en">EN</button></span>
+<button id="fs" title="Fullscreen">Fullscreen</button>
+<p id="brand" translate="no">Menu</p>
+<div id="later"></div>
+<script>
+(async () => {
+  const report = {}, $ = id => document.getElementById(id), tick = () => new Promise(r => setTimeout(r, 30));
+  I18N.apply();
+  I18N.buttons(document.querySelector('.langsw'));
+  const kept = T('Saving the clip …');                 // a text the page keeps from before the switch
+  window.stillHere = 42;                               // a reload would lose it (the music, the dream)
+  let heard = '';
+  addEventListener('dream-lang', e => { heard = e.detail; });
+  const look = () => ({ lang: I18N.lang, html: document.documentElement.lang, fs: $('fs').textContent, title: $('fs').title,
+    brand: $('brand').textContent, pressed: [...document.querySelectorAll('[data-lang]')].map(b => b.getAttribute('aria-pressed')),
+    later: $('later').textContent, stillHere: window.stillHere, heard });
+  report.de = look();
+  document.querySelector('[data-lang="en"]').click();
+  $('later').textContent = kept;                       // written after the switch in the old language
+  await tick();
+  report.en = look();
+  I18N.setLang('de');
+  $('later').textContent = T('Saving the clip …');
+  await tick();
+  report.back = look();
+  report.cookie = document.cookie.includes('dream-lang=de');
+  await fetch('/result', { method: 'POST', body: JSON.stringify(report) });
+})();
+</script>
+</body>
+</html>
