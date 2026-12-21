@@ -2111,7 +2111,8 @@
     onLib: () => clipPlay.libraryChanged(null),
     onKept: kept => clipPlay.libraryChanged(kept)
   });
-  let clipSent = '', shownWorld = 'classic';          // the style world shown now (the autopilot's clips of it)
+  let clipSent = '', shownWorld = 'classic';          // the style world shown now
+  const worldNow = { world: 'classic', world_to: '', world_mix: 0 };   // the band's state: the autopilot's clips come from DreamClipPlay.worldOf(worldNow)
   setInterval(() => {                                  // what plays, for the mini player and Dream Control (4 times a second)
     const st = clipPlay.state(), key = JSON.stringify(st);
     if (key === clipSent) return;
@@ -2864,7 +2865,7 @@
     words_local: 'words_local',                                                // #207
     stars: 'stars', stars_amt: 'stars_amt', star_laser: 'star_laser' };   // #271 (the projectors: starcard.js)
   // #224: the style worlds of Dreamy Eyes and the dream windows – the band of worlds asks, Dream says what is
-  const worldBand = WorldBand.mount($('worldband'), { send: set => sendCtl({ set }), own: set => { if ('world' in set) shownWorld = String(set.world); } });   // Dream does not echo a choice to the page it was made on
+  const worldBand = WorldBand.mount($('worldband'), { send: set => sendCtl({ set }), own: set => { if ('world' in set) shownWorld = String(set.world); for (const k of ['world', 'world_to', 'world_mix']) if (k in set) worldNow[k] = set[k]; } });   // Dream does not echo a choice to the page it was made on
   const NUM = new Set(['strength', 'mix', 'zoom', 'rot', 'hue', 'sens', 'quality', 'size', 'seed', 'interval', 'motion_sens', 'pose_scale', 'drift', 'smooth', 'morph', 'flow', 'sharpen', 'depth_light', 'depth_lines', 'depth_tempo', 'body_amt', 'body_grow', 'touch_amt', 'move_now', 'master', 'auto_level', 'fx_amt', 'edges_scale', 'depth_shape_scale', 'style_amt', 'style_ref_amt', 'wled_amt', 'hue_lamps_amt', 'stars_amt', 'claude_month', 'claude_day']);
   let ctl = null, applying = false;
   const sendCtl = m => { if (ctl && ctl.readyState === 1) ctl.send(JSON.stringify(m)); };
@@ -2983,6 +2984,7 @@
         if (BIND[k]) { const el = $(BIND[k]); if (el.type === 'checkbox') el.checked = !!v; else el.value = v; }
         if (k.startsWith('world')) worldBand.set({ [k]: v });
         if (k === 'world') shownWorld = String(v);
+        if (k === 'world' || k === 'world_to' || k === 'world_mix') worldNow[k] = v;
         if (k === 'clip_fade' || k === 'clip_speed' || k === 'clip_order') { clipPlay.settings({ [k]: v }); clipDeck.settings({ [k]: v }); }   // #329
         if (k === 'auto_make') autoSet(v);                                       // #352
         if (k === 'mode' && v !== mode) origSetMode(v);
@@ -5044,10 +5046,11 @@
     ap.mediaAt = performance.now() + (240000 + r() * 240000) * (1.4 - L);   // the next in ~3–9 minutes
     ap.busy = true;
     try {
-      const worldClip = DreamClipPlay.pickWorld(clipDeck.lib(), shownWorld, r);   // #329: now and then a clip of the shown world
+      const world = DreamClipPlay.worldOf(worldNow);   // during a crossfade the world it is nearer to
+      const worldClip = DreamClipPlay.pickWorld(clipDeck.lib(), world, r);   // #329: now and then a clip of the shown world
       if (worldClip && r() < 0.4) {
         apSay(T('plays a clip of the style world'));
-        srcBy = 'auto'; clipPlay.play(worldClip, 'world:' + shownWorld);
+        srcBy = 'auto'; clipPlay.play(worldClip, 'world:' + world);
       } else if (galleryNow.length && r() < 0.3) {
         const g = galleryNow[Math.floor(r() * galleryNow.length)];
         apSay(g.kind === 'clip' ? T('plays a clip from the gallery') : T('takes a picture from the gallery'));

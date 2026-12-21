@@ -189,11 +189,16 @@ test('a world chosen on the panel itself is the world its patterns are drawn fro
   const { readFileSync } = await import('node:fs');
   const page = readFileSync(new URL('../../static/index.html', import.meta.url), 'utf8');
   const line = re => { const m = page.match(re); assert.ok(m, String(re)); return m[0]; };
-  const code = [line(/let clipSent = '', shownWorld = 'classic';/), line(/const worldBand = WorldBand\.mount\(.*/)].join('\n');
+  const code = [line(/let clipSent = '', shownWorld = 'classic';/), line(/const worldNow = .*/), line(/const worldBand = WorldBand\.mount\(.*/)].join('\n');
   let o = null;
   const now = new Function('WorldBand', '$', 'sendCtl', `${code}\nreturn () => shownWorld;`)({ mount: (_, opts) => { o = opts; } }, () => null, () => {});
   o.own({ world: 'fractal', world_to: 'yantra', world_mix: 0 });
   assert.equal(now(), 'fractal');
   o.own({ world_mix: 0.3 }); assert.equal(now(), 'fractal');
+  // the autopilot's world clips follow the band on this page too: the world the picture is nearer to (PR 134)
+  const band = new Function('WorldBand', '$', 'sendCtl', `${code}\nreturn worldNow;`)({ mount: (_, opts) => { o = opts; } }, () => null, () => {});
+  o.own({ world: 'fractal', world_to: 'yantra', world_mix: 0.3 });
+  assert.deepEqual(band, { world: 'fractal', world_to: 'yantra', world_mix: 0.3 });
+  o.own({ world_mix: 0.7 }); assert.equal(band.world_mix, 0.7);
   assert.match(readFileSync(new URL('../../static/worldband.js', import.meta.url), 'utf8'), /if \(o\.own\) o\.own\(changes\);/);
 });
