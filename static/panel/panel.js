@@ -200,7 +200,7 @@ const pickFile = (accept, then) => { const i = document.createElement('input'); 
 function Thumbs({ id, list, acts, none }) {
   const now = media.value && media.value.url, five = list.slice(0, 5);
   return html`<div class="thumbs five" id=${id}>${five.map(g => html`<div class=${'g' + (g.url === now ? ' now' : '')} key=${g.id}>
-      <button type="button" class="guse" title=${(g.url === now ? T('Running now') + ' – ' : '') + (g.kind === 'clip' ? T('Feed in the clip as video: {p}', { p: g.prompt }) : T('Feed in the picture: {p}', { p: g.prompt }))}
+      <button type="button" class="guse" data-big=${g.url} data-big-kind=${g.kind === 'clip' ? 'clip' : 'img'} title=${(g.url === now ? T('Running now') + ' – ' : '') + (g.kind === 'clip' ? T('Feed in the clip as video: {p}', { p: g.prompt }) : T('Feed in the picture: {p}', { p: g.prompt }))}
         onClick=${() => galleryAct(g.id, 'use')}><img src=${g.thumb} alt="" />${g.kind === 'clip' ? html`<i>▶</i>` : null}</button>
       <span class="gacts">${g.kind === 'img' ? html`<button type="button" disabled=${!!g.saved} title=${g.saved ? T('Saved: {p}', { p: g.saved }) : T('Save for good (~/Pictures/Dream)')}
           onClick=${() => galleryAct(g.id, 'save')}>${g.saved ? '✓' : '💾'}</button>` : null}
@@ -553,6 +553,7 @@ function App() {
 render(html`<${App} />`, document.getElementById('app'));
 
 // ---------- the status row (#358) ----------
+globalThis.DreamHoverView.mount(document);   // the gallery, the stack and the library's clips: large under the mouse
 const bar = globalThis.DreamStatus.mount(document.getElementById('status'), { only: ['pause', 'auto', 'playlist', 'music', 'move', 'rec', 'master'] });
 effect(() => {
   const it = [], move = v('move_mode');

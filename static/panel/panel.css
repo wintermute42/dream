@@ -230,3 +230,7 @@ button.busy { opacity: .6; cursor: progress; }
 .pledrow input { font-size: 12px; }
 #pleditor { display: flex; flex-direction: column; gap: 5px; }
 #pltext { height: 150px; font-size: 12px; }
+/* a picture or clip of the gallery and the stack shown large under the mouse (hoverview.js), as in the old panel */
+.hoverview { position: fixed; z-index: 9000; pointer-events: none; border-radius: 10px; overflow: hidden; background: #000; border: 1px solid var(--line); box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+.hoverview img, .hoverview video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.hoverview [hidden] { display: none; }
