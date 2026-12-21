@@ -14,7 +14,7 @@ answer the stage's own rules plan the chapter.
 - `plan(ctx)`: Claude first (`claude.ask`, the tier "words", structured output), then the local model through Ollama
   (`words.ask`: the JSON read tolerantly from its text), else nothing. #207: "Words only on this Mac" (`words_local`)
   sends nothing to Claude. A small JPEG of Dream's own output (`ctx.picture`) goes only to Claude and only while the
-  input is neither the camera nor the light trails; it is never logged or kept.
+  input is "Dream only"; it is never logged or kept.
 - `request(sock, raw)`: what `/ctl` calls – at most one request at a time and at least GAP seconds between two; the
   answer goes to the one who asked, never awaited in `/ctl`'s loop. Only this Mac and Dream Control (the check is in
   ctl.py, never only in the page)."""
@@ -22,6 +22,7 @@ import asyncio
 import base64
 import binascii
 import json
+import math
 import re
 import time
 
@@ -40,7 +41,7 @@ SECS = (60, 360)                # how long a chapter may be
 MOTIF_WORDS = (6, 30)
 TITLE_MAX, WHY_MAX, SAY_MAX = 60, 140, 80
 PICTURE_MAX = 200_000           # bytes of the small JPEG the stage may send along
-NO_PICTURE_MODES = ("cam", "flow")   # the input shows a camera: never a picture to Claude
+PICTURE_MODES = ("dream",)     # only the dream itself: never a camera, never the owner's pictures or clips
 
 MOVES = ("still", "drift", "pull", "push", "turn", "tunnel", "travel")
 COLOURS = ("calm", "shift", "vivid")
@@ -135,7 +136,7 @@ def _secs(v) -> int:
         n = float(v)
     except (TypeError, ValueError, OverflowError):
         return 180
-    if n != n:                  # NaN
+    if not math.isfinite(n):
         return 180
     return int(min(SECS[1], max(SECS[0], round(n))))
 
@@ -176,8 +177,8 @@ def _chapter(c, cat: dict) -> dict | None:
 def normalise(plan, cat: dict | None = None) -> list:
     """The chapters that pass, repaired: a list (or {"chapters": [...]}) in, at most MAX_CHAPTERS valid chapters out."""
     cat = cat or catalog()
-    if isinstance(plan, dict):
-        plan = plan.get("chapters", plan.get("plan"))
+    if isinstance(plan, dict):                  # one bare chapter (a local model's cut-off answer) is a plan of one
+        plan = [plan] if "motif" in plan else plan.get("chapters", plan.get("plan"))
     if not isinstance(plan, list):
         return []
     out = []
@@ -323,7 +324,7 @@ def plan_sync(ctx: dict) -> dict:
     state = "local" if local_only else ""
     if not local_only:
         content = text
-        if ctx.get("picture") and hub.state.get("mode") not in NO_PICTURE_MODES:
+        if ctx.get("picture") and hub.state.get("mode") in PICTURE_MODES:
             content = [claude.Picture(ctx["picture"]), "This is what the audience sees now (Dream's output).\n" + text]
         out = claude.ask("director", "words", system, content, schema=schema(cat), max_tokens=2500, timeout=25.0)
         state = claude.status["st"] if out is None else "ready"

@@ -187,7 +187,7 @@ def test_read_json_is_tolerant(server):
 JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 200
 
 
-@pytest.mark.parametrize("mode,sent", [("dream", True), ("img", True), ("vid", True), ("cam", False), ("flow", False)])
+@pytest.mark.parametrize("mode,sent", [("dream", True), ("img", False), ("vid", False), ("cam", False), ("flow", False)])
 def test_the_picture_goes_only_to_claude_and_never_with_the_camera(d, server, mode, sent):
     server.hub.state["mode"] = mode
     asyncio.run(d.mod.plan(d.mod.context(ctx(picture="data:image/jpeg;base64," + base64.b64encode(JPEG).decode()))))
@@ -269,3 +269,10 @@ def until(ws, key, n=200):
         if key in m:
             return m
     raise AssertionError(f"no {key} message")
+
+
+def test_an_endless_length_and_a_bare_chapter_are_repaired(d, server):
+    ch = {"title": "A", "why": "b", "motif": "a wide quiet sea under a pale morning sky", "move": "drift", "colour": "calm",
+          "arc": "wave", "secs": float("inf"), "variations": [{"vary": "colour", "to": "vivid", "say": "c"}]}
+    out = d.mod.normalise(ch)
+    assert len(out) == 1 and out[0]["secs"] == 180

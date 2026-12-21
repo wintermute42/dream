@@ -5131,18 +5131,20 @@
   // right now) and is played next; without an answer the rules plan as before – the show never waits. With the
   // request go the liveliness, what was played, what the look at the picture says, the music's character and, only in
   // "Dream only", a small picture of the dream itself (never of a camera).
-  const apAsk = { id: 0, at: -1e9, open: false, wish: '' };
+  const apAsk = { id: 0, at: -1e9, open: false, wish: '', failed: 0 };
   function apSightSays() {
     const m = apEye.m, st = apEye.state;
     if (!m) return '';
     const flags = st ? Object.keys(st.flags).filter(k => st.flags[k]) : [];
     return `brightness ${m.luma.toFixed(2)}, contrast ${m.contrast.toFixed(2)}, saturation ${m.sat.toFixed(2)}, hues ${m.colours.toFixed(2)}, fine detail ${m.fine.toFixed(2)}` + (flags.length ? `; ${flags.join(', ')}` : '');
   }
-  function apPicture() {                               // the dream's own picture, small – or nothing
-    if (mode !== 'dream' || !keyOn()) return '';         // another input may show a camera or the owner's pictures
+  function apPicture(now) {                            // the dream's own picture, small – or nothing
+    // the look's last copy (#367), a second old at most – and only once the dream has been on its own for a minute:
+    // right after a visit of the camera or a clip the loop still carries what that input showed
+    if (mode !== 'dream' || !keyOn() || !apEye.px || now - apEye.lookAt > 3000 || now - apEye.backAt < 60000) return '';
     try {
-      const cv = document.createElement('canvas'); cv.width = cv.height = 256;
-      view.snapshot(cv.getContext('2d'), 256, 256);
+      const n = SIGHT.side * SIGHT.read, cv = document.createElement('canvas'); cv.width = cv.height = n;
+      cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(apEye.px), n, n), 0, 0);
       return cv.toDataURL('image/jpeg', 0.7);
     } catch (e) { return ''; }
   }
@@ -5151,15 +5153,17 @@
     if (!apAsk.wish && !apDir.wants(now)) return;
     apAsk.open = true; apAsk.at = now; apAsk.id++;
     sendCtl({ director: { ask: { id: apAsk.id, level: +apLevel().toFixed(2), lang: document.documentElement.lang === 'de' ? 'de' : 'en', count: 2,
-      music: analyser && ap.char ? CHAR[ap.char].label : '', played: apDir.history(), sight: apSightSays(), wish: apAsk.wish, picture: apPicture() } } });
+      music: analyser && ap.char ? CHAR[ap.char].label : '', played: apDir.history(), sight: apSightSays(), wish: apAsk.wish, picture: apPicture(now) } } });
   }
   function apPlanned(d) {
     if (!d || d.id !== apAsk.id) return;               // an answer to an earlier question
     apAsk.open = false;
     if (d.state === 'wait' || d.state === 'busy') { apAsk.at = performance.now() - 30000 + 1000 * Math.min(30, +d.retry || 10); return; }
-    if (!apOn() || !Array.isArray(d.plan) || !d.plan.length) return;   // nothing came: the rules plan
     apCatalog();
-    if (apDir.offer(d.plan, d.by === 'claude' ? 'claude' : 'local')) apAsk.wish = '';
+    const got = apOn() && Array.isArray(d.plan) && d.plan.length && apDir.offer(d.plan, d.by === 'claude' ? 'claude' : 'local');
+    if (got) { apAsk.wish = ''; apAsk.failed = 0; return; }
+    // nothing came, or nothing this stage can play: the rules plan – and it asks again later and later (1, 2, 4 … 16 min)
+    apAsk.failed++; apAsk.at = performance.now() + Math.min(16, Math.pow(2, apAsk.failed - 1)) * 60000;
   }
   function apDirect(now) {
     apCatalog();
@@ -5234,7 +5238,7 @@
   // the motif, without what takes the motif apart, more or less transformation, more movement – and a new chapter
   // when nothing helped. It says what it saw and what it does. Nothing of the picture leaves the stage.
   const SIGHT = { side: 48, read: 4, every: 1000, wait: 20000 };   // read: it is read back so many times larger and averaged down
-  const apEye = { track: DreamApSight.create(), at: 0, lookAt: 0, away: true, actAt: 0, tried: new Set(), skips: 0, cost: 0, state: null, m: null };
+  const apEye = { track: DreamApSight.create(), at: 0, lookAt: 0, backAt: 0, px: null, away: true, actAt: 0, tried: new Set(), skips: 0, cost: 0, state: null, m: null };
   // what an advice acts on must be free: a control a hand holds does not move, so the step would only be said
   const SIGHT_NEEDS = { less_strength: ['strength'], more_strength: ['strength'], more_move: ['zoom', 'drift'], less_layer: [], brighter: [] };
   const SIGHT_WHY = {
@@ -5252,9 +5256,9 @@
     if (!apOn() || !running || mode !== 'dream' || performance.now() - lastT > 5000) { apEye.away = true; return; }
     const big = SIGHT.side * SIGHT.read, t0 = performance.now(), px = view.pixels(big, big, 'sight');   // the copy the look before asked for
     if (apEye.away) {                                  // back again: fresh eyes, and the copy asked for before it looked away is old
-      apEye.away = false; apEye.track = DreamApSight.create(); apEye.tried.clear(); apEye.actAt = now; return;
+      apEye.away = false; apEye.backAt = now; apEye.track = DreamApSight.create(); apEye.tried.clear(); apEye.actAt = now; return;
     }
-    if (px) { apEye.m = DreamApSight.measure(DreamApSight.shrink(px, big, big, SIGHT.read), SIGHT.side, SIGHT.side); apEye.track.add(apEye.m, now - SIGHT.every); apEye.lookAt = now; }
+    if (px) { apEye.px = px; apEye.m = DreamApSight.measure(DreamApSight.shrink(px, big, big, SIGHT.read), SIGHT.side, SIGHT.side); apEye.track.add(apEye.m, now - SIGHT.every); apEye.lookAt = now; }
     apEye.cost += (performance.now() - t0 - apEye.cost) * 0.1;
   }
   function apSee(now) {                                // twice a second, with the director
