@@ -92,3 +92,28 @@ test('a new motif during a blend lets it run until the next key picture starts',
   kf.cancel();
   assert.equal(kf.share(5000), 0, 'a fresh start forgets it');
 });
+
+// acceptance 2026-12-21: between two motifs "Dream only" drifted into abstract shapes – the same motif is refreshed
+test('the same motif is refreshed now and then, gentler than a new one', () => {
+  const kf = K.create(), m = 'a phoenix';
+  let t = 1000;
+  const run = (until, on = true) => { for (; t < until; t += 250) kf.watch(m, t, on); };
+  run(1000 + K.REFRESH_MS - 500);
+  assert.equal(kf.due(m), false, 'not before its time');
+  run(1000 + K.REFRESH_MS + 300);
+  assert.equal(kf.due(m), true, 'after about REFRESH_MS: a key picture of the same motif');
+  kf.asked(m); assert.equal(kf.arrived(m), true);
+  assert.equal(kf.start(t, 0.5), true);
+  const peak = Math.max(...Array.from({ length: 41 }, (_, i) => kf.share(t + i * K.REFRESH_S * 25)));
+  assert.ok(Math.abs(peak - K.REFRESH_PEAK) < 0.01 && peak < K.PEAK, `gentler: ${peak}`);
+  assert.equal(kf.share(t + K.REFRESH_S * 1000 * 0.25) > 0, true, 'and slower than the shortest fade');
+  const t0 = t;
+  run(t0 + K.REFRESH_S * 1000 + 250); assert.equal(kf.done(t), true);
+  run(t0 + K.REFRESH_MS - 500); assert.equal(kf.due(m), false, 'the next one counts from this one');
+  run(t0 + K.REFRESH_MS + 300); assert.equal(kf.due(m), true);
+  // another input in between: it starts counting anew when "Dream only" comes back
+  const k2 = K.create(); let u = 0;
+  for (; u < 5000; u += 250) k2.watch(m, u, true);
+  for (; u < 5000 + K.REFRESH_MS; u += 250) k2.watch(m, u, false);
+  k2.watch(m, u, true); assert.equal(k2.due(m), false);
+});

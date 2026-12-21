@@ -333,7 +333,9 @@ mit der GPU gestoppt, deshalb ist der Lauf selbst etwas langsamer als sonst. Sta
   ist nach wenigen Sekunden da, und der Traum malt von dort weiter – kein Schnitt; mit „Wechsel einrasten“ beginnt es auf
   dem Takt. Einzustellen ist nichts. Nicht bei Kamera, Bild, Video oder Lichtspuren, nicht, während die KI ruht, und
   nicht für eingewebte Inspirationen. Das Schlüsselbild kostet die Grafikkarte die Zeit eines Bildes und wird selbst nie
-  gezeigt.
+  gezeigt. **Auch dasselbe Motiv wird aufgefrischt:** Etwa alle 17 s legt Dream ein weiteres Schlüsselbild davon ein,
+  sanfter (höchstens zur Hälfte) und über 4 s, damit der Traum nicht in abstrakte Formen zerfällt – dazwischen malt er
+  frei weiter, anders als beim Eingang Bild.
 - **Weiche Wechsel (#211):** Ein neuer Eingang und ein neuer Prompt blenden in etwa 3 s über, statt zu springen;
   einzustellen ist nichts. **Eingang** (von Hand, Autopilot, Szene, MIDI oder Dream Control; auch ein anderes Bild
   oder Video): Das letzte Bild, das die KI aus dem alten Eingang bekam, liegt über dem neuen und geht in 3 s, gezählt

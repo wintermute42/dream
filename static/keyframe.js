@@ -17,29 +17,39 @@
 //   kf.share(now)             // how much of the next input is the key picture, 0…PEAK
 //   kf.done(now)              // its blend is over: the picture can go
 //   kf.cancel()               // forget all (a fresh start)
+//
+// Acceptance 2026-12-21: "Dream only" still drifted into abstract shapes between two motifs. So the same motif is
+// refreshed too: every REFRESH_MS (about 17 s) of one motif, one more key picture of it is laid in – gentler and
+// slower than a new motif's (REFRESH_PEAK, REFRESH_S), so the dream is pulled back to its motif without a jolt.
 (function (root) {
   'use strict';
   const CALM_MS = 900;          // the motif must stand this long: typing is one change, not one per letter
   const PEAK = 0.75;            // the most of an input the key picture is – the dream's own motion stays in it
   const MIN_S = 1.5, MAX_S = 8; // how long the blend runs: the prompt's own fade (a journey's is slow), within these
+  const REFRESH_MS = 17000;     // the same motif: another key picture after this long (from the last one's start)
+  const REFRESH_PEAK = 0.5, REFRESH_S = 4;   // … laid in gentler and slower than a new motif's
   const unit = t => Math.min(1, Math.max(0, t));
 
   function create() {
     // motif: what was seen last; since: when it changed (0: settled); ask: the key picture on its way – want: its motif,
     // state '' | 'want' | 'asked' | 'ready'; blend: the key picture now laid into the inputs {t0, dur} or null. A new
     // motif during a blend lets that blend run on until the next key picture starts its own
-    const s = { motif: null, since: 0, want: '', state: '', blend: null };
-    const drop = () => Object.assign(s, { want: '', state: '' });
+    // last: when the last key picture started (or the motif settled); refresh: the one wanted is a refresh
+    const s = { motif: null, since: 0, want: '', state: '', blend: null, last: 0, refresh: false };
+    const drop = () => Object.assign(s, { want: '', state: '', refresh: false });
     return {
       watch(motif, now, on) {
         motif = String(motif || '');
-        if (s.motif === null) { s.motif = motif; return; }          // the first motif is no change
+        if (s.motif === null) { s.motif = motif; s.last = now || 1; return; }   // the first motif is no change
         if (motif !== s.motif) { s.motif = motif; s.since = now || 1; drop(); return; }
         if (s.since && now - s.since >= CALM_MS) {
           s.since = 0;
           if (on) Object.assign(s, { want: motif, state: 'want' });
+          s.last = now;
         }
-        if (!on) { drop(); s.blend = null; }                        // another input, the AI off: no key picture
+        // the same motif for a while: refresh it (not while a key picture is wanted, on its way or laid in)
+        if (on && !s.since && !s.state && !s.blend && now - s.last >= REFRESH_MS) Object.assign(s, { want: motif, state: 'want', refresh: true });
+        if (!on) { drop(); s.blend = null; s.last = now; }          // another input, the AI off: no key picture
       },
       due(motif) { return s.state === 'want' && s.want === String(motif || ''); },
       asked(motif) { if (this.due(motif)) s.state = 'asked'; },
@@ -49,15 +59,17 @@
       },
       start(now, secs) {
         if (s.state !== 'ready') return false;
+        const refresh = s.refresh;
         drop();
-        s.blend = { t0: now, dur: Math.min(MAX_S, Math.max(MIN_S, +secs || 0)) * 1000 };
+        s.blend = { t0: now, dur: (refresh ? REFRESH_S : Math.min(MAX_S, Math.max(MIN_S, +secs || 0))) * 1000, peak: refresh ? REFRESH_PEAK : PEAK };
+        s.last = now;
         return true;
       },
       // rises and falls again (half a sine): the dream takes the new shapes, then paints on from them by itself
       share(now) {
         if (!s.blend) return 0;
         const u = unit((now - s.blend.t0) / s.blend.dur);
-        return u >= 1 ? 0 : PEAK * Math.sin(Math.PI * u);
+        return u >= 1 ? 0 : s.blend.peak * Math.sin(Math.PI * u);
       },
       done(now) {
         if (s.blend && now - s.blend.t0 >= s.blend.dur) { s.blend = null; return true; }
@@ -68,7 +80,7 @@
     };
   }
 
-  const api = { create, CALM_MS, PEAK, MIN_S, MAX_S };
+  const api = { create, CALM_MS, PEAK, MIN_S, MAX_S, REFRESH_MS, REFRESH_PEAK, REFRESH_S };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DreamKeyframe = api;
 })(typeof window !== 'undefined' ? window : globalThis);

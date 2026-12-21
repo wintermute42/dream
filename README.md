@@ -323,7 +323,9 @@ together with the GPU, which makes the run itself a little slower than usual. On
   inputs for as long as the prompt's fade runs (1.5–8 s), rising and falling again: the new motif is there within a
   few seconds and the dream paints on from it – no cut; with “Snap changes to the beat” it starts on the beat. Nothing
   to set. Not with Camera, Picture, Video or the light trails, not while the AI rests, and not for the inspirations
-  woven in. The key picture costs one picture's time of the graphics card and is never shown itself.
+  woven in. The key picture costs one picture's time of the graphics card and is never shown itself. **The same motif
+  is refreshed too:** about every 17 s Dream lays in another key picture of it, gentler (at most half) and over 4 s, so
+  the dream does not drift off into abstract shapes – it still paints freely in between, unlike the input Picture.
 - **Soft switches (#211):** a new input and a new prompt blend in over about 3 s instead of jumping, with nothing to
   set. **Input** (by hand, autopilot, scene, MIDI or Dream Control; also another picture or video): the last picture
   the AI got from the old input lies over the new one and leaves within 3 s, counted from the new source's first
