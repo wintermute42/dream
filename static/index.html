@@ -1122,6 +1122,7 @@
 <script src="/static/automake.js"></script>
 <script src="/static/apinput.js"></script>
 <script src="/static/director.js"></script>
+<script src="/static/musicdesc.js"></script>
 <script src="/static/apsight.js"></script>
 <script src="/static/hoverview.js"></script>
 <script src="/static/clipdeck.js"></script>
@@ -2333,17 +2334,19 @@
   const mu = { pattern: 0, beats: 0, lastBeat: 0, period: 500, nextSwitch: 64, energy: 0, eShort: 0, eLong: 0.05,
     dyn: 1, intensity: 1, beatEnv: 0, jolt: 0, joltDir: 1, seedOff: 0, inBreak: 0, breakFor: 0, drop: 0, events: [] };
   const musicPattern = () => MUSIC_PATTERNS[mu.pattern];
+  const apMusic = { desc: DreamMusicDesc.create(), at: 0, now: null, section: 0 };   // #369: what kind of music plays
   function musicStep(raw, energy, now, opts) {
     // dynamics: short (~1 s) against long (~10 s) energy; quiet → soft and slow, loud → wild and fast
     mu.eShort = mu.eShort * 0.95 + energy * 0.05;
     mu.eLong = mu.eLong * 0.997 + energy * 0.003;
     mu.dyn = clamp(mu.eShort / (mu.eLong + 1e-3), 0, 2);
     mu.intensity = clamp(0.35 + 0.65 * mu.dyn, 0.3, 1.4);
+    if (now - apMusic.at >= 300) { apMusic.at = now; apMusic.desc.add({ t: now, energy, dyn: mu.dyn, bass: raw.bass, mid: raw.mid, high: raw.high, beating: now - mu.lastBeat < 2 * mu.period + 300, period: mu.period, inBreak: !!mu.inBreak }); }
     // break: clearly quieter than the long-term level for 2 s; drop: loud again right after a break. With a beat
     // the tracker decides (#195: drums gone, then a hard kick on the one – also when the room keeps it loud).
     if (beatTr.locked) mu.inBreak = beatTr.inBreak ? 1 : 0;
     else {
-      if (mu.eShort < 0.45 * mu.eLong) { mu.breakFor += 1; if (mu.breakFor > 120 && !mu.inBreak) { mu.inBreak = 1; mu.events.push('break'); } }
+      if (mu.eShort < 0.45 * mu.eLong) { mu.breakFor += 1; if (mu.breakFor > 120 && !mu.inBreak) { mu.inBreak = 1; mu.events.push('break'); apMusic.desc.event('break', now); } }
       else mu.breakFor = 0;
       mu.peak = Math.max((mu.peak || 0) * 0.98, energy);             // recent loudest moment (~0.5 s)
       if (mu.inBreak && mu.eShort > 0.8 * mu.eLong) {                 // the break is over …
@@ -2358,14 +2361,14 @@
     const hit = raw.bass > thr && raw.bass > 0.25 && raw.bass >= (mu.prevBass || 0);
     if (hit && !tap.on && now - (mu.lastHit || 0) > 250) {
       if (mu.lastHit && now - mu.lastHit < 1500) mu.ivs = (mu.ivs || []).concat(now - mu.lastHit).slice(-16);
-      mu.lastHit = now;
+      mu.lastHit = now; apMusic.desc.event('hit', now);
     }
     mu.prevBass = raw.bass;
     const decay = mu.dyn > 1 ? 0.84 : 0.9;              // loud: snappier impulses
     mu.beatEnv *= decay; mu.jolt *= decay; mu.drop *= 0.97;
   }
   function musicDrop(opts) {
-    mu.inBreak = 0; mu.drop = 1; mu.events.push('drop');
+    mu.inBreak = 0; mu.drop = 1; mu.events.push('drop'); apMusic.desc.event('drop', performance.now());
     roomLight.flash(1);                                // #212: the room light flashes on a drop
     mu.seedOff += 37; if (opts.patterns) switchPattern();
   }
@@ -2373,7 +2376,7 @@
   // mu.beats counts on, aligned with the bars (mu.beats % 4 === 0 on the one) and, once the phrases are known, with them.
   function beatNow(now, opts, ev = {}) {
     const p = MUSIC_PATTERNS[mu.pattern];
-    mu.lastBeat = now; mu.beats += 1;
+    mu.lastBeat = now; mu.beats += 1; apMusic.desc.event('beat', now);
     if (ev.beatInBar != null) {
       mu.beats += ((ev.beatInBar - mu.beats) % 4 + 4) % 4;
       const L = beatTr.phraseBars, bar = Math.floor(mu.beats / 4);
@@ -2398,7 +2401,7 @@
       if (ev.type === 'beat') {
         mu.period = beatTr.period; beatNow(ev.t, opts, ev); beatGrid.beat(ev); beatShow(ev);
         if (tap.on) mu.ivs = Array(8).fill(beatTr.period);
-      } else if (ev.type === 'break') { mu.inBreak = 1; mu.events.push('break'); }
+      } else if (ev.type === 'break') { mu.inBreak = 1; mu.events.push('break'); apMusic.desc.event('break', performance.now()); }
       else if (ev.type === 'drop') musicDrop(opts);
     }
   }
@@ -4382,45 +4385,37 @@
   // ---------- music character (#65): from the analysis that is there – no extra model ----------
   // words: ride along with the prompt; lists: playlists it prefers; mood/zoom/rot/hue: how it colours the controls
   const CHAR = {
-    '': { label: '', words: '', lists: [], mood: 0, zoom: 1, rot: 1, hue: 1 },
-    calm: { label: T('calm/flat'), words: 'soft flowing light, dreamy haze', mood: -0.15, zoom: 0.6, rot: 0.6, hue: 0.6,
+    '': { lists: [], mood: 0, zoom: 1, rot: 1, hue: 1 },
+    calm: { mood: -0.15, zoom: 0.6, rot: 0.6, hue: 0.6,
       lists: ['Calm', 'Water', 'Nature', 'Cosmos', 'Journey: Ocean', 'Journey: Cosmos'] },
-    driving: { label: T('driving'), words: 'psychedelic tunnel, kaleidoscope, fractal patterns, neon', mood: 0.15, zoom: 1.6, rot: 1.5, hue: 1.6,
+    driving: { mood: 0.15, zoom: 1.6, rot: 1.5, hue: 1.6,
       lists: ['Psychedelic', 'Retro', 'City', 'Crystal', 'Abstract', 'Fire'] },
-    dark: { label: T('dark/bassy'), words: 'deep shadows, dark glowing accents', mood: 0, zoom: 1, rot: 1, hue: 0.7,
+    dark: { mood: 0, zoom: 1, rot: 1, hue: 0.7,
       lists: ['Deep sea', 'Myths', 'Cosmos', 'Fire'] },
-    bright: { label: T('bright/glittering'), words: 'sparkling, iridescent, luminous', mood: 0.05, zoom: 1, rot: 1, hue: 1.3,
+    bright: { mood: 0.05, zoom: 1, rot: 1, hue: 1.3,
       lists: ['Crystal', 'Water', 'Nature', 'Organic'] },
-    broken: { label: T('broken'), words: 'glitch, shattered fragments, fractured geometry', mood: 0.05, zoom: 1, rot: 1.3, hue: 1.2,
+    broken: { mood: 0.05, zoom: 1, rot: 1.3, hue: 1.2,
       lists: ['Abstract', 'Retro', 'City', 'Figures'] },
   };
-  function apCharNow() {
-    if (!analyser) return '';
-    let bpm = 60000 / mu.period;
-    if (bpm < 85) bpm *= 2;                            // every other beat missed (microphone in a room): half time
-    // a break does not make the music calm: a beat character holds for 20 s without beats
-    if (!apBeating()) return ap.char && ap.char !== 'calm' && performance.now() - mu.lastBeat < 20000 ? ap.char : 'calm';
-    if (bpm < 92 || mu.dyn < 0.4) return 'calm';
-    // broken: the beats often fall off the grid of the tempo (missed beats count as on the grid)
-    const ivs = (mu.ivs || []).slice(-12);
-    if (ivs.length >= 8) {
-      const off = ivs.reduce((a, iv) => { const r = iv / mu.period; return a + Math.abs(r - Math.max(1, Math.round(r))); }, 0) / ivs.length;
-      if (off > 0.2) return 'broken';
+  // #369: the kind of music (static/musicdesc.js: tempo, energy and its trend, weight, steadiness, breaks and drops →
+  // one character of a dozen, held against flicker). `ap.char` stays the coarse key the effects and the glide read;
+  // the character itself gives the chapters their motifs, colours, moves and lights (the director's `music`) and the
+  // prompt two of its colours. A new section of the music brings the next variation.
+  const MUSIC_NAMES = { silence: () => T('silence'), ambient: () => T('ambient'), flowing: () => T('flowing'), groovy: () => T('groovy'),
+    driving: () => T('driving'), pounding: () => T('pounding'), frantic: () => T('frantic'), dark: () => T('dark/bassy'),
+    glittering: () => T('bright/glittering'), broken: () => T('broken'), swelling: () => T('swelling'), sparse: () => T('sparse') };
+  const apMusicNow = () => analyser && ap.music && apMusic.now && apMusic.now.heard ? apMusic.now : null;
+  function apCharacter(now) {
+    const d = apMusic.now = analyser ? apMusic.desc.desc(now) : null, was = ap.music || '';
+    ap.music = d && d.heard && d.character !== 'silence' ? d.character : '';
+    ap.char = d ? DreamMusicDesc.legacy(d) : '';
+    if (ap.music !== was) {
+      apDir.replan();                                  // the chapter after this one is planned for the new music
+      if (ap.music) apSay(T('Music feels {c}', { c: (MUSIC_NAMES[ap.music] || (() => ap.music))() }));
+      ap.hues = ap.music ? DreamMusicDesc.MOODS[ap.music].palette.slice().sort(() => Math.random() - 0.5).slice(0, 2).join(', ') : '';
     }
-    if (bpm >= 100 || (ap.char === 'driving' && bpm >= 92)) return 'driving';   // a little hysteresis around 100
-    const bal = avg.bass / (avg.high + 1e-3);          // bass against highs (raw levels, long average)
-    if (bal > 6) return 'dark';
-    if (bal < 2) return 'bright';
-    return '';
-  }
-  function apCharacter(now) {                          // changes only when the new character holds for 6 s
-    const c = apCharNow();
-    if (c !== ap.charCand) { ap.charCand = c; ap.charSince = now; }
-    if (c !== ap.char && now - ap.charSince > 6000) {
-      ap.char = c;
-      if (c) apSay(T('Music feels {c}', { c: CHAR[c].label }));
-    }
-    apStyle = ap.char && apFree('prompt') && $('ap_words').checked ? CHAR[ap.char].words + (ap.char === 'driving' && apLevel() >= 0.67 ? ', op art, vivid neon' : '') : '';
+    if (d && d.heard && d.sectionAt && d.sectionAt !== apMusic.section) { if (apMusic.section) apDir.drop(now); apMusic.section = d.sectionAt; }
+    apStyle = ap.music && ap.hues && apFree('prompt') && $('ap_words').checked ? ap.hues : '';
   }
   // a wild autopilot: speed before quality (1 step, 384 px); back when liveliness goes down or it is switched off
   function apSpeed() {
@@ -5153,7 +5148,7 @@
     if (!apAsk.wish && !apDir.wants(now)) return;
     apAsk.open = true; apAsk.at = now; apAsk.id++;
     sendCtl({ director: { ask: { id: apAsk.id, level: +apLevel().toFixed(2), lang: document.documentElement.lang === 'de' ? 'de' : 'en', count: 2,
-      music: analyser && ap.char ? CHAR[ap.char].label : '', played: apDir.history(), sight: apSightSays(), wish: apAsk.wish, picture: apPicture(now) } } });
+      music: apMusicNow() ? DreamMusicDesc.words(apMusicNow()) : '', played: apDir.history(), sight: apSightSays(), wish: apAsk.wish, picture: apPicture(now) } } });
   }
   function apPlanned(d) {
     if (!d || d.id !== apAsk.id) return;               // an answer to an earlier question
@@ -5178,7 +5173,7 @@
     // what a hand has set since the last look is no longer what the director last set
     for (const [k, hands] of Object.entries(AP_DIR_HANDS)) if (hands.some(h => (ap.manual[h] || 0) > ap.seenAt)) apDir.forget(k);
     ap.seenAt = performance.now();
-    const res = ap.plan = apDir.step({ now, level: apLevel(), mood: ap.mood, visits: apVisits().length > 0, prompt: motifNow(), keep: ap.takeOver });
+    const res = ap.plan = apDir.step({ now, level: apLevel(), mood: ap.mood, music: apMusicNow() ? DreamMusicDesc.MOODS[ap.music] : null, visits: apVisits().length > 0, prompt: motifNow(), keep: ap.takeOver });
     ap.takeOver = false;
     apPlanAsk(now);
     if (res.fresh && res.say.why) apSay(res.say.why);  // #368: the director's idea, for a few seconds
@@ -5304,7 +5299,7 @@
     const m = ap.mood, w = ap.word || 'medium';
     const mood = ap.word = m < (w === 'calm' ? 0.34 : 0.26) ? 'calm' : m > (w === 'wild' ? 0.58 : 0.66) ? 'wild' : 'medium';
     const lead = tap.on ? T('👆 tap beat') : analyser ? (apBeating() ? T('♪ follows the beat') : T('♪ music without beat')) : T('own beat (no music)');
-    const ch = ap.char ? ' · ' + CHAR[ap.char].label : '';
+    const ch = ap.music ? ' · ' + (MUSIC_NAMES[ap.music] || (() => ap.music))() : '';
     // #366: the chapter, where it stands, what it does now and what comes; what just happened for a few seconds
     const say = ap.plan && ap.plan.say, chapter = say ? ` · ${say.by === 'claude' ? '✦ ' : ''}“${say.title}” ${say.part}/${say.parts}: ${say.now}` + (say.next ? ' · ' + T('then: {t}', { t: say.next }) : '') : '';
     const t = `🤖 ${T(mood)}${ch} · ${lead}` + (ap.speedSaved ? T(' · speed before quality') : '') + chapter + (ap.doing && performance.now() - ap.doingAt < 8000 ? ' · ' + ap.doing : '');

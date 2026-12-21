@@ -794,6 +794,15 @@ trails are only used when ticked.
   a chapter brings its own. While it directs your playlist rests (the list shows “off”); switch the autopilot off and
   the playlist runs again.
 
+- **The music inspires the pictures (#369):** with music on, the autopilot describes what kind of music plays – tempo,
+  energy and where it is heading, heavy bass or bright highs, how steady the rhythm is, breaks and drops – and settles
+  on one character of a dozen (ambient, flowing, groovy, driving, pounding, frantic, dark, glittering, broken, swelling,
+  sparse; the line below the preview names it). Each character has motifs, colours, camera moves, effects and lights of
+  its own: the rules take them for the next chapters more often than not, two of its colours go into the prompt (with
+  “Autopilot: new words for the prompt”), a new section of the music brings the next variation, and the language model
+  gets the description in words. The liveliness still decides how far it goes. Limit: it hears numbers, not genres or
+  instruments; the thresholds are set on test sounds and want checking with your music.
+
 - **A language model as the director (#368):** with **A language model plans the chapters** ticked (it is by
   default), the stage asks Dream for the next two chapters while the running one plays: **Claude** first (the small,
   fast model, structured answers – a few cents an evening), then the **local model** (Ollama), and without an answer

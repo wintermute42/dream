@@ -286,3 +286,15 @@ test('#368: it remembers the last chapters for whoever plans the next ones, and 
   assert.equal(r.say.by, 'claude'); assert.equal(r.say.why, 'an idea'); assert.equal(r.chapter.world, ''); assert.equal(r.chapter.layer, '');
   assert.equal(r.chapter.variations.length, 0);
 });
+
+test('#369: the music inspires – its motifs, moves and lights come more often than not, within the liveliness', () => {
+  const d = make(9);
+  const music = { motifs: ['a night highway of light', 'a tunnel of patterns'], palette: ['electric blue', 'neon pink'], moves: ['tunnel', 'push'], layers: ['kaleido'], light: ['rings'] };
+  let t = 0, tunes = 0, moves = 0, n = 0, calmTunnel = 0;
+  for (; n < 30; t += 500) { const r = d.step({ now: t, level: 0.8, music }); if (r.fresh) { n++; if (/highway|tunnel of patterns/.test(r.chapter.motif)) tunes++; if (music.moves.includes(r.chapter.move)) moves++; } }
+  assert.ok(tunes >= 5 && tunes <= 25, 'some chapters paint the music, not all: ' + tunes);
+  assert.ok(moves >= 15, 'the music\'s moves lead: ' + moves);
+  const calm = make(9);
+  for (n = 0, t = 0; n < 20; t += 500) { const r = calm.step({ now: t, level: 0.1, music }); if (r.fresh) { n++; if (r.chapter.move === 'tunnel') calmTunnel++; } }
+  assert.equal(calmTunnel, 0, 'a calm autopilot flies through no tunnel, whatever the music');
+});

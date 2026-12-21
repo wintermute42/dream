@@ -13,7 +13,7 @@
      const d = DreamDirector.create({ rnd });
      d.catalog(cat)        what there is right now: { world: [..], layer: [..], body: [..], light: [..], style: [..],
                            motifs: [{ text, list }], names: { world: { key: label }, … }, bodyFor: world => [looks] }
-     d.step(ctx)           ctx: { now (ms), level, mood (0..1, the music's or the autopilot's own wave), visits (bool),
+     d.step(ctx)           ctx: { music ({ motifs, palette, moves, layers, light } of the music's character, #369), now (ms), level, mood (0..1, the music's or the autopilot's own wave), visits (bool),
                                   prompt (the motif that shows now), keep (true: the next chapter keeps that motif –
                                   the autopilot takes over what is there) }
                            → { targets: { strength, mix, zoom, rot, hue, drift, depth_light, depth_lines, depth_tempo,
@@ -193,9 +193,16 @@
       const from = !own && st.prefer && st.prefer.left > 0 && (cat.motifs || []).some(x => x && x.list === st.prefer.list) ? st.prefer.list : undefined;
       if (from) st.prefer.left--;
       const m = own ? null : motif(L, from);
-      const text0 = own || (m ? m.text : (ctx.prompt || 'slow flowing shapes of light in the dark, soft colours'));
-      const ok = (kind, list) => list.filter(v => allowed(kind, v, L));
-      const c = { v: V, motif: motifOf(text0) || text0, list: m ? m.list || '' : '', title: titleOf(text0), why: '', inspire: [],
+      // #369: the music inspires – its character brings motifs, colours, moves, layers and lights of its own; the rules
+      // take them more often than not, within what the liveliness allows, and still what was used longest ago first
+      const mus = ctx.music && typeof ctx.music === 'object' ? ctx.music : null;
+      const lean = (kind, list, of) => { const l = mus && Array.isArray(of) ? list.filter(v => of.includes(v)) : []; return l.length && rnd() < 0.7 ? l : list; };
+      const tune = !own && mus && Array.isArray(mus.motifs) && mus.motifs.length && (!m || rnd() < 0.4) ? oldest('tune', mus.motifs) : '';
+      if (tune) mark('tune', tune);
+      const hues = tune && Array.isArray(mus.palette) ? mus.palette.slice().sort(() => rnd() - 0.5).slice(0, 2).join(' and ') : '';
+      const text0 = own || (tune ? tune + (hues ? ', ' + hues : '') + ', rich detail' : m ? m.text : (ctx.prompt || 'slow flowing shapes of light in the dark, soft colours'));
+      const ok = (kind, list) => lean(kind, list.filter(v => allowed(kind, v, L)), mus && { move: mus.moves, layer: mus.layers }[kind]);
+      const c = { v: V, motif: motifOf(text0) || text0, list: m && !tune ? m.list || '' : '', title: titleOf(text0), why: '', inspire: [],
         world: cat.world.length ? oldest('world', cat.world) : '', style: '', move: oldest('move', ok('move', MOVES)),
         colour: oldest('colour', ok('colour', COLOURS)), arc: oldest('arc', ARCS), layer: '', body: '', light: '' };
       // one thing that takes the motif apart, or none: a clear chapter, an effect, a transformed motif – in turn
@@ -206,7 +213,7 @@
       if (kind === 'layer' && hard.length) c.layer = oldest('layer', hard);
       else if (kind === 'body') { c.body = oldest('body', bodies(c.world)); if (soft.length && rnd() < 0.4) c.layer = oldest('layer', soft); }
       else if (soft.length && rnd() < 0.5) c.layer = oldest('layer', soft);
-      if (cat.light.length && rnd() < 0.75) c.light = oldest('light', cat.light);
+      if (cat.light.length && rnd() < 0.75) c.light = oldest('light', lean('light', cat.light, mus && mus.light));
       if (cat.style.length && rnd() < 0.3) c.style = oldest('style', cat.style);
       c.secs = clamp(Math.round((250 - 130 * L) * (0.85 + 0.3 * rnd())), SECS[0], SECS[1]);
       // variations: 2 calm … 4 wild, each another kind of change, the kind used longest ago first
@@ -328,6 +335,7 @@
         st.prefer = list ? { list, left: n } : null;
         if (st.next && st.next.by === 'rules') st.next = null;              // the chapter the rules had ready was planned without it
       },
+      replan() { if (st.next && st.next.by === 'rules') st.next = null; },   // #369: the music changed – the rules' next chapter is planned anew
       wants: now => !!st.ch && !st.queue.length && (!st.next || st.next.by === 'rules') && (now - st.at) / st.dur > 0.35,
       drop(now) {                                        // the drop turns it over: the next part now (never past the chapter)
         if (!st.ch) return;
