@@ -57,6 +57,10 @@ command line for now, #231) via `dream-cloud`.
   advice; `tests/js/apsight.test.mjs`; its thresholds are measured on the live dream, not on painted pictures), read
   back beside the drawing (`view.pixels(…, 'sight')`) and averaged down; the stage acts on the advice in "Dream only"
   (`apSee`: a key picture, or `director.sees`). Nothing of the picture is kept or sent.
+  #368: a language model plans chapters – `director.py` (`/ctl` `{"director": {"ask": ctx}}`, this Mac and Dream
+  Control only; Claude's tier "words", then Ollama; its `normalise` is the server's gate, `tests/test_director.py`),
+  asked by the stage (`apPlanAsk`) and played through `DreamDirector.offer`, whose `normalise` is the stage's gate. A
+  picture goes along only in "Dream only". The chapter format is the same in both files: change them together.
 - #291: the new panel, a prototype beside the old one (`/console`, `static/console.html`, `console.js`, `console.css`; its
   rules pure in `static/consolecore.js` – `tests/js/consolecore.test.mjs`): the picture (the output window in a frame),
   looks on pads (`looks.py`: four fixed looks that set only the sliders and the camera, own looks in the config folder;

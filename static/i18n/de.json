@@ -3089,6 +3089,8 @@
  "world “{w}”": "Welt „{w}“",
  "next chapter: {t}": "nächstes Kapitel: {t}",
  "next chapter": "nächstes Kapitel",
+ "A language model plans the chapters": "Ein Sprachmodell plant die Kapitel",
+ "Claude plans the next chapters as a director would (a few cents an evening), else the local model; without an answer the autopilot plans by its own rules.": "Claude plant die nächsten Kapitel wie ein Regisseur (ein paar Cent pro Abend), sonst das lokale Modell; ohne Antwort plant der Autopilot nach seinen eigenen Regeln.",
  "the picture is too dark": "das Bild ist zu dunkel",
  "the picture is washed out": "das Bild ist ausgewaschen",
  "the picture dissolves into noise": "das Bild zerfällt in Rauschen",

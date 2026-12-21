@@ -503,6 +503,7 @@
     <label style="display:flex;align-items:center;gap:6px;margin:4px 0 0"><input type="checkbox" id="auto_cam"> Include the camera</label>
     <label style="display:flex;align-items:center;gap:6px;margin:4px 0 0"><input type="checkbox" id="auto_flow"> Include light trails (when movement is on)</label>
     <label style="display:flex;align-items:center;gap:6px;margin:4px 0 0" title="Depth light and patterns glide with the mood, and now and then the motif is transformed for a while"><input type="checkbox" id="auto_depth" checked> Include the depth effects</label>
+    <label style="display:flex;align-items:center;gap:6px;margin:4px 0 0" title="Claude plans the next chapters as a director would (a few cents an evening), else the local model; without an answer the autopilot plans by its own rules."><input type="checkbox" id="auto_plan" checked> A language model plans the chapters</label>
     <label style="display:flex;align-items:center;gap:6px;margin:4px 0 0"><input type="checkbox" id="ap_words" checked> Add words for the music to the prompt</label>
     <div class="hint">What you change yourself, it leaves alone for 1 minute (input and prompt 2 minutes).</div>
   </div>
@@ -2881,7 +2882,7 @@
     quality: 'quality', size: 'size', seed: 'seed', model: 'model', rewrite: 'rewrite', playlist: 'playlist',
     motion_sens: 'motion_sens', move_mode: 'move_mode', move_cam: 'move_cam', flow_kind: 'flow_kind', dance_kind: 'dance_kind', master: 'master', drift: 'drift', smooth: 'smooth', morph: 'morph', flow: 'flow', sharpen: 'sharpen', depth_light: 'depth_light', depth_lines: 'depth_lines', depth_tempo: 'depth_tempo', depth_move: 'depth_move', body_amt: 'body_amt', body_look: 'body_look', body_grow: 'body_grow', body_grow_auto: 'body_grow_auto', depth_ahead: 'depth_ahead', drift_prompt: 'drift_prompt', touch_amt: 'touch_amt', move_now: 'move_now', touch_mirror: 'touch_mirror', ap_words: 'ap_words', music_patterns: 'music_patterns', music_drop: 'music_drop', beat_snap: 'beat_snap', aspect: 'aspect', syphon: 'syphon', pose: 'pose', pose_scale: 'pose_scale',
     interval: 'interval', shuffle: 'shuffle',
-    music_pattern: 'music_pattern', auto: 'auto', auto_level: 'auto_level', auto_media: 'auto_media', auto_make: 'auto_make', auto_cam: 'auto_cam', auto_flow: 'auto_flow', auto_depth: 'auto_depth',
+    music_pattern: 'music_pattern', auto: 'auto', auto_level: 'auto_level', auto_media: 'auto_media', auto_make: 'auto_make', auto_cam: 'auto_cam', auto_flow: 'auto_flow', auto_depth: 'auto_depth', auto_plan: 'auto_plan',
     cloud_bridge: 'cloud_bridge', fx: 'fx', fx_amt: 'fx_amt', fx_beat: 'fx_beat', cam_device: 'cam_device', flow_device: 'flow_device', flow_unproject: 'flow_unproject', fast: 'fast', edges: 'edges', edges_scale: 'edges_scale', depth_shape: 'depth_shape', depth_shape_scale: 'depth_shape_scale', flow_color: 'flow_color', flow_short: 'flow_short', clutch: 'clutch', dance_set: 'dance_set', dance_profile: 'dance_profile', flow_auto: 'flow_auto', flow_profile: 'flow_profile', flow_markers: 'flow_markers', marker_l: 'marker_l', marker_r: 'marker_r', style: 'style', style_amt: 'style_amt', style_ref: 'style_ref', style_ref_amt: 'style_ref_amt',
     wled: 'wled', wled_amt: 'wled_amt', wled_beat: 'wled_beat',   // #212 (the device's address: on "change", below)
     hue_lamps: 'hue_lamps', hue_lamps_amt: 'hue_lamps_amt',      // #272 (the bridge and the lamps: huecard.js)
@@ -5124,6 +5125,42 @@
     if (ap.rested && !$('playlist').value && apFree('playlist') && [...$('playlist').options].some(o => o.value === ap.rested)) apSet({ playlist: ap.rested });
     ap.rested = '';
   }
+  // ---------- #368: a language model as the director (director.py) ----------
+  // When the running chapter is well under way and nothing is planned yet, the stage asks Dream for the next chapters:
+  // Claude first, then the local model. What comes back goes through the director's gate (only what this stage has
+  // right now) and is played next; without an answer the rules plan as before – the show never waits. With the
+  // request go the liveliness, what was played, what the look at the picture says, the music's character and, only in
+  // "Dream only", a small picture of the dream itself (never of a camera).
+  const apAsk = { id: 0, at: -1e9, open: false, wish: '' };
+  function apSightSays() {
+    const m = apEye.m, st = apEye.state;
+    if (!m) return '';
+    const flags = st ? Object.keys(st.flags).filter(k => st.flags[k]) : [];
+    return `brightness ${m.luma.toFixed(2)}, contrast ${m.contrast.toFixed(2)}, saturation ${m.sat.toFixed(2)}, hues ${m.colours.toFixed(2)}, fine detail ${m.fine.toFixed(2)}` + (flags.length ? `; ${flags.join(', ')}` : '');
+  }
+  function apPicture() {                               // the dream's own picture, small – or nothing
+    if (mode !== 'dream' || !keyOn()) return '';         // another input may show a camera or the owner's pictures
+    try {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+      view.snapshot(cv.getContext('2d'), 256, 256);
+      return cv.toDataURL('image/jpeg', 0.7);
+    } catch (e) { return ''; }
+  }
+  function apPlanAsk(now) {
+    if (!$('auto_plan').checked || apAsk.open && now - apAsk.at < 90000 || now - apAsk.at < 30000) return;
+    if (!apAsk.wish && !apDir.wants(now)) return;
+    apAsk.open = true; apAsk.at = now; apAsk.id++;
+    sendCtl({ director: { ask: { id: apAsk.id, level: +apLevel().toFixed(2), lang: document.documentElement.lang === 'de' ? 'de' : 'en', count: 2,
+      music: analyser && ap.char ? CHAR[ap.char].label : '', played: apDir.history(), sight: apSightSays(), wish: apAsk.wish, picture: apPicture() } } });
+  }
+  function apPlanned(d) {
+    if (!d || d.id !== apAsk.id) return;               // an answer to an earlier question
+    apAsk.open = false;
+    if (d.state === 'wait' || d.state === 'busy') { apAsk.at = performance.now() - 30000 + 1000 * Math.min(30, +d.retry || 10); return; }
+    if (!apOn() || !Array.isArray(d.plan) || !d.plan.length) return;   // nothing came: the rules plan
+    apCatalog();
+    if (apDir.offer(d.plan, d.by === 'claude' ? 'claude' : 'local')) apAsk.wish = '';
+  }
   function apDirect(now) {
     apCatalog();
     const motifFree = apFree('prompt') && apFree('playlist');
@@ -5139,6 +5176,8 @@
     ap.seenAt = performance.now();
     const res = ap.plan = apDir.step({ now, level: apLevel(), mood: ap.mood, visits: apVisits().length > 0, prompt: motifNow(), keep: ap.takeOver });
     ap.takeOver = false;
+    apPlanAsk(now);
+    if (res.fresh && res.say.why) apSay(res.say.why);  // #368: the director's idea, for a few seconds
     if (res.fresh) { apEye.tried.clear(); apEye.actAt = Math.max(apEye.actAt, now); try { localStorage.setItem(AP_MEMORY, JSON.stringify(apDir.memory())); } catch (e) { /* no storage: it remembers for this page */ } }
     const set = {};
     for (const [k, v] of Object.entries(res.set)) {
@@ -5263,7 +5302,7 @@
     const lead = tap.on ? T('👆 tap beat') : analyser ? (apBeating() ? T('♪ follows the beat') : T('♪ music without beat')) : T('own beat (no music)');
     const ch = ap.char ? ' · ' + CHAR[ap.char].label : '';
     // #366: the chapter, where it stands, what it does now and what comes; what just happened for a few seconds
-    const say = ap.plan && ap.plan.say, chapter = say ? ` · “${say.title}” ${say.part}/${say.parts}: ${say.now}` + (say.next ? ' · ' + T('then: {t}', { t: say.next }) : '') : '';
+    const say = ap.plan && ap.plan.say, chapter = say ? ` · ${say.by === 'claude' ? '✦ ' : ''}“${say.title}” ${say.part}/${say.parts}: ${say.now}` + (say.next ? ' · ' + T('then: {t}', { t: say.next }) : '') : '';
     const t = `🤖 ${T(mood)}${ch} · ${lead}` + (ap.speedSaved ? T(' · speed before quality') : '') + chapter + (ap.doing && performance.now() - ap.doingAt < 8000 ? ' · ' + ap.doing : '');
     if (t === ap.said) return;
     ap.said = t; $('autostate').textContent = t;
@@ -5405,6 +5444,7 @@
       if (m.depth) { depthCard.show(m.depth); depthModel = m.depth.model; }            // #344, #348
       if (m.rec) recCard.show(m.rec);                  // #276
       if (m.claude) claudeCard.show(m.claude);         // #294
+      if (m.director) apPlanned(m.director);            // #368: the chapters a language model planned
       if (m.words) claudeCard.words(m.words);          // #207: which way wrote the words
       if (m.library) clipDeck.changed(m.library);     // #329
       if (m.wish) wishCard.show(m.wish);               // #296

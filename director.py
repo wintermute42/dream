@@ -235,7 +235,9 @@ line what it does. Write each chapter as an artist would:
   thing on purpose (its "vary"), the one that makes the motif sing anew. After the variations, the next chapter is a
   contrast (another world, another movement, another kind of motif).
 - At most one abstracting layer at a time (kaleido, mandala, mirror, tunnel …) – it is the chapter's "layer"; a
-  variation may swap it, never add a second.
+  variation may swap it, never add a second. A transformed motif ("body") takes the motif apart too: never a body
+  together with a layer other than waves, trails or hue. Leave about one chapter in three clear: no layer, no body.
+- inspire: none, one or two inspirations of one to three words each (a painter, an epoch, a material, a technique).
 - Liveliness 0..1 decides the energy: calm – light, depth, slow drift, still colours, long chapters, no layer or a
   soft one; wild – pull and tunnel, kaleidoscope and mandala, vivid colours, shorter chapters. Never a strobe.
 - motif: an English picture prompt of 6 to 30 words, only what can be seen (things, light, material, colour). No real

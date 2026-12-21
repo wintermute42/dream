@@ -794,6 +794,16 @@ trails are only used when ticked.
   a chapter brings its own. While it directs your playlist rests (the list shows “off”); switch the autopilot off and
   the playlist runs again.
 
+- **A language model as the director (#368):** with **A language model plans the chapters** ticked (it is by
+  default), the stage asks Dream for the next two chapters while the running one plays: **Claude** first (the small,
+  fast model, structured answers – a few cents an evening), then the **local model** (Ollama), and without an answer
+  the autopilot's own rules, so the show never waits. The plan gets the liveliness, what was played, what the look at
+  the picture says, the music's character and – only in “Dream only” – a small picture of the dream itself (never of a
+  camera or your own pictures). Whatever comes back passes two gates (Dream's and the stage's): only values Dream has,
+  one thing that takes the motif apart at a time, fitted to the liveliness. A chapter planned by Claude is marked ✦ in
+  the line below the preview, and its idea shows for a few seconds when it begins. “Words only on this Mac” sends
+  nothing to Claude. Limit: the local model does not always hit the format; then the rules plan.
+
 - **It sees its picture (#367):** once a second the autopilot looks at what the audience sees – small, on this Mac
   only, nothing of the picture leaves the stage – and notices when it has gone dark, washed out or flat, dissolves
   into noise, only shimmers in place or keeps coming back. In “Dream only” it then countersteers, one step at a time
