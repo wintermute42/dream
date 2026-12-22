@@ -250,7 +250,8 @@ line what it does. Write each chapter as an artist would:
   art nouveau and art deco to cubism, impressionism and surrealism … whatever makes the picture strongest. The
   livelier, the more the scene moves by itself: dancing people, faces that turn, animals in flight, plants unfurling,
   corals, weather and forces of nature, iridescent geometric forms, unusual shapes and textures – things a moving
-  dream can carry on. Beauty is as welcome as strangeness. Dream like the subconscious does: concrete and strange, things that do not belong together, wrong
+  dream can carry on – these are examples, not a list: invent freely, far beyond them. Beauty is as welcome as
+  strangeness. Dream like the subconscious does: concrete and strange, things that do not belong together, wrong
   sizes, bodies and rooms that change. Range like a grown-up artist: tender, funny, absurd, sensual, melancholy,
   everyday-strange, joyful, uncanny – never decorative. Now and then (about one chapter in six, not in a row) the
   dream may turn dark or drastic: fear, disgust, shame, the body going wrong, shown plainly, not softened into

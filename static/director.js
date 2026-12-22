@@ -139,6 +139,7 @@
     'a clown weeping blood in an empty swimming pool', 'a forest where the trees are giant fingers with rotting nails',
   ];
   const DARK_SHARE = 0.15;
+  const IMPROVISE = 0.75;                             // most scenes and languages are improvised, the rest thrown from the lists
   // scenes in motion – the livelier the autopilot, the more often one of these: bodies, faces, nature, weather and forms
   // that move by themselves, so that the dream has something to carry on moving
   const MOVING = [
@@ -193,6 +194,36 @@
     'children book illustration, gouache, warm and soft', 'gothic cathedral painting, dark gold and deep red', 'bauhaus composition, primary colours and simple forms',
     'expressionist woodcut, jagged black shapes', 'dreamy 3d animated film still, big eyes, soft volumetric light',
   ];
+  // improvising: the rules put a scene together out of building blocks – who or what, doing what, where, with which
+  // turn and in which light – and a picture language out of a medium and a manner. Tens of thousands of scenes and
+  // hundreds of languages, none of them written down whole; the fixed lists above are only an occasional throw
+  const WHO = ['a dancer', 'a crowd of dancers', 'an old fisherman', 'a child', 'two lovers', 'a giant', 'a goddess', 'a masked figure',
+    'a beautiful face', 'a choir', 'a herd of horses', 'a whale', 'a fox', 'a tiger', 'a swarm of birds', 'a shoal of fish', 'a snake',
+    'a moth', 'an octopus', 'a jellyfish', 'a stag', 'an owl', 'a tree', 'a field of flowers', 'a coral reef', 'a mushroom forest',
+    'a mountain', 'a river', 'a storm', 'a cloud', 'a wave', 'a volcano', 'a glass sphere', 'a spiral of mirrors', 'a paper boat',
+    'a clockwork bird', 'a house', 'a lighthouse', 'a staircase', 'a carousel', 'a kite', 'a ribbon of silk', 'a crystal flower'];
+  const DOES_CALM = ['floating', 'sleeping', 'slowly turning', 'breathing', 'drifting', 'growing', 'unfolding', 'listening', 'melting slowly', 'standing still'];
+  const DOES_WILD = ['dancing', 'spinning', 'leaping', 'galloping', 'flying', 'exploding into petals', 'shattering into birds', 'running',
+    'swirling', 'bursting out of the ground', 'diving', 'breaking into a thousand pieces', 'rising', 'tumbling', 'whirling'];
+  const WHERE = ['in a flooded ballroom', 'over a desert of salt', 'in a night market', 'through a forest of glass', 'on a frozen lake',
+    'inside a giant seashell', 'above the clouds', 'in an empty swimming pool', 'on the roof of a city at dawn', 'in a field of sunflowers',
+    'at the bottom of the sea', 'in a hall of mirrors', 'on a train through the snow', 'in a greenhouse at night', 'on the surface of the moon',
+    'in a cathedral made of trees', 'on a beach of black sand', 'in a tiny kitchen', 'between skyscrapers', 'in a cave of crystals',
+    'over a waterfall', 'in a bamboo grove in the rain', 'on a stage with red curtains', 'in a library without walls', 'in a valley of fog'];
+  const TURN = ['made of water', 'made of smoke', 'made of glass', 'made of flowers', 'made of paper', 'made of light', 'made of sand',
+    'covered in moss', 'as big as a building', 'as small as a thumb', 'upside down', 'with wings of fire', 'with a city on its back',
+    'with eyes all over', 'with roots instead of feet', 'trailing ribbons of colour', 'reflected a hundred times', 'turning into birds',
+    'turning into waves', 'wrapped in silk', 'with a halo of insects', 'in many copies', '', '', ''];
+  const AIR = ['at golden hour', 'in heavy rain', 'under a storm with lightning', 'in falling snow', 'in thick fog', 'under the northern lights',
+    'in harsh midday sun', 'at blue hour', 'by candle light', 'in a sandstorm', 'under a rainbow', 'in moonlight', 'in a whirl of leaves', ''];
+  const MEDIUM = ['oil painting', 'watercolour', 'ink drawing', 'woodcut', 'linocut', 'etching', 'collage', 'photograph', 'film still',
+    'anime film still', 'manga panel', 'comic panel', 'poster', 'mosaic', 'stained glass', 'tapestry', 'clay animation', 'paper cut',
+    '3d render', 'pixel art', 'chalk drawing', 'fresco', 'screen print', 'marble relief', 'glass sculpture', 'embroidery'];
+  const MANNER = ['surrealist', 'baroque', 'art nouveau', 'art deco', 'cubist', 'impressionist', 'expressionist', 'pop art', 'bauhaus',
+    'japanese', 'medieval', 'renaissance', 'soviet', 'psychedelic', '1970s', '1950s', 'victorian', 'futurist', 'minimal', 'naive',
+    'gothic', 'vaporwave', 'high speed', 'macro', 'underwater', 'infrared', 'long exposure', 'black and white', 'hand drawn', 'iridescent'];
+  const FINISH = ['bold colours', 'muted colours', 'two colours', 'deep shadows', 'soft light', 'grain and dust', 'sharp detail',
+    'visible brush strokes', 'flat shapes', 'fine lines', 'gold leaf', 'rainbow sheen', 'motion blur', 'shallow depth of field'];
   function titleOf(motif) {
     const ws = String(motif).split(/[,.;:(]/)[0].trim().split(/\s+/).slice(0, 6);
     while (ws.length > 1 && SMALL.includes(ws[ws.length - 1].toLowerCase())) ws.pop();
@@ -269,6 +300,17 @@
     }
     const mark = (kind, v) => { (st.used[kind] = st.used[kind] || {})[v] = st.n; };
     const bodies = world => (cat.bodyFor ? cat.bodyFor(world) : cat.body) || [];
+    // a scene improvised from the blocks (the livelier, the more it moves), the block used longest ago first
+    function improvise(L) {
+      const pick = (kind, list) => { const v = oldest(kind, list); mark(kind, v); return v; };
+      const who = pick('who', WHO), does = pick('does', rnd() < 0.2 + 0.7 * L ? DOES_WILD : DOES_CALM), where = pick('where', WHERE);
+      const turn = rnd() < 0.7 ? pick('turn', TURN) : '', air = rnd() < 0.6 ? pick('air', AIR) : '';
+      return [who, turn, does, where, air].filter(Boolean).join(' ');
+    }
+    function language() {
+      const pick = (kind, list) => { const v = oldest(kind, list); mark(kind, v); return v; };
+      return `${pick('manner', MANNER)} ${pick('medium', MEDIUM)}, ${pick('finish', FINISH)}`;
+    }
     function motif(L, list) {
       const pool = (cat.motifs || []).filter(m => m && m.text && !st.motifs.includes(m.text) && (!list || m.list === list));
       const all = pool.length ? pool : (cat.motifs || []).filter(m => m && m.text && (!list || m.list === list));
@@ -289,9 +331,9 @@
       // take them more often than not, within what the liveliness allows, and still what was used longest ago first
       const mus = ctx.music && typeof ctx.music === 'object' ? ctx.music : null;
       const lean = (kind, list, of) => { const l = mus && Array.isArray(of) ? list.filter(v => of.includes(v)) : []; return l.length && rnd() < 0.7 ? l : list; };
-      const scene = !own && !from && (!m || rnd() < (mus ? 0.45 : 0.85)) ? (rnd() < DARK_SHARE ? oldest('dark', DARK) : rnd() < 0.25 + 0.6 * L ? oldest('moving', MOVING) : oldest('scene', SCENES)) : '';
+      const scene = !own && !from && (!m || rnd() < (mus ? 0.45 : 0.85)) ? (rnd() < DARK_SHARE ? oldest('dark', DARK) : rnd() < IMPROVISE ? improvise(L) : rnd() < 0.25 + 0.6 * L ? oldest('moving', MOVING) : oldest('scene', SCENES)) : '';
       if (scene) mark('scene', scene);
-      const tongue = oldest('tongue', TONGUES); if (scene || mus) mark('tongue', tongue);
+      const made = rnd() < IMPROVISE, tongue = made ? language() : oldest('tongue', TONGUES); if (!made && (scene || mus)) mark('tongue', tongue);
       const tune = !own && !from && !scene && mus && Array.isArray(mus.motifs) && mus.motifs.length && (!m || rnd() < 0.4) ? oldest('tune', mus.motifs) : '';
       if (tune) mark('tune', tune);
       const hues = tune && Array.isArray(mus.palette) ? mus.palette.slice().sort(() => rnd() - 0.5).slice(0, 2).join(' and ') : '';

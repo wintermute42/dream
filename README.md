@@ -835,7 +835,9 @@ trails are only used when ticked.
   scene, and photographs and film stills hold as well as prints. What takes a scene apart (kaleidoscope, tunnel …)
   comes as a variation, not at its start. Now and then (about one chapter in six) a scene turns dark or drastic, as dreams do; most do not. The livelier the autopilot, the more often a scene moves by itself (dancers, faces,
   animals, corals, weather, iridescent forms), and the camera sways over the painted still; picture languages reach
-  beyond painting (high speed, macro and underwater photography, film stills, glass, chrome, textile) and run through styles from anime to surrealism.
+  beyond painting (high speed, macro and underwater photography, film stills, glass, chrome, textile) and run through styles from anime to surrealism. Most
+  scenes and picture languages are improvised from building blocks (who, doing what, where, which turn, which light;
+  a manner, a medium, a finish); fixed scenes come only now and then.
 
 - **Scenes, not one look (#364):** the autopilot's own chapters are scenes one can retell – concrete and strange, as
   dreams are –, each painted in another picture language (woodcut, clay stop motion, tapestry, stained glass, comic
