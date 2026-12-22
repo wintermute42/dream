@@ -139,6 +139,30 @@
     'a clown weeping blood in an empty swimming pool', 'a forest where the trees are giant fingers with rotting nails',
   ];
   const DARK_SHARE = 0.15;
+  // scenes in motion – the livelier the autopilot, the more often one of these: bodies, faces, nature, weather and forms
+  // that move by themselves, so that the dream has something to carry on moving
+  const MOVING = [
+    'a dancer spinning so fast her silk dress becomes a whirlpool of petals', 'a crowd dancing barefoot in warm summer rain on a rooftop',
+    'two acrobats flying between swings high above a desert canyon', 'a beautiful face slowly turning while butterflies land on its eyelashes',
+    'a goddess with many arms juggling small planets above a lotus pond', 'a horned forest deity walking while moss and flowers grow in each footprint',
+    'a herd of wild horses galloping through surf at sunrise', 'a flock of starlings forming a giant face in the evening sky',
+    'a whale breaching out of a sea of clouds', 'a cheetah leaping across a river in slow motion, spray frozen in the air',
+    'a coral reef breathing, its polyps opening and closing in colour waves', 'jellyfish rising like lanterns through a sunlit lagoon',
+    'ferns unfurling in fast time lapse on a rainforest floor', 'a giant flower opening and releasing a storm of glowing pollen',
+    'a tornado made of autumn leaves crossing a golden field', 'lightning branching into the shape of a tree over a black sea',
+    'a waterfall falling upwards into a rainbow', 'a volcano erupting ribbons of molten gold under the northern lights',
+    'snow falling on a cherry tree in full blossom at night', 'sand dunes rippling like a living animal in a strong wind',
+    'an iridescent geometric flower folding and unfolding in the sky', 'a cathedral of soap bubbles drifting and merging over a meadow',
+    'liquid mercury drops dancing on a drum skin', 'a kinetic sculpture of brass rings turning around a sleeping lion',
+    'paper birds unfolding from a book and flying out of a window', 'ink dropped into water blooming into a forest',
+    'a skateboarder flying through a tunnel of ocean wave', 'a drummer whose beats throw out rings of coloured sand',
+    'a giant koi swimming through the streets of a flooded lantern-lit city', 'a dragon kite made of fire wheeling over a beach festival',
+    'a face made of flowing water smiling as fish swim through it', 'a peacock fanning a tail of tiny mirrors that reflect galaxies',
+    'a city folding up like origami while people keep walking', 'dandelion seeds carrying tiny people over a valley',
+    'hands made of smoke shaping a bowl of light on a potter wheel', 'a breakdancer frozen mid spin above a crowd, motion trails behind',
+    'a forest of tall grasses waving in a wind made visible as silver lines', 'a sea turtle gliding over the ruins of a sunken temple',
+    'a carnival parade of giant puppets dancing through a narrow street', 'a mountain range breathing under a blanket of fast moving clouds',
+  ];
   const TONGUES = [
     'bold comic book panel, halftone dots and speech of colour', 'thick oil paint with visible palette knife strokes', 'medieval woodcut print, black ink on rough paper',
     'cut paper collage from old magazines, torn edges', 'stop motion clay figures on a miniature set, shallow depth of field', 'japanese woodblock print, flat colours and fine outlines',
@@ -152,6 +176,14 @@
     'polaroid photograph, faded colours, light leaks', 'hyperrealistic oil painting, cold light, uncanny detail', 'dutch still life painting, dark background, rotting fruit and insects',
     'wide angle street photograph at night, neon and wet asphalt', 'anatomical wax model in a museum showcase', 'giallo film poster, saturated red and green',
     'grotesque etching in the manner of old war prints, aquatint', 'dark fairy tale book illustration, ink and watercolour', 'surreal collage of vintage medical illustrations',
+    // not only paintings: photography, film, sculpture, light, matter – whatever makes the picture strong
+    'high speed photograph, frozen splash, crisp detail', 'macro photograph, shallow depth of field, dew drops', 'underwater photograph, sun rays through the surface',
+    'nature documentary still, telephoto lens, golden hour', 'long exposure dance photograph, motion blur and sharp faces', 'cinematic wide shot, anamorphic lens, dramatic sky',
+    'fashion editorial photograph, bold colours, studio flash', 'aerial drone photograph looking straight down', 'infrared photograph, white foliage, dark sky',
+    'iridescent glass sculpture, light refracting in rainbow edges', 'holographic foil, shifting rainbow sheen', 'polished chrome and liquid metal, studio reflections',
+    'claymation with thumbprints, bright plasticine colours', 'paper craft diorama, layered cut paper, soft shadows', 'scanning electron microscope image, false colour',
+    'thermal camera image, heat colours', 'music video still, smoke and coloured spotlights', 'bas relief carved in white marble, raking light',
+    'woven textile of iridescent threads, close up texture', 'botanical illustration come alive, fine lines and watercolour', 'tilt shift photograph, tiny world, saturated',
   ];
   function titleOf(motif) {
     const ws = String(motif).split(/[,.;:(]/)[0].trim().split(/\s+/).slice(0, 6);
@@ -249,7 +281,7 @@
       // take them more often than not, within what the liveliness allows, and still what was used longest ago first
       const mus = ctx.music && typeof ctx.music === 'object' ? ctx.music : null;
       const lean = (kind, list, of) => { const l = mus && Array.isArray(of) ? list.filter(v => of.includes(v)) : []; return l.length && rnd() < 0.7 ? l : list; };
-      const scene = !own && !from && (!m || rnd() < (mus ? 0.45 : 0.85)) ? (rnd() < DARK_SHARE ? oldest('dark', DARK) : oldest('scene', SCENES)) : '';
+      const scene = !own && !from && (!m || rnd() < (mus ? 0.45 : 0.85)) ? (rnd() < DARK_SHARE ? oldest('dark', DARK) : rnd() < 0.25 + 0.6 * L ? oldest('moving', MOVING) : oldest('scene', SCENES)) : '';
       if (scene) mark('scene', scene);
       const tongue = oldest('tongue', TONGUES); if (scene || mus) mark('tongue', tongue);
       const tune = !own && !from && !scene && mus && Array.isArray(mus.motifs) && mus.motifs.length && (!m || rnd() < 0.4) ? oldest('tune', mus.motifs) : '';

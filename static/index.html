@@ -1298,10 +1298,10 @@
     });
   }
   // every tick of the autopilot: share 0 (or no autopilot, another input) lets the still go
-  function anchorTick(now, share, every, zoom, rot) {
+  function anchorTick(now, share, every, zoom, rot, sway = 0) {
     const on = share > 0.01 && dreamOnly();
     if (!on) { if (anchor.on || anchor.pic) anchorDrop(); return; }
-    anchor.on = true; anchor.share = share; anchor.zoom = zoom; anchor.rot = rot;
+    anchor.on = true; anchor.share = share; anchor.zoom = zoom; anchor.rot = rot; anchor.sway = sway;
     const want = promptNow();                          // the scene's own words: its picture language is in them (the world shapes the dream on top)
     if (want !== anchor.want) { anchor.want = want; anchor.wantAt = now; }
     const fresh = want !== anchor.have;
@@ -1328,8 +1328,8 @@
     if (!anchor.on || !anchor.pic) return;
     const now = performance.now(), f = clamp((now - anchor.at) / ANCHOR_FADE, 0, 1);
     const draw = (pic, t0, alpha) => {
-      const age = (now - t0) / 1000, z = clamp(1.04 + age * anchor.zoom, 1.0, 1.6);   // its own slow camera
-      wctx.save(); wctx.globalAlpha = alpha; wctx.translate(w / 2, h / 2); wctx.scale(z, z); wctx.rotate(age * anchor.rot); wctx.translate(-w / 2, -h / 2);
+      const age = (now - t0) / 1000, sw = anchor.sway || 0, z = clamp(1.04 + 0.06 * sw + age * anchor.zoom, 1.0, 1.6);   // its own slow camera
+      wctx.save(); wctx.globalAlpha = alpha; wctx.translate(w / 2 + Math.sin(age * 0.31) * w * 0.035 * sw, h / 2 + Math.sin(age * 0.23 + 1) * h * 0.025 * sw); wctx.scale(z, z); wctx.rotate(age * anchor.rot); wctx.translate(-w / 2, -h / 2);
       cover(pic, pic.width, pic.height, w, h); wctx.restore();
     };
     if (anchor.old && f < 1) draw(anchor.old, anchor.oldAt, anchor.share * (1 - f));
@@ -5304,8 +5304,9 @@
     keyf.hold(res.hold);                               // #364: a scene stays a scene
     {                                                  // … on a painted still as the dream's ground; a wilder autopilot brings new takes sooner
       const L = apLevel(), z = +ui.zoom.value || 0, r = +ui.rot.value || 0;
-      anchorTick(now, res.hold > 0.05 ? clamp(0.3 + 0.6 * res.hold, 0, 0.88) : 0, 22000 - 13000 * L,
-        (Math.abs(z) < 0.002 ? 0.004 : Math.sign(z) * clamp(Math.abs(z) * 1.2, 0.004, 0.03)), clamp(r * 0.004, -0.02, 0.02));
+      // (livelier: the still holds less, new takes come sooner and the camera sways over it – the scene keeps moving)
+      anchorTick(now, res.hold > 0.05 ? clamp((0.3 + 0.6 * res.hold) * (1 - 0.15 * L), 0, 0.85) : 0, 20000 - 14000 * L,
+        (Math.abs(z) < 0.002 ? 0.004 + 0.01 * L : Math.sign(z) * clamp(Math.abs(z) * 1.2, 0.004, 0.03)), clamp(r * 0.004, -0.02, 0.02), L);
     }
     if (apAsk.wish && now - apAsk.wishAt > 30000) apWishPlain(apAsk.wish);   // no answer in time: the wish is the motif
     apPlanAsk(now);

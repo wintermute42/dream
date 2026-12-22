@@ -833,7 +833,9 @@ trails are only used when ticked.
   ground, with a slow camera of its own; the dream only breathes on top (the transformation stays low), and every 9 to
   22 seconds – sooner the wilder – a new take of the same scene comes and the dream morphs into it. So a scene stays a
   scene, and photographs and film stills hold as well as prints. What takes a scene apart (kaleidoscope, tunnel …)
-  comes as a variation, not at its start. Now and then (about one chapter in six) a scene turns dark or drastic, as dreams do; most do not.
+  comes as a variation, not at its start. Now and then (about one chapter in six) a scene turns dark or drastic, as dreams do; most do not. The livelier the autopilot, the more often a scene moves by itself (dancers, faces,
+  animals, corals, weather, iridescent forms), and the camera sways over the painted still; picture languages reach
+  beyond painting (high speed, macro and underwater photography, film stills, glass, chrome, textile).
 
 - **Scenes, not one look (#364):** the autopilot's own chapters are scenes one can retell – concrete and strange, as
   dreams are –, each painted in another picture language (woodcut, clay stop motion, tapestry, stained glass, comic

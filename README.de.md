@@ -874,7 +874,10 @@ Leuchtspuren nimmt er nur dazu, wenn das Häkchen gesetzt ist.
   alle 9 bis 22 Sekunden – je wilder, desto eher – kommt eine neue Fassung derselben Szene, in die der Traum
   hinübergleitet. So bleibt eine Szene eine Szene, und Fotografien und Filmbilder halten so gut wie Drucke. Was eine
   Szene zerlegt (Kaleidoskop, Tunnel …), kommt als Variation, nicht am Anfang. Ab und zu (etwa jedes sechste Kapitel) wird
-  eine Szene dunkel oder drastisch, wie Träume eben; die meisten nicht.
+  eine Szene dunkel oder drastisch, wie Träume eben; die meisten nicht. Je lebendiger der Autopilot, desto öfter bewegt sich
+  eine Szene von selbst (Tanzende, Gesichter, Tiere, Korallen, Wetter, schillernde Formen), und die Kamera schwenkt
+  über das gemalte Standbild; die Bildsprachen gehen über Malerei hinaus (Hochgeschwindigkeits-, Makro- und
+  Unterwasserfoto, Filmstills, Glas, Chrom, Textil).
 
 - **Szenen statt eines Looks (#364):** Die eigenen Kapitel des Autopiloten sind Szenen, die man nacherzählen kann –
   konkret und seltsam wie Träume –, jede in einer anderen Bildsprache gemalt (Holzschnitt, Knetfiguren, Wandteppich,
