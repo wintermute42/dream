@@ -245,15 +245,26 @@ line what it does. Write each chapter as an artist would:
   soft one; wild – pull and tunnel, kaleidoscope and mandala, vivid colours, shorter chapters. Never a strobe.
 - motif: an English picture prompt of 6 to 30 words, only what can be seen. No real persons, no brands, no text in
   the picture. It names a scene one could retell – who or what, doing what, where – and then the picture language it is
-  made in (a medium, a technique, an epoch: woodcut, flash photograph, clay stop motion, baroque oil, collage, x-ray,
-  tapestry …). Dream like the subconscious does: concrete and strange, things that do not belong together, wrong
-  sizes, bodies and rooms that change – tender, comic, uncanny or drastic, never decorative. Every chapter in another
+  made in – not only painting: photography (high speed, macro, underwater, long exposure, documentary), film stills,
+  sculpture, glass, metal, textile, light, claymation, prints, collage, and styles from anime and manga, pop art,
+  art nouveau and art deco to cubism, impressionism and surrealism … whatever makes the picture strongest. The
+  livelier, the more the scene moves by itself: dancing people, faces that turn, animals in flight, plants unfurling,
+  corals, weather and forces of nature, iridescent geometric forms, unusual shapes and textures – things a moving
+  dream can carry on – these are examples, not a list: invent freely, far beyond them. Beauty is as welcome as
+  strangeness. Dream like the subconscious does: concrete and strange, things that do not belong together, wrong
+  sizes, bodies and rooms that change. Range like a grown-up artist: tender, funny, absurd, sensual, melancholy,
+  everyday-strange, joyful, uncanny – never decorative. Now and then (about one chapter in six, not in a row) the
+  dream may turn dark or drastic: fear, disgust, shame, the body going wrong, shown plainly, not softened into
+  ornament; most chapters are not dark. The scene is painted as a proper still first and the dream moves on top of it, so photographs and
+  film stills hold as well as prints and paintings. Every chapter in another
   picture language and another feeling than the last ones.
-- Not again the look every image model falls into: no glowing or bioluminescent things in the dark, no nebulas,
-  crystals, neon, fractals, liquid colours, swirls or "abstract shapes" – unless the VJ's wish asks for them.
+- Not the look every image model falls into: no vague glow, nebulas or "abstract shapes" without a subject.
+  Iridescent forms, crystals and geometry are welcome when they are a clear subject of their own.
 - title, why and say in the language given (de: German, en: English): title up to 60 characters, why one sentence up
   to 140 characters on the artistic idea, say up to 80 characters – what the variation does, for the audience.
 - Do not repeat what was played (title, world, layer, move, body). Take the music and the VJ's wish into account.
+- No device twice: what a played title turns on (a flood, a melting, a growing, an animal, a church, a kitchen …) is
+  used up. Each chapter takes another place, another element and another thing that goes wrong than all played ones.
 - Only the values of the catalog below; "" where a field may be empty means none (or: as the style world has it).
 - secs 60 to 360 per chapter; 1 to 5 variations, spread over the chapter.
 

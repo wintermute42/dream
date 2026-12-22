@@ -318,3 +318,27 @@ def test_claude_explains_with_the_stronger_tier_and_no_picture(server, monkeypat
     out = d.explain_sync(d.explain_context({"leads": ["zoom"], "title": "T"}))
     assert out["by"] == "claude" and out["steps"][0]["keys"] == ["zoom"]
     assert seen["tier"] == "plan" and isinstance(seen["content"], str)
+
+
+def test_a_window_that_comes_later_hears_the_autopilot_at_once(server, monkeypatch):
+    from test_rights import client, ws_url
+    import json as _json
+    monkeypatch.setattr(server.hub, "live", dict(server.hub.live))
+    st = {"on": True, "level": 0.5, "leads": ["zoom"], "held": {}, "title": "A lighthouse", "part": 1, "parts": 3}
+    with client(server, "local").websocket_connect(ws_url(server, "/ctl", "local") + "?role=stage") as stage:
+        stage.receive_json()
+        stage.send_text(_json.dumps({"cmd": "autostate", "arg": st}))
+        for _ in range(100):
+            if server.hub.live.get("autostate") == st:
+                break
+            time.sleep(0.02)
+        with client(server, "control").websocket_connect(ws_url(server, "/ctl", "control")) as ctl:
+            m = until(ctl, "cmd")
+            while m.get("cmd") != "autostate":
+                m = until(ctl, "cmd")
+            assert m["arg"] == st
+    for _ in range(100):
+        if "autostate" not in server.hub.live:
+            break
+        time.sleep(0.02)
+    assert "autostate" not in server.hub.live                      # the stage is gone: so is what it led

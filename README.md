@@ -828,6 +828,17 @@ trails are only used when ticked.
   tap, speak, tap; understood on this Mac). The wish field of the panel has 🎙 too. The window steers nothing by
   itself: it sends the commands `wish`, `next`, `apmore`, `apless` and `apshow` over `/ctl`, as any panel may.
 
+- **A painted still under the dream (#364):** with the input “Dream only” the autopilot has every scene painted
+  properly first (several steps and a pass for detail, about a second) and lays that still under the dream as its
+  ground, with a slow camera of its own; the dream only breathes on top (the transformation stays low), and every 9 to
+  22 seconds – sooner the wilder – a new take of the same scene comes and the dream morphs into it. So a scene stays a
+  scene, and photographs and film stills hold as well as prints. What takes a scene apart (kaleidoscope, tunnel …)
+  comes as a variation, not at its start. Now and then (about one chapter in six) a scene turns dark or drastic, as dreams do; most do not. The livelier the autopilot, the more often a scene moves by itself (dancers, faces,
+  animals, corals, weather, iridescent forms), and the camera sways over the painted still; picture languages reach
+  beyond painting (high speed, macro and underwater photography, film stills, glass, chrome, textile) and run through styles from anime to surrealism. Most
+  scenes and picture languages are improvised from building blocks (who, doing what, where, which turn, which light;
+  a manner, a medium, a finish); fixed scenes come only now and then.
+
 - **Scenes, not one look (#364):** the autopilot's own chapters are scenes one can retell – concrete and strange, as
   dreams are –, each painted in another picture language (woodcut, clay stop motion, tapestry, stained glass, comic
   panel …); Claude as the director is asked for the same and told to stay away from the look image models fall into.

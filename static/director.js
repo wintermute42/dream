@@ -124,6 +124,46 @@
     'a pair of giant scissors cutting the horizon in two', 'a bride and groom made of bees on a church step',
     'a moth the size of a house resting on a street lamp', 'a ladder leaning against a huge eye in the night sky',
   ];
+  // the dark side of dreaming: what frightens, disgusts or shames – now and then, as in a night's dreams (one chapter in
+  // six or so), never as the rule
+  const DARK = [
+    'a dentist with too many hands pulling glowing teeth from a screaming mouth', 'a dinner party where the guests wear the skinned faces of animals',
+    'a naked mannequin family burning at a breakfast table', 'a child standing at the foot of a bed where a huge black dog with human eyes sits',
+    'a bathtub overflowing with eels and a drowned wedding dress', 'a surgeon sewing a second mouth onto a sleeping man',
+    'a crowd of faceless people in grey coats pointing at one screaming child', 'a porcelain doll with a cracked face and spiders crawling out of its eye',
+    'a butcher with a pig head selling bouquets of raw meat', 'a woman vomiting a river of black birds in a white tiled room',
+    'an endless school corridor where every door is a mouth with teeth', 'a man falling past the windows of a tower made of his own faces',
+    'a bedroom slowly filling with black water while someone sleeps floating', 'a giant baby with an old man face crawling over a motorway',
+    'a priest with a goat skull head blessing a supermarket aisle', 'a row of hanged puppets above a birthday cake with too many candles',
+    'a mother made of wasps holding a pram', 'a staircase of human backs leading down into a red glowing cellar',
+    'a clown weeping blood in an empty swimming pool', 'a forest where the trees are giant fingers with rotting nails',
+  ];
+  const DARK_SHARE = 0.15;
+  const IMPROVISE = 0.75;                             // most scenes and languages are improvised, the rest thrown from the lists
+  // scenes in motion – the livelier the autopilot, the more often one of these: bodies, faces, nature, weather and forms
+  // that move by themselves, so that the dream has something to carry on moving
+  const MOVING = [
+    'a dancer spinning so fast her silk dress becomes a whirlpool of petals', 'a crowd dancing barefoot in warm summer rain on a rooftop',
+    'two acrobats flying between swings high above a desert canyon', 'a beautiful face slowly turning while butterflies land on its eyelashes',
+    'a goddess with many arms juggling small planets above a lotus pond', 'a horned forest deity walking while moss and flowers grow in each footprint',
+    'a herd of wild horses galloping through surf at sunrise', 'a flock of starlings forming a giant face in the evening sky',
+    'a whale breaching out of a sea of clouds', 'a cheetah leaping across a river in slow motion, spray frozen in the air',
+    'a coral reef breathing, its polyps opening and closing in colour waves', 'jellyfish rising like lanterns through a sunlit lagoon',
+    'ferns unfurling in fast time lapse on a rainforest floor', 'a giant flower opening and releasing a storm of glowing pollen',
+    'a tornado made of autumn leaves crossing a golden field', 'lightning branching into the shape of a tree over a black sea',
+    'a waterfall falling upwards into a rainbow', 'a volcano erupting ribbons of molten gold under the northern lights',
+    'snow falling on a cherry tree in full blossom at night', 'sand dunes rippling like a living animal in a strong wind',
+    'an iridescent geometric flower folding and unfolding in the sky', 'a cathedral of soap bubbles drifting and merging over a meadow',
+    'liquid mercury drops dancing on a drum skin', 'a kinetic sculpture of brass rings turning around a sleeping lion',
+    'paper birds unfolding from a book and flying out of a window', 'ink dropped into water blooming into a forest',
+    'a skateboarder flying through a tunnel of ocean wave', 'a drummer whose beats throw out rings of coloured sand',
+    'a giant koi swimming through the streets of a flooded lantern-lit city', 'a dragon kite made of fire wheeling over a beach festival',
+    'a face made of flowing water smiling as fish swim through it', 'a peacock fanning a tail of tiny mirrors that reflect galaxies',
+    'a city folding up like origami while people keep walking', 'dandelion seeds carrying tiny people over a valley',
+    'hands made of smoke shaping a bowl of light on a potter wheel', 'a breakdancer frozen mid spin above a crowd, motion trails behind',
+    'a forest of tall grasses waving in a wind made visible as silver lines', 'a sea turtle gliding over the ruins of a sunken temple',
+    'a carnival parade of giant puppets dancing through a narrow street', 'a mountain range breathing under a blanket of fast moving clouds',
+  ];
   const TONGUES = [
     'bold comic book panel, halftone dots and speech of colour', 'thick oil paint with visible palette knife strokes', 'medieval woodcut print, black ink on rough paper',
     'cut paper collage from old magazines, torn edges', 'stop motion clay figures on a miniature set, shallow depth of field', 'japanese woodblock print, flat colours and fine outlines',
@@ -132,8 +172,58 @@
     'screen print poster in three flat colours', 'ceramic tile mosaic, cracked glaze', 'scientific engraving from an old encyclopedia, fine hatching',
     'tarot card illustration with an ornate border', 'renaissance fresco, cracked plaster and pale pigments', 'expressionist film still, tilted sets and painted shadows',
     'linocut in two colours, red and black', 'surreal matte painting, wide lens, sharp long shadows', 'naive folk art on wood, bright flat colours',
-    'chalk drawing on a blackboard, dusty lines', 'ink wash on wet paper, bleeding edges', 'puppet theatre scene with painted cardboard scenery',
+    'chalk drawing on a blackboard, dusty lines', 'ink wash on wet paper, bleeding edges', 'puppet theatre scene with painted cardboard scenery',    // (a painted still grounds the dream: photographs and film hold now too)
+    'harsh flash photograph, 1970s press photo, grain', 'technicolor film still from a 1950s melodrama', 'black and white horror film still, hard light, deep fog',
+    'polaroid photograph, faded colours, light leaks', 'hyperrealistic oil painting, cold light, uncanny detail', 'dutch still life painting, dark background, rotting fruit and insects',
+    'wide angle street photograph at night, neon and wet asphalt', 'anatomical wax model in a museum showcase', 'giallo film poster, saturated red and green',
+    'grotesque etching in the manner of old war prints, aquatint', 'dark fairy tale book illustration, ink and watercolour', 'surreal collage of vintage medical illustrations',
+    // not only paintings: photography, film, sculpture, light, matter – whatever makes the picture strong
+    'high speed photograph, frozen splash, crisp detail', 'macro photograph, shallow depth of field, dew drops', 'underwater photograph, sun rays through the surface',
+    'nature documentary still, telephoto lens, golden hour', 'long exposure dance photograph, motion blur and sharp faces', 'cinematic wide shot, anamorphic lens, dramatic sky',
+    'fashion editorial photograph, bold colours, studio flash', 'aerial drone photograph looking straight down', 'infrared photograph, white foliage, dark sky',
+    'iridescent glass sculpture, light refracting in rainbow edges', 'holographic foil, shifting rainbow sheen', 'polished chrome and liquid metal, studio reflections',
+    'claymation with thumbprints, bright plasticine colours', 'paper craft diorama, layered cut paper, soft shadows', 'scanning electron microscope image, false colour',
+    'thermal camera image, heat colours', 'music video still, smoke and coloured spotlights', 'bas relief carved in white marble, raking light',
+    'woven textile of iridescent threads, close up texture', 'botanical illustration come alive, fine lines and watercolour', 'tilt shift photograph, tiny world, saturated',
+    // styles and movements: from anime to surrealism
+    'hand drawn anime film still, soft cel shading, painted sky', 'manga page, bold ink lines and screentone', 'surrealist painting, melting forms and long shadows on an endless plain',
+    'pop art, bold outlines and flat bright colours', 'art nouveau poster, flowing lines and ornamental frame', 'cubist painting, broken planes and several views at once',
+    'impressionist painting, dabs of light and colour', 'pointillism, tiny dots of pure colour', 'psychedelic 1960s concert poster, warped letters of colour',
+    'art deco poster, gold and black, streamlined shapes', 'retro sci-fi pulp magazine cover, painted', 'pixel art, limited palette, crisp pixels',
+    'low poly 3d render, faceted shapes, soft light', 'vaporwave, pastel gradients and marble busts', 'graffiti mural on a concrete wall, spray paint',
+    'children book illustration, gouache, warm and soft', 'gothic cathedral painting, dark gold and deep red', 'bauhaus composition, primary colours and simple forms',
+    'expressionist woodcut, jagged black shapes', 'dreamy 3d animated film still, big eyes, soft volumetric light',
   ];
+  // improvising: the rules put a scene together out of building blocks – who or what, doing what, where, with which
+  // turn and in which light – and a picture language out of a medium and a manner. Tens of thousands of scenes and
+  // hundreds of languages, none of them written down whole; the fixed lists above are only an occasional throw
+  const WHO = ['a dancer', 'a crowd of dancers', 'an old fisherman', 'a child', 'two lovers', 'a giant', 'a goddess', 'a masked figure',
+    'a beautiful face', 'a choir', 'a herd of horses', 'a whale', 'a fox', 'a tiger', 'a swarm of birds', 'a shoal of fish', 'a snake',
+    'a moth', 'an octopus', 'a jellyfish', 'a stag', 'an owl', 'a tree', 'a field of flowers', 'a coral reef', 'a mushroom forest',
+    'a mountain', 'a river', 'a storm', 'a cloud', 'a wave', 'a volcano', 'a glass sphere', 'a spiral of mirrors', 'a paper boat',
+    'a clockwork bird', 'a house', 'a lighthouse', 'a staircase', 'a carousel', 'a kite', 'a ribbon of silk', 'a crystal flower'];
+  const DOES_CALM = ['floating', 'sleeping', 'slowly turning', 'breathing', 'drifting', 'growing', 'unfolding', 'listening', 'melting slowly', 'standing still'];
+  const DOES_WILD = ['dancing', 'spinning', 'leaping', 'galloping', 'flying', 'exploding into petals', 'shattering into birds', 'running',
+    'swirling', 'bursting out of the ground', 'diving', 'breaking into a thousand pieces', 'rising', 'tumbling', 'whirling'];
+  const WHERE = ['in a flooded ballroom', 'over a desert of salt', 'in a night market', 'through a forest of glass', 'on a frozen lake',
+    'inside a giant seashell', 'above the clouds', 'in an empty swimming pool', 'on the roof of a city at dawn', 'in a field of sunflowers',
+    'at the bottom of the sea', 'in a hall of mirrors', 'on a train through the snow', 'in a greenhouse at night', 'on the surface of the moon',
+    'in a cathedral made of trees', 'on a beach of black sand', 'in a tiny kitchen', 'between skyscrapers', 'in a cave of crystals',
+    'over a waterfall', 'in a bamboo grove in the rain', 'on a stage with red curtains', 'in a library without walls', 'in a valley of fog'];
+  const TURN = ['made of water', 'made of smoke', 'made of glass', 'made of flowers', 'made of paper', 'made of light', 'made of sand',
+    'covered in moss', 'as big as a building', 'as small as a thumb', 'upside down', 'with wings of fire', 'with a city on its back',
+    'with eyes all over', 'with roots instead of feet', 'trailing ribbons of colour', 'reflected a hundred times', 'turning into birds',
+    'turning into waves', 'wrapped in silk', 'with a halo of insects', 'in many copies', '', '', ''];
+  const AIR = ['at golden hour', 'in heavy rain', 'under a storm with lightning', 'in falling snow', 'in thick fog', 'under the northern lights',
+    'in harsh midday sun', 'at blue hour', 'by candle light', 'in a sandstorm', 'under a rainbow', 'in moonlight', 'in a whirl of leaves', ''];
+  const MEDIUM = ['oil painting', 'watercolour', 'ink drawing', 'woodcut', 'linocut', 'etching', 'collage', 'photograph', 'film still',
+    'anime film still', 'manga panel', 'comic panel', 'poster', 'mosaic', 'stained glass', 'tapestry', 'clay animation', 'paper cut',
+    '3d render', 'pixel art', 'chalk drawing', 'fresco', 'screen print', 'marble relief', 'glass sculpture', 'embroidery'];
+  const MANNER = ['surrealist', 'baroque', 'art nouveau', 'art deco', 'cubist', 'impressionist', 'expressionist', 'pop art', 'bauhaus',
+    'japanese', 'medieval', 'renaissance', 'soviet', 'psychedelic', '1970s', '1950s', 'victorian', 'futurist', 'minimal', 'naive',
+    'gothic', 'vaporwave', 'high speed', 'macro', 'underwater', 'infrared', 'long exposure', 'black and white', 'hand drawn', 'iridescent'];
+  const FINISH = ['bold colours', 'muted colours', 'two colours', 'deep shadows', 'soft light', 'grain and dust', 'sharp detail',
+    'visible brush strokes', 'flat shapes', 'fine lines', 'gold leaf', 'rainbow sheen', 'motion blur', 'shallow depth of field'];
   function titleOf(motif) {
     const ws = String(motif).split(/[,.;:(]/)[0].trim().split(/\s+/).slice(0, 6);
     while (ws.length > 1 && SMALL.includes(ws[ws.length - 1].toLowerCase())) ws.pop();
@@ -210,6 +300,17 @@
     }
     const mark = (kind, v) => { (st.used[kind] = st.used[kind] || {})[v] = st.n; };
     const bodies = world => (cat.bodyFor ? cat.bodyFor(world) : cat.body) || [];
+    // a scene improvised from the blocks (the livelier, the more it moves), the block used longest ago first
+    function improvise(L) {
+      const pick = (kind, list) => { const v = oldest(kind, list); mark(kind, v); return v; };
+      const who = pick('who', WHO), does = pick('does', rnd() < 0.2 + 0.7 * L ? DOES_WILD : DOES_CALM), where = pick('where', WHERE);
+      const turn = rnd() < 0.7 ? pick('turn', TURN) : '', air = rnd() < 0.6 ? pick('air', AIR) : '';
+      return [who, turn, does, where, air].filter(Boolean).join(' ');
+    }
+    function language() {
+      const pick = (kind, list) => { const v = oldest(kind, list); mark(kind, v); return v; };
+      return `${pick('manner', MANNER)} ${pick('medium', MEDIUM)}, ${pick('finish', FINISH)}`;
+    }
     function motif(L, list) {
       const pool = (cat.motifs || []).filter(m => m && m.text && !st.motifs.includes(m.text) && (!list || m.list === list));
       const all = pool.length ? pool : (cat.motifs || []).filter(m => m && m.text && (!list || m.list === list));
@@ -230,9 +331,9 @@
       // take them more often than not, within what the liveliness allows, and still what was used longest ago first
       const mus = ctx.music && typeof ctx.music === 'object' ? ctx.music : null;
       const lean = (kind, list, of) => { const l = mus && Array.isArray(of) ? list.filter(v => of.includes(v)) : []; return l.length && rnd() < 0.7 ? l : list; };
-      const scene = !own && !from && (!m || rnd() < 0.55) ? oldest('scene', SCENES) : '';
+      const scene = !own && !from && (!m || rnd() < (mus ? 0.45 : 0.85)) ? (rnd() < DARK_SHARE ? oldest('dark', DARK) : rnd() < IMPROVISE ? improvise(L) : rnd() < 0.25 + 0.6 * L ? oldest('moving', MOVING) : oldest('scene', SCENES)) : '';
       if (scene) mark('scene', scene);
-      const tongue = oldest('tongue', TONGUES); if (scene || mus) mark('tongue', tongue);
+      const made = rnd() < IMPROVISE, tongue = made ? language() : oldest('tongue', TONGUES); if (!made && (scene || mus)) mark('tongue', tongue);
       const tune = !own && !from && !scene && mus && Array.isArray(mus.motifs) && mus.motifs.length && (!m || rnd() < 0.4) ? oldest('tune', mus.motifs) : '';
       if (tune) mark('tune', tune);
       const hues = tune && Array.isArray(mus.palette) ? mus.palette.slice().sort(() => rnd() - 0.5).slice(0, 2).join(' and ') : '';
@@ -246,7 +347,7 @@
       const kind = scene && rnd() < 0.5 ? 'clear' : oldest('kind', kinds);
       mark('kind', kind);
       const soft = ok('layer', cat.layer).filter(l => !ABSTRACT.includes(l)), hard = ok('layer', cat.layer).filter(l => ABSTRACT.includes(l));
-      if (kind === 'layer' && hard.length) c.layer = oldest('layer', hard);
+      if (kind === 'layer' && hard.length && !scene) c.layer = oldest('layer', hard);   // a scene begins as a scene: what takes it apart comes as a variation
       else if (kind === 'body') { c.body = oldest('body', bodies(c.world)); if (soft.length && rnd() < 0.4) c.layer = oldest('layer', soft); }
       else if (soft.length && rnd() < 0.5) c.layer = oldest('layer', soft);
       if (cat.light.length && rnd() < 0.75) c.light = oldest('light', lean('light', cat.light, mus && mus.light));
@@ -304,7 +405,7 @@
       c.world ? T('world “{w}”', { w: name('world', c.world) }) : ''].filter(Boolean).join(' · ');
 
     function begin(c, by, now, ctx) {
-      st.n++; st.ch = c; st.by = by || ''; st.at = now; st.part = -1; st.visited = false; st.less = {}; st.bias = { strength: 0, move: 0 };
+      st.n++; st.ch = c; st.by = by || ''; st.at = now; st.part = -1; st.again = 0; st.visited = false; st.less = {}; st.bias = { strength: 0, move: 0 };
       st.hist = st.hist.concat({ title: c.title, world: c.world, layer: c.layer, move: c.move, body: c.body }).slice(-12);
       st.dur = c.secs * 1000 * (1.25 - 0.5 * clamp(+ctx.level || 0, 0, 1));   // calm: longer chapters
       st.sign = -st.sign;
@@ -397,7 +498,12 @@
       },
       skip(now) { if (st.ch) st.at = now - st.dur; },
       // #371: more of this – the chapter goes on from its second part once more (at most twice per chapter)
-      again(now) { if (!st.ch || (st.again || 0) >= 2) return false; st.again = (st.again || 0) + 1; st.at = now - st.dur / parts() - 1; return true; },
+      again(now) {
+        if (!st.ch || (st.again || 0) >= 2) return false;
+        st.again = (st.again || 0) + 1;
+        st.at = parts() < 2 ? now : Math.max(st.at, now - st.dur / parts() - 1);   // only ever longer
+        return true;
+      },
       // #367: what the look at the picture advises (static/apsight.js), for the rest of this chapter – true: it helps
       // here (false: nothing of the kind is left to do, the stage tries the next advice)
       sees(advice) {

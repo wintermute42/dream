@@ -4,14 +4,14 @@
   'use strict';
   const $ = id => document.getElementById(id), T = I18N.t, V = DreamDirectorView;
   I18N.apply(); I18N.buttons(document.querySelector('.langsw'));
-  let ws = null, st = { on: false }, story = [], askId = 0, lesson = null, lessonTimer = 0, litUntil = 0, lit = [];
+  let ws = null, st = { on: false }, story = [], askId = 0, waiting = 0, lesson = null, lessonTimer = 0, litUntil = 0, lit = [];
   const send = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
   const cmd = (c, arg) => send(arg === undefined ? { cmd: c } : { cmd: c, arg });
 
   function show() {
     const on = !!st.on;
     $('off').hidden = on; $('chapter').hidden = !on;
-    for (const id of ['more', 'less', 'skip', 'how']) $(id).disabled = !on || !st.title;
+    for (const id of ['more', 'less', 'skip', 'how']) $(id).disabled = !on || !st.title || (id === 'how' && performance.now() < waiting);
     if (on) {
       $('title').textContent = st.title ? (st.by === 'claude' ? '✦ ' : '') + st.title : st.text || '';
       $('why').textContent = st.why || '';
@@ -49,7 +49,7 @@
   }
   function teach(d) {
     lesson = d && Array.isArray(d.steps) && d.steps.length ? d : null;
-    $('how').disabled = false; $('heard').textContent = '';
+    waiting = 0; $('heard').textContent = '';
     $('lesson').hidden = !lesson;
     if (!lesson) { $('heard').textContent = T('Nothing to show right now.'); return; }
     $('lesson_say').textContent = (d.by === 'claude' ? '✦ ' : '') + (d.say || '');
@@ -68,9 +68,9 @@
   $('less').addEventListener('click', () => cmd('apless'));
   $('skip').addEventListener('click', () => cmd('next'));
   $('how').addEventListener('click', () => {
-    $('how').disabled = true; $('heard').textContent = '…';
+    if (performance.now() < waiting) return;
+    waiting = performance.now() + 35000; $('how').disabled = true; $('heard').textContent = '…';
     send({ director: { explain: { id: ++askId, lang: I18N.lang, q: $('wish').value.trim(), title: st.title || '', now: st.now || '', why: st.why || '', leads: st.leads || [] } } });
-    setTimeout(() => { $('how').disabled = !st.on; }, 35000);
   });
 
   // a spoken wish: recorded here, understood on this Mac (Whisper), never sent anywhere else

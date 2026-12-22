@@ -1276,7 +1276,66 @@
   // Only the motif counts (a scene, typing, Dream Control) – not the inspirations woven in and settling
   const keyf = DreamKeyframe.create(), KEY_PHASE = { r: 0, l: 0, key: true };   // KEY_PHASE marks its answer in sentPhase
   let keyPic = null;                                   // the key picture now laid in (an ImageBitmap)
-  const keyOn = () => mode === 'dream' && !passThrough() && !layered() && running;
+  const dreamOnly = () => mode === 'dream' && !passThrough() && !layered() && running;
+  const keyOn = () => dreamOnly() && !(anchor.on && anchor.pic && anchor.have === anchor.want);   // (a painted still of this motif is the key picture)
+  // #364: the autopilot's scenes stay scenes – the dream alone flattens every motif into areas and outlines within
+  // seconds (one step per picture, fed its own output). So the scene is painted properly once (the renderer's still:
+  // several steps and a pass for detail, about a second) and laid under the dream as its ground, with a slow camera of
+  // its own; every few seconds a new take of the same scene comes and the dream morphs into it. `share`: how much of
+  // each input the still is (the rest is the dream's own last picture).
+  const anchor = { on: false, pic: null, at: 0, old: null, oldAt: 0, share: 0, want: '', have: '', busy: false, askedAt: 0, takes: 0, zoom: 0, rot: 0, failed: 0 };
+  const ANCHOR_FADE = 3000;
+  function anchorStill(prompt) {                       // → Promise<ImageBitmap | null>
+    return new Promise(resolve => {
+      const { w, h } = dims(); let got = null, s;
+      try { s = new WebSocket(wsUrl().replace(/\/ws$/, '/make')); } catch (e) { resolve(null); return; }
+      s.binaryType = 'blob';
+      const end = setTimeout(() => { try { s.close(); } catch (e) {} }, 20000);
+      s.onopen = () => s.send(JSON.stringify({ kind: 'img', prompt, model: $('model').value, w, h, seed: Math.floor(Math.random() * 1e9) }));   // (not "gentle": its rests stretch one still past the timeout – it would never come)
+      s.onmessage = ev => { if (typeof ev.data !== 'string') { got = ev.data; return; } let m = {}; try { m = JSON.parse(ev.data); } catch (e) {} if (m.done || m.error) s.close(); };
+      s.onerror = () => {};
+      s.onclose = () => { clearTimeout(end); if (!got) { resolve(null); return; } createImageBitmap(got).then(resolve, () => resolve(null)); };
+    });
+  }
+  // every tick of the autopilot: share 0 (or no autopilot, another input) lets the still go
+  function anchorTick(now, share, every, zoom, rot, sway = 0) {
+    const on = share > 0.01 && dreamOnly();
+    if (!on) { if (anchor.on || anchor.pic) anchorDrop(); return; }
+    anchor.on = true; anchor.share = share; anchor.zoom = zoom; anchor.rot = rot; anchor.sway = sway;
+    const want = promptNow();                          // the scene's own words: its picture language is in them (the world shapes the dream on top)
+    if (want !== anchor.want) { anchor.want = want; anchor.wantAt = now; }
+    const fresh = want !== anchor.have;
+    // another motif and no still of it within a few seconds (painting failed, the card is busy): the old one goes
+    if (fresh && anchor.pic && now - anchor.wantAt > 8000) { for (const k of ['pic', 'old']) if (anchor[k]) { anchor[k].close(); anchor[k] = null; } anchor.have = ''; }
+    // typing is one change, not one per letter: the motif must stand for a moment
+    const due = fresh ? now - anchor.wantAt > 1000 && now - anchor.askedAt > 1500 : now - anchor.at > every;
+    if (anchor.busy || !due || now - anchor.failed < 15000) return;
+    anchor.busy = true; anchor.askedAt = now;
+    anchorStill(want).then(bmp => {
+      anchor.busy = false;
+      if (!bmp) { anchor.failed = performance.now(); return; }
+      if (!anchor.on || want !== anchor.want) { bmp.close(); return; }
+      if (anchor.old) anchor.old.close();
+      anchor.old = anchor.pic; anchor.oldAt = anchor.at;
+      anchor.pic = bmp; anchor.at = performance.now(); anchor.have = want; anchor.takes++;
+    });
+  }
+  function anchorDrop() {
+    for (const k of ['pic', 'old']) if (anchor[k]) { anchor[k].close(); anchor[k] = null; }
+    Object.assign(anchor, { on: false, have: '', want: '', share: 0 });
+  }
+  function anchorInto(w, h) {
+    if (!anchor.on || !anchor.pic) return;
+    const now = performance.now(), f = clamp((now - anchor.at) / ANCHOR_FADE, 0, 1);
+    const draw = (pic, t0, alpha) => {
+      const age = (now - t0) / 1000, sw = anchor.sway || 0, z = clamp(1.04 + 0.06 * sw + age * anchor.zoom, 1.0, 1.6);   // its own slow camera
+      wctx.save(); wctx.globalAlpha = alpha; wctx.translate(w / 2 + Math.sin(age * 0.31) * w * 0.035 * sw, h / 2 + Math.sin(age * 0.23 + 1) * h * 0.025 * sw); wctx.scale(z, z); wctx.rotate(age * anchor.rot); wctx.translate(-w / 2, -h / 2);
+      cover(pic, pic.width, pic.height, w, h); wctx.restore();
+    };
+    if (anchor.old && f < 1) draw(anchor.old, anchor.oldAt, anchor.share * (1 - f));
+    else if (anchor.old) { anchor.old.close(); anchor.old = null; }
+    draw(anchor.pic, anchor.at, anchor.share * (anchor.old || anchor.takes > 1 ? f : Math.max(f, 0.5)));
+  }
   setInterval(() => keyf.watch(motifNow(), performance.now(), keyOn()), 250);
   const keySettings = () => {
     const st = settings();
@@ -1866,7 +1925,7 @@
     // Pure dream: also when the chosen image or video was removed (it dreams on from the current picture).
     const noSource = (mode === 'img' && !srcImage) || (mode === 'vid' && !$('vid').src);
     if (mode === 'dream' || noSource) {
-      if (!last) seedNoise(w, h); else { wctx.fillStyle = '#000'; wctx.fillRect(0, 0, w, h); feedback(w, h, 1); keyInto(w, h); exposure(w, h); sparkle(w, h); }
+      if (!last) seedNoise(w, h); else { wctx.fillStyle = '#000'; wctx.fillRect(0, 0, w, h); feedback(w, h, 1); keyInto(w, h); anchorInto(w, h); exposure(w, h); sparkle(w, h); }
       return true;
     }
     if (mode === 'flow') {
@@ -2263,6 +2322,7 @@
   $('wishvoice').addEventListener('mouseup', stopVoice);
   $('ap_wishvoice').addEventListener('mousedown', e => startVoice(e, 'apwish'));   // #371: a wish for the autopilot, spoken
   $('ap_wishvoice').addEventListener('mouseup', stopVoice);
+  $('ap_wishvoice').addEventListener('mouseleave', () => { if (!voiceTap) stopVoice(); });
   $('ap_window').addEventListener('click', () => window.open('/director', 'dream-director', 'width=560,height=820'));
   $('wishvoice').addEventListener('mouseleave', () => { if (!voiceTap) stopVoice(); });
   $('pltopicvoice').addEventListener('mousedown', e => startVoice(e, 'topic'));
@@ -2505,7 +2565,7 @@
   // Installation: nobody in front of Dreamy Eyes → calm (slower, softer); somebody arrives → a short wake-up pulse.
   // Dream says so (movement.Presence, from the eyes' energy) – never this page's own camera.
   // #249: … and a still room calms it by as much as the mode's table says ("stage.calm")
-  let calm = false, wake = 0;
+  let calm = false, wake = 0, handJolt = 0;
   const damp = f => { const c = Math.max(calm ? 1 : 0, moveGain('stage.calm')); return 1 - c * (1 - f); };
   // movement (#85: detected on the stage itself): speed drives the transformation, spread the zoom, the point is the pivot.
   let mo = null, moAt = 0;
@@ -2696,7 +2756,7 @@
     strength: () => strengthParts().total,
     zoom: () => (noZoom ? 0 : DreamMorph.pull(+ui.zoom.value) * damp(0.35) + modPart.zoom.music()) + modPart.zoom.body()   // #363: pull – the tunnel
       + driftAmt() * (0.004 + 0.003 * Math.sin(drift.clock * 0.6)),     // drift: a slow breathing zoom
-    rot: () => +ui.rot.value * damp(0.35) * (1 + sens() * 1.5 * band.high) + sens() * 6 * mu.jolt * mu.joltDir
+    rot: () => +ui.rot.value * damp(0.35) * (1 + sens() * 1.5 * band.high) + (sens() * 6 * mu.jolt + 3 * handJolt) * mu.joltDir
       + (+ui.rot.value < 0 ? -1 : 1) * msens() * 2.5 * mspeed() + driftAmt() * 0.6 * Math.sin(drift.clock * 0.23) + 2.5 * danceAi('rot'),
     hue: () => +ui.hue.value * damp(0.3) + modPart.hue.music() + modPart.hue.body(),
     // more of the previous dream flows in while moving, so the swirl shows even with a low dream share
@@ -2709,6 +2769,7 @@
   }
   function audioLoop() {
     beatClock(performance.now());
+    handJolt = handJolt > 0.01 ? handJolt * 0.94 : 0;   // a jolt by hand fades by itself, music or not
     if (wake > 0.01) { wake *= 0.97; look.br = 1 + 0.4 * wake; look.sat = 1; }
     else if (wake) { wake = 0; if (!analyser) look.br = look.sat = 1; }
     if (analyser) {
@@ -4425,6 +4486,8 @@
     const t = ap.plan ? { ...ap.plan.targets } : null, c = CHAR[ap.char] || CHAR[''];
     if (!t) return null;
     t.strength = clamp(t.strength + 0.15 * ap.spike, 0.2, 0.85);
+    // #364: on a painted still the dream only breathes – more would flatten the scene again (a beat's spike stays)
+    if (anchor.on && anchor.pic) t.strength = clamp(Math.min(t.strength, 0.24 + 0.14 * apLevel() + 0.3 * (1 - anchor.share)) + 0.1 * ap.spike, 0.2, 0.85);
     t.zoom = clamp(t.zoom * c.zoom, -0.04, 0.06); t.rot = clamp(t.rot * c.rot, -3, 3); t.hue = clamp(t.hue * c.hue, 0, 20);
     t.drift = clamp(t.drift + 0.15 * apCalmF(), 0, 1);  // calm: more drift, so it keeps flowing
     return t;
@@ -5174,7 +5237,10 @@
   function apNext() { if (!apOn() || !ap.plan) return false; apDir.skip(performance.now()); apSay(T('next chapter')); return true; }
   // switched off: the playlist that rested while it directed runs again – unless a hand chose otherwise meanwhile
   function apRest() {
-    keyf.hold(0);
+    keyf.hold(0); anchorDrop();
+    // its own inspirations go with it (a hand's own stay)
+    let mine = ap.inspSet; try { mine = mine || localStorage.getItem('dreamApInspire') || ''; localStorage.removeItem('dreamApInspire'); } catch (e) {}
+    if (mine && inspNow() === mine) apSet({ inspire: '' });
     if (ap.rested && !$('playlist').value && apFree('playlist') && [...$('playlist').options].some(o => o.value === ap.rested)) apSet({ playlist: ap.rested });
     ap.rested = '';
   }
@@ -5194,7 +5260,7 @@
   function apPicture(now) {                            // the dream's own picture, small – or nothing
     // the look's last copy (#367), a second old at most – and only once the dream has been on its own for a minute:
     // right after a visit of the camera or a clip the loop still carries what that input showed
-    if (mode !== 'dream' || !keyOn() || !apEye.px || now - apEye.lookAt > 3000 || now - apEye.backAt < 60000) return '';
+    if (mode !== 'dream' || !dreamOnly() || !apEye.px || now - apEye.lookAt > 3000 || now - apEye.backAt < 60000) return '';
     try {
       const n = SIGHT.side * SIGHT.read, cv = document.createElement('canvas'); cv.width = cv.height = n;
       cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(apEye.px), n, n), 0, 0);
@@ -5236,11 +5302,21 @@
     const res = ap.plan = apDir.step({ now, level: apLevel(), mood: ap.mood, music: apMusicNow() ? DreamMusicDesc.MOODS[ap.music] : null, visits: apVisits().length > 0, prompt: motifNow(), keep: ap.takeOver });
     ap.takeOver = false;
     keyf.hold(res.hold);                               // #364: a scene stays a scene
+    {                                                  // … on a painted still as the dream's ground; a wilder autopilot brings new takes sooner
+      const L = apLevel(), z = +ui.zoom.value || 0, r = +ui.rot.value || 0;
+      // (livelier: the still holds less, new takes come sooner and the camera sways over it – the scene keeps moving)
+      anchorTick(now, res.hold > 0.05 ? clamp((0.3 + 0.6 * res.hold) * (1 - 0.15 * L), 0, 0.85) : 0, 20000 - 14000 * L,
+        (Math.abs(z) < 0.002 ? 0.004 + 0.01 * L : Math.sign(z) * clamp(Math.abs(z) * 1.2, 0.004, 0.03)), clamp(r * 0.004, -0.02, 0.02), L);
+    }
     if (apAsk.wish && now - apAsk.wishAt > 30000) apWishPlain(apAsk.wish);   // no answer in time: the wish is the motif
     apPlanAsk(now);
     if (res.fresh && res.say.why) apSay(res.say.why);  // #368: the director's idea, for a few seconds
     if (res.fresh) { apEye.tried.clear(); apEye.actAt = Math.max(apEye.actAt, now); try { localStorage.setItem(AP_MEMORY, JSON.stringify(apDir.memory())); } catch (e) { /* no storage: it remembers for this page */ } }
     const set = {};
+    // its own inspirations are remembered across a reload, so that a later chapter without any, or switching off, takes them away
+    const insMine = () => { try { return localStorage.getItem('dreamApInspire') || ''; } catch (e) { return ''; } };
+    if (res.set.inspire) { ap.inspSet = res.set.inspire; try { localStorage.setItem('dreamApInspire', res.set.inspire); } catch (e) {} }
+    else if (res.fresh && !(res.cur && res.cur.inspire && res.cur.inspire.length) && inspNow() && inspNow() === insMine() && apFree('inspire')) apSet({ inspire: '' });
     for (const [k, v] of Object.entries(res.set)) {
       if (k === 'fx') continue;                        // the effect is the instant layer's (below), never the hand's field
       // (a chapter planned before the depth effects were excluded, the wandering switched off or the model changed
@@ -5321,7 +5397,7 @@
   function apSee(now) {                                // twice a second, with the director
     if (apEye.away || now - apEye.lookAt > 3 * SIGHT.every) return;   // no fresh look (a hidden window draws nothing): no judgement
     const st = apEye.state = apEye.track.state(now);
-    if (!keyOn() || ap.busy || now < ap.holdUntil) return;
+    if (!dreamOnly() || ap.busy || now < ap.holdUntil) return;
     const advice = DreamApSight.advise(st);
     if (!advice.length) { apEye.tried.clear(); apEye.skips = 0; return; }
     if (now - apEye.actAt < SIGHT.wait) return;        // what it did last needs its time
@@ -5411,7 +5487,8 @@
     text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 300);
     if (!text) return;
     if (!apOn()) { apSet({ prompt: text }); return; }  // no autopilot: it is simply the motif
-    apSay(T('wish: {t}', { t: text }));
+    apSay(T('wish: {t}', { t: text })); apAsk.less = false;
+    for (const k of ['prompt', 'inspire', 'playlist']) delete ap.manual[k];   // the wish is the hand's newer word: it does not wait for an older grip on the motif
     if ($('auto_plan').checked) { apAsk.wish = text; apAsk.wishAt = performance.now(); apAsk.at = -1e9; apAsk.open = false; apAsk.failed = 0; }
     else apWishPlain(text);
   }
@@ -5419,7 +5496,7 @@
   function apLess() {
     const title = ap.plan && ap.plan.say && ap.plan.say.title || '';
     apDir.skip(performance.now()); apSay(T('not this – on to something else'));
-    if ($('auto_plan').checked && title) { apAsk.wish = `something entirely different from “${title}”: another subject, another picture language, another mood`; apAsk.wishAt = performance.now(); apAsk.at = -1e9; apAsk.open = false; apAsk.failed = 0; apAsk.less = true; }
+    if ($('auto_plan').checked && title && !apAsk.wish) { apAsk.wish = `something entirely different from “${title}”: another subject, another place, another element, another picture language, another mood`; apAsk.wishAt = performance.now(); apAsk.at = -1e9; apAsk.open = false; apAsk.failed = 0; apAsk.less = true; }
   }
   function apShow(keys) {                              // the rows flash, the other panels hear it as `touch`
     ap.touch = keys; ap.touchAt = performance.now();
@@ -5439,8 +5516,8 @@
     $('autobtn').setAttribute('aria-pressed', String(on));
     $('autobtn').textContent = on ? T('🤖 Autopilot: ON') : '🤖 Autopilot';
     if (!on) {
-      apStyle = ''; apSpeed(); apAsk.wish = '';
-      if (ap.wasOn) { ap.wasOn = false; ap.said = ''; ap.plan = null; ap.worldGo = null; ap.layer = null; apDir.reset(); apRest(); $('autostate').textContent = T('Off – “🤖 Autopilot” below the preview switches it on.'); ap.said = T('Autopilot off'); sendCtl({ cmd: 'autostate', arg: { ...apState(), text: ap.said } }); ap.said = ''; $('apnow').hidden = true; $('autostate').hidden = false; }
+      apStyle = ''; apSpeed(); apAsk.wish = ''; apAsk.less = false;
+      if (ap.wasOn) { ap.wasOn = false; apRest(); ap.said = ''; ap.plan = null; ap.worldGo = null; ap.layer = null; apDir.reset(); $('autostate').textContent = T('Off – “🤖 Autopilot” below the preview switches it on.'); ap.said = T('Autopilot off'); sendCtl({ cmd: 'autostate', arg: { ...apState(), text: ap.said } }); ap.said = ''; $('apnow').hidden = true; $('autostate').hidden = false; }
       return;
     }
     if (!ap.wasOn) {                                   // just switched on
@@ -5520,7 +5597,7 @@
     if (c === 'make' && arg) make(arg.kind === 'clip' ? 'clip' : 'img', (arg.prompt || '').trim() || $('prompt').value, /^\/media\/g-[0-9a-f]+\.jpg$/.test(arg.start || '') ? arg.start : null);
     if (c === 'restart') restartDream();
     if (c === 'flash') wake = Math.max(wake, 0.5 + 0.5 * (+arg || 0.5));             // sensor whip: a light pulse
-    if (c === 'jolt') { mu.jolt = 0.6 + 0.6 * (+arg || 0.5); mu.joltDir = -mu.joltDir; }   // sensor whip: a turn
+    if (c === 'jolt') { handJolt = 0.6 + 0.6 * (+arg || 0.5); mu.joltDir = -mu.joltDir; }   // by hand: a fixed share, not the music's sensitivity   // sensor whip: a turn
     if (c === 'imgclear') { inputHand(); $('imgclear').click(); }
     if (c === 'gallery_removed' && arg && (mode === 'img' || mode === 'vid') && (arg.urls || []).includes(srcUrl)) {   // #142
       (mode === 'vid' ? $('vidclear') : $('imgclear')).click();            // dreams on from the current picture

@@ -71,9 +71,9 @@ test('the whole of Dream is played before anything repeats often: every world, m
     assert.ok(cs[i].world !== cs[i - 1].world || cs[i].move !== cs[i - 1].move, 'chapter ' + i + ' is a contrast');
     assert.notEqual(cs[i].motif, cs[i - 1].motif);
   }
-  // not every chapter takes the motif apart: clear chapters come as often as the others
+  // most chapters begin clear (#364: a scene begins as a scene), yet some take the motif apart from the start
   const clear = cs.filter(c => !D.abstracting(c)).length;
-  assert.ok(clear >= cs.length / 4 && clear <= cs.length * 0.75, `clear chapters: ${clear} of ${cs.length}`);
+  assert.ok(clear >= cs.length / 4 && clear <= cs.length * 0.9, `clear chapters: ${clear} of ${cs.length}`);
   assert.ok(new Set(cs.map(c => c.motif)).size >= Math.min(cs.length, 25), 'motifs do not repeat while there are new ones');
 });
 
@@ -327,4 +327,16 @@ test('#370: a wish goes first – before what waits and before a chapter already
   assert.equal(r.chapter.title, 'The wish');
   d.skip(t); do { t += 500; r = d.step({ now: t, level: 0.5 }); } while (!r.fresh);
   assert.match(r.chapter.title, /Early/, 'what waited comes after it');
+});
+
+test('#371: more of this – twice per chapter, and only ever longer', () => {
+  const d = make(5);
+  let t = 0, r = d.step({ now: t, level: 0.5 });
+  t += 2000; d.step({ now: t, level: 0.5 });
+  const before = d.step({ now: t, level: 0.5 }).progress;
+  assert.equal(d.again(t), true);
+  assert.ok(d.step({ now: t, level: 0.5 }).progress <= before + 1e-9, 'early in the chapter nothing is cut');
+  assert.equal(d.again(t), true); assert.equal(d.again(t), false);
+  d.skip(t); do { t += 500; r = d.step({ now: t, level: 0.5 }); } while (!r.fresh);
+  assert.equal(d.again(t), true, 'a new chapter counts anew');
 });
