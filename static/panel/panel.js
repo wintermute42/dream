@@ -145,7 +145,7 @@ const Hint = ({ id, lines = 1 }) => {
 const STYLES = [['', T('no style')], ['watercolour', T('🎨 Watercolour')], ['crayon', T('🖍️ Crayon')], ['pixel', T('👾 Pixel art')],
   ['papercut', T('✂️ Paper cut')], ['sticker', T('🏷️ Sticker')], ['illustration', T('🖋️ Illustration')]];
 const LOOK_NAMES = { mirror: T('Mirror'), aura: T('Aura'), dreamme: T('Me in the dream'), costume: T('Costume') };
-const wish = signal({}), claudeSt = signal('');
+const wish = signal({}), claudeSt = signal(''), apWished = signal('');   // apWished: what went to the autopilot last
 const WishCard = globalThis.WishCard;
 const trance = signal(12), TRANCE = [[0, T('only by hand')], [25, T('rarely')], [12, T('now and then')], [5, T('often')]];
 // a file handed to one of Dream's upload routes; what goes wrong is said in the line at the top
@@ -303,19 +303,25 @@ const PARTS = {
     onClick=${() => { if (confirm(T('Delete all pictures and clips of the gallery? (Saved copies in ~/Pictures/Dream stay.)'))) galleryAct('', 'clear'); }}>🗑 ${T('Gallery: delete all')}</button>`,
   // the Claude field (wish.py): a wish, a new motif or a problem; the answer in the line at the top, ↶ takes it back
   wish: () => {
-    const w = wish.value, can = WishCard.offer(w, false);
-    const said = [WishCard.say(w), ...WishCard.chips(w).map(c => c.name + ': ' + c.from + ' → ' + c.to)].filter(Boolean).join(' · ');
+    // the owner's choice (2026-12-22): while the autopilot runs a wish goes to it (its next chapter, as in the old
+    // panel: the stage's `wish`), else to Claude (wish.py), who sets the controls itself
+    const w = wish.value, can = WishCard.offer(w, false), ap = pilot.value.on;
+    const said = apWished.value || [WishCard.say(w), ...WishCard.chips(w).map(c => c.name + ': ' + c.from + ' → ' + c.to)].filter(Boolean).join(' · ');
     const ask = ev => {
       ev.preventDefault();
       const el = ev.currentTarget.elements.wish, t = el.value.trim();
       if (!t) return;
-      send({ wish: t }); wish.value = { ...w, st: 'working', changes: [] }; el.value = '';
+      if (ap) { send({ cmd: 'wish', arg: { text: t } }); apWished.value = T('To the autopilot: “{t}” – its next chapter takes it up.', { t }); }
+      else { apWished.value = ''; send({ wish: t }); wish.value = { ...w, st: 'working', changes: [] }; }
+      el.value = '';
     };
-    return html`<form class="row wishrow" id="wishcard" onSubmit=${ask}>
-      <input type="text" name="wish" id="wishtext" maxlength="500" style="flex:1" placeholder=${T('Tell Claude')} aria-label=${T('Tell Claude')} autocomplete="off" />
-      <button type="submit" id="wishgo" disabled=${w.st === 'working'} title=${T('Do it')}>↵</button>
-      ${can ? html`<button type="button" id="wishdo" title=${T('Does what the answer offers')} onClick=${() => { send({ wish_do: true }); wish.value = { ...w, offer: {} }; }}>✓</button>` : null}
-      <button type="button" id="wishundo" disabled=${!w.undo} title=${T('Undo')} onClick=${() => send({ wish_undo: true })}>↶</button></form>
+    const ph = ap ? T('A wish for the autopilot') : T('Tell Claude');
+    return html`<form class="row wishrow" id="wishcard" onSubmit=${ask} data-to=${ap ? 'autopilot' : 'claude'}>
+      <input type="text" name="wish" id="wishtext" maxlength="500" style="flex:1" placeholder=${ph} aria-label=${ph} autocomplete="off"
+        title=${ap ? T('The autopilot runs: your wish becomes its next chapter. Switched off, Claude sets the controls itself.') : T('Claude sets the controls itself. With the autopilot on, your wish goes to it.')} />
+      <button type="submit" id="wishgo" disabled=${!ap && w.st === 'working'} title=${T('Do it')}>↵</button>
+      ${can && !ap ? html`<button type="button" id="wishdo" title=${T('Does what the answer offers')} onClick=${() => { send({ wish_do: true }); wish.value = { ...w, offer: {} }; }}>✓</button>` : null}
+      <button type="button" id="wishundo" disabled=${ap || !w.undo} title=${T('Undo')} onClick=${() => send({ wish_undo: true })}>↶</button></form>
       <div class="says" id="wishsay" role="status" aria-live="polite" title=${said}>${said}</div>`;
   },
   // #371: working with the autopilot as with a second VJ – more of this, not this, the next chapter, and its window
@@ -645,7 +651,7 @@ function connect() {
     if (m.dance && m.dance.profiles && Array.isArray(m.dance.profiles.names)) store.list('dance_profiles', m.dance.profiles.names);
     if (m.dance && Array.isArray(m.dance.performers)) store.list('flow_profiles', m.dance.performers);
     if (m.wish) {
-      wish.value = m.wish;
+      wish.value = m.wish; apWished.value = '';
     }
     if (m.looks) looks.value = { ...(looks.value || {}), ...m.looks };
     if (m.cmd === 'clipdeck' && m.arg) { deckState = m.arg; if (deck) deck.state(m.arg); }

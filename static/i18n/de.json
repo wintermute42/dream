@@ -3231,5 +3231,9 @@
  "An AI playlist of this run becomes your own": "Eine KI-Playlist dieses Laufs wird deine eigene",
  "✨ AI playlist: a keyword": "✨ KI-Playlist: ein Stichwort",
  "✨ The automatic is making the first clip …": "✨ Die Automatik macht den ersten Clip …",
- "✨ The automatic is painting the first picture …": "✨ Die Automatik malt das erste Bild …"
+ "✨ The automatic is painting the first picture …": "✨ Die Automatik malt das erste Bild …",
+ "To the autopilot: “{t}” – its next chapter takes it up.": "An den Autopiloten: „{t}“ – sein nächstes Kapitel nimmt es auf.",
+ "The autopilot runs: your wish becomes its next chapter. Switched off, Claude sets the controls itself.": "Der Autopilot läuft: dein Wunsch wird sein nächstes Kapitel. Ist er aus, verstellt Claude die Regler selbst.",
+ "Claude sets the controls itself. With the autopilot on, your wish goes to it.": "Claude verstellt die Regler selbst. Ist der Autopilot an, geht dein Wunsch an ihn.",
+ "A wish for the autopilot": "Wunsch an den Autopiloten"
 }
