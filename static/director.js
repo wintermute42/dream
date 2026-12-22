@@ -184,6 +184,14 @@
     'claymation with thumbprints, bright plasticine colours', 'paper craft diorama, layered cut paper, soft shadows', 'scanning electron microscope image, false colour',
     'thermal camera image, heat colours', 'music video still, smoke and coloured spotlights', 'bas relief carved in white marble, raking light',
     'woven textile of iridescent threads, close up texture', 'botanical illustration come alive, fine lines and watercolour', 'tilt shift photograph, tiny world, saturated',
+    // styles and movements: from anime to surrealism
+    'hand drawn anime film still, soft cel shading, painted sky', 'manga page, bold ink lines and screentone', 'surrealist painting, melting forms and long shadows on an endless plain',
+    'pop art, bold outlines and flat bright colours', 'art nouveau poster, flowing lines and ornamental frame', 'cubist painting, broken planes and several views at once',
+    'impressionist painting, dabs of light and colour', 'pointillism, tiny dots of pure colour', 'psychedelic 1960s concert poster, warped letters of colour',
+    'art deco poster, gold and black, streamlined shapes', 'retro sci-fi pulp magazine cover, painted', 'pixel art, limited palette, crisp pixels',
+    'low poly 3d render, faceted shapes, soft light', 'vaporwave, pastel gradients and marble busts', 'graffiti mural on a concrete wall, spray paint',
+    'children book illustration, gouache, warm and soft', 'gothic cathedral painting, dark gold and deep red', 'bauhaus composition, primary colours and simple forms',
+    'expressionist woodcut, jagged black shapes', 'dreamy 3d animated film still, big eyes, soft volumetric light',
   ];
   function titleOf(motif) {
     const ws = String(motif).split(/[,.;:(]/)[0].trim().split(/\s+/).slice(0, 6);

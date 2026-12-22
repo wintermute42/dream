@@ -877,7 +877,7 @@ Leuchtspuren nimmt er nur dazu, wenn das Häkchen gesetzt ist.
   eine Szene dunkel oder drastisch, wie Träume eben; die meisten nicht. Je lebendiger der Autopilot, desto öfter bewegt sich
   eine Szene von selbst (Tanzende, Gesichter, Tiere, Korallen, Wetter, schillernde Formen), und die Kamera schwenkt
   über das gemalte Standbild; die Bildsprachen gehen über Malerei hinaus (Hochgeschwindigkeits-, Makro- und
-  Unterwasserfoto, Filmstills, Glas, Chrom, Textil).
+  Unterwasserfoto, Filmstills, Glas, Chrom, Textil) und durch Stile von Anime bis Surrealismus.
 
 - **Szenen statt eines Looks (#364):** Die eigenen Kapitel des Autopiloten sind Szenen, die man nacherzählen kann –
   konkret und seltsam wie Träume –, jede in einer anderen Bildsprache gemalt (Holzschnitt, Knetfiguren, Wandteppich,

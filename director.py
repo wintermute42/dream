@@ -246,7 +246,8 @@ line what it does. Write each chapter as an artist would:
 - motif: an English picture prompt of 6 to 30 words, only what can be seen. No real persons, no brands, no text in
   the picture. It names a scene one could retell – who or what, doing what, where – and then the picture language it is
   made in – not only painting: photography (high speed, macro, underwater, long exposure, documentary), film stills,
-  sculpture, glass, metal, textile, light, claymation, prints, collage … whatever makes the picture strongest. The
+  sculpture, glass, metal, textile, light, claymation, prints, collage, and styles from anime and manga, pop art,
+  art nouveau and art deco to cubism, impressionism and surrealism … whatever makes the picture strongest. The
   livelier, the more the scene moves by itself: dancing people, faces that turn, animals in flight, plants unfurling,
   corals, weather and forces of nature, iridescent geometric forms, unusual shapes and textures – things a moving
   dream can carry on. Beauty is as welcome as strangeness. Dream like the subconscious does: concrete and strange, things that do not belong together, wrong
