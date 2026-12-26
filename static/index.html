@@ -3695,7 +3695,9 @@
     signs.tempo({ pics: fps, bpm: $('music').value !== 'off' ? 60000 / mu.period : 0 });   // #217: the signs move in the real tempo
     let st = {};
     try { st = await (await fetch('/stats')).json(); } catch (e) { /* server busy: keep the last values */ }
-    const tile = (label, value, hot) => { tiles.push([String(label), String(value), !!hot]); return `<div class="${hot ? 'hot' : ''}"><b>${value}</b><span>${label}</span></div>`; };
+    const tile = (label, value, hot) => { tiles.push([String(label), String(value), !!hot]);
+      const box = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span');
+      if (hot) box.className = 'hot'; b.textContent = value; s.textContent = label; box.append(b, s); return box; };
     const { w, h } = dims(), t = [], tiles = [];
     t.push(tile(T('AI pictures/s'), fps.toFixed(1), fps < 1));
     t.push(tile(T('GPU time per picture'), lastMs ? lastMs + ' ms' : '–', lastMs > 1500));
@@ -3716,7 +3718,7 @@
     if (st.gpu_mem_gb != null) t.push(tile(T('GPU memory'), st.gpu_mem_gb + ' GB', false));
     if (st.mem_system != null) t.push(tile(T('Memory total'), st.mem_system + ' %', st.mem_system > 90));
     if (flowOn()) t.push(tile(T('Movement'), T('{n} values/s', { n: mo && performance.now() - moAt < 2000 ? Math.round(mo.rate || 0) : 0 }), false));
-    $('stats').innerHTML = t.join(''); statNow = tiles;   // #372: the new panel draws them too
+    $('stats').replaceChildren(...t); statNow = tiles;   // #372: the new panel draws them too
     // a new row of tiles: the preview makes room once; the area keeps that height, so it never jumps back
     const sh = $('stats').offsetHeight;
     if (sh > statsMaxH + 2) { statsMaxH = sh; $('stats').style.minHeight = sh + 'px'; layoutAll('size'); }
