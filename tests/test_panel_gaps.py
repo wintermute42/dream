@@ -48,6 +48,9 @@ MOVED = {
     "autohint": "hint:autohint", "guideline": "hint:guideline", "lookhint": "hint:lookhint", "fxstate": "fxnow", "depthline": "hint:depthline", "bodyline": "hint:bodyline",
     "flowwhy": "hint:flowwhy", "clutchnote": "hint:clutchnote", "calibstate": "hint:calibstate", "posestate": "hint:posestate",
 }
+# the same for what the autopilot's branches add to the old panel (#364: its chapter, its wish field, its window)
+MOVED_AUTOPILOT = {"ap_wish": "wishtext", "ap_wishvoice": "wishvoice", "ap_window": "part-apdo", "apnow": "autostate", "apparts": "autostate",
+                   "apnow_title": "autostate", "apnow_now": "autostate", "apnow_next": "autostate"}
 # … and what the new panel leaves out on purpose
 LEFT_OUT = {
     "full": "the old panel's picture filled the window; now the output is a window of its own (F there = fullscreen)",
@@ -66,20 +69,20 @@ def there(name):
     if name.startswith("hint:"):
         k = name[5:]
         return f"'{k}'" in PANEL or f'"{k}"' in PANEL
-    return name == ".sp" or name in IDS
+    return name in (".sp", "part-apdo") or name in IDS
 
 
 def test_every_control_of_the_old_panel_has_its_place():
     controls = re.findall(r'<(?:button|input|select|textarea)\b[^>]*?\bid="([\w-]+)"', BODY)
     assert len(controls) > 150
-    lost = [i for i in controls if not (i in settings.SETTINGS or i in LEFT_OUT or i in IDS or i in CMDS or there(MOVED.get(i, "?")))]
+    lost = [i for i in controls if not (i in settings.SETTINGS or i in LEFT_OUT or i in IDS or i in CMDS or there({**MOVED_AUTOPILOT, **MOVED}.get(i, "?")))]
     assert lost == [], "a control of the old panel without a place in /panel"
 
 
 def test_every_display_of_the_old_panel_has_its_place():
     shown = [i for i in re.findall(r'<(?:div|span|p|canvas|img|progress|small)\b[^>]*?\bid="([\w-]+)"', BODY)
              if not i.startswith("v-")]                 # a slider's value stands at its slider
-    lost = [i for i in shown if not (i in STAGE or i in LEFT_OUT or i in IDS or i in settings.SETTINGS or there(MOVED.get(i, "?")))]
+    lost = [i for i in shown if not (i in STAGE or i in LEFT_OUT or i in IDS or i in settings.SETTINGS or there({**MOVED_AUTOPILOT, **MOVED}.get(i, "?")))]
     assert lost == [], "a display of the old panel without a place in /panel"
 
 
@@ -89,7 +92,7 @@ def test_the_lists_above_name_nothing_that_is_gone():
 
 
 # what the old panel's page tells Dream: only the stage's own reports are missing in the new panel
-STAGE_SENDS = {"cams", "dance_lab", "dance_profiles", "dance_slots", "live", "rec_error", "rule"}   # (the dance: from its own page)
+STAGE_SENDS = {"cams", "dance_lab", "dance_profiles", "dance_slots", "director", "live", "rec_error", "rule"}   # (the dance: from its own page)
 STAGE_CMDS = {"autostate", "clipdeck", "makestate", "now", "relievestate", "stagesays", "tapstate"}
 
 
