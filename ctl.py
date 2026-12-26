@@ -101,7 +101,7 @@ async def ctl(sock: WebSocket):
             outbox.post(sock, json.dumps(movement.msg(hub.state)))   # #249: the register of movement sources
             if kind == "stage" and movement.presence.calm:   # nobody in front of Dreamy Eyes: a stage that comes now is calm too
                 outbox.post(sock, json.dumps({"cmd": "calm"}))
-            outbox.post(sock, json.dumps(rights.scrub(role, {"state": hub.state, "playlists": scenes.playlist_names(), "gallery": media.gallery_list(), "stack": media.stack_list(),
+            outbox.post(sock, json.dumps(rights.scrub(role, {"state": hub.state, "playlists": scenes.playlist_names(), "gallery": media.gallery_list(), "stack": media.stack_list(), "media": media.current["media"], "stagesays": hub.live.get("stagesays", {}),
                                              "cams": hub.live.get("cams", []), "lan": config.LAN,
                                              "schema": settings.page_schema(), "homes": settings.page_homes(), "worlds": list(settings.WORLDS),   # #224: the band of worlds
                                              **eyes.drift_msg(time.monotonic()), **hub.status_msg()}), ensure_ascii=False))
@@ -225,6 +225,11 @@ async def ctl(sock: WebSocket):
                     await hub.blackout(by=kind)
                 elif msg["cmd"] == "rec":              # #276: recording the output – never a guest (GUEST_CMDS)
                     await recording.command(msg.get("arg"), by=kind)
+                elif msg["cmd"] == "stagesays":        # #372: the stage's hint lines, kept for a page that comes later
+                    said = stage_says(msg.get("arg")) if kind == "stage" else {}
+                    if said:
+                        hub.live.setdefault("stagesays", {}).update(said)
+                        await hub.broadcast({"cmd": "stagesays", "arg": said}, exclude=sock)
                 else:
                     await hub.broadcast({"cmd": msg["cmd"], "arg": msg.get("arg")}, exclude=sock)
             if "midi_learn" in msg:                # the next touched MIDI control gets this target
@@ -277,6 +282,8 @@ async def ctl(sock: WebSocket):
         hub.clients.pop(sock, None)
         if kind == "stage" and hub.live.pop("dance_lab", None):   # #243: the lab is the stage's – gone with it
             await hub.broadcast({"dance": {"lab": {}}})
+        if kind == "stage" and "stage" not in hub.clients.values() and hub.live.pop("stagesays", None):   # #372: no stage, no lines
+            await hub.broadcast({"cmd": "stagesays", "arg": {k: {"t": "", "warn": False} for k in STAGE_SAYS}})
         hub.roles.pop(sock, None)
         hub.key_roles.pop(sock, None)
         eyes.eyes_pages.discard(sock)
@@ -284,6 +291,19 @@ async def ctl(sock: WebSocket):
         outbox.drop(sock)
         await feeds_end(sock)
         await hub.broadcast(hub.status_msg())
+
+
+# #372: the hint lines the stage writes into the old panel, for the new one – only these, only text
+STAGE_SAYS = ("srchint", "autohint", "guideline", "lookhint", "fxstate", "flowwhy", "calibstate", "posestate",
+              "clutchnote", "outcount", "depthline", "bodyline")
+
+
+def stage_says(arg) -> dict:
+    """What a stage's `stagesays` may carry: the known lines, each a short text and whether it warns."""
+    if not isinstance(arg, dict):
+        return {}
+    return {k: {"t": str(v.get("t") or "")[:300], "warn": bool(v.get("warn"))}
+            for k, v in arg.items() if k in STAGE_SAYS and isinstance(v, dict)}
 
 
 def looks_tell() -> None:

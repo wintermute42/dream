@@ -748,6 +748,45 @@ eines Tieres können Muster und Material liegen. Beim ersten Mal läuft die Kame
 Tiefenmodell geladen ist. Wer weit hinten zwischen Näheren steht, bekommt wenig Material. Mehrere Menschen gehen;
 mehr als vier Gesichter werden nicht einzeln geschützt.
 
+### Das Bedienfeld in drei Ebenen (zum Ausprobieren)
+
+Ein drittes Bedienfeld neben den beiden anderen, zum Ausprobieren, bevor irgendetwas das alte ersetzt (#372): ein
+Bildschirm, nichts klappt oder scrollt. **Öffnen:** `http://127.0.0.1:7860/panel` – dieses eine Fenster genügt: Die Bühne,
+die malt und spielt, läuft an der Stelle des Bildes. Ist das alte Bedienfeld (oder ein anderes Bühnen-Fenster) offen,
+spielt jenes, und das neue zeigt, was die Ausgaben zeigen; schließt du es, startet die Bühne nach etwa drei Sekunden
+wieder hier. Beide steuern denselben Traum. Eine Seite nur für diesen Mac (nicht übers WLAN). Ein Bühnen-Fenster, das
+hinter anderen liegt, wird vom Browser gebremst – Bild, Musik und Effekte; die Zeile oben sagt es dann. Alles, was das
+alte Bedienfeld kann, hat hier seinen Platz.
+
+- **Ebene 1 – die Oberfläche:** was du im laufenden Betrieb brauchst, immer im Blick: das Bild mit Pause, Neu, Blackout,
+  Aufnahme und Master; Musik, Körper und Autopilot; dann drei Spalten, jede mit ihrer Farbe – **Eingang und Motiv**
+  (grün), **Traum** mit seinen sechs großen Reglern (violett), **Effekte**, Tiefenlicht, Motiv verwandeln und die Szenen
+  (orange).
+- **Ebene 2 – das Detail-Fach:** die Spalte rechts. „mehr ›“ an einem Bereich legt dessen seltenere Einstellungen
+  dorthin; es verdeckt nichts und bleibt, bis du einen anderen Bereich wählst. Das Fach nimmt die Farbe des Bereichs an.
+  📌 holt eine einzelne Einstellung dauerhaft auf die Oberfläche (in diesem Browser gemerkt), 📌 dort legt sie zurück.
+- **Ebene 3 – ⚙ Einstellungen:** was du kaum je änderst, in Bereichen: Rechnen, Ausgabe, Geräte, Raumlicht, Claude,
+  Gäste und Fenster.
+
+Was gerade nicht wirkt, bleibt an seinem Platz, grau, mit dem Grund. Bei laufendem Autopiloten zeigen ein
+cyanfarbener Strich und 🤖, was er führt, ✋ mit den restlichen Sekunden, was du ihm für eine Weile abgenommen hast; in
+seinem Bereich stehen der Titel des Kapitels, seine Teile als Lichterreihe und was er jetzt und gleich tut. Neben seinem Schalter: 👍 mehr davon, 👎 das nicht, ⏭ nächstes Kapitel und 🎬 das Regie-Fenster (#371: der Autopilot als zweiter VJ). Darunter das Wunschfeld: Läuft der Autopilot, geht ein Wunsch an ihn (sein nächstes Kapitel), ist er aus, an Claude, der die Regler selbst verstellt; die Antwort direkt darunter. Die Tasten sind die des alten Bedienfelds: Leertaste pausiert, T tippt den Takt, V gehalten spricht, S sichert das Bild, E Trance, Q der Gäste-Code, D die Diagnose, K die Kupplung und L die Seite des Bewegungs-Modus; ein Doppelklick bringt einen Regler auf den Grundwert. Was die Bühne im alten Bedienfeld in ihren Hinweiszeilen sagt – ein Eingang ohne Bild (⚠), was die Automatik tut, ob die Tiefe die Figur formt, warum ein Stil-Modell nicht wirkt, die Effekte, was die Bewegung meldet –, zeigt das neue an denselben Stellen (die Bühne meldet es, `stagesays`). Beim Eingang „Bild“ zeigt sein Fach „✨ Automatik“ (neue Bilder von selbst) mit ihrem Stapel der letzten 5, die Galerie der letzten 5 von Hand gemachten (das laufende ist umrahmt; unter der Maus behält 💾 ein Bild, 🎞 macht einen Clip daraus, 🗑 löscht es – ↶ holt es für ein paar Sekunden zurück; ruht die Maus auf einem Bild, erscheint es groß), darunter ein anderer Text als der Prompt für ✨ (leer: der Prompt), Datei, Bild machen und Entfernen. Eine Kamera, die ein anderes Gerät leiht, zeigt, wer es ist, mit „■ Beenden“. „Motive live verwandeln“ ist der Hauptknopf des Bereichs Motiv verwandeln (seine Stärke im Fach). Im Fach der Szenen lassen sich Playlists bearbeiten, neu anlegen oder als KI-Playlist aus einem Stichwort machen; 📌 behält eine KI-Playlist. Der Prompt wird schon beim Tippen übernommen (nach einer kurzen Pause, wie im alten Bedienfeld; Enter sofort), „✓ übernommen“ zeigt es, ✕ leert ihn. Die Vorschau wächst mit dem Fenster (ein Klick darauf tut nichts); Die Befehle unter dem Bild sind Zeichen in einer Reihe, ihre Worte stehen in den Hinweisen. „↗“ öffnet das Bild in einem
+eigenen Fenster, dort ist F Vollbild; „⤓“ sichert das jetzige Bild. Am Fuß der Traum-Spalte steht, was gerade läuft: das Bild, aus dem die KI malt, die Form des Bild-Charakters, die Worte und was Musik und Bewegung zur Verwandlung beitragen. Die Zeichen oben sind die Statuszeile des alten Bedienfelds, die Zeile daneben ist die der Bühne (Bilder pro Sekunde, fehlende Kameras und Mikrofone, Meldungen). Während ein Bild oder Clip entsteht, sagt die Zeile oben, wie weit es ist. „💬 Hinweise“ oben schaltet die Erklärungen unter
+der Maus an oder aus.
+
+Wo das Seltenere steht: die Musikdatei mit ihrem Player, was Dream hört und der Takt im Fach von „Musik“; was Dream
+erkennt, die Seiten von Dream Dance und Flowtrack, die Quellen, die Kalibrierung, die Diagnose und die Tabelle, was eine
+Bewegung bewirkt, im Fach von „Körper“; was die KI bekommt (✕ nimmt einen Zusatz weg) im Fach von „Eingang und Motiv“; die
+Looks als Bilder in „Motiv verwandeln“; das Band der Welten mit dem Wandern in „Szenen“; die Cloud-GPU (sie fragt vor dem
+Start, sie kostet Geld) und das Messen unter ⚙ Rechnen; MIDI, Sensoren, Armband und Drehregler-Box unter ⚙ Geräte; WLED,
+Hue und die Sternenprojektoren mit „Suchen“ und Koppeln unter ⚙ Raumlicht; die Codes für Dream Control, Dreamy Eyes, die
+Traum-Fenster und die Gäste unter ⚙ Gäste und Fenster.
+
+**Grenzen:** „Keine Live-Anzeige“ heißt, dass die Bühne in einem anderen Browser läuft: Was nur ihr Fenster weiß (Pegel,
+Erkennung, Tiefenbild) und kann (Musikdatei, Kalibrieren, Sichern), geht, wenn Bühne und Bedienfeld im selben Browser
+sind. Es gibt noch kein Befehlsfeld, kein eigenes Fenster für das Fach und keine Tablet-Ansicht. Den Eingang „Leuchtspuren“
+gibt es hier mit Absicht nicht.
+
 ### Das neue Bedienfeld (Prototyp)
 
 Ein zweites Bedienfeld neben dem alten, gebaut nach dem Bedienkonzept „Dream als Instrument“ (#291, Teil 1). Das alte
@@ -4693,7 +4732,8 @@ Bühne nach ihrem Code fragen.
 Seite findet die Bühne, die sie geöffnet hat, und merkt, wenn sie neu geladen wird; wer den Schlag gibt, wenn die Uhr
 des Tanzes und die der Musik verglichen werden; und dass die Seite von Dream Dance keinen eigenen Socket und keine
 eigene Kamera öffnet. `tests/js/movement.test.mjs` spielt auch die Kupplung (ein in einer Drittelsekunde, aus gleitend in 1,5 s,
-ohne Sprung) und den Tanz auf der Grundlage. Das neue Bedienfeld (#291): `node --test tests/js/consolecore.test.mjs` prüft
+ohne Sprung) und den Tanz auf der Grundlage. Das Bedienfeld in drei Ebenen (#372): `node --test tests/js/panellevels.test.mjs` prüft seine Tabelle (jede Zeile hat einen Platz, 📌 bewegt nur
+eine Zeile des Detail-Fachs), `tests/test_panel_levels.py`, dass jede Einstellung eine Zeile hat und die Seite nur diesem Mac gehört, `tests/test_panel_gaps.py`, dass kein Bedienelement, keine Anzeige, keine Nachricht und keine Taste des alten Bedienfelds darin fehlt, und `node --test tests/js/stagelink.test.mjs` die Leitung zwischen Bühne und Bedienfeld. Das neue Bedienfeld (#291): `node --test tests/js/consolecore.test.mjs` prüft
 seine Regeln (die Hauptregler und ihre Einstellungen, höchstens drei Effektgruppen, wer einen Regler
 bewegt und die Balken von Musik und Körper), `tests/test_looks.py` die Looks (die festen stellen nur die Regler und die
 Kamera, eigene merken den Stand und holen ihn zurück, eine kaputte Datei, der Übergang, und dass nur dieser Mac und Dream

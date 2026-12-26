@@ -8,6 +8,9 @@
 (function (root) {
   'use strict';
   const T = (t, v) => (root.T ? root.T(t, v) : t);
+  // the looks: key, name (the picture is static/body/<key>.webp, '' = world.webp)
+  const LOOKS = [['', 'As the style world'], ['rings', 'Rings of light'], ['deepsea', 'Deep sea'], ['aurora', 'Aurora'], ['gold', 'Gold lotus'],
+    ['henna', 'Henna leaves'], ['ink', 'Ink brush'], ['dream', 'Dream, painted'], ['dreamlight', 'Dream as light']];
   // the one line under the button
   function lineOf({ cam, input, rests, amt, webgl, dream = '' }) {
     if (!webgl) return 'The stage draws without the graphics card here (WebGL 2) – the motif stays as it is.';
@@ -48,6 +51,6 @@
     }
     return { show };
   }
-  const api = { lineOf, press, create };
+  const api = { LOOKS, lineOf, press, create };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DreamBodyCard = api;
 })(typeof window !== 'undefined' ? window : globalThis);

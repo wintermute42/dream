@@ -12,9 +12,9 @@ import sys
 from html.parser import HTMLParser
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PAGES = ["static/index.html", "static/remote.html", "static/output.html", "static/eyes.html", "static/window.html", "static/dance.html", "static/flowtrack.html",
+PAGES = ["static/panel.html", "static/index.html", "static/remote.html", "static/output.html", "static/eyes.html", "static/window.html", "static/dance.html", "static/flowtrack.html",
          "static/console.html", "acceptance/guide.html"]   # #315: the guide window of the acceptance
-SCRIPTS = ["static/motion.js", "static/calib.js", "static/fx.js", "static/qrbox.js", "static/common.js", "static/sliders.js", "static/signs.js", "static/worldband.js",
+SCRIPTS = ["static/panel/panel.js", "static/panel/cards.js", "static/panel/targets.js", "static/linkbox.js", "static/ledcard.js", "static/measure.js", "static/motion.js", "static/calib.js", "static/fx.js", "static/qrbox.js", "static/common.js", "static/sliders.js", "static/signs.js", "static/worldband.js",
            "static/compute.js", "static/danceslots.js", "static/dancepanel.js", "static/dancelab.js", "static/movecard.js", "static/movepage.js", "static/flowauto.js", "static/moveteach.js", "static/faderteach.js", "static/danceintro.js", "static/huecard.js", "static/starcard.js", "static/dancecal.js", "static/reccard.js", "static/wearcard.js", "static/knobbox.js", "static/claudecard.js", "static/wishcard.js", "static/clipdeck.js",
            "static/flowprofile.js", "static/flowprofiles.js", "static/console.js", "static/reloadnote.js", "static/statusbar.js"]
 SCRIPTS += sorted(f"static/ui/{n}" for n in os.listdir(os.path.join(ROOT, "static", "ui")) if n.endswith(".js"))   # #256

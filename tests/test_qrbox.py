@@ -3,7 +3,7 @@ import os
 import re
 
 STATIC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static")
-PAGES = ("index.html", "remote.html")
+PAGES = ("index.html", "panel.html", "remote.html")
 
 
 def read(name: str) -> str:
@@ -16,7 +16,8 @@ def test_pages_use_the_shared_lightbox():
         src = read(page)
         assert '<script src="/static/qrbox.js"></script>' in src, page
         assert '<link rel="stylesheet" href="/static/qrbox.css">' in src, page
-        assert "QrBox.open(" in src, page
+        assert "QrBox.open(" in src or '<script src="/static/linkbox.js"></script>' in src, page
+    assert "QrBox.open(" in read("linkbox.js")          # #372: the links' codes of the panel and the new panel
 
 
 def test_no_page_shows_a_code_by_itself():

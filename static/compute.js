@@ -88,5 +88,25 @@ window.DreamCompute = (() => {
     set(p.offer, T('☁ Cloud ready – switch?')); p.offer.hidden = !info.offer; p.offer.onclick = onSwitch;
   }
 
-  return { STEPS, now, canStart, becameReady, draw };
+  // the line under the cloud buttons: what runs and what it has cost – never a line of a log (#238: the steps are in the
+  // badge). c: the cloud's status as the server pushes it
+  const num = (v, d) => { const t = (+v).toFixed(d); return I18N.lang === 'de' ? t.replace('.', ',') : t; };
+  // #98: a failed start says why – at Scaleway most often the GPU quota is still 0
+  const failText = f => f.kind === 'quota'
+    ? T('Start failed: no GPU quota for {type} – ask the support in the Scaleway console under Organization → Quotas. Nothing costs.', { type: f.type + (f.zone ? ' in ' + f.zone : '') })
+    : T('Start failed: {e}', { e: f.text });
+  function line(c) {
+    if (c.state === 'setup') return T('No cloud provider set up: RunPod needs its key in the keychain (see README).');
+    if (c.state === 'off' && c.fail) return failText(c.fail);
+    if (c.state === 'off') return c.busy ? T('Working …') : T('Off – nothing costs.');
+    if (c.state === 'error') return T('The cloud’s status cannot be read right now – trying again.');
+    const cur = c.currency === 'USD' ? '$' : '€', phase = c.work && c.work.phase;
+    const money = T('{m} min · about {c} {cur} ({p} {cur}/h)', { m: c.minutes, c: num(c.cost_eur, 2), p: num(c.price_eur_h, 2), cur }) + (c.provider === 'runpod' ? ' · RunPod' : '');
+    if (phase === 'ready') return T('Running: {type} · {money} · deleted automatically after {min} min', { type: c.type, money, min: c.auto_off_min });
+    if (phase === 'stopping') return T('Deleting: {type} · {money}', { type: c.type, money });
+    if (phase === 'unreachable') return T('Not reachable: {type} · {money} · “Start” connects again, “Delete” ends the costs', { type: c.type, money });
+    return T('Preparing: {type} · {money}', { type: c.type, money });
+  }
+
+  return { STEPS, now, canStart, becameReady, draw, line, failText };
 })();

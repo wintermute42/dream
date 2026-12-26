@@ -35,6 +35,13 @@ def console_page():
     return FileResponse(os.path.join(config.HERE, "static", "console.html"))
 
 
+@app.get("/panel")
+def panel_page():
+    """#372: the panel in three levels, beside the old one – on this Mac only (rights.LOCAL_ONLY). It steers Dream over
+    /ctl and shows the output's picture; the stage keeps running in its own window."""
+    return FileResponse(os.path.join(config.HERE, "static", "panel.html"))
+
+
 @app.get("/remote")
 def remote_page():
     return FileResponse(os.path.join(config.HERE, "static", "remote.html"))

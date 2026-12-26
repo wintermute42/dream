@@ -382,7 +382,9 @@
       await play(s, [{ pics: [0, 1], front: 'a', tau: 1.6 }]);
       const f = { front: s.b, now: 1300, dt: 1 / 60, tau: 1.6, fx: null, k: 0, sc: 1, br: 1, sat: 1, master: 1 };
       s.view.show(s.b, { now: 0 }); s.b.style.opacity = 1; s.a.style.opacity = 0;
-      for (let i = 0; i < 1800; i++) s.view.draw(f);
+      // a software WebGL draws far slower than it is asked to: in pieces, so no copy has to wait for all 1800 frames
+      // (on a busy runner that took longer than the 40 s of `shot`)
+      for (let i = 0; i < 1800; i++) { s.view.draw(f); if (s === gl && i % 150 === 149) await shot(s.view); }
       const got = pixels(s === gl ? await shot(s.view) : stacked(s, f));
       await play(s, [{ pics: [0, 1], front: 'b' }]);
       const want = pixels(s === gl ? await shot(s.view) : stacked(s, f));

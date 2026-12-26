@@ -105,6 +105,10 @@
       return { cols, rows, k: Math.max(0, Math.min(1, +f.k || 0)), data: new Int8Array(bytes.buffer) };
     } catch (e) { return null; }
   }
+  // #372: the panel's preview (`?preview`): no hint over the picture (the panel's status row says what is going on),
+  // and a click there opens nothing
+  const PREVIEW = new URLSearchParams(location.search).has('preview');
+  if (PREVIEW) $('hint').style.display = 'none';
   const WAIT = $('hint').textContent;
   const hint = t => { $('hint').textContent = t; document.body.classList.remove('live'); };
   function connect() {
@@ -177,7 +181,7 @@
   addEventListener('keydown', e => { if (e.key === 'f' || e.key === 'F') full(); });
   // a tap (TV box, tablet) or click goes full screen; a double click leaves it again
   let fullAt = 0;
-  addEventListener('click', () => { if (!document.fullscreenElement && document.documentElement.requestFullscreen) { fullAt = Date.now(); full(); } });
+  if (!PREVIEW) addEventListener('click', () => { if (!document.fullscreenElement && document.documentElement.requestFullscreen) { fullAt = Date.now(); full(); } });
   addEventListener('dblclick', () => { if (document.fullscreenElement && Date.now() - fullAt > 600) full(); });
 })();
 </script>
