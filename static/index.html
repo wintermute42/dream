@@ -1069,6 +1069,8 @@
 <script src="/static/common.js"></script>
 <script src="/static/measure.js"></script>
 <script src="/static/qrbox.js"></script>
+<script src="/static/linkbox.js"></script>
+<script src="/static/stagelink.js"></script>
 <script src="/static/sliders.js"></script>
 <script src="/static/resting.js"></script>
 <script src="/static/worldband.js"></script>
@@ -1101,6 +1103,7 @@
 <script src="/static/apdepth.js"></script>
 <script src="/static/inspire.js"></script>
 <script src="/static/roomlight.js"></script>
+<script src="/static/ledcard.js"></script>
 <script src="/static/huecard.js"></script>
 <script src="/static/starcard.js"></script>
 <script src="/static/reccard.js"></script>
@@ -1488,12 +1491,12 @@
       works: T('The depth leads: posture and place stay.') }[key];
     if ($('guideline').textContent !== text) $('guideline').textContent = text;
   }, 500);
+  let stageLink = null;                                // #372: the line to the new panel (set up at the end)
   const depthCard = DreamDepthCard.create({ canvas: $('depthview'), line: $('depthline'), on: depthWanted,
-    webgl: () => view.renderer === 'webgl2', from: () => depthFeed.from });
+    webgl: () => view.renderer === 'webgl2', from: () => depthFeed.from, wanted: () => !!stageLink && stageLink.wants('depth') });
   const bodyCard = DreamBodyCard.create({ button: $('bodygo'), line: $('bodyline'),
     box: $('bodylooks'), select: $('body_look'),
-    names: [['', 'As the style world'], ['rings', 'Rings of light'], ['deepsea', 'Deep sea'], ['aurora', 'Aurora'], ['gold', 'Gold lotus'],
-      ['henna', 'Henna leaves'], ['ink', 'Ink brush'], ['dream', 'Dream, painted'], ['dreamlight', 'Dream as light']],
+    names: DreamBodyCard.LOOKS,
     state: () => ({ cam: mode === 'cam', input: hasInput(), rests: passThrough(), strength: +ui.strength.value, amt: +$('body_amt').value, webgl: view.renderer === 'webgl2',
       dream: !asDream() ? '' : !layered() ? 'none' : layer.n ? 'on' : 'wait' }),
     apply: set => { for (const k of Object.keys(set)) apManual(k); applyState(set); sendCtl({ set }); } });
@@ -1533,56 +1536,11 @@
   let outWs = null;
   let outViewers = 0, outPreviews = 0, outBeats = 0;  // open output windows (/output) and remote previews (#141) – they show what the stage shows
   $('openout').onclick = () => window.open('/output', 'dream-output', 'popup,width=960,height=540');
-  // #206: the QR codes of the panel open in the lightbox (qrbox.js): loaded on opening, gone on closing – so is their key
-  // output on a second device in the WLAN: address with the key as link and QR code (only with dream.sh --lan)
-  $('outwlan').onclick = () => QrBox.open({ id: 'output', trigger: $('outwlan'), title: T('📶 Output over Wi-Fi'),
-    alt: T('QR code with the address of the output in the Wi-Fi'), fill(box, info) {
-      box.code('output');
-      const c = document.createElement('code'); c.textContent = info.output;
-      box.say(T('Open it on the device at the projector in the same Wi-Fi (scan the QR code or type the link), then tap it or press F for fullscreen:'), document.createElement('br'), c);
-      const copy = box.button(T('⧉ Copy link'), async () => {
-        let said;
-        try { await navigator.clipboard.writeText(info.output); said = T('Link to the output copied.'); }
-        catch (e) { said = T('Copying did not work – select the link and copy it.'); }
-        status(said); copy.textContent = said;
-        setTimeout(() => { copy.textContent = T('⧉ Copy link'); }, 2500);
-      });
-    } });
-  // #148: Dream Control – the owner's full remote; the stage's QR code is for the guests (Dream Remote)
-  $('ctlshow').onclick = () => QrBox.open({ id: 'control', trigger: $('ctlshow'), title: T('🎛 Dream Control'), fill(box, info) {
-    // #145: over https Dream Control can be installed as an app; each device trusts Dream's certificate once.
-    // #164: one code after the other – first the certificate, then Dream Control (remembered once done)
-    const step = n => {
-      box.reset();
-      if (n === 1) {
-        box.code('ca', T("QR code with Dream's certificate"));
-        box.html(T('<b>1 · Once per device:</b> scan to download the certificate, then install it in the settings (search “CA certificate”; steps in the README).'));
-        return box.button(T('Certificate is installed → next'), () => { try { localStorage.setItem('dream-ca-done', '1'); } catch (e) { /* no storage */ } step(2).focus(); });
-      }
-      box.code('control', T('QR code with the address of Dream Control'));
-      box.html(T('<b>2 · Dream Control:</b> scan with your own device; in Chrome menu → “Install app”. Not for the audience.'));
-      return box.button(T('← Certificate'), () => step(1).focus());
-    };
-    if (info.https) {
-      let done = false; try { done = localStorage.getItem('dream-ca-done') === '1'; } catch (e) { /* no storage */ }
-      step(done ? 2 : 1);
-    } else {
-      box.code('control', T('QR code with the address of Dream Control'));
-      box.say(T('Scan it with your own phone or tablet: all settings, cloud and model included. Do not show this code to the audience – the QR code on the stage is for guests.')
-        + (info.https_error ? ' ' + T('https is off: {e}', { e: info.https_error }) : ''));
-    }
-  } });
-  // #156: the Dreamy Eyes phone's code on the Mac as well (it may only lend its front camera)
-  $('eyesshow').onclick = () => QrBox.open({ id: 'eyes', trigger: $('eyesshow'), title: T('👀 Dreamy Eyes'), alt: T('QR code with the address of Dreamy Eyes'), fill(box, info) {
-    box.code('eyes');
-    box.say(info.https ? T('Scan it with the eyes phone (once: install Dream’s certificate there, see README), tap “Open the eyes”, fix the screen (Android: pin the app).')
-      : T('Without https the eyes phone cannot lend its camera – start Dream with --lan (https comes with it).'));
-  } });
-  // #201: dream windows – one code for any number of old phones and tablets; one organism drifts through all of them
-  $('winshow').onclick = () => QrBox.open({ id: 'window', trigger: $('winshow'), title: T('🪟 Dream windows'), alt: T('QR code with the address of the dream windows'), fill(box) {
-    box.code('window');
-    box.say(T('Scan it with any number of old phones or tablets (no certificate needed) and tap the screen for fullscreen. One dream organism drifts through all of them; they only look and cannot change anything.'));
-  } });
+  // #206: the QR codes of the panel open in the lightbox (qrbox.js), what each shows and says is linkbox.js (#372)
+  $('outwlan').onclick = () => DreamLinks.output($('outwlan'), status);
+  $('ctlshow').onclick = () => DreamLinks.control($('ctlshow'));
+  $('eyesshow').onclick = () => DreamLinks.eyes($('eyesshow'));
+  $('winshow').onclick = () => DreamLinks.windows($('winshow'));
   // #172: the trance of Dreamy Eyes from the Mac – the button, key E, and how often it may come by itself
   $('trancego').onclick = () => sendCtl({ eyes_trance: true });
   $('trancefreqm').onchange = () => sendCtl({ eyes_cfg: { trance_every: +$('trancefreqm').value } });
@@ -2791,23 +2749,9 @@
 
   // the line under the cloud buttons: what runs and what it has cost – never a line of a log (#238: the steps are in the
   // badge; what dream-cloud last said is in the tooltip while it works)
-  function fmtCloud(c) {
-    if (c.state === 'setup') return T('No cloud provider set up: RunPod needs its key in the keychain (see README).');
-    if (c.state === 'off' && c.fail) return cloudFailText(c.fail);
-    if (c.state === 'off') return c.busy ? T('Working …') : T('Off – nothing costs.');
-    if (c.state === 'error') return T('The cloud’s status cannot be read right now – trying again.');
-    const cur = c.currency === 'USD' ? '$' : '€', phase = c.work && c.work.phase;
-    const money = T('{m} min · about {c} {cur} ({p} {cur}/h)', { m: c.minutes, c: num(c.cost_eur, 2), p: num(c.price_eur_h, 2), cur }) + (c.provider === 'runpod' ? ' · RunPod' : '');
-    if (phase === 'ready') return T('Running: {type} · {money} · deleted automatically after {min} min', { type: c.type, money, min: c.auto_off_min });
-    if (phase === 'stopping') return T('Deleting: {type} · {money}', { type: c.type, money });
-    if (phase === 'unreachable') return T('Not reachable: {type} · {money} · “Start” connects again, “Delete” ends the costs', { type: c.type, money });
-    return T('Preparing: {type} · {money}', { type: c.type, money });
-  }
+  const fmtCloud = DreamCompute.line;                  // (compute.js: the new panel says the same)
   const lastLine = t => ((t || '').trim().split('\n').pop() || '').slice(0, 140);
-  // #98: a failed start says why – at Scaleway most often the GPU quota is still 0
-  const cloudFailText = f => f.kind === 'quota'
-    ? T('Start failed: no GPU quota for {type} – ask the support in the Scaleway console under Organization → Quotas. Nothing costs.', { type: f.type + (f.zone ? ' in ' + f.zone : '') })
-    : T('Start failed: {e}', { e: f.text });
+  const cloudFailText = DreamCompute.failText;
   let cloudStarting = false, cloudStopping = false;
   // #176: the server finds the cloud's status out itself and pushes it over /ctl; asked here only once at the start
   // and right after an action
@@ -2857,7 +2801,7 @@
 
   // ---------- shared control state (stage ⇄ server ⇄ phones) ----------
   const params = new URLSearchParams(location.search);
-  if (params.get('stage') === '1') document.body.classList.add('hide', 'stage-only');
+  if (params.get('stage') === '1' || params.get('embed') === '1') document.body.classList.add('hide', 'stage-only');   // embed: the stage inside the new panel (#372)
   const BIND = { prompt: 'prompt', strength: 'strength', mix: 'mix', zoom: 'zoom', rot: 'rot', hue: 'hue', sens: 'sens',
     quality: 'quality', size: 'size', seed: 'seed', model: 'model', rewrite: 'rewrite', playlist: 'playlist',
     motion_sens: 'motion_sens', move_mode: 'move_mode', move_cam: 'move_cam', flow_kind: 'flow_kind', dance_kind: 'dance_kind', master: 'master', drift: 'drift', smooth: 'smooth', morph: 'morph', flow: 'flow', sharpen: 'sharpen', depth_light: 'depth_light', depth_lines: 'depth_lines', depth_tempo: 'depth_tempo', depth_move: 'depth_move', body_amt: 'body_amt', body_look: 'body_look', body_grow: 'body_grow', body_grow_auto: 'body_grow_auto', depth_ahead: 'depth_ahead', drift_prompt: 'drift_prompt', touch_amt: 'touch_amt', move_now: 'move_now', touch_mirror: 'touch_mirror', ap_words: 'ap_words', music_patterns: 'music_patterns', music_drop: 'music_drop', beat_snap: 'beat_snap', aspect: 'aspect', syphon: 'syphon', pose: 'pose', pose_scale: 'pose_scale',
@@ -2901,14 +2845,7 @@
     lightOn();
     $('ledrow').classList.toggle('off', !on);
     $('v-wled_amt').textContent = Math.round(+$('wled_amt').value * 100) + ' %';
-    const say = !on ? '' : s.st === 'nohost' ? T('Enter the address of the WLED device, or let Dream find it.')
-      : s.st === 'looking' ? T('Looking for {h} …', { h })
-      : s.st === 'unknown' ? T('{h} is not found in the network – check the address (README: room light).', { h })
-      : s.st === 'public' ? T('{h} is not in the home network – Dream sends light only there.', { h })
-      : s.st === 'wait' ? T('Waiting for the picture of the stage …')
-      : s.st === 'live' ? (s.leds ? T('Live: {name} · {n} LEDs', { name: s.name || h, n: s.leds })
-        : s.noinfo ? T('Sending to {h} – the device does not answer (address right? WLED on?)', { h }) : T('Sending to {h} …', { h }))
-      : '';
+    const say = DreamLed.say(s, on, h);
     if ($('wledstat').textContent !== say) $('wledstat').textContent = say;
   }
   function ledFound(list) {
@@ -3268,10 +3205,13 @@
     const bi = e.target.closest('button[data-insp]');
     if (bi) { const v = DreamInspire.toggle(inspNow(), bi.dataset.insp); insp = DreamInspire.track(insp, v, performance.now(), true); sendCtl({ set: { inspire: v } }); inspShow(); showPromptMix(); return; }
     const b = e.target.closest('button[data-off]'); if (!b) return;
-    if (b.dataset.off.startsWith('row:')) { const rows = tableRows().map(r => (r.dst === b.dataset.off.slice(4) ? { ...r, on: false } : r)); tableSend(rows); dancePanel.map(rows); }   // #249: the rows that do it – the mood's or flowtrack's
-    else { const el = $(b.dataset.off); el.checked = false; el.dispatchEvent(new Event('change')); }
+    mixOff(b.dataset.off);
     showPromptMix(); $('prompt').focus();
   });
+  function mixOff(off) {                               // one of MIX_OFF's values: what adds to the prompt is switched off
+    if (off.startsWith('row:')) { const rows = tableRows().map(r => (r.dst === off.slice(4) ? { ...r, on: false } : r)); tableSend(rows); dancePanel.map(rows); }   // #249: the rows that do it – the mood's or flowtrack's
+    else { const el = $(off); el.checked = false; el.dispatchEvent(new Event('change')); }
+  }
   $('ap_words').addEventListener('change', () => { if (!$('ap_words').checked) apStyle = ''; });
   setInterval(showPromptMix, 400);
 
@@ -3750,12 +3690,13 @@
   // ---------- load of this Mac, always visible below the preview ----------
   let rafN = 0, rafFps = 0; (function count() { rafN++; requestAnimationFrame(count); })();
   setInterval(() => { rafFps = rafN; rafN = 0; }, 1000);
+  let statNow = [];
   async function showStats() {
     signs.tempo({ pics: fps, bpm: $('music').value !== 'off' ? 60000 / mu.period : 0 });   // #217: the signs move in the real tempo
     let st = {};
     try { st = await (await fetch('/stats')).json(); } catch (e) { /* server busy: keep the last values */ }
-    const tile = (label, value, hot) => `<div class="${hot ? 'hot' : ''}"><b>${value}</b><span>${label}</span></div>`;
-    const { w, h } = dims(), t = [];
+    const tile = (label, value, hot) => { tiles.push([String(label), String(value), !!hot]); return `<div class="${hot ? 'hot' : ''}"><b>${value}</b><span>${label}</span></div>`; };
+    const { w, h } = dims(), t = [], tiles = [];
     t.push(tile(T('AI pictures/s'), fps.toFixed(1), fps < 1));
     t.push(tile(T('GPU time per picture'), lastMs ? lastMs + ' ms' : '–', lastMs > 1500));
     if (st.ai_busy != null) t.push(tile(T('AI busy'), st.ai_busy + ' %', st.ai_busy > 95));
@@ -3775,7 +3716,7 @@
     if (st.gpu_mem_gb != null) t.push(tile(T('GPU memory'), st.gpu_mem_gb + ' GB', false));
     if (st.mem_system != null) t.push(tile(T('Memory total'), st.mem_system + ' %', st.mem_system > 90));
     if (flowOn()) t.push(tile(T('Movement'), T('{n} values/s', { n: mo && performance.now() - moAt < 2000 ? Math.round(mo.rate || 0) : 0 }), false));
-    $('stats').innerHTML = t.join('');
+    $('stats').innerHTML = t.join(''); statNow = tiles;   // #372: the new panel draws them too
     // a new row of tiles: the preview makes room once; the area keeps that height, so it never jumps back
     const sh = $('stats').offsetHeight;
     if (sh > statsMaxH + 2) { statsMaxH = sh; $('stats').style.minHeight = sh + 'px'; layoutAll('size'); }
@@ -3789,21 +3730,12 @@
     // #212: with the room light on, what one look at the picture cost the stage
     report: () => ({ ...(flowSeen.pictures ? { flow_pct: Math.round(flowSeen.fields / flowSeen.pictures * 100), flow_ms: +(flowSeen.ms / flowSeen.pictures).toFixed(1) } : {}),
       ...(roomLight.on && roomLight.cost ? { light_ms: +roomLight.cost.toFixed(2) } : {}) }) });
-  const STEP_LABELS = () => ({ queue: T('waiting before rendering'), decode_in: T('decoding the incoming picture'), wait_gpu: T('waiting for the GPU'),
-    prompt: T('prompt encoding'), unet: T('UNet (diffusion)'), controlnet: 'ControlNet', decode: T('decoder (latents → picture)'),
-    render: T('picture in all'), encode_out: T('JPEG/WebP encoding'), flow: T('flow field (beside the next picture)'), send: T('sending'), server: T('server time per picture') });
-  const RENDERERS = { webgl2: T('graphics card (WebGL 2)'), canvas: T('Canvas 2D (no WebGL 2)'), mixed: T('WebGL 2 and Canvas 2D') };   // #204
   function measureShow(r, runningMs) {
-    const out = $('measureout'), esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const out = $('measureout');
     out.hidden = false;
     if (!r) { $('measure').disabled = true; out.textContent = T('Measuring for {s} s with fixed settings …', { s: Math.round(runningMs / 1000) }); return; }
     $('measure').disabled = false;
-    const L = STEP_LABELS(), rows = Object.keys(L).filter(k => r.steps[k] && r.steps[k].n)
-      .map(k => `<tr><td>${esc(L[k])}</td><td>${r.steps[k].mean}</td><td>${r.steps[k].p50}</td><td>${r.steps[k].p95}</td></tr>`).join('');
-    const dev = Object.entries(r.devices || {}).map(([k, d]) => `<tr><td>${esc(k)} ×${d.n}</td><td colspan="3">${d.render ? esc(RENDERERS[d.render] || d.render) + ' · ' : ''}${T('{fps} fps · frame {ms} ms (p95 {p95}) · slow {slow} %', { fps: d.fps, ms: d.ms_avg, p95: d.ms_p95, slow: d.slow_pct })}${d.flow_pct == null ? '' : ' · ' + T('flow field for {p} % of the pictures ({ms} ms each)', { p: d.flow_pct, ms: d.flow_ms })}${d.light_ms == null ? '' : ' · ' + T('room light {ms} ms per look', { ms: d.light_ms })}</td></tr>`).join('');
-    out.innerHTML = `<b>${esc(T('{fps} AI pictures/s', { fps: r.fps }))}</b> · ${esc(r.model)} ${esc(r.size)} · ${esc(T('{n} steps', { n: r.ai_steps }))}`
-      + `<table><tr><th>${T('part')}</th><th>${T('mean')}</th><th>p50</th><th>p95 (ms)</th></tr>${rows}${dev}</table>`
-      + `<div class="muted">${esc(T('Also in the terminal and saved in ~/.local/state/dream/measure/.'))}</div>`;
+    out.innerHTML = DreamMeasureTable(r);              // (measure.js: the new panel shows the same)
   }
   $('measure').onclick = async () => {
     const r = await fetch('/measure', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ seconds: 60, fixed: true }) }).then(x => x.json()).catch(() => ({}));
@@ -5515,6 +5447,66 @@
       }
       if (Object.keys(now).length) { sendCtl({ cmd: 'stagesays', arg: now }); Object.assign(told, now); }
     }, 500);
+  }
+  // ---------- #372: the line to the new panel in this browser (stagelink.js): what the stage shows live, and what only
+  // its window can do. Everything is worked out only while the panel shows it.
+  {
+    const row = statusRow(), show = row.show, sayNote = row.say;
+    let rowNow = [], noteNow = { n: 0, t: '' };
+    row.show = items => { rowNow = items; show(items); };
+    row.say = (t, ms) => { noteNow = { n: noteNow.n + 1, t: String(t || '') }; sayNote(t, ms); };
+    const text = id => $(id).textContent.trim(), player = $('player');
+    let playerName = '';
+    const calling = { dance: () => openDancePage(), flowtrack: () => openFlowPage() };
+    stageLink = DreamStageLink.stage({
+      leads: () => outFeeds,                           // of several stage windows the one that feeds the outputs (#306)
+      read: {
+        status: () => text('status'), row: () => rowNow.map(c => c.slice(0, 4)), note: () => noteNow, stats: () => statNow,
+        window: () => ({ hidden: document.hidden, draws: rafFps, embed: params.get('embed') === '1' }),   // a covered window is slowed down by the browser
+        undo: () => ({ relieve: !!(rel.undo.length && !rel.busy) }),
+        music: () => ({ line: text('musicstate'), warn: $('musicstate').classList.contains('warn'), beat: text('beatstate'),
+          level: Math.round(parseFloat($('meter').firstElementChild.style.width) || 0), dots: [...$('beatdots').children].map(d => d.classList.contains('on')),
+          file: player.getAttribute('src') ? { name: playerName, paused: player.paused, at: Math.round(player.currentTime), of: Math.round(player.duration) || 0, vol: player.volume } : null }),
+        mix: () => { const { base, parts } = promptMix(); return { base, parts: parts.map(q => ({ src: q.src, word: q.word || '', text: q.text, name: MIX_NAME[q.src] || '',
+          off: !!MIX_OFF[q.src] && (!MIX_OFF[q.src].startsWith('row:') || !!tableMode()) })) }; },
+        energywords: () => text('energystate'), effect: () => text('streff'),
+        tempo: () => ({ pics: +(+fps || 0).toFixed(1), bpm: $('music').value !== 'off' ? Math.round(60000 / mu.period) : 0 }),   // the moving signs keep the real tempo
+        glow: () => Object.fromEntries(['ledlamp', 'hueglow', 'starglow'].map(id => [id, { c: $(id).style.background, o: +$(id).style.opacity || 0.25 }])),
+        sources: () => MoveCard.chips(moveSources(), kind => DreamMove.uses(moveMode(), kind, moveOpts()), moveOff),
+        moving: () => {                                // what Dream detects, in the words of the movement card
+          const f = tracker.frame, run = tracker.status.code === 'running', rec = danceNow();
+          const st = flowOn() && !run ? tracker.status.text || FLOW_STATE[tracker.status.code] || '' : '';
+          return { info: MoveCard.info(moveMode(), moveMode() === 'dance'
+            ? { live: !!rec, gesture: rec && rec.gesture ? DancePanel.label('g.' + rec.gesture) : null, sure: rec ? rec.gc : 0, bpm: rec ? rec.bpm : 0, status: st }
+            : { running: run, kind: tracker.kind, rate: f.rate, present: f.present, status: st }),
+          room: mover.room.conf > 0 ? { energy: +mover.room.energy.toFixed(2), word: MoveCard.words(mover.room) } : null,
+          flow: text('flowstate'), profile: text('flowprofilenote'), table: text('movetable'),
+          clutchwear: $('clutchwear').hidden ? '' : text('clutchwear'), fingers: $('fingersshow').checked, calibrated: !!calib, calibrating: !!calibAbort, lab: labState() };
+        },
+        lamp: () => { const l = danceLive(); return { seen: l.seen, markers: l.markers, markerWanted: l.markerWanted }; },
+        dance: () => { const r = danceNow(); return r && { v: r.v, c: r.c, src: r.src, gesture: r.gesture, gc: r.gc, bpm: r.bpm }; },
+        held: () => Object.fromEntries(tableRows().map(r => [r.id, +(mover.of(moveMode(), r.id) || 0).toFixed(2)])),
+        tablenames: () => ({ sources: [...DreamDance.SOURCES, 'present', ...DreamFlowProfile.SOURCES, ...DreamPoi.SOURCES], targets: DreamDanceMap.targets(DreamFx.ALL) }),
+        diagtext: () => (document.body.classList.contains('diag') ? $('diagtext').innerText : null),
+      },
+      pictures: { depth: () => $('depthview'), input: () => (work.width ? $('inthumb') : null), diag: () => (document.body.classList.contains('diag') ? diagCv : null) },
+      acts: {
+        save: () => save(), next: () => $('nextscene').click(), feedback: t => danceLab.voice(String(t || '')), page: () => calling[moveMode()] && calling[moveMode()](),
+        calibrate: () => $('calibgo').click(), uncalibrate: () => $('calibreset').click(),
+        calibclick: at => { if (calibClick && Array.isArray(at)) { calibClick([+at[0] || 0, +at[1] || 0]); calibClick = null; } },
+        diag: on => setDiag(!!on), mixoff: src => { if (Object.hasOwn(MIX_OFF, src)) mixOff(MIX_OFF[src]); },
+        music: file => {                               // a music file from this computer, handed over as it is
+          if (!(file instanceof Blob)) return;
+          playerName = String(file.name || '');
+          if (player.src) URL.revokeObjectURL(player.src);
+          player.src = URL.createObjectURL(file);
+          player.play().catch(() => status(T('The browser plays sound only after a click into the stage’s window – click there once.')));
+        },
+        play: () => (player.paused ? player.play().catch(() => status(T('The browser plays sound only after a click into the stage’s window – click there once.'))) : player.pause()),
+        seek: s => { if (Number.isFinite(+s)) player.currentTime = +s; }, volume: v => { player.volume = clamp(+v || 0, 0, 1); },
+      },
+    });
+    $('audiofile').addEventListener('change', e => { if (e.target.files[0]) playerName = e.target.files[0].name; });
   }
 })();
 </script>

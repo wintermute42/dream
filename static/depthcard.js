@@ -2,7 +2,7 @@
 // on their way around and behind the motif, and one line that says where the depth comes from. The slider and the
 // switch are the panel's own settings (index.html).
 //
-//   const card = DreamDepthCard.create({ canvas, line, on, webgl, from });
+//   const card = DreamDepthCard.create({ canvas, line, on, webgl, from, wanted });
 //   card.show(m)       what Dream says about its depth ({model, waiting, ahead}, depthfeed.py)
 //   card.map(bitmap)   the map of the picture just shown;  card.draw(light)   the lights now (depthlight.js)
 (function (root) {
@@ -18,12 +18,12 @@
     if (st.model === 'failed') return 'No depth right now – Dream tries again in a moment (the first time it needs the internet).';
     return 'The depth is being prepared – the first time its model is fetched (about 50 MB).';
   }
-  function create({ canvas, line, on, webgl, from }) {
+  function create({ canvas, line, on, webgl, from, wanted = () => false }) {
     const W = canvas.width, H = canvas.height, c = canvas.getContext('2d', { willReadFrequently: true });
     const room = document.createElement('canvas'); room.width = W; room.height = H;
     const r = room.getContext('2d', { willReadFrequently: true });
     let st = {}, have = false, drawnAt = -1e9, said = '', mappedAt = -1e9;
-    const seen = () => canvas.offsetParent !== null && !document.hidden;
+    const seen = () => (canvas.offsetParent !== null && !document.hidden) || wanted();   // wanted: the new panel shows it (#372)
     function say() {
       let t = T(lineOf({ st, on: on(), webgl: webgl(), from: from() }));
       if (st.waiting > 0 && (st.ahead || st.model !== 'none')) t += ' ' + T(st.waiting === 1 ? '{n} clip or picture still gets its depth.' : '{n} clips and pictures still get their depth.', { n: st.waiting });

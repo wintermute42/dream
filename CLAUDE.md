@@ -50,8 +50,13 @@ command line for now, #231) via `dream-cloud`.
   `panel.css`, Preact on the blocks of `static/ui/`; this Mac only). What stands where is one table,
   `static/panel/levels.js` (pure): a row is an area or a settings section, a level (1 surface, 2 detail tray, 3 settings
   page) and a setting, a command (`cmd:…`) or a part (`part:…`); `todo` marks what only the old panel has so far. A new
-  setting gets a row there (`tests/test_panel_levels.py`); a move between levels is that one line. The old panel stays
-  unchanged and holds the stage.
+  setting gets a row there (`tests/test_panel_levels.py`); a move between levels is that one line. It can do everything
+  the old panel can (`tests/test_panel_gaps.py`: a new control, display, message or key of `index.html` gets its place there).
+  The stage is still `index.html`: the panel runs it in the picture's place (`/?embed=1`, a frame of 960 × 540 shown
+  smaller) while no other stage is connected. What only the stage's window knows or can do goes over a BroadcastChannel in
+  the same browser (`static/stagelink.js`: words, small pictures, acts – worked out only while a part shows them,
+  `cards.NEEDS`), never through the server. The device and cloud parts are `static/panel/cards.js`; what they say is the
+  shared modules' (`linkbox.js`, `ledcard.js`, `huecard.js` …), which the old panel uses too.
 - #291: the new panel, a prototype beside the old one (`/console`, `static/console.html`, `console.js`, `console.css`; its
   rules pure in `static/consolecore.js` – `tests/js/consolecore.test.mjs`): the picture (the output window in a frame),
   looks on pads (`looks.py`: four fixed looks that set only the sliders and the camera, own looks in the config folder;

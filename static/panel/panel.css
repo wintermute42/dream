@@ -234,3 +234,70 @@ button.busy { opacity: .6; cursor: progress; }
 .hoverview { position: fixed; z-index: 9000; pointer-events: none; border-radius: 10px; overflow: hidden; background: #000; border: 1px solid var(--line); box-shadow: 0 10px 40px rgba(0,0,0,.6); }
 .hoverview img, .hoverview video { display: block; width: 100%; height: 100%; object-fit: contain; }
 .hoverview [hidden] { display: none; }
+
+/* ---------- the stage in the picture's place: its own window of 960 × 540, shown smaller ---------- */
+.framebox { position: relative; aspect-ratio: 16 / 9; width: 100%; max-width: calc((100vh - 700px) * 16 / 9); margin: 0 auto; border-radius: 8px; overflow: hidden; background: #000; }
+.framebox .frame { max-width: none; width: 100%; height: 100%; }
+.stagein { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; transform: scale(var(--k, .3)); pointer-events: none; }
+.cmds.signs:not(.apdo) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+/* parts that need the settings page's whole width */
+.setbody .it.wide { grid-column: 1 / -1; }
+.setbody { max-height: 70vh; overflow-y: auto; scrollbar-width: thin; }
+.bound { display: flex; flex-direction: column; gap: 6px; }
+.it [hidden] { display: none !important; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.stats div { border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; min-width: 0; }
+.stats b { display: block; font-variant-numeric: tabular-nums; } .stats span { font-size: 10px; color: var(--dim); }
+.stats .hot { border-color: var(--warn); }
+#measureout table { width: 100%; border-collapse: collapse; font-size: 12px; } #measureout td, #measureout th { padding: 2px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+.meter { height: 6px; border-radius: 3px; background: var(--raise); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--c, var(--accent)); transform-origin: 0 0; }
+.beatline { display: flex; align-items: center; gap: 8px; min-width: 0; } #beatdots { display: flex; gap: 4px; }
+#beatdots i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); } #beatdots i.on { background: var(--c, var(--accent)); }
+.says.warn { color: var(--warn); }
+.maps { display: flex; flex-direction: column; gap: 3px; max-height: 150px; overflow-y: auto; font-size: 12px; }
+.maps div { display: flex; align-items: center; gap: 4px; } .maps span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.maps button { padding: 1px 7px; }
+.bars { font-size: 11px; color: var(--dim); } .bars div { display: flex; align-items: center; gap: 6px; } .bars span { width: 70px; } .bars i { display: block; height: 5px; border-radius: 3px; background: var(--accent); }
+#movesources button { padding: 5px 8px; font-size: 12px; } #movesources .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--line); margin-right: 5px; }
+#movesources .live .dot { background: var(--ok, #5fe0a0); } #movesources .unused { opacity: .55; } #movesources .out { text-decoration: line-through; opacity: .55; }
+#depthview, #diag { width: 100%; height: auto; border-radius: 6px; display: block; background: #000; } #diag { cursor: crosshair; }
+.mix { display: flex; flex-wrap: wrap; gap: 4px; font-size: 12px; color: var(--dim); } .mix .base { flex: 1 0 100%; color: var(--text); overflow-wrap: anywhere; }
+.mix .add { border: 1px solid var(--line); border-radius: 8px; padding: 2px 6px; overflow-wrap: anywhere; } .mix button { padding: 0 5px; margin-left: 4px; font-size: 11px; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.it .cards button { padding: 0; border: 2px solid var(--line); overflow: hidden; background: #000; color: var(--text); font-weight: 400; } .it .cards button.on { border-color: var(--c); background: #000; color: var(--text); }
+.cards img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.cards span { display: block; font-size: 10px; line-height: 1.25; height: 2.5em; padding: 2px 3px; white-space: normal; overflow: hidden; }
+#refrow.drop { outline: 2px dashed var(--c); outline-offset: 3px; border-radius: 8px; }
+.lamps { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 10px; }
+.huelamp, .starlamp { display: flex; align-items: center; gap: 6px; min-height: 28px; } .huelamp small, .starlamp small { margin-left: auto; color: var(--dim); text-align: right; }
+#starlist { grid-template-columns: 1fr; } #huepair.on { background: var(--accent); color: #140b1f; }
+.knobtiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; font-size: 11px; } .knobtiles.gone { opacity: .55; }
+.knob { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px 6px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; }
+.knob.off { border-style: dashed; color: var(--dim); } .knob span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.knob i { grid-column: 1 / -1; display: block; height: 4px; border-radius: 2px; background: var(--accent); width: 0; }
+.knob span.alt { grid-row: 2; grid-column: 2; } .knob.two.alt > span:not(.alt), .knob.two.main > span.alt { opacity: .5; }
+.it .knob .btn { grid-row: 1; grid-column: 3; padding: 0 5px; height: 18px; line-height: 16px; font-size: 10px; } .it .knob .btn.alt { grid-row: 2; }
+.wearlist { display: grid; gap: 6px; } .wearitem { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 2px 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; }
+.wearitem.gone { border-style: dashed; } .wearitem.warn { border-color: var(--warn); } .wearicon { font-size: 1.5em; line-height: 1; grid-row: 1 / span 2; } .wearitem.gone .wearicon { opacity: .45; }
+.weartext { min-width: 0; font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; } .wearhead { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.weardot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); opacity: .5; } .wearitem.live .weardot { background: var(--ok, #5fe0a0); opacity: 1; }
+.wearitem .btn { grid-column: 2; justify-self: start; margin-top: 4px; white-space: normal; text-align: left; }
+#startdlg { width: min(34em, 92vw); padding: 14px; } #startdlg p { margin: 0 0 10px; } #startdlg-text { font-weight: 600; } #startdlg .row { display: flex; gap: 8px; flex-wrap: wrap; }
+/* the header: the thirteen states small at their fixed places, so the stage's words keep room beside them */
+.top .dstatus { flex: none; } .top .dstatus .ds-row { grid-auto-columns: 25px; gap: 1px; }
+.top { gap: 7px; } .top .btn { padding-left: 9px; padding-right: 9px; }
+.top .sp { white-space: normal; line-height: 1.2; max-height: 2.4em; }
+/* what runs now, at the foot of the dream's column: the input as the AI gets it, the character's shape, the words */
+.now { display: flex; gap: 10px; align-items: center; height: 76px; }
+.now #inthumb, .now .nopic { width: 72px; height: 72px; border-radius: 8px; background: #000; object-fit: cover; border: 1px solid var(--line); flex: none; }
+.now #character { width: 72px; flex: none; }
+#nowtext, #streff { font-size: 11px; line-height: 14px; height: 42px; min-height: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+#streff { height: 28px; -webkit-line-clamp: 2; }
+.col[data-col=dream] .area { flex: 1; }
+.ledlamp { display: inline-block; flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); box-shadow: 0 0 10px 2px currentColor; align-self: center; }
+.it > .ledlamp { align-self: flex-start; }
+/* while it records the button shows the running time in place of a sign alone */
+.cmds.signs .it button#cmd-rec.on { font-size: 11px; font-weight: 600; } .cmds.signs .it button#cmd-rec.on .w { display: inline; }
+.it .val { white-space: nowrap; } .it > label .sg { margin-right: auto; } .two .it > label { gap: 4px; }
+.cmds.signs .it button { min-height: 33px; }

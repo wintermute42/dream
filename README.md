@@ -719,9 +719,11 @@ faces are not protected one by one.
 ### The panel in three levels (to try out)
 
 A third panel beside the two others, to try before anything replaces the old one (#372): one screen, nothing folds or
-scrolls. **Open it:** `http://127.0.0.1:7860/panel` in a window of its own, with the old panel open in another window
-(the stage lives there – without it the picture in the new panel waits). Both steer the same dream. A page of this Mac
-only (not over Wi-Fi).
+scrolls. **Open it:** `http://127.0.0.1:7860/panel` – this one window is enough: the stage, which paints and plays, runs in
+the place of the picture. When the old panel (or another stage window) is open, that one plays and the new panel shows
+what the outputs show; when it closes, the stage starts here again after about three seconds. Both steer the same dream.
+A page of this Mac only (not over Wi-Fi). A stage window that lies behind others is slowed down by the browser – picture,
+music and effects; the line at the top says so. Everything the old panel can do has its place here.
 
 - **Level 1 – the surface:** what you use while the dream runs, always in view: the picture with pause, new, blackout,
   recording and master; music, body and autopilot; then three columns, each with its colour – **input and motif**
@@ -735,14 +737,22 @@ only (not over Wi-Fi).
 
 What has no effect right now stays in its place, greyed, with the reason. With the autopilot on, a cyan mark and 🤖 show
 what it leads, ✋ with the seconds left what you took from it for a while; in its area stand the chapter's title, its
-parts as a row of lights, and what it does now and next. Beside its switch: 👍 more of this, 👎 not this, ⏭ next chapter and 🎬 the direction window (#371: the autopilot as a second VJ). The wish field stands below: while the autopilot runs a wish goes to it (its next chapter), switched off to Claude, who sets the controls itself; the answer right under it. Space pauses, T taps,
+parts as a row of lights, and what it does now and next. Beside its switch: 👍 more of this, 👎 not this, ⏭ next chapter and 🎬 the direction window (#371: the autopilot as a second VJ). The wish field stands below: while the autopilot runs a wish goes to it (its next chapter), switched off to Claude, who sets the controls itself; the answer right under it. The keys are the old panel's: Space pauses, T taps, V held speaks, S saves the picture, E trance, Q the guests' code, D the diagnostics, K the clutch and L the page of the movement mode;
 a double click brings a slider home. What the stage says in the old panel's hint lines – an input without a picture (⚠), what the automatic does, whether the depth shapes the figure, why a style model does not act, the effects, what the movement reports – the new panel shows in the same places (the stage tells them, `stagesays`). With the input “Picture” its tray shows “✨ Automatic” (new pictures by themselves) with its stack of the last 5, the gallery of the last 5 made by hand (the one running is framed; under the mouse 💾 keeps a picture, 🎞 makes a clip of it, 🗑 deletes it – ↶ brings it back for a few seconds; a picture rests under the mouse: shown large), then a text other than the prompt for ✨ (empty: the prompt), file, make and remove. A camera another device lends shows who it is, with “■ End”. “Transform motifs live” is the motif area's main button (its strength in the tray). The scenes' tray edits playlists, makes a new one or an AI playlist from a keyword, and keeps an AI playlist (📌). The prompt is taken while you type (a short pause, as in the old panel; Enter at once), “✓ taken” shows it, ✕ empties it. The preview grows with the window (a click on it does nothing); The commands under the picture are signs in one row, their words are in the hints. “↗” opens the picture in a
-window of its own, F there is fullscreen. Without an open stage the preview says so: the stage paints, plays and makes
-pictures, the panel only steers it. While a picture or clip is being made, the line at the top says how far it is. “💬 Hints” at the top switches the
-explanations under the mouse on or off. **Limits for now:** a row with a dashed frame and “old panel” is not built here
-yet – the movement pages and the table of what a movement does, the device cards (MIDI,
-sensors, wristband, knob box), the cloud GPU, measuring and the links for guests are still only in the old panel. There is no command field, no window of its own for
-the tray and no tablet view yet.
+window of its own, F there is fullscreen; “⤓” saves the picture of now. At the foot of the dream's column stands what runs now: the picture the AI paints from, the shape of the picture's character, the words, and what music and movement add to the transformation. The symbols at the top are the old panel's status row, the line beside them the stage's (pictures per second, cameras and microphones that are missing, notices). While a picture or clip is being made, the line at the top says how far it is. “💬 Hints” at the top switches the
+explanations under the mouse on or off.
+
+Where the less frequent things are: the music file with its player, what Dream hears and the beat in the tray of
+“Music”; what Dream detects, the pages of Dream Dance and Flowtrack, the sources, the calibration, the diagnostics and
+the table of what a movement does in the tray of “Body”; what the AI gets (✕ takes an addition away) in the tray of
+“Input and motif”; the looks as pictures in “Transform the motif”; the band of worlds with its drift in “Scenes”; the
+cloud GPU (it asks before it starts, it costs money) and measuring under ⚙ Computing; MIDI, sensors, wristband and knob
+box under ⚙ Devices; WLED, Hue and the star projectors with “Find” and pairing under ⚙ Room light; the codes for Dream
+Control, Dreamy Eyes, the dream windows and the guests under ⚙ Guests and windows.
+
+**Limits:** “No live display” means that the stage runs in another browser: what only its window knows (level, detection,
+depth picture) and does (music file, calibration, saving) works when stage and panel are in the same browser. There is no
+command field, no window of its own for the tray and no tablet view yet. The input “Light trails” is left out on purpose.
 
 ### The new panel (prototype)
 
@@ -4407,7 +4417,7 @@ page finds the stage that opened it and notices when it is reloaded, who gives t
 the music's are compared, and that the page of Dream Dance opens no socket and no camera of its own;
 `tests/js/movement.test.mjs` also plays the clutch (in within a third of a second, out gliding in 1.5 s, without a step) and the
 dance on top of the base. The panel in three levels (#372): `node --test tests/js/panellevels.test.mjs` checks its table (every row has a place, a pin moves only
-a row of the detail tray), `tests/test_panel_levels.py` that every setting has a row and that the page is this Mac's. The new panel (#291): `node --test tests/js/consolecore.test.mjs` checks its rules (the main
+a row of the detail tray), `tests/test_panel_levels.py` that every setting has a row and that the page is this Mac's, `tests/test_panel_gaps.py` that no control, display, message or key of the old panel is missing in it, and `node --test tests/js/stagelink.test.mjs` the line between the stage and the panel. The new panel (#291): `node --test tests/js/consolecore.test.mjs` checks its rules (the main
 sliders and their settings, at most three effect groups, who moves a slider and the bars of
 music and body), `tests/test_looks.py` the looks (the fixed ones set only the sliders and the camera, own ones keep and
 bring back the stand, a broken file, the transition, and that only this Mac and Dream Control play, keep or delete one);
