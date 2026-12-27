@@ -290,9 +290,10 @@ def test_an_explanation_passes_only_known_keys_and_few_steps(server):
     assert d.explain_gate_of("nonsense") == {"say": "", "steps": []}
 
 
-def test_without_a_model_the_rule_explains_what_is_led_and_acts_now(server):
+def test_without_a_model_the_rule_explains_what_is_led_and_acts_now(server, monkeypatch):
     d = server.director
-    server.hub.state.update({"zoom": 0.02, "rot": 0.0, "strength": 0.5, "depth_light": 0.0})
+    for k, v in {"zoom": 0.02, "rot": 0.0, "strength": 0.5, "depth_light": 0.0}.items():
+        monkeypatch.setitem(server.hub.state, k, v)          # (the server is shared: the values go back after the test)
     ctx = d.explain_context({"title": "A lighthouse", "leads": ["zoom", "rot", "strength", "depth_light", "bogus"], "lang": "en", "q": "how?", "id": 7})
     assert ctx["leads"] == ["zoom", "rot", "strength", "depth_light"] and ctx["id"] == 7
     out = d.explain_by_rule(ctx)
