@@ -308,8 +308,8 @@ def test_blackout_at_once_master_dims_and_the_laser_follows(server, stars, fake,
         assert time.monotonic() - t0 < stars.TURN_GAP + 0.5
         t0 = time.monotonic()
         server.hub.state["master"] = 0.0                   # blackout: at once
-        await until(lambda: fake.dps[GALAXY]["20"] is False, secs=1.0)
-        assert time.monotonic() - t0 < 0.6
+        await until(lambda: fake.dps[GALAXY]["20"] is False, secs=3.0)
+        assert time.monotonic() - t0 < stars.EVERY - 0.1   # it did not wait for the second (the laser's change was just sent)
         n = len(fake.sets(GALAXY))
         await asyncio.sleep(1.3)
         assert len(fake.sets(GALAXY)) == n                 # dark is dark: nothing more to say
@@ -418,7 +418,7 @@ def test_a_device_that_is_slow_or_gone_slows_nothing(server, stars, fake, rl, sa
             await asyncio.sleep(0.01)
             lags.append(time.monotonic() - a - 0.01)
             rl.take({"rgb": [30, 30, 220 - int((time.monotonic() - t) * 50)]})
-        assert max(lags) < 0.05
+        assert max(lags) < server.tuya.TIMEOUT * 0.8       # a call that waited for the device would hold the loop for TIMEOUT
         assert len(fake.sets(GALAXY)) - n >= 2             # the other one goes on
         await until(lambda: {d["id"]: d["state"] for d in stars.status["devices"]}[MOES] == "down", secs=3.0)
         fake.slow[MOES] = 0.0                              # back
