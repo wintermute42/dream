@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dream · Direction</title>
+<link rel="icon" type="image/svg+xml" href="/static/icons/logo.svg">
+<link rel="stylesheet" href="/static/directorwin.css">
+<script src="/static/i18n.js"></script>
+<script src="/static/directorview.js"></script>
+</head>
+<body>
+<!-- #371: the window "Direction" – working with the autopilot as with a second VJ. It listens to the autopilot's
+     message `autostate` over /ctl and answers with the commands every panel may send (wish, next, apmore, apless,
+     apshow); the rules are static/directorview.js. Little to read: signs that glow, a row of lights, three buttons. -->
+<header>
+  <h1><span translate="no">Dream</span> <small>· Direction</small></h1>
+  <span class="langsw" role="group" aria-label="Language"><button class="btn" data-lang="de" aria-pressed="false" lang="de">DE</button><button class="btn" data-lang="en" aria-pressed="false" lang="en">EN</button></span>
+</header>
+<main>
+  <section id="off" hidden><p>The autopilot is off – “🤖 Autopilot” in the panel switches it on.</p></section>
+  <section id="chapter" aria-live="polite">
+    <div id="title"></div>
+    <div id="why"></div>
+    <div id="parts" aria-hidden="true"></div>
+    <div class="line"><i>now</i><span id="now"></span></div>
+    <div class="line"><i>next</i><span id="next"></span></div>
+  </section>
+  <section id="signs" aria-label="What the autopilot leads"></section>
+  <section id="act">
+    <button class="btn big" id="more" title="More of this: the chapter goes on (at most twice)">👍</button>
+    <button class="btn big" id="less" title="Not this: on to something entirely different">👎</button>
+    <button class="btn big" id="skip" title="Next chapter">⏭</button>
+    <button class="btn big" id="how" title="How do you do this? The autopilot shows it on the panel, step by step">🎓</button>
+  </section>
+  <section id="wishrow">
+    <input type="text" id="wish" maxlength="300" placeholder="A wish – what the next chapter should show" aria-label="A wish for the autopilot">
+    <button class="btn" id="voice" title="Tap, speak, tap again">🎙</button>
+  </section>
+  <div id="heard" role="status"></div>
+  <section id="lesson" hidden aria-live="polite">
+    <div id="lesson_say"></div>
+    <ol id="steps"></ol>
+  </section>
+  <section id="past"><h2>Before</h2><ol id="story"></ol></section>
+</main>
+<script src="/static/directorwin.js"></script>
+</body>
+</html>

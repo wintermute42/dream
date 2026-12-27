@@ -95,3 +95,18 @@ def test_surprise():
     assert s["prompt"].startswith("a slow river of light, ")
     assert playlists.surprise({}) is None
 
+
+
+def test_next_without_a_playlist_is_told_to_the_stage(server, monkeypatch):
+    """#366: while the autopilot directs no playlist runs – "next scene" then is the stage's (its next chapter)."""
+    import asyncio
+    told = []
+
+    async def broadcast(msg, exclude=None):
+        told.append(msg)
+    monkeypatch.setattr(server.hub, "broadcast", broadcast)
+    monkeypatch.setitem(server.hub.state, "playlist", "")
+    asyncio.run(server.scenes.next_scene(force=True))
+    assert told == [{"cmd": "next"}]
+    asyncio.run(server.scenes.next_scene())                # the scene loop's own tick tells nothing
+    assert told == [{"cmd": "next"}]

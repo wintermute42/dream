@@ -16,6 +16,7 @@ import config
 import dance
 import danceprofiles
 import depthfeed
+import director
 import eyes
 import hub
 import hue
@@ -109,6 +110,8 @@ async def ctl(sock: WebSocket):
             outbox.post(sock, json.dumps(wled.msg()))
             outbox.post(sock, json.dumps(hue.msg(), ensure_ascii=False))   # #272: the Hue lamps' (never the bridge's key)
             outbox.post(sock, json.dumps(stars.msg(), ensure_ascii=False))   # #271: the star projectors' (never a Local Key)
+            if kind != "stage" and isinstance(hub.live.get("autostate"), dict):   # #371: the autopilot as the stage last told it
+                outbox.post(sock, json.dumps({"cmd": "autostate", "arg": hub.live["autostate"]}, ensure_ascii=False))
             outbox.post(sock, json.dumps(depthfeed.msg()))        # #344: whether the depth of pictures is there
             recording.greet(sock)                      # #276: whether the output is recorded, the room left
             outbox.post(sock, json.dumps(inputs.wear_msg()))   # #277: the worn devices (never a token)
@@ -180,6 +183,10 @@ async def ctl(sock: WebSocket):
                     looks_tell()
                 if isinstance(msg.get("wish"), str) and (not hub.live.get("wish") or hub.live["wish"].done()):
                     hub.live["wish"] = asyncio.create_task(wish.wish(msg["wish"]))   # #296, #307: costs (Haiku)
+                if isinstance(msg.get("director"), dict) and "ask" in msg["director"]:   # #368: the next chapters (costs: Haiku)
+                    director.request(sock, msg["director"]["ask"])
+                if isinstance(msg.get("director"), dict) and "explain" in msg["director"]:   # #371: how it does it (the stronger tier)
+                    director.explain_request(sock, msg["director"]["explain"])
                 if msg.get("wish_undo") is True:
                     await wish.undo()
                 if msg.get("wish_do") is True:          # #308: "Do it" under an answer from the manual
@@ -217,7 +224,12 @@ async def ctl(sock: WebSocket):
             if msg.get("reset") in (True, "undo") and rights.can(hub.roles.get(sock), "set:all"):   # #216: never a guest
                 await (hub.reset_undo() if msg["reset"] == "undo" else hub.reset())
             if "set" in msg and isinstance(msg["set"], dict):
-                await hub.apply(msg["set"], exclude=sock, by=None if msg.get("auto") else kind)
+                # #370: the drift waits for the autopilot as for a hand – and says which (never a guest's word for it)
+                eyes.drift["by_auto"] = bool(msg.get("auto")) and rights.can(hub.roles.get(sock), "set:all")
+                try:
+                    await hub.apply(msg["set"], exclude=sock, by=None if msg.get("auto") else kind)
+                finally:
+                    eyes.drift["by_auto"] = False
             if is_name(msg.get("cmd")):            # one-off actions, handled by the stage
                 if msg["cmd"] == "next":
                     await scenes.next_scene(force=True)
@@ -231,6 +243,10 @@ async def ctl(sock: WebSocket):
                         hub.live.setdefault("stagesays", {}).update(said)
                         await hub.broadcast({"cmd": "stagesays", "arg": said}, exclude=sock)
                 else:
+                    if msg["cmd"] == "autostate" and isinstance(msg.get("arg"), dict) and not msg["arg"].get("on"):
+                        eyes.drift["auto"] = False         # #370: the autopilot is off – it leads no world
+                    if msg["cmd"] == "autostate" and kind == "stage" and isinstance(msg.get("arg"), dict):
+                        hub.live["autostate"] = msg["arg"]   # a panel or window that comes later knows at once what it leads
                     await hub.broadcast({"cmd": msg["cmd"], "arg": msg.get("arg")}, exclude=sock)
             if "midi_learn" in msg:                # the next touched MIDI control gets this target
                 t = msg["midi_learn"]
@@ -280,6 +296,8 @@ async def ctl(sock: WebSocket):
         pass
     finally:
         hub.clients.pop(sock, None)
+        if kind == "stage":
+            hub.live.pop("autostate", None)      # #371: what the autopilot leads went with the stage
         if kind == "stage" and hub.live.pop("dance_lab", None):   # #243: the lab is the stage's – gone with it
             await hub.broadcast({"dance": {"lab": {}}})
         if kind == "stage" and "stage" not in hub.clients.values() and hub.live.pop("stagesays", None):   # #372: no stage, no lines

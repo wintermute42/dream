@@ -52,6 +52,7 @@ HTTP = {
     ("GET", "/flowtrack"): ("/flowtrack", {"local"}),    # #252: … and so is the page of Flowtrack
     ("GET", "/console"): ("/console", {"local"}),        # #291: … and the new panel (prototype)
     ("GET", "/panel"): ("/panel", {"local"}),            # #372: … and the panel in three levels
+    ("GET", "/director"): ("/director", {"local"}),      # #371: the window "Direction"
     ("GET", "/eyes"): ("/eyes", {"local", "control", "eyes"}),
     ("GET", "/window"): ("/window", {"local", "control", "window"}),
     ("GET", "/control"): ("/control", LC),

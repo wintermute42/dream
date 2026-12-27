@@ -58,7 +58,7 @@ export const ITEMS = [
   // ---- autopilot and Claude
   ['auto', 1, 'auto', { as: 'toggle' }], ['auto', 1, 'auto_level'], ['auto', 1, 'part:autostate'],
   ['auto', 1, 'part:apdo'], ['auto', 1, 'part:wish'],
-  ['auto', 2, 'auto_media'], ['auto', 2, 'auto_cam'], ['auto', 2, 'auto_depth'], ['auto', 2, 'ap_words'],
+  ['auto', 2, 'auto_media'], ['auto', 2, 'auto_cam'], ['auto', 2, 'auto_depth'], ['auto', 2, 'auto_plan'], ['auto', 2, 'ap_words'],
   ['claude', 3, 'claude'], ['claude', 3, 'words_local'], ['claude', 3, 'claude_month'], ['claude', 3, 'claude_day'],
   ['claude', 3, 'part:claudecheck'], ['claude', 3, 'part:claudemoney'],
   // ---- input and motif

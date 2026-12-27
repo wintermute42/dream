@@ -29,6 +29,12 @@ def flowtrack_page():
     return FileResponse(os.path.join(config.HERE, "static", "flowtrack.html"))
 
 
+@app.get("/director")
+def director_page():
+    """#371: the window "Direction" – working with the autopilot as with a second VJ; on this Mac only."""
+    return FileResponse(os.path.join(config.HERE, "static", "directorwin.html"))
+
+
 @app.get("/console")
 def console_page():
     """#291: the new panel, a prototype beside the old one – on this Mac only (rights.LOCAL_ONLY), opened from the panel."""

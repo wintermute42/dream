@@ -165,6 +165,26 @@
   .aphand { box-shadow: 0 0 0 3px transparent; outline: 1px dashed var(--muted); outline-offset: 3px; border-radius: 6px; position: relative; }
   div.aphand::after, label.aphand::after { content: '✋'; position: absolute; right: -8px; top: -11px; font-size: .75em; line-height: 1;
     padding: 2px; border-radius: 50%; background: var(--panelsolid); pointer-events: none; }
+  /* #370: what the autopilot leads breathes softly in its colour, what it has just set flashes once – seen at a
+     glance, nothing to read (only opacity moves; still for whoever asked for less motion) */
+  div.ap, label.ap, div.aptouch, label.aptouch { position: relative; }
+  div.ap::before, label.ap::before { content: ''; position: absolute; inset: -4px; border-radius: 8px; pointer-events: none;
+    box-shadow: 0 0 0 1px var(--apline), 0 0 14px 2px var(--apline); opacity: .25; animation: apbreathe 3.2s ease-in-out infinite; }
+  div.aptouch::before, label.aptouch::before { content: ''; position: absolute; inset: -4px; border-radius: 8px; pointer-events: none;
+    box-shadow: 0 0 0 2px #7ff, 0 0 22px 6px #7ff; animation: aptouch 1.4s ease-out 1 both; }
+  textarea.aptouch, input.aptouch, select.aptouch { animation: aptouchbox 1.4s ease-out 1; }
+  @keyframes apbreathe { 0%, 100% { opacity: .15; } 50% { opacity: .7; } }
+  @keyframes aptouch { 0% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes aptouchbox { 0% { box-shadow: 0 0 0 2px #7ff, 0 0 22px 6px #7ff; } 100% { box-shadow: 0 0 0 4px var(--ap); } }
+  @media (prefers-reduced-motion: reduce) { div.ap::before, label.ap::before { animation: none; opacity: .4; } }
+  #autostate[hidden] { display: block !important; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* still read aloud */
+  #apnow { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: baseline; margin: 2px 0 6px; }
+  #apnow[hidden] { display: none; }
+  #apnow b { font-size: 1.05em; grid-column: 1 / -1; } #apnow i { font-style: normal; color: var(--muted); font-size: .8em; }
+  #apnow span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #apparts { grid-column: 1 / -1; display: flex; gap: 4px; margin: 2px 0; }
+  #apparts u { flex: 1; height: 4px; border-radius: 2px; background: var(--line); text-decoration: none; }
+  #apparts u.done { background: var(--apline); } #apparts u.on { background: #7ff; box-shadow: 0 0 8px #7ff; }
   .apchip { font-size: .8em; padding: 0 6px; border-radius: 999px; background: var(--ap); box-shadow: inset 0 0 0 1px var(--apline); font-weight: 600; }
   /* effects by hand: twelve tiles, lit when on (also when the autopilot chose them) */
   #bodyline { font-size: 11px; color: var(--muted); height: 2.6em; line-height: 1.3em; margin-top: 4px; overflow: hidden; }
@@ -485,15 +505,18 @@
     <input type="checkbox" id="auto" hidden aria-hidden="true">
     <div id="autostate" role="status" aria-live="polite">Off – “🤖 Autopilot” below the preview switches it on.</div>
   </div>
+  <div id="apnow" hidden aria-hidden="true"><b id="apnow_title"></b><div id="apparts"></div><i>now</i><span id="apnow_now"></span><i>next</i><span id="apnow_next"></span></div>
+  <div class="row keep"><input type="text" id="ap_wish" maxlength="300" placeholder="A wish for the autopilot – what the next chapter should show" aria-label="A wish for the autopilot" style="flex:1;min-width:0"><button class="btn" id="ap_wishvoice" title="Hold and speak – or tap, speak, tap again">🎙</button><button class="btn" id="ap_window" title="Direction: a window of its own to work with the autopilot as with a second VJ – its plan, more or less of it, and how it does it">🎬</button></div>
   <div class="row">
     <label for="auto_level">Liveliness <span class="val" id="v-auto_level"></span></label>
     <input type="range" id="auto_level" min="0" max="1" step="0.05" value="0.5">
   </div>
   <div class="row">
-    <label style="display:flex;align-items:center;gap:6px;margin:0"><input type="checkbox" id="auto_media" checked> Make pictures &amp; clips and work them in</label>
+    <label style="display:flex;align-items:center;gap:6px;margin:0"><input type="checkbox" id="auto_media" checked> Work in clips &amp; pictures that are there</label>
     <label style="display:flex;align-items:center;gap:6px;margin:4px 0 0"><input type="checkbox" id="auto_cam"> Include the camera</label>
     <label style="display:flex;align-items:center;gap:6px;margin:4px 0 0"><input type="checkbox" id="auto_flow"> Include light trails (when movement is on)</label>
     <label style="display:flex;align-items:center;gap:6px;margin:4px 0 0" title="Depth light and patterns glide with the mood, and now and then the motif is transformed for a while"><input type="checkbox" id="auto_depth" checked> Include the depth effects</label>
+    <label style="display:flex;align-items:center;gap:6px;margin:4px 0 0" title="Claude plans the next chapters as a director would (a few cents an evening), else the local model; without an answer the autopilot plans by its own rules."><input type="checkbox" id="auto_plan" checked> A language model plans the chapters</label>
     <label style="display:flex;align-items:center;gap:6px;margin:4px 0 0"><input type="checkbox" id="ap_words" checked> Add words for the music to the prompt</label>
     <div class="hint">What you change yourself, it leaves alone for 1 minute (input and prompt 2 minutes).</div>
   </div>
@@ -1114,6 +1137,10 @@
 <script src="/static/claudecard.js"></script>
 <script src="/static/clipplay.js"></script>
 <script src="/static/automake.js"></script>
+<script src="/static/apinput.js"></script>
+<script src="/static/director.js"></script>
+<script src="/static/musicdesc.js"></script>
+<script src="/static/apsight.js"></script>
 <script src="/static/hoverview.js"></script>
 <script src="/static/clipdeck.js"></script>
 <script src="/static/wishcard.js"></script>
@@ -1146,6 +1173,16 @@
   let layoutKey = '';              // what the panel layout was last computed for (see layoutAll)
   let sizeKey = '';                // the same plus panel hidden / show view: only the preview's size depends on it
   let srcUrl = '', srcFrom = '', srcBy = '';   // "Now running": which gallery item/file is the input, and who chose it
+  // #365: who chose the input – 'hand', 'auto' (the autopilot's visit) or '' (nobody: a scene, a rule, what Dream was
+  // left in): static/apinput.js. A hand's choice is remembered on this device, so a reload or a restart keeps it.
+  let modeBy = '';
+  const MODE_BY = 'dream-input-by';
+  function inputBy(by) {
+    modeBy = by;
+    try { localStorage.setItem(MODE_BY, JSON.stringify({ mode, by })); } catch (e) { /* no storage: it holds for this page */ }
+  }
+  function inputHand() { srcBy = 'hand'; inputBy('hand'); apManual('mode'); }   // a hand on the input: the autopilot leaves it a while
+  const inputWas = m => { try { const w = JSON.parse(localStorage.getItem(MODE_BY) || 'null'); return w && w.mode === m && w.by === 'hand' ? 'hand' : ''; } catch (e) { return ''; } };
   let statsMaxH = 0;                // the load tiles' tallest height so far (their area never shrinks back)
   let last = null;                  // last output as an ImageBitmap/Image
   let srcImage = null;              // uploaded image
@@ -1242,7 +1279,66 @@
   // Only the motif counts (a scene, typing, Dream Control) – not the inspirations woven in and settling
   const keyf = DreamKeyframe.create(), KEY_PHASE = { r: 0, l: 0, key: true };   // KEY_PHASE marks its answer in sentPhase
   let keyPic = null;                                   // the key picture now laid in (an ImageBitmap)
-  const keyOn = () => mode === 'dream' && !passThrough() && !layered() && running;
+  const dreamOnly = () => mode === 'dream' && !passThrough() && !layered() && running;
+  const keyOn = () => dreamOnly() && !(anchor.on && anchor.pic && anchor.have === anchor.want);   // (a painted still of this motif is the key picture)
+  // #364: the autopilot's scenes stay scenes – the dream alone flattens every motif into areas and outlines within
+  // seconds (one step per picture, fed its own output). So the scene is painted properly once (the renderer's still:
+  // several steps and a pass for detail, about a second) and laid under the dream as its ground, with a slow camera of
+  // its own; every few seconds a new take of the same scene comes and the dream morphs into it. `share`: how much of
+  // each input the still is (the rest is the dream's own last picture).
+  const anchor = { on: false, pic: null, at: 0, old: null, oldAt: 0, share: 0, want: '', have: '', busy: false, askedAt: 0, takes: 0, zoom: 0, rot: 0, failed: 0 };
+  const ANCHOR_FADE = 3000;
+  function anchorStill(prompt) {                       // → Promise<ImageBitmap | null>
+    return new Promise(resolve => {
+      const { w, h } = dims(); let got = null, s;
+      try { s = new WebSocket(wsUrl().replace(/\/ws$/, '/make')); } catch (e) { resolve(null); return; }
+      s.binaryType = 'blob';
+      const end = setTimeout(() => { try { s.close(); } catch (e) {} }, 20000);
+      s.onopen = () => s.send(JSON.stringify({ kind: 'img', prompt, model: $('model').value, w, h, seed: Math.floor(Math.random() * 1e9) }));   // (not "gentle": its rests stretch one still past the timeout – it would never come)
+      s.onmessage = ev => { if (typeof ev.data !== 'string') { got = ev.data; return; } let m = {}; try { m = JSON.parse(ev.data); } catch (e) {} if (m.done || m.error) s.close(); };
+      s.onerror = () => {};
+      s.onclose = () => { clearTimeout(end); if (!got) { resolve(null); return; } createImageBitmap(got).then(resolve, () => resolve(null)); };
+    });
+  }
+  // every tick of the autopilot: share 0 (or no autopilot, another input) lets the still go
+  function anchorTick(now, share, every, zoom, rot, sway = 0) {
+    const on = share > 0.01 && dreamOnly();
+    if (!on) { if (anchor.on || anchor.pic) anchorDrop(); return; }
+    anchor.on = true; anchor.share = share; anchor.zoom = zoom; anchor.rot = rot; anchor.sway = sway;
+    const want = promptNow();                          // the scene's own words: its picture language is in them (the world shapes the dream on top)
+    if (want !== anchor.want) { anchor.want = want; anchor.wantAt = now; }
+    const fresh = want !== anchor.have;
+    // another motif and no still of it within a few seconds (painting failed, the card is busy): the old one goes
+    if (fresh && anchor.pic && now - anchor.wantAt > 8000) { for (const k of ['pic', 'old']) if (anchor[k]) { anchor[k].close(); anchor[k] = null; } anchor.have = ''; }
+    // typing is one change, not one per letter: the motif must stand for a moment
+    const due = fresh ? now - anchor.wantAt > 1000 && now - anchor.askedAt > 1500 : now - anchor.at > every;
+    if (anchor.busy || !due || now - anchor.failed < 15000) return;
+    anchor.busy = true; anchor.askedAt = now;
+    anchorStill(want).then(bmp => {
+      anchor.busy = false;
+      if (!bmp) { anchor.failed = performance.now(); return; }
+      if (!anchor.on || want !== anchor.want) { bmp.close(); return; }
+      if (anchor.old) anchor.old.close();
+      anchor.old = anchor.pic; anchor.oldAt = anchor.at;
+      anchor.pic = bmp; anchor.at = performance.now(); anchor.have = want; anchor.takes++;
+    });
+  }
+  function anchorDrop() {
+    for (const k of ['pic', 'old']) if (anchor[k]) { anchor[k].close(); anchor[k] = null; }
+    Object.assign(anchor, { on: false, have: '', want: '', share: 0 });
+  }
+  function anchorInto(w, h) {
+    if (!anchor.on || !anchor.pic) return;
+    const now = performance.now(), f = clamp((now - anchor.at) / ANCHOR_FADE, 0, 1);
+    const draw = (pic, t0, alpha) => {
+      const age = (now - t0) / 1000, sw = anchor.sway || 0, z = clamp(1.04 + 0.06 * sw + age * anchor.zoom, 1.0, 1.6);   // its own slow camera
+      wctx.save(); wctx.globalAlpha = alpha; wctx.translate(w / 2 + Math.sin(age * 0.31) * w * 0.035 * sw, h / 2 + Math.sin(age * 0.23 + 1) * h * 0.025 * sw); wctx.scale(z, z); wctx.rotate(age * anchor.rot); wctx.translate(-w / 2, -h / 2);
+      cover(pic, pic.width, pic.height, w, h); wctx.restore();
+    };
+    if (anchor.old && f < 1) draw(anchor.old, anchor.oldAt, anchor.share * (1 - f));
+    else if (anchor.old) { anchor.old.close(); anchor.old = null; }
+    draw(anchor.pic, anchor.at, anchor.share * (anchor.old || anchor.takes > 1 ? f : Math.max(f, 0.5)));
+  }
   setInterval(() => keyf.watch(motifNow(), performance.now(), keyOn()), 250);
   const keySettings = () => {
     const st = settings();
@@ -1262,7 +1358,7 @@
   }
   const inspNow = () => Object.keys(insp.since).join('|');
   const inspShow = DreamCommon.inspireBox({ word: $('inspword'), add: $('inspadd'), list: $('insplist'), get: inspNow,
-    set: v => { insp = DreamInspire.track(insp, v, performance.now(), true); sendCtl({ set: { inspire: DreamInspire.join(DreamInspire.parse(v)) } }); inspShow(); } });
+    set: v => { apManual('inspire'); insp = DreamInspire.track(insp, v, performance.now(), true); sendCtl({ set: { inspire: DreamInspire.join(DreamInspire.parse(v)) } }); inspShow(); } });
 
   // ---------- drift: keeps the dream alive without new input ----------
   // With a fixed seed and prompt the image-to-image loop settles on one picture. Drift lets the start noise
@@ -1787,7 +1883,7 @@
     // Pure dream: also when the chosen image or video was removed (it dreams on from the current picture).
     const noSource = (mode === 'img' && !srcImage) || (mode === 'vid' && !$('vid').src);
     if (mode === 'dream' || noSource) {
-      if (!last) seedNoise(w, h); else { wctx.fillStyle = '#000'; wctx.fillRect(0, 0, w, h); feedback(w, h, 1); keyInto(w, h); exposure(w, h); sparkle(w, h); }
+      if (!last) seedNoise(w, h); else { wctx.fillStyle = '#000'; wctx.fillRect(0, 0, w, h); feedback(w, h, 1); keyInto(w, h); anchorInto(w, h); exposure(w, h); sparkle(w, h); }
       return true;
     }
     if (mode === 'flow') {
@@ -2019,14 +2115,16 @@
   }
   document.querySelectorAll('#modes button').forEach(b => b.onclick = () => setMode(b.dataset.m));
   $('imgfile').onchange = e => {
-    srcFrom = 'file'; srcUrl = ''; srcBy = 'hand'; if (mode !== 'img') setMode('img');   // picking a file makes it the input
+    srcFrom = 'file'; srcUrl = ''; if (mode !== 'img') setMode('img');   // picking a file makes it the input
+    inputHand();
     autoMake.hand(performance.now());                // #352: pictures made by themselves leave it a while
     const f = e.target.files[0]; if (!f) return;
     const img = new Image(); img.onload = () => { softSwitch(); srcImage = img; last = null; srcHint(); tick(); }; img.src = URL.createObjectURL(f);
   };
   $('imgpick').onclick = () => $('imgfile').click();
   $('srcclear').onclick = () => (mode === 'vid' ? $('vidclear') : $('imgclear')).click();
-  $('imgclear').onclick = () => {
+  $('imgclear').onclick = e => {
+    if (e && e.isTrusted) inputHand();               // #365: taken out by hand (not when a deleted picture goes)
     if (srcImage) URL.revokeObjectURL(srcImage.src);
     softSwitch(); srcImage = null; srcHint(); $('imgfile').value = ''; status(T('Picture removed – dreams on from the current picture.')); tick();
   };
@@ -2038,7 +2136,7 @@
     status(T('Back in the dream – it dreams on from the current picture.')); tick();
   }
   // ☾ (and ✕ of earlier pages, the phone's "vidclear", a deleted clip): back into the dream with the deck's crossfade
-  $('vidclear').onclick = () => (clipPlay.current ? clipPlay.stop() : videoOff());
+  $('vidclear').onclick = e => { if (e && e.isTrusted) inputHand(); return clipPlay.current ? clipPlay.stop() : videoOff(); };
 
   // ---------- #329: the clip deck – the player of the input "Video" (clipplay.js) and its mini player and library window
   // (clipdeck.js, the same in Dream Control). The library is the one list of videos: the subconscious's clips, any
@@ -2059,9 +2157,13 @@
   clipRuns = () => !!clipPlay.current; srcHint();
   $('vid').addEventListener('ended', () => clipPlay.ended());
   const clipDeck = DreamClipDeck.mount($('clipdeck'), {
-    send: (op, arg) => { if (op === 'play') { srcBy = 'hand'; autoMake.hand(performance.now()); stackClip = ''; } clipPlay.command({ op, ...(arg || {}) }); },
+    send: (op, arg) => {
+      if (op === 'play') { autoMake.hand(performance.now()); stackClip = ''; }
+      inputHand();                                     // #365: a hand on the clips (play, next, pause, seek, ☾): the input is the hand's
+      clipPlay.command({ op, ...(arg || {}) });
+    },
     set: (k, v) => { sendCtl({ set: { [k]: v } }); clipPlay.settings({ [k]: v }); },
-    make: () => { srcBy = 'hand'; make('clip', makeText()); },
+    make: () => { inputHand(); make('clip', makeText()); },
     finder: true,
     onLib: () => clipPlay.libraryChanged(null),
     onKept: kept => clipPlay.libraryChanged(kept)
@@ -2107,7 +2209,7 @@
   let rec = null, chunks = [], voiceBusy = false, voiceStopWanted = false, recStart = 0, voiceTarget = 'prompt';
   // #307: the button that records shows it (not always the prompt's 🎙), and the Claude field's words go to its own line;
   // a short tap on the Claude field's 🎙 starts, a second tap stops (holding works as before)
-  const voiceBtn = () => $({ wish: 'wishvoice', topic: 'pltopicvoice' }[voiceTarget] || 'voice');
+  const voiceBtn = () => $({ wish: 'wishvoice', topic: 'pltopicvoice', apwish: 'ap_wishvoice' }[voiceTarget] || 'voice');
   const heard = text => { if (voiceTarget === 'wish' && $('wishsay')) $('wishsay').textContent = text; else $('heard').textContent = text; };
   let voiceTap = false, pressAt = 0;
   async function startVoice(e, target = 'prompt') {
@@ -2140,7 +2242,7 @@
     };
     rec.start(); recStart = performance.now();
     voiceBtn().classList.add('rec');
-    heard(voiceTarget === 'wish' ? T('Recording … let go, or tap again, to take it') : T('Recording … let go to take it'));
+    heard(voiceTarget === 'wish' || voiceTarget === 'apwish' ? T('Recording … let go, or tap again, to take it') : T('Recording … let go to take it'));
     // Released while the microphone was still being opened (e.g. the first permission prompt): stop right away.
     if (voiceStopWanted) stopVoice();
   }
@@ -2154,6 +2256,7 @@
       const r = (res.headers.get('content-type') || '').includes('json') ? await res.json() : {};
       if (r.text && voiceTarget === 'feedback') { $('heard').textContent = T('“{t}”', { t: r.text }); danceLab.voice(r.text); }
       else if (r.text && voiceTarget === 'wish') { $('heard').textContent = ''; $('wishtext').value = r.text; wishCard.ask(r.text); }
+      else if (r.text && voiceTarget === 'apwish') { $('heard').textContent = ''; apWish(r.text); }   // #371
       else if (r.text && voiceTarget === 'topic') { $('heard').textContent = T('“{t}”', { t: r.text }); $('pltopic').value = r.text.replace(/[.!?]+$/, ''); }
       else if (r.text) {                                 // #309: "kept" – not rewritten (the model declined): the words as spoken
         $('heard').textContent = r.kept && $('rewrite').checked ? T('“{t}” – taken as spoken, without rewriting.', { t: r.text }) : T('“{t}”', { t: r.text });
@@ -2165,7 +2268,7 @@
     } catch (e) { heard(T('Speech recognition not reachable: {e}', { e: e.message })); }
   }
   const stopVoice = () => {
-    if (voiceTarget === 'wish' && voiceBusy && !voiceTap && performance.now() - pressAt < 400) { voiceTap = true; return; }
+    if ((voiceTarget === 'wish' || voiceTarget === 'apwish') && voiceBusy && !voiceTap && performance.now() - pressAt < 400) { voiceTap = true; return; }
     if (voiceTap) return;                                    // tapped: the next tap stops
     if (rec && rec.state === 'recording') rec.stop();
     else if (voiceBusy) voiceStopWanted = true;
@@ -2175,6 +2278,10 @@
   $('voice').addEventListener('mouseleave', stopVoice);
   $('wishvoice').addEventListener('mousedown', e => startVoice(e, 'wish'));   // #296: a wish, spoken
   $('wishvoice').addEventListener('mouseup', stopVoice);
+  $('ap_wishvoice').addEventListener('mousedown', e => startVoice(e, 'apwish'));   // #371: a wish for the autopilot, spoken
+  $('ap_wishvoice').addEventListener('mouseup', stopVoice);
+  $('ap_wishvoice').addEventListener('mouseleave', () => { if (!voiceTap) stopVoice(); });
+  $('ap_window').addEventListener('click', () => window.open('/director', 'dream-director', 'width=560,height=820'));
   $('wishvoice').addEventListener('mouseleave', () => { if (!voiceTap) stopVoice(); });
   $('pltopicvoice').addEventListener('mousedown', e => startVoice(e, 'topic'));
   $('pltopicvoice').addEventListener('mouseup', stopVoice);
@@ -2204,7 +2311,7 @@
   $('plclose').onclick = () => { $('pleditor').style.display = 'none'; };
   $('plsave').onclick = async () => {
     const { ok, r } = await DreamCommon.playlists.save($('plname').value, $('pltext').value);
-    if (ok) { plState(T('Saved: “{name}” ({n} scenes).', { name: r.name, n: r.count })); $('pleditor').style.display = 'none'; sendCtl({ set: { playlist: r.name } }); $('playlist').value = r.name; }
+    if (ok) { plState(T('Saved: “{name}” ({n} scenes).', { name: r.name, n: r.count })); $('pleditor').style.display = 'none'; apManual('playlist'); sendCtl({ set: { playlist: r.name } }); $('playlist').value = r.name; }
     else plState(T('Not saved: a name and at least one scene are needed.'));
   };
   $('pldelete').onclick = async () => {
@@ -2223,7 +2330,7 @@
     plState(T('The local language model writes scenes … (up to a minute)')); $('plgen').disabled = true;
     try {
       const { ok, r } = await DreamCommon.playlists.generate(topic);
-      if (ok) { plState(T('New playlist “{name}” with {n} scenes – running (temporary, “📌 Keep” saves it).', { name: r.name, n: r.prompts.length })); sendCtl({ set: { playlist: r.name } }); $('playlist').value = r.name; sendCtl({ cmd: 'next' }); }
+      if (ok) { plState(T('New playlist “{name}” with {n} scenes – running (temporary, “📌 Keep” saves it).', { name: r.name, n: r.prompts.length })); apManual('playlist'); sendCtl({ set: { playlist: r.name } }); $('playlist').value = r.name; sendCtl({ cmd: 'next' }); }
       else plState(r.error === 'ollama' ? T('Neither Claude nor the local language model answered (Ollama: install it, get the model once with ollama pull llama3.2:3b).') : T('The language model gave too few usable scenes – try again.'));
     } catch (e) { plState(T('Error: {e}', { e: e.message })); }
     $('plgen').disabled = false;
@@ -2265,17 +2372,19 @@
   const mu = { pattern: 0, beats: 0, lastBeat: 0, period: 500, nextSwitch: 64, energy: 0, eShort: 0, eLong: 0.05,
     dyn: 1, intensity: 1, beatEnv: 0, jolt: 0, joltDir: 1, seedOff: 0, inBreak: 0, breakFor: 0, drop: 0, events: [] };
   const musicPattern = () => MUSIC_PATTERNS[mu.pattern];
+  const apMusic = { desc: DreamMusicDesc.create(), at: 0, now: null, section: undefined, quiet: true, turnAt: 0 };   // #369: what kind of music plays
   function musicStep(raw, energy, now, opts) {
     // dynamics: short (~1 s) against long (~10 s) energy; quiet → soft and slow, loud → wild and fast
     mu.eShort = mu.eShort * 0.95 + energy * 0.05;
     mu.eLong = mu.eLong * 0.997 + energy * 0.003;
     mu.dyn = clamp(mu.eShort / (mu.eLong + 1e-3), 0, 2);
     mu.intensity = clamp(0.35 + 0.65 * mu.dyn, 0.3, 1.4);
+    if (now - apMusic.at >= 300) { apMusic.at = now; apMusic.desc.add({ t: now, energy, dyn: mu.dyn, bass: raw.bass, mid: raw.mid, high: raw.high, beating: now - mu.lastBeat < 2 * mu.period + 300, period: mu.period, inBreak: !!mu.inBreak }); }
     // break: clearly quieter than the long-term level for 2 s; drop: loud again right after a break. With a beat
     // the tracker decides (#195: drums gone, then a hard kick on the one – also when the room keeps it loud).
     if (beatTr.locked) mu.inBreak = beatTr.inBreak ? 1 : 0;
     else {
-      if (mu.eShort < 0.45 * mu.eLong) { mu.breakFor += 1; if (mu.breakFor > 120 && !mu.inBreak) { mu.inBreak = 1; mu.events.push('break'); } }
+      if (mu.eShort < 0.45 * mu.eLong) { mu.breakFor += 1; if (mu.breakFor > 120 && !mu.inBreak) { mu.inBreak = 1; mu.events.push('break'); apMusic.desc.event('break', now); } }
       else mu.breakFor = 0;
       mu.peak = Math.max((mu.peak || 0) * 0.98, energy);             // recent loudest moment (~0.5 s)
       if (mu.inBreak && mu.eShort > 0.8 * mu.eLong) {                 // the break is over …
@@ -2290,14 +2399,14 @@
     const hit = raw.bass > thr && raw.bass > 0.25 && raw.bass >= (mu.prevBass || 0);
     if (hit && !tap.on && now - (mu.lastHit || 0) > 250) {
       if (mu.lastHit && now - mu.lastHit < 1500) mu.ivs = (mu.ivs || []).concat(now - mu.lastHit).slice(-16);
-      mu.lastHit = now;
+      mu.lastHit = now; apMusic.desc.event('hit', now);
     }
     mu.prevBass = raw.bass;
     const decay = mu.dyn > 1 ? 0.84 : 0.9;              // loud: snappier impulses
     mu.beatEnv *= decay; mu.jolt *= decay; mu.drop *= 0.97;
   }
   function musicDrop(opts) {
-    mu.inBreak = 0; mu.drop = 1; mu.events.push('drop');
+    mu.inBreak = 0; mu.drop = 1; mu.events.push('drop'); apMusic.desc.event('drop', performance.now());
     roomLight.flash(1);                                // #212: the room light flashes on a drop
     mu.seedOff += 37; if (opts.patterns) switchPattern();
   }
@@ -2305,7 +2414,7 @@
   // mu.beats counts on, aligned with the bars (mu.beats % 4 === 0 on the one) and, once the phrases are known, with them.
   function beatNow(now, opts, ev = {}) {
     const p = MUSIC_PATTERNS[mu.pattern];
-    mu.lastBeat = now; mu.beats += 1;
+    mu.lastBeat = now; mu.beats += 1; apMusic.desc.event('beat', now);
     if (ev.beatInBar != null) {
       mu.beats += ((ev.beatInBar - mu.beats) % 4 + 4) % 4;
       const L = beatTr.phraseBars, bar = Math.floor(mu.beats / 4);
@@ -2330,7 +2439,7 @@
       if (ev.type === 'beat') {
         mu.period = beatTr.period; beatNow(ev.t, opts, ev); beatGrid.beat(ev); beatShow(ev);
         if (tap.on) mu.ivs = Array(8).fill(beatTr.period);
-      } else if (ev.type === 'break') { mu.inBreak = 1; mu.events.push('break'); }
+      } else if (ev.type === 'break') { mu.inBreak = 1; mu.events.push('break'); apMusic.desc.event('break', performance.now()); }
       else if (ev.type === 'drop') musicDrop(opts);
     }
   }
@@ -2414,7 +2523,7 @@
   // Installation: nobody in front of Dreamy Eyes → calm (slower, softer); somebody arrives → a short wake-up pulse.
   // Dream says so (movement.Presence, from the eyes' energy) – never this page's own camera.
   // #249: … and a still room calms it by as much as the mode's table says ("stage.calm")
-  let calm = false, wake = 0;
+  let calm = false, wake = 0, handJolt = 0;
   const damp = f => { const c = Math.max(calm ? 1 : 0, moveGain('stage.calm')); return 1 - c * (1 - f); };
   // movement (#85: detected on the stage itself): speed drives the transformation, spread the zoom, the point is the pivot.
   let mo = null, moAt = 0;
@@ -2605,7 +2714,7 @@
     strength: () => strengthParts().total,
     zoom: () => (noZoom ? 0 : DreamMorph.pull(+ui.zoom.value) * damp(0.35) + modPart.zoom.music()) + modPart.zoom.body()   // #363: pull – the tunnel
       + driftAmt() * (0.004 + 0.003 * Math.sin(drift.clock * 0.6)),     // drift: a slow breathing zoom
-    rot: () => +ui.rot.value * damp(0.35) * (1 + sens() * 1.5 * band.high) + sens() * 6 * mu.jolt * mu.joltDir
+    rot: () => +ui.rot.value * damp(0.35) * (1 + sens() * 1.5 * band.high) + (sens() * 6 * mu.jolt + 3 * handJolt) * mu.joltDir
       + (+ui.rot.value < 0 ? -1 : 1) * msens() * 2.5 * mspeed() + driftAmt() * 0.6 * Math.sin(drift.clock * 0.23) + 2.5 * danceAi('rot'),
     hue: () => +ui.hue.value * damp(0.3) + modPart.hue.music() + modPart.hue.body(),
     // more of the previous dream flows in while moving, so the swirl shows even with a low dream share
@@ -2618,6 +2727,7 @@
   }
   function audioLoop() {
     beatClock(performance.now());
+    handJolt = handJolt > 0.01 ? handJolt * 0.94 : 0;   // a jolt by hand fades by itself, music or not
     if (wake > 0.01) { wake *= 0.97; look.br = 1 + 0.4 * wake; look.sat = 1; }
     else if (wake) { wake = 0; if (!analyser) look.br = look.sat = 1; }
     if (analyser) {
@@ -2806,7 +2916,7 @@
     quality: 'quality', size: 'size', seed: 'seed', model: 'model', rewrite: 'rewrite', playlist: 'playlist',
     motion_sens: 'motion_sens', move_mode: 'move_mode', move_cam: 'move_cam', flow_kind: 'flow_kind', dance_kind: 'dance_kind', master: 'master', drift: 'drift', smooth: 'smooth', morph: 'morph', flow: 'flow', sharpen: 'sharpen', depth_light: 'depth_light', depth_lines: 'depth_lines', depth_tempo: 'depth_tempo', depth_move: 'depth_move', body_amt: 'body_amt', body_look: 'body_look', body_grow: 'body_grow', body_grow_auto: 'body_grow_auto', depth_ahead: 'depth_ahead', drift_prompt: 'drift_prompt', touch_amt: 'touch_amt', move_now: 'move_now', touch_mirror: 'touch_mirror', ap_words: 'ap_words', music_patterns: 'music_patterns', music_drop: 'music_drop', beat_snap: 'beat_snap', aspect: 'aspect', syphon: 'syphon', pose: 'pose', pose_scale: 'pose_scale',
     interval: 'interval', shuffle: 'shuffle',
-    music_pattern: 'music_pattern', auto: 'auto', auto_level: 'auto_level', auto_media: 'auto_media', auto_make: 'auto_make', auto_cam: 'auto_cam', auto_flow: 'auto_flow', auto_depth: 'auto_depth',
+    music_pattern: 'music_pattern', auto: 'auto', auto_level: 'auto_level', auto_media: 'auto_media', auto_make: 'auto_make', auto_cam: 'auto_cam', auto_flow: 'auto_flow', auto_depth: 'auto_depth', auto_plan: 'auto_plan',
     cloud_bridge: 'cloud_bridge', fx: 'fx', fx_amt: 'fx_amt', fx_beat: 'fx_beat', cam_device: 'cam_device', flow_device: 'flow_device', flow_unproject: 'flow_unproject', fast: 'fast', edges: 'edges', edges_scale: 'edges_scale', depth_shape: 'depth_shape', depth_shape_scale: 'depth_shape_scale', flow_color: 'flow_color', flow_short: 'flow_short', clutch: 'clutch', dance_set: 'dance_set', dance_profile: 'dance_profile', flow_auto: 'flow_auto', flow_profile: 'flow_profile', flow_markers: 'flow_markers', marker_l: 'marker_l', marker_r: 'marker_r', style: 'style', style_amt: 'style_amt', style_ref: 'style_ref', style_ref_amt: 'style_ref_amt',
     wled: 'wled', wled_amt: 'wled_amt', wled_beat: 'wled_beat',   // #212 (the device's address: on "change", below)
     hue_lamps: 'hue_lamps', hue_lamps_amt: 'hue_lamps_amt',      // #272 (the bridge and the lamps: huecard.js)
@@ -2907,7 +3017,7 @@
   // controls with their own handlers report too
   const origSetMode = setMode;
   setMode = async (m, keep, hard) => { await origSetMode(m, keep, hard); if (!applying) sendCtl({ set: { mode: m } }); };
-  document.querySelectorAll('#modes button').forEach(b => b.onclick = () => { apManual('mode'); srcBy = 'hand'; setMode(b.dataset.m); });
+  document.querySelectorAll('#modes button').forEach(b => b.onclick = async () => { apManual('mode'); await setMode(b.dataset.m); inputHand(); });
   document.querySelectorAll('#backends button').forEach(x => x.onclick = () => { switchBackend(x.dataset.b); sendCtl({ set: { backend: x.dataset.b } }); });
   $('music_pattern').addEventListener('change', applyFixedPattern);
   $('music').addEventListener('change', () => { if (!applying) sendCtl({ set: { music: $('music').value } }); });
@@ -2915,6 +3025,8 @@
   $('nextscene').onclick = () => onGrid(() => sendCtl({ cmd: 'next' }), 'next');
 
   const fillPlaylists = names => DreamCommon.fillPlaylists($('playlist'), names);
+  const NO_HAND = ['glide', 'reset', 'drift', 'measure'];   // as hub.NO_HAND: changes that come with a name but from no hand
+  let modeKnown = false;                              // Dream has told the input once
   function applyState(st) {
     applying = true;
     try {
@@ -2929,7 +3041,10 @@
         if (k === 'world' || k === 'world_to' || k === 'world_mix') worldNow[k] = v;
         if (k === 'clip_fade' || k === 'clip_speed' || k === 'clip_order') { clipPlay.settings({ [k]: v }); clipDeck.settings({ [k]: v }); }   // #329
         if (k === 'auto_make') autoSet(v);                                       // #352
-        if (k === 'mode' && v !== mode) origSetMode(v);
+        // #365: an input that changes without a hand here (a scene, a rule, a look) is nobody's until someone says so;
+        // the one Dream starts in is the hand's when this device remembers it as chosen by hand
+        if (k === 'mode' && v !== mode) { origSetMode(v); if (modeKnown) inputBy(''); else modeBy = inputWas(v); }
+        if (k === 'mode') modeKnown = true;
         if (k === 'backend') switchBackend(v);
         if (k === 'cloud_bridge') showComputing();
         if (k === 'music' && v !== $('music').value) { $('music').value = v; startMusic(v); }
@@ -3870,20 +3985,23 @@
   }
   // #83: with the autopilot on, everything it may move is tinted (and its card shows 🤖); what your hand holds is
   // neutral with a ✋ for the minute it is yours. Directness, liveliness, master, MIDI and the outputs stay neutral.
+  const AP_HOLD = k => ['mode', 'prompt', 'playlist', 'world', 'world_to', 'world_mix', 'inspire', 'depth_move', 'body_look', 'style'].includes(k) ? 120000 : 60000;
   const AP_MARKS = [
     ...['strength', 'mix', 'zoom', 'rot', 'hue'].map(k => [[k], () => $(k).closest('.row')]),
-    [['drift'], () => $('driftbox')], [['mode'], () => $('modes')], [['prompt'], () => $('prompt')],
+    [['drift'], () => $('driftbox')], [['mode'], () => $('modes')], [['prompt'], () => $('prompt'), () => apFree('playlist')],
     [['playlist'], () => $('plbox')],
     [['quality'], () => $('quality'), () => apLevel() >= 0.67], [['size'], () => $('size'), () => apLevel() >= 0.67],
     [['fx', 'fx_amt', 'fx_beat'], () => $('fxtiles')],
     [['depth_light', 'depth_lines', 'depth_tempo', 'depth_move'], () => $('depth_light').closest('.row'), () => apDepthOn()],      // #349, #350
     [['body_amt', 'body_look'], () => $('body_amt').closest('.row'), () => apDepthOn()],
+    [['world', 'world_to', 'world_mix'], () => $('worldband'), () => worldAuto() > 0],          // #370
+    [['inspire'], () => $('insplist'), () => !!(ap.plan && ap.plan.chapter && ap.plan.chapter.inspire.length) && apFree('prompt') && apFree('playlist')],
   ];
   const apChips = new Map();
   function markAp() {
     const on = apOn(), cards = new Set();
     for (const [keys, el, cond] of AP_MARKS) {
-      const e = el(), mine = keys.some(k => apHands(k, k === 'mode' || k === 'prompt' || k === 'playlist' ? 120000 : 60000));
+      const e = el(), mine = keys.some(k => apHands(k, AP_HOLD(k)));
       const ap = on && !mine && (!cond || cond()), hand = on && mine;
       e.classList.toggle('ap', ap); e.classList.toggle('aphand', hand);
       if (ap || hand) cards.add(e.closest('details.sec'));
@@ -4028,7 +4146,7 @@
   $('senssens').onchange = () => sendCtl({ sensor_sens: +$('senssens').value });
 
   // ---------- pictures and clips on request: the renderer (local or cloud) makes them, the gallery keeps them ----------
-  let making = false;
+  let making = false, makeFeeds = false;
   const makeState = (t, busy) => {
     $('makestate').textContent = t; $('makestate').classList.toggle('busy', !!busy);
     clipDeck.making(t, busy);                                               // … and the mini player of the input "Video"
@@ -4078,6 +4196,7 @@
       fd.append('kind', kind); fd.append('prompt', prompt); fd.append('fps', '12'); fd.append('use', self ? '0' : '1'); fd.append('auto', self ? '1' : '0');
       const pics = kind === 'clip' && start ? [start, ...got] : got;   // a clip starts with its picture
       pics.forEach((b, i) => fd.append('files', b, `f${i}.jpg`));
+      makeFeeds = !self;                              // #365: its picture or clip reaches the stage as "media" during this request
       const r = await fetch('/gallery', { method: 'POST', body: fd });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || T('Gallery not reachable.'));
@@ -4085,19 +4204,21 @@
       say(self ? (kind === 'clip' ? T('The next clip is ready – it comes softly.') : T('The next picture is ready – it comes softly.'))
         : kind === 'clip' ? T('The clip runs – temporary until you keep it (💾 in the library).') : T('The picture is the input now.'));
     } catch (e) { say(T('Did not work: {e}', { e: e.message })); }
-    finally { making = false; $('makeimg').disabled = false; }
+    finally { making = false; makeFeeds = false; $('makeimg').disabled = false; }
     return made;
   }
   // one prompt: the dream's prompt makes the picture, unless "anderer Text" holds something
   const makeText = () => $('makeprompt').value.trim() || $('prompt').value.trim();
-  $('makeimg').onclick = () => { srcBy = 'hand'; make('img', makeText()); };
+  $('makeimg').onclick = () => { inputHand(); make('img', makeText()); };
 
   // ---------- #352: the automatic (static/automake.js, auto_make) – the input "Picture" makes new pictures, "Video" new
   // clips, as fast as the dream allows. Made in the background and kept ready; shown softly
   // when its time comes – with the camera travelling through the picture (#351, the zoom pull on) once the camera has
   // arrived in its spot: the new one comes out of it, and the camera starts there anew
   const autoMake = DreamAutoMake.create();
-  const autoMakes = () => !!autoMake.kindOf(mode);    // the input makes its own pictures or clips now: the autopilot keeps it
+  const autoMakes = () => !!autoMake.kindOf(mode);    // the input makes its own pictures or clips now
+  // #365: … and the autopilot keeps it – only when a hand chose it: an input it went to itself it always leaves again
+  const apKeeps = () => DreamApInput.keeps({ by: modeBy, makes: autoMakes() });
   // the prompt as the dream paints it (the inspirations, the autopilot's words), or "another text" as for "✨ Picture"
   const autoPrompt = () => withStyle({ prompt: $('makeprompt').value.trim() || promptNow() }).prompt;
   DreamHoverView.mount(document);                    // previews of the gallery, the stack and the library: large under the mouse
@@ -4118,7 +4239,7 @@
       const im = document.createElement('img'); im.src = mediaPath(g.thumb); im.alt = ''; use.append(im);
       use.dataset.big = g.url; use.dataset.bigKind = g.kind === 'clip' ? 'clip' : 'img';   // the mouse on it: shown large (hoverview.js)
       use.onclick = () => {
-        if (g.kind === 'clip') { if (mode !== 'vid') setMode('vid'); srcBy = 'hand'; autoMake.hand(performance.now(), g.id); clipPlay.play(g.clip, 'self'); renderStack(); }
+        if (g.kind === 'clip') { if (mode !== 'vid') setMode('vid'); inputHand(); autoMake.hand(performance.now(), g.id); clipPlay.play(g.clip, 'self'); renderStack(); }
         else galleryAct(g.id, 'use');
       };
       it.append(use);
@@ -4154,7 +4275,9 @@
     autoHint();
     if (!running) return;
     if (fps > 0) { const key = autoPace.making ? 'busy' : 'idle'; autoPace[key] = autoPace[key] ? autoPace[key] * 0.9 + fps * 0.1 : fps; }
-    const now = performance.now(), k = autoMake.due({ mode, now, busy: making || ap.busy });
+    // #365: an input the autopilot only visits makes nothing by itself – it goes back to the dream soon
+    const autoMode = () => (DreamApInput.visiting({ by: modeBy, on: apOn() }) ? 'dream' : mode);
+    const now = performance.now(), k = autoMake.due({ mode: autoMode(), now, busy: making || ap.busy });
     if (k) {
       autoMake.started(k, now); autoPace.making = true; autoPace.busy = 0;
       const got = await make(k, autoPrompt(), null, true);
@@ -4162,7 +4285,7 @@
       if (got) autoMake.made(k, got, performance.now(), { idle: autoPace.idle, busy: autoPace.busy }); else autoMake.failed(k, performance.now());
     }
     const t = performance.now(), travel = +$('zoom').value > 0 ? DreamAutoMake.travelling(t) : null;
-    const item = autoMake.swap({ mode, now: t, travel, pool: autoPool(), current: autoCurrent() });
+    const item = autoMake.swap({ mode: autoMode(), now: t, travel, pool: autoPool(), current: autoCurrent() });
     if (item) autoShow(item, travel);
   }
   setInterval(autoMakeTick, 250);
@@ -4259,18 +4382,21 @@
   // wild), a break calms it, a drop turns it over. Without music it keeps a slow pulse of its own. Whatever someone
   // changes by hand (panel, phone, MIDI) it leaves alone for a minute, a chosen source or a typed prompt for two.
   const AP_DREAM = ['strength', 'mix', 'zoom', 'rot', 'hue', 'drift'];
-  // #349: the depth effects – light and patterns glide with the mood, the motif is transformed for a while now and then
-  const AP_DEPTH = ['depth_light', 'depth_lines'], apBody = DreamApDepth.create();
+  // #349, #366: the depth effects – light, patterns and the motif's transformation glide as the chapter asks
+  const AP_DEPTH = ['depth_light', 'depth_lines', 'depth_tempo', 'body_amt'];
   const apDepthOn = () => $('auto_depth').checked && view.renderer === 'webgl2';
-  const apLooks = () => DreamApDepth.looksFor(shownWorld, DreamDepthLight.BODIES);
-  function apBodySet(set, say) {
-    if (!set) return false;
-    applyState(set); sendCtl({ set, auto: true }); if (say) apSay(say);
-    return true;
+  // what the autopilot sets itself: shown here, told to Dream – never as a hand
+  function apSet(set) { applyState(set); sendCtl({ set, auto: true }); apTouch(Object.keys(set)); }
+  // #370: what the autopilot has just set flashes once in the panel, and the other panels hear of it (`touch`)
+  function apTouch(keys) {
+    if (keys.every(k => k === 'world_mix')) return;      // a step of a crossfade is no new move
+    ap.touch = keys.slice(0, 6); ap.touchAt = performance.now();
+    for (const [ks, el] of AP_MARKS) if (ks.some(k => keys.includes(k))) { const e = el(); if (!e) continue; e.classList.remove('aptouch'); void e.offsetWidth; e.classList.add('aptouch'); setTimeout(() => e.classList.remove('aptouch'), 1500); }
+    apTell();
   }
-  const ap = { mood: 0.4, phrase: 0, scenePhrase: 0, lastBar: -1, phraseAt: 0, manual: {}, spike: 0, rotSign: 1,
-    zoomSign: 1, playlistAt: 0, mediaAt: 0, holdUntil: 0, busy: false, doing: '', said: '', pend: {}, sentAt: 0,
-    wander: Math.random() * 100, wasOn: false, cur: {}, char: '', charCand: '', charSince: 0, speedSaved: null, spin: 0 };
+  const ap = { mood: 0.4, manual: {}, spike: 0, rotSign: 1, plan: null, held: false, worldGo: null, worldAt: 0, layer: null, seenAt: 0, rested: '',
+    holdUntil: 0, busy: false, doing: '', said: '', pend: {}, sentAt: 0,
+    wander: Math.random() * 100, wasOn: false, feeds: null, emptySince: 0, cur: {}, char: '', charCand: '', charSince: 0, speedSaved: null, spin: 0 };
   let galleryNow = [];                                // the gallery as last shown (the autopilot reuses it)
   const apOn = () => $('auto').checked;
   const apLevel = () => +$('auto_level').value;       // 0 calm … 1 wild
@@ -4288,67 +4414,61 @@
     }
     return 0.35 + 0.3 * wave;                          // no music: only the wave
   }
-  // where the dream controls go for a mood m (0 calm … 1 wild); liveliness L spreads the range
-  function apTargets(m, L) {
-    const c = CHAR[ap.char] || CHAR[''], w = 0.35 + 1.3 * L;   // calm: small range, wild: the full range and beyond
-    // liveliness leads: it sets the base; the music's mood (and character) moves it up or down from there
-    m = clamp(0.65 * L + 0.55 * (m + c.mood) - 0.15, 0, 1);
-    const drive = ap.char === 'driving' ? L : 0;      // driving music and a wild autopilot: everything further out
-    return {
-      strength: clamp(0.3 + 0.32 * m * w + 0.2 * ap.spike + 0.12 * drive, 0.2, 0.85),
-      mix: clamp(0.55 - 0.3 * m - 0.15 * drive, 0.1, 0.7),
-      zoom: ap.zoomSign * (0.004 + 0.028 * m * w) * c.zoom,
-      rot: ap.rotSign * (0.15 + 1.4 * m * w) * c.rot,
-      hue: (1 + 8 * m * w) * c.hue,
-      drift: clamp(0.3 + 0.35 * (1 - m) + 0.15 * apCalmF(), 0, 1),   // calm: more drift, so it keeps flowing
-    };
+  // #366: where the controls go – the chapter says it (static/director.js); the music's character colours the camera
+  // and the colours, a drop pushes the transformation for a moment
+  function apTargets() {
+    const t = ap.plan ? { ...ap.plan.targets } : null, c = CHAR[ap.char] || CHAR[''];
+    if (!t) return null;
+    t.strength = clamp(t.strength + 0.15 * ap.spike, 0.2, 0.85);
+    // #364: on a painted still the dream only breathes – more would flatten the scene again (a beat's spike stays)
+    if (anchor.on && anchor.pic) t.strength = clamp(Math.min(t.strength, 0.24 + 0.14 * apLevel() + 0.3 * (1 - anchor.share)) + 0.1 * ap.spike, 0.2, 0.85);
+    t.zoom = clamp(t.zoom * c.zoom, -0.04, 0.06); t.rot = clamp(t.rot * c.rot, -3, 3); t.hue = clamp(t.hue * c.hue, 0, 20);
+    t.drift = clamp(t.drift + 0.15 * apCalmF(), 0, 1);  // calm: more drift, so it keeps flowing
+    return t;
   }
   // ---------- music character (#65): from the analysis that is there – no extra model ----------
   // words: ride along with the prompt; lists: playlists it prefers; mood/zoom/rot/hue: how it colours the controls
   const CHAR = {
-    '': { label: '', words: '', lists: [], mood: 0, zoom: 1, rot: 1, hue: 1 },
-    calm: { label: T('calm/flat'), words: 'soft flowing light, dreamy haze', mood: -0.15, zoom: 0.6, rot: 0.6, hue: 0.6,
+    '': { lists: [], mood: 0, zoom: 1, rot: 1, hue: 1 },
+    calm: { mood: -0.15, zoom: 0.6, rot: 0.6, hue: 0.6,
       lists: ['Calm', 'Water', 'Nature', 'Cosmos', 'Journey: Ocean', 'Journey: Cosmos'] },
-    driving: { label: T('driving'), words: 'psychedelic tunnel, kaleidoscope, fractal patterns, neon', mood: 0.15, zoom: 1.6, rot: 1.5, hue: 1.6,
+    driving: { mood: 0.15, zoom: 1.6, rot: 1.5, hue: 1.6,
       lists: ['Psychedelic', 'Retro', 'City', 'Crystal', 'Abstract', 'Fire'] },
-    dark: { label: T('dark/bassy'), words: 'deep shadows, dark glowing accents', mood: 0, zoom: 1, rot: 1, hue: 0.7,
+    dark: { mood: 0, zoom: 1, rot: 1, hue: 0.7,
       lists: ['Deep sea', 'Myths', 'Cosmos', 'Fire'] },
-    bright: { label: T('bright/glittering'), words: 'sparkling, iridescent, luminous', mood: 0.05, zoom: 1, rot: 1, hue: 1.3,
+    bright: { mood: 0.05, zoom: 1, rot: 1, hue: 1.3,
       lists: ['Crystal', 'Water', 'Nature', 'Organic'] },
-    broken: { label: T('broken'), words: 'glitch, shattered fragments, fractured geometry', mood: 0.05, zoom: 1, rot: 1.3, hue: 1.2,
+    broken: { mood: 0.05, zoom: 1, rot: 1.3, hue: 1.2,
       lists: ['Abstract', 'Retro', 'City', 'Figures'] },
   };
-  function apCharNow() {
-    if (!analyser) return '';
-    let bpm = 60000 / mu.period;
-    if (bpm < 85) bpm *= 2;                            // every other beat missed (microphone in a room): half time
-    // a break does not make the music calm: a beat character holds for 20 s without beats
-    if (!apBeating()) return ap.char && ap.char !== 'calm' && performance.now() - mu.lastBeat < 20000 ? ap.char : 'calm';
-    if (bpm < 92 || mu.dyn < 0.4) return 'calm';
-    // broken: the beats often fall off the grid of the tempo (missed beats count as on the grid)
-    const ivs = (mu.ivs || []).slice(-12);
-    if (ivs.length >= 8) {
-      const off = ivs.reduce((a, iv) => { const r = iv / mu.period; return a + Math.abs(r - Math.max(1, Math.round(r))); }, 0) / ivs.length;
-      if (off > 0.2) return 'broken';
+  // #369: the kind of music (static/musicdesc.js: tempo, energy and its trend, weight, steadiness, breaks and drops →
+  // one character of a dozen, held against flicker). `ap.char` stays the coarse key the effects and the glide read;
+  // the character itself gives the chapters their motifs, colours, moves and lights (the director's `music`) and the
+  // prompt two of its colours. A new section of the music brings the next variation.
+  const MUSIC_NAMES = { silence: () => T('silence'), ambient: () => T('ambient'), flowing: () => T('flowing'), groovy: () => T('groovy'),
+    driving: () => T('driving'), pounding: () => T('pounding'), frantic: () => T('frantic'), dark: () => T('dark/bassy'),
+    glittering: () => T('bright/glittering'), broken: () => T('broken'), swelling: () => T('swelling'), sparse: () => T('sparse') };
+  const apMusicNow = () => analyser && ap.music && apMusic.now && apMusic.now.heard ? apMusic.now : null;
+  function apCharacter(now) {
+    const d = apMusic.now = analyser ? apMusic.desc.desc(now) : null, was = ap.music || '';
+    const c = d && d.heard && d.character !== 'silence' ? d.character : '';
+    // a short silence (a stop before the drop, the gap between two tracks) is no change: the character holds for 12 s
+    if (c) { ap.music = c; ap.musicAt = now; } else if (now - (ap.musicAt || 0) > 12000) ap.music = '';
+    ap.char = c ? DreamMusicDesc.legacy(d) : ap.music ? ap.char : '';
+    if (ap.music !== was) {
+      apDir.replan();                                  // the chapter after this one is planned for the new music
+      if (ap.music) apSay(T('Music feels {c}', { c: (MUSIC_NAMES[ap.music] || (() => ap.music))() }));
+      ap.hues = ap.music ? DreamMusicDesc.MOODS[ap.music].palette.slice().sort(() => Math.random() - 0.5).slice(0, 2).join(', ') : '';
     }
-    if (bpm >= 100 || (ap.char === 'driving' && bpm >= 92)) return 'driving';   // a little hysteresis around 100
-    const bal = avg.bass / (avg.high + 1e-3);          // bass against highs (raw levels, long average)
-    if (bal > 6) return 'dark';
-    if (bal < 2) return 'bright';
-    return '';
-  }
-  function apCharacter(now) {                          // changes only when the new character holds for 6 s
-    const c = apCharNow();
-    if (c !== ap.charCand) { ap.charCand = c; ap.charSince = now; }
-    if (c !== ap.char && now - ap.charSince > 6000) {
-      ap.char = c;
-      const pref = CHAR[c].lists, cur = $('playlist').value;
-      // a clearly different character: a fitting playlist soon (at most once a minute)
-      if (pref.length && !pref.includes(cur) && (ap.charListAt === undefined || now - ap.charListAt > 60000)) { ap.playlistAt = 0; ap.charListAt = now; }
-      if (c) apSay(T('Music feels {c}', { c: CHAR[c].label }));
-      if (apFxAmt > 0.05 && !fxByHand()) apFxPick();   // effects that fit the new character
+    // a new section of the music (its counter; not the one a silence begins or ends) brings the next variation – like
+    // a drop, with its guards, and no sooner than 20 s after the last turn
+    if (c && d.section !== apMusic.section) {
+      const first = apMusic.section === undefined || apMusic.quiet;
+      apMusic.section = d.section;
+      if (!first && now - (apMusic.turnAt || 0) > 20000 && !ap.busy && !making && mode === 'dream') { apMusic.turnAt = now; apDir.drop(now); }
     }
-    apStyle = ap.char && apFree('prompt') && $('ap_words').checked ? CHAR[ap.char].words + (ap.char === 'driving' && apLevel() >= 0.67 ? ', op art, vivid neon' : '') : '';
+    apMusic.quiet = !c;
+    apStyle = ap.music && ap.hues && apFree('prompt') && $('ap_words').checked ? ap.hues : '';
   }
   // a wild autopilot: speed before quality (1 step, 384 px); back when liveliness goes down or it is switched off
   function apSpeed() {
@@ -4661,7 +4781,7 @@
   }
   function fxCmd(a) {
     if (a === 'off') return fxSet([]);
-    if (a === 'new') return onGrid(() => { apFxPick(true); fxSet(ap.fxSet.slice()); }, 'fx');   // #195: on the grid
+    if (a === 'new') return onGrid(() => { apFxPick(); fxSet(ap.fxSet.slice()); }, 'fx');   // #195: on the grid
     if (FX_NAMES[a]) fxToggle(a);
   }
   let fxTook = false, fxShownKey = null;
@@ -4772,9 +4892,9 @@
   const previewFps = () => outViewers > 0 && !bodyHas('hide') && !bodyHas('stage-only') ? 30 : 0;
   let smoothSentAt = 0;
   // fxFade: each effect's own slow fade (sets change softly); fxAmts: what is drawn – the fade or, if more, the dance (#235)
-  Object.assign(ap, { fxSet: [], fxTarget: {}, fxFade: {}, fxAmts: {}, fxHist: [], fxPhrase: 0, fxSeed: 1, hueDeg: 0, inv: 0, invAt: -1e9 });
-  function apFxPick(byHand) {
-    const L = byHand ? Math.max(0.6, apLevel()) : apLevel(), SOFT = ['waves', 'trails', 'mirror', 'mandala', 'kaleido', 'hue'];
+  Object.assign(ap, { fxSet: [], fxTarget: {}, fxFade: {}, fxAmts: {}, fxHist: [], fxSeed: 1, hueDeg: 0, inv: 0, invAt: -1e9 });
+  function apFxPick() {                                // "🎲 new" on the effects' card: a set by the dice
+    const L = Math.max(0.6, apLevel()), SOFT = ['waves', 'trails', 'mirror', 'mandala', 'kaleido', 'hue'];
     let pool = FX_POOL[ap.char] || FX_POOL[''];
     if (L < 0.55) pool = pool.filter(e => SOFT.includes(e)).concat(pool.some(e => SOFT.includes(e)) ? [] : ['waves', 'trails']);   // calmer: only flowing ones
     const n = 1 + Math.round(2 * clamp((L - 0.3) / 0.7, 0, 1));         // calm: one effect, wild: three
@@ -4792,8 +4912,7 @@
     ap.fxHist = ap.fxHist.concat(set.slice().sort().join('+')).slice(-4);
     const base = L >= 0.67 ? 0.85 : 0.6;               // wild: the effects at full strength
     ap.fxSet = set; ap.fxTarget = Object.fromEntries(set.map(e => [e, base + (1 - base) * Math.random()]));
-    ap.fxSeed = 1 + Math.floor(Math.random() * 1000); ap.fxPhrase = ap.phrase;
-    if (!byHand && apOn() && apFxAmt > 0.05) apSay(T('effects: {e}', { e: set.map(e => FX_NAMES[e]).join(' + ') }));
+    ap.fxSeed = 1 + Math.floor(Math.random() * 1000);
   }
   // ---------- movement shapes the effects (#83): where the hand is, how fast and which way it moves, a whip ----------
   const mf = { x: 0.5, y: 0.5, on: 0, sp: 0, ax: 1, ay: 0, dir: 1, imp: 0, prev: null, prevSp: 0, ptAt: 0, whipAt: 0 };
@@ -4836,7 +4955,9 @@
       fxSet(now, 'auto'); mine.splice(0, mine.length, ...now);
     }
     if (!hand) fxTook = false;
-    const goal = hand ? (mine.length ? +$('fx_amt').value : 0) : apOn() && W > 0 ? clamp(0.75 * W + add * W, 0, 1) : 0;
+    // #366: the chapter names the effect and how strong it is; the music adds a little
+    const chapterFx = apOn() && ap.plan ? ap.plan.targets.fx_amt : 0;
+    const goal = hand ? (mine.length ? +$('fx_amt').value : 0) : chapterFx > 0 ? clamp(chapterFx + 0.5 * add * (0.3 + 0.7 * W), 0, 1) : 0;
     const Lv = hand ? 0.3 + 0.6 * +$('fx_amt').value : apLevel();   // how lively spin, colour and pulse are
     if (hand) ap.fxTarget = Object.fromEntries(mine.map(e => [e, 1]));
     // the pulse: on the music's beats, or – without a beat – on a pulse of its own (faster when wilder);
@@ -4867,7 +4988,6 @@
     }
     apFxAmt += (goal - apFxAmt) * (hand ? 0.08 : 0.03);   // by hand it follows the slider quicker
     if (apFxAmt < 0.01) apFxAmt = goal ? apFxAmt : 0;
-    if (!hand && goal > 0 && !ap.fxSet.length) apFxPick();
     // still hands let the effects fade, fast ones push them up; with no effect on, movement from medium
     // "Direktheit" on brings a light one of its own (colour channels and afterglow), gone when the hand rests
     const moK = 1 - lead + lead * (0.25 + 1.1 * mo2.sp), own = apFxAmt < 0.02 && !document.body.classList.contains('pure') ? clamp((direct - 0.3) / 0.7, 0, 1) * lead * mo2.sp : 0;
@@ -4900,6 +5020,7 @@
     roomLight.dance(dn, danceNow(), now);              // #270: the dance's flash, running pulse and brightness for the LEDs
     recFrame(now, plain ? 1 : look.sc, view.drawn !== drawnBefore);   // #276: the same frame into the recording
     roomLight.tick(now);                               // #212: a dozen times a second, the colour for the room light
+    apLook(now);                                       // #367: once a second, the autopilot looks at its picture
     if ((outViewers || $('syphon').checked) && outWs && outWs.readyState === 1 && now - smoothSentAt > 1000) {
       outWs.send(JSON.stringify({ smooth: plain ? 0 : +tau.toFixed(3), sharp: plain ? 0 : +$('sharpen').value })); smoothSentAt = now;
     }
@@ -4923,7 +5044,8 @@
   }
   requestAnimationFrame(apFxLoop);
   function apGlide() {                                 // the controls slide towards the mood, never jump
-    const t = { ...apTargets(ap.mood, apLevel()), ...DreamApDepth.targets(ap.mood, apLevel()) };
+    const t = apTargets();
+    if (!t) return;
     let moved = false;
     for (const k of apDepthOn() ? [...AP_DREAM, ...AP_DEPTH] : AP_DREAM) {
       const el = $(BIND[k]), shown = +el.value;
@@ -4939,144 +5061,416 @@
       sendCtl({ set: ap.pend, auto: true }); ap.pend = {}; ap.sentAt = performance.now();
     }
   }
-  function apPhraseDue(now) {
-    if (apBeating()) {                                 // beats are coming: every 8 bars
-      const bar = Math.floor(mu.beats / 4);
-      const every = apLevel() >= 0.67 ? 4 : apLevel() < 0.34 ? 16 : 8;   // wild: every 4 bars, calm: every 16
-      if (bar !== ap.lastBar) { ap.lastBar = bar; if (bar % every === 0) return true; }
-      return now - ap.phraseAt > 60000;
-    }
-    return now - ap.phraseAt > apPhraseMs() * (apLevel() >= 0.67 ? 0.5 : apLevel() < 0.34 ? 1.6 : 1);
-  }
   const apFree = (k) => !apHands(k, 120000);
-  async function apPhrase(now) {
-    ap.phrase++; ap.phraseAt = now;
-    const L = apLevel(), r = Math.random;
-    if (!fxByHand() && apFxAmt > 0.05 && ap.phrase - ap.fxPhrase >= (L >= 0.67 ? 1 : 2) && r() < 0.5 + 0.4 * L) apFxPick();
-    if (r() < 0.35 + 0.3 * L) ap.rotSign = -ap.rotSign;
-    ap.zoomSign = r() < 0.15 + 0.15 * (1 - ap.mood) ? -1 : 1;
-    if (apDepthOn()) {                                 // #349: the motif transformed for a phrase or two
-      if (!apFree('body_amt') || !apFree('body_look')) DreamApDepth.taken(apBody, ap.phrase);
-      else {
-        const set = DreamApDepth.phrase(apBody, { phrase: ap.phrase, mood: ap.mood, level: L, looks: apLooks() });
-        apBodySet(set, set && (set.body_amt ? T('transforms the motif for a while') : T('lets the motif be again')));
-      }
-      if (!apFree('depth_move')) DreamApDepth.held(apBody, ap.phrase);         // #350: how the light moves, now and then another way
-      else apBodySet(DreamApDepth.way(apBody, { phrase: ap.phrase, mood: ap.mood, level: L, now: $('depth_move').value }), T('the light moves in another way'));
+  // ---------- #366: the autopilot directs (static/director.js) ----------
+  // It plays the show in chapters – a motif, a style world, a movement of the camera, at most one thing that takes the
+  // motif apart (an effect or the transformed motif), a way of the depth light – as a theme with variations, each
+  // changing one thing; the next chapter is a contrast, and what was used longest ago comes first. The stage asks
+  // twice a second and does what comes back. What a hand holds it leaves alone, and takes it up again at the chapter's
+  // next change of that control.
+  const apDir = DreamDirector.create(), AP_MEMORY = 'dream-director';
+  try { apDir.restore(JSON.parse(localStorage.getItem(AP_MEMORY) || 'null')); } catch (e) { /* no storage, an unknown memory: it begins anew */ }
+  let apMotifList = [], apMotifKey = null, apWorldList = [];
+  const optNames = id => Object.fromEntries([...$(id).options].filter(o => o.value).map(o => [o.value, o.textContent.trim()]));
+  const apWorldFree = () => apFree('world') && apFree('world_to') && apFree('world_mix');
+  const worldAuto = () => +worldBand.state.world_auto || 0;   // Dream wanders through the worlds every … s (0: off) – only then the autopilot leads them
+  for (const ev of ['pointerdown', 'keydown']) $('worldband').addEventListener(ev, () => apManual('world'));   // a hand on the band of worlds
+  // the motifs it plays: every scene of every playlist (the built-in ones, the owner's own, the AI's of this run)
+  async function apMotifs() {
+    const names = [...$('playlist').options].map(o => o.value).filter(n => n && n !== '✨ Surprise'), key = names.join('|');   // (that one is no list: playlists.SURPRISE)
+    if (key === apMotifKey) return;
+    apMotifKey = key;
+    const out = [];
+    for (const n of names) {
+      try {
+        const j = await DreamCommon.playlists.read(n);
+        for (const line of String((j && j.text) || '').split('\n')) { const t = line.split('|')[0].trim(); if (t && !t.startsWith('#')) out.push({ text: t, list: n }); }
+      } catch (e) { /* this list is not there right now */ }
     }
-    if (ap.busy || making) return;
-    // #352: the input makes its own pictures or clips: the autopilot keeps the input and changes only the scene
-    if (autoMakes()) apSay(T('leaves the pictures made by themselves running'));
-    // after a picture, clip, camera or flowtrack: back to the dream, from the picture as it is (no restart)
-    else if (mode !== 'dream') {
-      if (now > ap.holdUntil && apFree('mode')) { srcBy = 'auto'; await setMode('dream', true); apSay(T('back to the dream')); }
-      return;
-    }
-    // now and then a picture or clip of the current scene (rather in calm moments)
-    // (rather in calm moments – but when the music never calms down, it comes anyway, at most a minute later)
-    if (!autoMakes() && $('auto_media').checked && now > ap.mediaAt && apFree('mode') && (ap.mood < 0.6 || r() < 0.3 || now > ap.mediaAt + 60000)) return apMedia();
-    // camera or flowtrack for a while, only if allowed, rather when it is loud
-    if (!autoMakes() && apFree('mode') && ap.mood > 0.45 && r() < 0.12 + 0.12 * L) {
-      const opts = [];
-      if ($('auto_cam').checked) opts.push('cam');
-      if ($('auto_flow').checked && flowOn()) opts.push('flow');
-      if (opts.length) {
-        const m = opts[Math.floor(r() * opts.length)];
-        srcBy = 'auto'; await setMode(m); ap.holdUntil = performance.now() + apPhraseMs() * (1 + Math.floor(r() * 2));
-        apSay(m === 'cam' ? T('camera for a while') : T('light trails for a while')); return;
-      }
-    }
-    if (!apFree('prompt') || !apFree('playlist')) { apSay(T('leaves your prompt as it is')); return; }
-    if (now > ap.playlistAt) return apPlaylist(now);
-    const every = L > 0.66 ? 2 : L > 0.33 ? 3 : 4;     // next scene every 2–4 phrases
-    if (ap.phrase - ap.scenePhrase >= every) { ap.scenePhrase = ap.phrase; onGrid(() => sendCtl({ cmd: 'next' }), 'next'); apSay(T('next scene')); return; }
-    apSay(`Phrase ${ap.phrase}`);
+    if (key === apMotifKey) apMotifList = out;
   }
-  async function apMedia() {
-    const L = apLevel(), r = Math.random;
-    ap.mediaAt = performance.now() + (240000 + r() * 240000) * (1.4 - L);   // the next in ~3–9 minutes
+  // what there is right now: the worlds only while Dream may wander through them and no hand is on them, the depth
+  // effects only when they are included and drawn, a picture style only where the model has them
+  function apCatalog() {
+    const depth = apDepthOn(), B = DreamDepthLight.BODIES, worlds = worldAuto() > 0 && apWorldFree() ? apWorldList : [];
+    apDir.catalog({
+      world: worlds, layer: Object.keys(FX_NAMES), body: depth ? Object.keys(B) : [], light: depth ? DreamDepthLight.WAYS.slice() : [],
+      bodyFor: w => (depth ? DreamApDepth.looksFor(w || shownWorld, B).filter(Boolean) : []),
+      style: $('model').value === 'sdxl-turbo' ? Object.keys(optNames('style')) : [], motifs: apMotifList,
+      names: { world: Object.fromEntries(apWorldList.map(w => [w, WorldBand.name(w)])), layer: FX_NAMES, body: optNames('body_look'), light: optNames('depth_move'), style: optNames('style') },
+    });
+  }
+  // the chapter's motif: the playlist rests (its scenes would change the motif), the prompt blends over, and in
+  // "Dream only" a key picture of it is laid in (#355)
+  function apMotif(v, secs) {
+    if (!apOn() || !apFree('prompt') || !apFree('playlist')) { apDir.forget('prompt'); return; }
+    const set = { prompt: v };
+    if ($('playlist').value) { ap.rested = $('playlist').value; set.playlist = ''; sceneLine = ''; }   // it comes back when the autopilot is switched off
+    apSet(set); softPrompt(secs);
+  }
+  // a style world comes in a soft crossfade of about twelve seconds, stepped here (the eyes and windows follow it)
+  // – never a cut: two worlds that are mixed right now (Dream's own wandering, an earlier crossfade) first go on to
+  // the one the picture is nearer to, from where the mix stands
+  function apWorldTo(w) {
+    const v = WorldBand.view(worldNow), now = performance.now();
+    if (!w || !apWorldList.includes(w) || (v.cur === w && !v.mixing)) { ap.worldGo = null; return; }
+    if (v.mixing) { ap.worldGo = { a: v.a, b: v.b, k: v.mix, dir: w === v.b || (w !== v.a && v.mix >= 0.5) ? 1 : -1, then: w, at: now }; return; }
+    ap.worldGo = { a: v.cur, b: w, k: 0.02, dir: 1, then: w, at: now };
+    apSet({ world: v.cur, world_to: w, world_mix: 0.02 }); ap.worldAt = now;
+  }
+  function apWorldStep(now) {
+    const g = ap.worldGo;
+    if (g && !apWorldFree()) { ap.worldGo = null; return; }   // a hand took the worlds
+    if (g) {
+      g.k = clamp(g.k + g.dir * (now - g.at) / 12000, 0, 1); g.at = now;
+      const end = g.k >= 1 ? g.b : g.k <= 0 ? g.a : null;
+      apSet(end ? WorldBand.tap(apWorldList, end) || { world: end, world_to: end, world_mix: 0 } : { world_mix: +g.k.toFixed(3) }); ap.worldAt = now;
+      if (end) { ap.worldGo = null; if (g.then !== end) apWorldTo(g.then); }
+    // while it leads the worlds, Dream's own wandering waits: told again before its three minutes are over
+    } else if (worldAuto() > 0 && apWorldFree() && apWorldList.length && now - ap.worldAt > 120000) { sendCtl({ set: { world: worldNow.world }, auto: true }); ap.worldAt = now; }
+  }
+  // what may come for a while in "Dream only": a clip or a picture that is there (never one made for it – the dream
+  // stays the show), the camera and the light trails only if allowed
+  function apVisits() {
+    if (mode !== 'dream' || ap.busy || making || !apFree('mode')) return [];
+    const out = [];
+    if ($('auto_media').checked) {
+      if ((clipDeck.lib().clips || []).some(c => c && c.url && !c.temp)) out.push('clip');
+      if (galleryNow.some(g => g.kind !== 'clip')) out.push('picture');
+    }
+    if ($('auto_cam').checked) out.push('cam');
+    if ($('auto_flow').checked && flowOn()) out.push('flow');
+    return out;
+  }
+  async function apVisit() {
+    const opts = apVisits(), r = Math.random;
+    if (!opts.length) return;
+    const what = opts[Math.floor(r() * opts.length)];
     ap.busy = true;
     try {
-      const world = DreamClipPlay.worldOf(worldNow);   // during a crossfade the world it is nearer to
-      const worldClip = DreamClipPlay.pickWorld(clipDeck.lib(), world, r);   // #329: now and then a clip of the shown world
-      if (worldClip && r() < 0.4) {
-        apSay(T('plays a clip of the style world'));
-        srcBy = 'auto'; clipPlay.play(worldClip, 'world:' + world);
-      } else if (galleryNow.length && r() < 0.3) {
-        const g = galleryNow[Math.floor(r() * galleryNow.length)];
-        apSay(g.kind === 'clip' ? T('plays a clip from the gallery') : T('takes a picture from the gallery'));
-        srcBy = 'auto'; await galleryAct(g.id, 'use');
+      if (what === 'clip') {
+        // #329: a clip of the shown world (favourites three times as often), else any that is kept
+        const world = DreamClipPlay.worldOf(worldNow), mine = DreamClipPlay.pickWorld(clipDeck.lib(), world, r);
+        const todo = mine ? { play: mine, from: 'world:' + world } : DreamApInput.rescue({ mode: 'vid', lib: clipDeck.lib(), world, media: true });
+        if (!todo.play) return;
+        apSay(todo.from === 'all' ? T('a clip of the library for a while') : T('a clip of the style world for a while'));
+        srcBy = 'auto'; clipPlay.play(todo.play, todo.from); inputBy('auto');
+      } else if (what === 'picture') {
+        const pics = galleryNow.filter(g => g.kind !== 'clip'), g = pics[Math.floor(r() * pics.length)];
+        apSay(T('a picture from the gallery for a while'));
+        srcBy = 'auto'; ap.feeds = { url: g.url, until: performance.now() + 5000 }; await galleryAct(g.id, 'use');
       } else {
-        const clip = r() < 0.35;
-        apSay(clip ? T('makes a clip from the scene …') : T('makes a picture from the scene …'));
-        srcBy = 'auto'; await make(clip ? 'clip' : 'img', $('prompt').value);
-        if (mode === 'img' || mode === 'vid') apSay(clip ? T('plays the new clip') : T('dreams on the new picture'));
+        srcBy = 'auto'; await setMode(what); inputBy('auto');
+        apSay(what === 'cam' ? T('camera for a while') : T('light trails for a while'));
       }
-      ap.holdUntil = performance.now() + apPhraseMs() * (1 + Math.floor(r() * 2));
+      ap.holdUntil = performance.now() + 20000 + 25000 * r();
     } finally { ap.busy = false; }
   }
-  function apPlaylist(now) {
-    ap.playlistAt = now + (300000 + Math.random() * 300000) * (1.4 - apLevel());   // the next in ~3–10 minutes
-    const cur = $('playlist').value, names = [...$('playlist').options].map(o => o.value).filter(v => v && v !== cur);
-    if (!names.length) return;
-    // mostly one that fits the music's character; driving music and a wild autopilot: rather the psychedelic one
-    const pref = CHAR[ap.char || ''].lists.filter(n => names.includes(n));
-    const pick = a => a[Math.floor(Math.random() * a.length)];
-    const n = ap.char === 'driving' && apLevel() >= 0.67 && names.includes('Psychedelic') && Math.random() < 0.6 ? 'Psychedelic'
-      : pref.length && Math.random() < 0.75 ? pick(pref) : pick(names);
-    $('playlist').value = n; sendCtl({ set: { playlist: n }, auto: true }); ap.scenePhrase = ap.phrase;
-    apSay(T('new playlist: {n}', { n }));
+  const AP_DIR_HANDS = { prompt: ['prompt', 'playlist'], inspire: ['inspire'], world: ['world', 'world_to', 'world_mix'], style: ['style'], depth_move: ['depth_move'], body_look: ['body_look'] };
+  // "next scene" while it directs (the panel, Dream Control, a MIDI button, a movement rule): the next chapter
+  function apNext() { if (!apOn() || !ap.plan) return false; apDir.skip(performance.now()); apSay(T('next chapter')); return true; }
+  // switched off: the playlist that rested while it directed runs again – unless a hand chose otherwise meanwhile
+  function apRest() {
+    keyf.hold(0); anchorDrop();
+    // its own inspirations go with it (a hand's own stay)
+    let mine = ap.inspSet; try { mine = mine || localStorage.getItem('dreamApInspire') || ''; localStorage.removeItem('dreamApInspire'); } catch (e) {}
+    if (mine && inspNow() === mine) apSet({ inspire: '' });
+    if (ap.rested && !$('playlist').value && apFree('playlist') && [...$('playlist').options].some(o => o.value === ap.rested)) apSet({ playlist: ap.rested });
+    ap.rested = '';
+  }
+  // ---------- #368: a language model as the director (director.py) ----------
+  // When the running chapter is well under way and nothing is planned yet, the stage asks Dream for the next chapters:
+  // Claude first, then the local model. What comes back goes through the director's gate (only what this stage has
+  // right now) and is played next; without an answer the rules plan as before – the show never waits. With the
+  // request go the liveliness, what was played, what the look at the picture says, the music's character and, only in
+  // "Dream only", a small picture of the dream itself (never of a camera).
+  const apAsk = { id: 0, at: -1e9, open: false, wish: '', failed: 0 };
+  function apSightSays() {
+    const m = apEye.m, st = apEye.state;
+    if (!m) return '';
+    const flags = st ? Object.keys(st.flags).filter(k => st.flags[k]) : [];
+    return `brightness ${m.luma.toFixed(2)}, contrast ${m.contrast.toFixed(2)}, saturation ${m.sat.toFixed(2)}, hues ${m.colours.toFixed(2)}, fine detail ${m.fine.toFixed(2)}` + (flags.length ? `; ${flags.join(', ')}` : '');
+  }
+  function apPicture(now) {                            // the dream's own picture, small – or nothing
+    // the look's last copy (#367), a second old at most – and only once the dream has been on its own for a minute:
+    // right after a visit of the camera or a clip the loop still carries what that input showed
+    if (mode !== 'dream' || !dreamOnly() || !apEye.px || now - apEye.lookAt > 3000 || now - apEye.backAt < 60000) return '';
+    try {
+      const n = SIGHT.side * SIGHT.read, cv = document.createElement('canvas'); cv.width = cv.height = n;
+      cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(apEye.px), n, n), 0, 0);
+      return cv.toDataURL('image/jpeg', 0.7);
+    } catch (e) { return ''; }
+  }
+  function apPlanAsk(now) {
+    if (!$('auto_plan').checked || apAsk.open && now - apAsk.at < 90000 || now - apAsk.at < 30000) return;
+    if (!apAsk.wish && !apDir.wants(now)) return;
+    apAsk.open = true; apAsk.at = now; apAsk.id++;
+    sendCtl({ director: { ask: { id: apAsk.id, level: +apLevel().toFixed(2), lang: document.documentElement.lang === 'de' ? 'de' : 'en', count: 2,
+      music: apMusicNow() ? DreamMusicDesc.words(apMusicNow()) : '', played: apDir.history(), sight: apSightSays(), wish: apAsk.wish, picture: apPicture(now) } } });
+  }
+  function apPlanned(d) {
+    if (!d || d.id !== apAsk.id) return;               // an answer to an earlier question
+    apAsk.open = false;
+    if (d.state === 'wait' || d.state === 'busy') { apAsk.at = performance.now() - 30000 + 1000 * Math.min(30, +d.retry || 10); return; }
+    apCatalog();
+    if (!apOn()) { apAsk.wish = ''; return; }
+    const got = Array.isArray(d.plan) && d.plan.length && apDir.offer(d.plan, d.by === 'claude' ? 'claude' : 'local', !!apAsk.wish);
+    if (got) { if (apAsk.wish && !apAsk.less) apDir.skip(performance.now()); apAsk.wish = ''; apAsk.less = false; apAsk.failed = 0; return; }
+    if (apAsk.wish) { apWishPlain(apAsk.wish); return; }
+    // nothing came, or nothing this stage can play: the rules plan – and it asks again later and later (1, 2, 4 … 16 min)
+    apAsk.failed++; apAsk.at = performance.now() + Math.min(16, Math.pow(2, apAsk.failed - 1)) * 60000;
+  }
+  function apDirect(now) {
+    apCatalog();
+    const motifFree = apFree('prompt') && apFree('playlist');
+    if (!motifFree) ap.held = true;
+    else if (ap.held) {                                // the hand let go of the motif: its playlist leads the next chapters
+      ap.held = false;
+      if ($('playlist').value) apDir.prefer($('playlist').value);
+      else ap.takeOver = true;                         // a motif typed by hand: the next chapter plays that one
+      apDir.skip(now);
+    }
+    // what a hand has set since the last look is no longer what the director last set
+    for (const [k, hands] of Object.entries(AP_DIR_HANDS)) if (hands.some(h => (ap.manual[h] || 0) > ap.seenAt)) apDir.forget(k);
+    ap.seenAt = performance.now();
+    const res = ap.plan = apDir.step({ now, level: apLevel(), mood: ap.mood, music: apMusicNow() ? DreamMusicDesc.MOODS[ap.music] : null, visits: apVisits().length > 0, prompt: motifNow(), keep: ap.takeOver });
+    ap.takeOver = false;
+    keyf.hold(res.hold);                               // #364: a scene stays a scene
+    {                                                  // … on a painted still as the dream's ground; a wilder autopilot brings new takes sooner
+      const L = apLevel(), z = +ui.zoom.value || 0, r = +ui.rot.value || 0;
+      // (livelier: the still holds less, new takes come sooner and the camera sways over it – the scene keeps moving)
+      anchorTick(now, res.hold > 0.05 ? clamp((0.3 + 0.6 * res.hold) * (1 - 0.15 * L), 0, 0.85) : 0, 20000 - 14000 * L,
+        (Math.abs(z) < 0.002 ? 0.004 + 0.01 * L : Math.sign(z) * clamp(Math.abs(z) * 1.2, 0.004, 0.03)), clamp(r * 0.004, -0.02, 0.02), L);
+    }
+    if (apAsk.wish && now - apAsk.wishAt > 30000) apWishPlain(apAsk.wish);   // no answer in time: the wish is the motif
+    apPlanAsk(now);
+    if (res.fresh && res.say.why) apSay(res.say.why);  // #368: the director's idea, for a few seconds
+    if (res.fresh) { apEye.tried.clear(); apEye.actAt = Math.max(apEye.actAt, now); try { localStorage.setItem(AP_MEMORY, JSON.stringify(apDir.memory())); } catch (e) { /* no storage: it remembers for this page */ } }
+    const set = {};
+    // its own inspirations are remembered across a reload, so that a later chapter without any, or switching off, takes them away
+    const insMine = () => { try { return localStorage.getItem('dreamApInspire') || ''; } catch (e) { return ''; } };
+    if (res.set.inspire) { ap.inspSet = res.set.inspire; try { localStorage.setItem('dreamApInspire', res.set.inspire); } catch (e) {} }
+    else if (res.fresh && !(res.cur && res.cur.inspire && res.cur.inspire.length) && inspNow() && inspNow() === insMine() && apFree('inspire')) apSet({ inspire: '' });
+    for (const [k, v] of Object.entries(res.set)) {
+      if (k === 'fx') continue;                        // the effect is the instant layer's (below), never the hand's field
+      // (a chapter planned before the depth effects were excluded, the wandering switched off or the model changed
+      // still names them: what the catalog no longer has is not set)
+      const free = k === 'prompt' ? motifFree : k === 'inspire' ? motifFree && apFree('inspire') : k === 'world' ? worldAuto() > 0 && apWorldFree()
+        : k === 'body_look' ? apDepthOn() && apFree('body_look') && apFree('body_amt') : k === 'depth_move' ? apDepthOn() && apFree(k)
+        : k === 'style' ? $('model').value === 'sdxl-turbo' && apFree(k) : apFree(k);
+      if (!free) { apDir.forget(k); continue; }
+      if (k === 'prompt') onGrid(() => apMotif(v, res.fresh ? 6 : 10), 'motif');
+      else if (k === 'world') apWorldTo(v);
+      else if (k === 'inspire') { insp = DreamInspire.track(insp, v, performance.now(), true); inspShow(); sendCtl({ set: { inspire: v }, auto: true }); }
+      else set[k] = v;
+    }
+    if (Object.keys(set).length) apSet(set);
+    // the chapter's effect, one at a time; a hand on the effects keeps them, afterwards the chapter's comes again
+    const layer = fxByHand() ? null : res.cur.layer || '';
+    if (layer !== null && layer !== ap.layer) { ap.fxSet = layer ? [layer] : []; ap.fxTarget = layer ? { [layer]: 1 } : {}; ap.fxSeed = 1 + Math.floor(Math.random() * 1000); }
+    ap.layer = layer;
+    if (res.visit) apVisit();
+  }
+  // #365: the autopilot leaves an input: the dream goes on from the picture as it is, and no clip stays "playing" behind it
+  async function apToDream(hard) {
+    const wasVid = mode === 'vid';
+    srcBy = 'auto';
+    await setMode('dream', true, hard);
+    inputBy('');
+    if (wasVid) {                                      // as videoOff: no video stays loaded that the player does not know
+      const v = $('vid');
+      if (v.src.startsWith('blob:')) URL.revokeObjectURL(v.src);
+      v.removeAttribute('src'); v.load(); srcUrl = ''; clipPlay.cleared();
+    }
+  }
+  // #365: "Video" without a clip, "Picture" without a picture (left over from before the start, a clip that was
+  // deleted): never left standing – a clip of the library, or back to the dream. A hand's choice waits its two minutes.
+  function apEmpty(now) {
+    const empty = DreamApInput.empty({ mode, clip: clipPlay.current, picture: srcImage });
+    if (!empty || ap.busy || making || !apFree('mode') || apKeeps()) { ap.emptySince = 0; return; }   // making: its result is on its way
+    if (!ap.emptySince) { ap.emptySince = now; return; }
+    if (now - ap.emptySince < DreamApInput.EMPTY_MS) return;
+    ap.emptySince = 0;
+    const todo = DreamApInput.rescue({ mode, lib: clipDeck.lib(), world: DreamClipPlay.worldOf(worldNow), media: $('auto_media').checked });
+    if (todo.play) {
+      srcBy = 'auto'; clipPlay.play(todo.play, todo.from); inputBy('auto');
+      ap.holdUntil = now + apPhraseMs() * (1 + Math.floor(Math.random() * 2));
+      apSay(T('plays a clip of the library'));
+    } else { apToDream(); apSay(T('nothing to show – back to the dream')); }
+  }
+  // ---------- #367: the autopilot sees its picture (static/apsight.js) ----------
+  // Once a second it looks at what the audience sees, small (a copy read back beside the drawing and averaged down to
+  // 48 × 48 – well under a millisecond a look), and notices mush, a picture gone flat or dark, standstill and repetition. In
+  // "Dream only" it countersteers, one step at a time and each for the rest of the chapter: a fresh key picture of
+  // the motif, without what takes the motif apart, more or less transformation, more movement – and a new chapter
+  // when nothing helped. It says what it saw and what it does. Nothing of the picture leaves the stage.
+  const SIGHT = { side: 48, read: 4, every: 1000, wait: 20000 };   // read: it is read back so many times larger and averaged down
+  const apEye = { track: DreamApSight.create(), at: 0, lookAt: 0, backAt: 0, px: null, away: true, actAt: 0, tried: new Set(), skips: 0, cost: 0, state: null, m: null };
+  // what an advice acts on must be free: a control a hand holds does not move, so the step would only be said
+  const SIGHT_NEEDS = { less_strength: ['strength'], more_strength: ['strength'], more_move: ['zoom', 'drift'], less_layer: [], brighter: [] };
+  const SIGHT_WHY = {
+    'The picture is too dark': () => T('the picture is too dark'), 'The picture is washed out': () => T('the picture is washed out'),
+    'The picture has gone flat': () => T('the picture has gone flat'), 'The picture dissolves into noise': () => T('the picture dissolves into noise'),
+    'The picture keeps coming back': () => T('the picture keeps coming back'), 'The picture has stood still for a long time': () => T('the picture has stood still for a long time'),
+    'The picture stands still': () => T('the picture stands still'),
+  };
+  const SIGHT_DO = { key: () => T('a fresh key picture'), less_layer: () => T('without what takes the motif apart'), less_strength: () => T('less transformation'),
+    more_strength: () => T('more transformation'), more_move: () => T('more movement'), brighter: () => T('brighter'), new_chapter: () => T('a new chapter') };
+  function apLook(now) {                               // every frame, after drawing
+    if (now - apEye.at < SIGHT.every) return;
+    apEye.at = now;
+    // a paused picture, a clip that visits, no new picture from the renderer: not the dream's own doing – it looks away
+    if (!apOn() || !running || mode !== 'dream' || performance.now() - lastT > 5000) { apEye.away = true; return; }
+    const big = SIGHT.side * SIGHT.read, t0 = performance.now(), px = view.pixels(big, big, 'sight');   // the copy the look before asked for
+    if (apEye.away) {                                  // back again: fresh eyes, and the copy asked for before it looked away is old
+      apEye.away = false; apEye.backAt = now; apEye.track = DreamApSight.create(); apEye.tried.clear(); apEye.actAt = now; return;
+    }
+    if (px) { apEye.px = px; apEye.m = DreamApSight.measure(DreamApSight.shrink(px, big, big, SIGHT.read), SIGHT.side, SIGHT.side); apEye.track.add(apEye.m, now - SIGHT.every); apEye.lookAt = now; }
+    apEye.cost += (performance.now() - t0 - apEye.cost) * 0.1;
+  }
+  function apSee(now) {                                // twice a second, with the director
+    if (apEye.away || now - apEye.lookAt > 3 * SIGHT.every) return;   // no fresh look (a hidden window draws nothing): no judgement
+    const st = apEye.state = apEye.track.state(now);
+    if (!dreamOnly() || ap.busy || now < ap.holdUntil) return;
+    const advice = DreamApSight.advise(st);
+    if (!advice.length) { apEye.tried.clear(); apEye.skips = 0; return; }
+    if (now - apEye.actAt < SIGHT.wait) return;        // what it did last needs its time
+    const say = (a, what) => apSay(T('sees: {why} – {what}', { why: (SIGHT_WHY[a.why] || (() => a.why))(), what: SIGHT_DO[what]() }));
+    const fxHeld = apHands('fx') || apHands('fx_amt') || apHands('body_amt') || apHands('body_look');
+    for (const a of advice) {
+      if (apEye.tried.has(a.do) || a.do === 'new_chapter') continue;
+      if (a.do === 'key') {
+        if (keyf.again(now)) { apEye.tried.add('key'); apEye.actAt = now; say(a, 'key'); }
+        return;                                        // one is on its way or laid in: that is the try – look again next time
+      }
+      if ((SIGHT_NEEDS[a.do] || []).some(k => apHands(k)) || ((a.do === 'less_layer' || a.do === 'brighter') && fxHeld)) continue;
+      apEye.tried.add(a.do);
+      if (apDir.sees(a.do)) { apEye.actAt = now; say(a, a.do); return; }
+    }
+    // nothing (more) helps here: on to something else – twice at most, then it waits until the picture is well again
+    // (a cause no chapter changes, like a brightness held low by hand, must not burn through the chapters)
+    if (apEye.skips >= 2 || !apFree('prompt') || !apFree('playlist')) return;
+    apEye.skips++; apDir.sees('new_chapter'); say(advice[0], 'new_chapter');
+    apEye.track = DreamApSight.create(); apEye.tried.clear(); apEye.actAt = now + 2 * SIGHT.wait;   // the new chapter gets a minute
   }
   function apDrop() {
-    const calmD = apCalmF();
+    const calmD = apCalmF(), now = performance.now();
     ap.spike = 1 - calmD; ap.mood = Math.max(ap.mood, 0.85 - 0.5 * calmD);
-    ap.rotSign = -ap.rotSign; ap.zoomSign = 1;          // a drop turns the dream round and pulls it in
-    if (apDepthOn() && apFree('body_amt') && apFree('body_look')) apBodySet(DreamApDepth.drop(apBody, { phrase: ap.phrase, calm: calmD, looks: apLooks() }));   // #349
-    if (apDepthOn() && apFree('depth_move')) apBodySet(DreamApDepth.wayDrop(apBody, { phrase: ap.phrase, calm: calmD, now: $('depth_move').value }));   // #350
-    if (apFxAmt > 0.05) {                              // new effects, and now and then a short negative
-      if (!fxByHand()) apFxPick(); ap.hueDeg = (ap.hueDeg + 120) % 360;
-      if (apLevel() >= 0.6 && performance.now() - ap.invAt > 15000 && Math.random() < 0.5) { ap.inv = 0.85; ap.invAt = performance.now(); }
+    ap.rotSign = -ap.rotSign;                            // a drop turns the effects round
+    if (apFxAmt > 0.05) {                              // the colours turn, and now and then a short negative
+      ap.hueDeg = (ap.hueDeg + 120) % 360;
+      if (apLevel() >= 0.6 && now - ap.invAt > 15000 && Math.random() < 0.5) { ap.inv = 0.85; ap.invAt = now; }
     }
     if (ap.busy || making) return;
-    if (mode !== 'dream' && apFree('mode') && !autoMakes()) { setMode('dream', true, true); apSay(T('drop – back into the dream')); return; }
-    if (apFree('prompt') && apFree('playlist')) {
-      onGrid(() => sendCtl({ cmd: 'next' }), 'next', $('beat_snap').value === 'off' ? 'off' : 'beat');
-      ap.scenePhrase = ap.phrase; apSay(T('drop – break'));
-    }
+    if (mode !== 'dream' && apFree('mode') && !apKeeps()) { apToDream(true); apSay(T('drop – back into the dream')); return; }
+    apDir.drop(now); apSay(T('drop – the next turn'));   // #366: the chapter's next variation now
   }
   function apSay(t) { ap.doing = t; ap.doingAt = performance.now(); }
-  function apStatus() {
-    // the word changes only when the mood is clearly past the border (no flicker between two words)
-    const m = ap.mood, w = ap.word || 'medium';
-    const mood = ap.word = m < (w === 'calm' ? 0.34 : 0.26) ? 'calm' : m > (w === 'wild' ? 0.58 : 0.66) ? 'wild' : 'medium';
-    const lead = tap.on ? T('👆 tap beat') : analyser ? (apBeating() ? T('♪ follows the beat') : T('♪ music without beat')) : T('own beat (no music)');
-    const ch = ap.char ? ' · ' + CHAR[ap.char].label : '';
-    const t = `🤖 ${T(mood)}${ch} · ${lead}` + (ap.speedSaved ? T(' · speed before quality') : '') + (ap.doing ? ' · ' + ap.doing : '');
-    if (t === ap.said) return;
-    ap.said = t; $('autostate').textContent = t;
-    sendCtl({ cmd: 'autostate', arg: { text: t } });
+  // #370: what every panel shows of the autopilot – sent over /ctl as the command `autostate` to all control clients,
+  // on every change and at least every 5 s (a panel opened later has it soon):
+  //   on · level (the slider) · mood (where it is right now, 0..1) · leads: the settings it steers now · held: the
+  //   settings a hand holds, with the seconds until it takes them back · touch: what it has just set (for a flash) ·
+  //   title, part, parts, by ('rules' | 'claude' | 'local'), now, next, why: the chapter · music · text: all of it in a line
+  function apState() {
+    const on = apOn(), now = performance.now(), leads = [], held = {};
+    if (on) for (const [keys, , cond] of AP_MARKS) {
+      if (keys[0] === 'playlist' || keys[0] === 'quality' || keys[0] === 'size' || (cond && !cond())) continue;
+      for (const k of keys) {
+        if (k === 'fx' || k === 'fx_beat') continue;   // the effects are the stage's own: `fx_amt` stands for them
+        const left = Math.max(...keys.map(h => ap.manual[h] ? AP_HOLD(h) - (now - ap.manual[h]) : 0));
+        if (left > 0) held[k] = Math.ceil(left / 1000); else leads.push(k);
+      }
+    }
+    const say = on && ap.plan && ap.plan.say || null;
+    return { on, level: +apLevel().toFixed(2), mood: +(+ap.mood || 0).toFixed(2), leads, held,
+      ...(ap.touch && now - ap.touchAt < 1500 ? { touch: ap.touch } : {}),
+      ...(say ? { title: say.title, part: say.part, parts: say.parts, by: say.by || 'rules', now: say.now, next: say.next || '', why: say.why || '' } : {}),
+      music: on && ap.music ? (MUSIC_NAMES[ap.music] || (() => ap.music))() : '', text: on ? ap.said : '' };
   }
+  function apTell() {
+    const st = apState(), key = JSON.stringify({ ...st, held: Object.keys(st.held), mood: 0 });
+    if (key === ap.toldKey && performance.now() - (ap.toldAt || 0) < 5000) return;
+    ap.toldKey = key; ap.toldAt = performance.now();
+    sendCtl({ cmd: 'autostate', arg: st });
+    // the panel's own picture of the chapter: its title, its parts as a row of lights, now and next – little to read
+    const box = $('apnow'); box.hidden = !st.title; $('autostate').hidden = !!st.title;   // the line only while there is no chapter to show
+    if (st.title) {
+      $('apnow_title').textContent = (st.by === 'claude' ? '✦ ' : '') + st.title; $('apnow_title').title = st.why || '';
+      $('apnow_now').textContent = st.now; $('apnow_now').title = st.now; $('apnow_next').textContent = st.next; $('apnow_next').title = st.next;
+      const row = $('apparts'); while (row.children.length < st.parts) row.append(document.createElement('u')); while (row.children.length > st.parts) row.lastChild.remove();
+      [...row.children].forEach((u, i) => { u.className = i + 1 < st.part ? 'done' : i + 1 === st.part ? 'on' : ''; });
+    }
+  }
+  function apStatus() {
+    // the word is the slider's (#370: the mood breathes around it – a word that says "medium" at "wild" misleads)
+    const L = apLevel(), mood = L < 0.34 ? 'calm' : L < 0.67 ? 'medium' : 'wild';
+    const lead = tap.on ? T('👆 tap beat') : analyser ? (apBeating() ? T('♪ follows the beat') : T('♪ music without beat')) : T('own beat (no music)');
+    const ch = ap.music ? ' · ' + (MUSIC_NAMES[ap.music] || (() => ap.music))() : '';
+    // #366: the chapter, where it stands, what it does now and what comes; what just happened for a few seconds
+    const say = ap.plan && ap.plan.say, chapter = say ? ` · ${say.by === 'claude' ? '✦ ' : ''}“${say.title}” ${say.part}/${say.parts}: ${say.now}` + (say.next ? ' · ' + T('then: {t}', { t: say.next }) : '') : '';
+    const doing = ap.doing && performance.now() - ap.doingAt < 8000 ? ap.doing : '';
+    const t = `🤖 ${T(mood)}${ch} · ${lead}` + (ap.speedSaved ? T(' · speed before quality') : '') + chapter + (doing ? ' · ' + doing : '');
+    // below the preview: short – the chapter and what just happened; all of it under the pointer
+    ap.short = (say ? `🤖 ${say.by === 'claude' ? '✦ ' : ''}“${say.title}” ${say.part}/${say.parts}` : `🤖 ${T(mood)}`) + (doing ? ' · ' + doing : '');
+    if (t !== ap.said) { ap.said = t; $('autostate').textContent = t; }
+    apTell();
+  }
+  // #370: a wish – typed in the panel or sent by another panel (`{"cmd": "wish", "arg": {"text"}}`, never a guest). The
+  // language model plans the next chapter from it and it begins at once; without a model the wish is the next motif.
+  function apWish(text) {
+    text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+    if (!text) return;
+    if (!apOn()) { apSet({ prompt: text }); return; }  // no autopilot: it is simply the motif
+    apSay(T('wish: {t}', { t: text })); apAsk.less = false;
+    for (const k of ['prompt', 'inspire', 'playlist']) delete ap.manual[k];   // the wish is the hand's newer word: it does not wait for an older grip on the motif
+    if ($('auto_plan').checked) { apAsk.wish = text; apAsk.wishAt = performance.now(); apAsk.at = -1e9; apAsk.open = false; apAsk.failed = 0; }
+    else apWishPlain(text);
+  }
+  // #371: not this – the chapter ends now; a language model is told to go somewhere else entirely
+  function apLess() {
+    const title = ap.plan && ap.plan.say && ap.plan.say.title || '';
+    apDir.skip(performance.now()); apSay(T('not this – on to something else'));
+    if ($('auto_plan').checked && title && !apAsk.wish) { apAsk.wish = `something entirely different from “${title}”: another subject, another place, another element, another picture language, another mood`; apAsk.wishAt = performance.now(); apAsk.at = -1e9; apAsk.open = false; apAsk.failed = 0; apAsk.less = true; }
+  }
+  function apShow(keys) {                              // the rows flash, the other panels hear it as `touch`
+    ap.touch = keys; ap.touchAt = performance.now();
+    for (const [ks, el] of AP_MARKS) if (ks.some(k => keys.includes(k))) { const e = el(); if (!e) continue; e.classList.remove('aptouch'); void e.offsetWidth; e.classList.add('aptouch'); e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); setTimeout(() => e.classList.remove('aptouch'), 1500); }
+    ap.toldKey = ''; apTell();
+  }
+  function apWishPlain(text) {                         // (an answer that still comes is no longer wanted)
+    const less = apAsk.less; apAsk.less = false;
+    apAsk.wish = ''; apAsk.id++; apAsk.open = false;
+    if (!apOn() || less) return;
+    apSet({ prompt: text }); ap.takeOver = true; apDir.skip(performance.now());
+  }
+  $('ap_wish').addEventListener('keydown', e => { if (e.key === 'Enter' && $('ap_wish').value.trim()) { apWish($('ap_wish').value); $('ap_wish').value = ''; } });
   function apTick() {
     const on = apOn(), now = performance.now();
     document.body.classList.toggle('auto-on', on);
     $('autobtn').setAttribute('aria-pressed', String(on));
     $('autobtn').textContent = on ? T('🤖 Autopilot: ON') : '🤖 Autopilot';
     if (!on) {
-      apStyle = ''; apSpeed();
-      if (ap.wasOn) { ap.wasOn = false; ap.said = ''; $('autostate').textContent = T('Off – “🤖 Autopilot” below the preview switches it on.'); sendCtl({ cmd: 'autostate', arg: { text: T('Autopilot off') } }); }
+      apStyle = ''; apSpeed(); apAsk.wish = ''; apAsk.less = false;
+      if (ap.wasOn) { ap.wasOn = false; apRest(); ap.said = ''; ap.plan = null; ap.worldGo = null; ap.layer = null; apDir.reset(); $('autostate').textContent = T('Off – “🤖 Autopilot” below the preview switches it on.'); ap.said = T('Autopilot off'); sendCtl({ cmd: 'autostate', arg: { ...apState(), text: ap.said } }); ap.said = ''; $('apnow').hidden = true; $('autostate').hidden = false; }
       return;
     }
     if (!ap.wasOn) {                                   // just switched on
-      ap.wasOn = true; ap.phraseAt = now; ap.scenePhrase = ap.phrase; ap.mood = apMoodGoal();
-      ap.mediaAt = now + 90000 * (1.5 - apLevel());
-      ap.playlistAt = $('playlist').value ? now + 240000 : 0;
-      apSay($('playlist').value ? T('takes over') : T('takes over and chooses a playlist'));
+      ap.wasOn = true; ap.mood = apMoodGoal(); ap.held = false; ap.layer = null; ap.worldAt = now;
+      ap.takeOver = true; apDir.reset(); apDir.skip(now);   // its first chapter keeps the motif that shows
+      apEye.track = DreamApSight.create(); apEye.tried.clear(); apEye.actAt = now;   // #367: it looks with fresh eyes
+      apMotifs(); apSay(T('takes over'));
     }
     if (running) {
       ap.mood += (apMoodGoal() - ap.mood) * 0.05; ap.spike *= 0.9;
       apCharacter(now); apSpeed();
+      apDirect(now); apSee(now);
       apGlide();
-      if (apPhraseDue(now)) apPhrase(now);
+      apWorldStep(now);
+      apEmpty(now);
+      // after a visit (or a hand's input that had its two minutes): back to the dream, from the picture as it is
+      if (mode !== 'dream' && !ap.busy && !making && now > ap.holdUntil && apFree('mode') && !apKeeps()) {
+        ap.busy = true; apToDream().finally(() => { ap.busy = false; }); apSay(T('back to the dream'));
+      }
     }
     apStatus();
   }
@@ -5122,22 +5516,33 @@
     if (c === 'rec') recCmd(String(arg));              // #276: from the panel, Dream Control or a MIDI button
     if (c === 'dance_lab') danceLab.show();
     if (c === 'tap') tapBeat();                       // from the phone or a MIDI button
+    if (c === 'wish' && arg && typeof arg === 'object') apWish(arg.text);   // #370
+    // #371: the window "Direction" – show these controls (a flash, nothing is set), more of this chapter, not this one
+    if (c === 'apshow' && arg && Array.isArray(arg.keys)) apShow(arg.keys.filter(k => typeof k === 'string').slice(0, 6));
+    if (c === 'apmore' && apOn() && ap.plan) apSay(apDir.again(performance.now()) ? T('more of this') : T('next chapter'));
+    if (c === 'apless' && apOn() && ap.plan) apLess();
+    if (c === 'next') apNext();                        // #366: Dream had no scene to go to (no playlist runs while the autopilot directs)
     if (c === 'relieve') relieve();                    // #152: from Dream Control (guests cannot send it)
     if (c === 'relieve_undo') relieveUndo();
     if (c === 'relieve_ask') { rel.sent = ''; relShow(); }
     if (c === 'tapoff') tapOff();
     if (c === 'fx' && arg) fxCmd(String(arg));             // a MIDI button: one effect on/off, all off, a new set
+    if (c === 'make' && arg) apManual('mode');       // #365: made on the phone: the input waits for it
     if (c === 'make' && arg) make(arg.kind === 'clip' ? 'clip' : 'img', (arg.prompt || '').trim() || $('prompt').value, /^\/media\/g-[0-9a-f]+\.jpg$/.test(arg.start || '') ? arg.start : null);
     if (c === 'restart') restartDream();
     if (c === 'flash') wake = Math.max(wake, 0.5 + 0.5 * (+arg || 0.5));             // sensor whip: a light pulse
-    if (c === 'jolt') { mu.jolt = 0.6 + 0.6 * (+arg || 0.5); mu.joltDir = -mu.joltDir; }   // sensor whip: a turn
-    if (c === 'imgclear') $('imgclear').click();
+    if (c === 'jolt') { handJolt = 0.6 + 0.6 * (+arg || 0.5); mu.joltDir = -mu.joltDir; }   // by hand: a fixed share, not the music's sensitivity   // sensor whip: a turn
+    if (c === 'imgclear') { inputHand(); $('imgclear').click(); }
     if (c === 'gallery_removed' && arg && (mode === 'img' || mode === 'vid') && (arg.urls || []).includes(srcUrl)) {   // #142
       (mode === 'vid' ? $('vidclear') : $('imgclear')).click();            // dreams on from the current picture
       srcUrl = '';
     }
-    if (c === 'vidclear') $('vidclear').click();
-    if (c === 'clip' && arg) { if (arg.op === 'play') { srcBy = 'hand'; autoMake.hand(performance.now()); stackClip = ''; } clipPlay.command(arg); }   // #329: Dream Control's clip deck
+    if (c === 'vidclear') { inputHand(); $('vidclear').click(); }
+    if (c === 'clip' && arg) {
+      if (arg.op === 'play') { autoMake.hand(performance.now()); stackClip = ''; }
+      inputHand();                                     // #365
+      clipPlay.command(arg);
+    }   // #329: Dream Control's clip deck
     if (c === 'qr') guestCode();
     if (c === 'calm') calm = true;                     // nobody in front of Dreamy Eyes – the dream calms down
     if (c === 'wake') { calm = false; wake = 1; }      // someone came
@@ -5147,10 +5552,14 @@
       // setMode (not origSetMode): the phone shows the new source too
       autoMake.hand(performance.now(), (stackNow.find(g => g.url === arg.url) || {}).id);   // #352: fed in by hand (or a picture made by hand): it stays a while
       stackClip = '';
+      // #365: the autopilot's own picture or clip (it is making or feeding one right now) – or a hand's, which it leaves a while
+      const f = ap.feeds, mine = apOn() && f && (f.make ? makeFeeds : f.url === arg.url && performance.now() < f.until);
+      if (mine && !f.make) ap.feeds = null;
+      const chosen = () => { if (mine) inputBy('auto'); else inputHand(); };   // once the input has changed
       srcUrl = arg.url; srcFrom = arg.url.startsWith('/media/g-') ? 'gallery' : 'phone';
-      if (arg.kind === 'img') { const img = new Image(); img.onload = () => { srcImage = img; last = null; setMode('img'); srcHint(); renderGallery(galleryNow); renderStack(); }; img.src = arg.url; }
-      else if (arg.clip && arg.clip.url === arg.url) clipPlay.play(arg.clip, 'all');      // #329: a clip made from the dream
-      else clipPlay.playUrl(arg.url, srcFrom === 'phone' ? T('Video from the phone') : T('Video'));
+      if (arg.kind === 'img') { const img = new Image(); img.onload = () => { srcImage = img; last = null; setMode('img'); chosen(); srcHint(); renderGallery(galleryNow); renderStack(); }; img.src = arg.url; }
+      else if (arg.clip && arg.clip.url === arg.url) { clipPlay.play(arg.clip, 'all'); chosen(); }      // #329: a clip made from the dream
+      else { clipPlay.playUrl(arg.url, srcFrom === 'phone' ? T('Video from the phone') : T('Video')); chosen(); }
     }
   }
   // #216: "↺ Reset" – the server glides the picture's settings to their defaults and takes it back for a few seconds
@@ -5169,7 +5578,7 @@
       const m = JSON.parse(ev.data);
       measureMe(m); if (m.measure) measureShow(null, m.measure.ms); if (m.measure_result) measureShow(m.measure_result);   // #180
       if (m.feeds) { feedsNow = m.feeds; if (!m.feeds.cam && devFrame) { devFrame.close(); devFrame = null; } chips(); feedShow(); }
-      if (m.playlists) fillPlaylists(m.playlists);
+      if (m.playlists) { fillPlaylists(m.playlists); if (apOn()) apMotifs(); }
       if (m.cloud) showCloud(m.cloud);                 // #176: pushed by the server
       if (m.wled) { ledShow(m.wled); if (m.wled.found) ledFound(m.wled.found); }   // #212
       if (m.hue) { hueCard.show(m.hue); if (m.hue.found) hueCard.found(m.hue.found); }   // #272
@@ -5177,6 +5586,7 @@
       if (m.depth) { depthCard.show(m.depth); depthModel = m.depth.model; }            // #344, #348
       if (m.rec) { recCard.show(m.rec); recNow = m.rec; chips(); }   // #276; #358: its symbol
       if (m.claude) claudeCard.show(m.claude);         // #294
+      if (m.director) apPlanned(m.director);            // #368: the chapters a language model planned
       if (m.words) claudeCard.words(m.words);          // #207: which way wrote the words
       if (m.library) clipDeck.changed(m.library);     // #329
       if (m.wish) wishCard.show(m.wish);               // #296
@@ -5187,15 +5597,17 @@
       if (m.stack) { stackNow = m.stack; renderStack(); }
       if (m.schema) sliders.schema(m.schema);          // #216
       if (m.worlds) worldBand.worlds(m.worlds);             // #224
+      if (Array.isArray(m.worlds)) apWorldList = m.worlds.filter(w => typeof w === 'string');   // #366: the worlds the autopilot may lead through
       if (m.world_drift) worldBand.drift(m.world_drift);
       if (m.reset) resetMsg(m.reset);
       if (m.state && 'inspire' in m.state) insp = DreamInspire.track(insp, m.state.inspire, performance.now(), false);
       if (m.set && 'inspire' in m.set) insp = DreamInspire.track(insp, m.set.inspire, performance.now(), true);   // #291
       if ((m.set && 'inspire' in m.set) || (m.state && 'inspire' in m.state)) inspShow();
       if (m.state) applyState(m.state);
-      if (m.set && m.by) Object.keys(m.set).forEach(apManual);     // changed by hand on the phone, MIDI, …
+      if (m.set && m.by && m.by !== 'drift') Object.keys(m.set).forEach(apManual);     // changed by hand on the phone, MIDI, … (#366: not Dream's own wandering through the worlds)
       if (m.set && m.by) { if ('flow_kind' in m.set) flowHand('kind'); if ('flow_short' in m.set) flowHand('short'); }   // #252: … is the hand's, not the automatic's
       if (m.set) applyState(m.set);
+      if (m.set && 'mode' in m.set && m.by && !NO_HAND.includes(m.by)) inputHand();   // #365: the input chosen on the phone
       if (m.set && m.by) softPrompt();                 // #211: a prompt changed by hand blends in
       else if (m.set || m.state) promptWas = promptNow();
       if (m.cmd) onCmd(m.cmd, m.arg, m.by);
