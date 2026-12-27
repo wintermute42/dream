@@ -53,6 +53,9 @@ command line for now, #231) via `dream-cloud`.
   `tests/js/director.test.mjs`) says what to set, the stage (`apDirect` in `static/index.html`) does it and leaves
   alone what a hand holds. Which input the autopilot keeps and what it does with an empty one is `static/apinput.js`.
   A new feature the autopilot should play gets its place in the director's chapter, never a dice roll in the stage.
+  #374: a drop is staged – in a break the director's `step` gets `brk` (the chapter stands, `sparse` thins the
+  picture out), `dropAhead` names what a big drop brings so the stage paints its still ahead (`apReady`), and
+  `drop(now, { big })` turns to the next part or chapter, which the stage cuts in (`dropCut`); a short drop is an accent.
   #367: it looks at its own picture – `static/apsight.js` (pure: measures of a small picture, a tracker with flags,
   advice; `tests/js/apsight.test.mjs`; its thresholds are measured on the live dream, not on painted pictures), read
   back beside the drawing (`view.pixels(…, 'sight')`) and averaged down; the stage acts on the advice in "Dream only"
