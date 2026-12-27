@@ -17,7 +17,8 @@
   const pick = (table, key, otherwise = '') => { const f = table.get(key); return typeof f === 'function' ? f() : otherwise; };
 
   const WHAT = new Map([['check', () => T('the sign-in check')], ['wish', () => T('the Claude field')], ['question', () => T('the Claude field')],
-    ['voice', () => T('spoken prompt')], ['playlist', () => T('AI playlist')], ['energy', () => T('calm and wild')]]);
+    ['voice', () => T('spoken prompt')], ['playlist', () => T('AI playlist')], ['energy', () => T('calm and wild')],
+    ['director', () => T('the director')]]);
   const SAY = new Map([
     ['off', () => T('Off – Dream asks no one; voice and playlists use the local model.')],
     ['unknown', () => T('Not asked yet. “Check the sign-in” tries it without cost.')],
@@ -30,7 +31,8 @@
     ['error', () => T('The last request went wrong – Dream carries on without it.')]]);
 
   // #207: which way wrote the words – the request, why not Claude, how Ollama is
-  const FOR = new Map([['voice', () => T('spoken prompt')], ['playlist', () => T('AI playlist')], ['energy', () => T('calm and wild')]]);
+  const FOR = new Map([['voice', () => T('spoken prompt')], ['playlist', () => T('AI playlist')], ['energy', () => T('calm and wild')],
+    ['director', () => T('the director')]]);   // #368
   const OLLAMA = new Map([
     ['starting', () => T('Language model starting …')],
     ['noinstall', () => T('Ollama is not installed (brew install ollama).')],

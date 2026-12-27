@@ -38,6 +38,8 @@ async def next_scene(force=False):
     else:
         scenes, journey, fade = playlists.playlist(lists.get(name))
         if not scenes:
+            if force:                           # #366: no playlist runs – the stage's autopilot goes to its next chapter
+                await hub.broadcast({"cmd": "next"})
             return
     wait = hub.live.get("scene_secs") or max(5, int(hub.state["interval"]))
     if not force and time.time() - hub.live["scene_at"] < wait:
