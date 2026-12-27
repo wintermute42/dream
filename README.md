@@ -934,6 +934,12 @@ without a tap:
 - **Hand and autopilot:** a picture, clip or file you choose by hand is shown like any other: without the zoom pull it
   stays its 15 s (a clip 30 s), with the zoom pull until the camera has arrived in its spot. While the input makes its own pictures the autopilot keeps
   the input – no “back to the dream”, no camera, no pictures of its own – and only changes the scene and the playlist.
+  That holds for an input you chose yourself: an input the autopilot went to (its clip, its picture, the camera)
+  it always leaves again, and nothing is made by itself for that visit (#365). “Video” without a clip or “Picture”
+  without a picture – left over from before a restart or a reload, or after a clip was deleted – never stays with the
+  autopilot on: within two seconds it plays a clip of the library (of the shown style world first; only with “Make
+  pictures & clips” ticked) or goes back to the dream. An input you chose by hand it leaves alone for its two minutes;
+  that you chose it is remembered on this device, so a reload keeps an input with its pictures made by themselves.
   A ✨ Picture by hand meanwhile waits until the one being made is done (“Already computing”).
 - “Now running” says “(made by itself)”.
 
