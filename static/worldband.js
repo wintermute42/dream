@@ -40,11 +40,13 @@
     mushroom: () => T('Magic mushrooms – glowing caps, mycelium and spores, everything breathes in neon'),
     organic: () => T('Organic – ferns unrolling, blossoms opening, cells dividing, leaves and veins breathing'),
   };
-  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const plain = w => String(w).charAt(0).toUpperCase() + String(w).slice(1);   // a world without a line of its own: its name as it is
-  const name = w => (has(NAMES, w) ? NAMES[w]() : plain(w));
-  const short = w => (has(SHORT, w) ? SHORT[w]() : name(w));
-  const about = w => (has(ABOUT, w) ? ABOUT[w]() : name(w));
+  // looked up in Maps: a world's name that came over the line never reaches an object's own properties
+  const names = new Map(Object.entries(NAMES)), shorts = new Map(Object.entries(SHORT)), abouts = new Map(Object.entries(ABOUT));
+  const word = (map, w, otherwise) => { const f = map.get(w); return typeof f === 'function' ? f() : otherwise(w); };
+  const name = w => word(names, w, plain);
+  const short = w => word(shorts, w, name);
+  const about = w => word(abouts, w, name);
   // the drift's paces: seconds per world (the setting "world_auto"; 0 is off)
   const PACES = [[300, () => T('slow')], [120, () => T('calm')], [45, () => T('lively')]];
   const PACE = 120;
@@ -74,7 +76,7 @@
   // … and where a key takes the mix from where it stands: the arrows by 2 %, Page Up and Down by 10 %, Home and End
   // to either world (null: not a key of the slider)
   const MIX_KEYS = { ArrowRight: 0.02, ArrowUp: 0.02, ArrowLeft: -0.02, ArrowDown: -0.02, PageUp: 0.1, PageDown: -0.1 };
-  const mixKey = (mix, key) => (key === 'Home' ? 0 : key === 'End' ? 1 : has(MIX_KEYS, key) ? clamp01(clamp01(mix) + MIX_KEYS[key]) : null);
+  const mixKey = (mix, key) => (key === 'Home' ? 0 : key === 'End' ? 1 : Object.hasOwn(MIX_KEYS, key) ? clamp01(clamp01(mix) + MIX_KEYS[key]) : null);
   const MIX_EVERY = 66;                                // ms between two words to Dream while a hand drags: about 15 a second
   // The switch and the pace: the setting "world_auto" to ask for. `last`: the pace it had when it was last on.
   const auto = (on, last) => (on ? (last > 0 ? last : PACE) : 0);

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dream · Panel in three levels</title>
+<link rel="icon" type="image/svg+xml" href="/static/icons/logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/icons/favicon-32.png">
+<link rel="stylesheet" href="/static/sliders.css">
+<link rel="stylesheet" href="/static/statusbar.css">
+<link rel="stylesheet" href="/static/ui/ui.css">
+<link rel="stylesheet" href="/static/clipdeck.css">
+<link rel="stylesheet" href="/static/signs.css">
+<link rel="stylesheet" href="/static/qrbox.css">
+<link rel="stylesheet" href="/static/compute.css">
+<link rel="stylesheet" href="/static/dancepanel.css">
+<link rel="stylesheet" href="/static/movecard.css">
+<link rel="stylesheet" href="/static/claudecard.css">
+<link rel="stylesheet" href="/static/worldband.css">
+<link rel="stylesheet" href="/static/panel/panel.css">
+<script src="/static/i18n.js"></script>
+<script src="/static/common.js"></script>
+<script src="/static/reloadnote.js" data-page="panel"></script>
+<script src="/static/sliders.js"></script>
+<script src="/static/resting.js"></script>
+<script src="/static/consolecore.js"></script>
+<script src="/static/statusbar.js"></script>
+<script src="/static/inspire.js"></script>
+<script src="/static/wishcard.js"></script>
+<script src="/static/claudecard.js"></script>
+<script src="/static/clipplay.js"></script>
+<script src="/static/clipdeck.js"></script>
+<script src="/static/bodycard.js"></script>
+<script src="/static/hoverview.js"></script>
+<script src="/static/signs.js"></script>
+<script src="/static/reccard.js"></script>
+<script src="/static/measure.js"></script>
+<script src="/static/qrbox.js"></script>
+<script src="/static/linkbox.js"></script>
+<script src="/static/stagelink.js"></script>
+<script src="/static/worldband.js"></script>
+<script src="/static/compute.js"></script>
+<script src="/static/morph.js"></script>
+<script src="/static/travel.js"></script>
+<script src="/static/fx.js"></script>
+<script src="/static/depthlight.js"></script>
+<script src="/static/dancemoves.js"></script>
+<script src="/static/dancefaders.js"></script>
+<script src="/static/dance.js"></script>
+<script src="/static/dancemap.js"></script>
+<script src="/static/movement.js"></script>
+<script src="/static/movecard.js"></script>
+<script src="/static/flowprofile.js"></script>
+<script src="/static/poi.js"></script>
+<script src="/static/dancepanel.js"></script>
+<script src="/static/ledcard.js"></script>
+<script src="/static/huecard.js"></script>
+<script src="/static/starcard.js"></script>
+<script src="/static/wearcard.js"></script>
+<script src="/static/knobbox.js"></script>
+</head>
+<body>
+<!-- #372: the panel in three levels, beside the old panel. static/index.html is the stage: it runs in the
+     picture's place here (?embed=1) while no window of its own is open.
+     What is where is static/panel/levels.js; the page is drawn by static/panel/panel.js from that table and the
+     settings' schema. One fixed screen from 1440 × 900 on; nothing shows or hides by itself. -->
+<div id="app"></div>
+<div id="tip" role="tooltip"></div>
+<!-- the question before a cloud GPU starts (common.js, askCloudStart): it costs money -->
+<dialog id="startdlg" aria-labelledby="startdlg-text" aria-describedby="startdlg-note">
+  <p id="startdlg-text"></p>
+  <p id="startdlg-note" class="hint"></p>
+  <div class="row"><button type="button" class="btn on" id="startdlg-alt"></button>
+    <button type="button" class="btn" id="startdlg-only"></button>
+    <button type="button" class="btn" id="startdlg-cancel">Cancel</button></div>
+</dialog>
+<script type="module" src="/static/panel/panel.js"></script>
+</body>
+</html>

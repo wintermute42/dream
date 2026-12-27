@@ -258,19 +258,19 @@ SETTINGS: dict[str, Setting] = {
     # how bright (a MIDI fader can move it; the master and its blackout act on top) and whether it pulses on the beat
     "wled": flag(False, label="Room light (WLED)"),
     "wled_host": text("", clean=_host, label="WLED device (address)"),
-    "wled_amt": num(1.0, 0.0, 1.0, target=True, step=0.05, label="Room light: brightness", fmt="pct"),
+    "wled_amt": num(1.0, 0.0, 1.0, target=True, step=0.01, label="Room light: brightness", fmt="pct"),
     "wled_beat": flag(True, label="Room light pulses on the beat"),
     # #272: Hue lamps take the dream's colour as a mood (hue.py): on/off, the bridge's address, how bright (a MIDI fader
     # can move it; the master and its blackout act on top) and which lamps and rooms
     "hue_lamps": flag(False, label="Hue lamps"),
     "hue_bridge": text("", clean=_host, label="Hue Bridge (address)"),
-    "hue_lamps_amt": num(1.0, 0.0, 1.0, target=True, step=0.05, label="Hue lamps: brightness", fmt="pct"),
+    "hue_lamps_amt": num(1.0, 0.0, 1.0, target=True, step=0.01, label="Hue lamps: brightness", fmt="pct"),
     "hue_lamps_sel": text("", clean=_hue_items, own=True, label="Hue lamps and rooms"),
     # #271: star projectors (Smart Life / Tuya) take the dream's colour as their nebula's (stars.py): on/off, how bright
     # (a MIDI fader can move it; the master and its blackout act on top), which ones, and whether their laser (the
     # stars) shines – a playlist scene can switch it (laser=on|off)
     "stars": flag(False, label="Star projectors dream along"),
-    "stars_amt": num(1.0, 0.0, 1.0, target=True, step=0.05, label="Projector strength", fmt="pct"),
+    "stars_amt": num(1.0, 0.0, 1.0, target=True, step=0.01, label="Projector strength", fmt="pct"),
     "stars_sel": text("", clean=_star_ids, own=True, label="Star projectors that dream along"),
     "star_laser": flag(True, label="Laser (stars) on"),
     "pose": flag(False, label="Pose shapes the figure"),        # the dancer's skeleton (flowtrack) shapes the figure

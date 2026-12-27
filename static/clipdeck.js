@@ -489,8 +489,8 @@
       mSub.textContent = has ? (now.id ? listName(lib, now.from) + ' · ' : '') + ORDER[cfg.clip_order].name() : any ? T('▶ plays from the library') : T('The library is empty');
       mThumb.textContent = '';
       const th = now.thumb || (c && c.thumb);
-      const thUrl = P.sameOrigin(th);                    // only Dream's own pictures
-      if (thUrl) { const im = el('img'); im.alt = ''; im.src = thUrl; mThumb.append(im); }
+      const thUrl = P.sameOrigin(th);                    // only Dream's own pictures: always a path of this address
+      if (thUrl) { const im = el('img'); im.alt = ''; im.src = '/./' + thUrl.slice(1); mThumb.append(im); }
       const f = now.dur ? Math.min(1, now.t / now.dur) : 0;
       mFill.style.width = (100 * f).toFixed(1) + '%';
       const playing = has && !now.paused;

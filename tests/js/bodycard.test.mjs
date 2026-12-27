@@ -113,7 +113,7 @@ test('one line for every state, with its German', () => {
 
 test('the choices are the same in the settings, the stage and the cards, each with its picture', () => {
   const listed = name => [...settings.match(new RegExp(name + ' = \\(([^)]*)\\)'))[1].matchAll(/"(\w+)"/g)].map(m => m[1]);
-  const cards = [...page.match(/box: \$\('bodylooks'\)[\s\S]*?names: (\[\[[\s\S]*?\]\])/)[1].matchAll(/\['(\w*)'/g)].map(m => m[1]);
+  const cards = require('../../static/bodycard.js').LOOKS.map(l => l[0]);
   assert.deepEqual(listed('BODY_LOOKS'), Object.keys(DL.BODIES)); assert.deepEqual(cards, ['', ...Object.keys(DL.BODIES)]);
   for (const n of ['world', ...Object.keys(DL.BODIES)]) assert.ok(existsSync(at(`static/body/${n}.webp`)), n);
 });
