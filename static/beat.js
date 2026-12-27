@@ -20,8 +20,15 @@
 //   is "the one"
 // - phrases: per bar the loudness of the four bands and a crash on the one; a clear change between the two bars before
 //   and after a bar line is a section boundary; their distances give the phrase length (4, 8 or 16 bars)
-// - break: the kicks and highs on the beats far below their usual strength for a bar; the beats are only held then.
-//   Drop: in a break, a kick on a beat as strong and loud as before it – it is the one and starts a phrase
+// - break: the kicks and highs on the beats far below their usual strength for a bar; the beats are only held then
+//   (and never moved to off-beat hi-hats until the bass is back). What a usual beat is (strength, kick, bass level) is
+//   learned 8 beats behind: the beats that fade into a break are never learned, so the measure stays the one from
+//   before it. A "break" with the bass at full level for 8 bars was none (a bass line came in under a dry kick): it
+//   ends and the strength is learned anew. Where a break began gives the drop to expect: 8 bars on, on the phrase grid
+//   when that is known, then every 8 bars (#377).
+//   Drop: in a break, a kick on a beat as strong and loud as before it – it is the one and starts a phrase. A softer
+//   drop (the bass near its level from before, far above the break's own, a kick with it) counts once a kick and the
+//   bass come again on the next beat: it is told a beat late, naming the one it came on
 // - a tap series (tap tempo) sets tempo and phase directly, its first tap counts as the one, and the tempo stays near
 //   the tapped one (the music only moves the phase)
 (function (root) {
@@ -31,6 +38,8 @@
   // music beating; latency: how late an onset shows in the spectrum (null: from the FFT size)
   const DEFAULTS = { sampleRate: 48000, fftSize: 2048, minBpm: 60, maxBpm: 180, prefBpm: 120, prefLo: 80, prefHi: 160,
     hop: 10, windowMs: 8000, holdMs: 20000, latency: null };
+  // #377: what a usual beat is, is learned LAG beats behind; a softer drop has its bass at most SOFT_DB under the usual
+  const LAG = 8, SOFT_DB = 9;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const mod = (a, n) => ((a % n) + n) % n;
 
@@ -63,7 +72,7 @@
       this.bars = []; this.nov = []; this.bounds = []; this.phraseBars = 8; this.phraseAnchor = null; this.phraseConfidence = 0;
       this.tapLock = null; this.taps = []; this.tapCount = 0; this.audioAt = -1e9;
       this.weakRun = 0; this.inBreak = false; this.breakBeats = 0; this.breakOver = -1e9;
-      this.strengthRef = 0; this.kickRef = 0; this.kickLevel = null; this.refCount = 0;
+      this.strengthRef = 0; this.kickRef = 0; this.kickLevel = null; this.refCount = 0; this.lag = []; this.fullRun = 0; this.over = 0;
       this.pending = []; this.dt = 16; this.lastT = null; this.procAt = null;
     }
     get bpm() { return 60000 / this.period; }
@@ -77,7 +86,8 @@
 
     /** one analyser frame: spectrum in dB (getFloatFrequencyData, fftSize/2 values), t in ms. Returns the events due
      *  by now: { type: 'beat', t, beat, beatInBar, downbeat, barInPhrase, phraseStart, held, bpm, confidence },
-     *  { type: 'break' }, { type: 'breakend' } and { type: 'drop', t, beat }. */
+     *  { type: 'break' }, { type: 'breakend' } and { type: 'drop', t, beat, late, bars, off } (t, beat: the one it came
+     *  on; late: told a beat later; bars: how long the break was; off: beats from the expected drop). */
     push(spec, t) {
       if (this.started == null) this.started = t;
       if (this.lastT != null) this.dt += (clamp(t - this.lastT, 1, 100) - this.dt) * 0.05;
@@ -231,7 +241,9 @@
       if (sal < 0.25) return;                                   // a break: keep the prediction (tempo hold)
       if (Math.abs(e) < 0.2 * P) {
         this.next += 0.12 * e; this.period += 0.01 * e; this.offCount = Math.max(0, this.offCount - 1);
-      } else if (++this.offCount >= 15) {                       // off for 1.5 s: lock anew
+      } else if ((!this.inBreak || this.recent.some(f => f.low >= this.kickLevel - 4)) && ++this.offCount >= 15) {
+        // off for 1.5 s: lock anew – in a break only once the bass is as loud as before (off-beat hi-hats must not
+        // move the beat half a beat; a mix bringing in the next track off the held beat must)
         this.next += e; this.offCount = 0;
         if (this.next <= this.lastBeatAt + 0.5 * P) this.next += P;
       }
@@ -295,19 +307,54 @@
       this.weakRun = this.strengthRef && s < 0.5 * this.strengthRef ? this.weakRun + 1 : 0;
       if (!this.inBreak) {
         if (this.intervals.length >= 8 && this.strengthRef && c.beat - this.breakOver >= 8) {
-          const last = this.intervals.slice(-4), m4 = last.reduce((a, x) => a + x.raw, 0) / 4;
+          const last = this.intervals.slice(-3).concat(c), m4 = last.reduce((a, x) => a + x.raw, 0) / 4;
           if (last.length === 4 && m4 < 0.55 * this.strengthRef && last.every(x => x.raw < 0.9 * this.strengthRef)) {
-            this.inBreak = true; this.breakBeats = 0; this.pending.push({ type: 'break', t: c.t, beat: c.beat });
+            this.inBreak = true; this.breakBeats = 0; this.fullRun = 0; this.breakBass = null; this.soft = null;
+            let b0 = this.intervals.length - 3;                  // where the weak beats began
+            const weak = i => this.intervals[i].raw < 0.55 * this.strengthRef && this.intervals[i].beat === this.intervals[i + 1].beat - 1;
+            while (b0 > 0 && weak(b0 - 1)) b0--;
+            const first = b0 >= 0 && b0 < this.intervals.length ? this.intervals[b0].beat : c.beat - 3;
+            this.weakFrom = first;
+            const inBar = mod(first - this.down, 4);
+            this.breakFrom = first - (inBar > 1 ? inBar - 4 : inBar);             // the nearest bar line
+            this.expectBeat = this.breakFrom + 32;
+            if (this.phraseAnchor != null && this.phraseConfidence >= 0.5) {   // the phrase grid is known: its line from 7 bars on
+              const k = Math.ceil((this.breakFrom + 28 - this.phraseAnchor) / 32);
+              this.expectBeat = this.phraseAnchor + 32 * k;
+            }
+            this.pending.push({ type: 'break', t: c.t, beat: c.beat });
           }
         }
-        if (!this.inBreak && s < 3 * (this.strengthRef || s)) {   // a mean at first, then a slow average
-          const a = Math.max(0.05, 1 / ++this.refCount);
-          this.strengthRef = this.strengthRef ? this.strengthRef + (s - this.strengthRef) * a : s;
-          this.kickRef = this.kickRef ? this.kickRef + (c.kickRaw - this.kickRef) * a : c.kickRaw;
-          this.kickLevel = this.kickLevel != null ? this.kickLevel + (c.bassDb - this.kickLevel) * 0.05 : c.bassDb;   // dB
+        if (this.inBreak) this.lag = [];                          // what faded into the break is never learned
+        else if (s < 3 * (this.strengthRef || s)) {               // a mean at first, then a slow average, LAG beats behind
+          this.over = 0; this.lag.push(c);
+          while (this.lag.length > (this.refCount < 8 ? 0 : LAG)) this.learn(this.lag.shift());
+        } else if (this.relearn && ++this.over >= 8) {                     // learned anew from a drone: far too low
+          this.strengthRef = 0; this.refCount = 0; this.lag = []; this.over = 0;
         }
+        if (this.refCount >= 32) this.relearn = false;
       } else {
         this.breakBeats++;
+        if (c.beat > this.expectBeat + 4) this.expectBeat += 32;   // no drop on the expected line: the next 8 bars
+        // a softer drop: the bass back near its level from before the break, far above the break's own, a kick with it,
+        // and the bass still there a beat later – it is told a beat late, but it is told
+        const cand = this.soft;
+        this.soft = null;
+        if (cand && cand.beat === c.beat - 1 && c.bassDb >= this.kickLevel - SOFT_DB && c.kickRaw >= 0.35 * this.kickRef) {
+          this.dropAt(cand.beat, cand.t, true); return;
+        }
+        if (this.breakBeats >= 2 && this.breakBass != null && c.bassDb >= this.kickLevel - SOFT_DB &&
+            c.kickRaw >= 0.4 * this.kickRef && c.bassDb >= this.breakBass + 8) this.soft = { beat: c.beat, t: c.t };
+        // the break's own bass: it follows the quieter beats at once, louder ones only slowly
+        this.breakBass = this.breakBass == null ? c.bassDb
+          : Math.min(this.breakBass + 0.5, Math.max(this.breakBass - 3, c.bassDb));
+        // the bass at full level for 8 bars: no break (a bass line under a dry kick) – learn the strength anew
+        this.fullRun = this.kickLevel != null && c.bassDb >= this.kickLevel - 6 ? this.fullRun + 1 : 0;
+        if (this.fullRun >= 32) {
+          this.inBreak = false; this.breakOver = c.beat; this.strengthRef = 0; this.refCount = 0; this.lag = [];
+          this.relearn = true;
+          this.pending.push({ type: 'breakend', t: c.t, beat: c.beat }); return;
+        }
         const last = this.intervals.slice(-4), m4 = last.reduce((a, x) => a + x.raw, 0) / last.length;
         // the drums came back softly: the break ends without a drop
         if (this.breakBeats >= 4 && m4 > 0.8 * this.strengthRef && last.filter(x => x.raw > 0.6 * this.strengthRef).length >= 3) {
@@ -315,18 +362,34 @@
         }
       }
     }
+    // what a usual beat is: its strength, its kick and the bass level on it (dB; a beat far quieter counts only a little)
+    learn(c) {
+      const s = c.raw, a = Math.max(0.05, 1 / ++this.refCount);
+      this.strengthRef = this.strengthRef ? this.strengthRef + (s - this.strengthRef) * a : s;
+      this.kickRef = this.kickRef ? this.kickRef + (c.kickRaw - this.kickRef) * a : c.kickRaw;
+      if (this.kickLevel == null) this.kickLevel = c.bassDb;
+      else this.kickLevel += (c.bassDb - this.kickLevel) * (c.bassDb >= this.kickLevel - 6 ? 0.05 : 0.005);   // (the volume down)
+    }
     // drop: in a break, a strong kick right on a beat. It is the one and starts a phrase; it comes as an event at once,
     // within the first beat.
     dropCheck(t, kick, low) {
-      if (!this.inBreak || !this.locked || this.breakBeats < 2 || t - this.lastBeatAt > 150 + this.latency) return;
+      if (!this.inBreak || !this.locked || this.breakBeats < 2) return;
+      const near = t - this.lastBeatAt <= 150 + this.latency;
+      const sf = this.soft;                               // a softer drop: the bass still there on the next beat
+      // (a kick of its own after that beat, not the tail of the first)
+      if (sf && near && this.beat === sf.beat + 1 && t >= this.lastBeatAt + this.latency && kick >= 0.35 * this.kickRef &&
+          low >= this.kickLevel - SOFT_DB) { this.dropAt(sf.beat, sf.t, true); return; }
       // as sudden and as loud as the kicks before the break (a pad or the room's noise may flicker in the bass band too,
       // but not that loud)
       if (kick < 0.9 * this.kickRef || low < this.kickLevel - 4) return;
-      const j = this.beat;
-      this.inBreak = false; this.weakRun = 0; this.breakOver = j;
+      if (near) this.dropAt(this.beat, this.lastBeatAt, false);
+    }
+    // the drop on beat j (at ms): the one, a phrase starts
+    dropAt(j, at, late) {
+      this.inBreak = false; this.weakRun = 0; this.breakOver = j; this.soft = null;
       this.hint = j; this.down = mod(j, 4); this.downConfidence = 1;
       this.boundary(j, true);
-      this.pending.push({ type: 'drop', t: this.lastBeatAt, beat: j });
+      this.pending.push({ type: 'drop', t: at, beat: j, late, bars: (j - this.weakFrom) / 4, off: j - this.expectBeat });
     }
 
     downbeat(c) {
@@ -419,12 +482,17 @@
     }
     // the tempo was set anew (a tap, or another tempo took over): what a usual beat sounds like is learned anew
     newTempo() {
-      this.strengthRef = 0; this.refCount = 0; this.breakOver = this.beat;
+      this.strengthRef = 0; this.refCount = 0; this.lag = []; this.breakOver = this.beat;
       if (this.inBreak) { this.inBreak = false; this.pending.push({ type: 'breakend', t: this.lastBeatAt, beat: this.beat }); }
+    }
+    /** in a break: when the drop is likely ({ beat, t (ms), bars: how long the break will have been }) */
+    expectAt() {
+      return { beat: this.expectBeat, t: this.lastBeatAt + (this.expectBeat - this.beat) * this.period, bars: (this.expectBeat - this.breakFrom) / 4 };
     }
     /** what the panel shows */
     state() {
       return { locked: this.locked, bpm: this.bpm, confidence: this.confidence, tapped: !!this.tapLock, inBreak: this.inBreak,
+        expect: this.inBreak ? this.expectAt() : null,
         beatInBar: this.beatInBar(), barInPhrase: this.barInPhrase(), phraseBars: this.phraseBars,
         downConfidence: this.downConfidence, phraseConfidence: this.phraseAnchor == null ? 0 : this.phraseConfidence };
     }
@@ -434,7 +502,8 @@
   // at(unit, fn, key): unit 'off'/'now' runs at once; 'beat', 'bar' or 'phrase' on the next such boundary of the
   // tracker. Without a running beat it runs at once, and it never waits longer than one unit (plus a little): a lost
   // beat must not swallow an action. Pressed just after a boundary (up to 250 ms, at most 45 % of a beat) it counts as
-  // meant for that boundary and runs at once – also a drop, which the tracker hears within its first beat. A job with
+  // meant for that boundary and runs at once – also a drop, which the tracker hears within its first beat (or one beat
+  // later for a softer drop: `drop(ev)` then runs what waits). A job with
   // a key replaces a waiting job with the same key (two presses of "next" give one change).
   class BeatGrid {
     constructor(tracker, { grace = 250 } = {}) { this.tr = tracker; this.jobs = []; this.grace = grace; this.last = {}; }
@@ -459,6 +528,11 @@
       if (ev.downbeat) this.last.bar = ev.t;
       if (ev.phraseStart) this.last.phrase = ev.t;
       this.run(j => j.unit === 'beat' || (j.unit === 'bar' && ev.downbeat) || (j.unit === 'phrase' && ev.phraseStart));
+    }
+    /** feed a drop of the tracker: it is the one and starts a phrase – also when it is told a beat late (#377) */
+    drop(ev) {
+      this.last.beat = this.last.bar = this.last.phrase = ev.t;
+      this.run(() => true);
     }
     /** every frame: run what waited too long, or everything when the beat is gone */
     poll(now) { this.run(j => !this.tr.locked || now >= j.due); }

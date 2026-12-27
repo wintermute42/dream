@@ -2482,7 +2482,7 @@
         mu.period = beatTr.period; beatNow(ev.t, opts, ev); beatGrid.beat(ev); beatShow(ev);
         if (tap.on) mu.ivs = Array(8).fill(beatTr.period);
       } else if (ev.type === 'break') { mu.inBreak = 1; mu.events.push('break'); apMusic.desc.event('break', performance.now()); }
-      else if (ev.type === 'drop') musicDrop(opts);
+      else if (ev.type === 'drop') { beatGrid.drop(ev); musicDrop(opts); }
     }
   }
   function beatShow(ev) {                             // the dot of this beat in the bar; held through a break: pale
@@ -2496,7 +2496,9 @@
     if (!st.locked) return analyser ? T('Listening for the beat …') : '';
     if (st.tapped && !analyser) return T('Tap beat (no music)');
     return T('Beat {c} % sure · the one {d} % · phrase {n} bars ({p} %)', { c: st.tapped ? 100 : pc(st.confidence),
-      d: pc(st.downConfidence), n: st.phraseBars, p: pc(st.phraseConfidence) }) + (st.inBreak ? ' · ' + T('beat held (break)') : '');
+      d: pc(st.downConfidence), n: st.phraseBars, p: pc(st.phraseConfidence) }) + (st.inBreak ? ' · ' + T('beat held (break)') : '')
+      // #377: where the drop is likely – the break's phrase line
+      + (st.expect && st.expect.beat > beatTr.beat ? ' · ' + T('drop expected in {n} bars', { n: Math.ceil((st.expect.beat - beatTr.beat) / 4) }) : '');
   }
   // ---------- tap tempo (#71): tap in time (button, T, phone, MIDI) ----------
   // From 2 taps tempo and beat stand (median of the last up to 8 gaps) and the first tap of a series is the one
