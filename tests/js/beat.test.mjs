@@ -48,14 +48,23 @@ function music({ bpm, bars, style, sections = [], seed = 5, noiseDb = 12 }) {
   const buf = new Float32Array(Math.ceil((beats[beats.length - 1] + 2) * SR));
   for (let bar = 0; bar < bars; bar++) {
     const sec = sections.find(s => bar >= s.from && bar < s.from + s.bars) || {}, st = STYLES[sec.style || style];
-    const at = s => downbeats[bar] + s * P / 4 + (r() - 0.5) * 0.006;
+    const at = s => downbeats[bar] + (sec.shift || 0) + s * P / 4 + (r() - 0.5) * 0.006;
+    // a section may play quieter (gain), without its bass line or its kick, or off the beat by `shift` seconds (a mix);
+  // a break may keep its hi-hats, hold a bass drone, or have one lone kick or one boom with a long tail on its first beat
+    const g = sec.gain == null ? 1 : sec.gain;
     if (sec.drums !== false) {
-      st.kick.forEach(s => kick(buf, at(s), 0.9, r));
-      st.snare.forEach(s => noise(buf, at(s), 0.5, r, 22, 0.15, 190));
-      st.hat.forEach(s => noise(buf, at(s), 0.17, r, 70, 0.7));
-      if (bar % 8 === 0) noise(buf, at(0), 0.27, r, 2.5, 0.5);                   // a crash on the phrase
-      st.bass.forEach(s => tone(buf, at(s), P / 2, ROOTS[bar % 4], 0.28));
-    } else [4, 5, 6].forEach(m => tone(buf, downbeats[bar], 4 * P, ROOTS[bar % 4] * m, 0.05));   // a pad in the break
+      if (sec.kick !== false) st.kick.forEach(s => kick(buf, at(s), 0.9 * g, r));
+      st.snare.forEach(s => noise(buf, at(s), 0.5 * g, r, 22, 0.15, 190));
+      st.hat.forEach(s => noise(buf, at(s), 0.17 * g, r, 70, 0.7));
+      if (bar % 8 === 0) noise(buf, at(0), 0.27 * g, r, 2.5, 0.5);               // a crash on the phrase
+      if (sec.bass !== false) st.bass.forEach(s => tone(buf, at(s), P / 2, ROOTS[bar % 4], 0.28 * g));
+    } else {
+      [4, 5, 6].forEach(m => tone(buf, downbeats[bar], 4 * P, ROOTS[bar % 4] * m, 0.05));   // a pad in the break
+      if (sec.lone && bar === sec.from) kick(buf, at(0), 0.9 * sec.lone, r);
+      if (sec.hats) st.hat.forEach(s => noise(buf, at(s), 0.12, r, 70, 0.7));     // hi-hats go on through the break
+      if (sec.drone) tone(buf, downbeats[bar], 4 * P, ROOTS[0], 0.3);             // a bass drone under the break
+      if (sec.boom && bar === sec.from) { kick(buf, at(0), 0.9 * sec.boom, r); tone(buf, at(0), 2 * P, ROOTS[0], 0.3); }   // one boom with a long tail
+    }
   }
   // the room: a short echo cloud, crowd noise, a microphone without deep bass
   let rms = 0; for (let i = 0; i < buf.length; i += 11) rms += buf[i] * buf[i]; rms = Math.sqrt(rms / (buf.length / 11));
@@ -178,6 +187,95 @@ test('a 4-bar break: the beat is held through it, break and drop are heard, the 
   assert.ok(fmeasure(song.beats, got.beats) > 0.9, 'beats overall');
   const after = t => t > b1 - 0.2 && t < song.beats[song.beats.length - 1] + 0.2;
   assert.ok(fmeasure(song.downbeats.filter(after), got.downbeats.filter(after), 0) > 0.9, 'the one after the drop');
+});
+
+// #377: what real tracks taught (measured on electronic tracks that stay private; these songs only rebuild the cases)
+test('a break that fades in: a lone soft kick in it is no drop, the real drop is', () => {
+  // the drums thin out over two bars before they stop: what a usual beat is was learned before, not from the fade
+  const song = music({ bpm: 132, bars: 30, style: 'house', seed: 11, sections: [{ from: 12, bars: 1, gain: 0.6 }, { from: 13, bars: 1, gain: 0.35 },
+    { from: 14, bars: 4, drums: false }, { from: 18, bars: 1, drums: false, lone: 0.45 }, { from: 19, bars: 3, drums: false }] });
+  const got = run(song), b1 = song.downbeats[22];
+  const drops = got.events.filter(e => e.type === 'drop');
+  assert.equal(drops.length, 1, `one drop: ${drops.map(e => e.at.toFixed(2))}`);
+  assert.ok(Math.abs(drops[0].t / 1000 - b1) < 0.07, `on the one: ${drops[0].t / 1000} vs ${b1}`);
+  assert.equal(drops[0].late, false);
+});
+
+test('a dry kick, then the bass line comes in: no break that never ends', () => {
+  // the kick sounds weaker in the bass band once a bass line plays under it; that is no break for minutes
+  const song = music({ bpm: 128, bars: 44, style: 'house', seed: 12, sections: [{ from: 0, bars: 12, bass: false }, { from: 32, bars: 4, drums: false }] });
+  const got = run(song), P = 60 / 128, inBass = song.downbeats[12];
+  const brk = got.events.filter(e => e.type === 'break' && e.at > inBass && e.at < song.downbeats[32]);
+  for (const b of brk) {
+    const end = got.events.find(e => (e.type === 'breakend' || e.type === 'drop') && e.at > b.at);
+    assert.ok(end && end.at - b.at < 10 * 4 * P, `the break at ${b.at.toFixed(1)} s ends within 10 bars`);
+  }
+  const drop = got.events.find(e => e.type === 'drop' && e.at > song.downbeats[32]);
+  assert.ok(drop && Math.abs(drop.t / 1000 - song.downbeats[36]) < 0.07, 'the real break and drop later are heard');
+});
+
+test('an 8-bar break: the drop is expected on the phrase line, and its length is told', () => {
+  const song = music({ bpm: 126, bars: 36, style: 'house', seed: 13, sections: [{ from: 16, bars: 8, drums: false, hats: true }] });
+  const bt = new BeatTracker({ sampleRate: SR, fftSize: 2048 }), P = 60 / 126, b1 = song.downbeats[24];
+  let expect = null, drop = null;
+  for (const f of frames(song.audio, 60)) for (const e of bt.push(f.db, f.t)) {
+    if (e.type === 'break') expect = bt.state().expect;
+    if (e.type === 'drop') drop = e;
+  }
+  assert.ok(expect, 'expected when the break is heard');
+  assert.ok(Math.abs(expect.t / 1000 - b1) < 1.1 * P, `expected ${(expect.t / 1000).toFixed(2)} s, came ${b1.toFixed(2)} s`);
+  assert.ok(Math.abs(expect.bars - 8) <= 0.25, `8 bars: ${expect.bars}`);
+  assert.ok(drop && Math.abs(drop.bars - 8) <= 0.5, `the drop tells the break's length: ${drop && drop.bars}`);
+  assert.ok(Math.abs(drop.off) <= 1, `on the expected beat: ${drop.off}`);
+});
+
+test('a drop softer than the music before the break is still heard, a beat late', () => {
+  const song = music({ bpm: 130, bars: 30, style: 'house', seed: 16, sections: [{ from: 12, bars: 4, drums: false, hats: true }, { from: 16, bars: 14, gain: 0.5 }] });
+  const got = run(song), P = 60 / 130, b1 = song.downbeats[16];
+  const drop = got.events.find(e => e.type === 'drop');
+  assert.ok(drop, 'heard');
+  assert.ok(Math.abs(drop.t / 1000 - b1) < 0.07, `it names the one: ${drop.t / 1000} vs ${b1}`);
+  assert.ok(drop.late && drop.at - b1 < P + 0.2, `a beat late: ${(drop.at - b1).toFixed(2)} s`);
+});
+
+test('the volume turned down for good: a later break and drop are still heard', () => {
+  const song = music({ bpm: 128, bars: 56, style: 'house', seed: 15, sections: [{ from: 40, bars: 4, drums: false }, { from: 10, bars: 46, gain: 0.35 }] });
+  const got = run(song), b1 = song.downbeats[44];
+  const drop = got.events.find(e => e.type === 'drop' && e.at > song.downbeats[40]);
+  assert.ok(drop && Math.abs(drop.t / 1000 - b1) < 0.07, `drop on the one: ${drop && drop.t / 1000} vs ${b1}`);
+});
+
+test('a bass drone under a break: the drop and a later break and drop are still heard', () => {
+  const song = music({ bpm: 128, bars: 60, style: 'house', seed: 17, sections: [{ from: 12, bars: 16, drums: false, drone: true },
+    { from: 44, bars: 4, drums: false }] });
+  const got = run(song), drop = got.events.find(e => e.type === 'drop' && e.at > song.downbeats[44]);
+  assert.ok(drop && Math.abs(drop.t / 1000 - song.downbeats[48]) < 0.07, `the later drop on the one: ${drop && drop.t / 1000} vs ${song.downbeats[48]}`);
+});
+
+test('a mix brings the music back off the held beat: the beat moves to it', () => {
+  const P = 60 / 128, song = music({ bpm: 128, bars: 40, style: 'house', seed: 18, sections: [{ from: 12, bars: 4, drums: false, hats: true },
+    { from: 16, bars: 24, shift: P / 2 }] });
+  const got = run(song), from = song.downbeats[20];
+  assert.ok(fmeasure(song.beats.map(t => t + P / 2), got.beats, from) > 0.9, 'the beats on the new grid');
+});
+
+test('one softer boom with a long bass tail in a break is no drop', () => {
+  const song = music({ bpm: 128, bars: 30, style: 'house', seed: 19, sections: [{ from: 12, bars: 4, drums: false, hats: true },
+    { from: 16, bars: 1, drums: false, hats: true, boom: 0.5 }, { from: 17, bars: 3, drums: false, hats: true }] });
+  const got = run(song), drops = got.events.filter(e => e.type === 'drop');
+  assert.equal(drops.length, 1, `one drop: ${drops.map(e => e.at.toFixed(2))}`);
+  assert.ok(Math.abs(drops[0].t / 1000 - song.downbeats[20]) < 0.07, 'the real one');
+});
+
+test('grid: what waits for the bar or phrase runs on a drop told a beat late', () => {
+  const bt = new BeatTracker(), grid = new BeatGrid(bt);
+  bt.locked = true; bt.period = 500;
+  let ran = 0;
+  grid.at('phrase', () => ran++, 'x', 1000);
+  grid.drop({ type: 'drop', t: 1500, beat: 7, late: true });
+  assert.equal(ran, 1);
+  grid.at('bar', () => ran++, 'y', 1600);              // pressed just after the drop: for that drop
+  assert.equal(ran, 2);
 });
 
 test('tap as a correction: drum & bass tapped at 174 BPM from the one', () => {
