@@ -15,7 +15,9 @@
                            motifs: [{ text, list }], names: { world: { key: label }, … }, bodyFor: world => [looks] }
      d.step(ctx)           ctx: { music ({ motifs, palette, moves, layers, light } of the music's character, #369), now (ms), level, mood (0..1, the music's or the autopilot's own wave), visits (bool),
                                   prompt (the motif that shows now), keep (true: the next chapter keeps that motif –
-                                  the autopilot takes over what is there) }
+                                  the autopilot takes over what is there), brk (#374: in a break – { k: 0..1 how
+                                  near the drop is }: the chapter's time stands, nothing changes, the picture thins
+                                  out and tightens towards the drop; falsy: no break) }
                            → { targets: { strength, mix, zoom, rot, hue, drift, depth_light, depth_lines, depth_tempo,
                                           body_amt, fx_amt },          numbers the sliders glide to
                                set: { prompt, inspire, world, style, depth_move, body_look, fx },   only what changed
@@ -26,7 +28,12 @@
      d.prefer(list, n)     the next n chapters take their motifs from this list (a playlist a hand chose)
      d.offer(chapters, by) chapters planned elsewhere (Claude, the local model) – played before the rules plan again
      d.wants(now)          → true when a plan from elsewhere would be taken now (the queue is empty, the chapter half over)
-     d.drop(now)           the music's drop: the next variation now
+     d.drop(now, { big })  the music's drop (#374) – big (after a break of six bars or more): the next part on the
+                           drop, or the next chapter when this one is past its middle or has no part left, with a
+                           peak that lifts the arc for a few seconds; a short drop: nothing changes here (an accent
+                           is the stage's) → 'part' | 'chapter' | ''
+     d.dropAhead(now)      → { how, motif }: what a big drop would bring now (the stage paints its still in the break)
+     d.turn(now)           a new section of the music: the next variation now (never in a break)
      d.skip(now)           the next chapter now
      d.sees(advice)        what the look at the picture advises: 'key' | 'less_layer' | 'less_strength' | … (#367)
      d.memory() / d.restore(m)   what was played – kept by the stage across restarts
@@ -54,6 +61,7 @@
   };
   // layers that take the motif apart: of these and a transformed motif (body) a chapter has one at a time, never two
   const ABSTRACT = ['kaleido', 'mandala', 'mirror', 'tunnel', 'feedback', 'raster', 'rgb', 'pixel', 'glitch'];
+  const PEAK_MS = 9000;                 // #374: how long the peak of a big drop lifts the arc
   const SEE_STRENGTH = [0.07, 0.14];   // #367: one step of more or less transformation after a look at the picture, and the most
   const LINE_WAYS = ['rings', 'grid', 'waves', 'scan'];   // ways of the light that also draw the patterns along the contours
   const MOVE_NAMES = { still: () => T('the camera stands'), drift: () => T('a slow drift'), pull: () => T('a pull inwards'), push: () => T('a push outwards'),
@@ -283,11 +291,23 @@
     };
   }
 
+  // #374: the break – the picture thins out (fewer effects, less light, a quieter camera, less transformation) and a
+  // slow pull inwards tightens towards the drop (k: 0 the break began … 1 the drop is due). Liveliness says how far:
+  // calm hardly changes anything. Only numbers – nothing flashes.
+  function sparse(t, L, k) {
+    const s = 0.1 + 0.8 * clamp(L, 0, 1), q = clamp(+k || 0, 0, 1);
+    return { ...t,
+      strength: clamp(t.strength - 0.12 * s, 0.2, 0.7), mix: clamp(t.mix + 0.2 * s, 0.15, 0.75),
+      zoom: clamp(t.zoom * (1 - 0.8 * s) + s * (0.002 + 0.008 * q), -0.04, 0.06), rot: t.rot * (1 - 0.85 * s), drift: t.drift * (1 - 0.5 * s),
+      hue: t.hue * (1 - 0.7 * s), depth_light: t.depth_light * (1 - 0.7 * s), depth_lines: t.depth_lines * (1 - 0.8 * s),
+      depth_tempo: Math.max(0.5, t.depth_tempo * (1 - 0.5 * s)), body_amt: t.body_amt * (1 - 0.6 * s), fx_amt: t.fx_amt * (1 - 0.85 * s) };
+  }
+
   function create(o = {}) {
     const rnd = o.rnd || Math.random;
     let cat = { world: [], layer: [], body: [], light: [], style: [], motifs: [], names: {}, bodyFor: null };
     const st = { ch: null, by: '', at: 0, dur: 0, part: -1, cur: null, sign: 1, n: 0, sent: {}, gave: {}, queue: [], next: null, visited: false,
-      used: {}, motifs: [], less: {}, bias: { strength: 0, move: 0 }, prefer: null, hist: [] };
+      used: {}, motifs: [], less: {}, bias: { strength: 0, move: 0 }, prefer: null, hist: [], stepAt: 0, brkWas: false, peak: -Infinity, ctx: {} };
     const name = (kind, v) => ((cat.names || {})[kind] || {})[v] || v;
     // what was used longest ago comes first; never-used first of all; among equals the dice
     const age = (kind, v) => { const u = (st.used[kind] || {})[v]; return u === undefined ? 1e9 : st.n - u; };
@@ -421,10 +441,26 @@
       st.next = q ? { c: fit(q.c, clamp(+ctx.level || 0, 0, 1), cat), by: q.by } : { c: plan(ctx), by: 'rules' };
     }
     const parts = () => (st.ch ? st.ch.variations.length + 1 : 1);
+    function nextPart(now) {
+      if (!st.ch) return;
+      const n = parts(), into = (st.part + 1) / n;
+      if (st.part + 1 < n) st.at = now - into * st.dur - 1;
+    }
+    // #374: what a big drop does now – the next part while the chapter is in its first half and has one left, else
+    // the next chapter
+    function dropHow(now) {
+      if (!st.ch) return '';
+      const p = clamp((now - st.at) / st.dur, 0, 1);
+      return st.part + 1 < parts() && p < 0.5 ? 'part' : 'chapter';
+    }
     const fits = L => ['move', 'layer', 'colour'].every(k => allowed(k, st.cur[k], L) && st.ch.variations.slice(Math.max(0, st.part)).every(v => v.vary !== k || allowed(k, v.to, L)));
     function step(ctx) {
       const now = ctx.now, L = clamp(+ctx.level || 0, 0, 1);
       let fresh = false;
+      // #374: in a break the chapter's time stands – no part is used up before the drop (only from one step in the
+      // break to the next, a tick at most: a skip just before, or the time the autopilot was off, stays as it is)
+      if (ctx.brk && st.brkWas && st.ch && now > st.stepAt && now - st.at < st.dur) st.at += Math.min(now - st.stepAt, 1000);
+      st.stepAt = now; st.brkWas = !!ctx.brk; st.ctx = ctx;
       // liveliness was turned so far that the chapter uses what it no longer has (or lacks what it now asks for): a new one
       if (st.ch && !fits(L)) { st.at = -Infinity; if (st.next && st.next.by === 'rules') st.next = null; }
       if (!st.ch || now - st.at >= st.dur) {
@@ -439,7 +475,10 @@
       }
       if (p > 0.6) ahead(ctx);
       const cur = { ...st.cur, ...st.less };            // what the look at the picture took away for this chapter
-      const a = clamp(arcAt(c.arc, p) * (0.8 + 0.4 * clamp(ctx.mood === undefined ? 0.5 : +ctx.mood, 0, 1)), 0, 1);
+      let a = clamp(arcAt(c.arc, p) * (0.8 + 0.4 * clamp(ctx.mood === undefined ? 0.5 : +ctx.mood, 0, 1)), 0, 1);
+      // #374: a big drop is the chapter's peak for a few seconds – the livelier, the higher
+      const pk = clamp(1 - (now - st.peak) / PEAK_MS, 0, 1);
+      if (pk > 0) a += (1 - a) * pk * (0.3 + 0.7 * L);
       const want = { prompt: cur.motif, inspire: (cur.inspire || []).join('|'), world: cur.world, style: cur.style, depth_move: cur.light, body_look: cur.body, fx: cur.layer };
       const set = {};
       for (const [k, v] of Object.entries(want)) {
@@ -461,7 +500,8 @@
       // #364: how firmly the stage holds the motif – a clear scene must stay a scene, an effect or a transformed motif
       // may wander further; a calm autopilot holds firmer than a wild one
       const hold = clamp((ABSTRACT.includes(cur.layer) ? 0.2 : cur.body ? 0.45 : cur.layer ? 0.7 : 1) * (1.1 - 0.4 * L), 0, 1);
-      return { targets: targets(cur, a, L, st.sign, st.bias), set, visit, fresh, say, chapter: c, cur, progress: p, hold };
+      const t = targets(cur, a, L, st.sign, st.bias);
+      return { targets: ctx.brk ? sparse(t, L, ctx.brk.k) : t, set, visit, fresh, say, chapter: c, cur, progress: p, hold, peak: pk };
     }
     return {
       catalog(c) { cat = { ...cat, ...c }; },
@@ -491,11 +531,23 @@
         st.next = null;
       },   // #369: the music changed – the rules' next chapter is planned anew
       wants: now => !!st.ch && !st.queue.length && (!st.next || st.next.by === 'rules') && (now - st.at) / st.dur > 0.35,
-      drop(now) {                                        // the drop turns it over: the next part now (never past the chapter)
-        if (!st.ch) return;
-        const n = parts(), into = (st.part + 1) / n;
-        if (st.part + 1 < n) st.at = now - into * st.dur - 1;
+      // #374: a big drop turns it over – the next part, or the next chapter when this one is past its middle or used
+      // up (before, a drop in the last part did nothing); a short drop changes nothing here
+      drop(now, o = {}) {
+        const how = o.big ? dropHow(now) : '';
+        if (how === 'part') nextPart(now);
+        else if (how === 'chapter') st.at = now - st.dur;
+        if (how) st.peak = now;
+        return how;
       },
+      dropAhead(now) {
+        const how = dropHow(now);
+        if (!how) return { how: '', motif: '' };
+        if (how === 'part') { const va = st.ch.variations[st.part]; return { how, motif: va && va.vary === 'motif' ? va.to : st.cur.motif }; }
+        ahead({ ...st.ctx, now });
+        return { how, motif: st.next.c.motif };
+      },
+      turn(now) { if (!st.ctx.brk) nextPart(now); },   // a new section of the music: the next part (never past the chapter)
       skip(now) { if (st.ch) st.at = now - st.dur; },
       // #371: more of this – the chapter goes on from its second part once more (at most twice per chapter)
       again(now) {
@@ -529,7 +581,7 @@
     };
   }
 
-  const api = { create, normalise, fit, targets, arcAt, allowed, abstracting, V, MOVES, COLOURS, ARCS, VARY, RANGE, ABSTRACT, SECS };
+  const api = { create, normalise, fit, targets, sparse, arcAt, allowed, abstracting, V, MOVES, COLOURS, ARCS, VARY, RANGE, ABSTRACT, SECS };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DreamDirector = api;
 })(typeof window !== 'undefined' ? window : globalThis);

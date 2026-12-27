@@ -3168,6 +3168,8 @@
  "a clip of the style world for a while": "eine Weile ein Clip der Stilwelt",
  "a picture from the gallery for a while": "eine Weile ein Bild aus der Galerie",
  "drop – the next turn": "Drop – die nächste Wendung",
+ "drop – an accent": "Drop – ein Akzent",
+ "drop – the next chapter": "Drop – das nächste Kapitel",
  "Work in clips & pictures that are there": "Vorhandene Clips & Bilder einbauen",
  "Status": "Status",
  "● Recording {t}": "● Aufnahme {t}",
@@ -3180,5 +3182,6 @@
  "Master brightness 100 %": "Master-Helligkeit 100 %",
  "The outputs show this stage": "Die Ausgaben zeigen diese Bühne",
  "No controller connected": "Kein Controller verbunden",
- "No phone lends its camera or motion": "Kein Handy leiht Kamera oder Bewegung"
+ "No phone lends its camera or motion": "Kein Handy leiht Kamera oder Bewegung",
+ "drop expected in {n} bars": "Drop erwartet in {n} Takten"
 }

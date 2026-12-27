@@ -1285,7 +1285,8 @@
   // each input the still is (the rest is the dream's own last picture).
   const anchor = { on: false, pic: null, at: 0, old: null, oldAt: 0, share: 0, want: '', have: '', busy: false, askedAt: 0, takes: 0, zoom: 0, rot: 0, failed: 0 };
   const ANCHOR_FADE = 3000;
-  function anchorStill(prompt) {                       // → Promise<ImageBitmap | null>
+  const anchorStill = prompt => paintStill(prompt).then(b => (b ? createImageBitmap(b).catch(() => null) : null));   // → Promise<ImageBitmap | null>
+  function paintStill(prompt) {                        // → Promise<Blob | null>: the renderer's still of this prompt
     return new Promise(resolve => {
       const { w, h } = dims(); let got = null, s;
       try { s = new WebSocket(wsUrl().replace(/\/ws$/, '/make')); } catch (e) { resolve(null); return; }
@@ -1294,7 +1295,7 @@
       s.onopen = () => s.send(JSON.stringify({ kind: 'img', prompt, model: $('model').value, w, h, seed: Math.floor(Math.random() * 1e9) }));   // (not "gentle": its rests stretch one still past the timeout – it would never come)
       s.onmessage = ev => { if (typeof ev.data !== 'string') { got = ev.data; return; } let m = {}; try { m = JSON.parse(ev.data); } catch (e) {} if (m.done || m.error) s.close(); };
       s.onerror = () => {};
-      s.onclose = () => { clearTimeout(end); if (!got) { resolve(null); return; } createImageBitmap(got).then(resolve, () => resolve(null)); };
+      s.onclose = () => { clearTimeout(end); resolve(got || null); };
     });
   }
   // every tick of the autopilot: share 0 (or no autopilot, another input) lets the still go
@@ -1309,7 +1310,7 @@
     if (fresh && anchor.pic && now - anchor.wantAt > 8000) { for (const k of ['pic', 'old']) if (anchor[k]) { anchor[k].close(); anchor[k] = null; } anchor.have = ''; }
     // typing is one change, not one per letter: the motif must stand for a moment
     const due = fresh ? now - anchor.wantAt > 1000 && now - anchor.askedAt > 1500 : now - anchor.at > every;
-    if (anchor.busy || !due || now - anchor.failed < 15000) return;
+    if (anchor.busy || !due || now - anchor.failed < 15000 || (!fresh && dropReady.busy)) return;
     anchor.busy = true; anchor.askedAt = now;
     anchorStill(want).then(bmp => {
       anchor.busy = false;
@@ -1463,6 +1464,7 @@
         if (sentNear.shift() === layer.SENT) layerIn(new Blob([ev.data])).then(layered() ? layerTick : tick);
         return;
       }
+      if (t0 && t0 < cutAt) { sentPhase.shift(); sentNear.shift(); inflight = Math.max(0, inflight - 1); tick(); return; }   // #374: painted from before the drop's cut
       showFrame(new Blob([ev.data]), () => { inflight = Math.max(0, inflight - 1); tick(); }, sentPhase.shift(), field, sentNear.shift());
     };
   }
@@ -1485,6 +1487,7 @@
   // #205: the flow field as the renderer sends it (flow.py: "DRMF", columns, rows, confidence, a spare byte, then dx
   // and dy per vector as signed bytes); null for anything else
   const FLOW_MAGIC = new Uint32Array(new Uint8Array([68, 82, 77, 70]).buffer)[0];
+  let cutAt = 0;                                       // #374: when a drop's still was cut in – pictures asked for before it are not shown
   let nextFlow = null, shownN = 0, lastFromAi = false;   // lastFromAi: the picture now shown is the AI's (not the input passed through)
   const flowSeen = { pictures: 0, fields: 0, ms: 0 };  // for a measurement run: how many pictures came with a field
   const flowAmt = () => passThrough() ? 0 : +($('flow') ? $('flow').value : 1);
@@ -1493,7 +1496,8 @@
     return cols >= 2 && rows >= 2 && buf.byteLength === 8 + cols * rows * 2 ? { cols, rows, data: new Int8Array(buf, 8) } : null;
   }
   // field: the flow field from the picture before (null: none came; undefined: the picture is not the AI's)
-  function showFrame(blob, after, phase = null, field, near = null, got = null) {
+  // cut (#374): the drop's still comes in in so many ms, and what was asked of the renderer before it is not shown
+  function showFrame(blob, after, phase = null, field, near = null, got = null, cut = null) {
     {
       const url = URL.createObjectURL(blob), img = new Image();
       img.onload = () => {
@@ -1519,8 +1523,9 @@
         // the first picture of a new model blends over slowly (stage and output), so the switch looks like a change of style
         // with the autopilot's effects on (wild, beats): shorter cross-fades, every picture lands on the beat
         const calmF = apCalmF();                        // calm autopilot: long, soft cross-fades
-        const fade = slowFade ? 2500 : Math.round(Math.min(700 + 900 * calmF, dt * (0.9 + 0.6 * calmF)) * (1 - 0.6 * apFxAmt));
-        if (slowFade && outWs && outWs.readyState === 1) outWs.send(JSON.stringify({ fade }));
+        if (cut != null) cutAt = performance.now();
+        const fade = cut != null ? cut : slowFade ? 2500 : Math.round(Math.min(700 + 900 * calmF, dt * (0.9 + 0.6 * calmF)) * (1 - 0.6 * apFxAmt));
+        if ((slowFade || cut != null) && outWs && outWs.readyState === 1) outWs.send(JSON.stringify({ fade }));
         slowFade = false;
         if ($('syphon').checked || outViewers || outPreviews) sendOut(blob);
         if (!layered()) driftWatch(img, dt);          // (#345: there the dream's own pictures are watched)
@@ -2434,6 +2439,8 @@
         if (mu.peak > 1.3 * mu.eLong) musicDrop(opts);                // … and it came back hard: a drop
       }
     }
+    if (mu.inBreak && !mu.breakWas) mu.breakAt = now;  // #374: since when the break runs
+    mu.breakWas = mu.inBreak;
     // the beats come from the tracker (beatEvents); the bass hits only tell the music character how often the kick
     // falls off the grid ("broken"). Loud music fills the bass band up to its ceiling (1.0) and lifts the average close
     // to it – then 1.45 × average is out of reach, so the threshold stays below 1.
@@ -2447,8 +2454,11 @@
     const decay = mu.dyn > 1 ? 0.84 : 0.9;              // loud: snappier impulses
     mu.beatEnv *= decay; mu.jolt *= decay; mu.drop *= 0.97;
   }
-  function musicDrop(opts) {
-    mu.inBreak = 0; mu.drop = 1; mu.events.push('drop'); apMusic.desc.event('drop', performance.now());
+  // ev: the tracker's drop (its `bars`: how long the break was); without the tracker the break's time says it
+  function musicDrop(opts, ev = null) {
+    const now = performance.now();
+    mu.dropBars = ev && ev.bars != null ? ev.bars : mu.breakAt ? (now - mu.breakAt) / (4 * mu.period) : 0;
+    mu.inBreak = 0; mu.breakWas = 0; mu.drop = 1; mu.events.push('drop'); apMusic.desc.event('drop', performance.now());
     roomLight.flash(1);                                // #212: the room light flashes on a drop
     mu.seedOff += 37; if (opts.patterns) switchPattern();
   }
@@ -2482,7 +2492,7 @@
         mu.period = beatTr.period; beatNow(ev.t, opts, ev); beatGrid.beat(ev); beatShow(ev);
         if (tap.on) mu.ivs = Array(8).fill(beatTr.period);
       } else if (ev.type === 'break') { mu.inBreak = 1; mu.events.push('break'); apMusic.desc.event('break', performance.now()); }
-      else if (ev.type === 'drop') musicDrop(opts);
+      else if (ev.type === 'drop') { beatGrid.drop(ev); musicDrop(opts, ev); }
     }
   }
   function beatShow(ev) {                             // the dot of this beat in the bar; held through a break: pale
@@ -2496,7 +2506,9 @@
     if (!st.locked) return analyser ? T('Listening for the beat …') : '';
     if (st.tapped && !analyser) return T('Tap beat (no music)');
     return T('Beat {c} % sure · the one {d} % · phrase {n} bars ({p} %)', { c: st.tapped ? 100 : pc(st.confidence),
-      d: pc(st.downConfidence), n: st.phraseBars, p: pc(st.phraseConfidence) }) + (st.inBreak ? ' · ' + T('beat held (break)') : '');
+      d: pc(st.downConfidence), n: st.phraseBars, p: pc(st.phraseConfidence) }) + (st.inBreak ? ' · ' + T('beat held (break)') : '')
+      // #377: where the drop is likely – the break's phrase line
+      + (st.expect && st.expect.beat > beatTr.beat ? ' · ' + T('drop expected in {n} bars', { n: Math.ceil((st.expect.beat - beatTr.beat) / 4) }) : '');
   }
   // ---------- tap tempo (#71): tap in time (button, T, phone, MIDI) ----------
   // From 2 taps tempo and beat stand (median of the last up to 8 gaps) and the first tap of a series is the one
@@ -2565,7 +2577,7 @@
   // Installation: nobody in front of Dreamy Eyes → calm (slower, softer); somebody arrives → a short wake-up pulse.
   // Dream says so (movement.Presence, from the eyes' energy) – never this page's own camera.
   // #249: … and a still room calms it by as much as the mode's table says ("stage.calm")
-  let calm = false, wake = 0, handJolt = 0;
+  let calm = false, wake = 0, handJolt = 0, dropPush = 0;
   const damp = f => { const c = Math.max(calm ? 1 : 0, moveGain('stage.calm')); return 1 - c * (1 - f); };
   // movement (#85: detected on the stage itself): speed drives the transformation, spread the zoom, the point is the pivot.
   let mo = null, moAt = 0;
@@ -2755,7 +2767,8 @@
   const mod = {
     strength: () => strengthParts().total,
     zoom: () => (noZoom ? 0 : DreamMorph.pull(+ui.zoom.value) * damp(0.35) + modPart.zoom.music()) + modPart.zoom.body()   // #363: pull – the tunnel
-      + driftAmt() * (0.004 + 0.003 * Math.sin(drift.clock * 0.6)),     // drift: a slow breathing zoom
+      + driftAmt() * (0.004 + 0.003 * Math.sin(drift.clock * 0.6))      // drift: a slow breathing zoom
+      + 0.035 * dropPush,                                                 // #374: a staged drop pushes in once
     rot: () => +ui.rot.value * damp(0.35) * (1 + sens() * 1.5 * band.high) + (sens() * 6 * mu.jolt + 3 * handJolt) * mu.joltDir
       + (+ui.rot.value < 0 ? -1 : 1) * msens() * 2.5 * mspeed() + driftAmt() * 0.6 * Math.sin(drift.clock * 0.23) + 2.5 * danceAi('rot'),
     hue: () => +ui.hue.value * damp(0.3) + modPart.hue.music() + modPart.hue.body(),
@@ -2770,6 +2783,7 @@
   function audioLoop() {
     beatClock(performance.now());
     handJolt = handJolt > 0.01 ? handJolt * 0.94 : 0;   // a jolt by hand fades by itself, music or not
+    dropPush = dropPush > 0.01 ? dropPush * 0.95 : 0;   // #374: a staged drop's one push of the camera
     if (wake > 0.01) { wake *= 0.97; look.br = 1 + 0.4 * wake; look.sat = 1; }
     else if (wake) { wake = 0; if (!analyser) look.br = look.sat = 1; }
     if (analyser) {
@@ -2818,6 +2832,7 @@
     if (srcNode) { try { srcNode.disconnect(); } catch (e) {} }
     if (micStream) micStream.getTracks().forEach(t => t.stop());
     micStream = null; analyser = null; beatAn = null; $('player').pause();
+    mu.inBreak = 0; mu.breakWas = 0;                   // no music, no break
     $('beatstate').textContent = beatStateText(); $('beatdots').querySelectorAll('i').forEach(d => d.classList.remove('on'));
     Object.assign(look, { sc: 1, br: 1, sat: 1 }); $('meter').firstElementChild.style.width = '0';
   }
@@ -4531,7 +4546,8 @@
     if (c && d.section !== apMusic.section) {
       const first = apMusic.section === undefined || apMusic.quiet;
       apMusic.section = d.section;
-      if (!first && now - (apMusic.turnAt || 0) > 20000 && !ap.busy && !making && mode === 'dream') { apMusic.turnAt = now; apDir.drop(now); }
+      // (#374: not in a break – it waits for its drop – and not right after a drop)
+      if (!first && !mu.inBreak && now - (apMusic.turnAt || 0) > 20000 && !ap.busy && !making && mode === 'dream') { apMusic.turnAt = now; apDir.turn(now); }
     }
     apMusic.quiet = !c;
     apStyle = ap.music && ap.hues && apFree('prompt') && $('ap_words').checked ? ap.hues : '';
@@ -5299,7 +5315,8 @@
     // what a hand has set since the last look is no longer what the director last set
     for (const [k, hands] of Object.entries(AP_DIR_HANDS)) if (hands.some(h => (ap.manual[h] || 0) > ap.seenAt)) apDir.forget(k);
     ap.seenAt = performance.now();
-    const res = ap.plan = apDir.step({ now, level: apLevel(), mood: ap.mood, music: apMusicNow() ? DreamMusicDesc.MOODS[ap.music] : null, visits: apVisits().length > 0, prompt: motifNow(), keep: ap.takeOver });
+    const brk = apBreak(now);
+    const res = ap.plan = apDir.step({ now, level: apLevel(), mood: ap.mood, music: apMusicNow() ? DreamMusicDesc.MOODS[ap.music] : null, visits: apVisits().length > 0, prompt: motifNow(), keep: ap.takeOver, brk });
     ap.takeOver = false;
     keyf.hold(res.hold);                               // #364: a scene stays a scene
     {                                                  // … on a painted still as the dream's ground; a wilder autopilot brings new takes sooner
@@ -5325,7 +5342,8 @@
         : k === 'body_look' ? apDepthOn() && apFree('body_look') && apFree('body_amt') : k === 'depth_move' ? apDepthOn() && apFree(k)
         : k === 'style' ? $('model').value === 'sdxl-turbo' && apFree(k) : apFree(k);
       if (!free) { apDir.forget(k); continue; }
-      if (k === 'prompt') onGrid(() => apMotif(v, res.fresh ? 6 : 10), 'motif');
+      if (k === 'prompt' && ap.cut === v) apMotif(v, 0.5);   // #374: the drop's cut – now, not on the grid
+      else if (k === 'prompt') onGrid(() => apMotif(v, res.fresh ? 6 : 10), 'motif');
       else if (k === 'world') apWorldTo(v);
       else if (k === 'inspire') { insp = DreamInspire.track(insp, v, performance.now(), true); inspShow(); sendCtl({ set: { inspire: v }, auto: true }); }
       else set[k] = v;
@@ -5336,6 +5354,50 @@
     if (layer !== null && layer !== ap.layer) { ap.fxSet = layer ? [layer] : []; ap.fxTarget = layer ? { [layer]: 1 } : {}; ap.fxSeed = 1 + Math.floor(Math.random() * 1000); }
     ap.layer = layer;
     if (res.visit) apVisit();
+    apReady(now, brk);
+  }
+  // ---------- #374: the autopilot stages a drop ----------
+  // In a break the chapter stands and the picture thins out, tightening towards the drop (the director's `brk`). Meanwhile
+  // the renderer paints the still the drop will bring (`dropAhead`: the next part's motif, or the next chapter's), and on
+  // a big drop – after a break of six bars or more – that still is cut in on the beat, with one push of the camera and
+  // the one flash of the room light the drop has anyway. A short drop is only an accent. Liveliness leads: calm thins
+  // out hardly at all and fades the still in instead of cutting. Painted only in "Dream only" (there the dream paints
+  // the whole picture); with another input the drop works through light, effects and the camera.
+  const DROP_BIG = 6;                                  // bars of break that make a drop big
+  const dropReady = { motif: '', blob: null, bmp: null, busy: false, failedAt: 0 };
+  function apBreak(now) {                              // → null, or { k: 0 the break began … 1 the drop is due }
+    if (!analyser || !mu.inBreak) return null;
+    if (beatTr.locked && beatTr.inBreak) {
+      const e = beatTr.expectAt();
+      if (e.bars > 0) return { k: clamp(1 - (e.beat - beatTr.beat) / (4 * e.bars), 0, 1) };
+    }
+    return { k: clamp((now - (mu.breakAt || now)) / (64 * mu.period), 0, 1) };
+  }
+  function dropForget() {
+    if (dropReady.bmp) dropReady.bmp.close();
+    Object.assign(dropReady, { motif: '', blob: null, bmp: null });
+  }
+  // the motif a big drop would show now: the director's, unless a hand holds the motif
+  const dropMotif = now => (apFree('prompt') && apFree('playlist') ? apDir.dropAhead(now).motif || motifNow() : motifNow());
+  function apReady(now, brk) {
+    if (!brk || !dreamOnly() || !anchor.on || now - (mu.breakAt || now) < 1500) return;   // the break must stand a moment
+    const motif = dropMotif(now);
+    if (dropReady.busy || (dropReady.bmp && dropReady.motif === motif) || anchor.busy || now - dropReady.failedAt < 15000) return;
+    dropForget(); dropReady.busy = true;
+    paintStill(DreamInspire.prompt(motif, insp, now)).then(async blob => {
+      const bmp = blob ? await createImageBitmap(blob).catch(() => null) : null;
+      dropReady.busy = false;
+      if (!bmp) { dropReady.failedAt = performance.now(); return; }
+      dropForget(); Object.assign(dropReady, { motif, blob, bmp });
+    });
+  }
+  // the still that was ready is cut in: shown at once, and the dream's ground from now on
+  function dropCut(L) {
+    const now = performance.now();
+    for (const k of ['pic', 'old']) if (anchor[k]) { anchor[k].close(); anchor[k] = null; }
+    Object.assign(anchor, { pic: dropReady.bmp, at: now - ANCHOR_FADE, have: promptNow(), want: promptNow(), wantAt: now, takes: anchor.takes + 1 });
+    showFrame(dropReady.blob, () => {}, null, undefined, null, null, Math.round(1500 * clamp(1 - L / 0.5, 0, 1)));   // wild: a cut; calm: it fades in
+    dropReady.bmp = null; dropReady.blob = null; dropReady.motif = '';
   }
   // #365: the autopilot leaves an input: the dream goes on from the picture as it is, and no clip stays "playing" behind it
   async function apToDream(hard) {
@@ -5395,6 +5457,7 @@
     apEye.cost += (performance.now() - t0 - apEye.cost) * 0.1;
   }
   function apSee(now) {                                // twice a second, with the director
+    if (analyser && mu.inBreak) return;                // #374: a break thins the picture out on purpose
     if (apEye.away || now - apEye.lookAt > 3 * SIGHT.every) return;   // no fresh look (a hidden window draws nothing): no judgement
     const st = apEye.state = apEye.track.state(now);
     if (!dreamOnly() || ap.busy || now < ap.holdUntil) return;
@@ -5420,16 +5483,26 @@
     apEye.track = DreamApSight.create(); apEye.tried.clear(); apEye.actAt = now + 2 * SIGHT.wait;   // the new chapter gets a minute
   }
   function apDrop() {
-    const calmD = apCalmF(), now = performance.now();
-    ap.spike = 1 - calmD; ap.mood = Math.max(ap.mood, 0.85 - 0.5 * calmD);
+    const calmD = apCalmF(), now = performance.now(), L = apLevel(), big = (mu.dropBars || 0) >= DROP_BIG;
+    // a short drop is an accent; a big one the peak
+    ap.spike = (1 - calmD) * (big ? 1 : 0.6); ap.mood = Math.max(ap.mood, 0.85 - 0.5 * calmD);
     ap.rotSign = -ap.rotSign;                            // a drop turns the effects round
-    if (apFxAmt > 0.05) {                              // the colours turn, and now and then a short negative
+    if (apFxAmt > 0.05) {                              // the colours turn, and now and then a short negative (not on a big drop: its light is the room's one flash)
       ap.hueDeg = (ap.hueDeg + 120) % 360;
-      if (apLevel() >= 0.6 && now - ap.invAt > 15000 && Math.random() < 0.5) { ap.inv = 0.85; ap.invAt = now; }
+      if (!big && L >= 0.6 && now - ap.invAt > 15000 && Math.random() < 0.5) { ap.inv = 0.85; ap.invAt = now; }
     }
-    if (ap.busy || making) return;
+    if (big) dropPush = Math.max(dropPush, (1 - calmD) * (0.3 + 0.7 * L));   // one push of the camera
+    if (ap.busy || making || !running) return;           // (a stopped dream: nothing is directed, as in the tick)
     if (mode !== 'dream' && apFree('mode') && !apKeeps()) { apToDream(true); apSay(T('drop – back into the dream')); return; }
-    apDir.drop(now); apSay(T('drop – the next turn'));   // #366: the chapter's next variation now
+    if (!big) { apSay(T('drop – an accent')); return; }
+    const want = dropMotif(now), cut = dreamOnly() && anchor.on && dropReady.bmp && dropReady.motif === want;
+    const how = apDir.drop(now, { big: true });
+    apMusic.turnAt = now;                              // no section's turn right after it
+    if (cut) ap.cut = want;
+    apDirect(now);                                     // the drop's change now, not at the next tick
+    ap.cut = '';
+    if (cut && motifNow() === want) dropCut(L);
+    apSay(how === 'chapter' ? T('drop – the next chapter') : T('drop – the next turn'));
   }
   function apSay(t) { ap.doing = t; ap.doingAt = performance.now(); }
   // #370: what every panel shows of the autopilot – sent over /ctl as the command `autostate` to all control clients,
@@ -5517,7 +5590,7 @@
     $('autobtn').textContent = on ? T('🤖 Autopilot: ON') : '🤖 Autopilot';
     if (!on) {
       apStyle = ''; apSpeed(); apAsk.wish = ''; apAsk.less = false;
-      if (ap.wasOn) { ap.wasOn = false; apRest(); ap.said = ''; ap.plan = null; ap.worldGo = null; ap.layer = null; apDir.reset(); $('autostate').textContent = T('Off – “🤖 Autopilot” below the preview switches it on.'); ap.said = T('Autopilot off'); sendCtl({ cmd: 'autostate', arg: { ...apState(), text: ap.said } }); ap.said = ''; $('apnow').hidden = true; $('autostate').hidden = false; }
+      if (ap.wasOn) { ap.wasOn = false; apRest(); dropForget(); ap.said = ''; ap.plan = null; ap.worldGo = null; ap.layer = null; apDir.reset(); $('autostate').textContent = T('Off – “🤖 Autopilot” below the preview switches it on.'); ap.said = T('Autopilot off'); sendCtl({ cmd: 'autostate', arg: { ...apState(), text: ap.said } }); ap.said = ''; $('apnow').hidden = true; $('autostate').hidden = false; }
       return;
     }
     if (!ap.wasOn) {                                   // just switched on
