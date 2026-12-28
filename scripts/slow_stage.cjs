@@ -17,7 +17,7 @@
 //                       question that follows gets that chapter. "cues": [{"at": s, …}] do something at a time of the
 //                       song: "picture": file (the input "Picture"), "input": dream|cam|img|vid|flow, "click": selector (a
 //                       visible one), "set": {id: value}, "eval": JavaScript
-//     --log file.tsv    the stage's status line, once a second of the song
+//     --log file.tsv    the stage's status line, once a second of the song; --watch id,id,…: with the values of these controls
 //     --size 1920x1080  the picture;  HEADED=1 a real window;  CHANNEL=chrome the installed Chrome
 //   The frames are f000000.jpg …; frame n is the song's second (from + n / fps). Cut them onto the song with ffmpeg.
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
@@ -203,11 +203,12 @@ function shim(RATE, PLAN) {
     await step();
     while (cues.length && cues[0].at <= FROM + n / FPS) await cue(cues.shift());
     if (opt.log && n % FPS === 0) {
-      const line = await page.evaluate(() => {
+      const line = await page.evaluate(watch => {
         const of = id => ((document.getElementById(id) || {}).textContent || '').replace(/\s+/g, ' ').trim();
         const input = (document.querySelector('#modes button.on') || { dataset: {} }).dataset.m || '';
-        return [of('status'), of('musicstate'), of('beatstate'), of('autostate'), input, window.__slow.asked || 0].join('\t');
-      });
+        const seen = watch.map(id => { const el = document.getElementById(id); return el ? `${id}=${el.type === 'checkbox' ? +el.checked : el.value}` : `${id}=?`; }).join(' ');
+        return [of('status'), of('musicstate'), of('beatstate'), of('autostate'), input, window.__slow.asked || 0, seen].join('\t');
+      }, (opt.watch || '').split(',').filter(Boolean));
       fs.appendFileSync(opt.log, `${(FROM + n / FPS).toFixed(1)}\t${line}\n`);
     }
     if (n % (FPS * 5) === 0) console.log(`  ${(FROM + n / FPS).toFixed(1)} s of ${last.toFixed(1)}  (${Math.round((Date.now() - began) / 1000)} s)`);
