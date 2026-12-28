@@ -1923,6 +1923,13 @@ weniger). Für eine Cloud-GPU beides vor `dream-cloud start` setzen: es geht zum
 Cloud-Worker hinter dem Tunnel von `dream-cloud`) statt von dem Dream, das die Seite ausliefert; das braucht dann
 kein eigenes Modell.
 
+Ein weiterer Probeschalter gehört zum Skript: Eine mit `--eval` übergebene Datei kann
+`window.dreamTrial = { turn: { in: 3000, out: 1500 } }` setzen (Millisekunden). In „Nur Traum" blendet das
+Standbild, das ein neues Motiv trägt, dann über `in` ein, während das Standbild des Motivs davor innerhalb von `out`
+loslässt. Für einen Moment verwandelt so der Traum selbst das alte Bild in das neue Motiv, statt dass zwei
+Standbilder ineinander überblenden. Ohne den Schalter verhält sich die Bühne wie immer; ein zu langes `in` lässt
+den Traum ohne Grund, und das Bild zerfällt.
+
 <sub>[↑ Inhalt](#inhalt)</sub>
 
 ## Raumlicht (WLED)

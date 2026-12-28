@@ -1814,6 +1814,12 @@ less at the same share). For a cloud GPU, set both in front of `dream-cloud star
 `--paint ws://127.0.0.1:7861` the slow stage asks its pictures and stills from that renderer (the cloud worker behind
 `dream-cloud`'s tunnel) instead of from the Dream that serves the page, which then needs no model of its own.
 
+One more trial switch belongs to the script: a file given with `--eval` may set
+`window.dreamTrial = { turn: { in: 3000, out: 1500 } }` (milliseconds). In "Dream only" the still that grounds a new
+motif then fades in over `in` while the still of the motif before lets go within `out`, so for a moment the dream
+itself turns the old picture into the new motif instead of two stills fading through each other. Without the switch
+the stage behaves as always; too long an `in` leaves the dream without a ground and the picture falls apart.
+
 <sub>[↑ Contents](#contents)</sub>
 
 ## Room light (WLED)
