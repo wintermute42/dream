@@ -676,6 +676,7 @@ PULSE = {"frames": 9, "zoom": 0.018, "light": 0.06, "hit": 0.5, "hit_least": 0.6
 GLIMPSE = {"before": 3, "after": 10, "light": 0.45}
 FLASH = {"frames": 8, "light": 0.8}
 BLACK_OUT = 6               # frames a shot takes to go dark before a shot that comes through black
+END_BEATS = 6               # the video's last picture goes into the dark over this many beats
 SLOW = 2.5                  # a clip is shown at most this much slower than made; a longer shot plays it forth and back
 
 
@@ -994,6 +995,9 @@ class Reel:
         if k + 1 < len(self.shots) and self.shots[k + 1]["in"] == "black" and s["n"] - i <= BLACK_OUT:
             img = ImageEnhance.Brightness(img).enhance(smooth((s["n"] - i) / BLACK_OUT))
         img = self.accented(img, f)
+        end = round(END_BEATS * self.an["beat"] * FPS)
+        if self.total - f <= end:                               # … and its last one goes back into it
+            img = ImageEnhance.Brightness(img).enhance(smooth((self.total - 1 - f) / end))
         if self.labels:
             self.label(img, f, s)
         return img

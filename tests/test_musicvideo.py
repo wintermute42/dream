@@ -327,6 +327,8 @@ def test_the_ways_in_and_the_accents(tmp_path, an):
     at = mv.frame_of(an, 6)
     assert reel.frame(at).getpixel(px)[0] > 60 and reel.frame(at - 6).getpixel(px)[0] < 10             # the other picture shines through
     assert any(m[2]["kind"] == "pulse" and m[0] >= s[3]["f0"] and m[1] < 1 for m in reel.marks)       # the drums' hits, weaker
+    assert reel.frame(reel.total - 1).getpixel(px)[0] < 5 and reel.frame(reel.total - 40).getpixel(px)[0] < 80   # … and into the dark
+    assert near(reel.frame(reel.total - 1 - round(mv.END_BEATS * an["beat"] * mv.FPS)).getpixel(px), (90, 90, 90), 12)
     labelled = mv.Reel(P, st, an, pictures(), size=(320, 180), labels=True).frame(100)
     assert labelled.getpixel((14, 14)) != reel.frame(100).getpixel((14, 14))
 
