@@ -9,6 +9,15 @@
 //     --lead 8          seconds the stage runs before the song starts (pictures come, the autopilot settles)
 //     --set a=b,c=d     controls of the stage set before the start (element id = value; a checkbox: 1 or 0)
 //     --eval file.js    a script run in the stage before the start (what a run needs beyond controls)
+//     --plan plan.json  the song known ahead: {"breaks": [{"from": s, "to": s}], "chapters": [{…a director's chapter…}]}
+//                       – the stage's beat tracker tells a break at its first second and the drop at its last, on time
+//                       (its own guesses of breaks and drops are left out), and the stage's question for planned
+//                       chapters (#368) is answered from the list, in order, instead of by a language model
+//                       a chapter with "at" (seconds) begins there: the stage is given its title as a wish, and the
+//                       question that follows gets that chapter. "cues": [{"at": s, …}] do something at a time of the
+//                       song: "picture": file (the input "Picture"), "click": selector, "set": {id: value},
+//                       "eval": JavaScript
+//     --log file.tsv    the stage's status line, once a second of the song
 //     --size 1920x1080  the picture;  HEADED=1 a real window;  CHANNEL=chrome the installed Chrome
 //   The frames are f000000.jpg …; frame n is the song's second (from + n / fps). Cut them onto the song with ffmpeg.
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
@@ -21,7 +30,44 @@ const FPS = +opt.fps || 30, WAIT = +(opt.wait ?? 250), LEAD = +(opt.lead ?? 8), 
 const [W, H] = (opt.size || '1920x1080').split('x').map(Number), RATE = 44100;
 
 // what the page runs before any of its own code: the held clock and the analysers that read the song
-function shim(RATE) {
+function shim(RATE, PLAN) {
+  // ----- the song known ahead (--plan) -----
+  if (PLAN) {
+    const songS = t => (t - window.__slow.songAt) / 1000;
+    let Beat;
+    Object.defineProperty(window, 'DreamBeat', { configurable: true, get: () => Beat, set(v) {
+      Beat = v;
+      const proto = v.BeatTracker.prototype, push = proto.push, breaks = PLAN.breaks || [];
+      const inside = s => breaks.find(b => s >= b.from && s < b.to);
+      Object.defineProperty(proto, 'inBreak', { configurable: true, get() { return !!this.__planned; }, set() {} });
+      proto.push = function (spec, t) {
+        const evs = (push.call(this, spec, t) || []).filter(e => !['break', 'breakend', 'drop'].includes(e.type));
+        const s = songS(t), b = inside(s);
+        if (b && !this.__planned) { this.__planned = b; evs.push({ type: 'break' }); }
+        else if (!b && this.__planned) {
+          const was = this.__planned; this.__planned = null;
+          evs.push({ type: 'drop', t, beat: this.beat, late: false, bars: Math.round((was.to - was.from) * 1000 / (4 * (this.period || 500))), off: 0 });
+        }
+        return evs;
+      };
+    } });
+    const Real = window.WebSocket; let given = 0;
+    window.WebSocket = class extends Real {
+      send(data) {
+        let m = null;
+        if (/\/ctl(\?|$)/.test(this.url) && typeof data === 'string' && data.includes('"director"')) { try { m = JSON.parse(data); } catch (e) { m = null; } }
+        const ask = m && m.director && m.director.ask;
+        if (!ask) return super.send(data);
+        // chapters with a time ("at", seconds of the song) are told by the song's clock, the others in order
+        const all = PLAN.chapters || [], timed = all.some(c => c.at != null), s = (performance.now() - window.__slow.songAt) / 1000;
+        let i = given;
+        if (timed) { i = 0; all.forEach((c, k) => { if (+c.at <= s + 1) i = k; }); }
+        const plan = all.slice(i, i + (timed ? 1 : 2)); given = i + plan.length;
+        window.__slow.asked = (window.__slow.asked || 0) + 1;
+        setTimeout(() => this.dispatchEvent(new MessageEvent('message', { data: JSON.stringify({ director: { id: ask.id, plan, by: 'claude' } }) })), 50);
+      }
+    };
+  }
   let vt = 0, rafs = [], seq = 0;
   const timers = new Map(), t0 = Date.now();
   performance.now = () => vt;
@@ -114,7 +160,8 @@ function shim(RATE) {
   const browser = await chromium.launch({ headless: !process.env.HEADED, channel: process.env.CHANNEL || undefined,
     args: ['--autoplay-policy=no-user-gesture-required', '--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=default'] });
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
-  await ctx.addInitScript(shim, RATE);
+  const PLAN = opt.plan ? JSON.parse(fs.readFileSync(opt.plan, 'utf8')) : null;
+  await ctx.addInitScript(`(${shim})(${RATE}, ${JSON.stringify(PLAN)})`);
   const page = await ctx.newPage();
   page.on('console', m => { if (m.type() === 'error') console.error('  page:', m.text().slice(0, 300)); });
   await page.route('**/__slow_song.f32', r => r.fulfill({ body: pcm, contentType: 'application/octet-stream' }));
@@ -123,16 +170,24 @@ function shim(RATE) {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const step = async (n = 1) => { for (let i = 0; i < n; i++) { await page.evaluate(dt => window.__slow.step(dt), 1000 / FPS); if (WAIT) await sleep(WAIT); } };
   await step(FPS);                                     // a second for the page to come up
-  for (const pair of (opt.set || '').split(',').filter(Boolean)) {
-    const [id, value] = pair.split('=');
-    await page.evaluate(([id, value]) => {
-      const el = document.getElementById(id);
-      if (!el) throw new Error('no control ' + id);
-      if (el.type === 'checkbox') { if (el.checked !== (value === '1')) el.click(); }
-      else { el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
-    }, [id, value]);
-    await step(2);
-  }
+  const set = (id, value) => page.evaluate(([id, value]) => {
+    const el = document.getElementById(id);
+    if (!el) throw new Error('no control ' + id);
+    if (el.type === 'checkbox') { if (el.checked !== (value === '1')) el.click(); }
+    else { el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
+  }, [id, String(value)]);
+  for (const pair of (opt.set || '').split(',').filter(Boolean)) { const [id, value] = pair.split('='); await set(id, value); await step(2); }
+  // what the plan does at a time of the song: its chapters begin (a wish), its cues act
+  const cues = PLAN ? [...(PLAN.cues || []), ...(PLAN.chapters || []).filter(c => c.at != null).map(c => ({ at: +c.at, wish: c.title || c.motif }))]
+    .filter(c => +c.at >= FROM).sort((a, b) => a.at - b.at) : [];
+  const cue = async c => {
+    if (c.picture) await page.setInputFiles('#imgfile', path.resolve(path.dirname(opt.plan), c.picture));
+    if (c.click) await page.click(c.click);
+    for (const [id, value] of Object.entries(c.set || {})) await set(id, value);
+    if (c.wish) await page.evaluate(t => apWish(t), c.wish);
+    if (c.eval) await page.evaluate(c.eval);
+    console.log(`  ${(+c.at).toFixed(1)} s: ${c.wish ? 'chapter ' + c.wish : c.picture ? 'picture ' + path.basename(c.picture) : c.click || c.eval || JSON.stringify(c.set)}`);
+  };
   if (opt.eval) { await page.evaluate(fs.readFileSync(opt.eval, 'utf8')); await step(2); }
   // the song starts LEAD seconds from now, `from` seconds in: before, the stage hears what came before (or silence)
   await page.evaluate(([lead, from]) => { window.__slow.songAt = window.__slow.now + lead * 1000 - from * 1000; }, [LEAD, FROM]);
@@ -141,6 +196,15 @@ function shim(RATE) {
   for (let n = 0; n < total; n++) {
     await page.screenshot({ path: path.join(opt.out, `f${String(n).padStart(6, '0')}.jpg`), type: 'jpeg', quality: 93 });
     await step();
+    while (cues.length && cues[0].at <= FROM + n / FPS) await cue(cues.shift());
+    if (opt.log && n % FPS === 0) {
+      const line = await page.evaluate(() => {
+        const of = id => ((document.getElementById(id) || {}).textContent || '').replace(/\s+/g, ' ').trim();
+        let ap = ''; try { const a = apState(); ap = a && a.on ? `${a.title || ''} ${a.part || ''}/${a.parts || ''} (${a.by || ''})` : 'off'; } catch (e) { ap = ''; }
+        return [of('status'), of('musicstate'), of('beatstate'), ap, window.__slow.asked || 0].join('\t');
+      });
+      fs.appendFileSync(opt.log, `${(FROM + n / FPS).toFixed(1)}\t${line}\n`);
+    }
     if (n % (FPS * 5) === 0) console.log(`  ${(FROM + n / FPS).toFixed(1)} s of ${last.toFixed(1)}  (${Math.round((Date.now() - began) / 1000)} s)`);
   }
   await browser.close();
