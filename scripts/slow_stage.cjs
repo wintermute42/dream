@@ -15,8 +15,8 @@
 //                       chapters (#368) is answered from the list, in order, instead of by a language model
 //                       a chapter with "at" (seconds) begins there: the stage is given its title as a wish, and the
 //                       question that follows gets that chapter. "cues": [{"at": s, …}] do something at a time of the
-//                       song: "picture": file (the input "Picture"), "click": selector, "set": {id: value},
-//                       "eval": JavaScript
+//                       song: "picture": file (the input "Picture"), "input": dream|cam|img|vid|flow, "click": selector (a
+//                       visible one), "set": {id: value}, "eval": JavaScript
 //     --log file.tsv    the stage's status line, once a second of the song
 //     --size 1920x1080  the picture;  HEADED=1 a real window;  CHANNEL=chrome the installed Chrome
 //   The frames are f000000.jpg …; frame n is the song's second (from + n / fps). Cut them onto the song with ffmpeg.
@@ -183,11 +183,15 @@ function shim(RATE, PLAN) {
   const cues = PLAN ? [...(PLAN.cues || []), ...begun].filter(c => +c.at >= FROM).concat(before ? [{ ...before, at: FROM }] : []).sort((a, b) => a.at - b.at) : [];
   const cue = async c => {
     if (c.picture) await page.setInputFiles('#imgfile', path.resolve(path.dirname(opt.plan), c.picture));
+    if (c.input) await page.evaluate(m => document.querySelector(`#modes button[data-m="${m}"]`).click(), c.input);
     if (c.click) await page.click(c.click);
     for (const [id, value] of Object.entries(c.set || {})) await set(id, value);
-    if (c.wish) await page.evaluate(t => apWish(t), c.wish);
+    if (c.wish) await page.evaluate(t => {              // as typed into the wish field: the stage's functions are its own
+      const el = document.getElementById('ap_wish'); el.value = t;
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    }, c.wish);
     if (c.eval) await page.evaluate(c.eval);
-    console.log(`  ${(+c.at).toFixed(1)} s: ${c.wish ? 'chapter ' + c.wish : c.picture ? 'picture ' + path.basename(c.picture) : c.click || c.eval || JSON.stringify(c.set)}`);
+    console.log(`  ${(+c.at).toFixed(1)} s: ${c.wish ? 'chapter ' + c.wish : c.picture ? 'picture ' + path.basename(c.picture) : c.input ? 'input ' + c.input : c.click || c.eval || JSON.stringify(c.set)}`);
   };
   if (opt.eval) { await page.evaluate(fs.readFileSync(opt.eval, 'utf8')); await step(2); }
   // the song starts LEAD seconds from now, `from` seconds in: before, the stage hears what came before (or silence)
@@ -201,8 +205,8 @@ function shim(RATE, PLAN) {
     if (opt.log && n % FPS === 0) {
       const line = await page.evaluate(() => {
         const of = id => ((document.getElementById(id) || {}).textContent || '').replace(/\s+/g, ' ').trim();
-        let ap = ''; try { const a = apState(); ap = a && a.on ? `${a.title || ''} ${a.part || ''}/${a.parts || ''} (${a.by || ''})` : 'off'; } catch (e) { ap = ''; }
-        return [of('status'), of('musicstate'), of('beatstate'), ap, window.__slow.asked || 0].join('\t');
+        const input = (document.querySelector('#modes button.on') || { dataset: {} }).dataset.m || '';
+        return [of('status'), of('musicstate'), of('beatstate'), of('autostate'), input, window.__slow.asked || 0].join('\t');
       });
       fs.appendFileSync(opt.log, `${(FROM + n / FPS).toFixed(1)}\t${line}\n`);
     }
