@@ -675,6 +675,29 @@ Nur Helligkeit und Farbe ändern sich – **im Bild verschiebt und verbiegt sich
     umso heller, je weiter hinten die Bewegung in der Liste steht.
   - **Autopilot** (mit „Tiefeneffekte einbeziehen“): Jedes Kapitel hat seine Lichtbewegung oder keine, und eine
     Variation kann sie ändern (#366). Eine von Hand gewählte Bewegung bleibt bis zum nächsten Wechsel im Kapitel.
+- **Schattenmuster** (#354, der Regler `depth_gobo` mit der Auswahl **Muster der Schatten** `depth_gobo_look` darunter;
+  anfangs aus; auch als MIDI-, Sensor- und Drehregler-Ziel): Das Tiefenlicht fällt durch eine Schablone wie vor einem
+  Scheinwerfer. **▤ Streifen** (Lamellen), **▦ Fenster** (Scheiben und Sprossen), **❦ Blätter** (Licht durch ein
+  Blätterdach), **✺ Strahlen** (ein Strahlenkranz von oben), **⁘ Punkte** oder **≈ Wasser** (Licht durch bewegtes
+  Wasser) werfen ihre Schatten über das Motiv; wo die Schablone Licht durchlässt, wird das Bild etwas heller in der Farbe
+  der Lichter. **Wie die Stilwelt** (Voreinstellung) nimmt das Muster der Welt: Streifen in Klassisch, Wasser in Tiefsee
+  und Aurora, Blätter in Tusche, Rauch und Organisch, ein Fenster in Kupferstich und Geometrie, Strahlen in Fraktal und
+  Yantra, Punkte in Pilze.
+  - **Es liegt im Raum:** Die Schablone hängt vor und über dem Motiv. Was näher ist, fängt das Muster kleiner und
+    verschoben auf, so legt es sich um einen Körper und bricht an seiner Kante, statt flach auf dem Bild zu liegen; weit
+    weg von der Schablone werden seine Kanten weicher. Eine Fläche, die sich abwendet, bekommt etwas weniger davon.
+  - **Im Takt** wandert es um ein Viertel seiner Zelle oder dreht sich ein wenig (wandern, drehen, wandern, zurückdrehen –
+    es bleibt, wo es war) und gleitet in etwa einer Drittelsekunde dorthin; höchstens ein Schritt pro Beat, unter 0,75 ×
+    **Tempo des Lichts** jeden zweiten Beat, und nie mehr als etwa zwei pro Sekunde. Ein **Drop** macht es größer, der
+    nächste Drop wieder kleiner. Ohne Musik zieht es langsam weiter und macht alle 4 s einen Schritt (mit dem Tempo
+    kürzer oder länger).
+  - **Kein Flackern:** Nur das Muster bewegt sich – die Helligkeit des ganzen Bildes bleibt bei jedem Beat gleich.
+  - **Ein Gesicht bleibt frei:** Auf einem Gesicht, das Vision findet, behalten die Schatten nur ein Viertel ihrer Stärke.
+  - **Ausgegraut**, solange das Tiefenlicht (der erste Regler) auf 0 steht oder die Bühne ohne Grafikkarte zeichnet: Das
+    Muster gehört zum Tiefenlicht. Es verträgt sich mit allen Bewegungen des Lichts und mit den Mustern entlang der
+    Konturen (die liegen über den Schatten). Ein anderes Muster blendet erst aus, dann kommt das neue.
+  - **Autopilot** (mit „Tiefeneffekte einbeziehen“): In Kapiteln mit den ruhigen Bewegungen des Lichts – Kreisen, Atmen,
+    Wasserlicht – hebt er die Schattenmuster ein wenig an (25–60 %), im Muster, das du gewählt hast.
 - **Gesichter bleiben fast frei:** Dream sucht Gesichter mit Apples Vision, nur auf diesem Mac, und nimmt die Muster dort auf
   ein Fünftel zurück. Es merkt sich nur ihren Platz im Bild (bis zu vier). Auch wo das Bild feine Einzelheiten hat, etwa
   Augen und Haare, treten die Muster zurück.

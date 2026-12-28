@@ -437,3 +437,9 @@ test('a skip in a break still starts the next chapter; the time the autopilot wa
   assert.ok(back.progress > 0.7, 'the gap is not taken back: ' + back.progress);
   assert.ok(r0.fresh);
 });
+
+test('the shadow patterns come with the calm ways of the light, never with the busy ones or without light (#354)', () => {
+  const t = light => D.targets({ move: 'drift', layer: '', body: '', light, colour: 'shift' }, 0.6, 0.5).depth_gobo;
+  for (const w of ['circle', 'breathe', 'water']) assert.ok(t(w) > 0.25 && t(w) <= 0.6, `${w}: ${t(w)}`);
+  for (const w of ['rings', 'grid', 'waves', 'scan', '']) assert.equal(t(w), 0, w || 'no light');
+});

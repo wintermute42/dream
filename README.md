@@ -646,6 +646,27 @@ colour change – **nothing in the picture moves or bends, so a face stays the f
     the way is.
   - **Autopilot** (with “Include the depth effects”): each chapter has its way of the light, or none, and a variation
     may change it (#366). A way you choose by hand stays until the chapter's next change.
+- **Shadow patterns** (#354, the slider `depth_gobo` with the choice **Pattern of the shadows** `depth_gobo_look` below
+  it; off by default; also a MIDI, sensor and knob target): the depth light falls through a stencil, as before a
+  spotlight. **▤ Stripes** (slats), **▦ Window** (panes and bars), **❦ Leaves** (light through a canopy), **✺ Rays**
+  (a crown of rays from above), **⁘ Dots** or **≈ Water** (light through moving water) throw their shadows over the
+  motif; where the stencil lets light through, the picture gets a little brighter in the lamps' colour. **As the style
+  world** (the default) takes the world's own: stripes in classic, water in the deep sea and the aurora, leaves in ink,
+  smoke and organic, a window in engraving and geometry, rays in fractal and yantra, dots in mushrooms.
+  - **It lies in the room:** the stencil hangs in front of the motif and above it. What is nearer catches the pattern
+    smaller and shifted, so it bends over a body and breaks at its edge instead of lying flat on the picture; far from
+    the stencil its edges get softer. A surface that turns away catches a little less.
+  - **On the beat** it wanders a quarter of its cell or turns a little (wander, turn, wander, turn back – it stays where
+    it was) and glides there in about a third of a second; at most one step a beat, every second beat below 0.75 × of
+    **Tempo of the light**, and never more than about two a second. A **drop** makes it larger, the next drop smaller
+    again. Without music it drifts on slowly and steps every 4 s (shorter or longer with the tempo).
+  - **No flicker:** only the pattern moves – the brightness of the whole picture stays the same on every beat.
+  - **A face stays clear:** on a face found by Vision the shadows keep only a quarter of their strength.
+  - **Greyed** while the depth light (the first slider) is at 0 or the stage draws without the graphics card: the
+    pattern is the depth light's. It goes with all movements of the light and with the patterns along the contours
+    (those lie over the shadows). Another pattern fades out first, then the new one comes.
+  - **Autopilot** (with “Include the depth effects”): in chapters with the calm ways of the light – circling, breathing,
+    water light – it raises the shadow patterns a little (25–60 %), in the world's pattern you chose.
 - **Faces stay nearly free:** Dream looks for faces with Apple's Vision, on this Mac only, and takes the patterns back to a
   fifth there. It keeps nothing but their place in the picture (up to four). Where the picture has fine detail, such as
   eyes and hair, the patterns step back as well.

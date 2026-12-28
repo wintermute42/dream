@@ -10,7 +10,7 @@
     ['change', '✺', 'Transformation', ['strength', 'mix', 'drift']],
     ['camera', '⤢', 'Camera', ['zoom', 'rot']],
     ['colour', '◍', 'Colours', ['hue']],
-    ['light', '☼', 'Depth light', ['depth_light', 'depth_lines', 'depth_tempo', 'depth_move']],
+    ['light', '☼', 'Depth light', ['depth_light', 'depth_lines', 'depth_tempo', 'depth_gobo', 'depth_move']],
     ['body', '❖', 'Material', ['body_amt', 'body_look']],
     ['fx', '✦', 'Effects', ['fx_amt']],
     ['input', '▣', 'Input', ['mode']],

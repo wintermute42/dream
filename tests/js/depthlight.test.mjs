@@ -302,3 +302,72 @@ test('the tempo with music keeps to the beat: every second beat, every beat, twi
   // never more than four rings at once, also at twice the beat
   for (const t of [2, 4]) for (const x of beats(DL.create(), 10, 0.5, { way: 'rings', tempo: t })) assert.ok(ringsOf(x).length <= 4);
 });
+
+// ---------- #354: shadow patterns – the light falls through a stencil ----------
+const gob = x => x.gobo, gob2 = x => x.gobo2;
+test('shadow patterns: off by default, a slider of their own, six patterns and every style world has one', () => {
+  assert.deepEqual(DL.GOBOS, ['stripes', 'lattice', 'canopy', 'rays', 'dots', 'ripples']);
+  assert.equal(gob(run(DL.create(), 2).at(-1))[1], 0, 'without the slider there is no shadow pattern');
+  const on = run(DL.create(), 3, { gobo: 0.8 }).at(-1);
+  assert.ok(Math.abs(gob(on)[1] - 0.8) < 0.01, `the slider sets how strong (${gob(on)[1]})`);
+  for (const w of Object.keys(DL.LOOKS)) assert.ok(DL.GOBOS.includes(DL.GOBO_OF[w]), `${w} has a pattern`);
+  assert.equal(new Set(Object.values(DL.GOBO_OF)).size, DL.GOBOS.length, 'every pattern belongs to some world');
+  assert.equal(gob(run(DL.create(), 2, { gobo: 1, world: 'deepsea' }).at(-1))[0], DL.GOBOS.indexOf('ripples'), 'the deep sea: water');
+  assert.equal(gob(run(DL.create(), 2, { gobo: 1, world: 'geometry' }).at(-1))[0], DL.GOBOS.indexOf('lattice'), 'geometry: a window');
+  assert.equal(gob(run(DL.create(), 2, { gobo: 1, world: 'deepsea', shape: 'dots' }).at(-1))[0], DL.GOBOS.indexOf('dots'), 'a chosen pattern wins over the world');
+  assert.equal(gob(run(DL.create(), 2, { gobo: 1, world: 'deepsea', shape: 'world' }).at(-1))[0], DL.GOBOS.indexOf('ripples'), '"world" is the world\'s');
+  assert.equal(gob(run(DL.create(), 2, { gobo: 1, world: 'nowhere', shape: 'nonsense' }).at(-1))[0], 0, 'nonsense: stripes');
+});
+
+test('shadow patterns: another pattern fades out first, then the new one comes – never two, never a cut', () => {
+  const l = DL.create(); run(l, 3, { gobo: 1, shape: 'stripes' });
+  const seq = run(l, 3, { gobo: 1, shape: 'dots' }).map(gob);
+  for (let i = 1; i < seq.length; i++) assert.ok(Math.abs(seq[i][1] - seq[i - 1][1]) < 0.08, 'no jump in its strength');
+  const at = seq.findIndex(g => g[0] === DL.GOBOS.indexOf('dots'));
+  assert.ok(at > 0 && seq[at - 1][1] < 0.02 && seq[at][1] < 0.02, 'the change happens while nothing shows');
+  assert.ok(seq.at(-1)[1] > 0.95, 'then the new one is all there');
+});
+
+test('shadow patterns: on the beat they wander or turn a little and glide there; the drop changes their size', () => {
+  const seq = beats(DL.create(), 12, 0.5, { gobo: 1, shape: 'stripes' }), g = seq.map(gob), g2 = seq.map(gob2);
+  const angles = g.map(x => x[2]), offs = g2.map(x => x[0]);
+  assert.ok(Math.max(...angles) - Math.min(...angles) > 0.25, 'it turns on the beat');
+  assert.ok(Math.max(...angles) - Math.min(...angles) < 0.4, 'and turns back: it stays near where it was');
+  assert.ok(offs.at(-1) - offs[0] > 2, `it wanders on (${offs[0]} → ${offs.at(-1)})`);
+  for (let i = 1; i < seq.length; i++) {
+    assert.ok(Math.abs(angles[i] - angles[i - 1]) < 0.08, `a turn glides (${angles[i - 1]} → ${angles[i]})`);
+    assert.ok(Math.abs(offs[i] - offs[i - 1]) < 0.06, 'a step glides');
+  }
+  // the brightness of the whole never pulses with the beat: the strength stays where the slider is
+  const kept = g.slice(120).map(x => x[1]);
+  assert.ok(Math.min(...kept) > 0.99 && Math.max(...kept) <= 1, `${Math.min(...kept)} … ${Math.max(...kept)}`);
+  // the drop: bigger, and at the next drop back
+  const l = DL.create(); run(l, 2, { gobo: 1 });
+  const before = gob(run(l, 0.1, { gobo: 1 }).at(-1))[3], big = gob(run(l, 3, { gobo: 1, drop: 1 }).at(-1))[3];
+  run(l, 1, { gobo: 1, drop: 0 }); const back = gob(run(l, 3, { gobo: 1, drop: 1 }).at(-1))[3];
+  assert.ok(before === 1 && Math.abs(big - DL.GOBO_SIZES[1]) < 0.01 && Math.abs(back - 1) < 0.01, `${before} → ${big} → ${back}`);
+});
+
+test('shadow patterns: steps keep to the beat – every second when slow, never faster than about two a second', () => {
+  // dots wander a quarter cell down at every second step (the others turn), and nothing else moves them down
+  const steps = (every, tempo) => 2 * beats(DL.create(), 20, every, { gobo: 1, shape: 'dots', tempo }).map(gob2).at(-1)[1] / DL.GOBO_MOVES.dots[1][1];
+  const mid = steps(0.5, 1), slow = steps(0.5, 0.5), quick = steps(0.25, 1);
+  assert.ok(mid >= 36 && mid <= 41, `one step a beat at 120 bpm (${mid} in 40 beats)`);
+  assert.ok(slow >= 17 && slow <= 21, `slow: every second beat (${slow})`);
+  assert.ok(quick >= 36 && quick <= 41, `at 240 bpm every second beat: never more than about two a second (${quick} in 80 beats)`);
+});
+
+test('shadow patterns without music: they drift on calmly and step in a calm time of their own, faster with the tempo', () => {
+  const travel = t => { const s = run(DL.create(), 20, { gobo: 1, shape: 'canopy', tempo: t }).map(gob2); return s.at(-1)[0] - s[0][0]; };
+  const [slow, mid, fast] = [0.5, 1, 2].map(travel);
+  assert.ok(mid > 1 && mid < 3, `20 s calm: ${mid} cells`);
+  assert.ok(slow < mid && fast > mid * 1.5, `the tempo acts: ${slow} < ${mid} < ${fast}`);
+});
+
+test('shadow patterns: an output window takes them, and a window not told has none', () => {
+  const x = run(DL.create(), 3, { gobo: 0.6, shape: 'ripples' }).at(-1), m = DL.unpack(JSON.parse(JSON.stringify(x)));
+  assert.deepEqual(m.gobo, x.gobo); assert.deepEqual(m.gobo2, x.gobo2);
+  const old = { ...JSON.parse(JSON.stringify(x)) }; delete old.gobo; delete old.gobo2;
+  assert.equal(DL.unpack(old).gobo[1], 0, 'an older stage: no pattern');
+  assert.equal(DL.unpack({ ...x, gobo: [1, 2] }), null, 'a broken one: no light at all');
+});

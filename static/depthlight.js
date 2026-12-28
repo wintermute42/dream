@@ -3,7 +3,7 @@
 // chain (gl-stage.js) draws them with the depth of the picture, which Dream works out (depth.py) and `feed` fetches.
 //
 //   const light = DreamDepthLight.create();
-//   light.step({ dt, k, p, world, beat, near, faces, body, dress, grow, self, way, drop })   the numbers for the chain, or null while it is off
+//   light.step({ dt, k, p, world, beat, near, faces, body, dress, grow, self, way, drop, gobo, shape })   the numbers for the chain, or null while it is off
 //   const feed = DreamDepthLight.feed({ put, fetch });   the depth map for every picture the stage shows
 //
 // Everything here is pure but `feed` (which asks Dream over http): tests/js/depthlight.test.mjs.
@@ -96,6 +96,21 @@
   const SCAN_PACE = 0.75;
   const QUIET = 2.5;                                    // s without a beat: the light keeps a calm time of its own
   const DIM = { circle: [1, 1], rings: [0.45, 0.35], breathe: [1, 1], scan: [0.45, 0.35], water: [0.5, 0.45], grid: [0.45, 0.4], waves: [0.7, 0.7] };   // the two lights beside the light that moves
+  // #354: shadow patterns – the light falls through a stencil (a gobo), as before a spotlight. The pattern lies in the
+  // room: a projector above and in front of the motif throws it, so what is nearer catches it smaller and shifted – it
+  // follows a body instead of lying flat on the picture. Their numbers in the shader; which one a style world takes.
+  const GOBOS = ['stripes', 'lattice', 'canopy', 'rays', 'dots', 'ripples'];
+  const GOBO_OF = { classic: 'stripes', deepsea: 'ripples', ink: 'canopy', etching: 'lattice', aurora: 'ripples', smoke: 'canopy',
+    fractal: 'rays', yantra: 'rays', geometry: 'lattice', mushroom: 'dots', organic: 'canopy' };
+  // how each pattern changes on the beat: its angle at rest (rad), a step of its wandering (cells, x and y), a turn (rad).
+  // The steps go wander, turn, wander, turn back – it stays near where it was. A drop changes its size (GOBO_SIZES).
+  // Every change is a movement that glides (GOBO_GLIDE), never a cut, never a flash: the brightness of the whole stays.
+  const GOBO_MOVES = {
+    stripes: [0.5, [0.25, 0], 0.3], lattice: [0.12, [0.2, 0.2], 0.2], canopy: [0, [0.3, 0.12], 0],
+    rays: [0, [0.25, 0], 0.12], dots: [0.4, [0.25, 0.25], 0.25], ripples: [0.3, [0.2, 0.1], 0.15],
+  };
+  const GOBO_SIZES = [1, 1.35], GOBO_GLIDE = 0.13, GOBO_SELF = 4, GOBO_MIN = 0.45, GOBO_DRIFT = 0.035, GOBO_WRAP = 32;   // s: glide, a step without music, at least between steps; cells a second it drifts; its pattern repeats after GOBO_WRAP cells
+  const goboOf = (shape, world) => (GOBOS.includes(shape) ? shape : GOBO_OF[world] || 'stripes');
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r3 = v => Math.round(v * 1000) / 1000 + 0, r5 = v => Math.round(v * 1e5) / 1e5 + 0;
   const lookOf = world => LOOKS[world] || LOOKS.classic;
   // the round a light makes around the middle of what is near: phi 0 beside it, a quarter on in front of it, three
@@ -107,6 +122,9 @@
   function create() {
     let k = 0, p = 0, went = 0, phi = 0.6, owed = 0, clock = 3, out = null, shown = null, lines = null, tone = null, stuff = 0, there = 1, deep = 0, grew = 0, grown = null, low = 0, asked = 0, turn = null, over = 0;
     // #350: the way shown and how far it is there, the rings on their way, the beat as it was, the colours' turn
+    // #354: the shadow pattern shown, how far it is there, where it is (angle, wandering, size) and where it glides to
+    let gob = '', gobThere = 0, gobK = 0, gobStep = 0, gobAt = -1e9, gobHits = 0, gobSize = 0, dropWas2 = 0;
+    const gobNow = [0, 0, 0, 1], gobTo = [0, 0, 0, 1];
     let way = 'circle', wayK = 0, offA = [0, 0, 0], offB = [0, 0, 0], rings = [], ringN = 0, beatWas = 0, hitAt = -1e9, gap = 0.5, selfAt = 0, breath = 0, shift = 0, dropWas = 0, hits = 0, between = 0, figure = 0, kick = 0, flowA = 0, flowB = 0;
     const grid = [...FIGURES[0]];
     const near = [0.5, 0.5];
@@ -119,8 +137,9 @@
       // dress (one of BODIES, else as the world has it), quick (pictures come fast);
       // #345: grow (0…1, how far the material has grown over the motif), self (it grows and recedes by itself, that far);
       // #350: way (how the light moves, WAYS), drop (0…1: the music's drop, it turns the colours on);
-      // tempo (TEMPO: how fast lights and patterns move – with music the rings and the breath in multiples of the beat)
-      step({ dt, k: want = 0, p: wantP = 0, world = 'classic', beat = 0, bass = 0, level = 0, near: at = null, faces = [], body = 0, dress = '', quick = false, grow = 1, self = false, way: wantWay = 'circle', drop = 0, tempo = 1 }) {
+      // tempo (TEMPO: how fast lights and patterns move – with music the rings and the breath in multiples of the beat);
+      // #354: gobo (0…1, how strong the shadow pattern is), shape (one of GOBOS, else the style world's)
+      step({ dt, k: want = 0, p: wantP = 0, world = 'classic', beat = 0, bass = 0, level = 0, near: at = null, faces = [], body = 0, dress = '', quick = false, grow = 1, self = false, way: wantWay = 'circle', drop = 0, tempo = 1, gobo = 0, shape = '' }) {
         want = clamp(+want || 0, 0, 1); wantP = clamp(+wantP || 0, 0, 1);
         body = clamp(+body || 0, 0, 1); want = Math.max(want, 0.6 * body); wantP = Math.max(wantP, body);
         const own = body > 0 && Object.hasOwn(BODIES, dress) ? BODIES[dress] : null; world = own && own.world || world;
@@ -187,6 +206,27 @@
         glide(grid, FIGURES[figure], 1 - Math.exp(-d / GRID_S));
         const push = 1 + KICK * 3 * kick, rate = way === 'water' ? WATER : way === 'grid' ? [GRID_FLOW, 0] : [WAVES, 0];
         flowA = (flowA + d * pace * rate[0] * push) % 1; flowB = (flowB + d * pace * rate[1]) % 1;
+        // #354: the shadow pattern – another one: this one fades out first, then the new one comes (never two at once)
+        const gWant = clamp(+gobo || 0, 0, 1), gKind = goboOf(shape, world);
+        if (!gob) { gob = gKind; gobTo[0] = gobNow[0] = GOBO_MOVES[gob][0]; }
+        gobThere = clamp(gobThere + (gob === gKind ? d : -d) / TURN, 0, 1);
+        if (gobThere <= 0) { gob = gKind; gobTo[0] = gobNow[0] = GOBO_MOVES[gob][0]; }
+        gobK += (gWant - gobK) * soft; if (gWant <= 0 && gobK < 0.004) gobK = 0;
+        // on the beat (every second one when slow, never faster than GOBO_MIN), without music in a calm time of its own: wander, turn, wander, turn back
+        if (hit) gobHits++;
+        const gobGo = music ? hit && (per >= 1 || gobHits % 2 === 0) && clock - gobAt >= GOBO_MIN : clock - gobAt >= GOBO_SELF / tempo;
+        if (gobK > 0 && gobGo) {
+          const [, go, tw] = GOBO_MOVES[gob], s4 = gobStep % 4;
+          if (s4 === 1 && tw) gobTo[0] += tw; else if (s4 === 3 && tw) gobTo[0] -= tw;
+          else { gobTo[1] += go[0]; gobTo[2] += go[1]; }
+          gobStep++; gobAt = clock;
+        }
+        if (drop > 0.8 && dropWas2 <= 0.5) { gobSize = 1 - gobSize; gobTo[3] = GOBO_SIZES[gobSize]; }   // the drop: the pattern changes its size
+        dropWas2 = drop;
+        if (gobK > 0) gobTo[1] += d * GOBO_DRIFT * tempo;   // and it drifts on slowly all the time
+        const gs = 1 - Math.exp(-d / GOBO_GLIDE);
+        for (let i = 0; i < 4; i++) gobNow[i] += (gobTo[i] - gobNow[i]) * (i === 3 ? 1 - Math.exp(-d / 0.5) : gs);
+        for (const i of [1, 2]) if (gobNow[i] > GOBO_WRAP && gobTo[i] > GOBO_WRAP) { gobNow[i] -= GOBO_WRAP; gobTo[i] -= GOBO_WRAP; }   // (the pattern repeats: unseen)
         // a breath takes two beats: it is fullest on one, emptiest on the next (the beat pulls it into step)
         breath = (breath + d / (music ? 2 * gap / Math.min(per, BREATHS) : BREATH_SELF / tempo)) % 1;
         if (hit && way === 'breathe') breath += (Math.round(breath * 2) / 2 - breath) * 0.5;
@@ -214,6 +254,8 @@
           src: [...src.map(r3), 0],
           p: r3(p * there * there * (3 - 2 * there)), pat: [r3(n), r3(Math.min(1, broad * (1 + BROADER * low))), r3(went), r3(waver)], pat2: [fine, MOTIFS.indexOf(motif), r3(near[0]), r3(near[1])],
           tone: [...tone[0], ...tone[1], ...tone[2]], how: tone.slice(3),
+          // #354: the shadow pattern – which (GOBOS), how strong, its angle and size; where it has wandered (cells)
+          gobo: [GOBOS.indexOf(gob), r3(gobK * ease(gobThere)), r3(gobNow[0]), r3(gobNow[3])], gobo2: [r3(gobNow[1]), r3(gobNow[2]), 0, 0],
           mat: [stuff, r3(Math.min(1, deep * 1.5)), quick ? 1 : 0, r3(0.6 * deep)], grown: [r3(over)],
           faces: Array.from({ length: 16 }, (_, i) => r3(+(faces[i >> 2] || [])[i % 4] || 0)) };
         return out;
@@ -221,17 +263,17 @@
     };
   }
   // the numbers as an output window takes them from a message: anything else is no light
-  // (#350: move – the way, how far it is there, where the motif is; ways – the rings' reach, the sheets' depth or how water, grid and waves flow;
+  // (#354: gobo, gobo2 – the shadow pattern; #350: move – the way, how far it is there, where the motif is; ways – the rings' reach, the sheets' depth or how water, grid and waves flow;
   // hues – their colours' turn; src – where that light comes from, for its shadow)
-  const SHAPE = { a: 4, b: 4, ca: 3, cb: 3, haze: 4, wave: 4, pat: 4, pat2: 4, tone: 9, how: 4, faces: 16, mat: 4, grown: 1, move: 4, ways: 4, hues: 4, src: 4 };
-  const BEFORE = { move: [0, 0, 0.5, 0.5], ways: [-1, -1, -1, -1], hues: [0, 0, 0, 0], src: [0.5, 0.3, 0.95, 0] };   // a window that is not told: the circle
+  const SHAPE = { a: 4, b: 4, ca: 3, cb: 3, haze: 4, wave: 4, pat: 4, pat2: 4, tone: 9, how: 4, faces: 16, mat: 4, grown: 1, move: 4, ways: 4, hues: 4, src: 4, gobo: 4, gobo2: 4 };
+  const BEFORE = { move: [0, 0, 0.5, 0.5], ways: [-1, -1, -1, -1], hues: [0, 0, 0, 0], src: [0.5, 0.3, 0.95, 0], gobo: [0, 0, 0, 1], gobo2: [0, 0, 0, 0] };   // a window that is not told: the circle, no shadow pattern
   function unpack(m) {
     if (!m || typeof m !== 'object' || !(m.k >= 0) || !(m.p >= 0) || !(m.k + m.p > 0)) return null;
     const out = { k: Math.min(1, m.k), p: Math.min(1, m.p) };
     for (const [n, len] of Object.entries(SHAPE)) {
       if (m[n] === undefined && BEFORE[n]) { out[n] = [...BEFORE[n]]; continue; }
       if (!Array.isArray(m[n]) || m[n].length !== len || !m[n].every(Number.isFinite)) return null;
-      const far = n === 'mat' || n.startsWith('pat') ? 99 : 4; out[n] = m[n].map(v => clamp(v, -far, far));
+      const far = n === 'mat' || n.startsWith('pat') || n.startsWith('gobo') ? 99 : 4; out[n] = m[n].map(v => clamp(v, -far, far));
     }
     out.wave[1] = Math.max(0.01, out.wave[1]);
     return out;
@@ -314,6 +356,6 @@
       get from() { return now() - gotAt < 3000 ? from : ''; },
     };
   }
-  const api = { STEP, WAYS, FIGURES, TEMPO, perBeat, RING_SELF, BREATH_SELF, LOOKS, MOTIFS, MATERIALS, MADE_OF, BODIES, GROWS, grownAt, WAVE_EVERY, WAVE_S, KEEPS, place, create, unpack, keeps, indexAt, feed };
+  const api = { STEP, WAYS, GOBOS, GOBO_OF, GOBO_MOVES, GOBO_SIZES, GOBO_SELF, GOBO_MIN, goboOf, FIGURES, TEMPO, perBeat, RING_SELF, BREATH_SELF, LOOKS, MOTIFS, MATERIALS, MADE_OF, BODIES, GROWS, grownAt, WAVE_EVERY, WAVE_S, KEEPS, place, create, unpack, keeps, indexAt, feed };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DreamDepthLight = api;
 })(typeof window !== 'undefined' ? window : globalThis);

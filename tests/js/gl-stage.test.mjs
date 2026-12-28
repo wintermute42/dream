@@ -146,6 +146,18 @@ test('WebGL 2 chain against the Canvas 2D drawing', { skip: !chrome && !process.
     assert.ok(d.floor < 0.2, 'the floor gets none');
     assert.ok(d.face < 0.1 * d.all, 'a face stays as it is');
   });
+  await t.test('the light falls through a stencil: shadow patterns that lie in the room, keep a face and need the depth light (#354)', st => {
+    st.diagnostic(JSON.stringify(report.gobo));
+    const g = report.gobo;
+    assert.ok(g, 'no report on the shadow patterns');
+    assert.ok(g.seen > 4, `every pattern throws shadows (${g.seen})`);
+    assert.ok(g.apart > 3, `the six patterns are told apart (${g.apart})`);
+    assert.ok(g.moved > 3, `a pattern that wandered lies elsewhere (${g.moved})`);
+    assert.ok(g.near > 3 * Math.max(1, g.far), `the near square catches the pattern otherwise than a wall there would (${g.near}), the far wall the same (${g.far})`);
+    assert.ok(g.face < 0.45 * g.open, `on a face hardly a shadow (${g.face} against ${g.open})`);
+    assert.ok(g.unlit <= 0.6, `without the depth light no shadow pattern (${g.unlit})`);
+    assert.ok(g.mean[1] > 0.7 * g.mean[0], `the picture as a whole stays about as bright (${g.mean})`);
+  });
   await t.test('the room light reads the picture without the master (#212)', st => {
     st.diagnostic(JSON.stringify(report.light));
     const l = report.light;

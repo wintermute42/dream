@@ -160,7 +160,7 @@ def test_one_table_feeds_every_view():
     assert set(settings.RANGES) == {k for k, s in table.items() if s.number}
     assert midi.TARGETS is settings.TARGETS
     assert set(midi.TARGETS) == {"strength", "mix", "zoom", "rot", "hue", "drift", "smooth", "sens", "motion_sens",
-                                 "pose_scale", "master", "fx_amt", "world_mix", "wled_amt", "hue_lamps_amt", "stars_amt", "depth_light", "depth_lines", "depth_tempo", "body_amt", "body_grow", "clip_speed"}
+                                 "pose_scale", "master", "fx_amt", "world_mix", "wled_amt", "hue_lamps_amt", "stars_amt", "depth_light", "depth_lines", "depth_tempo", "depth_gobo", "body_amt", "body_grow", "clip_speed"}
     for k, s in table.items():
         assert s.kind in ("bool", "int", "float", "text"), k
         if s.number:
@@ -251,7 +251,7 @@ def test_reset_brings_home_what_shapes_the_picture_and_nothing_else():
     import settings
     weighted = {k for k, s in settings.SETTINGS.items() if s.weight}
     assert weighted == {"flow", "strength", "mix", "zoom", "rot", "hue", "sens", "motion_sens", "pose_scale", "drift", "smooth",
-                        "morph", "touch_amt", "edges_scale", "fx_amt", "sharpen", "move_now", "depth_light", "depth_lines", "body_amt", "body_grow",
+                        "morph", "touch_amt", "edges_scale", "fx_amt", "sharpen", "move_now", "depth_light", "depth_lines", "depth_gobo", "body_amt", "body_grow",
                         "depth_shape_scale"}
     # in one step, never gliding: effects, autopilot and the style (a style strength costs the AI a rebuild per change)
     assert settings.RESET == {**{k: settings.DEFAULT_STATE[k] for k in weighted}, "fx": "", "auto": False,
@@ -464,3 +464,18 @@ def test_the_style_world_is_one_entry_in_the_table():
     with open(os.path.join(here, "static", "worldband.js"), encoding="utf-8") as f:
         names = re.search(r"const NAMES = \{(.*?)\n  \};", f.read(), re.S).group(1)
     assert tuple(re.findall(r"^\s+([a-z][a-z0-9-]*): \(\) => T\(", names, re.M)) == settings.WORLDS   # each with its name
+
+
+def test_shadow_patterns_are_the_depth_lights():
+    """#354: a slider (off by default, a MIDI target, not for guests) and the pattern – the style world's or one of the
+    stage's (static/depthlight.js GOBOS), each named on the panel."""
+    import settings
+    s = settings.SETTINGS
+    assert s["depth_gobo"].default == 0.0 and s["depth_gobo"].target and "depth_gobo" not in settings.GUEST_KEYS
+    assert s["depth_gobo_look"].default == "world" and s["depth_gobo_look"].choices == settings.GOBOS
+    js = open(os.path.join(ROOT, "static", "depthlight.js"), encoding="utf-8").read()
+    stage = re.findall(r"'(\w+)'", re.search(r"const GOBOS = \[(.*?)\]", js).group(1))
+    assert list(settings.GOBOS) == ["world", *stage]
+    html = open(os.path.join(ROOT, "static", "index.html"), encoding="utf-8").read()
+    panel = re.findall(r'<option value="(\w+)"', re.search(r'<select id="depth_gobo_look">(.*?)</select>', html).group(1))
+    assert panel == list(settings.GOBOS)

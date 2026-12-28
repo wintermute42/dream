@@ -68,7 +68,7 @@ new panel (owner's decision), still in the old panel.
 | Effects | the twelve effect tiles | S 3 Effects: five groups (at most three at once) · F effects: single effects |
 | | Effect strength | S main slider “Effects” |
 | | Pulse on the beat, 🎲 Roll, All off | F effects |
-| Depth light (#344) | Light around and behind the motif, patterns of light along the contours, the small picture of the depth | ⚙ (the light shows in the new panel's picture, too) |
+| Depth light (#344) | Light around and behind the motif, patterns of light along the contours, shadow patterns and their pattern (#354), the small picture of the depth | ⚙ (the light shows in the new panel's picture, too) |
 | | Work out the depth of clips and pictures right away | ⚙ |
 | Transform the motif (#343) | Transform motifs live (the input stays), more or less transformation, the cards for the look (material, pattern and light together; #345: also the dream, painted or as light), how far the material has grown and whether it grows and recedes by itself | ⚙ (it shows in the new panel's picture, too) |
 | Scenes & playlists | Playlist, ⏭ Next, interval, random | F looks |

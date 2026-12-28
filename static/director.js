@@ -18,7 +18,7 @@
                                   the autopilot takes over what is there), brk (#374: in a break – { k: 0..1 how
                                   near the drop is }: the chapter's time stands, nothing changes, the picture thins
                                   out and tightens towards the drop; falsy: no break) }
-                           → { targets: { strength, mix, zoom, rot, hue, drift, depth_light, depth_lines, depth_tempo,
+                           → { targets: { strength, mix, zoom, rot, hue, drift, depth_light, depth_lines, depth_tempo, depth_gobo,
                                           body_amt, fx_amt },          numbers the sliders glide to
                                set: { prompt, inspire, world, style, depth_move, body_look, fx },   only what changed
                                visit: true once per chapter when a clip (or the camera) may come for a while,
@@ -64,6 +64,7 @@
   const PEAK_MS = 9000;                 // #374: how long the peak of a big drop lifts the arc
   const SEE_STRENGTH = [0.07, 0.14];   // #367: one step of more or less transformation after a look at the picture, and the most
   const LINE_WAYS = ['rings', 'grid', 'waves', 'scan'];   // ways of the light that also draw the patterns along the contours
+  const GOBO_WAYS = ['circle', 'breathe', 'water'];       // #354: ways of the light that also throw the shadow patterns
   const MOVE_NAMES = { still: () => T('the camera stands'), drift: () => T('a slow drift'), pull: () => T('a pull inwards'), push: () => T('a push outwards'),
     turn: () => T('the picture turns'), travel: () => T('a journey inwards'), tunnel: () => T('a flight through the tunnel') };
   const COLOUR_NAMES = { calm: () => T('the colours rest'), shift: () => T('the colours wander'), vivid: () => T('the colours glow') };
@@ -286,6 +287,8 @@
       depth_light: cur.light ? 0.2 + 0.55 * a : 0,
       depth_lines: cur.light && LINE_WAYS.includes(cur.light) ? 0.15 + 0.4 * a : 0,
       depth_tempo: clamp(0.7 + 1.6 * L * a, 0.5, 4),
+      // #354: the shadow patterns with the calm ways of the light (the others draw enough over the motif)
+      depth_gobo: cur.light && GOBO_WAYS.includes(cur.light) ? 0.25 + 0.35 * a : 0,
       body_amt: cur.body ? 0.3 + 0.5 * a : 0,
       fx_amt: cur.layer ? 0.3 + 0.6 * a * (0.5 + 0.5 * L) : 0,
     };

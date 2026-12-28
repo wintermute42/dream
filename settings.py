@@ -112,6 +112,7 @@ WORLDS = ("classic", "deepsea", "ink", "etching", "aurora", "smoke", "fractal", 
 
 # #343, #345: the looks for the motif, each a material with a motif and its light (static/depthlight.js: BODIES)
 LIGHT_WAYS = ("circle", "rings", "breathe", "scan", "water", "grid", "waves")   # #350: how the depth light moves (static/depthlight.js WAYS)
+GOBOS = ("world", "stripes", "lattice", "canopy", "rays", "dots", "ripples")   # #354: the shadow patterns (static/depthlight.js GOBOS; "world": the style world's)
 BODY_LOOKS = ("rings", "deepsea", "aurora", "gold", "henna", "ink", "dream", "dreamlight")
 
 
@@ -334,6 +335,12 @@ SETTINGS: dict[str, Setting] = {
                        names=(("circle", "◯ Circling"), ("rings", "◎ Concentric, on the beat"), ("breathe", "◉ Breathing"), ("scan", "≋ Through the depth"),
                               ("water", "≈ Water light"), ("grid", "⬡ Shapes of light over the motif"), ("waves", "◌ Crossing waves")),
                        help="How the light moves through the room: the two lights circle the motif; rings run from the motif outwards, one at every beat; the light swells and ebbs with the beat; sheets of light go through the depth of the room; a net of light as under water plays over everything; lines of light lie over the room and bend over the motif; rings from three places cross each other. They take the style world's colours, a drop turns them on; the patterns light up where the light passes"),
+    # #354: the depth light falls through a stencil – how strongly (0 = off), and which pattern ("world": the style world's)
+    "depth_gobo": num(0.0, 0.0, 1.0, target=True, weight=0.5, step=0.05, label="Shadow patterns", fmt="pct", off="off",
+                      help="The depth light falls through a stencil, as before a spotlight: stripes, a window, leaves, rays, dots or water throw their shadows over the motif. The pattern lies in the room and follows a body; on the beat it wanders or turns a little, a drop changes its size. A face stays clear"),
+    "depth_gobo_look": text("world", choices=GOBOS, label="Pattern of the shadows",
+                            names=(("world", "As the style world"), ("stripes", "▤ Stripes"), ("lattice", "▦ Window"), ("canopy", "❦ Leaves"),
+                                   ("rays", "✺ Rays"), ("dots", "⁘ Dots"), ("ripples", "≈ Water"))),
     # #343: the motif transformed – how much (a person before the camera, a picture, a clip, the dream), in which look
     # ("": as the style world has it).
     "body_amt": num(0.0, 0.0, 1.0, target=True, weight=0.6, step=0.05, label="More or less transformation of the motif", fmt="pct", off="off",
