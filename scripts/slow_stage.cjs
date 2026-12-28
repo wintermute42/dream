@@ -205,7 +205,7 @@ function shim(RATE, PLAN) {
       el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     }, c.wish);
     if (c.eval) await page.evaluate(c.eval);
-    console.log(`  ${(+c.at).toFixed(1)} s: ${c.wish ? 'chapter ' + c.wish : c.picture ? 'picture ' + path.basename(c.picture) : c.input ? 'input ' + c.input : c.click || c.eval || JSON.stringify(c.set)}`);
+    console.log(`  ${(+c.at).toFixed(1)} s: ${c.wish ? 'chapter ' + c.wish : c.picture ? 'picture ' + path.basename(c.picture) : c.input ? 'input ' + c.input : c.click || c.eval || JSON.stringify(c.set || c.pin || c.write)}`);
   };
   if (opt.eval) { await page.evaluate(fs.readFileSync(opt.eval, 'utf8')); await step(2); }
   // the song starts LEAD seconds from now, `from` seconds in: before, the stage hears what came before (or silence)

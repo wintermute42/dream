@@ -14,7 +14,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 FILE = os.environ.get("DREAM_KEEP_FACES", "")
-GROW = (1.25, 1.5)          # the kept oval, as a share of the box Vision gives (it ends at the brows and the chin)
+GROW = (1.4, 1.65)          # the kept oval, as a share of the box Vision gives (it ends at the brows and the chin)
 SIDE = 640                  # Vision looks at the picture this wide
 _vision: dict = {}
 
@@ -75,7 +75,7 @@ def mask(size, boxes) -> Image.Image:
         cx, cy, rx, ry = (x0 + x1) / 2 * w, (y0 + y1) / 2 * h, (x1 - x0) / 2 * w * GROW[0], (y1 - y0) / 2 * h * GROW[1]
         draw.ellipse([cx - rx, cy - ry * 1.1, cx + rx, cy + ry * 0.9], fill=255)
         widest = max(widest, rx)
-    return m.filter(ImageFilter.GaussianBlur(max(1.0, widest / 3)))
+    return m.filter(ImageFilter.GaussianBlur(max(1.0, widest / 1.8)))
 
 
 def keep(given: Image.Image, painted: Image.Image, boxes, amt: float) -> Image.Image:
