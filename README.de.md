@@ -1877,7 +1877,8 @@ Uhr. Jedes Bild wird ein JPEG; ffmpeg fügt sie zusammen und legt das Originalst
 ```
 PORT=7860 node scripts/slow_stage.cjs <Pfad zu playwright> --song lied.mp3 --out bilder \
     [--from 0] [--to S] [--fps 30] [--wait 900] [--lead 8] [--size 1920x1080] \
-    [--reset name=wert,…] [--set id=wert,…] [--pin id=wert,…] [--plan plan.json] [--log status.tsv] [--watch id,…]
+    [--reset name=wert,…] [--set id=wert,…] [--pin id=wert,…] [--plan plan.json] [--log status.tsv] [--watch id,…] \
+    [--paint ws://127.0.0.1:7861]
 ```
 
 - `--wait` sind die echten Millisekunden nach jedem Bild: je länger, desto mehr Bilder malt die KI pro Videosekunde
@@ -1914,7 +1915,13 @@ hat – gefunden von Apples Vision, nur ihr Ort – weich über das gemalte; so 
 dieser Mensch, während alles ringsum geträumt wird; nichts wird gespeichert. `DREAM_KLEIN=noise|ref` lässt einen
 Worker jedes Bild der Bühne mit FLUX.2 klein malen statt mit dem Modell, das die Bühne nennt (`noise`: vom Bild
 davor aus, verrauscht bis zum Anteil der Verwandlung; `ref`: das Bild davor als Vorlage des Modells) – langsam,
-gedacht für einen Blick darauf, wie der Traum damit aussähe, und mit dem echten Modell noch nicht ausprobiert.
+gedacht für einen Blick darauf, wie der Traum damit aussähe, und mit dem echten Modell noch nicht ausprobiert. Ein
+solcher Worker lädt klein, bevor er sich bereit meldet, und malt auch die Standbilder der Bühne damit;
+`DREAM_KLEIN_GAIN` multipliziert den Anteil der Verwandlung (ein Flow-Modell verändert ein Bild beim selben Anteil
+weniger). Für eine Cloud-GPU beides vor `dream-cloud start` setzen: es geht zum Worker mit. Mit
+`--paint ws://127.0.0.1:7861` holt die Bühne in Zeitlupe ihre Bilder und Standbilder von diesem Renderer (dem
+Cloud-Worker hinter dem Tunnel von `dream-cloud`) statt von dem Dream, das die Seite ausliefert; das braucht dann
+kein eigenes Modell.
 
 <sub>[↑ Inhalt](#inhalt)</sub>
 

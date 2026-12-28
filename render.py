@@ -689,6 +689,11 @@ def preload(keys) -> None:
     """DREAM_PRELOAD (the cloud GPU): the models are loaded at the start – #238: beside the server, which answers
     meanwhile and tells how far the load is (downloading, loading, compiling)."""
     def run():
+        if KLEIN_LIVE:                                # the music video's trial: klein is there before the worker is ready
+            try:
+                _klein_pipe()
+            except Exception as e:
+                print(f"loading klein failed: {e!r}", flush=True)
         for key in keys:
             model_state.update(loading=key, first=not _in_cache(models.MODELS[key][0]))
             try:
@@ -827,6 +832,12 @@ def make_picture(key, prompt, w, h, seed, refine=True, steps=4, rest=None):
     """One picture from text: 4 steps at the live size, then a light pass at 1.5× size for detail.
     #160: steps=1 for a quick sketch (a Dreamy Eyes mask) that holds the stage only a moment.
     #352: rest(seconds) – called after each pass with the time it held the graphics card (see `gentle`)."""
+    if KLEIN_LIVE:                                     # the music video's trial: a klein worker paints the stills too
+        t0 = time.time()
+        img = klein_still(prompt, w, h, seed, refine)
+        if rest:
+            rest(time.time() - t0)
+        return img
     key = key if _ready(key) else (model_state["active"] or key)
     key = key if key in models.MODELS else "sd-turbo"
     t = _maker(key)
@@ -1519,7 +1530,12 @@ def make_klein(jobs, emit=None, size=None) -> list:
 # it. "noise": the picture before is noised to the transformation's share and painted on from there (as the Turbo
 # models do; the share is where the flow's time begins, after the scheduler's shift). "ref": the picture before is the
 # model's reference picture and the prompt paints anew (the transformation is not read). Slow: never for a live show.
+# Such a worker loads klein before it says it is ready and paints the stills of /make with it too (klein_still).
 KLEIN_LIVE = os.environ.get("DREAM_KLEIN", "")
+try:                                                   # DREAM_KLEIN_GAIN: the transformation's share times this (a flow
+    KLEIN_GAIN = float(os.environ.get("DREAM_KLEIN_GAIN") or 1)   # model changes less at the same share than a Turbo model)
+except ValueError:
+    KLEIN_GAIN = 1.0
 _klein: dict = {}
 
 
@@ -1569,7 +1585,7 @@ def klein_dream(img, prompt, strength, steps, seed, seed2=None, st=0.0, prompt2=
                                                   dtype=torch.float32), st)
             noise = noise.to(x0.device, x0.dtype)
             # the scheduler shifts the times: choose them so the first, shifted, is the transformation's share
-            share = min(max(float(strength), 0.02), 1.0)
+            share = min(max(float(strength) * KLEIN_GAIN, 0.02), 1.0)
             mu = compute_empirical_mu(image_seq_len=x0.shape[2] * x0.shape[3], num_steps=steps)
             first = 1.0 if share >= 1 else 1 / (1 + math.exp(mu) * (1 / share - 1))
             sigmas = [first * (steps - i) / steps for i in range(steps)]
@@ -1578,6 +1594,18 @@ def klein_dream(img, prompt, strength, steps, seed, seed2=None, st=0.0, prompt2=
             out = p(latents=(1 - at) * x0 + at * noise, num_inference_steps=steps, sigmas=sigmas, **args).images[0]
     out = out.convert("RGB")
     return out if out.size == img.size else out.resize(img.size)
+
+
+def klein_still(prompt, w, h, seed, refine=True):
+    """One picture from text by FLUX.2 [klein], for a klein worker's /make: at 1.5× the size where make_picture
+    refines (no second pass – klein paints the detail at once), never above about 2.4 megapixels."""
+    p = _klein_pipe()
+    f = min(1.5, math.sqrt(2.4e6 / (w * h))) if refine else 1.0
+    w, h = max(16, int(w * f) // 16 * 16), max(16, int(h * f) // 16 * 16)
+    with gpu_lock, torch.no_grad():
+        out = p(prompt_embeds=_klein_words(p, prompt), width=w, height=h, num_inference_steps=models.KLEIN["steps"],
+                guidance_scale=models.KLEIN["guidance"], generator=torch.Generator(device="cpu").manual_seed(seed)).images[0]
+    return out.convert("RGB")
 
 
 def make_stills(jobs, emit=None, size=None, look=None) -> list:

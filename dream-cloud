@@ -11,6 +11,8 @@
 # `scw init`, the local SSH key registered there). #231: Scaleway accepts no new GPU instances for the time being, so
 # RunPod is the default and the pages offer only RunPod; the Scaleway types stay usable here with --type.
 # The renderer listens on 127.0.0.1; only SSH is used.
+# The music video's trial: DREAM_KLEIN=noise|ref (and DREAM_KLEIN_GAIN) set here go along to the worker, which then paints
+# every picture with FLUX.2 klein (render.klein_dream) – for scripts/slow_stage.cjs --paint, never for a live show.
 # Cost guard: the instance is deleted automatically after DREAM_AUTO_OFF_MIN minutes (default 120) by a local
 # timer, and halts itself on the instance as a fallback.
 set -euo pipefail
@@ -181,7 +183,7 @@ export PATH=/root/.local/bin:\$PATH
 cd /opt/dream
 pkill -f "uvicorn server:app" 2>/dev/null || true
 nohup env DREAM_ROLE=worker DREAM_PRELOAD=$model DREAM_WITH_REF=$withref DREAM_COMPILE_CACHE=/opt/dream-cache \
-  HF_HUB_DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 \
+  HF_HUB_DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 DREAM_KLEIN=${DREAM_KLEIN:-} DREAM_KLEIN_GAIN=${DREAM_KLEIN_GAIN:-} \
   .venv/bin/python -m uvicorn server:app --host 127.0.0.1 --port $REMOTE_PORT </dev/null >/var/log/dream.log 2>&1 &
 echo started
 REMOTE

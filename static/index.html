@@ -1322,6 +1322,7 @@
       if (!anchor.on || want !== anchor.want) { bmp.close(); return; }
       if (anchor.old) anchor.old.close();
       anchor.old = anchor.pic; anchor.oldAt = anchor.at;
+      anchor.turn = anchor.have !== want;              // another motif than the still before (or the first one)
       anchor.pic = bmp; anchor.at = performance.now(); anchor.have = want; anchor.takes++;
     });
   }
@@ -1331,13 +1332,18 @@
   }
   function anchorInto(w, h) {
     if (!anchor.on || !anchor.pic) return;
-    const now = performance.now(), f = clamp((now - anchor.at) / ANCHOR_FADE, 0, 1);
+    // (the music video's trial, set by scripts/slow_stage.cjs --eval: window.dreamTrial = { turn: { in: ms, out: ms } } –
+    // the still of another motif comes in slowly while the one before lets go quickly: in between the dream itself
+    // turns the old picture into the new motif instead of two stills fading through each other)
+    const turn = anchor.turn && window.dreamTrial && window.dreamTrial.turn;
+    const now = performance.now(), f = clamp((now - anchor.at) / (turn ? turn.in : ANCHOR_FADE), 0, 1);
+    const g = turn ? clamp((now - anchor.at) / turn.out, 0, 1) : f;
     const draw = (pic, t0, alpha) => {
       const age = (now - t0) / 1000, sw = anchor.sway || 0, z = clamp(1.04 + 0.06 * sw + age * anchor.zoom, 1.0, 1.6);   // its own slow camera
       wctx.save(); wctx.globalAlpha = alpha; wctx.translate(w / 2 + Math.sin(age * 0.31) * w * 0.035 * sw, h / 2 + Math.sin(age * 0.23 + 1) * h * 0.025 * sw); wctx.scale(z, z); wctx.rotate(age * anchor.rot); wctx.translate(-w / 2, -h / 2);
       cover(pic, pic.width, pic.height, w, h); wctx.restore();
     };
-    if (anchor.old && f < 1) draw(anchor.old, anchor.oldAt, anchor.share * (1 - f));
+    if (anchor.old && g < 1) draw(anchor.old, anchor.oldAt, anchor.share * (1 - g));
     else if (anchor.old) { anchor.old.close(); anchor.old = null; }
     draw(anchor.pic, anchor.at, anchor.share * (anchor.old || anchor.takes > 1 ? f : Math.max(f, 0.5)));
   }

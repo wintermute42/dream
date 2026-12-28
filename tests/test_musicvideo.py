@@ -659,6 +659,32 @@ def test_a_klein_worker_paints_the_stages_pictures_with_klein(monkeypatch):
     assert seen == {"prompt": "a beach", "strength": 0.4, "seed2": 9, "st": 0.25, "prompt2": "a palm", "pt": 0.5}
 
 
+def test_a_klein_worker_paints_the_stills_with_klein_too(monkeypatch):
+    """DREAM_KLEIN: /make's picture comes from klein_still – larger where make_picture would refine, in klein's grid,
+    never above about 2.4 megapixels – and the stage's model is not asked."""
+    import render
+    asked = []
+
+    class Pipe:
+        def __call__(self, **kw):
+            asked.append(kw)
+            return type("Out", (), {"images": [Image.new("RGB", (kw["width"], kw["height"]))]})()
+    import contextlib
+    monkeypatch.setattr(render, "KLEIN_LIVE", "noise")
+    monkeypatch.setattr(render.torch, "no_grad", contextlib.nullcontext, raising=False)
+    monkeypatch.setattr(render.torch, "Generator", lambda device=None: type("G", (), {"manual_seed": lambda self, n: n})(), raising=False)
+    monkeypatch.setattr(render, "_klein_pipe", lambda: Pipe())
+    monkeypatch.setattr(render, "_klein_words", lambda p, prompt: "words of " + prompt)
+    monkeypatch.setattr(render, "_maker", lambda key: pytest.fail("the stage's model was asked"))
+    rested = []
+    pic = render.make_picture("sdxl-turbo", "a palm", 1024, 576, 5, rest=rested.append)
+    assert pic.size == (1536, 864) and asked[0]["prompt_embeds"] == "words of a palm" and len(rested) == 1
+    assert asked[0]["num_inference_steps"] == render.models.KLEIN["steps"] and asked[0]["guidance_scale"] == render.models.KLEIN["guidance"]
+    assert render.make_picture("sdxl-turbo", "a palm", 1024, 576, 5, refine=False).size == (1024, 576)
+    big = render.make_picture("sdxl-turbo", "a palm", 1792, 1024, 5)
+    assert big.size[0] % 16 == 0 and big.size[1] % 16 == 0 and 1792 * 1024 <= big.size[0] * big.size[1] <= 2.4e6
+
+
 def test_kept_faces_lie_over_the_painted_picture_and_nothing_else_changes(tmp_path, monkeypatch):
     """facekeep: where the given picture has a face it stays, softly; the rest is the painted picture; the file's
     amount decides, and without a file nothing is kept."""

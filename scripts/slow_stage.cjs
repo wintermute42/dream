@@ -26,6 +26,8 @@
 //     --pin id=value,…  controls held at a value before every frame, whatever the autopilot sets (id<=value: a cap;
 //                       id==value: what the music and the body add to that slider stays away too). A pin is no hand:
 //                       the moment it goes, the control is the autopilot's again
+//     --paint ws://127.0.0.1:7861   another renderer paints: the stage's pictures and stills (/ws, /make) are asked
+//                       there instead of from this Dream – a cloud worker behind dream-cloud's tunnel
 //     --log file.tsv    the stage's status line, once a second of the song; --watch id,id,…: with the values of these controls
 //     --size 1920x1080  the picture;  HEADED=1 a real window;  CHANNEL=chrome the installed Chrome
 //   The frames are f000000.jpg …; frame n is the song's second (from + n / fps). Cut them onto the song with ffmpeg.
@@ -39,7 +41,17 @@ const FPS = +opt.fps || 30, WAIT = +(opt.wait ?? 250), LEAD = +(opt.lead ?? 8), 
 const [W, H] = (opt.size || '1920x1080').split('x').map(Number), RATE = 44100;
 
 // what the page runs before any of its own code: the held clock and the analysers that read the song
-function shim(RATE, PLAN) {
+function shim(RATE, PLAN, PAINT) {
+  // ----- another renderer paints (--paint): the stage's /ws and /make go there -----
+  if (PAINT) {
+    const Real = window.WebSocket;
+    window.WebSocket = class extends Real {
+      constructor(url, ...more) {
+        const u = new URL(String(url), location.href);
+        super(/^\/(ws|make)$/.test(u.pathname) ? PAINT.replace(/\/+$/, '') + u.pathname + u.search : url, ...more);
+      }
+    };
+  }
   // ----- which stills the stage asks for (the log tells them: a drop's still painted ahead, a chapter's ground) -----
   {
     const Real = window.WebSocket;
@@ -200,7 +212,7 @@ function shim(RATE, PLAN) {
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   const PLAN = opt.plan ? JSON.parse(fs.readFileSync(opt.plan, 'utf8')) : null;
   if (PLAN) PLAN.from = FROM;
-  await ctx.addInitScript(`(${shim})(${RATE}, ${JSON.stringify(PLAN)})`);
+  await ctx.addInitScript(`(${shim})(${RATE}, ${JSON.stringify(PLAN)}, ${JSON.stringify(opt.paint || '')})`);
   const page = await ctx.newPage();
   page.on('console', m => { if (m.type() === 'error') console.error('  page:', m.text().slice(0, 300)); });
   await page.route('**/__slow_song.f32', r => r.fulfill({ body: pcm, contentType: 'application/octet-stream' }));

@@ -1773,7 +1773,8 @@ is a JPEG; ffmpeg joins them and lays the original track under them.
 ```
 PORT=7860 node scripts/slow_stage.cjs <path to playwright> --song song.mp3 --out frames \
     [--from 0] [--to S] [--fps 30] [--wait 900] [--lead 8] [--size 1920x1080] \
-    [--reset name=value,…] [--set id=value,…] [--pin id=value,…] [--plan plan.json] [--log status.tsv] [--watch id,…]
+    [--reset name=value,…] [--set id=value,…] [--pin id=value,…] [--plan plan.json] [--log status.tsv] [--watch id,…] \
+    [--paint ws://127.0.0.1:7861]
 ```
 
 - `--wait` are the real milliseconds after every frame: the longer, the more pictures the AI paints per second of
@@ -1807,7 +1808,11 @@ by Apple's Vision, their place only – softly over the painted one, so a person
 while everything around is dreamed; nothing is stored. `DREAM_KLEIN=noise|ref` lets a worker paint every picture of
 the stage with FLUX.2 klein instead of the model the stage names (`noise`: from the picture before, noised to the
 transformation's share; `ref`: the picture before as the model's reference) – slow, for a look at how the dream would
-be with it, and not yet tried with the real model.
+be with it, and not yet tried with the real model. Such a worker loads klein before it says it is ready and paints the
+stage's stills with it too; `DREAM_KLEIN_GAIN` multiplies the transformation's share (a flow model changes a picture
+less at the same share). For a cloud GPU, set both in front of `dream-cloud start`: they go along to the worker. With
+`--paint ws://127.0.0.1:7861` the slow stage asks its pictures and stills from that renderer (the cloud worker behind
+`dream-cloud`'s tunnel) instead of from the Dream that serves the page, which then needs no model of its own.
 
 <sub>[↑ Contents](#contents)</sub>
 
