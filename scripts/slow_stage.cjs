@@ -16,7 +16,8 @@
 //                       a chapter with "at" (seconds) begins there: the stage is given its title as a wish, and the
 //                       question that follows gets that chapter. "cues": [{"at": s, …}] do something at a time of the
 //                       song: "picture": file (the input "Picture"), "input": dream|cam|img|vid|flow, "click": selector (a
-//                       visible one), "set": {id: value}, "eval": JavaScript, "write": {file: JSON} (a file beside
+//                       visible one), "set": {id: value}, "eval": JavaScript, "pin": {id: value | "<=value" | null} (hold it from now on,
+//                       or let it go), "write": {file: JSON} (a file beside
 //                       the plan, e.g. the one a renderer with DREAM_KEEP_FACES reads)
 //     --pin id=value,…  controls held at a value in every frame, whatever the autopilot sets
 //     --log file.tsv    the stage's status line, once a second of the song; --watch id,id,…: with the values of these controls
@@ -64,7 +65,10 @@ function shim(RATE, PLAN) {
         const all = PLAN.chapters || [], timed = all.some(c => c.at != null), s = (performance.now() - window.__slow.songAt) / 1000;
         let i = given;
         if (timed) { i = 0; all.forEach((c, k) => { if (+c.at <= Math.max(s, PLAN.from || 0) + 1) i = k; }); }
-        const plan = all.slice(i, i + (timed ? 1 : 2)); given = i + plan.length;
+        // … and the chapter a planned drop brings goes along with the one before it: the director then knows what the
+        // drop turns to, paints it ahead and cuts it in itself
+        const onDrop = c => c && (PLAN.breaks || []).some(b => +b.to === +c.at);
+        const plan = all.slice(i, i + (timed ? (onDrop(all[i + 1]) ? 2 : 1) : 2)); given = i + plan.length;
         window.__slow.asked = (window.__slow.asked || 0) + 1;
         setTimeout(() => this.dispatchEvent(new MessageEvent('message', { data: JSON.stringify({ director: { id: ask.id, plan, by: 'claude' } }) })), 50);
       }
@@ -173,22 +177,26 @@ function shim(RATE, PLAN) {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const step = async (n = 1) => { for (let i = 0; i < n; i++) { await page.evaluate(dt => window.__slow.step(dt), 1000 / FPS); if (WAIT) await sleep(WAIT); } };
   await step(FPS);                                     // a second for the page to come up
-  const pins = (opt.pin || '').split(',').filter(Boolean).map(p => p.split('='));   // held every frame, whatever the autopilot sets
+  // held every frame, whatever the autopilot sets: "id=value", or "id<=value" – no higher than that
+  const pins = new Map((opt.pin || '').split(',').filter(Boolean).map(p => { const cap = p.includes('<='), [id, value] = p.split(cap ? '<=' : '='); return [id, { value, cap }]; }));
   const set = (id, value, held) => page.evaluate(([id, value, held]) => {
     const el = document.getElementById(id);
     if (!el) throw new Error('no control ' + id);
-    if (held && String(el.type === 'checkbox' ? +el.checked : el.value) === String(value)) return;
+    const now = el.type === 'checkbox' ? +el.checked : el.value;
+    if (held === 'cap' ? +now <= +value : held && String(now) === String(value)) return;
     if (el.type === 'checkbox') { if (el.checked !== (value === '1')) el.click(); }
     else { el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
-  }, [id, String(value), !!held]);
+  }, [id, String(value), held || false]);
   for (const pair of (opt.set || '').split(',').filter(Boolean)) { const [id, value] = pair.split('='); await set(id, value); await step(2); }
   // what the plan does at a time of the song: its chapters begin (a wish), its cues act
-  const begun = PLAN ? (PLAN.chapters || []).filter(c => c.at != null).map(c => ({ at: +c.at, wish: c.title || c.motif })) : [];
+  const dropAt = at => PLAN && (PLAN.breaks || []).some(b => +b.to === +at && +b.to > FROM);   // (the drop brings that chapter itself)
+  const begun = PLAN ? (PLAN.chapters || []).filter(c => c.at != null && !dropAt(c.at)).map(c => ({ at: +c.at, wish: c.title || c.motif })) : [];
   const before = begun.filter(c => c.at < FROM).pop();   // a run from the middle begins in the chapter that plays there
   const cues = PLAN ? [...(PLAN.cues || []), ...begun].filter(c => +c.at >= FROM).concat(before ? [before] : []).sort((a, b) => a.at - b.at) : [];
   const cue = async c => {
     if (c.picture) await page.setInputFiles('#imgfile', path.resolve(path.dirname(opt.plan), c.picture));
     for (const [file, value] of Object.entries(c.write || {})) fs.writeFileSync(path.resolve(path.dirname(opt.plan), file), JSON.stringify(value));
+    for (const [id, value] of Object.entries(c.pin || {})) { if (value === null) pins.delete(id); else pins.set(id, { value: String(value).replace(/^<=/, ''), cap: String(value).startsWith('<=') }); }
     if (c.input) await page.evaluate(m => document.querySelector(`#modes button[data-m="${m}"]`).click(), c.input);
     if (c.click) await page.click(c.click);
     for (const [id, value] of Object.entries(c.set || {})) await set(id, value);
@@ -208,7 +216,7 @@ function shim(RATE, PLAN) {
   for (let n = 0; n < total; n++) {
     await page.screenshot({ path: path.join(opt.out, `f${String(n).padStart(6, '0')}.jpg`), type: 'jpeg', quality: 93 });
     await step();
-    for (const [id, value] of pins) await set(id, value, true);
+    for (const [id, p] of pins) await set(id, p.value, p.cap ? 'cap' : true);
     while (cues.length && cues[0].at <= FROM + n / FPS) await cue(cues.shift());
     if (opt.log && n % FPS === 0) {
       const line = await page.evaluate(watch => {
