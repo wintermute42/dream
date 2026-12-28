@@ -1741,6 +1741,49 @@ pictures 1536 × 864 (klein) and 1344 × 768 (SDXL), the clips about 960 × 544:
 pod's times and prices are estimated, not measured – the cap holds whatever it really costs. The tests
 (`tests/test_musicvideo.py`) use an invented song and invented pictures, a fake pod and no model.
 
+### The stage itself, in slow motion (a trial)
+
+`scripts/slow_stage.cjs` films Dream's real stage with the autopilot for one song, frame by frame: the look of a live
+show, with more AI pictures per second than any machine paints live, and with the song known ahead. It opens the stage
+(`/?stage=1`) in a headless Chrome, holds the page's clock (time, animation frames, timers) and moves it on by one
+video frame at a time; in place of the microphone the stage hears the song's spectrum at the clock's time. Every frame
+is a JPEG; ffmpeg joins them and lays the original track under them.
+
+```
+PORT=7860 node scripts/slow_stage.cjs <path to playwright> --song song.mp3 --out frames \
+    [--from 0] [--to S] [--fps 30] [--wait 900] [--lead 8] [--size 1920x1080] \
+    [--set id=value,…] [--pin id=value,…] [--plan plan.json] [--log status.tsv] [--watch id,…]
+```
+
+- `--wait` are the real milliseconds after every frame: the longer, the more pictures the AI paints per second of
+  video (measured on an M2 Max with SDXL-Turbo at 1792 × 1024: 900 gives about 5.6 pictures and takes 28 s per second
+  of video). `--lead`: seconds the stage hears before the first frame.
+- `--set` sets controls of the stage once at the start (their ids in `static/index.html`; a checkbox is 0 or 1).
+  `--pin` holds a control in every frame, whatever the autopilot sets: `id=value`, `id<=value` (a cap) or `id==value`
+  (as a hand that never lets go: what the music adds to a slider by itself stays away).
+- `--plan` is the song known ahead, a JSON file: `breaks` (`[{"from": s, "to": s}]` – the beat tracker tells the break
+  at its first second and the drop at its last, its own guesses are left out), `chapters` (the director's chapter
+  format, each with `at` in seconds: wished at that second, and the stage's question for planned chapters is answered
+  from this list instead of by a language model; the chapter at a break's end goes along with the one before it, so the
+  drop cuts it in) and `cues` (`[{"at": s, …}]`: `picture` – a file as the input "Picture" –, `input`, `set`, `pin`,
+  `cmd` – a command as a panel sends it, e.g. `{"flash": 0.1}` –, `write` – a small JSON file beside the plan –,
+  `click`, `eval`).
+- `--log` writes the stage's status once a second of the song (music, beat, the autopilot's line, the input, the
+  stills it asked for), `--watch` adds the values of controls.
+
+Run it against a Dream of its own (own folders, own port) with no language model in reach, and switch off what the
+server does by its own clock (`world_auto`): only the page's clock is held. The stage's functions cannot be called
+from outside – everything goes through its controls, the wish field and the control line. Not part of the tests in
+the CI.
+
+Two switches of the renderer belong to the trial. `DREAM_KEEP_FACES=<file>` (`facekeep.py`, this Mac only): before
+every picture the renderer reads `{"amt": 0…1}` from the file and lays the faces of the picture the stage sent – found
+by Apple's Vision, their place only – softly over the painted one, so a person in an input photo stays that person
+while everything around is dreamed; nothing is stored. `DREAM_KLEIN=noise|ref` lets a worker paint every picture of
+the stage with FLUX.2 klein instead of the model the stage names (`noise`: from the picture before, noised to the
+transformation's share; `ref`: the picture before as the model's reference) – slow, for a look at how the dream would
+be with it, and not yet tried with the real model.
+
 <sub>[↑ Contents](#contents)</sub>
 
 ## Room light (WLED)

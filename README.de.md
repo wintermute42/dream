@@ -1843,6 +1843,50 @@ vergrößert. Zeiten und Preise des Pods sind geschätzt, nicht gemessen – der
 Die Tests (`tests/test_musicvideo.py`) nutzen ein erfundenes Lied und erfundene Bilder, einen Schein-Pod und kein
 Modell.
 
+### Die Bühne selbst, in Zeitlupe (ein Versuch)
+
+`scripts/slow_stage.cjs` filmt Dreams echte Bühne mit dem Autopiloten zu einem Lied, Bild für Bild: der Look einer
+Live-Show, mit mehr KI-Bildern pro Sekunde, als ein Rechner live malt, und mit dem Lied im Voraus bekannt. Es öffnet
+die Bühne (`/?stage=1`) in einem Chrome ohne Fenster, hält die Uhr der Seite an (Zeit, Animationsbilder, Timer) und
+stellt sie jeweils um ein Videobild weiter; statt des Mikrofons hört die Bühne das Spektrum des Lieds zur Zeit der
+Uhr. Jedes Bild wird ein JPEG; ffmpeg fügt sie zusammen und legt das Originalstück darunter.
+
+```
+PORT=7860 node scripts/slow_stage.cjs <Pfad zu playwright> --song lied.mp3 --out bilder \
+    [--from 0] [--to S] [--fps 30] [--wait 900] [--lead 8] [--size 1920x1080] \
+    [--set id=wert,…] [--pin id=wert,…] [--plan plan.json] [--log status.tsv] [--watch id,…]
+```
+
+- `--wait` sind die echten Millisekunden nach jedem Bild: je länger, desto mehr Bilder malt die KI pro Videosekunde
+  (gemessen auf einem M2 Max mit SDXL-Turbo in 1792 × 1024: 900 ergibt etwa 5,6 Bilder und braucht 28 s pro
+  Videosekunde). `--lead`: Sekunden, die die Bühne vor dem ersten Bild hört.
+- `--set` stellt Bedienelemente der Bühne einmal am Anfang (ihre ids in `static/index.html`; ein Häkchen ist 0 oder
+  1). `--pin` hält ein Bedienelement in jedem Bild fest, was immer der Autopilot stellt: `id=wert`, `id<=wert` (eine
+  Obergrenze) oder `id==wert` (wie eine Hand, die nie loslässt: Was die Musik von sich aus zu einem Regler gibt,
+  bleibt weg).
+- `--plan` ist das im Voraus bekannte Lied, eine JSON-Datei: `breaks` (`[{"from": s, "to": s}]` – die Takterkennung
+  meldet den Break in seiner ersten Sekunde und den Drop in seiner letzten, ihre eigenen Vermutungen entfallen),
+  `chapters` (das Kapitelformat der Regie, jedes mit `at` in Sekunden: Es wird in dieser Sekunde gewünscht, und die
+  Frage der Bühne nach geplanten Kapiteln wird aus dieser Liste beantwortet statt von einem Sprachmodell; das Kapitel
+  am Ende eines Breaks kommt mit dem davor, so schneidet der Drop es herein) und `cues` (`[{"at": s, …}]`: `picture`
+  – eine Datei als Eingang „Bild" –, `input`, `set`, `pin`, `cmd` – ein Befehl, wie ihn ein Bedienfeld schickt, z. B.
+  `{"flash": 0.1}` –, `write` – eine kleine JSON-Datei neben dem Plan –, `click`, `eval`).
+- `--log` schreibt einmal pro Sekunde des Lieds den Zustand der Bühne (Musik, Takt, die Zeile des Autopiloten, den
+  Eingang, die Standbilder, die sie angefragt hat), `--watch` dazu die Werte von Bedienelementen.
+
+Lass es gegen ein eigenes Dream laufen (eigene Ordner, eigener Port), ohne erreichbares Sprachmodell, und schalte ab,
+was der Server nach seiner eigenen Uhr tut (`world_auto`): Nur die Uhr der Seite wird angehalten. Die Funktionen der
+Bühne lassen sich von außen nicht aufrufen – alles geht über ihre Bedienelemente, das Wunschfeld und die
+Steuerleitung. Nicht Teil der Tests in der CI.
+
+Zwei Schalter des Renderers gehören zum Versuch. `DREAM_KEEP_FACES=<Datei>` (`facekeep.py`, nur auf diesem Mac): Vor
+jedem Bild liest der Renderer `{"amt": 0…1}` aus der Datei und legt die Gesichter des Bilds, das die Bühne geschickt
+hat – gefunden von Apples Vision, nur ihr Ort – weich über das gemalte; so bleibt ein Mensch auf einem Eingangsfoto
+dieser Mensch, während alles ringsum geträumt wird; nichts wird gespeichert. `DREAM_KLEIN=noise|ref` lässt einen
+Worker jedes Bild der Bühne mit FLUX.2 klein malen statt mit dem Modell, das die Bühne nennt (`noise`: vom Bild
+davor aus, verrauscht bis zum Anteil der Verwandlung; `ref`: das Bild davor als Vorlage des Modells) – langsam,
+gedacht für einen Blick darauf, wie der Traum damit aussähe, und mit dem echten Modell noch nicht ausprobiert.
+
 <sub>[↑ Inhalt](#inhalt)</sub>
 
 ## Raumlicht (WLED)

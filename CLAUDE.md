@@ -85,6 +85,14 @@ command line for now, #231) via `dream-cloud`.
   batch, at the cap, on stop and on errors) – only `jobs.json` (prompts, seeds, sizes) travels, never a picture of the
   owner's, never the song. A video's folder (song, pictures, brief, storyboard, prompts, results) is the owner's and
   never in this repository; tests use an invented song and invented pictures (`tests/test_musicvideo.py`).
+  A trial beside it: `scripts/slow_stage.cjs` films the real stage with the autopilot for a song in slow motion – the
+  page's clock is held and stepped a video frame at a time, the stage hears the song's spectrum at that time, and a
+  plan (`--plan`: breaks, chapters in the director's format with their second, cues) is the song known ahead; the
+  stage's own functions are out of reach, so everything goes through its controls, the wish field and the control line.
+  Two switches of the renderer belong to it: `DREAM_KEEP_FACES` (`facekeep.py`: the faces of the picture the stage
+  sent, found by Vision on this Mac, are laid over the painted one; no PyTorch, nothing stored) and `DREAM_KLEIN`
+  (`render.klein_dream`: a worker paints the stage's pictures with FLUX.2 klein). A plan, its photos and its frames are
+  the owner's and never in this repository.
 - #291: the new panel, a prototype beside the old one (`/console`, `static/console.html`, `console.js`, `console.css`; its
   rules pure in `static/consolecore.js` – `tests/js/consolecore.test.mjs`): the picture (the output window in a frame),
   looks on pads (`looks.py`: four fixed looks that set only the sliders and the camera, own looks in the config folder;
