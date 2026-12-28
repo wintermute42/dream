@@ -36,6 +36,18 @@ const [W, H] = (opt.size || '1920x1080').split('x').map(Number), RATE = 44100;
 
 // what the page runs before any of its own code: the held clock and the analysers that read the song
 function shim(RATE, PLAN) {
+  // ----- which stills the stage asks for (the log tells them: a drop's still painted ahead, a chapter's ground) -----
+  {
+    const Real = window.WebSocket;
+    window.WebSocket = class extends Real {
+      send(data) {
+        if (/\/make(\?|$)/.test(this.url) && typeof data === 'string') {
+          try { const m = JSON.parse(data); if (m && m.prompt && window.__slow) (window.__slow.stills = window.__slow.stills || []).push({ s: +((performance.now() - window.__slow.songAt) / 1000).toFixed(1), prompt: String(m.prompt).slice(0, 48) }); } catch (e) { /* not ours */ }
+        }
+        return super.send(data);
+      }
+    };
+  }
   // ----- the song known ahead (--plan) -----
   if (PLAN) {
     const songS = t => (t - window.__slow.songAt) / 1000;
@@ -232,8 +244,9 @@ function shim(RATE, PLAN) {
       const line = await page.evaluate(watch => {
         const of = id => ((document.getElementById(id) || {}).textContent || '').replace(/\s+/g, ' ').trim();
         const input = (document.querySelector('#modes button.on') || { dataset: {} }).dataset.m || '';
-        const seen = watch.map(id => { const el = document.getElementById(id); return el ? `${id}=${el.type === 'checkbox' ? +el.checked : el.value}` : `${id}=?`; }).join(' ');
-        return [of('status'), of('musicstate'), of('beatstate'), of('autostate'), input, window.__slow.asked || 0, seen].join('\t');
+        const seen = watch.map(id => { const el = document.getElementById(id); return el ? `${id}=${el.type === 'checkbox' ? +el.checked : String(el.value).slice(0, 48)}` : `${id}=?`; }).join(' ');
+        const stills = window.__slow.stills || [], last = stills[stills.length - 1];
+        return [of('status'), of('musicstate'), of('beatstate'), of('autostate'), input, window.__slow.asked || 0, seen, `stills=${stills.length}${last ? ` last@${last.s}: ${last.prompt}` : ''}`].join('\t');
       }, (opt.watch || '').split(',').filter(Boolean));
       fs.appendFileSync(opt.log, `${(FROM + n / FPS).toFixed(1)}\t${line}\n`);
     }
