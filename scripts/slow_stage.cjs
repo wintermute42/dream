@@ -178,8 +178,9 @@ function shim(RATE, PLAN) {
   }, [id, String(value)]);
   for (const pair of (opt.set || '').split(',').filter(Boolean)) { const [id, value] = pair.split('='); await set(id, value); await step(2); }
   // what the plan does at a time of the song: its chapters begin (a wish), its cues act
-  const cues = PLAN ? [...(PLAN.cues || []), ...(PLAN.chapters || []).filter(c => c.at != null).map(c => ({ at: +c.at, wish: c.title || c.motif }))]
-    .filter(c => +c.at >= FROM).sort((a, b) => a.at - b.at) : [];
+  const begun = PLAN ? (PLAN.chapters || []).filter(c => c.at != null).map(c => ({ at: +c.at, wish: c.title || c.motif })) : [];
+  const before = begun.filter(c => c.at < FROM).pop();   // a run from the middle begins in the chapter that plays there
+  const cues = PLAN ? [...(PLAN.cues || []), ...begun].filter(c => +c.at >= FROM).concat(before ? [{ ...before, at: FROM }] : []).sort((a, b) => a.at - b.at) : [];
   const cue = async c => {
     if (c.picture) await page.setInputFiles('#imgfile', path.resolve(path.dirname(opt.plan), c.picture));
     if (c.click) await page.click(c.click);
