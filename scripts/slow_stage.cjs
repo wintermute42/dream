@@ -17,6 +17,7 @@
 //                       question that follows gets that chapter. "cues": [{"at": s, …}] do something at a time of the
 //                       song: "picture": file (the input "Picture"), "input": dream|cam|img|vid|flow, "click": selector (a
 //                       visible one), "set": {id: value}, "eval": JavaScript
+//     --pin id=value,…  controls held at a value in every frame, whatever the autopilot sets
 //     --log file.tsv    the stage's status line, once a second of the song; --watch id,id,…: with the values of these controls
 //     --size 1920x1080  the picture;  HEADED=1 a real window;  CHANNEL=chrome the installed Chrome
 //   The frames are f000000.jpg …; frame n is the song's second (from + n / fps). Cut them onto the song with ffmpeg.
@@ -171,12 +172,14 @@ function shim(RATE, PLAN) {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const step = async (n = 1) => { for (let i = 0; i < n; i++) { await page.evaluate(dt => window.__slow.step(dt), 1000 / FPS); if (WAIT) await sleep(WAIT); } };
   await step(FPS);                                     // a second for the page to come up
-  const set = (id, value) => page.evaluate(([id, value]) => {
+  const pins = (opt.pin || '').split(',').filter(Boolean).map(p => p.split('='));   // held every frame, whatever the autopilot sets
+  const set = (id, value, held) => page.evaluate(([id, value, held]) => {
     const el = document.getElementById(id);
     if (!el) throw new Error('no control ' + id);
+    if (held && String(el.type === 'checkbox' ? +el.checked : el.value) === String(value)) return;
     if (el.type === 'checkbox') { if (el.checked !== (value === '1')) el.click(); }
     else { el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
-  }, [id, String(value)]);
+  }, [id, String(value), !!held]);
   for (const pair of (opt.set || '').split(',').filter(Boolean)) { const [id, value] = pair.split('='); await set(id, value); await step(2); }
   // what the plan does at a time of the song: its chapters begin (a wish), its cues act
   const begun = PLAN ? (PLAN.chapters || []).filter(c => c.at != null).map(c => ({ at: +c.at, wish: c.title || c.motif })) : [];
@@ -203,6 +206,7 @@ function shim(RATE, PLAN) {
   for (let n = 0; n < total; n++) {
     await page.screenshot({ path: path.join(opt.out, `f${String(n).padStart(6, '0')}.jpg`), type: 'jpeg', quality: 93 });
     await step();
+    for (const [id, value] of pins) await set(id, value, true);
     while (cues.length && cues[0].at <= FROM + n / FPS) await cue(cues.shift());
     if (opt.log && n % FPS === 0) {
       const line = await page.evaluate(watch => {
