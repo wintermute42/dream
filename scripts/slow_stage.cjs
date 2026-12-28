@@ -16,10 +16,12 @@
 //                       a chapter with "at" (seconds) begins there: the stage is given its title as a wish, and the
 //                       question that follows gets that chapter. "cues": [{"at": s, …}] do something at a time of the
 //                       song: "picture": file (the input "Picture"), "input": dream|cam|img|vid|flow, "click": selector (a
-//                       visible one), "set": {id: value}, "eval": JavaScript, "pin": {id: value | "<=value" | null} (hold it from now on,
-//                       or let it go), "write": {file: JSON} (a file beside
+//                       visible one), "set": {id: value}, "eval": JavaScript, "pin": {id: value | "<=value" | "=value" | null} (hold it from
+//                       now on, cap it, hold it as a hand that never lets go, or let it go), "cmd": {name: arg} (a
+//                       command as a control panel sends it: flash – a glow –, jolt – a small turn), "write": {file: JSON} (a file beside
 //                       the plan, e.g. the one a renderer with DREAM_KEEP_FACES reads)
-//     --pin id=value,…  controls held at a value in every frame, whatever the autopilot sets
+//     --pin id=value,…  controls held at a value in every frame, whatever the autopilot sets (id<=value: a cap;
+//                       id==value: as a hand that never lets go)
 //     --log file.tsv    the stage's status line, once a second of the song; --watch id,id,…: with the values of these controls
 //     --size 1920x1080  the picture;  HEADED=1 a real window;  CHANNEL=chrome the installed Chrome
 //   The frames are f000000.jpg …; frame n is the song's second (from + n / fps). Cut them onto the song with ffmpeg.
@@ -174,16 +176,20 @@ function shim(RATE, PLAN) {
   await page.route('**/__slow_song.f32', r => r.fulfill({ body: pcm, contentType: 'application/octet-stream' }));
   await page.goto(`${BASE}/?stage=1`, { waitUntil: 'load' });
   await page.evaluate(async () => { window.__slow.song = new Float32Array(await (await fetch('/__slow_song.f32')).arrayBuffer()); });
+  await page.evaluate(() => { try { window.__slow.ctl = new WebSocket(`ws://${location.host}/ctl`); window.__slow.ctl.onerror = () => {}; } catch (e) { /* no commands then */ } });
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const step = async (n = 1) => { for (let i = 0; i < n; i++) { await page.evaluate(dt => window.__slow.step(dt), 1000 / FPS); if (WAIT) await sleep(WAIT); } };
   await step(FPS);                                     // a second for the page to come up
   // held every frame, whatever the autopilot sets: "id=value", or "id<=value" – no higher than that
-  const pins = new Map((opt.pin || '').split(',').filter(Boolean).map(p => { const cap = p.includes('<='), [id, value] = p.split(cap ? '<=' : '='); return [id, { value, cap }]; }));
+  // "id==value": held as by a hand that never lets go – the control hears of it in every frame, so what the stage adds to
+  // a slider by itself for a hand at rest (the music's share of the zoom) stays away
+  const pinOf = v => { v = String(v); return v.startsWith('<=') ? { value: v.slice(2), cap: true } : v.startsWith('=') ? { value: v.slice(1), hard: true } : { value: v }; };
+  const pins = new Map((opt.pin || '').split(',').filter(Boolean).map(p => { const i = p.search(/<=|=/); return [p.slice(0, i), pinOf(p[i] === '<' ? p.slice(i) : p.slice(i + 1))]; }));
   const set = (id, value, held) => page.evaluate(([id, value, held]) => {
     const el = document.getElementById(id);
     if (!el) throw new Error('no control ' + id);
     const now = el.type === 'checkbox' ? +el.checked : el.value;
-    if (held === 'cap' ? +now <= +value : held && String(now) === String(value)) return;
+    if (held === 'cap' ? +now <= +value : held === true && String(now) === String(value)) return;
     if (el.type === 'checkbox') { if (el.checked !== (value === '1')) el.click(); }
     else { el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
   }, [id, String(value), held || false]);
@@ -196,7 +202,11 @@ function shim(RATE, PLAN) {
   const cue = async c => {
     if (c.picture) await page.setInputFiles('#imgfile', path.resolve(path.dirname(opt.plan), c.picture));
     for (const [file, value] of Object.entries(c.write || {})) fs.writeFileSync(path.resolve(path.dirname(opt.plan), file), JSON.stringify(value));
-    for (const [id, value] of Object.entries(c.pin || {})) { if (value === null) pins.delete(id); else pins.set(id, { value: String(value).replace(/^<=/, ''), cap: String(value).startsWith('<=') }); }
+    for (const [id, value] of Object.entries(c.pin || {})) { if (value === null) pins.delete(id); else pins.set(id, pinOf(value)); }
+    for (const [name, arg] of Object.entries(c.cmd || {})) {   // a command as a control panel sends it (a glow: flash, a turn: jolt)
+      const sent = await page.evaluate(m => { const w = window.__slow.ctl; if (!w || w.readyState !== 1) return false; w.send(m); return true; }, JSON.stringify({ cmd: name, arg }));
+      if (!sent) console.error(`  ${(+c.at).toFixed(1)} s: the command ${name} could not be sent (no control line)`);
+    }
     if (c.input) await page.evaluate(m => document.querySelector(`#modes button[data-m="${m}"]`).click(), c.input);
     if (c.click) await page.click(c.click);
     for (const [id, value] of Object.entries(c.set || {})) await set(id, value);
@@ -205,7 +215,7 @@ function shim(RATE, PLAN) {
       el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     }, c.wish);
     if (c.eval) await page.evaluate(c.eval);
-    console.log(`  ${(+c.at).toFixed(1)} s: ${c.wish ? 'chapter ' + c.wish : c.picture ? 'picture ' + path.basename(c.picture) : c.input ? 'input ' + c.input : c.click || c.eval || JSON.stringify(c.set || c.pin || c.write)}`);
+    console.log(`  ${(+c.at).toFixed(1)} s: ${c.wish ? 'chapter ' + c.wish : c.picture ? 'picture ' + path.basename(c.picture) : c.input ? 'input ' + c.input : c.click || c.eval || JSON.stringify(c.cmd || c.set || c.pin || c.write)}`);
   };
   if (opt.eval) { await page.evaluate(fs.readFileSync(opt.eval, 'utf8')); await step(2); }
   // the song starts LEAD seconds from now, `from` seconds in: before, the stage hears what came before (or silence)
@@ -216,7 +226,7 @@ function shim(RATE, PLAN) {
   for (let n = 0; n < total; n++) {
     await page.screenshot({ path: path.join(opt.out, `f${String(n).padStart(6, '0')}.jpg`), type: 'jpeg', quality: 93 });
     await step();
-    for (const [id, p] of pins) await set(id, p.value, p.cap ? 'cap' : true);
+    for (const [id, p] of pins) await set(id, p.value, p.cap ? 'cap' : p.hard ? 'hard' : true);
     while (cues.length && cues[0].at <= FROM + n / FPS) await cue(cues.shift());
     if (opt.log && n % FPS === 0) {
       const line = await page.evaluate(watch => {
