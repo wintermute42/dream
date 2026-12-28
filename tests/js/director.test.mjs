@@ -340,3 +340,9 @@ test('#371: more of this – twice per chapter, and only ever longer', () => {
   d.skip(t); do { t += 500; r = d.step({ now: t, level: 0.5 }); } while (!r.fresh);
   assert.equal(d.again(t), true, 'a new chapter counts anew');
 });
+
+test('the shadow patterns come with the calm ways of the light, never with the busy ones or without light (#354)', () => {
+  const t = light => D.targets({ move: 'drift', layer: '', body: '', light, colour: 'shift' }, 0.6, 0.5).depth_gobo;
+  for (const w of ['circle', 'breathe', 'water']) assert.ok(t(w) > 0.25 && t(w) <= 0.6, `${w}: ${t(w)}`);
+  for (const w of ['rings', 'grid', 'waves', 'scan', '']) assert.equal(t(w), 0, w || 'no light');
+});

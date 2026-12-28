@@ -36,3 +36,11 @@ test('every control named is on the panel, and every reason is there in German',
   for (const k of keys) assert.ok(page.includes(`id="${k}"`), k);
   for (const t of Object.values(WHY).flat().filter(Boolean)) assert.ok(t in de, t);
 });
+
+test('the shadow patterns are the depth light\'s: greyed while it is off, with the reason (#354)', () => {
+  assert.deepEqual(reasons({ ...all, light: false }), { depth_gobo: 'light', depth_gobo_look: 'light' });
+  assert.deepEqual(reasons({ ...all, light: true }), {});
+  assert.ok(!('depth_gobo' in reasons(all)), 'not told: nothing greyed');
+  assert.equal(reasons({ ...all, ai: 'off', light: false }).depth_gobo, 'light', 'whatever the AI does');
+  assert.ok(WHY.light[0] && WHY.light[1].includes('depth light'));
+});
