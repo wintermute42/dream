@@ -657,3 +657,24 @@ def test_a_klein_worker_paints_the_stages_pictures_with_klein(monkeypatch):
     out, key = render.dream("sdxl-turbo", "before", "a beach", 0.4, 2, 7, edges=0.5, seed2=9, st=0.25, prompt2="a palm", pt=0.5)
     assert (out, key) == ("picture", "sdxl-turbo")
     assert seen == {"prompt": "a beach", "strength": 0.4, "seed2": 9, "st": 0.25, "prompt2": "a palm", "pt": 0.5}
+
+
+def test_kept_faces_lie_over_the_painted_picture_and_nothing_else_changes(tmp_path, monkeypatch):
+    """facekeep: where the given picture has a face it stays, softly; the rest is the painted picture; the file's
+    amount decides, and without a file nothing is kept."""
+    import facekeep
+    given, painted = Image.new("RGB", (160, 96), (200, 30, 30)), Image.new("RGB", (160, 96), (10, 10, 120))
+    out = facekeep.keep(given, painted, [(0.4, 0.3, 0.6, 0.7)], 1.0)
+    assert out.getpixel((80, 48))[0] > 180 and out.getpixel((4, 4)) == (10, 10, 120)
+    half = facekeep.keep(given, painted, [(0.4, 0.3, 0.6, 0.7)], 0.5)
+    assert 80 < half.getpixel((80, 48))[0] < 130
+    assert facekeep.keep(given, painted, [], 1.0) is painted
+    file = tmp_path / "faces.json"
+    monkeypatch.setattr(facekeep, "FILE", str(file))
+    assert facekeep.amount() == 0.0
+    file.write_text('{"amt": 0.8}')
+    assert facekeep.amount() == 0.8
+    monkeypatch.setattr(facekeep, "find", lambda img: [(0.4, 0.3, 0.6, 0.7)])
+    assert facekeep.apply(given, painted).getpixel((80, 48))[0] > 140
+    file.write_text("broken")
+    assert facekeep.apply(given, painted) is painted

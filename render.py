@@ -17,6 +17,7 @@ import torch
 from PIL import Image, ImageOps
 
 import config
+import facekeep
 import models
 import styleloras
 import styles
@@ -743,6 +744,13 @@ def use_model(key) -> str:
 
 
 def dream(key, img, prompt, strength, steps, seed, pose=None, pose_scale=0.8, edges=0.0, look=None, near=None, near_scale=0.5, **drift):
+    if facekeep.FILE:                                  # the music video's trial: the input's faces stay (facekeep.py)
+        out, used = _dream(key, img, prompt, strength, steps, seed, pose, pose_scale, edges, look, near, near_scale, **drift)
+        return facekeep.apply(img, out), used
+    return _dream(key, img, prompt, strength, steps, seed, pose, pose_scale, edges, look, near, near_scale, **drift)
+
+
+def _dream(key, img, prompt, strength, steps, seed, pose=None, pose_scale=0.8, edges=0.0, look=None, near=None, near_scale=0.5, **drift):
     if KLEIN_LIVE:                                     # the music video's trial: see klein_dream
         return klein_dream(img, prompt, strength, steps, seed, **{k: drift[k] for k in ("seed2", "st", "prompt2", "pt") if k in drift}), key
     key = use_model(key)

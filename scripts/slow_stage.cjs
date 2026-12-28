@@ -16,7 +16,8 @@
 //                       a chapter with "at" (seconds) begins there: the stage is given its title as a wish, and the
 //                       question that follows gets that chapter. "cues": [{"at": s, …}] do something at a time of the
 //                       song: "picture": file (the input "Picture"), "input": dream|cam|img|vid|flow, "click": selector (a
-//                       visible one), "set": {id: value}, "eval": JavaScript
+//                       visible one), "set": {id: value}, "eval": JavaScript, "write": {file: JSON} (a file beside
+//                       the plan, e.g. the one a renderer with DREAM_KEEP_FACES reads)
 //     --pin id=value,…  controls held at a value in every frame, whatever the autopilot sets
 //     --log file.tsv    the stage's status line, once a second of the song; --watch id,id,…: with the values of these controls
 //     --size 1920x1080  the picture;  HEADED=1 a real window;  CHANNEL=chrome the installed Chrome
@@ -187,6 +188,7 @@ function shim(RATE, PLAN) {
   const cues = PLAN ? [...(PLAN.cues || []), ...begun].filter(c => +c.at >= FROM).concat(before ? [before] : []).sort((a, b) => a.at - b.at) : [];
   const cue = async c => {
     if (c.picture) await page.setInputFiles('#imgfile', path.resolve(path.dirname(opt.plan), c.picture));
+    for (const [file, value] of Object.entries(c.write || {})) fs.writeFileSync(path.resolve(path.dirname(opt.plan), file), JSON.stringify(value));
     if (c.input) await page.evaluate(m => document.querySelector(`#modes button[data-m="${m}"]`).click(), c.input);
     if (c.click) await page.click(c.click);
     for (const [id, value] of Object.entries(c.set || {})) await set(id, value);
