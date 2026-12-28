@@ -410,7 +410,7 @@ def request(sock, raw) -> None:
 EXPLAIN_GAP = 8.0
 EXPLAIN_STEPS = 4
 EXPLAIN_KEYS = ("prompt", "inspire", "world", "strength", "mix", "zoom", "rot", "hue", "drift", "mode", "fx_amt",
-                "depth_light", "depth_lines", "depth_tempo", "depth_move", "body_amt", "body_look", "style")
+                "depth_light", "depth_lines", "depth_tempo", "depth_gobo", "depth_move", "body_amt", "body_look", "style")
 # what each control does, said once – the rule's sentences and what the model is told
 KEY_SAYS = {
     "prompt": "The motif: what the picture shows. Everything else is how it is shown.",
@@ -427,6 +427,7 @@ KEY_SAYS = {
     "depth_light": "Depth light: light around and behind the motif, from the picture's own depth.",
     "depth_lines": "Contours: patterns of light along the motif's edges.",
     "depth_tempo": "Tempo of the light.",
+    "depth_gobo": "Shadow patterns: the light falls through a stencil over the motif.",
     "depth_move": "The way the light moves.",
     "body_amt": "Transform the motif: how much of another material it becomes.",
     "body_look": "The material the motif becomes.",

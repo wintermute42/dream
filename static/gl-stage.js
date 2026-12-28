@@ -291,6 +291,7 @@ uniform vec4 rect, tint, lampA, lampB, haze, wave, pat, pat2, mat;
 uniform vec3 colA, colB;
 uniform mat3 tone; uniform vec4 how;                   // #352: the patterns' three colours (its rows), and how they run (see depthlight.js)
 uniform vec4 move, ways, hues, src;                    // #350: how the light moves – the way; rings, sheets, water, grid or waves (see depthlight.js SHAPE)
+uniform vec4 gobo, gobo2;                              // #354: the shadow pattern – which, how strong, angle, size; where it has wandered
 uniform float lightK, lineK;
 uniform vec3 lay;
 uniform vec2 pxS;
@@ -628,6 +629,38 @@ void moving(vec2 u, vec2 ud, float z, vec3 n, inout vec3 g, inout vec3 air) {
   g -= vec3(.22 * move.y * shade * min(1., band));     // behind the motif its shadow flashes up as the light runs through – soft, never a hard edge
   air += c * move.y * (.35 + 1.2 * haze.a) * (1. - z) * (1. - z);
 }
+// #354: the shadow pattern – the light falls through a stencil (depthlight.js GOBOS). A projector above and in front of
+// the motif throws it into the room: a place nearer to it catches the pattern smaller and shifted, so the pattern
+// follows the body and breaks at its edge; far from the stencil its edges get softer. 1 where light passes, 0 in its
+// shadow. Every pattern repeats after 32 cells (the wandering starts over unseen).
+float gnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(rnd(mod(i, 32.)), rnd(mod(i + vec2(1., 0.), 32.)), f.x), mix(rnd(mod(i + vec2(0., 1.), 32.)), rnd(mod(i + 1., 32.)), f.x), f.y);
+}
+float stencil(vec2 u, float z, vec3 n) {
+  vec2 asp = vec2(box.x / box.y, 1.), o = (u - vec2(src.x, src.y - .1)) * asp;
+  float dd = 1.9 - z, ca = cos(gobo.z), sa = sin(gobo.z);
+  vec2 r = vec2(ca * o.x + sa * o.y, ca * o.y - sa * o.x) / dd * 3. * gobo.w, q = r + gobo2.xy;
+  float pen = .05 + .09 * (1. - z) + length(fwidth(q)) * .8, kind = gobo.x, m = 1.;
+  if (kind < .5) m = smoothstep(.2 - pen, .2 + pen, abs(fract(q.x) - .5));                              // stripes: slats before the light
+  else if (kind < 1.5) {                                                                                 // lattice: a window, its panes and bars
+    vec2 e = .5 - abs(fract(q * 1.1) - .5); m = smoothstep(.07, .07 + 2. * pen, min(e.x, e.y));
+  } else if (kind < 2.5) {                                                                               // canopy: light through leaves
+    float nn = .6 * gnoise(q * 2.5) + .4 * gnoise(q * 6. + 7.3);
+    m = smoothstep(.5 - pen * .6, .5 + pen * .6, nn);
+  } else if (kind < 3.5) {                                                                               // rays: a crown of rays from above
+    vec2 c = r * .45 + vec2(0., 1.1); float an = atan(c.x, c.y) / TAU * 40. + gobo2.x;
+    m = smoothstep(.22 - pen, .22 + pen, abs(fract(an) - .5));
+  } else if (kind < 4.5) {                                                                               // dots: round holes in the stencil
+    vec2 f = fract(q * 1.2 + vec2(.5 * floor(q.y * 1.2), 0.)) - .5; m = smoothstep(.33 + pen, .33 - pen, length(f));
+  } else {                                                                                               // ripples: light through moving water
+    float w1 = abs(sin(3.14159 * (q.x + .22 * sin(TAU * q.y)))), w2 = abs(sin(3.14159 * (q.y + .22 * sin(TAU * q.x + 1.7))));
+    m = .25 + .75 * smoothstep(.3, .85 + pen, max(1. - w1, 1. - w2));   // (water lets light through everywhere, the net is where it gathers)
+  }
+  // a place that turns away from the projector catches less of it (only a little: the pattern is never lost on a slope)
+  vec3 l = normalize(vec3(o, dd * .7));
+  return mix(1., clamp(m, 0., 1.), .55 + .45 * max(0., dot(n, l)));
+}
 vec3 lighted(vec3 col, vec2 u, vec2 ud, float a) {
   vec3 D = texture(tD, ud).rgb, air = vec3(0.), g = vec3(0.);
   vec2 nn = D.gb * 2. - 1.; vec3 n = normalize(vec3(nn, sqrt(max(.05, 1. - dot(nn, nn)))));
@@ -641,6 +674,11 @@ vec3 lighted(vec3 col, vec2 u, vec2 ud, float a) {
   // darker: less of it; brighter: the dark is lifted, nothing burns out
   col = mix(1. - pow(max(1. - col, 1e-4), g), col * g, step(g, vec3(1.)));
   col += (air * (1. + 1.5 * full) + haze.rgb * haze.a * (.12 + .14 * full) * (1. - D.r) * (1. - D.r)) * a * (1. - col);
+  if (gobo.y > 0. && a > 0.) {                         // #354: through the stencil – shadow where it holds the light back, a little more light where it passes; a face stays itself
+    float m = stencil(u, D.r, n), A = gobo.y * min(1., a * 5.) * mix(.25, 1., unfaced(ud));
+    col *= 1. - .6 * A * (1. - m);
+    col += A * m * .3 * (colA * lampA.w + colB * lampB.w) * .6 * lum(col) * (1. - col);
+  }
   if (lineK > 0.) col = contours(col, u, ud, fall, lineK * inside(ud));
   return col + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;   // no steps in the soft light
 }
@@ -961,7 +999,7 @@ void main() {
       //     light (#344: {k, a, b (lamps: x, y, z, strength), ca, cb (their colours), haze (colour, how much), wave (where,
       //     how wide, how strong, 0),
       //     p, pat, pat2, tone, how (the patterns along the contours: how much, their numbers and colours – see the shader),
-      //     move, ways, hues, src (#350: how the light moves, depthlight.js)} or null), depthA, depthB (the depth maps of the two pictures, or null)}
+      //     move, ways, hues, src (#350: how the light moves, depthlight.js), gobo, gobo2 (#354: the shadow pattern)} or null), depthA, depthB (the depth maps of the two pictures, or null)}
       draw(f) {
         for (const el of [f.a, f.b]) { if (!pics.has(el)) pics.set(el, pic()); load(pics.get(el), el); }
         const A = pics.get(f.a), B = pics.get(f.b), front = pics.get(f.front), back = front === A ? B : A;
@@ -1032,8 +1070,8 @@ void main() {
           hue: hueMatrix(hue), sat: satMatrix(f.sat), warpK: wp ? wp.k : 0, warpN: wp ? wp.n : 0, sharp,
           pxNew: px(front), pxOld: px(back), pxS: [1 / smooth.w, 1 / smooth.h], paintK: paintTex ? paint.k : 0, tint: tint || NO_TINT,
           lightK, lineK, ...(lineK > 0 ? { pat: li.pat, pat2: li.pat2, tone: li.tone || NO_TONE, how: li.how || [0, 0, 0, 1] } : {}), mat: li && li.mat ? [li.mat[0], li.mat[1] * (li.mat[0] > 4 ? clothNow : 1), 0, li.mat[3] * roomNow] : NO_TINT,
-          grown: li && li.grown ? li.grown[0] : 1, ...(li && li.mat ? { 'faces[0]': new Float32Array(li.faces || 16) } : {}), ...(lightK + lineK > 0 ? { lampA: li.a, lampB: li.b, colA: li.ca, colB: li.cb, haze: li.haze, wave: li.wave, tone: li.tone || NO_TONE,
-            move: li.move || NO_TINT, ways: li.ways || NO_RINGS, hues: li.hues || NO_TINT, src: li.src || NO_TINT } : {}) };
+          grown: li && li.grown ? li.grown[0] : 1, ...(li && (li.mat || li.gobo) ? { 'faces[0]': new Float32Array(li.faces || 16) } : {}), ...(lightK + lineK > 0 ? { lampA: li.a, lampB: li.b, colA: li.ca, colB: li.cb, haze: li.haze, wave: li.wave, tone: li.tone || NO_TONE,
+            move: li.move || NO_TINT, ways: li.ways || NO_RINGS, hues: li.hues || NO_TINT, src: li.src || NO_TINT, gobo: li.gobo || NO_TINT, gobo2: li.gobo2 || NO_TINT } : {}) };
         // a still picture (no motion or fade, the smoothing caught up, no effect, layer or light painting at work) is not drawn again
         const still = (!smoothing || rest <= SETTLED) && !result && !lay.some(Boolean) && !paintTex ? JSON.stringify(vals) : '';
         if (still && still === shown) return;
