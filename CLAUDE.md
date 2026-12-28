@@ -73,6 +73,18 @@ command line for now, #231) via `dream-cloud`.
   gets its entry in `AP_MARKS`. #371: the window "Direction" (`/director`, `static/directorwin.html`, its rules pure
   in `static/directorview.js`) only listens to that message and sends commands; how the autopilot does a look is
   explained by `director.explain_request` (the stronger tier, gated by `explain_gate_of`; never a picture).
+- A music video (`musicvideo.py`, a command-line tool beside Dream – offline, never live, no page): the song is read
+  ahead (`analyse`: numpy only – bars, sections, drops as the autopilot counts them, #374, drum hits, the owner's own
+  marks), a storyboard of shots on the bar grid (photo, dream, still, clip; a camera move, the way in, accents) is
+  planned by Claude as the director (`claude.ask`, tier "plan"; text only, never a picture) or by `plan_by_rule` –
+  `normalise` is the one gate –, and `Reel` makes every frame from what is there, so a preview is cut at any time. The
+  owner's pictures are shown as they are and dreamed on locally (`dream_keys`: every key from the picture itself, never
+  from the key before; a photo's faces are kept for the first part, `PROTECT`); the new pictures (`render.make_klein`:
+  FLUX.2 klein 4B, `models.KLEIN`; `render.make_stills`: SDXL in a batch) and the clips (Wan) are made on a pod of its
+  own by `musicvideo_cloud.py` ("dream-video", only with `--cap` and `--ok` after the owner's word, deleted after the
+  batch, at the cap, on stop and on errors) – only `jobs.json` (prompts, seeds, sizes) travels, never a picture of the
+  owner's, never the song. A video's folder (song, pictures, brief, storyboard, prompts, results) is the owner's and
+  never in this repository; tests use an invented song and invented pictures (`tests/test_musicvideo.py`).
 - #291: the new panel, a prototype beside the old one (`/console`, `static/console.html`, `console.js`, `console.css`; its
   rules pure in `static/consolecore.js` – `tests/js/consolecore.test.mjs`): the picture (the output window in a frame),
   looks on pads (`looks.py`: four fixed looks that set only the sliders and the camera, own looks in the config folder;

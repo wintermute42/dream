@@ -45,6 +45,7 @@ The whole interface is available in English and German (switch **DE | EN** at th
 - [Output on a projector or second monitor (16:9)](#output-on-a-projector-or-second-monitor-169)
 - [As a source in Resolume (Syphon)](#as-a-source-in-resolume-syphon)
 - [Recording what the audience sees](#recording-what-the-audience-sees)
+- [A music video from a song and your own pictures](#a-music-video-from-a-song-and-your-own-pictures)
 - [Room light (WLED)](#room-light-wled)
 - [Hue lamps dream along](#hue-lamps-dream-along)
 - [Star projectors dream along](#star-projectors-dream-along)
@@ -1680,6 +1681,65 @@ the panel, and no sign of the recording, is ever in the picture. Press the butto
   measurement (sd-turbo, 512 px, square, Retina, M-series Mac; four pairs of 40 s, alternating) the AI made 2.72
   pictures/s with a 1080p recording and 2.80 without: about 3 % fewer, the size of the spread between runs. The
   stage kept drawing every frame, and the files had exactly 30 frames per second.
+
+<sub>[↑ Contents](#contents)</sub>
+
+## A music video from a song and your own pictures
+
+`musicvideo.py` makes a video for one song – offline, never live. The live autopilot hears the music as it comes; a
+video knows the whole song before its first picture: the song is read ahead (tempo, bars, breaks, drops, drum hits), a
+director writes a storyboard bar by bar, the pictures and clips are made without hurry, and the cut puts them on the
+song's own track, frame-accurate (24 frames per second, 1920 × 1080, H.264 with the song as AAC). It is a
+command-line tool beside Dream, not a page.
+
+**The folder.** One folder per video, anywhere outside Dream's code: `music/` (the song), `pictures/` (your own
+pictures); Dream adds `work/` and `out/`. A `video.json` in it may hold the brief (`"brief"`: what the video is
+about, in your words), moments to react to (`"marks": "2:04, 2:56-3:04"`), the tempo (`"bpm"`) and other names for
+the four folders. Nothing of a video – song, pictures, storyboard, prompts – ever belongs into the repository.
+
+**The steps**, each `uv run python musicvideo.py <step> --dir FOLDER`:
+
+1. `analyse` – the song's map: tempo, the bars, every part (intro, groove, gap, break, outro), the drops (a groove
+   after a break; big after six bars without the kick, as the autopilot counts), the drum hits and your moments. It
+   reads the signal – it does not hear: check the printed map against the song once.
+2. `pictures` – lists your pictures: size and where faces are (Apple's Vision on this Mac; nothing is sent anywhere).
+   `--told file.json` adds what each shows (`[{"file", "what", "mood", "crop"}]`) for the director to read; Dream
+   itself never describes a picture.
+3. `plan` – the storyboard. Claude directs (one request of the tier “plan”, a few cents, booked like every request –
+   see [Claude](#claude); it reads the brief, the song's map and the descriptions, never a picture); without Claude, or
+   with `--rule`, a plain rule plans. Whatever was planned goes through one gate that only lets through what the cut
+   can make. `work/story.txt` is the storyboard to read, `work/story.json` the one to edit by hand – `check` sends it
+   through the gate again.
+4. `draft`, then `cut --preview` – a quick picture (SD-Turbo) for every new picture, and a small video with time, bar
+   and shot written into the picture: the whole cut on the music, before anything costs time or money. A picture or
+   clip that is not made yet shows as its draft or as a card with its prompt, a dream not painted yet as a soft blur.
+5. `wings` and `dream` – on this Mac with SDXL-Turbo: the sides of upright pictures, and the key pictures of every
+   dream (one per beat; what is painted is kept, a second run only paints what is missing).
+6. `musicvideo_cloud.py plan|run|status|stop --dir FOLDER` – the new pictures (FLUX.2 klein and SDXL, each in two or
+   three variants) and the clips (Wan 2.2) on a rented GPU. `plan` names the estimate; `run` starts a pod of its own
+   (“dream-video”) only with `--cap USD` and `--ok`, and the pod is deleted when the batch is done, at the cap, on
+   `stop` and on any error. **Only `work/jobs.json` travels: prompts, seeds and sizes – never one of your pictures,
+   never the song.** While the pod paints, a sheet of the clips' start pictures appears in `work/sheets/`; a
+   `work/picks.json` (`{"shot": variant}`) put there before the pictures are done says which variant each clip starts
+   from (without it the pod waits up to ten minutes, then takes the first).
+7. `choose` (the picked variants become the cut's pictures; `sheet` shows all of them), `smooth` (in-between frames
+   for the clips, with RIFE if installed) and `cut` – the video in `out/`. `cut --from 180 --to 200` cuts a part.
+
+**What a shot can be:** one of your pictures, shown as it is with a slow camera move (an upright one whole between
+dreamed sides, or with the camera travelling along it); a dream that grows out of the picture before it – painted
+over further and further, or arriving on the next shot's picture; a new painted picture; a clip, slowed down to fill
+its shot. Shots come with a cut, a crossfade, through black, or – once, on the biggest drop – with a flash; accents
+are a short pulse or another picture shining through for half a second. Nothing else: the cut, the camera and the
+pictures carry the video.
+
+**Faces.** A face in one of your pictures is never painted while the picture is shown. In the dream after it the
+faces stay the photo's own for the first half (at least four seconds), then the dream may change them. Faces are only
+kept where Vision found them (`work/pictures.json`, `"faces"` as shares of the picture) – look at the preview.
+
+**Limits.** At most 70 new pictures and 12 clips per video. The dream's key pictures are 1024 × 576, the new
+pictures 1536 × 864 (klein) and 1344 × 768 (SDXL), the clips about 960 × 544: all are enlarged to 1920 × 1080. The
+pod's times and prices are estimated, not measured – the cap holds whatever it really costs. The tests
+(`tests/test_musicvideo.py`) use an invented song and invented pictures, a fake pod and no model.
 
 <sub>[↑ Contents](#contents)</sub>
 
@@ -4736,6 +4796,7 @@ use, and each comes with its own licence:
 | Subconscious style LoRA (#338): [Chinese ink](https://huggingface.co/ming-yang/sdxl_chinese_ink_lora) (ming-yang) | a dream's image language | CreativeML OpenRAIL-M | yes, with its use restrictions |
 | A style LoRA of your own (#342): trained with Dream's own trainer (`lorafit.py`) on SDXL 1.0 base | a dream's image language | Dream's code AGPL; the LoRA is a derivative of SDXL (CreativeML OpenRAIL++-M) and of your pictures – a film's style for private use only | as SDXL; the pictures' rights stay their owners' |
 | [Z-Image-Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) (Tongyi-MAI, Alibaba) | the subconscious: a dream's new pictures, if chosen (on first use: about 33 GB) | Apache 2.0 | yes |
+| [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) (Black Forest Labs) | the music video: new pictures on a rented GPU (16 GB there, nothing on the Mac) | Apache 2.0 | yes |
 | [SDXL 1.0](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) + [refiner](https://huggingface.co/stabilityai/stable-diffusion-xl-refiner-1.0) | the start picture of a subconscious scene (on first use: about 13 GB) | CreativeML Open RAIL++-M | yes, with its use restrictions |
 | [ffmpeg](https://ffmpeg.org/legal.html) `minterpolate` (installed by you, not downloaded by Dream) | in-between frames of a dream journey | LGPL 2.1+ (Homebrew's build: GPL) | yes, as a separate program |
 | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MLX) | speech | MIT | yes |

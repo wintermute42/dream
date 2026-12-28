@@ -1460,6 +1460,97 @@ def make_zimage(prompt, seed, step=None, size=None, look=None):
     return img.convert("RGB")
 
 
+# ---------- the music video's painters (musicvideo.py): many pictures, each model loaded once ----------
+def make_klein(jobs, emit=None, size=None) -> list:
+    """Pictures by FLUX.2 [klein] 4B (models.KLEIN) for a list of (prompt, seed). Its text encoder reads every prompt
+    first and goes; then the transformer paints them one after the other – never both at once, each loaded once for
+    all pictures. emit(i, picture) as each is done (nothing is kept then: returns []); without it the pictures come
+    back as a list."""
+    from diffusers import Flux2KleinPipeline
+    K = models.KLEIN
+    w, h = size or K["size"]
+    w, h = w // 16 * 16, h // 16 * 16                  # the transformer reads 16 px patches
+    dt = torch.bfloat16 if device in ("mps", "cuda") else torch.float32
+    with _load_lock:
+        enc = Flux2KleinPipeline.from_pretrained(K["repo"], transformer=None, vae=None, torch_dtype=dt)
+    embeds = []
+    try:
+        with gpu_lock, torch.no_grad():
+            enc.text_encoder.to(device)
+            for prompt, _ in jobs:
+                embeds.append(enc.encode_prompt(prompt=prompt, device=device)[0].to("cpu"))
+    finally:
+        del enc
+        _free_memory()
+    with _load_lock:
+        p = Flux2KleinPipeline.from_pretrained(K["repo"], text_encoder=None, tokenizer=None, torch_dtype=dt)
+    p.set_progress_bar_config(disable=True)
+    out = []
+    try:
+        with gpu_lock:
+            p.to(device)
+        for i, (_, seed) in enumerate(jobs):
+            with gpu_lock, torch.no_grad():
+                img = p(prompt_embeds=embeds[i].to(device), width=w, height=h, num_inference_steps=K["steps"],
+                        guidance_scale=K["guidance"], generator=torch.Generator(device="cpu").manual_seed(seed)).images[0]
+            img = img.convert("RGB")
+            if emit:
+                emit(i, img)
+            else:
+                out.append(img)
+    finally:
+        del p, embeds
+        _free_memory()
+    return out
+
+
+def make_stills(jobs, emit=None, size=None, look=None) -> list:
+    """make_still for a list of (prompt, seed), without references: the base model paints the first part of every
+    picture and goes, then the refiner finishes them – each loaded once for all pictures. look: (words, negative).
+    emit(i, picture) as in make_klein."""
+    from diffusers import StableDiffusionXLImg2ImgPipeline, StableDiffusionXLPipeline
+    S = STILL
+    w, h = size or S["size"]
+    words, negative = look or (S["words"], S["negative"])
+    n = S["steps"]
+
+    def full(prompt):
+        return f"{prompt}, {words}" if words else prompt
+    base = _still_pipe(StableDiffusionXLPipeline, S["base"])
+    latents = []
+    try:
+        with gpu_lock:
+            base.to(device)
+        for prompt, seed in jobs:
+            with gpu_lock, torch.no_grad():
+                lat = base(**long_prompt(base, full(prompt), negative), width=w, height=h, num_inference_steps=n,
+                           denoising_end=S["high_noise"], guidance_scale=S["guidance"],
+                           generator=torch.Generator(device="cpu").manual_seed(seed), output_type="latent").images
+            latents.append(lat.to("cpu"))
+    finally:
+        del base
+        _free_memory()
+    refiner = _still_pipe(StableDiffusionXLImg2ImgPipeline, S["refiner"])
+    out = []
+    try:
+        with gpu_lock:
+            refiner.to(device)
+        for i, (prompt, seed) in enumerate(jobs):
+            with gpu_lock, torch.no_grad():
+                img = refiner(**long_prompt(refiner, full(prompt), negative), image=latents[i].to(device),
+                              num_inference_steps=n, denoising_start=S["high_noise"], guidance_scale=S["guidance"],
+                              generator=torch.Generator(device="cpu").manual_seed(seed)).images[0]
+            img = img.convert("RGB")
+            if emit:
+                emit(i, img)
+            else:
+                out.append(img)
+    finally:
+        del refiner, latents
+        _free_memory()
+    return out
+
+
 def make_restyle(img, prompt, seed, look, figures=None, style=None, step=None, control=None, over=None, lora=None):
     """#331: a picture painted anew in another look – its outlines (edge_map → the canny ControlNet) hold the shapes and
     the faces, each figure's own face crops in its part keep the likeness. A drawn face of an archetype: realistic

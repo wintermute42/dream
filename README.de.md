@@ -41,6 +41,7 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
 - [Ausgabe auf Beamer oder zweitem Monitor (16:9)](#ausgabe-auf-beamer-oder-zweitem-monitor-169)
 - [Als Quelle in Resolume (Syphon)](#als-quelle-in-resolume-syphon)
 - [Aufnehmen, was das Publikum sieht](#aufnehmen-was-das-publikum-sieht)
+- [Ein Musikvideo aus einem Lied und eigenen Bildern](#ein-musikvideo-aus-einem-lied-und-eigenen-bildern)
 - [Raumlicht (WLED)](#raumlicht-wled)
 - [Hue-Lampen träumen mit](#hue-lampen-träumen-mit)
 - [Sternprojektoren träumen mit](#sternprojektoren-träumen-mit)
@@ -1777,6 +1778,70 @@ Blackout**. Vom Bedienfeld und von der Aufnahme selbst ist nie etwas im Bild. No
   (sd-turbo, 512 px, quadratisch, Retina, Mac mit M-Chip; vier Paare à 40 s, abwechselnd) machte die KI mit einer
   1080p-Aufnahme 2,72 Bilder/s und ohne 2,80: etwa 3 % weniger, so viel, wie Läufe untereinander streuen. Die Bühne
   zeichnete weiter jedes Bild, und die Dateien hatten genau 30 Bilder pro Sekunde.
+
+<sub>[↑ Inhalt](#inhalt)</sub>
+
+## Ein Musikvideo aus einem Lied und eigenen Bildern
+
+`musicvideo.py` macht ein Video zu einem Lied – offline, nie live. Der Live-Autopilot hört die Musik, wie sie kommt;
+ein Video kennt das ganze Lied vor seinem ersten Bild: Das Lied wird im Voraus gelesen (Tempo, Takte, Breaks, Drops,
+Trommelschläge), ein Regisseur schreibt ein Drehbuch Takt für Takt, die Bilder und Clips entstehen ohne Eile, und der
+Schnitt legt sie bildgenau auf die Originalspur des Lieds (24 Bilder pro Sekunde, 1920 × 1080, H.264 mit dem Lied als
+AAC). Es ist ein Werkzeug für die Kommandozeile neben Dream, keine Seite.
+
+**Der Ordner.** Ein Ordner pro Video, irgendwo außerhalb von Dreams Code: `music/` (das Lied), `pictures/` (deine
+eigenen Bilder); Dream legt `work/` und `out/` dazu. Eine `video.json` darin kann den Auftrag enthalten (`"brief"`:
+worum es im Video geht, in deinen Worten), Momente, auf die reagiert werden kann (`"marks": "2:04, 2:56-3:04"`), das
+Tempo (`"bpm"`) und andere Namen für die vier Ordner. Nichts von einem Video – Lied, Bilder, Drehbuch, Prompts –
+gehört je ins Repository.
+
+**Die Schritte**, jeweils `uv run python musicvideo.py <Schritt> --dir ORDNER`:
+
+1. `analyse` – die Karte des Lieds: Tempo, die Takte, jeder Teil (Intro, Groove, Lücke, Break, Outro), die Drops (ein
+   Groove nach einem Break; groß nach sechs Takten ohne Kick, wie der Autopilot zählt), die Trommelschläge und deine
+   Momente. Es liest das Signal – es hört nicht: Vergleiche die ausgegebene Karte einmal mit dem Lied.
+2. `pictures` – listet deine Bilder: Größe und wo Gesichter sind (Apples Vision auf diesem Mac; nichts wird irgendwohin
+   geschickt). `--told datei.json` ergänzt, was jedes zeigt (`[{"file", "what", "mood", "crop"}]`), damit der Regisseur
+   es lesen kann; Dream selbst beschreibt nie ein Bild.
+3. `plan` – das Drehbuch. Claude führt Regie (eine Anfrage der Stufe „plan“, ein paar Cent, verbucht wie jede Anfrage –
+   siehe [Claude](#claude); es liest den Auftrag, die Karte des Lieds und die Beschreibungen, nie ein Bild); ohne
+   Claude oder mit `--rule` plant eine einfache Regel. Was auch geplant wurde, geht durch ein Tor, das nur durchlässt,
+   was der Schnitt machen kann. `work/story.txt` ist das Drehbuch zum Lesen, `work/story.json` das zum Ändern von Hand –
+   `check` schickt es noch einmal durch das Tor.
+4. `draft`, dann `cut --preview` – ein schnelles Bild (SD-Turbo) für jedes neue Bild und ein kleines Video, in dem
+   Zeit, Takt und Einstellung im Bild stehen: der ganze Schnitt auf der Musik, bevor etwas Zeit oder Geld kostet. Ein
+   Bild oder Clip, den es noch nicht gibt, erscheint als Entwurf oder als Karte mit seinem Prompt, ein noch nicht
+   gemalter Traum als weiche Unschärfe.
+5. `wings` und `dream` – auf diesem Mac mit SDXL-Turbo: die Seiten hochkanter Bilder und die Schlüsselbilder jedes
+   Traums (eins pro Schlag; Gemaltes bleibt, ein zweiter Lauf malt nur, was fehlt).
+6. `musicvideo_cloud.py plan|run|status|stop --dir ORDNER` – die neuen Bilder (FLUX.2 klein und SDXL, jedes in zwei
+   oder drei Varianten) und die Clips (Wan 2.2) auf einer gemieteten GPU. `plan` nennt die Schätzung; `run` startet
+   einen eigenen Pod („dream-video“) nur mit `--cap USD` und `--ok`, und der Pod wird gelöscht, wenn der Stapel fertig
+   ist, am Deckel, bei `stop` und bei jedem Fehler. **Nur `work/jobs.json` reist: Prompts, Seeds und Größen – nie eins
+   deiner Bilder, nie das Lied.** Während der Pod malt, erscheint in `work/sheets/` ein Bogen mit den Startbildern der
+   Clips; eine `work/picks.json` (`{"Einstellung": Variante}`), die dort liegt, bevor die Bilder fertig sind, sagt,
+   von welcher Variante jeder Clip ausgeht (ohne sie wartet der Pod bis zu zehn Minuten und nimmt dann die erste).
+7. `choose` (die gewählten Varianten werden die Bilder des Schnitts; `sheet` zeigt alle), `smooth` (Zwischenbilder für
+   die Clips, mit RIFE, wenn installiert) und `cut` – das Video in `out/`. `cut --from 180 --to 200` schneidet einen
+   Teil.
+
+**Was eine Einstellung sein kann:** eins deiner Bilder, gezeigt, wie es ist, mit einer langsamen Kamerabewegung (ein
+hochkantes ganz zwischen geträumten Seiten oder mit der Kamera, die an ihm entlangfährt); ein Traum, der aus dem Bild
+davor wächst – immer weiter übermalt oder auf dem Bild der nächsten Einstellung ankommend; ein neues gemaltes Bild; ein
+Clip, verlangsamt, bis er seine Einstellung füllt. Einstellungen kommen mit einem Schnitt, einer Überblendung, durch
+Schwarz oder – einmal, auf dem größten Drop – mit einem Blitz; Akzente sind ein kurzer Puls oder ein anderes Bild, das
+eine halbe Sekunde durchscheint. Sonst nichts: Schnitt, Kamera und Bilder tragen das Video.
+
+**Gesichter.** Ein Gesicht in einem deiner Bilder wird nie übermalt, solange das Bild gezeigt wird. Im Traum danach
+bleiben die Gesichter die erste Hälfte lang (mindestens vier Sekunden) die des Fotos, dann darf der Traum sie
+verändern. Gesichter bleiben nur dort erhalten, wo Vision sie gefunden hat (`work/pictures.json`, `"faces"` als
+Anteile des Bilds) – sieh dir die Vorschau an.
+
+**Grenzen.** Höchstens 70 neue Bilder und 12 Clips pro Video. Die Schlüsselbilder der Träume sind 1024 × 576 groß,
+die neuen Bilder 1536 × 864 (klein) und 1344 × 768 (SDXL), die Clips etwa 960 × 544: Alle werden auf 1920 × 1080
+vergrößert. Zeiten und Preise des Pods sind geschätzt, nicht gemessen – der Deckel gilt, was immer es wirklich kostet.
+Die Tests (`tests/test_musicvideo.py`) nutzen ein erfundenes Lied und erfundene Bilder, einen Schein-Pod und kein
+Modell.
 
 <sub>[↑ Inhalt](#inhalt)</sub>
 
@@ -5067,6 +5132,7 @@ Gebrauch herunter, und jedes hat seine eigene Lizenz:
 | Stil-LoRA des Unterbewusstseins (#338): [Chinese ink](https://huggingface.co/ming-yang/sdxl_chinese_ink_lora) (ming-yang) | die Bildsprache eines Traums | CreativeML OpenRAIL-M | ja, mit deren Nutzungsbeschränkungen |
 | Ein eigenes Stil-LoRA (#342): mit Dreams eigenem Trainer (`lorafit.py`) auf SDXL 1.0 base trainiert | die Bildsprache eines Traums | Dreams Code AGPL; das LoRA ist von SDXL (CreativeML OpenRAIL++-M) und deinen Bildern abgeleitet – der Stil eines Films nur privat | wie SDXL; die Rechte an den Bildern bleiben bei ihren Inhabern |
 | [Z-Image-Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) (Tongyi-MAI, Alibaba) | das Unterbewusstsein: die neuen Bilder eines Traums, wenn gewählt (beim ersten Mal ca. 33 GB) | Apache 2.0 | ja |
+| [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) (Black Forest Labs) | das Musikvideo: neue Bilder auf einer gemieteten GPU (dort 16 GB, nichts auf dem Mac) | Apache 2.0 | ja |
 | [SDXL 1.0](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) + [Refiner](https://huggingface.co/stabilityai/stable-diffusion-xl-refiner-1.0) | das Startbild einer Szene des Unterbewusstseins (beim ersten Mal ca. 13 GB) | CreativeML Open RAIL++-M | ja, mit seinen Nutzungsbeschränkungen |
 | [ffmpeg](https://ffmpeg.org/legal.html) `minterpolate` (installierst du selbst, Dream lädt es nicht herunter) | Zwischenbilder der Traumreise | LGPL 2.1+ (Homebrew-Build: GPL) | ja, als eigenes Programm |
 | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MLX) | Sprache | MIT | ja |
