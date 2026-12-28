@@ -128,9 +128,10 @@ function shim(RATE, PLAN) {
         vt = Math.max(vt, t.at);
         if (t.every) t.at += t.every; else timers.delete(id);
         run(t.cb, ...t.args);
-      }
+        this.hold();                                   // (after each timer: the autopilot writes its sliders in one, the stage
+      }                                                //  builds the AI's next picture in another – that one must read the pin)
       vt = end;
-      this.hold();                                     // (after the page's timers, before the frame is drawn)
+      this.hold();                                     // (… and before the frame is drawn)
       const due = rafs; rafs = [];
       for (const [, cb] of due) run(cb, vt);
     },
