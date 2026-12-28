@@ -61,7 +61,7 @@ function shim(RATE, PLAN) {
         // chapters with a time ("at", seconds of the song) are told by the song's clock, the others in order
         const all = PLAN.chapters || [], timed = all.some(c => c.at != null), s = (performance.now() - window.__slow.songAt) / 1000;
         let i = given;
-        if (timed) { i = 0; all.forEach((c, k) => { if (+c.at <= s + 1) i = k; }); }
+        if (timed) { i = 0; all.forEach((c, k) => { if (+c.at <= Math.max(s, PLAN.from || 0) + 1) i = k; }); }
         const plan = all.slice(i, i + (timed ? 1 : 2)); given = i + plan.length;
         window.__slow.asked = (window.__slow.asked || 0) + 1;
         setTimeout(() => this.dispatchEvent(new MessageEvent('message', { data: JSON.stringify({ director: { id: ask.id, plan, by: 'claude' } }) })), 50);
@@ -161,6 +161,7 @@ function shim(RATE, PLAN) {
     args: ['--autoplay-policy=no-user-gesture-required', '--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=default'] });
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   const PLAN = opt.plan ? JSON.parse(fs.readFileSync(opt.plan, 'utf8')) : null;
+  if (PLAN) PLAN.from = FROM;
   await ctx.addInitScript(`(${shim})(${RATE}, ${JSON.stringify(PLAN)})`);
   const page = await ctx.newPage();
   page.on('console', m => { if (m.type() === 'error') console.error('  page:', m.text().slice(0, 300)); });
@@ -180,7 +181,7 @@ function shim(RATE, PLAN) {
   // what the plan does at a time of the song: its chapters begin (a wish), its cues act
   const begun = PLAN ? (PLAN.chapters || []).filter(c => c.at != null).map(c => ({ at: +c.at, wish: c.title || c.motif })) : [];
   const before = begun.filter(c => c.at < FROM).pop();   // a run from the middle begins in the chapter that plays there
-  const cues = PLAN ? [...(PLAN.cues || []), ...begun].filter(c => +c.at >= FROM).concat(before ? [{ ...before, at: FROM }] : []).sort((a, b) => a.at - b.at) : [];
+  const cues = PLAN ? [...(PLAN.cues || []), ...begun].filter(c => +c.at >= FROM).concat(before ? [before] : []).sort((a, b) => a.at - b.at) : [];
   const cue = async c => {
     if (c.picture) await page.setInputFiles('#imgfile', path.resolve(path.dirname(opt.plan), c.picture));
     if (c.input) await page.evaluate(m => document.querySelector(`#modes button[data-m="${m}"]`).click(), c.input);
@@ -196,6 +197,7 @@ function shim(RATE, PLAN) {
   if (opt.eval) { await page.evaluate(fs.readFileSync(opt.eval, 'utf8')); await step(2); }
   // the song starts LEAD seconds from now, `from` seconds in: before, the stage hears what came before (or silence)
   await page.evaluate(([lead, from]) => { window.__slow.songAt = window.__slow.now + lead * 1000 - from * 1000; }, [LEAD, FROM]);
+  if (before) { await cue(before); cues.splice(cues.indexOf(before), 1); }   // the lead already plays the chapter the run begins in
   await step(Math.round(LEAD * FPS));
   const total = Math.round((last - FROM) * FPS), began = Date.now();
   for (let n = 0; n < total; n++) {
