@@ -1770,7 +1770,8 @@ PORT=7860 node scripts/slow_stage.cjs <path to playwright> --song song.mp3 --out
   from this list instead of by a language model; the chapter at a break's end goes along with the one before it, so the
   drop cuts it in) and `cues` (`[{"at": s, …}]`: `picture` – a file as the input "Picture" –, `input`, `set`, `pin`,
   `cmd` – a command as a panel sends it, e.g. `{"flash": 0.1}` –, `write` – a small JSON file beside the plan –,
-  `click`, `eval`).
+  `click`, `eval`). A run that begins in the middle (`--from`) starts in the state the plan has left there: its last
+  picture and input, and what is pinned, set and written by then.
 - `--log` writes the stage's status once a second of the song (music, beat, the autopilot's line, the input, the
   stills it asked for), `--watch` adds the values of controls.
 

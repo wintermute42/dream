@@ -265,6 +265,20 @@ function shim(RATE, PLAN) {
   if (opt.eval) { await page.evaluate(fs.readFileSync(opt.eval, 'utf8')); await step(2); }
   // the song starts LEAD seconds from now, `from` seconds in: before, the stage hears what came before (or silence)
   await page.evaluate(([lead, from]) => { window.__slow.songAt = window.__slow.now + lead * 1000 - from * 1000; }, [LEAD, FROM]);
+  // a run from the middle begins in the state the plan has left there: the last picture and input, what is pinned, set
+  // and written by then (a command and a click are moments: they are not repeated)
+  const state = { pin: {}, set: {}, write: {} };
+  for (const c of PLAN ? (PLAN.cues || []).filter(c => +c.at < FROM).sort((a, b) => a.at - b.at) : []) {
+    Object.assign(state.pin, c.pin); Object.assign(state.set, c.set); Object.assign(state.write, c.write);
+    if (c.picture) { state.picture = c.picture; delete state.input; }
+    if (c.input) state.input = c.input;
+  }
+  for (const [id, value] of Object.entries(state.pin)) if (value == null) delete state.pin[id];
+  if (state.picture || state.input || [state.pin, state.set, state.write].some(o => Object.keys(o).length)) {
+    console.log(`  the plan's state at ${FROM} s: ${JSON.stringify(state)}`);
+    await cue({ at: FROM, ...state });
+    await step(2);
+  }
   if (before) { await cue(before); cues.splice(cues.indexOf(before), 1); }   // the lead already plays the chapter the run begins in
   await step(Math.round(LEAD * FPS));
   const total = Math.round((last - FROM) * FPS), began = Date.now();

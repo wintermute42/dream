@@ -1873,7 +1873,9 @@ PORT=7860 node scripts/slow_stage.cjs <Pfad zu playwright> --song lied.mp3 --out
   Frage der Bühne nach geplanten Kapiteln wird aus dieser Liste beantwortet statt von einem Sprachmodell; das Kapitel
   am Ende eines Breaks kommt mit dem davor, so schneidet der Drop es herein) und `cues` (`[{"at": s, …}]`: `picture`
   – eine Datei als Eingang „Bild" –, `input`, `set`, `pin`, `cmd` – ein Befehl, wie ihn ein Bedienfeld schickt, z. B.
-  `{"flash": 0.1}` –, `write` – eine kleine JSON-Datei neben dem Plan –, `click`, `eval`).
+  `{"flash": 0.1}` –, `write` – eine kleine JSON-Datei neben dem Plan –, `click`, `eval`). Ein Lauf, der in der Mitte
+  beginnt (`--from`), startet in dem Zustand, den der Plan dort hinterlassen hat: sein letztes Bild und sein letzter
+  Eingang, und was bis dahin festgehalten, gestellt und geschrieben ist.
 - `--log` schreibt einmal pro Sekunde des Lieds den Zustand der Bühne (Musik, Takt, die Zeile des Autopiloten, den
   Eingang, die Standbilder, die sie angefragt hat), `--watch` dazu die Werte von Bedienelementen.
 
