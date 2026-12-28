@@ -645,3 +645,15 @@ def test_no_pod_without_a_cap_and_the_owners_word(tmp_path, an, server, monkeypa
     assert mc.main(["stop", "--dir", str(tmp_path)]) == 0 and os.path.isfile(mv.work(P, "cloud.stop"))
     est = mc.estimate(mv.jobs(st, an))
     assert est["stills"] == 8 and est["clips"] == 2 and est["usd"] == pytest.approx(est["minutes"] / 60 * est["price_h"], abs=0.01)
+
+
+def test_a_klein_worker_paints_the_stages_pictures_with_klein(monkeypatch):
+    """DREAM_KLEIN: every picture the stage asks for goes to klein_dream, with the drift it came with and nothing of
+    the controls klein does not read."""
+    import render
+    seen = {}
+    monkeypatch.setattr(render, "KLEIN_LIVE", "noise")
+    monkeypatch.setattr(render, "klein_dream", lambda img, prompt, strength, steps, seed, **more: seen.update(more, prompt=prompt, strength=strength) or "picture")
+    out, key = render.dream("sdxl-turbo", "before", "a beach", 0.4, 2, 7, edges=0.5, seed2=9, st=0.25, prompt2="a palm", pt=0.5)
+    assert (out, key) == ("picture", "sdxl-turbo")
+    assert seen == {"prompt": "a beach", "strength": 0.4, "seed2": 9, "st": 0.25, "prompt2": "a palm", "pt": 0.5}

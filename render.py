@@ -743,6 +743,8 @@ def use_model(key) -> str:
 
 
 def dream(key, img, prompt, strength, steps, seed, pose=None, pose_scale=0.8, edges=0.0, look=None, near=None, near_scale=0.5, **drift):
+    if KLEIN_LIVE:                                     # the music video's trial: see klein_dream
+        return klein_dream(img, prompt, strength, steps, seed, **{k: drift[k] for k in ("seed2", "st", "prompt2", "pt") if k in drift}), key
     key = use_model(key)
     if near is not None and not guide_ready(key):
         near = None
@@ -1502,6 +1504,72 @@ def make_klein(jobs, emit=None, size=None) -> list:
         del p, embeds
         _free_memory()
     return out
+
+
+# The music video's trial (slow stage, scripts/slow_stage.cjs): a worker started with DREAM_KLEIN=noise|ref paints every
+# picture of the stage with FLUX.2 [klein] instead of the model the stage names – to see how the dream would look with
+# it. "noise": the picture before is noised to the transformation's share and painted on from there (as the Turbo
+# models do; the share is where the flow's time begins, after the scheduler's shift). "ref": the picture before is the
+# model's reference picture and the prompt paints anew (the transformation is not read). Slow: never for a live show.
+KLEIN_LIVE = os.environ.get("DREAM_KLEIN", "")
+_klein: dict = {}
+
+
+def _klein_pipe():
+    if "p" not in _klein:
+        from diffusers import Flux2KleinPipeline
+        dt = torch.bfloat16 if device in ("mps", "cuda") else torch.float32
+        with _load_lock:
+            p = Flux2KleinPipeline.from_pretrained(models.KLEIN["repo"], torch_dtype=dt)
+        p.set_progress_bar_config(disable=True)
+        with gpu_lock:
+            p.to(device)
+        _klein.update(p=p, words={})
+    return _klein["p"]
+
+
+def _klein_words(p, prompt):
+    words = _klein["words"]
+    if prompt not in words:
+        if len(words) > 64:
+            words.clear()
+        words[prompt] = p.encode_prompt(prompt=prompt, device=device)[0]
+    return words[prompt]
+
+
+def klein_dream(img, prompt, strength, steps, seed, seed2=None, st=0.0, prompt2=None, pt=0.0, way=None):
+    """One picture of the dream by FLUX.2 [klein]: from the picture before (img), in its size."""
+    from diffusers.pipelines.flux2.pipeline_flux2_klein import compute_empirical_mu
+    way = way or KLEIN_LIVE
+    p = _klein_pipe()
+    w, h = max(16, img.width // 16 * 16), max(16, img.height // 16 * 16)
+    src = img.convert("RGB").resize((w, h)) if (w, h) != img.size else img.convert("RGB")
+    steps = max(1, min(int(steps), 8))
+    with gpu_lock, torch.no_grad():
+        words = _klein_words(p, prompt)
+        if prompt2 and pt > 0:
+            words = torch.lerp(words, _klein_words(p, prompt2), float(pt))
+        gen = torch.Generator(device="cpu").manual_seed(seed)
+        args = dict(prompt_embeds=words, width=w, height=h, guidance_scale=models.KLEIN["guidance"], generator=gen)
+        if way == "ref":
+            out = p(image=src, num_inference_steps=max(steps, models.KLEIN["steps"]), **args).images[0]
+        else:
+            x0 = p._encode_vae_image(p.image_processor.preprocess(src, height=h, width=w).to(device, p.vae.dtype), gen)
+            noise = torch.randn(x0.shape, generator=gen, dtype=torch.float32)
+            if seed2 is not None and st > 0:
+                noise = _slerp(noise, torch.randn(x0.shape, generator=torch.Generator(device="cpu").manual_seed(seed2),
+                                                  dtype=torch.float32), st)
+            noise = noise.to(x0.device, x0.dtype)
+            # the scheduler shifts the times: choose them so the first, shifted, is the transformation's share
+            share = min(max(float(strength), 0.02), 1.0)
+            mu = compute_empirical_mu(image_seq_len=x0.shape[2] * x0.shape[3], num_steps=steps)
+            first = 1.0 if share >= 1 else 1 / (1 + math.exp(mu) * (1 / share - 1))
+            sigmas = [first * (steps - i) / steps for i in range(steps)]
+            p.scheduler.set_timesteps(sigmas=sigmas, mu=mu, device=device)
+            at = float(p.scheduler.sigmas[0])            # where the flow really begins
+            out = p(latents=(1 - at) * x0 + at * noise, num_inference_steps=steps, sigmas=sigmas, **args).images[0]
+    out = out.convert("RGB")
+    return out if out.size == img.size else out.resize(img.size)
 
 
 def make_stills(jobs, emit=None, size=None, look=None) -> list:
