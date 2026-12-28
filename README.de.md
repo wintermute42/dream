@@ -1854,16 +1854,19 @@ Uhr. Jedes Bild wird ein JPEG; ffmpeg fügt sie zusammen und legt das Originalst
 ```
 PORT=7860 node scripts/slow_stage.cjs <Pfad zu playwright> --song lied.mp3 --out bilder \
     [--from 0] [--to S] [--fps 30] [--wait 900] [--lead 8] [--size 1920x1080] \
-    [--set id=wert,…] [--pin id=wert,…] [--plan plan.json] [--log status.tsv] [--watch id,…]
+    [--reset name=wert,…] [--set id=wert,…] [--pin id=wert,…] [--plan plan.json] [--log status.tsv] [--watch id,…]
 ```
 
 - `--wait` sind die echten Millisekunden nach jedem Bild: je länger, desto mehr Bilder malt die KI pro Videosekunde
   (gemessen auf einem M2 Max mit SDXL-Turbo in 1792 × 1024: 900 ergibt etwa 5,6 Bilder und braucht 28 s pro
   Videosekunde). `--lead`: Sekunden, die die Bühne vor dem ersten Bild hört.
-- `--set` stellt Bedienelemente der Bühne einmal am Anfang (ihre ids in `static/index.html`; ein Häkchen ist 0 oder
-  1). `--pin` hält ein Bedienelement in jedem Bild fest, was immer der Autopilot stellt: `id=wert`, `id<=wert` (eine
-  Obergrenze) oder `id==wert` (wie eine Hand, die nie loslässt: Was die Musik von sich aus zu einem Regler gibt,
-  bleibt weg).
+- `--set` stellt Bedienelemente der Bühne einmal am Anfang, wie eine Hand (ihre ids in `static/index.html`; ein
+  Häkchen ist 0 oder 1) – ein Bedienelement, das eine Hand berührt hat, lässt der Autopilot ein bis zwei Minuten in
+  Ruhe. `--reset` ändert Einstellungen (mit ihren Namen, z. B. `style=,body_amt=0`) über die Steuerleitung, so wie
+  Dream es selbst tut: Was die Sandbox von einem früheren Lauf behalten hat, ist weg, und das Bedienelement bleibt
+  beim Autopiloten. `--pin` hält ein Bedienelement vor jedem Bild fest, was immer der Autopilot stellt: `id=wert`,
+  `id<=wert` (eine Obergrenze) oder `id==wert` (auch was Musik und Körper von sich aus zu diesem Regler geben, bleibt
+  weg). Ein Pin ist keine Hand: Sobald er geht, gehört das Bedienelement wieder dem Autopiloten.
 - `--plan` ist das im Voraus bekannte Lied, eine JSON-Datei: `breaks` (`[{"from": s, "to": s}]` – die Takterkennung
   meldet den Break in seiner ersten Sekunde und den Drop in seiner letzten, ihre eigenen Vermutungen entfallen),
   `chapters` (das Kapitelformat der Regie, jedes mit `at` in Sekunden: Es wird in dieser Sekunde gewünscht, und die

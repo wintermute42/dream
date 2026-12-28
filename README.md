@@ -1752,15 +1752,18 @@ is a JPEG; ffmpeg joins them and lays the original track under them.
 ```
 PORT=7860 node scripts/slow_stage.cjs <path to playwright> --song song.mp3 --out frames \
     [--from 0] [--to S] [--fps 30] [--wait 900] [--lead 8] [--size 1920x1080] \
-    [--set id=value,…] [--pin id=value,…] [--plan plan.json] [--log status.tsv] [--watch id,…]
+    [--reset name=value,…] [--set id=value,…] [--pin id=value,…] [--plan plan.json] [--log status.tsv] [--watch id,…]
 ```
 
 - `--wait` are the real milliseconds after every frame: the longer, the more pictures the AI paints per second of
   video (measured on an M2 Max with SDXL-Turbo at 1792 × 1024: 900 gives about 5.6 pictures and takes 28 s per second
   of video). `--lead`: seconds the stage hears before the first frame.
-- `--set` sets controls of the stage once at the start (their ids in `static/index.html`; a checkbox is 0 or 1).
-  `--pin` holds a control in every frame, whatever the autopilot sets: `id=value`, `id<=value` (a cap) or `id==value`
-  (as a hand that never lets go: what the music adds to a slider by itself stays away).
+- `--set` sets controls of the stage once at the start, as a hand does (their ids in `static/index.html`; a checkbox
+  is 0 or 1) – the autopilot leaves a control a hand touched alone for a minute or two. `--reset` changes settings (by
+  their names, e.g. `style=,body_amt=0`) over the control line as Dream itself does: what the sandbox remembers of an
+  earlier run goes, and the control stays the autopilot's. `--pin` holds a control before every frame, whatever the
+  autopilot sets: `id=value`, `id<=value` (a cap) or `id==value` (what the music and the body add to that slider by
+  themselves stays away too). A pin is no hand: the moment it goes, the control is the autopilot's again.
 - `--plan` is the song known ahead, a JSON file: `breaks` (`[{"from": s, "to": s}]` – the beat tracker tells the break
   at its first second and the drop at its last, its own guesses are left out), `chapters` (the director's chapter
   format, each with `at` in seconds: wished at that second, and the stage's question for planned chapters is answered

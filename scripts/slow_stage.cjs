@@ -7,7 +7,10 @@
 //   node scripts/slow_stage.cjs <playwright> --song song.mp3 --out frames/ [--from 0] [--to 30] [--fps 30]
 //     --wait 250        real milliseconds a frame waits (the slow motion: wait × fps / 1000 times slower than live)
 //     --lead 8          seconds the stage runs before the song starts (pictures come, the autopilot settles)
-//     --set a=b,c=d     controls of the stage set before the start (element id = value; a checkbox: 1 or 0)
+//     --set a=b,c=d     controls of the stage set before the start as by a hand (element id = value; a checkbox: 1 or
+//                       0) – the autopilot leaves a control a hand touched alone for a minute or two
+//     --reset a=b,c=d   settings (by their names) changed over the control line as Dream itself changes them, before
+//                       --set: what the sandbox remembers of an earlier run goes, and no hand has touched the control
 //     --eval file.js    a script run in the stage before the start (what a run needs beyond controls)
 //     --plan plan.json  the song known ahead: {"breaks": [{"from": s, "to": s}], "chapters": [{…a director's chapter…}]}
 //                       – the stage's beat tracker tells a break at its first second and the drop at its last, on time
@@ -17,11 +20,12 @@
 //                       question that follows gets that chapter. "cues": [{"at": s, …}] do something at a time of the
 //                       song: "picture": file (the input "Picture"), "input": dream|cam|img|vid|flow, "click": selector (a
 //                       visible one), "set": {id: value}, "eval": JavaScript, "pin": {id: value | "<=value" | "=value" | null} (hold it from
-//                       now on, cap it, hold it as a hand that never lets go, or let it go), "cmd": {name: arg} (a
+//                       now on, cap it, hold it and keep the music's share away from it, or let it go), "cmd": {name: arg} (a
 //                       command as a control panel sends it: flash – a glow –, jolt – a small turn), "write": {file: JSON} (a file beside
 //                       the plan, e.g. the one a renderer with DREAM_KEEP_FACES reads)
-//     --pin id=value,…  controls held at a value in every frame, whatever the autopilot sets (id<=value: a cap;
-//                       id==value: as a hand that never lets go)
+//     --pin id=value,…  controls held at a value before every frame, whatever the autopilot sets (id<=value: a cap;
+//                       id==value: what the music and the body add to that slider stays away too). A pin is no hand:
+//                       the moment it goes, the control is the autopilot's again
 //     --log file.tsv    the stage's status line, once a second of the song; --watch id,id,…: with the values of these controls
 //     --size 1920x1080  the picture;  HEADED=1 a real window;  CHANNEL=chrome the installed Chrome
 //   The frames are f000000.jpg …; frame n is the song's second (from + n / fps). Cut them onto the song with ffmpeg.
@@ -100,8 +104,20 @@ function shim(RATE, PLAN) {
   window.clearTimeout = window.clearInterval = id => { timers.delete(id); };
   const run = (cb, ...args) => { try { typeof cb === 'function' && cb(...args); } catch (e) { console.error('slow_stage:', e && e.stack || e); } };
   window.__slow = {
-    song: null, songAt: Infinity, errors: 0,
+    song: null, songAt: Infinity, errors: 0, pins: {},
     get now() { return vt; },
+    // the pinned controls, held before every frame without a hand's event: the autopilot leaves a control a hand
+    // touched alone for a minute – a pin is no hand, so the control is the autopilot's again the moment the pin goes.
+    // `hard`: what the stage adds to that slider by itself (the music's and the body's share) stays away
+    hold() {
+      for (const [id, p] of Object.entries(this.pins)) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        if (p.hard && window.DreamBridge && window.DreamBridge.console) window.DreamBridge.console.hand(id);
+        if (el.type === 'checkbox') el.checked = p.value === '1';
+        else if (p.cap ? +el.value > +p.value : String(el.value) !== String(p.value)) el.value = p.value;
+      }
+    },
     step(dt) {                                         // the clock goes on: the timers due, then one frame of the page
       const end = vt + dt;
       for (let guard = 0; guard < 10000; guard++) {
@@ -114,6 +130,7 @@ function shim(RATE, PLAN) {
         run(t.cb, ...t.args);
       }
       vt = end;
+      this.hold();                                     // (after the page's timers, before the frame is drawn)
       const due = rafs; rafs = [];
       for (const [, cb] of due) run(cb, vt);
     },
@@ -192,19 +209,36 @@ function shim(RATE, PLAN) {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const step = async (n = 1) => { for (let i = 0; i < n; i++) { await page.evaluate(dt => window.__slow.step(dt), 1000 / FPS); if (WAIT) await sleep(WAIT); } };
   await step(FPS);                                     // a second for the page to come up
-  // held every frame, whatever the autopilot sets: "id=value", or "id<=value" – no higher than that
-  // "id==value": held as by a hand that never lets go – the control hears of it in every frame, so what the stage adds to
-  // a slider by itself for a hand at rest (the music's share of the zoom) stays away
+  // --pin, and a cue's "pin": a control held in every frame, whatever the autopilot or the music does with it –
+  // "id=value", "id<=value" (no higher than that), "id==value" (… and the stage adds nothing of its own to it: the
+  // music's share of the zoom stays away). Held in the page (window.__slow.hold), without a hand's event.
   const pinOf = v => { v = String(v); return v.startsWith('<=') ? { value: v.slice(2), cap: true } : v.startsWith('=') ? { value: v.slice(1), hard: true } : { value: v }; };
-  const pins = new Map((opt.pin || '').split(',').filter(Boolean).map(p => { const i = p.search(/<=|=/); return [p.slice(0, i), pinOf(p[i] === '<' ? p.slice(i) : p.slice(i + 1))]; }));
-  const set = (id, value, held) => page.evaluate(([id, value, held]) => {
+  const pin = async (id, value) => {
+    const ok = await page.evaluate(([id, p]) => {
+      if (!document.getElementById(id)) return false;
+      if (p) window.__slow.pins[id] = p; else delete window.__slow.pins[id];
+      window.__slow.hold();
+      return true;
+    }, [id, value === null ? null : pinOf(value)]);
+    if (!ok) throw new Error('no control ' + id);
+  };
+  for (const p of (opt.pin || '').split(',').filter(Boolean)) { const i = p.search(/<=|=/); await pin(p.slice(0, i), p[i] === '<' ? p.slice(i) : p.slice(i + 1)); }
+  // --set, and a cue's "set": as a hand sets it (the autopilot then leaves that control alone for a minute or two)
+  const set = (id, value) => page.evaluate(([id, value]) => {
     const el = document.getElementById(id);
     if (!el) throw new Error('no control ' + id);
-    const now = el.type === 'checkbox' ? +el.checked : el.value;
-    if (held === 'cap' ? +now <= +value : held === true && String(now) === String(value)) return;
     if (el.type === 'checkbox') { if (el.checked !== (value === '1')) el.click(); }
     else { el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
-  }, [id, String(value), held || false]);
+  }, [id, String(value)]);
+  // --reset: settings (by their names) as Dream itself changes them, over the control line – what the sandbox remembers
+  // of an earlier run goes, and no hand has touched the control
+  const told = m => page.evaluate(m => { const w = window.__slow.ctl; if (!w || w.readyState !== 1) return false; w.send(m); return true; }, JSON.stringify(m));
+  const typed = v => (v === 'true' ? true : v === 'false' ? false : /^-?\d+(\.\d+)?$/.test(v) ? +v : v);
+  if (opt.reset) {
+    const to = Object.fromEntries(opt.reset.split(',').filter(Boolean).map(p => { const i = p.indexOf('='); return [p.slice(0, i), typed(p.slice(i + 1))]; }));
+    if (!await told({ set: to, auto: true })) console.error('  --reset could not be sent (no control line)');
+    await step(4);
+  }
   for (const pair of (opt.set || '').split(',').filter(Boolean)) { const [id, value] = pair.split('='); await set(id, value); await step(2); }
   // what the plan does at a time of the song: its chapters begin (a wish), its cues act
   const dropAt = at => PLAN && (PLAN.breaks || []).some(b => +b.to === +at && +b.to > FROM);   // (the drop brings that chapter itself)
@@ -214,10 +248,9 @@ function shim(RATE, PLAN) {
   const cue = async c => {
     if (c.picture) await page.setInputFiles('#imgfile', path.resolve(path.dirname(opt.plan), c.picture));
     for (const [file, value] of Object.entries(c.write || {})) fs.writeFileSync(path.resolve(path.dirname(opt.plan), file), JSON.stringify(value));
-    for (const [id, value] of Object.entries(c.pin || {})) { if (value === null) pins.delete(id); else pins.set(id, pinOf(value)); }
+    for (const [id, value] of Object.entries(c.pin || {})) await pin(id, value);
     for (const [name, arg] of Object.entries(c.cmd || {})) {   // a command as a control panel sends it (a glow: flash, a turn: jolt)
-      const sent = await page.evaluate(m => { const w = window.__slow.ctl; if (!w || w.readyState !== 1) return false; w.send(m); return true; }, JSON.stringify({ cmd: name, arg }));
-      if (!sent) console.error(`  ${(+c.at).toFixed(1)} s: the command ${name} could not be sent (no control line)`);
+      if (!await told({ cmd: name, arg })) console.error(`  ${(+c.at).toFixed(1)} s: the command ${name} could not be sent (no control line)`);
     }
     if (c.input) await page.evaluate(m => document.querySelector(`#modes button[data-m="${m}"]`).click(), c.input);
     if (c.click) await page.click(c.click);
@@ -238,7 +271,6 @@ function shim(RATE, PLAN) {
   for (let n = 0; n < total; n++) {
     await page.screenshot({ path: path.join(opt.out, `f${String(n).padStart(6, '0')}.jpg`), type: 'jpeg', quality: 93 });
     await step();
-    for (const [id, p] of pins) await set(id, p.value, p.cap ? 'cap' : p.hard ? 'hard' : true);
     while (cues.length && cues[0].at <= FROM + n / FPS) await cue(cues.shift());
     if (opt.log && n % FPS === 0) {
       const line = await page.evaluate(watch => {
