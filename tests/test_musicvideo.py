@@ -238,17 +238,22 @@ def test_an_upright_picture_stands_whole_between_its_wings_or_the_camera_travels
     assert canvas.getpixel((320, 180)) == (200, 0, 0) and canvas.getpixel((20, 180)) == (0, 0, 200) and 0.3 < box[0] < 0.4
 
 
-def paint_keys(P, sid, n, colour=(0, 200, 0)):
-    os.makedirs(mv.work(P, "dreams", sid), exist_ok=True)
-    for j in range(1, n + 1):
-        Image.new("RGB", (160, 90), colour).save(mv.work(P, "dreams", sid, f"k{j:03d}.jpg"), quality=95)
+def paint_keys(reel, k, colour=(0, 200, 0)):
+    """A dream's key pictures as the dream command leaves them: flat colour here."""
+    s = reel.shots[k]
+    os.makedirs(mv.work(reel.P, "dreams", s["id"]), exist_ok=True)
+    for j in range(1, mv.key_count(s["n"], reel.key_step) + 1):
+        Image.new("RGB", (160, 90), colour).save(mv.work(reel.P, "dreams", s["id"], f"k{j:03d}.jpg"), quality=95)
+    with open(mv.work(reel.P, "dreams", s["id"], "sig"), "w") as f:
+        f.write(mv.dream_sig(reel, k))
+    reel._keys.clear()
 
 
 def test_a_dream_grows_out_of_the_picture_and_the_faces_stay_at_first(tmp_path, an):
     reel, P = reel_of(tmp_path, an, shot("a1", 0, "photo", photo="two-friends.jpg", move="hold"), shot("a2", 2, "dream"),
                       shot("a3", 8, "still"))
     d = reel.shots[1]
-    paint_keys(P, "a2", mv.key_count(d["n"], reel.key_step))
+    paint_keys(reel, 1)
     face, wall = (112, 72), (20, 150)
     photo = reel.frame(0)
     start = reel.frame(d["f0"])
@@ -260,10 +265,12 @@ def test_a_dream_grows_out_of_the_picture_and_the_faces_stay_at_first(tmp_path, 
     m0, f0 = reel.dream_amounts(1, 0)
     m1, f1 = reel.dream_amounts(1, d["n"] - 1)
     assert m0 == 0 and f0 == 1 and m1 == 1 and f1 < 0.05
-    shutil.rmtree(mv.work(P, "dreams"))                               # not painted yet: the preview still shows a dream there
-    bare = mv.Reel(P, mv.normalise(story(shot("a1", 0, "photo", photo="two-friends.jpg", move="hold"), shot("a2", 2, "dream"),
-                                         shot("a3", 8, "still")), an, pictures())[0], an, pictures(), size=(320, 180))
-    assert bare.frame(d["f0"] + d["n"] // 2).size == (320, 180)
+    other = mv.Reel(P, mv.normalise(story(shot("a1", 0, "photo", photo="two-friends.jpg", move="hold"),
+                                          shot("a2", 2, "dream", prompt="a forest of glass bells ringing in the wind at dawn"),
+                                          shot("a3", 8, "still")), an, pictures())[0], an, pictures(), size=(320, 180))
+    assert other.keys(1) == [] and reel.keys(1)                       # keys of another storyboard's dream are never shown
+    blurred = other.frame(d["f0"] + d["n"] // 3)                      # not painted yet: the preview shows a dream there all the same
+    assert blurred.size == (320, 180) and not near(blurred.getpixel(wall), (0, 200, 0), 40)
 
 
 def test_a_chain_of_dreams_goes_on_from_the_same_picture(tmp_path, an):
@@ -271,8 +278,8 @@ def test_a_chain_of_dreams_goes_on_from_the_same_picture(tmp_path, an):
                       shot("a4", 8, "still"))
     a2, a3 = reel.shots[1], reel.shots[2]
     assert (a2["origin"], a2["lead"], a3["origin"], a3["lead"]) == (0, 0, 0, a2["n"]) and reel.shots[0]["tail"] == a2["n"] + a3["n"]
-    paint_keys(P, "a2", mv.key_count(a2["n"], reel.key_step), (200, 0, 0))
-    paint_keys(P, "a3", mv.key_count(a3["n"], reel.key_step), (0, 0, 200))
+    paint_keys(reel, 1, (200, 0, 0))
+    paint_keys(reel, 2, (0, 0, 200))
     assert near(reel.frame(a3["f0"]).getpixel((10, 10)), (200, 0, 0), 12)        # the second begins on the first's last key
     assert near(reel.frame(a3["f0"] + a3["n"] - 1).getpixel((10, 10)), (0, 0, 200), 16)
 
@@ -346,6 +353,8 @@ def test_a_dreams_keys_are_painted_from_its_picture_deeper_and_deeper(tmp_path, 
     assert paint.calls[0]["prompt"] == "a harbour at dusk" and paint.calls[0]["prompt2"].endswith(", ink and gold leaf")
     assert len({c["seed"] for c in paint.calls}) == 1 and paint.calls[-1]["u"] == 1
     assert mv.dream_keys(reel, 1, paint) == 0                                                 # kept: nothing is painted twice
+    reel.shots[1]["prompt"] = "a forest of glass bells ringing in the wind at dawn"
+    assert mv.dream_keys(reel, 1, paint) == 24                                                # another dream now: painted anew
 
 
 def test_a_dream_that_arrives_ends_on_the_next_shots_picture(tmp_path, an):
@@ -370,6 +379,9 @@ def test_drafts_and_wings_are_painted_once(tmp_path, an):
     quick = lambda model, prompt, w, h, seed: seen.append((model, w, h)) or Image.new("RGB", (w, h), (9, 9, 9))  # noqa: E731
     assert mv.paint_drafts(P, mv.jobs(st, an), quick) == 2 and seen[0] == ("sd-turbo", 768, 432)
     assert mv.paint_drafts(P, mv.jobs(st, an), quick) == 0 and os.path.isfile(mv.work(P, "draft", "a4.jpg"))
+    todo = mv.jobs(st, an)
+    todo["stills"][0]["prompt"] = "a forest of glass bells ringing in the wind at dawn"
+    assert mv.paint_drafts(P, todo, quick) == 1                       # a changed prompt: its draft anew
     paint = Paint()
     assert mv.paint_wings(P, st, pictures(), paint) == 1 and mv.paint_wings(P, st, pictures(), paint) == 0
     assert paint.calls[0]["strength"] == mv.WINGS["strength"] and "a tower of lanterns" in paint.calls[0]["prompt"]

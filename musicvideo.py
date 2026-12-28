@@ -297,6 +297,14 @@ def _load(path: str, default=None):
         return default
 
 
+def _read(path: str) -> str:
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
 def _save(path: str, data) -> None:
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"
@@ -851,8 +859,7 @@ class Reel:
                 tall = min(1.0, (img.width * self.size[1] / self.size[0]) / img.height)
         else:
             own = self.shots[self.by_id[s["same"]]] if s.get("same") in self.by_id else s
-            path = next((p for p in (work(self.P, "stills", own["id"] + ".jpg"), work(self.P, "draft", own["id"] + ".jpg"))
-                         if os.path.isfile(p)), None)
+            path = self.picture_file(k)
             img = Image.open(path).convert("RGB") if path else card(own["prompt"], self.size)
         if not tall and (img.width > big[0] * 1.05 or img.height > big[1] * 1.05):
             img = ImageOps.fit(img, big, Image.LANCZOS)
@@ -860,6 +867,13 @@ class Reel:
             self._bases.pop(next(iter(self._bases)))
         self._bases[k] = {"img": img, "mask": face_mask(faces, img.size), "tall": tall}
         return self._bases[k]
+
+    def picture_file(self, k: int) -> str | None:
+        """The file of a painted shot's picture: the chosen one, else its draft, else None (a card)."""
+        s = self.shots[k]
+        own = self.shots[self.by_id[s["same"]]] if s.get("same") in self.by_id else s
+        return next((p for p in (work(self.P, "stills", own["id"] + ".jpg"), work(self.P, "draft", own["id"] + ".jpg"))
+                     if os.path.isfile(p)), None)
 
     def camera(self, k: int, i: int) -> tuple:
         s = self.shots[k]
@@ -911,12 +925,14 @@ class Reel:
         return self.view(k, s["n"] + j, what)
 
     def keys(self, k: int) -> list:
-        """A dream's key pictures (files) after its first, [] while they are not all painted."""
+        """A dream's key pictures (files) after its first, [] while they are not all painted – or were painted for
+        another storyboard (`dream_sig`)."""
         if k not in self._keys:
             s = self.shots[k]
             want = key_count(s["n"], self.key_step)
             files = [work(self.P, "dreams", s["id"], f"k{j:03d}.jpg") for j in range(1, want + 1)]
-            self._keys[k] = files if all(os.path.isfile(f) for f in files) else []
+            mine = _read(work(self.P, "dreams", s["id"], "sig")) == dream_sig(self, k)
+            self._keys[k] = files if mine and all(os.path.isfile(f) for f in files) else []
         return self._keys[k]
 
     def dream_amounts(self, k: int, i: int) -> tuple:
@@ -1094,6 +1110,21 @@ def strength_of(shot: dict) -> float:
     return DREAM["least"] + DREAM["more"] * shot.get("depth", 0.5)
 
 
+def dream_sig(reel: Reel, k: int) -> str:
+    """What a dream's key pictures depend on, as a short code: its place and length, what it is dreamed from and
+    towards. Keys painted for another code are painted anew – and never shown in the meantime."""
+    s = reel.shots[k]
+    before, origin = reel.shots[k - 1], reel.shots[s["origin"]]
+    parts = [s["prompt"], reel.look, s["n"], s["lead"], s.get("depth"), origin.get("photo") or origin.get("prompt"),
+             origin["kind"], origin["move"], origin["n"], origin.get("fit"), before.get("depth") if before["kind"] == "dream" else None]
+    if s.get("to") and k + 1 < len(reel.shots):                # it arrives on a picture: on which, and on which file of it
+        nxt = reel.shots[k + 1]
+        path = reel.picture_file(k + 1) if nxt["kind"] != "photo" else None
+        parts += [nxt.get("photo") or nxt.get("prompt"), nxt["move"], nxt.get("fit"),
+                  os.path.basename(os.path.dirname(path)) if path else None, os.path.getsize(path) if path else None]
+    return hashlib.sha256(json.dumps(parts, ensure_ascii=False).encode()).hexdigest()[:12]
+
+
 def dream_keys(reel: Reel, k: int, paint, say=None) -> int:
     """Paints the key pictures of the dream shot k (a Reel of KEY_SIZE) into the work folder; returns how many were
     painted now. `paint(picture, prompt, prompt2, u, seed, seed2, strength)` is render.journey_key. Every key is
@@ -1104,6 +1135,13 @@ def dream_keys(reel: Reel, k: int, paint, say=None) -> int:
     n = key_count(s["n"], reel.key_step)
     folder = work(reel.P, "dreams", s["id"])
     os.makedirs(folder, exist_ok=True)
+    sig = dream_sig(reel, k)
+    if _read(os.path.join(folder, "sig")) != sig:               # painted for another storyboard: anew
+        for name in os.listdir(folder):
+            if re.fullmatch(r"k\d+\.jpg", name):
+                os.remove(os.path.join(folder, name))
+        with open(os.path.join(folder, "sig"), "w", encoding="utf-8") as f:
+            f.write(sig)
     before, origin = reel.shots[k - 1], reel.shots[s["origin"]]
     said = before["prompt"] if before["kind"] == "dream" else origin.get("prompt") or reel.pics.get(origin.get("photo"), {}).get("what") or s["prompt"]
     goal_prompt = f"{s['prompt']}, {reel.look}" if reel.look else s["prompt"]
@@ -1158,15 +1196,18 @@ DRAFT = {"model": "sd-turbo", "size": (768, 432)}
 
 
 def paint_drafts(P: dict, todo: dict, paint, say=None) -> int:
-    """A quick picture for every new picture of the storyboard, so the preview shows what is meant.
-    `paint(model, prompt, w, h, seed)` is render.make_picture."""
-    done = 0
+    """A quick picture for every new picture of the storyboard, so the preview shows what is meant – painted anew
+    when its prompt changed. `paint(model, prompt, w, h, seed)` is render.make_picture."""
+    done, index = 0, _load(work(P, "draft", "index.json"), {})
     for job in todo["stills"]:
         path = work(P, "draft", job["id"] + ".jpg")
-        if os.path.isfile(path):
+        sig = hashlib.sha256(f"{job['prompt']}|{job['seed']}".encode()).hexdigest()[:12]
+        if os.path.isfile(path) and index.get(job["id"]) == sig:
             continue
         os.makedirs(os.path.dirname(path), exist_ok=True)
         paint(DRAFT["model"], job["prompt"], *DRAFT["size"], job["seed"]).convert("RGB").save(path, quality=90)
+        index[job["id"]] = sig
+        _save(work(P, "draft", "index.json"), index)
         done += 1
         if say:
             say(job["id"], done, len(todo["stills"]))
