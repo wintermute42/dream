@@ -292,7 +292,10 @@ function shim(RATE, PLAN) {
         const input = (document.querySelector('#modes button.on') || { dataset: {} }).dataset.m || '';
         const seen = watch.map(id => { const el = document.getElementById(id); return el ? `${id}=${el.type === 'checkbox' ? +el.checked : String(el.value).slice(0, 48)}` : `${id}=?`; }).join(' ');
         const stills = window.__slow.stills || [], last = stills[stills.length - 1];
-        return [of('status'), of('musicstate'), of('beatstate'), of('autostate'), input, window.__slow.asked || 0, seen, `stills=${stills.length}${last ? ` last@${last.s}: ${last.prompt}` : ''}`].join('\t');
+        // where the camera of the input "Picture" stands (travel.js): its place and how far it is in
+        const cam = (window.DreamTravel && window.DreamTravel.stage && window.DreamTravel.stage.last) || null;
+        return [of('status'), of('musicstate'), of('beatstate'), of('autostate'), input, window.__slow.asked || 0, seen, `stills=${stills.length}${last ? ` last@${last.s}: ${last.prompt}` : ''}`,
+          `cam=${cam ? [cam.x, cam.y, cam.scale].map(v => (+v).toFixed(3)).join(',') : '-'}`].join('\t');
       }, (opt.watch || '').split(',').filter(Boolean));
       fs.appendFileSync(opt.log, `${(FROM + n / FPS).toFixed(1)}\t${line}\n`);
     }

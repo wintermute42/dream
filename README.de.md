@@ -1877,7 +1877,8 @@ PORT=7860 node scripts/slow_stage.cjs <Pfad zu playwright> --song lied.mp3 --out
   beginnt (`--from`), startet in dem Zustand, den der Plan dort hinterlassen hat: sein letztes Bild und sein letzter
   Eingang, und was bis dahin festgehalten, gestellt und geschrieben ist.
 - `--log` schreibt einmal pro Sekunde des Lieds den Zustand der Bühne (Musik, Takt, die Zeile des Autopiloten, den
-  Eingang, die Standbilder, die sie angefragt hat), `--watch` dazu die Werte von Bedienelementen.
+  Eingang, die Standbilder, die sie angefragt hat, wo die Kamera des Eingangs „Bild" steht), `--watch` dazu die Werte
+  von Bedienelementen.
 
 Lass es gegen ein eigenes Dream laufen (eigene Ordner, eigener Port), ohne erreichbares Sprachmodell, und schalte ab,
 was der Server nach seiner eigenen Uhr tut (`world_auto`): Nur die Uhr der Seite wird angehalten. Die Funktionen der

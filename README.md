@@ -1773,7 +1773,7 @@ PORT=7860 node scripts/slow_stage.cjs <path to playwright> --song song.mp3 --out
   `click`, `eval`). A run that begins in the middle (`--from`) starts in the state the plan has left there: its last
   picture and input, and what is pinned, set and written by then.
 - `--log` writes the stage's status once a second of the song (music, beat, the autopilot's line, the input, the
-  stills it asked for), `--watch` adds the values of controls.
+  stills it asked for, where the camera of the input "Picture" stands), `--watch` adds the values of controls.
 
 Run it against a Dream of its own (own folders, own port) with no language model in reach, and switch off what the
 server does by its own clock (`world_auto`): only the page's clock is held. The stage's functions cannot be called
