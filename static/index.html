@@ -1598,7 +1598,7 @@
   const keepAmt = () => +$('keep_people').value;
   const keepActs = () => keepAmt() > 0 && running && hasInput() && !passThrough() && view.renderer === 'webgl2' && peopleState !== 'none';
   const keepOut = { sentAt: 0, busy: false, n: 0, cleared: true };
-  const keep = DreamKeepPeople.create({ put: pair => {
+  const keepers = DreamKeepPeople.create({ put: pair => {
     if (!pair) { keepOut.n = 0; return; }
     const now = performance.now();
     if (!(outViewers || $('syphon').checked) || !outWs || outWs.readyState !== 1 || keepOut.busy || now - keepOut.sentAt < 66 || outWs.bufferedAmount > 2e6) return;
@@ -1613,8 +1613,8 @@
     }).finally(() => { keepOut.busy = false; });
   } });
   function keepStep(dt) {                                 // once a screen frame: ask, and hand the chain what stays
-    if (!keepActs()) keep.off(); else keep.step(guideSource(), work.width, work.height);
-    const p = keep.view(dt, keepActs() ? keepAmt() : 0);
+    if (!keepActs()) keepers.off(); else keepers.step(guideSource(), work.width, work.height);
+    const p = keepers.view(dt, keepActs() ? keepAmt() : 0);
     view.people(p);
     const k = p ? +p.k.toFixed(2) : 0;                    // the output windows and Syphon: how much, every change
     if ((outViewers || $('syphon').checked) && outWs && outWs.readyState === 1 && (k !== keepOut.k || (!k && !keepOut.cleared))) {
@@ -1622,7 +1622,7 @@
     }
   }
   setInterval(() => {
-    const key = DreamKeepPeople.says({ amt: keepAmt(), input: hasInput(), rests: passThrough(), webgl: view.renderer === 'webgl2', people: peopleState, state: keep.state });
+    const key = DreamKeepPeople.says({ amt: keepAmt(), input: hasInput(), rests: passThrough(), webgl: view.renderer === 'webgl2', people: peopleState, state: keepers.state });
     const text = { '': '', input: T('Works with camera, picture and video.'), rests: T('The AI rests – the people are shown as they are anyway.'),
       canvas: T('Needs the graphics card’s drawing (WebGL 2).'), none: T('Needs Apple’s Vision on this Mac.'),
       failed: T('People cannot be found right now – Dream tries again in a few seconds.'), wait: T('Looking for people …'),
