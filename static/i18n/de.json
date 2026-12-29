@@ -3180,5 +3180,21 @@
  "Master brightness 100 %": "Master-Helligkeit 100 %",
  "The outputs show this stage": "Die Ausgaben zeigen diese Bühne",
  "No controller connected": "Kein Controller verbunden",
- "No phone lends its camera or motion": "Kein Handy leiht Kamera oder Bewegung"
+ "No phone lends its camera or motion": "Kein Handy leiht Kamera oder Bewegung",
+ "People stay real": "Personen bleiben echt",
+ "The people in the camera, picture or clip stay as they are – face, skin and clothes – and only what is around them is dreamed. Apple’s Vision on this Mac finds them; nothing is kept": "Die Menschen in Kamera, Bild oder Clip bleiben, wie sie sind – Gesicht, Haut und Kleidung –, und nur ihre Umgebung wird geträumt. Apples Vision auf diesem Mac findet sie; nichts wird gespeichert",
+ "The people in the camera, picture or clip stay as they are – face, skin and clothes – and only what is around them is dreamed. Apple’s Vision on this Mac finds them; nothing is kept. Best with a strong transformation": "Die Menschen in Kamera, Bild oder Clip bleiben, wie sie sind – Gesicht, Haut und Kleidung –, und nur ihre Umgebung wird geträumt. Apples Vision auf diesem Mac findet sie; nichts wird gespeichert. Am besten mit kräftiger Verwandlung",
+ "The AI rests – the people are shown as they are anyway.": "Die KI ruht – die Menschen sind ohnehin so zu sehen, wie sie sind.",
+ "Needs Apple’s Vision on this Mac.": "Braucht Apples Vision auf diesem Mac.",
+ "Needs the graphics card’s drawing (WebGL 2).": "Braucht das Zeichnen der Grafikkarte (WebGL 2).",
+ "Looking for people …": "Suche nach Menschen …",
+ "People cannot be found right now – Dream tries again in a few seconds.": "Menschen lassen sich gerade nicht finden – Dream versucht es in ein paar Sekunden wieder.",
+ "Nobody in the picture right now – the whole picture dreams.": "Gerade niemand im Bild – das ganze Bild träumt.",
+ "The people stay as they are; around them it dreams.": "Die Menschen bleiben, wie sie sind; um sie herum träumt es.",
+ "no input": "kein Eingang",
+ "No effect without a camera, picture or clip: there is nobody to keep.": "Ohne Wirkung ohne Kamera, Bild oder Clip: Da ist niemand, der bleiben könnte.",
+ "not here": "nicht hier",
+ "Needs Apple’s Vision on this Mac (macOS 12 or later) to find the people in the picture.": "Braucht Apples Vision auf diesem Mac (macOS 12 oder neuer), um die Menschen im Bild zu finden.",
+ "needs WebGL 2": "braucht WebGL 2",
+ "Needs the graphics card’s drawing (WebGL 2); the Canvas 2D drawing shows the dream without it.": "Braucht das Zeichnen der Grafikkarte (WebGL 2); die Canvas-2D-Zeichnung zeigt den Traum ohne."
 }

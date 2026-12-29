@@ -1,9 +1,10 @@
 // Controls of the panel that have no effect right now are greyed, with the reason beside them. They still move: what is
 // set here acts as soon as the reason is gone.
 //
-//   DreamResting.reasons({ ai, input, edges, pose, depth, style, ref })  → { setting: why }, only those without effect
+//   DreamResting.reasons({ ai, input, edges, pose, depth, style, ref, people })  → { setting: why }, only those without effect
 //     ai: 'paints' | 'off' (transformation 0: the input goes straight to the stage) | 'material' (#345: it paints the
-//     material, the input goes through);   input: a camera, picture, clip or light trail is on the stage
+//     material, the input goes through);   input: a camera, picture, clip or light trail is on the stage;
+//     people (#380, keeppeople.js `resting`): why the persons of the input cannot be kept – 'noinput', 'novision', 'nowebgl' – or null
 //   DreamResting.mark(doc, reasons)       greys them; a control in a part that is greyed as a whole is left to that part
 (function (root) {
   'use strict';
@@ -16,9 +17,13 @@
     off: ['AI rests', 'No effect while the AI rests. Raise “Transformation” and it paints again.'],
     material: ['no effect', 'No effect while the AI paints the material: the input goes through unchanged.'],
     switch: ['', 'No effect: what it belongs to is switched off.'],
+    noinput: ['no input', 'No effect without a camera, picture or clip: there is nobody to keep.'],
+    novision: ['not here', 'Needs Apple’s Vision on this Mac (macOS 12 or later) to find the people in the picture.'],
+    nowebgl: ['needs WebGL 2', 'Needs the graphics card’s drawing (WebGL 2); the Canvas 2D drawing shows the dream without it.'],
   };
-  function reasons({ ai, input, edges, pose, depth, style, ref }) {
+  function reasons({ ai, input, edges, pose, depth, style, ref, people = null }) {
     const out = {}, put = (keys, why) => keys.forEach(k => { out[k] = why; });
+    if (people) put(['keep_people'], people);
     if (!edges) put(['edges_scale'], 'switch');
     if (!pose) put(['pose_scale'], 'switch');
     if (!depth) put(['depth_shape_scale'], 'switch');
@@ -26,6 +31,7 @@
     if (!ref) put(['style_ref_amt'], 'switch');
     if (ai === 'paints') return out;
     put([...GUIDES, ...BETWEEN], ai);
+    if (!people) put(['keep_people'], ai);                       // #380: the input goes through as it is anyway
     if (input) put(LOOP, ai);
     if (ai === 'off') { put(PAINTED, ai); if (input) put(['drift'], ai); }      // the slider itself wakes the AI: it stays
     else put(['strength', 'quality'], ai);

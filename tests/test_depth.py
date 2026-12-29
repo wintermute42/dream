@@ -365,7 +365,7 @@ def test_what_has_no_maps_is_made_by_one_process_unless_switched_off(server, fee
     monkeypatch.setattr(depth, "missing", lambda: todo)
     monkeypatch.setitem(server.hub.state, "depth_ahead", False)
     feed.ahead_step()
-    assert not started and feed.state_now() == {"model": "off", "waiting": 1, "ahead": False}
+    assert not started and feed.state_now() == {"model": "off", "waiting": 1, "ahead": False, "people": feed.state_now()["people"]}
     server.hub.state["depth_ahead"] = True
     feed.ahead_step(); feed.ahead_step()
     assert len(started) == 1 and feed.state_now()["ahead"]

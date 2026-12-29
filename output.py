@@ -19,6 +19,7 @@ import flow
 import hub
 import logtap
 import outbox
+import people
 import render
 import rights
 import windows
@@ -28,7 +29,8 @@ from web import app
 # The AI makes only a few frames per second; the publisher shows the way from the last one to the newest at 30 fps:
 # morphed along the flow field between them when the stage passed one on (#205), cross-faded otherwise.
 syph = {"prev": None, "cur": None, "t_prev": 0.0, "t_cur": 0.0, "thread": None, "lock": threading.Lock(), "error": "",
-        "field": None, "n": 0}   # field: (vectors, how much of them) for the newest picture; n: its number
+        "field": None, "n": 0,   # field: (vectors, how much of them) for the newest picture; n: its number
+        "keep": None, "keep_k": 0.0, "keep_at": 0.0, "keep_busy": False}   # #380: (frame, alpha) of the persons that stay, how much, since when
 announced = {"n": 0, "field": None}        # what the stage said about the picture that comes next
 
 
@@ -40,6 +42,7 @@ shown = {"frame": None}     # the last picture the stage showed (JPEG)
 # next one that sends takes over. Every stage hears whether it feeds ({"feeds": true|false}).
 feed = {"sock": None}
 DEPTH_TEXT = 150_000        # characters: a depth map (a small JPEG) as the stage passes it on
+PEOPLE_TEXT = 800_000       # #380: the input's picture (at most 960 px) and its persons' mask, as the stage passes them on
 stages: set = set()         # the stages connected to /out
 
 
@@ -93,6 +96,10 @@ def syphon_worker():
                         except Exception as e:  # a field that does not fit: this pair cross-fades
                             print("Syphon: flow field not usable:", repr(e)[:200], flush=True)
                 frame = way.at(a) if way is not None else crossfade(prev, cur, a)
+        with syph["lock"]:
+            kept, keep_k, keep_at = syph["keep"], syph["keep_k"], syph["keep_at"]
+        if kept is not None and keep_k > 0 and time.time() - keep_at < KEEP_STALE:   # #380: the persons over the dream
+            frame = people.lay(frame, kept[0], kept[1])
         h, w = frame.shape[:2]
         if size != (w, h):
             tex, size = create_mtl_texture(server.device, w, h), (w, h)
@@ -101,6 +108,48 @@ def syphon_worker():
     server.stop()
     syph["thread"] = None
     print("Syphon stopped", flush=True)
+
+
+KEEP_STALE = 1.5             # #380: seconds – persons the stage stopped sending are not held on to
+
+
+def keep_tell(text: str) -> None:
+    """#380: how much of the persons stays ({"keep": 0…1}) – for the Syphon source."""
+    try:
+        k = min(1.0, max(0.0, float(json.loads(text)["keep"])))
+    except (ValueError, TypeError, KeyError):
+        return
+    with syph["lock"]:
+        syph.update(keep_k=k, keep_at=time.time())
+        if k <= 0:
+            syph["keep"] = None
+
+
+def keep_pair(text: str, master: float) -> None:
+    """#380: the stage's picture and its persons' mask ({"people": {"f", "m", "n"}}, base64 JPEGs), made ready for the
+    Syphon source at the size of the dream it shows – beside the event loop, never kept anywhere else."""
+    with syph["lock"]:
+        cur, k = syph["cur"], syph["keep_k"]
+    if cur is None or k <= 0:
+        return
+    try:
+        m = json.loads(text)["people"]
+        frame, mask = base64.b64decode(str(m["f"]), validate=True), base64.b64decode(str(m["m"]), validate=True)
+    except (ValueError, TypeError, KeyError):
+        return
+    got = people.pair_for(frame, mask, 1.0, (cur.shape[1], cur.shape[0]), master)
+    if got is not None:
+        f, a = got
+        a = (a.astype(np.float32) * k).astype(np.uint16)
+        with syph["lock"]:
+            syph.update(keep=(f, a), keep_at=time.time())
+
+
+async def keep_ready(text: str, master: float) -> None:
+    try:
+        await asyncio.get_running_loop().run_in_executor(None, keep_pair, text, master)
+    finally:
+        syph["keep_busy"] = False
 
 
 def crossfade(prev, cur, a):
@@ -248,6 +297,15 @@ async def out(sock: WebSocket):
                 feed_set(sock)
             if msg.get("text"):                    # {"fade": …} at a model switch, {"fx": …} the autopilot's effects
                 text = msg["text"]
+                if text.startswith('{"people"'):         # #380: the persons that stay – output windows (not dream windows) and Syphon
+                    if feed["sock"] is sock and len(text) <= PEOPLE_TEXT:
+                        for v in list(hub.viewers):
+                            if v not in hub.windows:
+                                outbox.post(v, text)
+                        if hub.state["syphon"] and not syph["keep_busy"]:   # (one at a time: a pair that comes meanwhile is left out)
+                            syph["keep_busy"] = True
+                            asyncio.create_task(keep_ready(text, hub.state["master"]))
+                    continue
                 if text.startswith(('{"depth"', '{"light"', '{"stuff"')):      # #344: the depth light, #345: the dream as material – for output windows, not dream windows
                     if feed["sock"] is sock and len(text) <= DEPTH_TEXT:
                         for v in list(hub.viewers):
@@ -264,6 +322,8 @@ async def out(sock: WebSocket):
                     continue
                 if '"morph"' in text:              # #205: what the next picture is, for the Syphon source
                     announce(text)
+                if text.startswith('{"keep"'):          # #380: how much of the persons stays
+                    keep_tell(text)
                 for v in list(hub.viewers):
                     outbox.post(v, text)
                 if hub.beats:

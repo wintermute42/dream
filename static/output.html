@@ -84,6 +84,18 @@
     let bytes; try { bytes = Uint8Array.from(atob(d), c => c.charCodeAt(0)); } catch (e) { return; }
     createImageBitmap(new Blob([bytes], { type: 'image/jpeg' })).then(bmp => view.stuff(bmp)).catch(() => { /* not a picture: the material stays */ });
   }
+  // #380: the persons of the input as the stage keeps them – the picture and its mask of one moment, and how much (keep)
+  let keepPair = null, keepK = 0, keepAt = 0, keepN = 0;
+  function peopleIn(m) {
+    if (!m || typeof m.f !== 'string' || typeof m.m !== 'string' || m.f.length > 700000 || m.m.length > 100000) return;
+    const n = +m.n || 0, pic = d => { const bytes = Uint8Array.from(atob(d), c => c.charCodeAt(0)); return createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }), { colorSpaceConversion: 'none' }); };
+    let got; try { got = Promise.all([pic(m.f), pic(m.m)]); } catch (e) { return; }
+    got.then(([frame, mask]) => {
+      if (n < keepN) { frame.close(); mask.close(); return; }      // a later pair is here already
+      const old = keepPair; keepN = n; keepPair = { frame, mask, n };
+      if (old) setTimeout(() => { old.frame.close(); old.mask.close(); }, 100);   // (drawn once more at most)
+    }).catch(() => { /* not two pictures: the persons before stay */ });
+  }
   (function frame() {
     const now = performance.now(), dt = Math.min(0.1, (now - drawnAt) / 1000), f = fx && now - fxAt <= 1000 ? fx : null;
     const k = f ? Math.max(0, Math.min(1, +f.k || 0)) : 0;
@@ -93,6 +105,7 @@
     const poi = f ? poiOf(f.poi) : null;
     if (poi && poi.paint) poi.paint.strips = strips.splice(0);   // every strip that came since the frame before, once
     else strips.length = 0;
+    view.people(keepPair && keepK > 0 && now - keepAt < 1500 ? { ...keepPair, k: keepK } : null);   // #380 (a stage gone quiet: the dream alone)
     view.draw({ front, now, dt, tau: smoothTau, fx: k > 0.005 ? f : null, k, sc: f ? +f.sc || 1 : 1, br: f ? +f.br || 1 : 1, sat: 1, master, warp: wp, sharp, poi, light: light && now - lightAt < 1000 ? light : null });
     requestAnimationFrame(frame);
   })();
@@ -140,6 +153,8 @@
         if ('light' in m) { light = DreamDepthLight.unpack(m.light); lightAt = performance.now(); }   // #344
         if (m.depth) depthIn(m.depth);
         if (m.stuff) stuffIn(m.stuff);                 // #345: the dream's picture that is the material
+        if (m.people) { peopleIn(m.people); keepAt = performance.now(); }   // #380: the persons that stay
+        if ('keep' in m) { keepK = Math.max(0, Math.min(1, +m.keep || 0)); keepAt = performance.now(); if (!keepK) keepPair = null; }
         if ('calib' in m) showCalib(m.calib);
         return;
       }

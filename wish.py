@@ -93,6 +93,7 @@ WHAT = {
     "depth_shape": "The depth of the input shapes the figure: posture and place stay, the rest is dreamed (needs a high "
                    "transformation, best 1.0).",
     "depth_shape_scale": "How strongly that depth leads.",
+    "keep_people": "People in the input (camera, picture, clip) stay as they are, only their surroundings dream (0 off … 1 fully).",
     "style_ref_amt": "Strength of the style reference picture (only when one is chosen).",
     "auto": "The autopilot steers Dream by itself, led by the music.",
     "auto_level": "The autopilot's liveliness (0 calm, 1 wild).",

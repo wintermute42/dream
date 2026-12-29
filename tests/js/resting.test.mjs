@@ -36,3 +36,13 @@ test('every control named is on the panel, and every reason is there in German',
   for (const k of keys) assert.ok(page.includes(`id="${k}"`), k);
   for (const t of Object.values(WHY).flat().filter(Boolean)) assert.ok(t in de, t);
 });
+
+test('#380: people stay real – greyed with its own reason, or the reason of the AI when the input goes through anyway', () => {
+  assert.ok(!('keep_people' in reasons(all)));
+  assert.equal(reasons({ ...all, people: 'noinput' }).keep_people, 'noinput');
+  assert.equal(reasons({ ...all, people: 'novision' }).keep_people, 'novision');
+  assert.equal(reasons({ ...all, ai: 'off' }).keep_people, 'off');
+  assert.equal(reasons({ ...all, ai: 'material' }).keep_people, 'material');
+  assert.equal(reasons({ ...all, ai: 'off', people: 'nowebgl' }).keep_people, 'nowebgl');
+  for (const why of ['noinput', 'novision', 'nowebgl']) assert.ok(WHY[why] && WHY[why][1], why);
+});
