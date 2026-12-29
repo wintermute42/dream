@@ -87,6 +87,7 @@ HTTP = {
     ("DELETE", "/dance/faders/{fid}"): ("/dance/faders/f0a1b2c3d", LC),
     # #276: recording the output – only the stage on this Mac hands its video in and shows the file in the Finder
     ("POST", "/depth"): ("/depth", {"local"}),                         # #344: the depth of the stage's pictures
+    ("POST", "/depth/people"): ("/depth/people", {"local"}),           # #380: where the persons of the input are
     ("GET", "/depth/ahead"): ("/depth/ahead?src=/library/file/a.mp4", {"local"}),
     ("GET", "/depth/ahead/{key}/{i}"): ("/depth/ahead/0123456789abcdef/0", {"local"}),
     ("POST", "/rec/start"): ("/rec/start", {"local"}),

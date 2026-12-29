@@ -44,6 +44,7 @@ new panel (owner's decision), still in the old panel.
 | | Light trails (input) | — |
 | | Keep outlines, outline strength | F source |
 | | Depth shapes the figure, depth strength (#348) | F source |
+| | People stay real (#380) | — (not in the prototype yet; the new panel of #372 gets it beside the depth) |
 | | Camera | F source |
 | | End a lent live camera | ⚙ |
 | | Own picture or video file | ⚙ |

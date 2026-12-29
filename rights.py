@@ -199,6 +199,7 @@ CONTROL_ONLY = [("POST", r"/cloud/(start|stop)"), ("GET", r"/cloud"), ("POST", r
 LOCAL_ONLY = [("POST", r"/gallery"), ("GET", r"/dance"), ("GET", r"/flowtrack"), ("GET", r"/stages"), ("GET", r"/console"), ("GET", r"/director"),
               ("POST", r"/rec/(start|reveal)"), ("POST", r"/rec/(chunk|end)/[^/]+"),
               ("POST", r"/depth"), ("GET", r"/depth/ahead(/[0-9a-f]+/\d+)?"),       # #344: the depth of a picture, for the stage's light
+              ("POST", r"/depth/people"),                                             # #380: where the persons of the input are (Vision)
               ("POST", r"/library/(reveal|folder)")]          # #316, #329: a library clip, the library's folder in the Finder
 
 

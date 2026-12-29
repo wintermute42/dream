@@ -63,6 +63,7 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
   - [Umrisse erhalten (ControlNet, #113)](#umrisse-erhalten-controlnet-113)
   - [Pose formt die Figur (ControlNet)](#pose-formt-die-figur-controlnet)
   - [Tiefe formt die Figur (ControlNet)](#tiefe-formt-die-figur-controlnet)
+  - [Personen bleiben echt](#personen-bleiben-echt)
 - [Flowtrack](#flowtrack)
   - [Personen: ein Profil je Person](#personen-ein-profil-je-person)
   - [Leuchtende Poi (LED-Poi)](#leuchtende-poi-led-poi)
@@ -3101,6 +3102,38 @@ auch jede Falte und jedes Muster im Raum festhalten. Es braucht kein Skelett und
 - **Mit SDXL-Turbo** sieht es feiner aus und folgt genauso gut; dort ist 0,35–0,6 der gute Bereich, ab 0,8 werden die
   Farben hart. Auf dem Mac ausprobiert: etwa 490 → 690–720 ms pro Bild, mit der Kamera 2,0 → 1,4 Bilder pro Sekunde,
   etwa 10 GB Grafikspeicher. Wie schnell es auf einer Cloud-GPU ist, ist noch nicht gemessen.
+
+### Personen bleiben echt
+
+In der Karte „Eingang & Prompt“ (bei Kamera, Bild, Video): **Personen bleiben echt** (0–100 %, normal aus). Die Menschen im
+Eingang bleiben genau so, wie er sie zeigt – Gesicht, Haut, Kleidung, Haare –, und nur ihre Umgebung wird geträumt.
+„Umrisse erhalten“ und „Tiefe formt die Figur“ führen die KI nur (sie malt Gesichter und Kleidung trotzdem neu); hier
+kommen die Pixel der Menschen aus dem Eingang selbst und liegen über dem Traum.
+
+- **Wie:** Apples Vision auf diesem Mac umreißt jede Person in dem, was der Eingang gerade zeigt (Personen-Segmentierung:
+  kein PyTorch, kein Netz). Die Bühne legt genau dieses Bild innerhalb des Umrisses über den Traum, etwas weiter und mit
+  weichem Rand. Die Menschen bewegen sich so schnell, wie der Umriss kommt (etwa 10–16-mal pro Sekunde), nicht so langsam
+  wie die KI-Bilder, und Bewegung des Traums, das Biegen durch Bewegung und die Effekte verschieben oder färben sie nie.
+  Der Master-Regler dunkelt sie mit allem anderen ab.
+- **Verwandlung hoch stellen** (ab 0,6), damit sich die Umgebung wirklich ändert; die Menschen bleiben ohnehin.
+- **Ohne Menschen** im Bild ändert sich nichts; die Zeile unter dem Regler sagt dann „Gerade niemand im Bild“. Eine
+  Person, die Vision kurz verliert, bleibt 0,4 s stehen; Menschen blenden in einer Viertelsekunde ein und aus.
+- **Wo es zu sehen ist:** Bühne, Ausgabefenster und die Syphon-Quelle (sie bekommen Bild und Umriss von der Bühne,
+  höchstens 15-mal pro Sekunde und nur, solange eins offen ist). Nicht in der kleinen Vorschau von Dream Control.
+- **Wo es nicht wirken kann,** ist der Regler grau mit Grund: kein Eingang („Nur Traum“), kein Vision (kein Mac oder
+  `DREAM_PEOPLE=off`), kein WebGL 2 (`?render=canvas`). Ruht die KI oder malt sie das Material, ist der Eingang ohnehin
+  so zu sehen, wie er ist.
+- **Datenschutz:** Kein Kamerabild und kein Umriss wird gespeichert. Den Umriss fragt nur die Bühne auf diesem Mac
+  (`POST /depth/people`, nur dieser Mac); das Bild geht nirgends hin, wo die Ausgabefenster es nicht ohnehin bekommen.
+- **Die Qualität,** mit der Vision arbeitet: `DREAM_PEOPLE_QUALITY=fast|balanced|accurate` in `dream.env` (Standard
+  `balanced`). Gemessen auf dem Mac (macOS 27, M2 Max): `accurate` etwa 70 ms pro Bild bei 1024 px, das erste Bild etwa
+  3 s (das Modell lädt). Die Live-Werte für `balanced` und `fast` sind noch zu messen.
+
+**Grenzen:** Der Traum unter einer Person ist 0,3–1 s alt und malt die Person mit: Bei schneller Bewegung kann kurz ein
+gemalter Umriss neben der echten Person zu sehen sein (bei ruhiger Bewegung verdeckt ihn der weitere weiche Rand). Kleine
+Menschen weit hinten können fehlen; ein Stuhl oder Mantel kann als Teil einer Person gelten. Zoom-Zug und Drehung bewegen
+den Traum, nie die Person, sodass die darunter gemalte Figur von der echten wegwandert – Zoom und Drehung niedrig halten.
+Braucht WebGL 2 und einen Mac.
 
 ## Flowtrack
 

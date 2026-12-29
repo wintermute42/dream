@@ -67,6 +67,7 @@ The whole interface is available in English and German (switch **DE | EN** at th
   - [Keep outlines (ControlNet)](#keep-outlines-controlnet)
   - [Pose shapes the figure (ControlNet)](#pose-shapes-the-figure-controlnet)
   - [Depth shapes the figure (ControlNet)](#depth-shapes-the-figure-controlnet)
+  - [People stay real](#people-stay-real)
 - [Flowtrack](#flowtrack)
   - [Performers: a profile per person](#performers-a-profile-per-person)
   - [Glowing poi (LED poi)](#glowing-poi-led-poi)
@@ -2911,6 +2912,38 @@ which also keep every fold and every pattern of the room. It needs no skeleton a
 - **With SDXL-Turbo** it looks finer and follows just as well; 0.35–0.6 is the good range there, from 0.8 the colours get
   hard. Tried on the Mac: about 490 → 690–720 ms per picture, with the camera 2.0 → 1.4 pictures per second, about 10 GB
   of graphics memory. How fast it is on a cloud GPU is not measured yet.
+
+### People stay real
+
+In the card “Input & prompt” (with camera, picture, video): **People stay real** (0–100 %, off by default). The people in
+the input stay exactly as it shows them – face, skin, clothes, hair – and only what is around them is dreamed. Where
+“Keep outlines” and “Depth shapes the figure” only lead the AI (it still paints faces and clothes anew), here the pixels
+of the people come from the input itself and lie over the dream.
+
+- **How:** Apple's Vision on this Mac outlines every person in what the input shows right now (its person segmentation:
+  no PyTorch, no network). The stage lays that very picture over the dream inside the outline, a little wider and
+  running out softly. The people move as fast as the camera's outline comes (about 10–16 times a second), not as slowly
+  as the AI's pictures, and the dream's motion, the movement's bending and the effects never move or tint them. The
+  master fader dims them like everything else.
+- **Turn the transformation up** (0.6 or more) so that the surroundings really change; the people stay anyway.
+- **Without people** in the picture nothing changes; the line below the slider says “Nobody in the picture right now”.
+  A person missed for a moment stays for 0.4 s, and people fade in and out over a quarter of a second.
+- **Where it shows:** stage, output windows and the Syphon source (they get the picture and its outline from the stage,
+  at most 15 times a second, only while one is open). Not in the small previews of Dream Control.
+- **Where it cannot act** the slider is grey with the reason: no input (“Dream only”), no Vision (not a Mac, or
+  `DREAM_PEOPLE=off`), no WebGL 2 (`?render=canvas`). With the AI resting or painting the material the input is shown
+  as it is anyway.
+- **Privacy:** no camera picture and no outline is stored. The outline is asked only by the stage on this Mac
+  (`POST /depth/people`, this Mac only); the picture goes nowhere else than the output windows already get.
+- **The quality** Vision works at: `DREAM_PEOPLE_QUALITY=fast|balanced|accurate` in `dream.env` (default `balanced`).
+  Measured on the Mac (macOS 27, M2 Max): `accurate` about 70 ms per picture at 1024 px, the first picture about 3 s
+  (the model loads). The live numbers for `balanced` and `fast` are still to be measured.
+
+**Limits:** the dream under a person is 0.3–1 s old and paints the person too: with a quick movement a painted outline of
+the person can show for a moment beside the real one (the wider soft edge hides it at calm movement). Small people far in
+the background may be missed; a chair or a coat can be taken for part of a person. A zoom pull or rotation moves the
+dream but never the person, so the painted figure underneath drifts away from the real one – keep zoom and rotation low.
+Needs WebGL 2 and a Mac.
 
 ## Flowtrack
 

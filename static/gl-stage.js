@@ -285,8 +285,9 @@ void main() {
     // #282: the movement bends all of it at once (tWarp: the motion field of motionfield.js, warpK how much of it) –
     // what lay at u is shown where the body pushed it; the touch layers are drawn where the hands are, unbent.
     final: `${HEAD}${MORPH}
-uniform sampler2D tS, tF, tL0, tL1, tL2, tWarp, tP, tD, tR, tE, tM;
+uniform sampler2D tS, tF, tL0, tL1, tL2, tWarp, tP, tD, tR, tE, tM, tK, tKm;
 uniform vec4 faces[4]; uniform float grown;
+uniform float keepK; uniform vec2 keepPx;              // #380: how much of the persons stays as the input shows them; one pixel of their mask
 uniform vec4 rect, tint, lampA, lampB, haze, wave, pat, pat2, mat;
 uniform vec3 colA, colB;
 uniform mat3 tone; uniform vec4 how;                   // #352: the patterns' three colours (its rows), and how they run (see depthlight.js)
@@ -310,6 +311,16 @@ vec3 setLum(vec3 c, float l) {
   if (n < 0.) c = l + (c - l) * l / (l - n);
   if (x > 1.) c = l + (c - l) * (1. - l) / (x - l);
   return c;
+}
+// #380: how much a place belongs to a person of the input (tKm: their mask, as Vision outlined them) – a little wider
+// than the outline and running out softly, so what the dream painted of them underneath does not show beside them
+float kept(vec2 u) {
+  float m = texture(tKm, u).r, ring = 0., far = 0.;
+  for (int i = 0; i < 8; i++) {
+    vec2 d = vec2(cos(float(i) * .7853982), sin(float(i) * .7853982)) * keepPx;
+    ring = max(ring, texture(tKm, u + d * 2.).r); far += texture(tKm, u + d * 4.).r;
+  }
+  return smoothstep(.2, .7, max(m, max(.9 * ring, far * .125)));
 }
 // #344: the depth light. tD holds how near every place is (r) and which way it faces (gb, depth.py); a lamp has a place
 // in that room (x, y as shares of the picture, z: 0 behind everything, 1 in front) and its strength. It brightens what
@@ -653,6 +664,7 @@ void main() {
   col = layer(layer(layer(col, tL0, u, lay.x), tL1, u, lay.y), tL2, u, lay.z);
   if (k > 0.) { vec3 f = clamp(hue * texture(tF, uf).rgb, 0., 1.); col = mix(col, f * (1. - 2. * inv) + inv, k * inF); }
   if (lightK + lineK > 0.) col = lighted(col, uw, clamp(uf, 0., 1.), lightK * inF);
+  if (keepK > 0.) col = mix(col, texture(tK, u).rgb, keepK * kept(u) * inside(u));   // #380: the persons as the input shows them – unbent, unmoved
   if (tint.a > 0.) col = mix(col, setLum(tint.rgb, lum(col)), tint.a * inside(u));  // the poi's colour, "color"
   if (paintK > 0.) col += texture(tP, u).rgb * inside(u) * paintK * (1. - col);   // the light painting over it, "screen"
   o = vec4(clamp(sat * clamp(col * br, 0., 1.), 0., 1.) * master, 1.);
@@ -799,6 +811,20 @@ void main() {
     const form = target(gl.LINEAR, precise || BYTES), form2 = target(gl.LINEAR, precise || BYTES), hill = target(gl.LINEAR, precise || BYTES), hill2 = target(gl.LINEAR, precise || BYTES), edge = target(gl.NEAREST, precise || BYTES);   // the relief, only while the patterns show
     // #345: the picture of the dream that lies on the motif, and a second buffer to let the next one soak in
     const dreamTex = texture(gl.LINEAR); let cloth = null, cloth2 = null, clothOf = null, clothRest = 0, clothK = 0;
+    // #380: the input's picture whose persons stay, and their mask – loaded anew only when another pair came
+    const keepTex = texture(gl.LINEAR), keepMaskTex = texture(gl.LINEAR);
+    let keepOf = null;
+    function keepStep(kp) {
+      if (!kp || !(kp.k > 0) || !kp.frame || !kp.mask || !kp.frame.width || !kp.mask.width) return 0;
+      if (kp.frame !== keepOf) {
+        for (const [tex, bmp] of [[keepTex, kp.frame], [keepMaskTex, kp.mask]]) {
+          gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bmp);
+        }
+        keepOf = kp.frame;
+      }
+      return Math.min(1, kp.k);
+    }
     const swapped = (p, q) => { [p.tex, q.tex, p.fbo, q.fbo] = [q.tex, p.tex, q.fbo, p.fbo]; }, roomTurn = () => swapped(room, room2);
     let formReady = false, roomReady = false, roomOf = '', roomRest = 1, roomK = 0, roomAge = 0;
     function mapOf(el, bmp) {
@@ -1012,6 +1038,7 @@ void main() {
         const li = f.light, roomNow = roomStep(f, front, back, pair(8, 8, false));   // #344
         const lightK = roomNow && Math.min(1, li.k) * roomNow, lineK = roomNow && li.p > 0 ? Math.min(1, li.p) * roomNow : 0;
         const clothNow = clothStep(f);                   // #345
+        const keepK = keepStep(f.people);                // #380
         let result = null;
         if (k > 0) result = effects({ ...f, smoothing }, (pw, ph) => pair(pw, ph, false)); else prevAt = -1;
         const paintTex = paint ? painted(paint, f.fxSize[0], f.fxSize[1], f.dt) : null;
@@ -1032,13 +1059,15 @@ void main() {
           hue: hueMatrix(hue), sat: satMatrix(f.sat), warpK: wp ? wp.k : 0, warpN: wp ? wp.n : 0, sharp,
           pxNew: px(front), pxOld: px(back), pxS: [1 / smooth.w, 1 / smooth.h], paintK: paintTex ? paint.k : 0, tint: tint || NO_TINT,
           lightK, lineK, ...(lineK > 0 ? { pat: li.pat, pat2: li.pat2, tone: li.tone || NO_TONE, how: li.how || [0, 0, 0, 1] } : {}), mat: li && li.mat ? [li.mat[0], li.mat[1] * (li.mat[0] > 4 ? clothNow : 1), 0, li.mat[3] * roomNow] : NO_TINT,
+          keepK, ...(keepK > 0 ? { keepPx: [1 / f.people.mask.width, 1 / f.people.mask.height], keepN: f.people.n || 0 } : {}),
           grown: li && li.grown ? li.grown[0] : 1, ...(li && li.mat ? { 'faces[0]': new Float32Array(li.faces || 16) } : {}), ...(lightK + lineK > 0 ? { lampA: li.a, lampB: li.b, colA: li.ca, colB: li.cb, haze: li.haze, wave: li.wave, tone: li.tone || NO_TONE,
             move: li.move || NO_TINT, ways: li.ways || NO_RINGS, hues: li.hues || NO_TINT, src: li.src || NO_TINT } : {}) };
         // a still picture (no motion or fade, the smoothing caught up, no effect, layer or light painting at work) is not drawn again
         const still = (!smoothing || rest <= SETTLED) && !result && !lay.some(Boolean) && !paintTex ? JSON.stringify(vals) : '';
         if (still && still === shown) return;
         shown = still; drawn++;
-        last = { vals, texs: { ...lying.texs, tS: smooth.tex, tF: (result || smooth).tex, tL0: layerTex[0], tL1: layerTex[1], tL2: layerTex[2], tWarp: warpTex, tP: paintTex || smooth.tex, tD: room.tex, tR: form.tex, tE: edge.tex, tM: cloth ? cloth.tex : room.tex } };
+        const { acc, ...lyingTexs } = lying.texs;        // (the final pass reads no buffer of the smoothing's: a texture unit for #380's persons)
+        last = { vals, texs: { ...lyingTexs, tS: smooth.tex, tF: (result || smooth).tex, tL0: layerTex[0], tL1: layerTex[1], tL2: layerTex[2], tWarp: warpTex, tP: paintTex || smooth.tex, tD: room.tex, tR: form.tex, tE: edge.tex, tM: cloth ? cloth.tex : room.tex, tK: keepTex, tKm: keepMaskTex } };
         present();
       },
       // #205 (Pf-6 of #187): what the audience sees, small (w × h), as a canvas – without holding up the graphics card.
@@ -1105,6 +1134,7 @@ void main() {
     // #205: the picture now coming – since when, over how long, and the flow field it comes along
     const coming = { at: 0, ms: 0, flow: null };
     let stuff = null;                                  // #345: the picture of the dream that is the material
+    let people = null;                                 // #380: {frame, mask (ImageBitmaps of the same moment), n, k} – the persons that stay
     const depths = new Map();                          // #344: picture element → the depth map of the picture in it
     const mixAt = now => coming.ms > 0 ? Math.max(0, Math.min(1, (now - coming.at) / coming.ms)) : 1;
     // the picture's place in the window when it is shown letterboxed ("contain"); written only when it changes
@@ -1184,7 +1214,7 @@ void main() {
       chain.draw({ a, b, front, mix: mixAt(f.now), flow: coming.flow, mA: motion(a), mB: motion(b),
         rebase: rebase && [rebase.px, rebase.py, rebase.r * Math.PI / 180, rebase.s],
         tau: f.tau, dt: f.dt, fx: f.fx, k: fxK, br: f.br, sat: f.sat, master, layers: layers.map(l => l.on() ? l : null), warp: f.warp || null, sharp: f.sharp || 0, poi: f.poi, light: f.light || null,
-        depthA: depths.get(a) || null, depthB: depths.get(b) || null, stuff,
+        depthA: depths.get(a) || null, depthB: depths.get(b) || null, stuff, people,
         dpr: devicePixelRatio || 1, rect, ...laid });
     }
     return {
@@ -1205,6 +1235,10 @@ void main() {
       depth(el, map) { if (map) depths.set(el, map); else depths.delete(el); },
       // #345: the picture of the dream (an ImageBitmap) that lies on the motif as its material; null: none
       stuff(bmp) { if (stuff && stuff !== bmp && stuff.close) stuff.close(); stuff = bmp; },
+      // #380: the persons of the input stay as it shows them – frame and mask (ImageBitmaps of one moment, the frame in
+      // the picture's shape), n (counted up with every new pair), k (how much, 0…1); null: none. WebGL only (the
+      // Canvas 2D drawing shows the dream without them, the panel says so). The view never closes the pictures.
+      people(p) { people = p && p.k > 0 && p.frame && p.mask ? p : null; },
       // one screen frame. f: {front (the picture element now shown), now (ms), dt (s), tau (smoothing, s), fx (the
       // effects' numbers as fx.js takes them, or null), k (how much of the effects shows, 0…1), sc (zoom of the whole
       // box), br, sat (brightness and saturation, 1 = unchanged), master (0…1), fps (#210: the WebGL chain draws at

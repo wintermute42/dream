@@ -375,6 +375,26 @@
         edges: eOff.length, same: JSON.stringify(eOff) === JSON.stringify(eOn), still };
       gl.view.draw({ front: gl.a, now: 9100, dt: 1, tau: 0, fx: null, k: 0, sc: 1, br: 1, sat: 1, master: 1 });
     }
+    // #380: the persons of the input over the dream – where their mask is, as the input shows them; around them the dream
+    {
+      const grey = canvas(); { const c = grey.getContext('2d'); c.fillStyle = '#404040'; c.fillRect(0, 0, W, H); }
+      const input = canvas(); { const c = input.getContext('2d'); c.fillStyle = '#20c040'; c.fillRect(0, 0, W, H); }
+      const mask = canvas(96, 54); { const c = mask.getContext('2d'); c.fillStyle = '#000'; c.fillRect(0, 0, 96, 54); c.fillStyle = '#fff'; c.fillRect(36, 10, 24, 34); }
+      const frame = await createImageBitmap(input), outline = await createImageBitmap(mask);
+      const at = (px, x, y) => { const i = (Math.round(y * H) * W + Math.round(x * W)) * 4; return [px[i], px[i + 1], px[i + 2]]; };
+      await loaded(gl.a, grey.toDataURL('image/png')); gl.view.show(gl.a, { now: 0 });
+      const look = async (p, f = {}) => {
+        gl.view.people(p);
+        for (let i = 0; i < 2; i++) gl.view.draw({ front: gl.a, now: 1300 + i * 33, dt: 1 / 30, tau: 0, fx: null, k: 0, sc: 1, br: 1, sat: 1, master: 1, ...f });
+        return pixels(await shot(gl.view));
+      };
+      const none = await look(null), kept = await look({ frame, mask: outline, n: 1, k: 1 }), half = await look({ frame, mask: outline, n: 1, k: 0.5 });
+      const dim = await look({ frame, mask: outline, n: 1, k: 1 }, { master: 0.5, dt: 1 });
+      const fx = await look({ frame, mask: outline, n: 1, k: 1 }, { fx: { amts: { hue: 1 }, hue: 117, pulse: 0, bass: 0, spin: 0, t: 0, seed: 1, dir: 1, inv: 0, cx: 0.5, cy: 0.5, loc: 0, ang: 0 }, k: 1 });
+      report.people = { none: at(none, 0.5, 0.5), kept: at(kept, 0.5, 0.5), around: at(kept, 0.1, 0.5), beside: Array.from({ length: 21 }, (_, i) => at(kept, 0.6 + i * 0.005, 0.5)[1]), half: at(half, 0.5, 0.5),
+        dim: at(dim, 0.5, 0.5), fx: at(fx, 0.5, 0.5) };
+      gl.view.people(null);
+    }
     // #205 (Pf-4 of #187): the smoothing arrives. At the strongest smoothing (1.6 s) a new picture is all there after
     // half a minute – no shadow of the old one stays.
     const arrive = async s => {

@@ -387,6 +387,10 @@ SETTINGS: dict[str, Setting] = {
     # #348: the input's depth leads the AI (a depth ControlNet), and how strongly
     "depth_shape": flag(False, label="Depth shapes the figure"),
     "depth_shape_scale": num(0.5, 0.2, 1.5, weight=0.5, needs="depth_shape", step=0.05, label="Depth shapes the figure: strength", fmt="n2"),
+    # #380: the persons of the input stay as it shows them, only their surroundings dream (people.py, keeppeople.js).
+    # No weight: "Reset" leaves it alone, like the guides above – it protects people, it does not shape the dream
+    "keep_people": num(0.0, 0.0, 1.0, step=0.05, label="People stay real", fmt="pct", off="off",
+                       help="The people in the camera, picture or clip stay as they are – face, skin and clothes – and only what is around them is dreamed. Apple’s Vision on this Mac finds them; nothing is kept"),
     "flow_color": text("", own=True, label="Colour of the light trails"),
     "flow_short": flag(True, label="Short light trails"),
     # #123: a style model (SDXL-Turbo) and its strength (0–2)

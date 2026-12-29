@@ -28,6 +28,20 @@ test('WebGL 2 chain against the Canvas 2D drawing', { skip: !chrome && !process.
       if (!UNCHANGED_OK.includes(c.name)) assert.ok(c.changed > 1, `${c.name}: the picture did not change (${c.changed})`);
     });
   }
+  await t.test('#380: the persons stay as the input shows them, around them the dream', st => {
+    const p = report.people, near = (c, want, d = 10) => c.every((v, i) => Math.abs(v - want[i]) <= d);
+    st.diagnostic(JSON.stringify(p));
+    assert.ok(near(p.none, [64, 64, 64]), 'without persons the picture is the dream');
+    assert.ok(near(p.kept, [32, 192, 64]), 'inside the outline: the input itself');
+    assert.ok(near(p.around, [64, 64, 64]), 'far from the person: the dream');
+    const b = p.beside;                                    // green from just inside the outline to beyond it
+    assert.ok(b[0] > 180 && b[b.length - 1] < 75 && b.every((v, i) => !i || v <= b[i - 1] + 2), 'from the person to the dream, never back');
+    assert.ok(b.findIndex(v => v < 180) > 5, 'a little wider than the outline');
+    assert.ok(b.some(v => v > 80 && v < 170), 'it runs out softly: no hard rim');
+    assert.ok(near(p.half, [48, 128, 64], 14), 'half way: half of each');
+    assert.ok(near(p.dim, [16, 96, 32], 14), 'the master dims the persons too');
+    assert.ok(near(p.fx, [32, 192, 64]), 'an effect (a colour rotation) lies on the dream, never on the persons');
+  });
   await t.test('every effect of fx.js is compared', () => {
     const fx = readFileSync(path.join(ROOT, 'static', 'fx.js'), 'utf8');
     const names = [...fx.match(/const ORDER = \[(.*?)\]/)[1].matchAll(/'(\w+)'/g), ...fx.match(/const FILTERS = \[(.*?)\]/)[1].matchAll(/'(\w+)'/g)].map(m => m[1]);
