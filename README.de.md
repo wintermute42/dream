@@ -1912,7 +1912,9 @@ Steuerleitung. Nicht Teil der Tests in der CI.
 Zwei Schalter des Renderers gehören zum Versuch. `DREAM_KEEP_FACES=<Datei>` (`facekeep.py`, nur auf diesem Mac): Vor
 jedem Bild liest der Renderer `{"amt": 0…1}` aus der Datei und legt die Gesichter des Bilds, das die Bühne geschickt
 hat – gefunden von Apples Vision, nur ihr Ort – weich über das gemalte; so bleibt ein Mensch auf einem Eingangsfoto
-dieser Mensch, während alles ringsum geträumt wird; nichts wird gespeichert. `DREAM_KLEIN=noise|ref` lässt einen
+dieser Mensch, während alles ringsum geträumt wird; mit `"people": 0…1` in der Datei bleiben die ganzen Personen so,
+wie das Foto sie zeigt (Visions Personen-Segmentierung: ihr Umriss, etwas weiter, weich), und geträumt wird nur, was
+um sie herum liegt; nichts wird gespeichert. `DREAM_KLEIN=noise|ref` lässt einen
 Worker jedes Bild der Bühne mit FLUX.2 klein malen statt mit dem Modell, das die Bühne nennt (`noise`: vom Bild
 davor aus, verrauscht bis zum Anteil der Verwandlung; `ref`: das Bild davor als Vorlage des Modells) – langsam,
 gedacht für einen Blick darauf, wie der Traum damit aussähe, und mit dem echten Modell noch nicht ausprobiert. Ein

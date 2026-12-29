@@ -704,3 +704,34 @@ def test_kept_faces_lie_over_the_painted_picture_and_nothing_else_changes(tmp_pa
     assert facekeep.apply(given, painted).getpixel((80, 48))[0] > 140
     file.write_text("broken")
     assert facekeep.apply(given, painted) is painted
+
+
+def test_kept_persons_stay_as_given_and_only_what_lies_around_them_is_painted(tmp_path, monkeypatch):
+    """facekeep: with "people" in the file the whole persons of the given picture stay (a little wider than their
+    outline, softly), the rest is the painted picture; where nobody is outlined the faces are kept that strongly
+    instead, and with neither amount nothing is asked of Vision."""
+    import facekeep
+    given, painted = Image.new("RGB", (200, 120), (200, 30, 30)), Image.new("RGB", (200, 120), (10, 10, 120))
+    who = Image.new("L", (100, 60), 0)
+    who.paste(255, (40, 10, 60, 60))                           # a figure in the middle, as a smaller mask
+    out = facekeep.keep_people(given, painted, who, 1.0)
+    assert out.getpixel((100, 70)) == (200, 30, 30) and out.getpixel((10, 60)) == (10, 10, 120)
+    assert out.getpixel((79, 70))[0] > 100                     # just outside the outline: still mostly the person
+    assert out.getpixel((70, 70)) == (10, 10, 120)             # a little further out: the dream
+    assert 80 < facekeep.keep_people(given, painted, who, 0.5).getpixel((100, 70))[0] < 130
+    assert facekeep.keep_people(given, painted, None, 1.0) is painted
+    file = tmp_path / "faces.json"
+    monkeypatch.setattr(facekeep, "FILE", str(file))
+    file.write_text('{"amt": 0, "people": 1}')
+    assert facekeep.amount() == 0.0 and facekeep.amount("people") == 1.0
+    asked = []
+    monkeypatch.setattr(facekeep, "people", lambda img: asked.append("people") or who.resize(img.size))
+    monkeypatch.setattr(facekeep, "find", lambda img: asked.append("faces") or [])
+    out = facekeep.apply(given, painted)
+    assert out.getpixel((100, 70)) == (200, 30, 30) and out.getpixel((10, 60)) == (10, 10, 120) and asked == ["people"]
+    monkeypatch.setattr(facekeep, "people", lambda img: None)  # nobody outlined: the faces, as strongly
+    monkeypatch.setattr(facekeep, "find", lambda img: [(0.4, 0.3, 0.6, 0.7)])
+    assert facekeep.apply(given, painted).getpixel((100, 60))[0] > 180
+    file.write_text('{"amt": 0, "people": 0}')
+    monkeypatch.setattr(facekeep, "people", lambda img: 1 / 0)
+    assert facekeep.apply(given, painted) is painted

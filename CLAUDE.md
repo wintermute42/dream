@@ -90,7 +90,8 @@ command line for now, #231) via `dream-cloud`.
   plan (`--plan`: breaks, chapters in the director's format with their second, cues) is the song known ahead; the
   stage's own functions are out of reach, so everything goes through its controls, the wish field and the control line.
   Two switches of the renderer belong to it: `DREAM_KEEP_FACES` (`facekeep.py`: the faces of the picture the stage
-  sent, found by Vision on this Mac, are laid over the painted one; no PyTorch, nothing stored) and `DREAM_KLEIN`
+  sent, found by Vision on this Mac, are laid over the painted one – or, with `people` in its file, the whole persons by
+  Vision's person segmentation, so only what lies around them is dreamed; no PyTorch, nothing stored) and `DREAM_KLEIN`
   (`render.klein_dream`: a worker paints the stage's pictures with FLUX.2 klein, its stills too – `render.klein_still`;
   `dream-cloud` hands the switch to a cloud worker, and the script's `--paint` asks that worker instead of the Dream
   that serves the page). A plan, its photos and its frames are

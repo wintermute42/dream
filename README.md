@@ -1805,7 +1805,9 @@ the CI.
 Two switches of the renderer belong to the trial. `DREAM_KEEP_FACES=<file>` (`facekeep.py`, this Mac only): before
 every picture the renderer reads `{"amt": 0…1}` from the file and lays the faces of the picture the stage sent – found
 by Apple's Vision, their place only – softly over the painted one, so a person in an input photo stays that person
-while everything around is dreamed; nothing is stored. `DREAM_KLEIN=noise|ref` lets a worker paint every picture of
+while everything around is dreamed; with `"people": 0…1` in that file the whole persons stay as the photo shows them
+(Vision's person segmentation: their outline, a little wider, softly) and only what lies around them is dreamed; nothing
+is stored. `DREAM_KLEIN=noise|ref` lets a worker paint every picture of
 the stage with FLUX.2 klein instead of the model the stage names (`noise`: from the picture before, noised to the
 transformation's share; `ref`: the picture before as the model's reference) – slow, for a look at how the dream would
 be with it, and not yet tried with the real model. Such a worker loads klein before it says it is ready and paints the
