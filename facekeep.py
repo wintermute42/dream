@@ -93,7 +93,7 @@ def people(img: Image.Image):
     try:
         with _vision["pool"]():
             pb, _, _ = _buffer(img, min(PEOPLE_SIDE, max(64, img.width)))
-            ask = v.VNGeneratePersonSegmentationRequest.alloc().init()
+            ask = v.VNGeneratePersonSegmentationRequest.alloc().initWithCompletionHandler_(None)
             ask.setQualityLevel_(v.VNGeneratePersonSegmentationRequestQualityLevelAccurate)
             ask.setOutputPixelFormat_(q.kCVPixelFormatType_OneComponent8)
             hand = v.VNImageRequestHandler.alloc().initWithCVPixelBuffer_options_(pb, None)
