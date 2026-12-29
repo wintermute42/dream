@@ -115,3 +115,12 @@ test('the stage hands the persons to its chain, the output windows and Syphon; t
   const ap = page.slice(page.indexOf('function apDirect'), page.indexOf('function apDirect') + 20000);
   assert.ok(!/keep_people/.test(ap));
 });
+
+test('a window opened later hears how much is kept: told once a second while it acts, not only at a change', () => {
+  const step = page.slice(page.indexOf('function keepStep('), page.indexOf('function keepStep(') + 1200);
+  assert.match(step, /k !== keepOut\.k/, 'at a change');
+  assert.match(step, /k && now - \(keepOut\.toldAt \|\| 0\) > 1000/, 'and again every second while k > 0');
+  assert.match(step, /keepOut\.toldAt = now/);
+  assert.match(out, /if \('keep' in m\)/, 'the output window takes it whenever it comes');
+});
+

@@ -1616,9 +1616,11 @@
     if (!keepActs()) keepers.off(); else keepers.step(guideSource(), work.width, work.height);
     const p = keepers.view(dt, keepActs() ? keepAmt() : 0);
     view.people(p);
-    const k = p ? +p.k.toFixed(2) : 0;                    // the output windows and Syphon: how much, every change
-    if ((outViewers || $('syphon').checked) && outWs && outWs.readyState === 1 && (k !== keepOut.k || (!k && !keepOut.cleared))) {
-      outWs.send(JSON.stringify({ keep: k })); keepOut.k = k; if (!k) keepOut.cleared = true;
+    // the output windows and Syphon: how much – at every change, and once a second while it acts (a window opened later
+    // hears it too)
+    const k = p ? +p.k.toFixed(2) : 0, now = performance.now();
+    if ((outViewers || $('syphon').checked) && outWs && outWs.readyState === 1 && (k !== keepOut.k || (!k && !keepOut.cleared) || (k && now - (keepOut.toldAt || 0) > 1000))) {
+      outWs.send(JSON.stringify({ keep: k })); keepOut.k = k; keepOut.toldAt = now; if (!k) keepOut.cleared = true;
     }
   }
   setInterval(() => {
