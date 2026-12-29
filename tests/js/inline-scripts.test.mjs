@@ -11,9 +11,9 @@ const pages = readdirSync(dir).filter(f => f.endsWith('.html'));
 for (const page of pages) {
   test(`the inline scripts of ${page} parse`, () => {
     const html = readFileSync(new URL(page, dir), 'utf8');
-    for (const m of html.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/g)) {
+    for (const m of html.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script\s*>/gi)) {
       const attrs = m[1] || '', code = m[2];
-      if (/\bsrc=/.test(attrs) || !code.trim() || /type="(?!text\/javascript)[^"]*"/.test(attrs)) continue;   // a file, JSON, a module
+      if (/\bsrc=/i.test(attrs) || !code.trim() || /type="(?!text\/javascript)[^"]*"/i.test(attrs)) continue;   // a file, JSON, a module
       const line = html.slice(0, m.index).split('\n').length;
       assert.doesNotThrow(() => new vm.Script(code, { filename: `${page}:${line}` }), `${page}, script from line ${line}`);
     }
