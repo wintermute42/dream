@@ -45,10 +45,13 @@ RESET = "style=,body_amt=0,body_grow=1,depth_light=0,depth_gobo=0,edges=false,in
 PIN = "depth_lines=0,depth_light<=0.3"
 WATCH = ("prompt,zoom,rot,drift,strength,body_amt,body_look,body_grow,depth_light,depth_move,depth_gobo,depth_gobo_look,"
          "edges,edges_scale,style,fx,fx_amt,mix")
-# before the song: "Dream only" as the input, the world's own drift off, and a new motif's still fades in slowly while
-# the old one lets go fast – so one motif turns into the next instead of two stills cross-fading
+# before the song: "Dream only" as the input, a file in the music player (the music input "file" listens to that
+# player; what it hears is the song's spectrum, given by the harness), the world's own drift off, and a new motif's
+# still fades in slowly while the old one lets go fast – so one motif turns into the next instead of two stills
+# cross-fading
 SETUP_JS = """(() => {
   const b = document.querySelector('#modes button[data-m="dream"]'); if (b) b.click();
+  const player = document.getElementById('player'); if (player) player.setAttribute('src', '/static/awake.webm');
   const sw = document.querySelector('#worldband .wb-switch');
   if (sw && sw.getAttribute('aria-checked') === 'true') sw.click();
 })();
