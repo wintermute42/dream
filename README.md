@@ -1908,6 +1908,11 @@ chapter without a motif, a dream taking a photo over while another picture comes
 known or names no photo or chapter, a missing picture, a piece that ends while a photo is in the picture. Each line
 names its place.
 
+**Which photos show people** comes from the list of pictures (`pictures`). Where that list names no face – it was
+written on another machine –, the stage commands ask Apple's Vision themselves on this Mac, so the plan counts on
+exactly what is kept while filming. A plan that keeps people is filmed only where Vision is there; elsewhere
+`stage-film` and `stage-probe` end with 1. People too far away to be found are named in the brief (`far`).
+
 **Filming.** `stage-film` starts a Dream of its own (port 7895, its folders in `work/stage/sandbox/` – never your
 Dream's settings), films one piece after the other through `scripts/slow_stage.cjs` and stops that Dream again. It
 needs Node, Playwright with its Chrome (`--playwright`, or `DREAM_PLAYWRIGHT`) and ffmpeg. A piece is filmed a

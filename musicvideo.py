@@ -60,6 +60,7 @@ import time
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 
+import facekeep
 import i18n
 import stagefilm
 import stageplan
@@ -1396,9 +1397,13 @@ def _need(P: dict, name: str):
 
 def stage_cmd(o, P: dict, an: dict, pics: list, story: dict) -> int:
     """The commands of the stage's way: plan, sides, probe, film, join."""
+    pics = stagefilm.with_faces(P, pics, open_picture, facekeep.find)      # (as the keeper sees them, on this Mac)
     made, bad = stagefilm.plan(P, an, story, pics, getattr(o, "pieces", None))
     for n in made["notes"]:
         print("!", n)
+    photos = any(c.get("photo") for c in made["plan"]["chapters"])
+    if photos and not facekeep.there() and not stagefilm.keeps(made):
+        _say("! No photo is known to show people: no face is listed and this machine cannot look (Apple's Vision).")
     if bad:
         for b in bad:
             print("✗", b)
@@ -1447,6 +1452,9 @@ def stage_cmd(o, P: dict, an: dict, pics: list, story: dict) -> int:
         if got["aligned"]:
             _say("Seams laid onto each other (the same photo in both takes): {at}", at=", ".join(clock(s) for s in got["aligned"]))
         return 0
+    if stagefilm.keeps(made) and not facekeep.there():
+        _say("✗ The plan keeps the people of its photos, but Apple's Vision is not here: film on the Mac.")
+        return 1
     stagefilm.prepare_photos(P, made, pics, open_picture)
     try:
         opts = {"playwright": stagefilm.playwright_of(o.playwright), "port": o.port, "wait": o.wait, "level": made["brief"]["level"],

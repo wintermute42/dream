@@ -100,6 +100,27 @@ def facts_of(pictures: list) -> tuple:
     return facts, {p["file"]: p.get("what") or "" for p in pictures}
 
 
+def with_faces(P: dict, pictures: list, opener, find) -> list:
+    """The pictures with the faces the keeper itself finds, where the list names none (a list written on another
+    machine knows no face): what is kept while filming is what the plan counts on. `find(picture)` gives boxes as
+    shares, [] where it cannot look."""
+    out = []
+    for p in pictures:
+        if not p.get("faces"):
+            try:
+                found = [[round(float(v), 4) for v in box] for box in find(opener(os.path.join(P["pictures"], p["file"]), p.get("crop")))]
+            except OSError:
+                found = []
+            p = {**p, "faces": found} if found else p
+        out.append(p)
+    return out
+
+
+def keeps(made: dict) -> bool:
+    """Whether the plan counts on faces and persons being kept (a photo with people in it)."""
+    return any(((c.get("write") or {}).get("faces.json") or {}).get("people") for c in made["plan"]["cues"])
+
+
 def plan(P: dict, an: dict, story: dict, pictures: list, target: float | None = None) -> tuple:
     """The plan of the video in the folder → (made, problems). Written only when the gate lets it through."""
     facts, told = facts_of(pictures)

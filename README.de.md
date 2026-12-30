@@ -2023,6 +2023,12 @@ Kapitel ohne Motiv, ein Traum, der ein Foto übernimmt, während ein anderes Bil
 der unbekannt ist oder kein Foto oder Kapitel trifft, ein fehlendes Bild, ein Abschnitt, der endet, während ein Foto
 im Bild ist. Jede Zeile nennt ihre Stelle.
 
+**Welche Fotos Menschen zeigen**, steht in der Liste der Bilder (`pictures`). Nennt diese Liste kein Gesicht, weil sie
+auf einem anderen Rechner geschrieben wurde, fragen die Bühnen-Befehle auf diesem Mac selbst Apples Vision. So rechnet
+der Plan mit genau dem, was beim Filmen erhalten bleibt. Ein Plan, der Menschen erhält, wird nur gefilmt, wo Vision da
+ist; anderswo enden `stage-film` und `stage-probe` mit 1. Menschen, die zu weit weg sind, um gefunden zu werden, nennt
+das Briefing (`far`).
+
 **Filmen.** `stage-film` startet ein eigenes Dream (Port 7895, seine Ordner in `work/stage/sandbox/` – nie die
 Einstellungen deines Dream), filmt einen Abschnitt nach dem anderen über `scripts/slow_stage.cjs` und beendet dieses
 Dream wieder. Es braucht Node, Playwright mit seinem Chrome (`--playwright` oder `DREAM_PLAYWRIGHT`) und ffmpeg. Ein

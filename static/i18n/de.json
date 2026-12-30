@@ -3217,6 +3217,8 @@
  "Seams laid onto each other (the same photo in both takes): {at}": "Nähte aufeinandergelegt (dasselbe Foto in beiden Aufnahmen): {at}",
  "Probe ({why}, {a} – {b}): {file}": "Probe ({why}, {a} – {b}): {file}",
  "{n} pieces filmed now, {all} of {total} are there.": "{n} Abschnitte jetzt gefilmt, {all} von {total} sind da.",
+ "! No photo is known to show people: no face is listed and this machine cannot look (Apple's Vision).": "! Von keinem Foto ist bekannt, dass es Menschen zeigt: Kein Gesicht ist verzeichnet, und dieser Rechner kann nicht nachsehen (Apples Vision).",
+ "✗ The plan keeps the people of its photos, but Apple's Vision is not here: film on the Mac.": "✗ Der Plan lässt die Menschen seiner Fotos echt, aber Apples Vision ist hier nicht da: Bitte auf dem Mac filmen.",
  "Waiting before {piece}: another Dream paints, or the file STOP is there.": "Warte vor {piece}: Ein anderes Dream malt, oder die Datei STOP liegt da.",
  "Filming {piece} …": "Filme {piece} …",
  "No song in {dir}": "Kein Lied in {dir}",

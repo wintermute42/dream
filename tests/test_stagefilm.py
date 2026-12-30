@@ -348,8 +348,30 @@ def test_the_joined_video_its_phone_copy_and_its_sheet(video):
 
 
 # ---------- the commands ----------
+def test_a_list_of_pictures_without_faces_gets_those_the_keeper_finds(video):
+    bare = [{**p, "faces": []} for p in PICS]
+    seen = []
+
+    def find(img):
+        seen.append(img.size)
+        return [(0.5, 0.25, 0.625, 0.5)] if img.size == (400, 300) and len(seen) == 2 else []
+    got = sf.with_faces(video, bare, mv.open_picture, find)
+    assert [bool(p["faces"]) for p in got] == [False, True, False, False] and got[1]["faces"] == [[0.5, 0.25, 0.625, 0.5]]
+    assert len(seen) == 4 and bare[1]["faces"] == []                                    # (the list given stays as it was)
+    assert sf.with_faces(video, PICS[1:2], mv.open_picture, lambda img: 1 / 0)[0] is PICS[1]   # a face listed: nobody looks again
+    gone = [{**bare[0], "file": "lost.jpg"}]
+    assert sf.with_faces(video, gone, mv.open_picture, find) == gone
+
+
+def test_a_plan_with_people_in_a_photo_counts_on_the_keeper(video):
+    assert sf.keeps(planned(video))
+    made, bad = sf.plan(video, song(), board(), [{**p, "faces": []} for p in PICS])
+    assert bad == [] and not sf.keeps(made)
+
+
 def test_the_commands_of_the_stages_way(video, monkeypatch, capsys, slow):
     root = video["root"]
+    monkeypatch.setattr(mv.facekeep, "there", lambda: True)
     assert mv.main(["stage-plan", "--dir", root, "--pieces", "30"]) == 0
     said = capsys.readouterr().out
     assert "PHOTO crew.jpg (faces)" in said and "s00_000_044" in said and "1 upright photos have no painted sides yet (stage-sides): tower.jpg" in said
@@ -369,6 +391,13 @@ def test_the_commands_of_the_stages_way(video, monkeypatch, capsys, slow):
     monkeypatch.setattr(sf, "_run", runner(calls, code=3))
     monkeypatch.setattr(sf.film, "__defaults__", (None, False, sf._run, FakeDream, lambda s: None, None))
     assert mv.main(["stage-film", "--dir", root, "--playwright", "/pw", "--busy", ""]) == 1 and "the run ended with 3" in capsys.readouterr().out
+    n = len(calls)
+    monkeypatch.setattr(mv.facekeep, "there", lambda: False)          # nobody could be kept here: nothing is filmed
+    assert mv.main(["stage-probe", "--dir", root, "--playwright", "/pw", "--busy", ""]) == 1
+    assert "Apple's Vision is not here" in capsys.readouterr().out and len(calls) == n
+    mv._save(mv.work(video, "pictures.json"), [{**p, "faces": []} for p in PICS])
+    assert mv.main(["stage-plan", "--dir", root]) == 0 and "! No photo is known to show people" in capsys.readouterr().out
+    mv._save(mv.work(video, "pictures.json"), PICS)
     with pytest.raises(SystemExit, match="is no finished take"):
         open(os.path.join(root, "takes.txt"), "w").write("takes/s05_none\n")
         mv.main(["stage-join", "--dir", root, "--takes", os.path.join(root, "takes.txt")])

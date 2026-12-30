@@ -69,6 +69,11 @@ def _buffer(img: Image.Image, w: int):
     return pb, w, h
 
 
+def there() -> bool:
+    """Whether faces and persons can be kept on this machine at all (Apple's Vision)."""
+    return _ready()
+
+
 def find(img: Image.Image) -> list:
     """[(x0, y0, x1, y1)] as shares of the picture, y from the top; [] where Vision is not there or finds none."""
     if not _ready():
