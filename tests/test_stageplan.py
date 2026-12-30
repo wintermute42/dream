@@ -86,6 +86,14 @@ def test_the_songs_own_beginning_moves_every_time():
     plain = build()
     assert [c["shows"] for c in late["plan"]["chapters"]] == [round(c["shows"] + 0.25, 3) for c in plain["plan"]["chapters"]]
     assert late["breaks"][0] == {"from": 2.25, "to": 16.25}   # (a break at the very beginning starts a bar in)
+    for odd in (0.016, 0.25, 0.3337):                         # the rules count on the bar grid: every choice stays the same
+        late = build({"shadows": [{"at": 6.0 + odd, "look": "ripples", "secs": 4}]}, an=song(origin=odd))
+        plain = build({"shadows": [{"at": 6.0, "look": "ripples", "secs": 4}]})
+        assert len(late["plan"]["cues"]) == len(plain["plan"]["cues"])
+        for c, d in zip(late["plan"]["cues"], plain["plan"]["cues"]):
+            assert {k: v for k, v in c.items() if k != "at"} == {k: v for k, v in d.items() if k != "at"}
+            assert abs(c["at"] - (d["at"] + odd if d["at"] else 0)) < 2e-3
+        assert late["plan"]["chapters"][0]["at"] == 0 and abs(late["end"] - plain["end"]) < 1e-9   # (the song is as long as it is)
 
 
 # ---------- a photo ----------

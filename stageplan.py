@@ -167,7 +167,31 @@ def lay_out(an: dict, story: dict, drop_bars: set) -> list:
 
 def build(an: dict, story: dict, raw_brief=None, facts: dict | None = None, told: dict | None = None) -> dict:
     """The plan. `facts`: per photo {faces: bool, upright: bool}; `told`: per photo what it shows, in neutral words.
-    → {plan: {breaks, chapters, cues}, parts, sides, notes, brief}"""
+    → {plan: {breaks, chapters, cues}, parts, sides, notes, brief}
+
+    The rules count on the bar grid, from 0: a song whose first beat comes later is planned there and then moved as a
+    whole. (Counted from the song's own beginning, a rule that holds exactly at its limit – forms that end the moment
+    a photo may let them go – fell to one side or the other with the rounding of that beginning.)"""
+    first = float(an.get("origin") or 0.0)
+    grid = {**an, "origin": 0.0, **({"duration": float(an["duration"]) - first} if an.get("duration") else {})}
+    made = _build(grid, story, raw_brief, facts, told, first)
+    if first:
+        move = lambda x: round(x + first, 3)
+        for b in made["breaks"]:                                  # (the plan's breaks are these very dicts)
+            b["from"], b["to"] = move(b["from"]), move(b["to"])
+        for c in made["plan"]["chapters"]:                        # (what stands at the very beginning stays there)
+            c["at"], c["shows"] = move(c["at"]) if c["at"] else 0, move(c["shows"])
+        for c in made["plan"]["cues"]:
+            c["at"] = move(c["at"]) if c["at"] else 0
+        for p in made["parts"]:
+            p["at"] = move(p["at"])
+        made["end"] = move(made["end"])
+    return made
+
+
+def _build(an: dict, story: dict, raw_brief, facts, told, begins: float = 0.0) -> dict:
+    """The plan on the bar grid; `begins`: where the song's first beat is (a second the brief names lies that much
+    earlier on the grid)."""
     facts, told = facts or {}, told or {}
     story = {**story, "shots": [dict(s) for s in story["shots"]]}
     brief, notes = brief_of(raw_brief, story)
@@ -371,11 +395,12 @@ def build(an: dict, story: dict, raw_brief=None, facts: dict | None = None, told
             mine = [h for h in hits if T(bar) <= h[0] < T(bar + 1) and h[1] >= 0.9]
             if mine:
                 cues.append(glow(max(mine, key=lambda h: h[1])[0], 0.05))
-    for t0, look, secs in brief["shadows"]:                       # the depth light through a stencil, a few seconds
+    for said, look, secs in brief["shadows"]:                     # the depth light through a stencil, a few seconds
+        t0 = round(said - begins, 3)
         if any(t0 - 1 <= c["at"] <= t0 + secs + 1 and "depth_light" in (c.get("pin") or {}) for c in cues):
-            problems.append(f"shadows at {t0:g} s: the light is led already there")
+            problems.append(f"shadows at {said:g} s: the light is led already there")
         if any(a <= t0 + secs and t0 <= e for a, e, f in photo_at):
-            problems.append(f"shadows at {t0:g} s: a photo stands there")
+            problems.append(f"shadows at {said:g} s: a photo stands there")
         t1 = t0 + secs
         cues += [{"at": t0, "set": {"depth_gobo_look": look}, "pin": {"depth_gobo": 0.3, "depth_light": 0.3}},
                  {"at": t0 + 0.5, "pin": {"depth_gobo": 0.6, "depth_light": 0.4}}, {"at": t1 - 1, "pin": {"depth_gobo": 0.3}},
