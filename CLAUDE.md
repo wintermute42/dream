@@ -96,6 +96,19 @@ command line for now, #231) via `dream-cloud`.
   `dream-cloud` hands the switch to a cloud worker, and the script's `--paint` asks that worker instead of the Dream
   that serves the page). A plan, its photos and its frames are
   the owner's and never in this repository.
+  #381: a whole video from the stage – `stageplan.py` (pure) turns the storyboard and the analysis into the plan
+  (`build`: motifs and photos on the bar grid, a photo's steps into the dream and its hand-over, second views, accents;
+  every rule was measured on the stage and is tested one by one in `tests/test_stageplan.py` – a new finding becomes a
+  rule there, never a line for one song), `check` is its one gate (no person in a motif while only the photos' people
+  may appear, no hand-over on a picture change, no piece ending in a photo), `sections` cuts the song where a motif
+  begins. What belongs to one song is the video's own brief `stage.json` (look, media, motifs written anew, what a
+  photo needs, a title) – never a table in the code. `stagefilm.py` does the files and the processes: the photos as the
+  stage gets them, an upright photo's painted sides (the one place that paints, through `render.journey_key`), a Dream
+  of its own for the filming (its folders in the video's `work/stage/sandbox/`, started and stopped by its process id,
+  never the owner's), takes and rounds, the join with a seam per take (two takes of one photo are laid onto each other:
+  phase correlation, numpy only), the title (letters as a mask, Pillow only), the phone copy and the sheet. The commands
+  are `musicvideo.py stage-plan|stage-sides|stage-probe|stage-film|stage-join`. The harness stops with exit code 3
+  when a command cannot reach the stage (`tests/js/slowstage.test.mjs`).
 - #291: the new panel, a prototype beside the old one (`/console`, `static/console.html`, `console.js`, `console.css`; its
   rules pure in `static/consolecore.js` – `tests/js/consolecore.test.mjs`): the picture (the output window in a frame),
   looks on pads (`looks.py`: four fixed looks that set only the sliders and the camera, own looks in the config folder;

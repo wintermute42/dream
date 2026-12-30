@@ -1907,7 +1907,10 @@ PORT=7860 node scripts/slow_stage.cjs <Pfad zu playwright> --song lied.mp3 --out
 Lass es gegen ein eigenes Dream laufen (eigene Ordner, eigener Port), ohne erreichbares Sprachmodell, und schalte ab,
 was der Server nach seiner eigenen Uhr tut (`world_auto`): Nur die Uhr der Seite wird angehalten. Die Funktionen der
 Bühne lassen sich von außen nicht aufrufen – alles geht über ihre Bedienelemente, das Wunschfeld und die
-Steuerleitung. Nicht Teil der Tests in der CI.
+Steuerleitung. Ein Lauf, dessen Befehle die Bühne nicht erreichen, bricht mit Exit-Code 3 ab: wenn `--reset` oder der
+Befehl eines Einsatzes keine Steuerleitung findet, oder wenn die eigene Steuerleitung der Bühne fünf Sekunden des
+Lieds lang unten bleibt (`tests/js/slowstage.test.mjs`, mit einem Ersatz für die Bühne; der Test braucht Playwright
+und wird ohne übersprungen).
 
 Zwei Schalter des Renderers gehören zum Versuch. `DREAM_KEEP_FACES=<Datei>` (`facekeep.py`, nur auf diesem Mac): Vor
 jedem Bild liest der Renderer `{"amt": 0…1}` aus der Datei und legt die Gesichter des Bilds, das die Bühne geschickt
@@ -1931,6 +1934,128 @@ Standbild, das ein neues Motiv trägt, dann über `in` ein, während das Standbi
 loslässt. Für einen Moment verwandelt so der Traum selbst das alte Bild in das neue Motiv, statt dass zwei
 Standbilder ineinander überblenden. Ohne den Schalter verhält sich die Bühne wie immer; ein zu langes `in` lässt
 den Traum ohne Grund, und das Bild zerfällt.
+
+### Ein ganzes Video von der Bühne: planen, filmen, zusammenfügen
+
+Aus dem Versuch oben ist ein eigener Weg geworden: Aus dem Storyboard des Lieds wird ein Plan für die Bühne, die Bühne
+wird mit dem Autopiloten Abschnitt für Abschnitt gefilmt, und die Abschnitte werden auf das Lied gelegt. Ein Lied, ein
+Briefing, eine Handvoll Befehle – im Code steht nichts von einem Lied (`stageplan.py` plant, rein; `stagefilm.py` filmt
+und fügt zusammen).
+
+```
+python musicvideo.py analyse  --dir ORDNER            # das Lied, vorausgelesen (wie oben)
+python musicvideo.py pictures --dir ORDNER            # deine Bilder: Größen, Gesichter
+python musicvideo.py plan     --dir ORDNER            # das Storyboard: Kapitel, Motive, Fotos im Taktraster
+python musicvideo.py stage-plan  --dir ORDNER         # der Plan der Bühne, durch sein Tor; deine Fotos vorbereitet
+python musicvideo.py stage-sides --dir ORDNER         # Hochkant-Fotos: ihre Seiten einmal gemalt (dieser Mac, SDXL-Turbo)
+python musicvideo.py stage-probe --dir ORDNER         # 2 × 30 s zuerst gefilmt: ein Foto mit Menschen, der größte Drop
+python musicvideo.py stage-film  --dir ORDNER         # das ganze Lied, Abschnitt für Abschnitt (Stunden; lässt sich anhalten)
+python musicvideo.py stage-join  --dir ORDNER         # das Video, eine Fassung fürs Handy, ein Bogen zum Durchsehen
+```
+
+**Das Briefing** ist `stage.json` im Ordner des Videos – alles, was zu diesem einen Lied gehört. Jeder Schlüssel ist
+freiwillig; ohne die Datei planen die Regeln allein.
+
+```json
+{
+  "look": "ink and gold leaf",
+  "media": [["Hand-tinted woodcut", "bold carved lines"], ["Gouache on black paper", "chalky strokes"]],
+  "only_photo_people": true,
+  "motifs": {"26": {"words": "A whale of folded maps breaching", "medium": ["Etching", "fine lines"]}},
+  "photos": {
+    "tower": {"sides": "cliffs and sea birds, nobody there", "bold_sides": true},
+    "crew":  {"around": "sails and gulls behind a table on deck"},
+    "quay":  {"more": "the ropes uncoil into sea snakes of ink"}
+  },
+  "chapters": {"Sails": {"moves": ["travel", "turn"], "colour": "vivid", "body": "gold"}},
+  "title": {"lines": ["PAPER", "HARBOUR"], "from": 0.3, "to": 8}
+}
+```
+
+- `look`: der Look des Videos in wenigen Worten, am Ende eines Motivs. `media`: die handgemachten Medien, die die
+  Motive reihum bekommen (ein Name für den Anfang des Motivs, seine Spuren für das Ende) – eine Liste für alle oder
+  eine je Kapiteltitel; `[]` schaltet sie ab. Ohne den Schlüssel gilt eine Reihe bewährter Medien auf dunklem Grund.
+- `only_photo_people` (Standard an): Die einzigen Personen des Videos sind die deiner Fotos. Das Tor weist dann ein
+  Motiv ab, das einen Menschen nennt („dancers", „a crowd", „faces"); Gestalten aus Licht, Silhouetten und Dinge sind
+  in Ordnung, und „without faces" oder „nobody there" sagen das Gegenteil.
+- `motifs`: ein Motiv des Storyboards neu geschrieben, nach seinem Takt, auf Wunsch mit eigenem Medium.
+- `photos`: was ein Foto braucht, benannt nach einem Teil seines Dateinamens – `sides` (was neben einem Hochkant-Foto
+  steht; nie eine Figur), `bold_sides` (freier gemalt: für eine Seite, die als glatter Himmel oder Sand beginnt),
+  `around` (was der Traum aus der Umgebung eines Fotos mit Menschen macht), `more` (andere Worte als das, was das Foto
+  zeigt, und seine Umrisse führen weniger), `far` (Menschen darauf, die zu klein sind, um gefunden zu werden: wie ein
+  Foto mit Menschen behandeln), `gentle` (es bleibt fast, wie es ist: eine Figur, die kein Mensch ist), `material`
+  (das Foto bleibt stehen, und der Traum liegt als Material auf seiner Figur, #345), `steps`
+  (`[[Sekunden, "Datei"]]`: Bilder in `work/stage/photos/`, die den Platz des Fotos einnehmen, während es steht).
+- `chapters`: je Kapiteltitel die Kamerabewegungen (`moves`) reihum, das Verhalten der Farben (`colour`), der Stil des
+  Modells für seine Fotos (`style`) und der Look seiner Akzente (`body`; `""`: keiner). `layers`:
+  `[{"chapter", "motif", "layer"}]` – eine Effektebene für die zweite Hälfte eines Motivs. `shadows`:
+  `[{"at", "look", "secs"}]` – das Tiefenlicht durch ein Schattenmuster für ein paar Sekunden. `breaks`:
+  `[{"from", "to"}]` in Takten, wenn die Analyse überstimmt werden soll. `level`: die Lebendigkeit des Autopiloten
+  (0,85). `section_s`: wie lang ein gefilmter Abschnitt etwa ist (36).
+- `title`: bis zu drei Zeilen, auf eine Breite gesetzt; in den Buchstaben laufen andere Bilder des Videos (`inside`:
+  ihre Sekunden; ohne Angabe vier weit auseinander liegende Motive), das Bild ringsum ist abgedunkelt, und bei `to` ist
+  der Titel weg. `font` nennt eine Schriftdatei; ohne sie wird eine fette Systemschrift genommen.
+
+**Was der Plan von selbst weiß** – jede dieser Regeln wurde auf der Bühne gemessen, steht in `stageplan.py` und ist
+in `tests/test_stageplan.py` einzeln geprüft:
+
+- Motive und Fotos wechseln sich im Taktraster ab; ein Drop und der Anfang bringen ein Motiv, nie ein Foto.
+- Ein Foto wird drei Sekunden vorher gewählt und bleibt die Eingabe, bis sein Teil endet. Die Worte des Motivs danach
+  werden gewünscht, solange das Foto das Bild noch hält – der Traum allein, mit seinem eigenen Bild gefüttert, macht
+  eine Szene in Sekunden flach.
+- Ein Foto mit Menschen: Seine Personen bleiben die des Fotos selbst (`facekeep.py`), die KI nimmt 0,68 bis 0,76 von
+  dem, was um sie herum liegt, und am Ende wird es in einem Zug übermalt (Stärke 1 für 3,2 s) – weich übergeben,
+  lösten sich seine Menschen in fremde Gesichter auf. Ein Foto ohne Menschen wird mit 0,6 bis 0,72 genommen.
+- Die Kamera fährt nur hinein, langsam. Ein Hochkant-Foto steht ganz in einem breiten Bild zwischen gemalten Seiten.
+- Ein Motiv nennt sein Medium zuerst und dessen Spuren zuletzt, und kein Stil des Modells liegt darauf. Ein Motiv,
+  das acht Sekunden oder länger steht, wird in seiner Mitte neu gesehen: andere Sicht, andere Bewegung.
+- Nur ein Break von sechs Takten oder mehr wird der Bühne gesagt (sein Drop schneidet das nächste Kapitel ein); nach
+  einem kurzen Break wird das Kapitel des Drops vorab gewünscht.
+- Der eigene Anteil des Traums an dem, was die KI bekommt, ist gedeckelt, im Break niedriger; nach einer Übergabe im
+  Break steht die Kamera fünf Sekunden fast still.
+- Die Formen an den Konturen sind ein Akzent von wenigen Sekunden: mindestens 20 s auseinander, nie auf einem Foto
+  mit Gesichtern, nicht gleich nach einem Drop, nicht in den letzten zehn Sekunden. Rufe, die du markiert hast,
+  bekommen reihum Formen, Licht durch die Tiefe, eine kleine Drehung oder ein Aufleuchten; ein Drop leuchtet auf; die
+  Trommelschläge in einem Break leuchten leise.
+
+**Das Tor** (`stage-plan` endet mit 1 und schreibt nichts): ein Mensch in einem Motiv unter `only_photo_people`, ein
+Kapitel ohne Motiv, ein Traum, der ein Foto übernimmt, während ein anderes Bild kommt, ein Schlüssel des Briefings,
+der unbekannt ist oder kein Foto oder Kapitel trifft, ein fehlendes Bild, ein Abschnitt, der endet, während ein Foto
+im Bild ist. Jede Zeile nennt ihre Stelle.
+
+**Filmen.** `stage-film` startet ein eigenes Dream (Port 7895, seine Ordner in `work/stage/sandbox/` – nie die
+Einstellungen deines Dream), filmt einen Abschnitt nach dem anderen über `scripts/slow_stage.cjs` und beendet dieses
+Dream wieder. Es braucht Node, Playwright mit seinem Chrome (`--playwright` oder `DREAM_PLAYWRIGHT`) und ffmpeg. Ein
+Abschnitt wird ein Stück über sein Ende hinaus gefilmt, damit der nächste darüber einblendet; ein Abschnitt endet, wo
+ein Motiv beginnt, nie in einem Foto. Ein fertiger Abschnitt (`work/stage/takes/<Abschnitt>/take.json`) wird
+übersprungen, ein angehaltener Lauf geht also dort weiter, wo er war; `--only s03,s05` filmt einzelne Abschnitte,
+`--again` filmt sie neu und behält die früheren Aufnahmen als Runde (`work/stage/rounds/r1/…`). Solange ein anderes
+Dream auf Port 7860 lauscht (`--busy`), wird nichts gefilmt – eine Grafikkarte –, und eine Datei `work/stage/STOP`
+hält zwischen zwei Abschnitten an. Auf einem M2 Max mit SDXL-Turbo braucht eine Sekunde Video etwa 35 s
+(`--wait 900`): ein Lied von sechs Minuten etwa vier Stunden. Der Lauf bricht mit einer Meldung ab, wenn ein Befehl
+die Bühne nicht erreicht.
+
+**Zusammenfügen.** `stage-join` legt die Aufnahmen auf das Lied, mit einer Sekunde Überblendung an jeder Naht, und
+schreibt das Video (1920 × 1080), eine Fassung fürs Handy unter 30 MB (`--phone-mb`) und einen Bogen mit einem Bild
+alle vier Sekunden nach `out/`. Um Runden zu mischen, nenne die Aufnahmen in einer Datei (`--takes`), je Zeile eine –
+ein Ordner und, wenn gewünscht, die Sekunde, ab der er gezeigt wird:
+
+```
+takes/s02_084_116
+rounds/r1/s03_116_148
+takes/s03_116_148 131.5      # ab hier die neuere Aufnahme
+```
+
+Wo eine Naht in einem Foto liegt (nur, wenn du sie so setzt), werden die beiden Aufnahmen beim Überblenden
+aufeinandergelegt: Jede Aufnahme rahmt das Foto etwas anders, und einfach überblendet stünden seine Menschen doppelt
+da.
+
+**Grenzen.** Der Look ist der der Live-Bühne mit dem Modell aus `stagefilm.SET` (SDXL-Turbo, 1024); ob er einen
+Look trägt, den du im Kopf hast, zeigt `stage-probe`. Personen bleiben nur auf einem Mac erhalten (Apples Vision).
+Die Zeiten sind auf einem Rechner gemessen. Briefing, Plan, deine Fotos und das Ergebnis bleiben im Ordner des Videos
+und sind nie Teil dieses Repositorys; die Tests (`tests/test_stageplan.py`, `tests/test_stagefilm.py`,
+`tests/js/slowstage.test.mjs`) nehmen ein erfundenes Lied und erfundene Bilder, kein Modell und einen Ersatz für die
+Bühne.
 
 <sub>[↑ Inhalt](#inhalt)</sub>
 

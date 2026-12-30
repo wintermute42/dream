@@ -30,6 +30,9 @@
 //                       there instead of from this Dream – a cloud worker behind dream-cloud's tunnel
 //     --log file.tsv    the stage's status line, once a second of the song; --watch id,id,…: with the values of these controls
 //     --size 1920x1080  the picture;  HEADED=1 a real window;  CHANNEL=chrome the installed Chrome
+//   A run whose commands cannot reach the stage is worth nothing (no glow, no planned chapter – and it looks like a
+//   run): it stops with exit code 3 when --reset or a cue's command finds no control line, and when the stage's own
+//   control line stays down for LINE_DOWN_S seconds of the song.
 //   The frames are f000000.jpg …; frame n is the song's second (from + n / fps). Cut them onto the song with ffmpeg.
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const argv = process.argv.slice(3), opt = {};
@@ -39,6 +42,8 @@ const { chromium } = require(process.argv[2]);
 const PORT = process.env.PORT || 7860, BASE = `http://127.0.0.1:${PORT}`;
 const FPS = +opt.fps || 30, WAIT = +(opt.wait ?? 250), LEAD = +(opt.lead ?? 8), FROM = +opt.from || 0, TO = opt.to ? +opt.to : null;
 const [W, H] = (opt.size || '1920x1080').split('x').map(Number), RATE = 44100;
+const LINE_DOWN_S = 5;
+class NoLine extends Error {}
 
 // what the page runs before any of its own code: the held clock and the analysers that read the song
 function shim(RATE, PLAN, PAINT) {
@@ -56,6 +61,7 @@ function shim(RATE, PLAN, PAINT) {
   {
     const Real = window.WebSocket;
     window.WebSocket = class extends Real {
+      constructor(...a) { super(...a); if (/\/ctl(\?|$)/.test(this.url) && window.__slow) window.__slow.lines.push(this); }   // (the control lines: the stage's own and this script's)
       send(data) {
         if (/\/make(\?|$)/.test(this.url) && typeof data === 'string') {
           try { const m = JSON.parse(data); if (m && m.prompt && window.__slow) (window.__slow.stills = window.__slow.stills || []).push({ s: +((performance.now() - window.__slow.songAt) / 1000).toFixed(1), prompt: String(m.prompt).slice(0, 48) }); } catch (e) { /* not ours */ }
@@ -116,7 +122,7 @@ function shim(RATE, PLAN, PAINT) {
   window.clearTimeout = window.clearInterval = id => { timers.delete(id); };
   const run = (cb, ...args) => { try { typeof cb === 'function' && cb(...args); } catch (e) { console.error('slow_stage:', e && e.stack || e); } };
   window.__slow = {
-    song: null, songAt: Infinity, errors: 0, pins: {},
+    song: null, songAt: Infinity, errors: 0, pins: {}, lines: [],
     get now() { return vt; },
     // the pinned controls, held before every frame without a hand's event: the autopilot leaves a control a hand
     // touched alone for a minute – a pin is no hand, so the control is the autopilot's again the moment the pin goes.
@@ -245,11 +251,26 @@ function shim(RATE, PLAN, PAINT) {
   }, [id, String(value)]);
   // --reset: settings (by their names) as Dream itself changes them, over the control line – what the sandbox remembers
   // of an earlier run goes, and no hand has touched the control
-  const told = m => page.evaluate(m => { const w = window.__slow.ctl; if (!w || w.readyState !== 1) return false; w.send(m); return true; }, JSON.stringify(m));
+  // (a line that is not open is given five real seconds, opened anew once it has closed: sockets live in real time)
+  const told = async m => {
+    for (let k = 0; k < 20; k++) {
+      const ok = await page.evaluate(m => {
+        const s = window.__slow, w = s.ctl;
+        if (w && w.readyState === 1) { w.send(m); return true; }
+        if (!w || w.readyState > 1) { try { s.ctl = new WebSocket(`ws://${location.host}/ctl`); s.ctl.onerror = () => {}; } catch (e) { /* tried again */ } }
+        return false;
+      }, JSON.stringify(m));
+      if (ok) return true;
+      await sleep(250);
+    }
+    return false;
+  };
+  // the stage's own control line (its planned chapters are asked over it, its state comes over it)
+  const stageLine = () => page.evaluate(() => { const s = window.__slow, own = s.lines.filter(w => w !== s.ctl); return own.length ? own.some(w => w.readyState === 1) : null; });
   const typed = v => (v === 'true' ? true : v === 'false' ? false : /^-?\d+(\.\d+)?$/.test(v) ? +v : v);
   if (opt.reset) {
     const to = Object.fromEntries(opt.reset.split(',').filter(Boolean).map(p => { const i = p.indexOf('='); return [p.slice(0, i), typed(p.slice(i + 1))]; }));
-    if (!await told({ set: to, auto: true })) console.error('  --reset could not be sent (no control line)');
+    if (!await told({ set: to, auto: true })) throw new NoLine('--reset could not be sent: no control line to the stage');
     await step(4);
   }
   for (const pair of (opt.set || '').split(',').filter(Boolean)) { const [id, value] = pair.split('='); await set(id, value); await step(2); }
@@ -263,7 +284,7 @@ function shim(RATE, PLAN, PAINT) {
     for (const [file, value] of Object.entries(c.write || {})) fs.writeFileSync(path.resolve(path.dirname(opt.plan), file), JSON.stringify(value));
     for (const [id, value] of Object.entries(c.pin || {})) await pin(id, value);
     for (const [name, arg] of Object.entries(c.cmd || {})) {   // a command as a control panel sends it (a glow: flash, a turn: jolt)
-      if (!await told({ cmd: name, arg })) console.error(`  ${(+c.at).toFixed(1)} s: the command ${name} could not be sent (no control line)`);
+      if (!await told({ cmd: name, arg })) throw new NoLine(`${(+c.at).toFixed(1)} s: the command ${name} could not be sent: no control line to the stage`);
     }
     if (c.input) await page.evaluate(m => document.querySelector(`#modes button[data-m="${m}"]`).click(), c.input);
     if (c.click) await page.click(c.click);
@@ -295,7 +316,13 @@ function shim(RATE, PLAN, PAINT) {
   if (before) { await cue(before); cues.splice(cues.indexOf(before), 1); }   // the lead already plays the chapter the run begins in
   await step(Math.round(LEAD * FPS));
   const total = Math.round((last - FROM) * FPS), began = Date.now();
+  let down = 0;
   for (let n = 0; n < total; n++) {
+    if (n % FPS === 0) {                               // once a second of the song: is the stage still on its line?
+      const up = await stageLine();
+      down = up === false || (up === null && PLAN && (PLAN.chapters || []).length) ? down + 1 : 0;
+      if (down > LINE_DOWN_S) throw new NoLine(`${(FROM + n / FPS).toFixed(1)} s: the stage has had no control line for ${LINE_DOWN_S} s – its planned chapters and its state do not reach it`);
+    }
     await page.screenshot({ path: path.join(opt.out, `f${String(n).padStart(6, '0')}.jpg`), type: 'jpeg', quality: 93 });
     await step();
     while (cues.length && cues[0].at <= FROM + n / FPS) await cue(cues.shift());
@@ -316,4 +343,4 @@ function shim(RATE, PLAN, PAINT) {
   }
   await browser.close();
   console.log(`${total} frames in ${opt.out}`);
-})().catch(e => { console.error(e); process.exit(1); });
+})().catch(e => { console.error(e instanceof NoLine ? 'stopped: ' + e.message : e); process.exit(e instanceof NoLine ? 3 : 1); });

@@ -15,6 +15,14 @@ puts them on the song's own track, frame-accurate.
   python musicvideo.py cut      --dir FOLDER [--preview] [--from S] [--to S]
   python musicvideo.py pod      WORK                      on the rented GPU: the batch (musicvideo_cloud.py starts it)
 
+The other way to the pictures – Dream's real stage with the autopilot, filmed in slow motion (`stageplan.py` plans,
+`stagefilm.py` films and joins, `scripts/slow_stage.cjs` holds the stage's clock):
+  python musicvideo.py stage-plan  --dir FOLDER [--pieces S]   the stage's plan from song, storyboard and `stage.json`
+  python musicvideo.py stage-sides --dir FOLDER [--again]      an upright photo's sides, painted (this Mac)
+  python musicvideo.py stage-probe --dir FOLDER                two telling places filmed first: does the look carry?
+  python musicvideo.py stage-film  --dir FOLDER [--only s03,s05] [--again]   the song's pieces, one after the other
+  python musicvideo.py stage-join  --dir FOLDER [--takes FILE] the video, a copy for the phone, a sheet
+
 The folder holds everything of one video and nothing of it is ever in this repository: the song (`music/`), the owner's
 pictures (`pictures/`), the work (`work/`: analysis.json, pictures.json, story.json, the pictures made) and the result
 (`out/`). `video.json` in the folder may name other folders and holds the brief – what the video is about, in the
@@ -35,7 +43,7 @@ The parts, each pure where it can be:
 - A face in one of the owner's pictures is never painted while the picture is shown; in the dream that follows it is
   kept from the picture itself for the first part (`PROTECT`), then the dream may have it.
 
-Only `draft`, `dream`, `wings` and `pod` load PyTorch (through render.py, at their first picture)."""
+Only `draft`, `dream`, `wings`, `stage-sides` and `pod` load PyTorch (through render.py, at their first picture)."""
 from __future__ import annotations
 
 import argparse
@@ -53,6 +61,8 @@ import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 
 import i18n
+import stagefilm
+import stageplan
 import ways
 
 V = 1
@@ -1384,6 +1394,82 @@ def _need(P: dict, name: str):
     return data
 
 
+def stage_cmd(o, P: dict, an: dict, pics: list, story: dict) -> int:
+    """The commands of the stage's way: plan, sides, probe, film, join."""
+    made, bad = stagefilm.plan(P, an, story, pics, getattr(o, "pieces", None))
+    for n in made["notes"]:
+        print("!", n)
+    if bad:
+        for b in bad:
+            print("✗", b)
+        _say("The plan does not pass its gate: {n} places to mend. Nothing was written.", n=len(bad))
+        return 1
+    if o.cmd == "stage-plan":
+        missing = stagefilm.prepare_photos(P, made, pics, open_picture)
+        print(stageplan.table(made))
+        for k, (a, b) in enumerate(made["pieces"]):
+            print(f"  {stageplan.name_of(k, a, b)}  {clock(a)} – {clock(b)}")
+        ch = made["plan"]["chapters"]
+        _say("{motifs} motifs, {photos} photos, {cues} cues, {pieces} pieces. The plan: {file}", motifs=sum(not c.get("photo") for c in ch),
+             photos=sum(bool(c.get("photo")) for c in ch), cues=len(made["plan"]["cues"]), pieces=len(made["pieces"]),
+             file=stagefilm.stage(P, "plan.json"))
+        if missing:
+            _say("{n} upright photos have no painted sides yet (stage-sides): {files}", n=len(missing), files=", ".join(missing))
+        return 0
+    if o.cmd == "stage-sides":
+        import render                                         # (the one command of these that paints: PyTorch)
+        n = stagefilm.paint_sides(P, pics, open_picture, render.journey_key, o.again, say=lambda f: print(" ", f, flush=True))
+        stagefilm.prepare_photos(P, made, pics, open_picture)
+        _say("{n} pictures got their sides.", n=n)
+        return 0
+    if o.cmd == "stage-join":
+        lines = None
+        if o.takes:
+            with open(o.takes, encoding="utf-8") as f:
+                lines = f.read().splitlines()
+        try:
+            takes = stagefilm.pieces_of(P, lines)
+        except RuntimeError as e:
+            raise SystemExit(str(e)) from None
+        if not takes:
+            raise SystemExit(i18n.t("Nothing is filmed yet – run stage-film first."))
+        code = stagefilm.plan_code(P)
+        other = [os.path.basename(t["dir"]) for t in takes if t["plan"] and t["plan"] != code]
+        if other:
+            _say("Filmed with an earlier plan: {takes}", takes=", ".join(other))
+        name = o.name or re.sub(r"[^\w -]", "", story.get("title") or "") or "video"
+        got = stagefilm.join(P, song_of(P), made, takes, name, not o.no_title, o.phone_mb, first_s=o.first, last_s=o.last,
+                             say=lambda a, b: print(f"  {clock(a / stagefilm.FPS)} / {clock(b / stagefilm.FPS)}", flush=True))
+        _say("The video: {file}", file=got["video"])
+        if got["phone"]:
+            _say("For the phone: {file}", file=got["phone"])
+        _say("The sheet: {file}", file=got["sheet"])
+        if got["aligned"]:
+            _say("Seams laid onto each other (the same photo in both takes): {at}", at=", ".join(clock(s) for s in got["aligned"]))
+        return 0
+    stagefilm.prepare_photos(P, made, pics, open_picture)
+    try:
+        opts = {"playwright": stagefilm.playwright_of(o.playwright), "port": o.port, "wait": o.wait, "level": made["brief"]["level"],
+                "busy": [int(x) for x in o.busy.split(",") if x.strip()]}
+        def say(what, piece):
+            if what == "wait":
+                _say("Waiting before {piece}: another Dream paints, or the file STOP is there.", piece=piece)
+            else:
+                _say("Filming {piece} …", piece=piece)
+        if o.cmd == "stage-probe":
+            for p in stagefilm.probe(P, song_of(P), made, opts, say=say):
+                _say("Probe ({why}, {a} – {b}): {file}", why=p["why"], a=clock(p["from"]), b=clock(p["to"]), file=p["phone"] or p["video"])
+            return 0
+        only = [x.strip() for x in (o.only or "").split(",") if x.strip()]
+        done = stagefilm.film(P, song_of(P), made, opts, only, o.again, say=say)
+    except RuntimeError as e:
+        print("✗", e)
+        return 1
+    _say("{n} pieces filmed now, {all} of {total} are there.", n=len(done), total=len(made["pieces"]),
+         all=sum(bool(stagefilm.take_of(stagefilm.stage(P, "takes", stageplan.name_of(k, a, b)))) for k, (a, b) in enumerate(made["pieces"])))
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="musicvideo.py", description="A music video from a song and pictures of one's own.")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -1416,6 +1502,25 @@ def main(argv=None) -> int:
     p = cmd("choose")
     p.add_argument("--picks", help='a JSON file: {"shot id": variant}')
     cmd("smooth")
+    p = cmd("stage-plan")
+    p.add_argument("--pieces", type=float, help="about how many seconds one filmed piece has (default: stage.json, 36)")
+    p = cmd("stage-sides")
+    p.add_argument("--again", action="store_true", help="paint all of them anew")
+    for name in ("stage-probe", "stage-film"):
+        p = cmd(name)
+        p.add_argument("--playwright", help="where Playwright is (default: DREAM_PLAYWRIGHT, or where node finds it)")
+        p.add_argument("--port", type=int, default=stagefilm.PORT, help="the port of the Dream that is filmed")
+        p.add_argument("--wait", type=int, default=stagefilm.WAIT_MS, help="real milliseconds a frame waits")
+        p.add_argument("--busy", default=",".join(map(str, stagefilm.BUSY)), help="ports of other Dreams: while one listens, nothing is filmed")
+    p.add_argument("--only", help="pieces, comma-separated (s03 or the whole name)")
+    p.add_argument("--again", action="store_true", help="film them anew and keep the earlier takes as a round")
+    p = cmd("stage-join")
+    p.add_argument("--takes", help="a file naming the takes, a line each: FOLDER [SECOND IT IS SHOWN FROM]")
+    p.add_argument("--name", help="the files' name in the out folder")
+    p.add_argument("--phone-mb", type=float, default=30.0, help="the phone copy's size at most (0: none)")
+    p.add_argument("--no-title", action="store_true")
+    p.add_argument("--from", dest="first", type=float, help="seconds")
+    p.add_argument("--to", dest="last", type=float, help="seconds")
     p = sub.add_parser("pod")
     p.add_argument("folder")
     p.add_argument("--until", type=float, help="a time (epoch seconds) after which no further clip is begun")
@@ -1455,6 +1560,8 @@ def main(argv=None) -> int:
              clips=len(todo["clips"]))
         return 0
     story = _need(P, "story.json")
+    if o.cmd.startswith("stage-"):
+        return stage_cmd(o, P, an, pics, story)
     if o.cmd == "sheet":
         todo = jobs(story, an)
         ids = [j["id"] for j in todo["stills"] if not o.clips or j["variants"] == LIMITS["variants"]]

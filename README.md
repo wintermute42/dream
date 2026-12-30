@@ -1799,8 +1799,10 @@ PORT=7860 node scripts/slow_stage.cjs <path to playwright> --song song.mp3 --out
 
 Run it against a Dream of its own (own folders, own port) with no language model in reach, and switch off what the
 server does by its own clock (`world_auto`): only the page's clock is held. The stage's functions cannot be called
-from outside – everything goes through its controls, the wish field and the control line. Not part of the tests in
-the CI.
+from outside – everything goes through its controls, the wish field and the control line. A run whose commands
+cannot reach the stage stops with exit code 3: when `--reset` or a cue's command finds no control line, or when the
+stage's own control line stays down for five seconds of the song (`tests/js/slowstage.test.mjs`, with a stand-in for
+the stage; it needs Playwright and is skipped without).
 
 Two switches of the renderer belong to the trial. `DREAM_KEEP_FACES=<file>` (`facekeep.py`, this Mac only): before
 every picture the renderer reads `{"amt": 0…1}` from the file and lays the faces of the picture the stage sent – found
@@ -1821,6 +1823,121 @@ One more trial switch belongs to the script: a file given with `--eval` may set
 motif then fades in over `in` while the still of the motif before lets go within `out`, so for a moment the dream
 itself turns the old picture into the new motif instead of two stills fading through each other. Without the switch
 the stage behaves as always; too long an `in` leaves the dream without a ground and the picture falls apart.
+
+### A whole video from the stage: plan, film, join
+
+The trial above became a way of its own: the storyboard of the song is turned into a plan for the stage, the stage is
+filmed piece by piece with the autopilot, and the pieces are joined onto the song. One song, one brief, a handful of
+commands – nothing of a song is in the code (`stageplan.py` plans, pure; `stagefilm.py` films and joins).
+
+```
+python musicvideo.py analyse  --dir FOLDER            # the song, read ahead (as above)
+python musicvideo.py pictures --dir FOLDER            # your pictures: sizes, faces
+python musicvideo.py plan     --dir FOLDER            # the storyboard: chapters, motifs, photos on the bar grid
+python musicvideo.py stage-plan  --dir FOLDER         # the stage's plan, through its gate; your photos prepared
+python musicvideo.py stage-sides --dir FOLDER         # upright photos: their sides painted once (this Mac, SDXL-Turbo)
+python musicvideo.py stage-probe --dir FOLDER         # 2 × 30 s filmed first: a photo with people, the biggest drop
+python musicvideo.py stage-film  --dir FOLDER         # the whole song, piece by piece (hours; it can be stopped)
+python musicvideo.py stage-join  --dir FOLDER         # the video, a copy for the phone, a sheet to look through
+```
+
+**The brief** is `stage.json` in the video's folder – everything that belongs to this one song. Every key is
+optional; without the file the rules alone plan.
+
+```json
+{
+  "look": "ink and gold leaf",
+  "media": [["Hand-tinted woodcut", "bold carved lines"], ["Gouache on black paper", "chalky strokes"]],
+  "only_photo_people": true,
+  "motifs": {"26": {"words": "A whale of folded maps breaching", "medium": ["Etching", "fine lines"]}},
+  "photos": {
+    "tower": {"sides": "cliffs and sea birds, nobody there", "bold_sides": true},
+    "crew":  {"around": "sails and gulls behind a table on deck"},
+    "quay":  {"more": "the ropes uncoil into sea snakes of ink"}
+  },
+  "chapters": {"Sails": {"moves": ["travel", "turn"], "colour": "vivid", "body": "gold"}},
+  "title": {"lines": ["PAPER", "HARBOUR"], "from": 0.3, "to": 8}
+}
+```
+
+- `look`: the video's look in a few words, at the end of a motif. `media`: the hand-made media the motifs take in turn
+  (a name for the front of the motif, its marks for the end) – one list for all, or one per chapter title; `[]`
+  switches them off. Without the key a turn of proven media on dark grounds is used.
+- `only_photo_people` (default on): the only persons of the video are those of your photos. The gate then refuses a
+  motif that names a person ("dancers", "a crowd", "faces"); shapes of light, silhouettes and things are fine, and
+  "without faces" or "nobody there" say the opposite.
+- `motifs`: a motif of the storyboard written anew, by its bar, optionally with a medium of its own.
+- `photos`: what one photo needs, named by a part of its file name – `sides` (what stands beside an upright photo;
+  never a figure), `bold_sides` (painted more freely: for a side that begins as plain sky or sand), `around` (what the
+  dream makes of the surroundings of a photo with people), `more` (other words than what the photo shows, and its
+  outlines lead less), `far` (people in it that are too small to be found: treat it as a photo with people), `gentle`
+  (it stays nearly as it is: a figure that is no person), `material` (the photo stands as it is and the dream lies on
+  its figure as material, #345), `steps` (`[[seconds, "file"]]`: pictures in `work/stage/photos/` that take the photo's
+  place while it stands).
+- `chapters`: per chapter title the camera `moves` in turn, the `colour` behaviour, the model `style` for its photos
+  and the `body` look of its accents (`""`: none). `layers`: `[{"chapter", "motif", "layer"}]` – an effect layer for
+  the second half of one motif. `shadows`: `[{"at", "look", "secs"}]` – the depth light through a stencil for a few
+  seconds. `breaks`: `[{"from", "to"}]` in bars, if the analysis is to be overruled. `level`: the autopilot's
+  liveliness (0.85). `section_s`: about how long a filmed piece is (36).
+- `title`: up to three lines set to one width; inside the letters other pictures of the video run (`inside`: their
+  seconds; by default four motifs far apart), the picture around is dimmed, and the title is gone at `to`. `font`
+  names a font file; without it a bold system font is used.
+
+**What the plan knows by itself** – each of these was measured on the stage and is a rule in `stageplan.py`, tested
+one by one in `tests/test_stageplan.py`:
+
+- Motifs and photos take turns on the bar grid; a drop and the beginning bring a motif, never a photo.
+- A photo is chosen three seconds ahead and stays the input until its part ends. The words of the motif after it are
+  wished while the photo still holds the picture – the dream alone, fed its own output, flattens a scene within seconds.
+- A photo with people: its persons are kept from the photo itself (`facekeep.py`), the AI takes 0.68 to 0.76 of what
+  lies around them, and at its end it is painted over in one stroke (strength 1 for 3.2 s) – handed over softly, its
+  people dissolved into strangers' faces. A photo without people is taken at 0.6 to 0.72.
+- The camera only moves in, slowly. An upright photo stands whole in a wide picture between painted sides.
+- A motif names its medium first and its marks last, and no style of the model lies on it. A motif that stands eight
+  seconds or longer is seen anew at its middle: another view, another move.
+- Only a break of six bars or more is told to the stage (its drop cuts the next chapter in); after a short break the
+  drop's chapter is wished ahead.
+- The dream's own share of what the AI gets is capped, lower in a break; after a hand-over inside a break the camera
+  all but stands for five seconds.
+- The forms along the contours are an accent of a few seconds: at least 20 s apart, never on a photo with faces, not
+  right after a drop, not in the last ten seconds. Calls you marked get forms, light through the depth, a small turn
+  or a glow in turn; a drop glows; the drum hits in a break glow softly.
+
+**The gate** (`stage-plan` ends with 1 and writes nothing): a person named in a motif under `only_photo_people`, a
+chapter without a motif, a dream taking a photo over while another picture comes, a key of the brief that is not
+known or names no photo or chapter, a missing picture, a piece that ends while a photo is in the picture. Each line
+names its place.
+
+**Filming.** `stage-film` starts a Dream of its own (port 7895, its folders in `work/stage/sandbox/` – never your
+Dream's settings), films one piece after the other through `scripts/slow_stage.cjs` and stops that Dream again. It
+needs Node, Playwright with its Chrome (`--playwright`, or `DREAM_PLAYWRIGHT`) and ffmpeg. A piece is filmed a
+little past its end, so the next one fades in over it; a piece ends where a motif begins, never in a photo. A
+finished piece (`work/stage/takes/<piece>/take.json`) is skipped, so a run that was stopped goes on where it was;
+`--only s03,s05` films single pieces, `--again` films them anew and keeps the earlier takes as a round
+(`work/stage/rounds/r1/…`). While another Dream listens on port 7860 (`--busy`) nothing is filmed – one graphics
+card –, and a file `work/stage/STOP` pauses between two pieces. On an M2 Max with SDXL-Turbo a second of video takes
+about 35 s (`--wait 900`): a six-minute song about four hours. The run stops with a message when a command cannot
+reach the stage.
+
+**Joining.** `stage-join` lays the takes onto the song with one second of fading at each seam, writes the video
+(1920 × 1080), a copy for the phone under 30 MB (`--phone-mb`) and a sheet with a picture every four seconds into
+`out/`. To mix rounds, name the takes in a file (`--takes`), one line each – a folder and, optionally, the second it is
+shown from:
+
+```
+takes/s02_084_116
+rounds/r1/s03_116_148
+takes/s03_116_148 131.5      # the newer take from here
+```
+
+Where a seam lies in a photo (only when you set it so), the two takes are laid onto each other while they fade: each
+take frames the photo a little differently, and faded plainly its persons would stand there twice.
+
+**Limits.** The look is that of the live stage with the model named in `stagefilm.SET` (SDXL-Turbo, 1024); whether it
+carries a look you have in mind is what `stage-probe` is for. Persons are only kept on a Mac (Apple's Vision). The
+times are measured on one machine. The brief, the plan, your photos and the result stay in the video's folder and are
+never part of this repository; the tests (`tests/test_stageplan.py`, `tests/test_stagefilm.py`,
+`tests/js/slowstage.test.mjs`) use an invented song and invented pictures, no model and a stand-in for the stage.
 
 <sub>[↑ Contents](#contents)</sub>
 
