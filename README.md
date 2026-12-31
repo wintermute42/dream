@@ -1871,7 +1871,7 @@ optional; without the file the rules alone plan.
   never a figure), `bold_sides` (painted more freely: for a side that begins as plain sky or sand), `around` (what the
   dream makes of the surroundings of a photo with people), `more` (other words than what the photo shows, and its
   outlines lead less), `far` (people in it that are too small to be found: treat it as a photo with people), `gentle`
-  (it stays nearly as it is: a figure that is no person), `material` (the photo stands as it is and the dream lies on
+  (it stays nearly as it is: a figure that is no person, or people the keeper does not all find), `material` (the photo stands as it is and the dream lies on
   its figure as material, #345), `steps` (`[[seconds, "file"]]`: pictures in `work/stage/photos/` that take the photo's
   place while it stands).
 - `chapters`: per chapter title the camera `moves` in turn, the `colour` behaviour, the model `style` for its photos
@@ -1891,7 +1891,11 @@ one by one in `tests/test_stageplan.py`:
   wished while the photo still holds the picture – the dream alone, fed its own output, flattens a scene within seconds.
 - A photo with people: its persons are kept from the photo itself (`facekeep.py`), the AI takes 0.68 to 0.76 of what
   lies around them, and at its end it is painted over in one stroke (strength 1 for 3.2 s) – handed over softly, its
-  people dissolved into strangers' faces. A photo without people is taken at 0.6 to 0.72.
+  people dissolved into strangers' faces. The persons are kept from the moment the photo is chosen, and until it stands
+  the AI takes only 0.15 – kept later, or at 0.3, strangers' faces showed for half a second while the photo came. At
+  the hand-over the kept persons fade within a second instead of going at once. Where the keeper does not find all of
+  them (blurred, cut by the frame's edge), `gentle` holds the AI at 0.34: who was not found stays themselves. A photo
+  without people is taken at 0.6 to 0.72.
 - The camera only moves in, slowly. An upright photo stands whole in a wide picture between painted sides.
 - A motif names its medium first and its marks last, and no style of the model lies on it. A motif that stands eight
   seconds or longer is seen anew at its middle: another view, another move.

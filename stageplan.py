@@ -39,13 +39,17 @@ NOT_PEOPLE = re.compile(r"without faces|nobody \w+|no one \w+", re.I)
 # a photo as the input: how much the AI takes of it and how far its outlines lead, step by step (seconds after its
 # part begins, the strength held, the outlines' share)
 PHOTO_IN = {"strength": "=0.3", "edges": 0.4}                 # while the picture before still runs into it
+PEOPLE_IN = "=0.15"         # … with people in it: at 0.3 the AI painted strangers' faces for half a second while it came
 PHOTO_STEPS = ((0.4, "=0.42", 0.7), (2.0, "=0.5", 0.6))       # recognisable first
 PLAIN_STEPS = ((2.05, "=0.6", 0.45), (3.5, "=0.72", 0.25))    # no people in it: the AI takes more (at 0.64 it stayed the photo)
 PEOPLE_STEPS = ((0.45, "=0.5", None), (2.05, "=0.68", 0.3), (4.0, "=0.76", 0.2))   # its persons laid back over the painted
+PEOPLE_GENTLE = (2.05, "=0.34", 0.7)   # people the keeper does not all find (blurred, cut by the frame) stay themselves
 MORE_STEPS = ((2.5, None, 0.45), (3.5, "=0.62", 0.3))         # a photo the dream adds to: its outlines lead less
 ZOOM = {"upright": "=0.004", "faces": "=0.006", "plain": "=0.008"}   # the camera only moves in, slowly
 HAND_OVER = {"people": 0.8, "material": 1.5, "plain": 2.5}    # seconds before a photo's part ends the dream takes it over
 STROKE_S = 3.2      # a photo with people is painted over in one stroke (strength 1) until the input's blend is through
+KEEP_OUT = ((0.45, 0.66), (0.75, 0.33), (1.05, 0))   # … and its kept persons fade meanwhile (let go at once, a picture
+                                                     # painted from the photo was still on its way: strangers' faces)
 BRIEF_KEYS = {"look", "media", "only_photo_people", "motifs", "photos", "chapters", "layers", "shadows", "breaks",
               "title", "level", "section_s"}
 PHOTO_KEYS = {"sides", "bold_sides", "more", "around", "far", "gentle", "material", "steps"}
@@ -266,22 +270,25 @@ def _build(an: dict, story: dict, raw_brief, facts, told, begins: float = 0.0) -
         held = ZOOM["upright" if upright else "faces" if faces else "plain"]
         people = faces or bool(mine.get("far"))                   # persons in it: kept from the photo itself
         gentle, more, around = bool(mine.get("gentle")), mine.get("more"), mine.get("around")
+        stuff = mine.get("material")
+        keep = people and not stuff                               # … laid back over the painted from the moment it is set
+        kept = lambda at, a: {"at": round(at, 3), "write": {"faces.json": {"amt": a, "people": a} if a else {"amt": 0}}}
         pin = lambda at, how, edges: {"at": round(S + at, 3), **({"pin": {"strength": how}} if how else {}),
                                       **({"set": {"edges_scale": edges}} if edges is not None else {})}
         cues += [{"at": A, "picture": "photos/" + name, "set": {"edges": "1", "edges_scale": PHOTO_IN["edges"]},
-                  "pin": {"strength": PHOTO_IN["strength"], "zoom": held, "rot": "=0", "drift": 0, "body_amt": 0, "mix": 0.2}},
-                 # the faces are kept from the photo only once the photo alone is the input (while the picture before still
-                 # runs into it, the kept part would show that)
-                 {"at": max(0, round(S - 0.8, 3)), "write": {"faces.json": {"amt": 0}}},
-                 {"at": round(S - 0.3, 3), "write": {"faces.json": {"amt": 0.5}}}, {"at": round(S + 0.2, 3), "write": {"faces.json": {"amt": 1.0}}}]
+                  "pin": {"strength": PEOPLE_IN if keep else PHOTO_IN["strength"], "zoom": held, "rot": "=0", "drift": 0, "body_amt": 0, "mix": 0.2}},
+                 # persons are kept from the moment the photo is set: they come see-through with the photo, and nobody is
+                 # painted anew meanwhile. Without persons the keeper comes once the photo alone is the input
+                 *([kept(A + 0.05, 1.0)] if keep else
+                   [{"at": max(0, round(S - 0.8, 3)), "write": {"faces.json": {"amt": 0}}},
+                    {"at": round(S - 0.3, 3), "write": {"faces.json": {"amt": 0.5}}},
+                    {"at": round(S + 0.2, 3), "write": {"faces.json": {"amt": 1.0}}}])]
         cues += [pin(*x) for x in PHOTO_STEPS] + ([] if people or more or gentle else [pin(*x) for x in PLAIN_STEPS])
         if people:
-            cues += [{"at": round(S - 0.25, 3), "write": {"faces.json": {"amt": 0.5, "people": 0.5}}},
-                     {"at": round(S + 0.25, 3), "write": {"faces.json": {"amt": 1.0, "people": 1.0}}}] + [pin(*x) for x in PEOPLE_STEPS]
+            cues += [pin(*x) for x in ((PEOPLE_STEPS[0], PEOPLE_GENTLE) if gentle else PEOPLE_STEPS)]
         if more:
             cues += [pin(*x) for x in MORE_STEPS]
         cues += [{"at": round(S + at, 3), "picture": "photos/" + f} for at, f in mine.get("steps") or []]
-        stuff = mine.get("material")
         if stuff:
             # the dream as material: the photo stands as it is, what the AI paints of these words grows over its figure from
             # the contours and goes back before the dream takes over
@@ -303,7 +310,7 @@ def _build(an: dict, story: dict, raw_brief, facts, told, begins: float = 0.0) -
                 cues += [{"at": round(H + 0.05, 3), "pin": {"strength": "=1"}}, {"at": round(H + STROKE_S, 3), "pin": {"strength": "<=0.35"}}]
             cues += [{"at": H, "input": "dream", "set": {"edges": "0"},
                       "pin": {"zoom": None, "rot": None, "drift": None, "body_amt": None, "mix": mix_top(H), "strength": "<=0.35"}},
-                     *([] if stuff else [{"at": round(H + (0.1 if people else 6), 3), "write": {"faces.json": {"amt": 0}}}]),
+                     *([] if stuff else [kept(H + at, a) for at, a in KEEP_OUT] if people else [kept(H + 6, 0)]),
                      {"at": round(H + 3.5, 3), "pin": {"strength": None}}]
             if mix_top(H) == MIX_BREAK:
                 # in a break, until the motif's still carries the dream, the camera all but stands (dashes shot out of the

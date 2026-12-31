@@ -103,7 +103,8 @@ def test_a_photo_is_chosen_ahead_and_stays_the_input_until_its_part_ends():
         p = part_of(made, name)
         S, E = p["at"], p["at"] + p["s"]
         first = cues_at(made, S - sp.LEAD_S, "picture")[0]
-        assert first["picture"] == "photos/" + name and first["pin"]["strength"] == "=0.3" and first["pin"]["mix"] == 0.2
+        assert first["picture"] == "photos/" + name and first["pin"]["mix"] == 0.2
+        assert first["pin"]["strength"] == ("=0.15" if FACTS[name]["faces"] else "=0.3")
         over = [c for c in made["plan"]["cues"] if c.get("input") == "dream" and S - 3 <= c["at"] <= E]
         assert len(over) == 1 and over[0]["at"] >= E - 2.5 and over[0]["set"] == {"edges": "0"}
         # never without a ground: the words of the motif that follows are wished before the dream takes over
@@ -120,7 +121,9 @@ def test_a_photo_with_people_is_handed_over_in_one_stroke():
     assert cues_at(made, H, "input")[0]["pin"]["strength"] == "<=0.35"
     strength = [x for x in pins(made, "strength") if H <= x[0] <= H + 4]
     assert strength == [(H, "<=0.35"), (round(H + 0.05, 3), "=1"), (round(H + 3.2, 3), "<=0.35"), (round(H + 3.5, 3), None)]
-    assert cues_at(made, round(H + 0.1, 3), "write")[0]["write"] == {"faces.json": {"amt": 0}}   # the kept persons go at once
+    # the kept persons fade while the stroke paints (let go at once, a picture painted from the photo was still on its way)
+    gone = [(round(c["at"] - H, 2), c["write"]["faces.json"]) for c in made["plan"]["cues"] if "write" in c and H <= c["at"] <= H + 2]
+    assert gone == [(0.45, {"amt": 0.66, "people": 0.66}), (0.75, {"amt": 0.33, "people": 0.33}), (1.05, {"amt": 0})]
     plain = part_of(made, "quay.jpg")
     H = plain["at"] + plain["s"] - 2.5
     assert [x for x in pins(made, "strength") if H <= x[0] <= H + 4] == [(H, "<=0.35"), (H + 3.5, None)]
@@ -131,14 +134,19 @@ def test_people_are_kept_and_the_ai_takes_more_around_them_than_of_a_plain_photo
     p = part_of(made, "crew.jpg")
     S = p["at"]
     held = [(round(at - S, 2), v) for at, v in pins(made, "strength") if S - 4 < at < S + 5]
-    assert held == [(-3.0, "=0.3"), (0.4, "=0.42"), (0.45, "=0.5"), (2.0, "=0.5"), (2.05, "=0.68"), (4.0, "=0.76")]
-    writes = [(round(c["at"] - S, 2), c["write"]["faces.json"]) for c in made["plan"]["cues"] if "write" in c and S - 1 <= c["at"] <= S + 1]
-    assert (0.25, {"amt": 1.0, "people": 1.0}) in writes and writes[0] == (-0.8, {"amt": 0})
+    assert held == [(-3.0, "=0.15"), (0.4, "=0.42"), (0.45, "=0.5"), (2.0, "=0.5"), (2.05, "=0.68"), (4.0, "=0.76")]
+    # kept from the moment the photo is set, and the AI takes little until it stands: nobody is painted anew while it comes
+    writes = [(round(c["at"] - S, 2), c["write"]["faces.json"]) for c in made["plan"]["cues"] if "write" in c and S - 4 <= c["at"] <= S + 1]
+    assert writes == [(-2.95, {"amt": 1.0, "people": 1.0})]
     q = part_of(made, "quay.jpg")["at"]
     assert [(round(at - q, 2), v) for at, v in pins(made, "strength") if q - 4 < at < q + 5][-2:] == [(2.05, "=0.6"), (3.5, "=0.72")]
     assert not any("people" in c["write"]["faces.json"] for c in made["plan"]["cues"] if "write" in c and q - 1 <= c["at"] <= q + 1)
     far = build({"photos": {"quay": {"far": True}}})         # people too far away to be found: said by the brief
     assert (round(q + 4.0, 3), "=0.76") in pins(far, "strength")
+    # people the keeper does not all find (blurred, cut by the frame): said by the brief, the dream stays gentle on them
+    soft = build({"photos": {"crew": {"gentle": True}}})
+    assert [(round(at - S, 2), v) for at, v in pins(soft, "strength") if S - 4 < at < S + 5][-3:] == [(0.45, "=0.5"), (2.0, "=0.5"), (2.05, "=0.34")]
+    assert cues_at(soft, round(S + 2.05, 3), "pin")[0]["set"] == {"edges_scale": 0.7}
 
 
 def test_the_camera_only_moves_in_slowly_and_an_upright_photo_gets_painted_sides_without_figures():

@@ -1983,7 +1983,8 @@ freiwillig; ohne die Datei planen die Regeln allein.
   steht; nie eine Figur), `bold_sides` (freier gemalt: für eine Seite, die als glatter Himmel oder Sand beginnt),
   `around` (was der Traum aus der Umgebung eines Fotos mit Menschen macht), `more` (andere Worte als das, was das Foto
   zeigt, und seine Umrisse führen weniger), `far` (Menschen darauf, die zu klein sind, um gefunden zu werden: wie ein
-  Foto mit Menschen behandeln), `gentle` (es bleibt fast, wie es ist: eine Figur, die kein Mensch ist), `material`
+  Foto mit Menschen behandeln), `gentle` (es bleibt fast, wie es ist: eine Figur, die kein Mensch ist, oder Menschen, die der Schutz nicht alle
+  findet), `material`
   (das Foto bleibt stehen, und der Traum liegt als Material auf seiner Figur, #345), `steps`
   (`[[Sekunden, "Datei"]]`: Bilder in `work/stage/photos/`, die den Platz des Fotos einnehmen, während es steht).
 - `chapters`: je Kapiteltitel die Kamerabewegungen (`moves`) reihum, das Verhalten der Farben (`colour`), der Stil des
@@ -2005,7 +2006,11 @@ in `tests/test_stageplan.py` einzeln geprüft:
   eine Szene in Sekunden flach.
 - Ein Foto mit Menschen: Seine Personen bleiben die des Fotos selbst (`facekeep.py`), die KI nimmt 0,68 bis 0,76 von
   dem, was um sie herum liegt, und am Ende wird es in einem Zug übermalt (Stärke 1 für 3,2 s) – weich übergeben,
-  lösten sich seine Menschen in fremde Gesichter auf. Ein Foto ohne Menschen wird mit 0,6 bis 0,72 genommen.
+  lösten sich seine Menschen in fremde Gesichter auf. Die Personen bleiben ab dem Moment, in dem das Foto gewählt wird,
+  und bis es steht, nimmt die KI nur 0,15 – später geschützt oder mit 0,3 zeigten sich eine halbe Sekunde lang fremde
+  Gesichter, während das Foto kam. Bei der Übergabe blenden die geschützten Personen innerhalb einer Sekunde aus, statt
+  sofort zu verschwinden. Wo der Schutz nicht alle findet (unscharf, vom Bildrand angeschnitten), hält `gentle` die KI
+  bei 0,34: Wer nicht gefunden wurde, bleibt er selbst. Ein Foto ohne Menschen wird mit 0,6 bis 0,72 genommen.
 - Die Kamera fährt nur hinein, langsam. Ein Hochkant-Foto steht ganz in einem breiten Bild zwischen gemalten Seiten.
 - Ein Motiv nennt sein Medium zuerst und dessen Spuren zuletzt, und kein Stil des Modells liegt darauf. Ein Motiv,
   das acht Sekunden oder länger steht, wird in seiner Mitte neu gesehen: andere Sicht, andere Bewegung.
