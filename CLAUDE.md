@@ -53,6 +53,9 @@ command line for now, #231) via `dream-cloud`.
   `tests/js/director.test.mjs`) says what to set, the stage (`apDirect` in `static/index.html`) does it and leaves
   alone what a hand holds. Which input the autopilot keeps and what it does with an empty one is `static/apinput.js`.
   A new feature the autopilot should play gets its place in the director's chapter, never a dice roll in the stage.
+  #374: a drop is staged – in a break the director's `step` gets `brk` (the chapter stands, `sparse` thins the
+  picture out), `dropAhead` names what a big drop brings so the stage paints its still ahead (`apReady`), and
+  `drop(now, { big })` turns to the next part or chapter, which the stage cuts in (`dropCut`); a short drop is an accent.
   #367: it looks at its own picture – `static/apsight.js` (pure: measures of a small picture, a tracker with flags,
   advice; `tests/js/apsight.test.mjs`; its thresholds are measured on the live dream, not on painted pictures), read
   back beside the drawing (`view.pixels(…, 'sight')`) and averaged down; the stage acts on the advice in "Dream only"
@@ -70,6 +73,42 @@ command line for now, #231) via `dream-cloud`.
   gets its entry in `AP_MARKS`. #371: the window "Direction" (`/director`, `static/directorwin.html`, its rules pure
   in `static/directorview.js`) only listens to that message and sends commands; how the autopilot does a look is
   explained by `director.explain_request` (the stronger tier, gated by `explain_gate_of`; never a picture).
+- A music video (`musicvideo.py`, a command-line tool beside Dream – offline, never live, no page): the song is read
+  ahead (`analyse`: numpy only – bars, sections, drops as the autopilot counts them, #374, drum hits, the owner's own
+  marks), a storyboard of shots on the bar grid (photo, dream, still, clip; a camera move, the way in, accents) is
+  planned by Claude as the director (`claude.ask`, tier "plan"; text only, never a picture) or by `plan_by_rule` –
+  `normalise` is the one gate –, and `Reel` makes every frame from what is there, so a preview is cut at any time. The
+  owner's pictures are shown as they are and dreamed on locally (`dream_keys`: every key from the picture itself, never
+  from the key before; a photo's faces are kept for the first part, `PROTECT`); the new pictures (`render.make_klein`:
+  FLUX.2 klein 4B, `models.KLEIN`; `render.make_stills`: SDXL in a batch) and the clips (Wan) are made on a pod of its
+  own by `musicvideo_cloud.py` ("dream-video", only with `--cap` and `--ok` after the owner's word, deleted after the
+  batch, at the cap, on stop and on errors) – only `jobs.json` (prompts, seeds, sizes) travels, never a picture of the
+  owner's, never the song. A video's folder (song, pictures, brief, storyboard, prompts, results) is the owner's and
+  never in this repository; tests use an invented song and invented pictures (`tests/test_musicvideo.py`).
+  A trial beside it: `scripts/slow_stage.cjs` films the real stage with the autopilot for a song in slow motion – the
+  page's clock is held and stepped a video frame at a time, the stage hears the song's spectrum at that time, and a
+  plan (`--plan`: breaks, chapters in the director's format with their second, cues) is the song known ahead; the
+  stage's own functions are out of reach, so everything goes through its controls, the wish field and the control line.
+  Two switches of the renderer belong to it: `DREAM_KEEP_FACES` (`facekeep.py`: the faces of the picture the stage
+  sent, found by Vision on this Mac, are laid over the painted one – or, with `people` in its file, the whole persons by
+  Vision's person segmentation, so only what lies around them is dreamed; no PyTorch, nothing stored) and `DREAM_KLEIN`
+  (`render.klein_dream`: a worker paints the stage's pictures with FLUX.2 klein, its stills too – `render.klein_still`;
+  `dream-cloud` hands the switch to a cloud worker, and the script's `--paint` asks that worker instead of the Dream
+  that serves the page). A plan, its photos and its frames are
+  the owner's and never in this repository.
+  #381: a whole video from the stage – `stageplan.py` (pure) turns the storyboard and the analysis into the plan
+  (`build`: motifs and photos on the bar grid, a photo's steps into the dream and its hand-over, second views, accents;
+  every rule was measured on the stage and is tested one by one in `tests/test_stageplan.py` – a new finding becomes a
+  rule there, never a line for one song), `check` is its one gate (no person in a motif while only the photos' people
+  may appear, no hand-over on a picture change, no piece ending in a photo), `sections` cuts the song where a motif
+  begins. What belongs to one song is the video's own brief `stage.json` (look, media, motifs written anew, what a
+  photo needs, a title) – never a table in the code. `stagefilm.py` does the files and the processes: the photos as the
+  stage gets them, an upright photo's painted sides (the one place that paints, through `render.journey_key`), a Dream
+  of its own for the filming (its folders in the video's `work/stage/sandbox/`, started and stopped by its process id,
+  never the owner's), takes and rounds, the join with a seam per take (two takes of one photo are laid onto each other:
+  phase correlation, numpy only), the title (letters as a mask, Pillow only), the phone copy and the sheet. The commands
+  are `musicvideo.py stage-plan|stage-sides|stage-probe|stage-film|stage-join`. The harness stops with exit code 3
+  when a command cannot reach the stage (`tests/js/slowstage.test.mjs`).
 - #291: the new panel, a prototype beside the old one (`/console`, `static/console.html`, `console.js`, `console.css`; its
   rules pure in `static/consolecore.js` – `tests/js/consolecore.test.mjs`): the picture (the output window in a frame),
   looks on pads (`looks.py`: four fixed looks that set only the sliders and the camera, own looks in the config folder;

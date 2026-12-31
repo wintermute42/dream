@@ -334,6 +334,27 @@
           waves: differ(plain, waves).mean, wavesOn: differ(waves, wavesOn).mean, unlike: Math.min(differ(water, grid).mean, differ(grid, waves).mean, differ(water, waves).mean, differ(sheet, grid).mean),
           kept: eOff.every(x => eRing.includes(x)), dark: differ(off, dark).mean, passing: differ(off, passing).mean };
       }
+      // #354: shadow patterns – the light through a stencil: each pattern its own, the near square catches it otherwise
+      // than the far wall would, a face keeps itself, and without the depth light there is none
+      {
+        const g = (kind, o = {}) => ({ ...lamps, src: [0.5, 0.32, 0.95, 0], gobo: [kind, 1, 0.5, 1], gobo2: [0.3, 0.1, 0, 0], ...o });
+        const plain = await shown(flat, lamps, bmp), kinds = [];
+        for (let k = 0; k < 6; k++) kinds.push(await again(g(k)));
+        const moved = await again(g(0, { gobo2: [0.55, 0.1, 0, 0] }));
+        const fm = canvas(W2, H2); { const c = fm.getContext('2d'); c.fillStyle = 'rgb(20,128,128)'; c.fillRect(0, 0, W2, H2); }
+        const flatRoom = await createImageBitmap(fm), wallPlain = await shown(flat, lamps, flatRoom), wall = await again(g(0));
+        await shown(flat, lamps, bmp);
+        const faces = [0.5, 0.5, 0.15, 0.2, ...Array(12).fill(0)], faced = await again(g(0, { faces })), bare = await again({ ...lamps, faces });
+        const lines = await shown(flat, { ...drawnLines, k: 0 }, bmp), linesG = await again({ ...drawnLines, k: 0, gobo: [0, 1, 0.5, 1], gobo2: [0.3, 0.1, 0, 0] });
+        const box = (px, x0, x1, y0, y1) => { const out = []; for (let y = Math.round(y0 * H); y < y1 * H; y++) for (let x = Math.round(x0 * W); x < x1 * W; x++) { const i = (y * W + x) * 4; out.push(px[i], px[i + 1], px[i + 2], 255); } return out; };
+        // how far the shadows of the pattern on a place differ between two rooms (the pattern's share of the light, in %)
+        const shade = (a, a0, b, b0) => { let t = 0, n = 0; for (let i = 0; i < a.length; i += 4) { const r = (a[i] + 1) / (a0[i] + 1), q = (b[i] + 1) / (b0[i] + 1); t += Math.abs(r - q) * 100; n++; } return Math.round(t / n * 100) / 100; };
+        const sq = p => box(p, 0.4, 0.6, 0.35, 0.65), side = p => box(p, 0.02, 0.3, 0.1, 0.9);
+        report.gobo = { seen: Math.min(...kinds.map(k => differ(plain, k).mean)), apart: Math.min(...kinds.flatMap((a, i) => kinds.slice(i + 1).map(b => differ(a, b).mean))),
+          moved: differ(kinds[0], moved).mean, near: shade(sq(kinds[0]), sq(plain), sq(wall), sq(wallPlain)), far: shade(side(kinds[0]), side(plain), side(wall), side(wallPlain)),
+          face: differ(sq(faced), sq(bare)).mean, open: differ(sq(kinds[0]), sq(plain)).mean, unlit: differ(lines, linesG).mean,
+          dark: sum(at(plain, 0.15, 0.5)) / 3, mean: [plain, kinds[0]].map(p => { let t = 0; for (let i = 0; i < p.length; i += 4) t += p[i] + p[i + 1] + p[i + 2]; return t / (p.length / 4) / 3; }) };
+      }
       const faced = await shown(flat, { ...drawnLines, faces: [0.5, 0.5, 0.5, 0.5, ...Array(12).fill(0)] }, ball);
       const eLined = lines(await shown(e, { ...drawnLines, p: 0.3 }, bmp));
       report.lines = { turns, mean: differ(off, lined).mean, bare: differ(off, bare).mean, moved: differ(lined, later).mean, face: differ(off, faced).mean, wall,

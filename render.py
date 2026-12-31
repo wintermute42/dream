@@ -17,6 +17,7 @@ import torch
 from PIL import Image, ImageOps
 
 import config
+import facekeep
 import models
 import styleloras
 import styles
@@ -688,6 +689,11 @@ def preload(keys) -> None:
     """DREAM_PRELOAD (the cloud GPU): the models are loaded at the start – #238: beside the server, which answers
     meanwhile and tells how far the load is (downloading, loading, compiling)."""
     def run():
+        if KLEIN_LIVE:                                # the music video's trial: klein is there before the worker is ready
+            try:
+                _klein_pipe()
+            except Exception as e:
+                print(f"loading klein failed: {e!r}", flush=True)
         for key in keys:
             model_state.update(loading=key, first=not _in_cache(models.MODELS[key][0]))
             try:
@@ -743,6 +749,15 @@ def use_model(key) -> str:
 
 
 def dream(key, img, prompt, strength, steps, seed, pose=None, pose_scale=0.8, edges=0.0, look=None, near=None, near_scale=0.5, **drift):
+    if facekeep.FILE:                                  # the music video's trial: the input's faces stay (facekeep.py)
+        out, used = _dream(key, img, prompt, strength, steps, seed, pose, pose_scale, edges, look, near, near_scale, **drift)
+        return facekeep.apply(img, out), used
+    return _dream(key, img, prompt, strength, steps, seed, pose, pose_scale, edges, look, near, near_scale, **drift)
+
+
+def _dream(key, img, prompt, strength, steps, seed, pose=None, pose_scale=0.8, edges=0.0, look=None, near=None, near_scale=0.5, **drift):
+    if KLEIN_LIVE:                                     # the music video's trial: see klein_dream
+        return klein_dream(img, prompt, strength, steps, seed, **{k: drift[k] for k in ("seed2", "st", "prompt2", "pt") if k in drift}), key
     key = use_model(key)
     if near is not None and not guide_ready(key):
         near = None
@@ -817,6 +832,12 @@ def make_picture(key, prompt, w, h, seed, refine=True, steps=4, rest=None):
     """One picture from text: 4 steps at the live size, then a light pass at 1.5× size for detail.
     #160: steps=1 for a quick sketch (a Dreamy Eyes mask) that holds the stage only a moment.
     #352: rest(seconds) – called after each pass with the time it held the graphics card (see `gentle`)."""
+    if KLEIN_LIVE:                                     # the music video's trial: a klein worker paints the stills too
+        t0 = time.time()
+        img = klein_still(prompt, w, h, seed, refine)
+        if rest:
+            rest(time.time() - t0)
+        return img
     key = key if _ready(key) else (model_state["active"] or key)
     key = key if key in models.MODELS else "sd-turbo"
     t = _maker(key)
@@ -1458,6 +1479,180 @@ def make_zimage(prompt, seed, step=None, size=None, look=None):
         del p, embeds
         _free_memory()
     return img.convert("RGB")
+
+
+# ---------- the music video's painters (musicvideo.py): many pictures, each model loaded once ----------
+def make_klein(jobs, emit=None, size=None) -> list:
+    """Pictures by FLUX.2 [klein] 4B (models.KLEIN) for a list of (prompt, seed). Its text encoder reads every prompt
+    first and goes; then the transformer paints them one after the other – never both at once, each loaded once for
+    all pictures. emit(i, picture) as each is done (nothing is kept then: returns []); without it the pictures come
+    back as a list."""
+    from diffusers import Flux2KleinPipeline
+    K = models.KLEIN
+    w, h = size or K["size"]
+    w, h = w // 16 * 16, h // 16 * 16                  # the transformer reads 16 px patches
+    dt = torch.bfloat16 if device in ("mps", "cuda") else torch.float32
+    with _load_lock:
+        enc = Flux2KleinPipeline.from_pretrained(K["repo"], transformer=None, vae=None, torch_dtype=dt)
+    embeds = []
+    try:
+        with gpu_lock, torch.no_grad():
+            enc.text_encoder.to(device)
+            for prompt, _ in jobs:
+                embeds.append(enc.encode_prompt(prompt=prompt, device=device)[0].to("cpu"))
+    finally:
+        del enc
+        _free_memory()
+    with _load_lock:
+        p = Flux2KleinPipeline.from_pretrained(K["repo"], text_encoder=None, tokenizer=None, torch_dtype=dt)
+    p.set_progress_bar_config(disable=True)
+    out = []
+    try:
+        with gpu_lock:
+            p.to(device)
+        for i, (_, seed) in enumerate(jobs):
+            with gpu_lock, torch.no_grad():
+                img = p(prompt_embeds=embeds[i].to(device), width=w, height=h, num_inference_steps=K["steps"],
+                        guidance_scale=K["guidance"], generator=torch.Generator(device="cpu").manual_seed(seed)).images[0]
+            img = img.convert("RGB")
+            if emit:
+                emit(i, img)
+            else:
+                out.append(img)
+    finally:
+        del p, embeds
+        _free_memory()
+    return out
+
+
+# The music video's trial (slow stage, scripts/slow_stage.cjs): a worker started with DREAM_KLEIN=noise|ref paints every
+# picture of the stage with FLUX.2 [klein] instead of the model the stage names – to see how the dream would look with
+# it. "noise": the picture before is noised to the transformation's share and painted on from there (as the Turbo
+# models do; the share is where the flow's time begins, after the scheduler's shift). "ref": the picture before is the
+# model's reference picture and the prompt paints anew (the transformation is not read). Slow: never for a live show.
+# Such a worker loads klein before it says it is ready and paints the stills of /make with it too (klein_still).
+KLEIN_LIVE = os.environ.get("DREAM_KLEIN", "")
+try:                                                   # DREAM_KLEIN_GAIN: the transformation's share times this (a flow
+    KLEIN_GAIN = float(os.environ.get("DREAM_KLEIN_GAIN") or 1)   # model changes less at the same share than a Turbo model)
+except ValueError:
+    KLEIN_GAIN = 1.0
+_klein: dict = {}
+
+
+def _klein_pipe():
+    if "p" not in _klein:
+        from diffusers import Flux2KleinPipeline
+        dt = torch.bfloat16 if device in ("mps", "cuda") else torch.float32
+        with _load_lock:
+            p = Flux2KleinPipeline.from_pretrained(models.KLEIN["repo"], torch_dtype=dt)
+        p.set_progress_bar_config(disable=True)
+        with gpu_lock:
+            p.to(device)
+        _klein.update(p=p, words={})
+    return _klein["p"]
+
+
+def _klein_words(p, prompt):
+    words = _klein["words"]
+    if prompt not in words:
+        if len(words) > 64:
+            words.clear()
+        words[prompt] = p.encode_prompt(prompt=prompt, device=device)[0]
+    return words[prompt]
+
+
+def klein_dream(img, prompt, strength, steps, seed, seed2=None, st=0.0, prompt2=None, pt=0.0, way=None):
+    """One picture of the dream by FLUX.2 [klein]: from the picture before (img), in its size."""
+    from diffusers.pipelines.flux2.pipeline_flux2_klein import compute_empirical_mu
+    way = way or KLEIN_LIVE
+    p = _klein_pipe()
+    w, h = max(16, img.width // 16 * 16), max(16, img.height // 16 * 16)
+    src = img.convert("RGB").resize((w, h)) if (w, h) != img.size else img.convert("RGB")
+    steps = max(1, min(int(steps), 8))
+    with gpu_lock, torch.no_grad():
+        words = _klein_words(p, prompt)
+        if prompt2 and pt > 0:
+            words = torch.lerp(words, _klein_words(p, prompt2), float(pt))
+        gen = torch.Generator(device="cpu").manual_seed(seed)
+        args = dict(prompt_embeds=words, width=w, height=h, guidance_scale=models.KLEIN["guidance"], generator=gen)
+        if way == "ref":
+            out = p(image=src, num_inference_steps=max(steps, models.KLEIN["steps"]), **args).images[0]
+        else:
+            x0 = p._encode_vae_image(p.image_processor.preprocess(src, height=h, width=w).to(device, p.vae.dtype), gen)
+            noise = torch.randn(x0.shape, generator=gen, dtype=torch.float32)
+            if seed2 is not None and st > 0:
+                noise = _slerp(noise, torch.randn(x0.shape, generator=torch.Generator(device="cpu").manual_seed(seed2),
+                                                  dtype=torch.float32), st)
+            noise = noise.to(x0.device, x0.dtype)
+            # the scheduler shifts the times: choose them so the first, shifted, is the transformation's share
+            share = min(max(float(strength) * KLEIN_GAIN, 0.02), 1.0)
+            mu = compute_empirical_mu(image_seq_len=x0.shape[2] * x0.shape[3], num_steps=steps)
+            first = 1.0 if share >= 1 else 1 / (1 + math.exp(mu) * (1 / share - 1))
+            sigmas = [first * (steps - i) / steps for i in range(steps)]
+            p.scheduler.set_timesteps(sigmas=sigmas, mu=mu, device=device)
+            at = float(p.scheduler.sigmas[0])            # where the flow really begins
+            out = p(latents=(1 - at) * x0 + at * noise, num_inference_steps=steps, sigmas=sigmas, **args).images[0]
+    out = out.convert("RGB")
+    return out if out.size == img.size else out.resize(img.size)
+
+
+def klein_still(prompt, w, h, seed, refine=True):
+    """One picture from text by FLUX.2 [klein], for a klein worker's /make: at 1.5× the size where make_picture
+    refines (no second pass – klein paints the detail at once), never above about 2.4 megapixels."""
+    p = _klein_pipe()
+    f = min(1.5, math.sqrt(2.4e6 / (w * h))) if refine else 1.0
+    w, h = max(16, int(w * f) // 16 * 16), max(16, int(h * f) // 16 * 16)
+    with gpu_lock, torch.no_grad():
+        out = p(prompt_embeds=_klein_words(p, prompt), width=w, height=h, num_inference_steps=models.KLEIN["steps"],
+                guidance_scale=models.KLEIN["guidance"], generator=torch.Generator(device="cpu").manual_seed(seed)).images[0]
+    return out.convert("RGB")
+
+
+def make_stills(jobs, emit=None, size=None, look=None) -> list:
+    """make_still for a list of (prompt, seed), without references: the base model paints the first part of every
+    picture and goes, then the refiner finishes them – each loaded once for all pictures. look: (words, negative).
+    emit(i, picture) as in make_klein."""
+    from diffusers import StableDiffusionXLImg2ImgPipeline, StableDiffusionXLPipeline
+    S = STILL
+    w, h = size or S["size"]
+    words, negative = look or (S["words"], S["negative"])
+    n = S["steps"]
+
+    def full(prompt):
+        return f"{prompt}, {words}" if words else prompt
+    base = _still_pipe(StableDiffusionXLPipeline, S["base"])
+    latents = []
+    try:
+        with gpu_lock:
+            base.to(device)
+        for prompt, seed in jobs:
+            with gpu_lock, torch.no_grad():
+                lat = base(**long_prompt(base, full(prompt), negative), width=w, height=h, num_inference_steps=n,
+                           denoising_end=S["high_noise"], guidance_scale=S["guidance"],
+                           generator=torch.Generator(device="cpu").manual_seed(seed), output_type="latent").images
+            latents.append(lat.to("cpu"))
+    finally:
+        del base
+        _free_memory()
+    refiner = _still_pipe(StableDiffusionXLImg2ImgPipeline, S["refiner"])
+    out = []
+    try:
+        with gpu_lock:
+            refiner.to(device)
+        for i, (prompt, seed) in enumerate(jobs):
+            with gpu_lock, torch.no_grad():
+                img = refiner(**long_prompt(refiner, full(prompt), negative), image=latents[i].to(device),
+                              num_inference_steps=n, denoising_start=S["high_noise"], guidance_scale=S["guidance"],
+                              generator=torch.Generator(device="cpu").manual_seed(seed)).images[0]
+            img = img.convert("RGB")
+            if emit:
+                emit(i, img)
+            else:
+                out.append(img)
+    finally:
+        del refiner, latents
+        _free_memory()
+    return out
 
 
 def make_restyle(img, prompt, seed, look, figures=None, style=None, step=None, control=None, over=None, lora=None):

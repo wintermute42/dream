@@ -45,6 +45,7 @@ The whole interface is available in English and German (switch **DE | EN** at th
 - [Output on a projector or second monitor (16:9)](#output-on-a-projector-or-second-monitor-169)
 - [As a source in Resolume (Syphon)](#as-a-source-in-resolume-syphon)
 - [Recording what the audience sees](#recording-what-the-audience-sees)
+- [A music video from a song and your own pictures](#a-music-video-from-a-song-and-your-own-pictures)
 - [Room light (WLED)](#room-light-wled)
 - [Hue lamps dream along](#hue-lamps-dream-along)
 - [Star projectors dream along](#star-projectors-dream-along)
@@ -387,6 +388,15 @@ together with the GPU, which makes the run itself a little slower than usual. On
   phrase. Below the level meter the four dots show the beat in the bar (the big one is the one; pale: beat held
   through a break), and next to them how sure Dream is: “Beat 90 % sure · the one 60 % · phrase 8 bars (80 %)”.
   The beat counter and the autopilot's phrases follow the bars it found.
+- **Breaks and drops in electronic music** (#377, measured on real tracks): what a usual beat sounds like is learned
+  from the music before a break, never from the beats that fade into it – so a lone soft kick in the break is no drop,
+  only a kick as strong as before with the bass back. A drop that comes in quieter than the music before the break
+  (the bass back, a kick with it) is told one beat later, still naming the one it came on. A bass line that comes in
+  under a dry kick is no endless break: after 8 bars of full bass the break ends. In a break, the beat holds its place
+  (hi-hats on the off-beat do not move it), and Dream expects the drop on the next phrase line, 8 bars after the break
+  began (then every 8 bars): the line under the level meter says “drop expected in 3 bars”. Limits: a break where only
+  the melody stops and the bass goes on is no break here; a single heavy boom in the middle of a break can still count
+  as a drop. Without a beat (calm music, speech) nothing changes: no beat, no break, no drop.
 - **Snap changes to the beat** (Music card, also for Dream Control on the phone): **Bar** (the default) lets a scene
   change (“Next scene”, the autopilot's scenes), “roll effects anew” and the like wait for the next one; **Beat** for
   the next beat, **Phrase** for the start of the next phrase, **Off** acts at once. A press just after the one (up to
@@ -636,6 +646,27 @@ colour change – **nothing in the picture moves or bends, so a face stays the f
     the way is.
   - **Autopilot** (with “Include the depth effects”): each chapter has its way of the light, or none, and a variation
     may change it (#366). A way you choose by hand stays until the chapter's next change.
+- **Shadow patterns** (#354, the slider `depth_gobo` with the choice **Pattern of the shadows** `depth_gobo_look` below
+  it; off by default; also a MIDI, sensor and knob target): the depth light falls through a stencil, as before a
+  spotlight. **▤ Stripes** (slats), **▦ Window** (panes and bars), **❦ Leaves** (light through a canopy), **✺ Rays**
+  (a crown of rays from above), **⁘ Dots** or **≈ Water** (light through moving water) throw their shadows over the
+  motif; where the stencil lets light through, the picture gets a little brighter in the lamps' colour. **As the style
+  world** (the default) takes the world's own: stripes in classic, water in the deep sea and the aurora, leaves in ink,
+  smoke and organic, a window in engraving and geometry, rays in fractal and yantra, dots in mushrooms.
+  - **It lies in the room:** the stencil hangs in front of the motif and above it. What is nearer catches the pattern
+    smaller and shifted, so it bends over a body and breaks at its edge instead of lying flat on the picture; far from
+    the stencil its edges get softer. A surface that turns away catches a little less.
+  - **On the beat** it wanders a quarter of its cell or turns a little (wander, turn, wander, turn back – it stays where
+    it was) and glides there in about a third of a second; at most one step a beat, every second beat below 0.75 × of
+    **Tempo of the light**, and never more than about two a second. A **drop** makes it larger, the next drop smaller
+    again. Without music it drifts on slowly and steps every 4 s (shorter or longer with the tempo).
+  - **No flicker:** only the pattern moves – the brightness of the whole picture stays the same on every beat.
+  - **A face stays clear:** on a face found by Vision the shadows keep only a quarter of their strength.
+  - **Greyed** while the depth light (the first slider) is at 0 or the stage draws without the graphics card: the
+    pattern is the depth light's. It goes with all movements of the light and with the patterns along the contours
+    (those lie over the shadows). Another pattern fades out first, then the new one comes.
+  - **Autopilot** (with “Include the depth effects”): in chapters with the calm ways of the light – circling, breathing,
+    water light – it raises the shadow patterns a little (25–60 %), in the world's pattern you chose.
 - **Faces stay nearly free:** Dream looks for faces with Apple's Vision, on this Mac only, and takes the patterns back to a
   fifth there. It keeps nothing but their place in the picture (up to four). Where the picture has fine detail, such as
   eyes and hair, the patterns step back as well.
@@ -932,9 +963,22 @@ trails are only used when ticked.
   psychedelic words in the prompt. A break does not switch the character to calm at once.
 - **Motifs & playlists:** the motifs are the scenes of all your playlists (the built-in ones, your own, the AI's);
   the autopilot takes one playlist after the other, so the themes change. While it directs, the playlist itself rests
-  (“Playlist: off”) – its scenes would change the motif in the middle of a chapter. A **drop** brings the chapter's
-  next variation at once. Choose a playlist yourself and it runs as you chose it for its two minutes; then the next
+  (“Playlist: off”) – its scenes would change the motif in the middle of a chapter. A drop is staged (see below).
+  Choose a playlist yourself and it runs as you chose it for its two minutes; then the next
   three chapters take their motifs from it.
+- **Drops are staged** (#374): in a **break** the chapter stands still (no variation is used up before the drop) and
+  the picture thins out – fewer effects, less depth light, a quieter camera, less transformation – while a slow pull
+  inwards tightens towards the expected drop. Meanwhile Dream paints the still the drop will bring in the background:
+  the chapter's next variation, or the next chapter when this one is past its middle or in its last part. On a **big
+  drop** (after a break of six bars or more) that still is cut in on the beat, with one push of the camera and the
+  drop's one flash of the room light, and the chapter's arc peaks for a few seconds; the dream goes on from that still.
+  A **short drop** is only an accent (the effects turn, the transformation jumps briefly) and changes nothing else.
+  Liveliness leads: calm thins out hardly at all and fades the still in over about a second and a half instead of
+  cutting; wild cuts hard. The still is painted only in “Dream only” – with the camera, a picture or a video the drop
+  works through light, effects and the camera (and, as before, may bring the dream back). If the drop never comes,
+  the picture fills up again softly and the still waits for the next break. A hand on a control wins as always: with
+  the motif held, the still is a new take of the motif that shows. A new section of the music turns to the next
+  variation only outside a break and not right after a drop. Without music nothing of this happens.
 - **Input:** it stays in the dream. At most once per chapter, in a calm part, something that is there comes for half
   a minute – a clip of the style world shown or of the library, a picture of the gallery, the camera or the light
   trails if ticked – and then the dream goes on seamlessly out of that picture, without a restart. It makes no
@@ -1658,6 +1702,251 @@ the panel, and no sign of the recording, is ever in the picture. Press the butto
   measurement (sd-turbo, 512 px, square, Retina, M-series Mac; four pairs of 40 s, alternating) the AI made 2.72
   pictures/s with a 1080p recording and 2.80 without: about 3 % fewer, the size of the spread between runs. The
   stage kept drawing every frame, and the files had exactly 30 frames per second.
+
+<sub>[↑ Contents](#contents)</sub>
+
+## A music video from a song and your own pictures
+
+`musicvideo.py` makes a video for one song – offline, never live. The live autopilot hears the music as it comes; a
+video knows the whole song before its first picture: the song is read ahead (tempo, bars, breaks, drops, drum hits), a
+director writes a storyboard bar by bar, the pictures and clips are made without hurry, and the cut puts them on the
+song's own track, frame-accurate (24 frames per second, 1920 × 1080, H.264 with the song as AAC). It is a
+command-line tool beside Dream, not a page.
+
+**The folder.** One folder per video, anywhere outside Dream's code: `music/` (the song), `pictures/` (your own
+pictures); Dream adds `work/` and `out/`. A `video.json` in it may hold the brief (`"brief"`: what the video is
+about, in your words), moments to react to (`"marks": "2:04, 2:56-3:04"`), the tempo (`"bpm"`) and other names for
+the four folders. Nothing of a video – song, pictures, storyboard, prompts – ever belongs into the repository.
+
+**The steps**, each `uv run python musicvideo.py <step> --dir FOLDER`:
+
+1. `analyse` – the song's map: tempo, the bars, every part (intro, groove, gap, break, outro), the drops (a groove
+   after a break; big after six bars without the kick, as the autopilot counts), the drum hits and your moments. It
+   reads the signal – it does not hear: check the printed map against the song once.
+2. `pictures` – lists your pictures: size and where faces are (Apple's Vision on this Mac; nothing is sent anywhere).
+   `--told file.json` adds what each shows (`[{"file", "what", "mood", "crop"}]`) for the director to read; Dream
+   itself never describes a picture.
+3. `plan` – the storyboard. Claude directs (one request of the tier “plan”, a few cents, booked like every request –
+   see [Claude](#claude); it reads the brief, the song's map and the descriptions, never a picture); without Claude, or
+   with `--rule`, a plain rule plans. Whatever was planned goes through one gate that only lets through what the cut
+   can make. `work/story.txt` is the storyboard to read, `work/story.json` the one to edit by hand – `check` sends it
+   through the gate again.
+4. `draft`, then `cut --preview` – a quick picture (SD-Turbo) for every new picture, and a small video with time, bar
+   and shot written into the picture: the whole cut on the music, before anything costs time or money. A picture or
+   clip that is not made yet shows as its draft or as a card with its prompt, a dream not painted yet as a soft blur.
+5. `wings` and `dream` – on this Mac with SDXL-Turbo: the sides of upright pictures, and the key pictures of every
+   dream (one per beat; what is painted is kept, a second run only paints what is missing).
+6. `musicvideo_cloud.py plan|run|status|stop --dir FOLDER` – the new pictures (FLUX.2 klein and SDXL, each in two or
+   three variants) and the clips (Wan 2.2) on a rented GPU. `plan` names the estimate; `run` starts a pod of its own
+   (“dream-video”) only with `--cap USD` and `--ok`, and the pod is deleted when the batch is done, at the cap, on
+   `stop` and on any error. **Only `work/jobs.json` travels: prompts, seeds and sizes – never one of your pictures,
+   never the song.** While the pod paints, a sheet of the clips' start pictures appears in `work/sheets/`; a
+   `work/picks.json` (`{"shot": variant}`) put there before the pictures are done says which variant each clip starts
+   from (without it the pod waits up to ten minutes, then takes the first).
+7. `choose` (the picked variants become the cut's pictures; `sheet` shows all of them), `smooth` (in-between frames
+   for the clips, with RIFE if installed) and `cut` – the video in `out/`. `cut --from 180 --to 200` cuts a part.
+
+**What a shot can be:** one of your pictures, shown as it is with a slow camera move (an upright one whole between
+dreamed sides, or with the camera travelling along it); a dream that grows out of the picture before it – painted
+over further and further, or arriving on the next shot's picture; a new painted picture; a clip, slowed down to fill
+its shot. Shots come with a cut, a crossfade, through black, or – once, on the biggest drop – with a flash; accents
+are a short pulse or another picture shining through for half a second. Nothing else: the cut, the camera and the
+pictures carry the video.
+
+**Faces.** A face in one of your pictures is never painted while the picture is shown. In the dream after it the
+faces stay the photo's own for the first half (at least four seconds), then the dream may change them. Faces are only
+kept where Vision found them (`work/pictures.json`, `"faces"` as shares of the picture) – look at the preview.
+
+**Limits.** At most 70 new pictures and 12 clips per video. The dream's key pictures are 1024 × 576, the new
+pictures 1536 × 864 (klein) and 1344 × 768 (SDXL), the clips about 960 × 544: all are enlarged to 1920 × 1080. The
+pod's times and prices are estimated, not measured – the cap holds whatever it really costs. The tests
+(`tests/test_musicvideo.py`) use an invented song and invented pictures, a fake pod and no model.
+
+### The stage itself, in slow motion (a trial)
+
+`scripts/slow_stage.cjs` films Dream's real stage with the autopilot for one song, frame by frame: the look of a live
+show, with more AI pictures per second than any machine paints live, and with the song known ahead. It opens the stage
+(`/?stage=1`) in a headless Chrome, holds the page's clock (time, animation frames, timers) and moves it on by one
+video frame at a time; in place of the microphone the stage hears the song's spectrum at the clock's time. Every frame
+is a JPEG; ffmpeg joins them and lays the original track under them.
+
+```
+PORT=7860 node scripts/slow_stage.cjs <path to playwright> --song song.mp3 --out frames \
+    [--from 0] [--to S] [--fps 30] [--wait 900] [--lead 8] [--size 1920x1080] \
+    [--reset name=value,…] [--set id=value,…] [--pin id=value,…] [--plan plan.json] [--log status.tsv] [--watch id,…] \
+    [--paint ws://127.0.0.1:7861]
+```
+
+- `--wait` are the real milliseconds after every frame: the longer, the more pictures the AI paints per second of
+  video (measured on an M2 Max with SDXL-Turbo at 1792 × 1024: 900 gives about 5.6 pictures and takes 28 s per second
+  of video). `--lead`: seconds the stage hears before the first frame.
+- `--set` sets controls of the stage once at the start, as a hand does (their ids in `static/index.html`; a checkbox
+  is 0 or 1) – the autopilot leaves a control a hand touched alone for a minute or two. `--reset` changes settings (by
+  their names, e.g. `style=,body_amt=0`) over the control line as Dream itself does: what the sandbox remembers of an
+  earlier run goes, and the control stays the autopilot's. `--pin` holds a control before every frame, whatever the
+  autopilot sets: `id=value`, `id<=value` (a cap) or `id==value` (what the music and the body add to that slider by
+  themselves stays away too). A pin is no hand: the moment it goes, the control is the autopilot's again.
+- `--plan` is the song known ahead, a JSON file: `breaks` (`[{"from": s, "to": s}]` – the beat tracker tells the break
+  at its first second and the drop at its last, its own guesses are left out), `chapters` (the director's chapter
+  format, each with `at` in seconds: wished at that second, and the stage's question for planned chapters is answered
+  from this list instead of by a language model; the chapter at a break's end goes along with the one before it, so the
+  drop cuts it in) and `cues` (`[{"at": s, …}]`: `picture` – a file as the input "Picture" –, `input`, `set`, `pin`,
+  `cmd` – a command as a panel sends it, e.g. `{"flash": 0.1}` –, `write` – a small JSON file beside the plan –,
+  `click`, `eval`). A run that begins in the middle (`--from`) starts in the state the plan has left there: its last
+  picture and input, and what is pinned, set and written by then.
+- `--log` writes the stage's status once a second of the song (music, beat, the autopilot's line, the input, the
+  stills it asked for, where the camera of the input "Picture" stands), `--watch` adds the values of controls.
+
+Run it against a Dream of its own (own folders, own port) with no language model in reach, and switch off what the
+server does by its own clock (`world_auto`): only the page's clock is held. The stage's functions cannot be called
+from outside – everything goes through its controls, the wish field and the control line. A run whose commands
+cannot reach the stage stops with exit code 3: when `--reset` or a cue's command finds no control line, or when the
+stage's own control line stays down for five seconds of the song (`tests/js/slowstage.test.mjs`, with a stand-in for
+the stage; it needs Playwright and is skipped without).
+
+Two switches of the renderer belong to the trial. `DREAM_KEEP_FACES=<file>` (`facekeep.py`, this Mac only): before
+every picture the renderer reads `{"amt": 0…1}` from the file and lays the faces of the picture the stage sent – found
+by Apple's Vision, their place only – softly over the painted one, so a person in an input photo stays that person
+while everything around is dreamed; with `"people": 0…1` in that file the whole persons stay as the photo shows them
+(Vision's person segmentation: their outline, a little wider, softly) and only what lies around them is dreamed; nothing
+is stored. `DREAM_KLEIN=noise|ref` lets a worker paint every picture of
+the stage with FLUX.2 klein instead of the model the stage names (`noise`: from the picture before, noised to the
+transformation's share; `ref`: the picture before as the model's reference) – slow, for a look at how the dream would
+be with it, and not yet tried with the real model. Such a worker loads klein before it says it is ready and paints the
+stage's stills with it too; `DREAM_KLEIN_GAIN` multiplies the transformation's share (a flow model changes a picture
+less at the same share). For a cloud GPU, set both in front of `dream-cloud start`: they go along to the worker. With
+`--paint ws://127.0.0.1:7861` the slow stage asks its pictures and stills from that renderer (the cloud worker behind
+`dream-cloud`'s tunnel) instead of from the Dream that serves the page, which then needs no model of its own.
+
+One more trial switch belongs to the script: a file given with `--eval` may set
+`window.dreamTrial = { turn: { in: 3000, out: 1500 } }` (milliseconds). In "Dream only" the still that grounds a new
+motif then fades in over `in` while the still of the motif before lets go within `out`, so for a moment the dream
+itself turns the old picture into the new motif instead of two stills fading through each other. Without the switch
+the stage behaves as always; too long an `in` leaves the dream without a ground and the picture falls apart.
+
+### A whole video from the stage: plan, film, join
+
+The trial above became a way of its own: the storyboard of the song is turned into a plan for the stage, the stage is
+filmed piece by piece with the autopilot, and the pieces are joined onto the song. One song, one brief, a handful of
+commands – nothing of a song is in the code (`stageplan.py` plans, pure; `stagefilm.py` films and joins).
+
+```
+python musicvideo.py analyse  --dir FOLDER            # the song, read ahead (as above)
+python musicvideo.py pictures --dir FOLDER            # your pictures: sizes, faces
+python musicvideo.py plan     --dir FOLDER            # the storyboard: chapters, motifs, photos on the bar grid
+python musicvideo.py stage-plan  --dir FOLDER         # the stage's plan, through its gate; your photos prepared
+python musicvideo.py stage-sides --dir FOLDER         # upright photos: their sides painted once (this Mac, SDXL-Turbo)
+python musicvideo.py stage-probe --dir FOLDER         # 2 × 30 s filmed first: a photo with people, the biggest drop
+python musicvideo.py stage-film  --dir FOLDER         # the whole song, piece by piece (hours; it can be stopped)
+python musicvideo.py stage-join  --dir FOLDER         # the video, a copy for the phone, a sheet to look through
+```
+
+**The brief** is `stage.json` in the video's folder – everything that belongs to this one song. Every key is
+optional; without the file the rules alone plan.
+
+```json
+{
+  "look": "ink and gold leaf",
+  "media": [["Hand-tinted woodcut", "bold carved lines"], ["Gouache on black paper", "chalky strokes"]],
+  "only_photo_people": true,
+  "motifs": {"26": {"words": "A whale of folded maps breaching", "medium": ["Etching", "fine lines"]}},
+  "photos": {
+    "tower": {"sides": "cliffs and sea birds, nobody there", "bold_sides": true},
+    "crew":  {"around": "sails and gulls behind a table on deck"},
+    "quay":  {"more": "the ropes uncoil into sea snakes of ink"}
+  },
+  "chapters": {"Sails": {"moves": ["travel", "turn"], "colour": "vivid", "body": "gold"}},
+  "title": {"lines": ["PAPER", "HARBOUR"], "from": 0.3, "to": 8}
+}
+```
+
+- `look`: the video's look in a few words, at the end of a motif. `media`: the hand-made media the motifs take in turn
+  (a name for the front of the motif, its marks for the end) – one list for all, or one per chapter title; `[]`
+  switches them off. Without the key a turn of proven media on dark grounds is used.
+- `only_photo_people` (default on): the only persons of the video are those of your photos. The gate then refuses a
+  motif that names a person ("dancers", "a crowd", "faces"); shapes of light, silhouettes and things are fine, and
+  "without faces" or "nobody there" say the opposite.
+- `motifs`: a motif of the storyboard written anew, by its bar, optionally with a medium of its own.
+- `photos`: what one photo needs, named by a part of its file name – `sides` (what stands beside an upright photo;
+  never a figure), `bold_sides` (painted more freely: for a side that begins as plain sky or sand), `around` (what the
+  dream makes of the surroundings of a photo with people), `more` (other words than what the photo shows, and its
+  outlines lead less), `far` (people in it that are too small to be found: treat it as a photo with people), `gentle`
+  (it stays nearly as it is: a figure that is no person, or people the keeper does not all find), `material` (the photo stands as it is and the dream lies on
+  its figure as material, #345), `steps` (`[[seconds, "file"]]`: pictures in `work/stage/photos/` that take the photo's
+  place while it stands).
+- `chapters`: per chapter title the camera `moves` in turn, the `colour` behaviour, the model `style` for its photos
+  and the `body` look of its accents (`""`: none). `layers`: `[{"chapter", "motif", "layer"}]` – an effect layer for
+  the second half of one motif. `shadows`: `[{"at", "look", "secs"}]` – the depth light through a stencil for a few
+  seconds. `breaks`: `[{"from", "to"}]` in bars, if the analysis is to be overruled. `level`: the autopilot's
+  liveliness (0.85). `section_s`: about how long a filmed piece is (36).
+- `title`: up to three lines set to one width; inside the letters other pictures of the video run (`inside`: their
+  seconds; by default four motifs far apart), the picture around is dimmed, and the title is gone at `to`. `font`
+  names a font file; without it a bold system font is used.
+
+**What the plan knows by itself** – each of these was measured on the stage and is a rule in `stageplan.py`, tested
+one by one in `tests/test_stageplan.py`:
+
+- Motifs and photos take turns on the bar grid; a drop and the beginning bring a motif, never a photo.
+- A photo is chosen three seconds ahead and stays the input until its part ends. The words of the motif after it are
+  wished while the photo still holds the picture – the dream alone, fed its own output, flattens a scene within seconds.
+- A photo with people: its persons are kept from the photo itself (`facekeep.py`), the AI takes 0.68 to 0.76 of what
+  lies around them, and at its end it is painted over in one stroke (strength 1 for 3.2 s) – handed over softly, its
+  people dissolved into strangers' faces. The persons are kept from the moment the photo is chosen, and until it stands
+  the AI takes only 0.15 – kept later, or at 0.3, strangers' faces showed for half a second while the photo came. At
+  the hand-over the kept persons fade within a second instead of going at once. Where the keeper does not find all of
+  them (blurred, cut by the frame's edge), `gentle` holds the AI at 0.34: who was not found stays themselves. A photo
+  without people is taken at 0.6 to 0.72.
+- The camera only moves in, slowly. An upright photo stands whole in a wide picture between painted sides.
+- A motif names its medium first and its marks last, and no style of the model lies on it. A motif that stands eight
+  seconds or longer is seen anew at its middle: another view, another move.
+- Only a break of six bars or more is told to the stage (its drop cuts the next chapter in); after a short break the
+  drop's chapter is wished ahead.
+- The dream's own share of what the AI gets is capped, lower in a break; after a hand-over inside a break the camera
+  all but stands for five seconds.
+- The forms along the contours are an accent of a few seconds: at least 20 s apart, never on a photo with faces, not
+  right after a drop, not in the last ten seconds. Calls you marked get forms, light through the depth, a small turn
+  or a glow in turn; a drop glows; the drum hits in a break glow softly.
+
+**The gate** (`stage-plan` ends with 1 and writes nothing): a person named in a motif under `only_photo_people`, a
+chapter without a motif, a dream taking a photo over while another picture comes, a key of the brief that is not
+known or names no photo or chapter, a missing picture, a piece that ends while a photo is in the picture. Each line
+names its place.
+
+**Which photos show people** comes from the list of pictures (`pictures`). Where that list names no face – it was
+written on another machine –, the stage commands ask Apple's Vision themselves on this Mac, so the plan counts on
+exactly what is kept while filming. A plan that keeps people is filmed only where Vision is there; elsewhere
+`stage-film` and `stage-probe` end with 1. People too far away to be found are named in the brief (`far`).
+
+**Filming.** `stage-film` starts a Dream of its own (port 7895, its folders in `work/stage/sandbox/` – never your
+Dream's settings), films one piece after the other through `scripts/slow_stage.cjs` and stops that Dream again. It
+needs Node, Playwright with its Chrome (`--playwright`, or `DREAM_PLAYWRIGHT`) and ffmpeg. A piece is filmed a
+little past its end, so the next one fades in over it; a piece ends where a motif begins, never in a photo. A
+finished piece (`work/stage/takes/<piece>/take.json`) is skipped, so a run that was stopped goes on where it was;
+`--only s03,s05` films single pieces, `--again` films them anew and keeps the earlier takes as a round
+(`work/stage/rounds/r1/…`). While another Dream listens on port 7860 (`--busy`) nothing is filmed – one graphics
+card –, and a file `work/stage/STOP` pauses between two pieces. On an M2 Max with SDXL-Turbo a second of video takes
+about 35 s (`--wait 900`): a six-minute song about four hours. The run stops with a message when a command cannot
+reach the stage.
+
+**Joining.** `stage-join` lays the takes onto the song with one second of fading at each seam, writes the video
+(1920 × 1080), a copy for the phone under 30 MB (`--phone-mb`) and a sheet with a picture every four seconds into
+`out/`. To mix rounds, name the takes in a file (`--takes`), one line each – a folder and, optionally, the second it is
+shown from:
+
+```
+takes/s02_084_116
+rounds/r1/s03_116_148
+takes/s03_116_148 131.5      # the newer take from here
+```
+
+Where a seam lies in a photo (only when you set it so), the two takes are laid onto each other while they fade: each
+take frames the photo a little differently, and faded plainly its persons would stand there twice.
+
+**Limits.** The look is that of the live stage with the model named in `stagefilm.SET` (SDXL-Turbo, 1024); whether it
+carries a look you have in mind is what `stage-probe` is for. Persons are only kept on a Mac (Apple's Vision). The
+times are measured on one machine. The brief, the plan, your photos and the result stay in the video's folder and are
+never part of this repository; the tests (`tests/test_stageplan.py`, `tests/test_stagefilm.py`,
+`tests/js/slowstage.test.mjs`) use an invented song and invented pictures, no model and a stand-in for the stage.
 
 <sub>[↑ Contents](#contents)</sub>
 
@@ -4400,7 +4689,20 @@ not have becomes the nearest one for the stage, Dream Control and whoever sent i
 (`static/morph.js`) – 1 to 8 pictures a second, uneven and late ones, several requests at once, a pause – and checks
 that nothing on the stage ever moves back. `node --test tests/js/beat.test.mjs` tests the beat detection (#195) on synthesised music (house with
 room noise, a dotted kick at 100 BPM, a half-time section, a 4-bar break with a drop, drum & bass with taps, music
-without drums, a 120 Hz display) and the beat grid. `node --test tests/js/soft.test.mjs` (#211) tests the shares of the soft switches
+without drums, a 120 Hz display; #377: a break that fades in with a lone soft kick in it, a dry kick before the bass
+line comes in, an 8-bar break with its expected drop, a drop quieter than before, the volume turned down for good) and
+the beat grid. `tests/js/drops.test.mjs` (#377) runs the detection over real electronic tracks of your own – they never
+come into this repository: `DREAM_DROP_TRACKS=<folder> node --test tests/js/drops.test.mjs` with the audio files
+(`<name>.mp3`, `.wav`, `.flac` or decoded `.f32`; ffmpeg decodes them) and a `reference.json` beside them that names
+each track's tempo and breaks (`{"<name>": {"bpm": 138, "breaks": [{"start": 210.0, "drop": 240.1, "bars": 17.3}]}}`,
+seconds in the track; optional goals under `"expect"`). Each track runs `DREAM_DROP_RUNS` times (default 3) with
+slightly uneven frames, as live; it says how many main drops (after 8 bars or more) were heard, how many without a
+false drop before them, and how late. Skipped when the variable is unset. `node --test tests/js/director.test.mjs`
+(#366, #374) plays the autopilot's direction without a browser: chapters as a theme with variations, contrast,
+liveliness, plans from elsewhere; #374: in a break the chapter stands (no part used up, nothing set) and the picture
+thins out and tightens towards the drop – calm hardly at all –, a big drop brings the next part in a chapter's first
+half and the next chapter later, with the motif it announced in the break and a peak that is over after a few
+seconds, a short drop changes nothing, and a new section of the music turns nothing in a break. `node --test tests/js/soft.test.mjs` (#211) tests the shares of the soft switches
 (old input picture, old and new prompt, a change during a running fade). `node --test tests/js/keyframe.test.mjs` (#355) tests when the key picture of a new motif is asked for (only once the motif stands, only in “Dream only”, a late one for an old motif dropped) and how it rises and falls in the inputs. `tests/test_wled.py` and `node --test tests/js/roomlight.test.mjs` (#212) test the room light against a fake WLED receiver (a UDP socket on 127.0.0.1): the DDP packets (header, push flag, LED count, several packets for a long chain), the smoothed colour, strength, master and blackout, the beat pulse and the flash, #270 the dance's dimming, flash and running pulse (one per gesture, its direction, under master and blackout, packets at the fake receiver), that a device that does not answer slows nothing, that light goes only to the home network, that guests change none of it, and the mDNS answers (`tests/test_mdns.py`); `tests/test_roomlight_mood.py` (#274) the light with the autopilot's mood (calm: no flash on a drop, a soft pulse, slow colour changes; wild: a strong pulse and a brighter flash; in the middle and without the autopilot as before; a trance's flash stays; the room light's settings untouched). `tests/test_hue.py` and `node --test tests/js/huecard.test.mjs` (#272) test the Hue lamps against a fake Hue Bridge (an https server on 127.0.0.1 with a certificate of its own): pairing with and without the link button, the key (only in the config folder, mode 0600, never in a log or a message to a page, never to a device whose certificate is not the bridge's), the rooms, zones and lamps, the colour in each lamp's gamut, at most one change a second per lamp and ten a second in all, master and blackout, the previous state back after every kind of end, that a slow or gone bridge slows nothing, and that guests change none of it. `tests/test_stars.py` and `node --test tests/js/starcard.test.mjs` (#271) test the star projectors against fake Tuya devices (Tuya's local protocol 3.3 on a TCP port of 127.0.0.1, encrypted with each device's Local Key – the real tinytuya talks to them – and their broadcasts sent to 127.0.0.1 only): the device file (only in the config folder, mode 0600, made private again when someone loosened it), the DP families and an owner's own mapping, the colour with strength, master and a turn of the mood, the perceptual strength curve, the laser's cap, its switching off when too low and its breathing with the picture, at most one change a second per projector, blackout and laser at once, a scene's `laser=…`, the previous state back after every kind of end, that a slow projector or one with another key slows nothing, that the Local Keys are never in a log (not even with every logger at DEBUG), a test's output or a message to a page, that nothing goes to an address outside the home network, finding the devices by their broadcasts, and that guests change none of it. `tests/test_recording.py` and `node --test tests/js/recorder.test.mjs` (#276) test recording the output: the pieces appended in order (a piece sent twice is not written twice, a missing one is refused), the end after 15 minutes – by the stage, else by Dream –, a stage that went away (the file stays and plays), the disk limit (the stop before it is full, no start with too little room), size and bit rate, path-safe names Dream gives itself, that only the stage on this Mac hands video in and only this Mac and Dream Control start or stop (guests neither start nor hear it), and – with ffmpeg at hand – a real WebM and MP4 cut into pieces, joined and checked with ffprobe, whole and broken off; the engine of the stage with a fake MediaRecorder and a fake Dream (format choice, the stop's last piece, the 15 minutes, Dream's stop, a failing or lagging upload) and the button's words (one button: the running time, the last minute, what was saved; no settings, no hotkey). `tests/test_library.py` and `node --test tests/js/clipplay.test.mjs` (#316, #329) test the clip library and its deck with stand-ins (no model, no GPU): every video in the folder listed (title from the file name, picture and length made once by Dream, nothing written beside the owner's video, hidden, half-written and sharpened copies left out), a scene of the subconscious with its title, world and scene text, only the library's own files served, favourites and collections (kept in the config folder by file name, a selection at once, what is refused), deleting (everywhere, the stage dreams on), a clip from the dream temporary on top until kept (its picture and prompt with it, old ones gone), the Finder only on this Mac, moving earlier test folders in once without duplicates, that no page makes a clip, that guests never hear what the deck plays, and – with ffmpeg at hand – a real scene checked with ffprobe; the player on a fake video element (the lists, the search, what follows in each order, the autopilot's world clips with favourites three times as often, every change crossfaded, one clip in a loop by default, the held position slider, the stepless speed (down to a still picture, below the browser's slowest picture by picture), ±2 s, back into the dream, a kept clip playing on, Dream Control's commands) and the deck in a real browser (mini player, window, search, collections, the held slider, selecting with ⌘/⇧ and ⌘A into a collection at once, Esc and a tap outside). `tests/test_journey.py` (#317) tests the dream journey: the way through the stations and back, the colour drift that ends where it began, the pull back to the first picture, that prompt and noise blend from motif to motif with more steps than live (with a stand-in for one picture's painting), the finer size, rolling a journey anew, and – with ffmpeg – a journey through the whole queue: 120 frames at 24 fps whose last frame is next to the first. `tests/test_motion.py` (#318) tests real motion with a stand-in for the video model: its size, that the text encoder is let go before the model is loaded, that a step that stops ends it and frees the GPU, every picture model gone before the video model comes, and (#327) that the queue no longer takes real motion – it is made only in the subconscious: an old job is dropped, an earlier clip is not rolled anew there. `tests/test_autodream.py` (#334) tests the subconscious planning dreams itself: due only after the gathering time, with nothing waiting and only when it could compute, one planner at a time, an hour's rest after a failure, the `dream` command, the switch and the menu bar. `tests/test_diary.py` (#332) tests the dream diary with stand-ins: impressions kept at once as given (a photo copied without EXIF, only its id kept), their joint reading with the dream-work (Claude and the rule; archetypes recognised by name, none out of duty; unknown archetypes, dreams and photos dropped), `add --write` from the day and the memory, a finished dream's entry and last picture, a dream going on from an earlier one's last picture (no new start picture), notes on what mattered, recurrence and fading, the diary's commands (never a photo in it) and the picture a pod needs. `tests/test_loratrain.py` (#342) tests a style LoRA of one's own with a painted film and a fake pod: black, fades, blur, subtitles, doubles, the bars and a logo cut off, the most different pictures, one scene of a film, pictures of one's own without EXIF, the review page (only this Mac's key, only the set's files), the captions in small pictures (and from Ollama on this Mac where Claude gives none or declines, or with `--local` only), the plan, the training's start only with a cap and the owner's word, the pod deleted after a training, at the cap (what was learnt kept), on a failure and a slow line, the LoRA among the owner's own, sample pictures per look; the trainer itself was run with a tiny SDXL by hand. `tests/test_styleloras.py` (#338) tests the style LoRAs with stand-ins: the curated list (named, licensed, no file in the repository), your own ones from the config folder, the strength's bounds, the download into the Hugging Face cache (a stand-in), the interpreter's choice (at most one, never one of the last dreams', the rule now and then), every new picture painted with it (the realistic first picture without, a face's pass weaker), painting without when it cannot be fetched, the archetype's own LoRA beside it, the command line and what goes to a pod. `tests/test_interpreter.py` (#331) tests the dream interpreter and the finish with stand-ins: the plan (one idea, looks, act lengths, at most 20 s, only known archetypes, two figures left and right), the prompts (calm ends, signs, black and white), the estimate in `add`, face crops (512 px, no EXIF), start pictures to choose from with a separate face pass per person and only their own crops, a further round when Claude rejects all, Claude seeing small pictures only, the first picture without Claude, a style picture, a look change at an act's boundary, the colour grade (LUT) and ffmpeg's chain, RIFE's in-between frames and its installation, the menu bar's states and what goes to a RunPod pod. `tests/test_zimage.py` (#339) tests the second painter: the model in the plan (never with figures or a style picture), the rule taking turns, the switch, Z-Image painting the start picture variants and a cut's picture with its few steps, SDXL whenever it cannot paint (tried once, logged, the clip's licence then SDXL's), the refusal before anything is loaded (an old diffusers, too little free memory, switched off on the pod), the video model let go first, and that a RunPod dream gets its Z-Image pictures on the Mac. `tests/test_subconscious.py` (#326) tests the subconscious with a stand-in painter, stand-in probes of the Mac and stand-in workers: when the service starts, freezes, thaws and stops (battery, Dream, your activity, the night window, memory, a long freeze, pause, stop, “Start now”), `yield` from dream.sh, a real process frozen and stopped by signals, a scene's parts in order and joined forward only, a stop in the middle that loses no finished act, the video model going on from its last step with the solver's state (the same result as without the stop), an archetype's portrait painted once, Claude writing the acts (or the rule), the queue, the plan, the menu bar's lines and the launchd agents; #327 with
 invented pictures only: several reference pictures per archetype (no EXIF, private files, mixed with new weights per
 scene, the adapter weaker than 0.6), influences with a kind and a photo (kept without EXIF, deleted with the influence,
@@ -4701,6 +5003,7 @@ use, and each comes with its own licence:
 | Subconscious style LoRA (#338): [Chinese ink](https://huggingface.co/ming-yang/sdxl_chinese_ink_lora) (ming-yang) | a dream's image language | CreativeML OpenRAIL-M | yes, with its use restrictions |
 | A style LoRA of your own (#342): trained with Dream's own trainer (`lorafit.py`) on SDXL 1.0 base | a dream's image language | Dream's code AGPL; the LoRA is a derivative of SDXL (CreativeML OpenRAIL++-M) and of your pictures – a film's style for private use only | as SDXL; the pictures' rights stay their owners' |
 | [Z-Image-Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) (Tongyi-MAI, Alibaba) | the subconscious: a dream's new pictures, if chosen (on first use: about 33 GB) | Apache 2.0 | yes |
+| [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) (Black Forest Labs) | the music video: new pictures on a rented GPU (16 GB there, nothing on the Mac) | Apache 2.0 | yes |
 | [SDXL 1.0](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) + [refiner](https://huggingface.co/stabilityai/stable-diffusion-xl-refiner-1.0) | the start picture of a subconscious scene (on first use: about 13 GB) | CreativeML Open RAIL++-M | yes, with its use restrictions |
 | [ffmpeg](https://ffmpeg.org/legal.html) `minterpolate` (installed by you, not downloaded by Dream) | in-between frames of a dream journey | LGPL 2.1+ (Homebrew's build: GPL) | yes, as a separate program |
 | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MLX) | speech | MIT | yes |

@@ -139,7 +139,7 @@ test('a chapter from elsewhere passes the gate, is played first and fitted to th
   assert.equal(r.set.prompt, c.motif);
 });
 
-test('it asks for a plan only when it has none, the drop turns to the next part, the memory survives a restart', () => {
+test('it asks for a plan only when it has none, a new section turns to the next part, the memory survives a restart', () => {
   const d = make(4);
   assert.equal(d.wants(0), false);
   const first = d.step({ now: 0, level: 0.5 });
@@ -150,7 +150,7 @@ test('it asks for a plan only when it has none, the drop turns to the next part,
   d.offer([{ motif: 'a slow river of light between dark hills at night' }], 'local');
   assert.equal(d.wants(dur * 0.5), false);
   const a = d.step({ now: 1000, level: 0.5 });
-  d.drop(1500);
+  d.turn(1500);
   const b = d.step({ now: 2000, level: 0.5 });
   assert.equal(b.say.part, a.say.part + 1);
   assert.ok(!b.fresh);
@@ -339,4 +339,107 @@ test('#371: more of this – twice per chapter, and only ever longer', () => {
   assert.equal(d.again(t), true); assert.equal(d.again(t), false);
   d.skip(t); do { t += 500; r = d.step({ now: t, level: 0.5 }); } while (!r.fresh);
   assert.equal(d.again(t), true, 'a new chapter counts anew');
+});
+
+// ---------- #374: the autopilot stages drops ----------
+const firstHalf = (d, level = 0.6) => { const r = d.step({ now: 0, level, mood: 0.5 }); return r; };
+
+test('in a break the chapter stands still: no part is used up, nothing is set, the picture thins out', () => {
+  const d = make(11), level = 0.7;
+  const r0 = firstHalf(d, level), dur = r0.chapter.secs * 1000 * (1.25 - 0.5 * level);
+  const before = d.step({ now: 1000, level, mood: 0.5 });
+  let r;
+  for (let t = 1500; t <= 1500 + dur * 2; t += 500) {                       // a break twice as long as the chapter
+    r = d.step({ now: t, level, mood: 0.5, brk: { k: (t - 1500) / (dur * 2) } });
+    assert.equal(r.say.part, before.say.part, 'no part in the break');
+    assert.ok(!r.fresh, 'no new chapter in the break');
+    assert.deepEqual(r.set, {}, 'nothing new is set in the break');
+  }
+  for (const k of ['fx_amt', 'depth_light', 'body_amt', 'hue']) assert.ok(r.targets[k] <= before.targets[k] + 1e-9, k + ' thins out');
+  assert.ok(Math.abs(r.targets.rot) <= Math.abs(before.targets.rot) + 1e-9, 'a quieter camera');
+  assert.ok(r.targets.strength < before.targets.strength, 'less transformation');
+  // it tightens towards the drop: the pull inwards grows with k
+  const t = D.targets(r.cur, 0.5, level), early = D.sparse(t, level, 0), late = D.sparse(t, level, 1);
+  assert.ok(late.zoom > early.zoom, 'the pull grows towards the drop');
+  // after the break the chapter goes on where it stood
+  const after = d.step({ now: 2000 + dur * 2, level, mood: 0.5 });
+  assert.equal(after.say.part, before.say.part);
+});
+
+test('liveliness decides how far the break thins out: calm hardly changes anything', () => {
+  const cur = { move: 'turn', layer: 'kaleido', light: 'rings', colour: 'vivid', body: '' };
+  const t0 = D.targets(cur, 0.6, 0), t1 = D.targets(cur, 0.6, 1);
+  const calm = D.sparse(t0, 0, 0.5), wild = D.sparse(t1, 1, 0.5);
+  const kept = (s, t) => s.fx_amt / t.fx_amt;
+  assert.ok(kept(calm, t0) > 0.85, 'calm: the effect almost stays ' + kept(calm, t0));
+  assert.ok(kept(wild, t1) < 0.3, 'wild: the effect almost goes ' + kept(wild, t1));
+});
+
+test('a big drop brings the next part in a chapter\'s first half, the next chapter later or in its last part', () => {
+  const level = 0.6;
+  const d = make(5), r0 = firstHalf(d, level), n = r0.say.parts;
+  assert.ok(n >= 3);
+  const ahead = d.dropAhead(1000);
+  assert.equal(ahead.how, 'part');
+  assert.equal(d.drop(1000, { big: true }), 'part');
+  const r1 = d.step({ now: 1200, level, mood: 0.5 });
+  assert.equal(r1.say.part, 2); assert.ok(!r1.fresh);
+  assert.equal(r1.cur.motif, ahead.motif, 'the drop brings the motif it announced');
+  assert.ok(r1.peak > 0.9, 'and lifts the arc');
+  // a short drop: nothing changes
+  assert.equal(d.drop(1500, { big: false }), '');
+  assert.equal(d.step({ now: 1700, level, mood: 0.5 }).say.part, 2);
+  // the last part: the next chapter begins on the drop, with the motif painted ahead
+  const e = make(6), s0 = firstHalf(e, level), dur = s0.chapter.secs * 1000 * (1.25 - 0.5 * level);
+  const late = Math.floor(dur * 0.97);
+  const last = e.step({ now: late, level, mood: 0.5 });
+  assert.equal(last.say.part, last.say.parts);
+  const want = e.dropAhead(late + 100);
+  assert.equal(want.how, 'chapter');
+  assert.equal(e.drop(late + 100, { big: true }), 'chapter');
+  const s1 = e.step({ now: late + 300, level, mood: 0.5 });
+  assert.ok(s1.fresh, 'a new chapter on the drop');
+  assert.equal(s1.cur.motif, want.motif, 'the chapter painted ahead is the one that comes');
+  assert.ok(s1.peak > 0.9);
+  const sPeak = s1.targets.strength, s2 = e.step({ now: late + 300 + 12000, level, mood: 0.5 });
+  assert.equal(s2.peak, 0, 'the peak is over after a few seconds');
+  assert.ok(sPeak >= s2.targets.strength - 0.05);
+});
+
+test('what a drop will bring stays the same through the break', () => {
+  const d = make(8), level = 0.8, r0 = firstHalf(d, level), dur = r0.chapter.secs * 1000 * (1.25 - 0.5 * level);
+  d.step({ now: dur * 0.7, level, mood: 0.5 });
+  const a = d.dropAhead(dur * 0.7 + 100);
+  for (let t = dur * 0.7 + 500; t < dur * 0.7 + 40000; t += 500) d.step({ now: t, level, mood: 0.5, brk: { k: 0.5 } });
+  const b = d.dropAhead(dur * 0.7 + 40000);
+  assert.deepEqual(b, a);
+  assert.equal(d.drop(dur * 0.7 + 40000, { big: true }), a.how);
+});
+
+test('a new section of the music turns nothing in a break', () => {
+  const d = make(9), level = 0.5, r0 = firstHalf(d, level);
+  d.step({ now: 500, level, mood: 0.5, brk: { k: 0 } });
+  d.turn(600);
+  assert.equal(d.step({ now: 1000, level, mood: 0.5, brk: { k: 0.1 } }).say.part, r0.say.part);
+  d.step({ now: 1500, level, mood: 0.5 });
+  d.turn(1600);
+  assert.equal(d.step({ now: 2000, level, mood: 0.5 }).say.part, r0.say.part + 1);
+});
+
+test('a skip in a break still starts the next chapter; the time the autopilot was away does not stand', () => {
+  const d = make(12), level = 0.5, r0 = firstHalf(d, level);
+  d.step({ now: 500, level, mood: 0.5, brk: { k: 0 } });
+  d.skip(900);
+  assert.ok(d.step({ now: 1000, level, mood: 0.5, brk: { k: 0.1 } }).fresh, 'a hand let go of the motif: the new chapter comes');
+  const e = make(13), s0 = firstHalf(e, level), dur = s0.chapter.secs * 1000 * (1.25 - 0.5 * level);
+  e.step({ now: 500, level, mood: 0.5, brk: { k: 0 } });
+  const back = e.step({ now: 500 + dur * 0.8, level, mood: 0.5, brk: { k: 0.5 } });   // a long gap (off, stopped)
+  assert.ok(back.progress > 0.7, 'the gap is not taken back: ' + back.progress);
+  assert.ok(r0.fresh);
+});
+
+test('the shadow patterns come with the calm ways of the light, never with the busy ones or without light (#354)', () => {
+  const t = light => D.targets({ move: 'drift', layer: '', body: '', light, colour: 'shift' }, 0.6, 0.5).depth_gobo;
+  for (const w of ['circle', 'breathe', 'water']) assert.ok(t(w) > 0.25 && t(w) <= 0.6, `${w}: ${t(w)}`);
+  for (const w of ['rings', 'grid', 'waves', 'scan', '']) assert.equal(t(w), 0, w || 'no light');
 });

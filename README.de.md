@@ -41,6 +41,7 @@ verwandelt jedes Bild ins nächste. Es läuft auf einem Mac mit Apple Silicon im
 - [Ausgabe auf Beamer oder zweitem Monitor (16:9)](#ausgabe-auf-beamer-oder-zweitem-monitor-169)
 - [Als Quelle in Resolume (Syphon)](#als-quelle-in-resolume-syphon)
 - [Aufnehmen, was das Publikum sieht](#aufnehmen-was-das-publikum-sieht)
+- [Ein Musikvideo aus einem Lied und eigenen Bildern](#ein-musikvideo-aus-einem-lied-und-eigenen-bildern)
 - [Raumlicht (WLED)](#raumlicht-wled)
 - [Hue-Lampen träumen mit](#hue-lampen-träumen-mit)
 - [Sternprojektoren träumen mit](#sternprojektoren-träumen-mit)
@@ -404,6 +405,16 @@ mit der GPU gestoppt, deshalb ist der Lauf selbst etwas langsamer als sonst. Sta
   im Takt (der große ist die Eins; blass: durch einen Break gehalten), daneben, wie sicher Dream ist: „Takt 90 %
   sicher · Eins 60 % · Phrase 8 Takte (80 %)“. Der Taktzähler und die Phrasen des Autopiloten folgen den gefundenen
   Takten.
+- **Breaks und Drops in elektronischer Musik** (#377, an echten Tracks gemessen): Wie ein üblicher Schlag klingt, lernt
+  Dream aus der Musik vor einem Break, nie aus den Schlägen, die in ihn hinein ausklingen. Ein einzelner leiser Kick im
+  Break ist deshalb kein Drop, nur ein Kick so stark wie vorher mit zurückgekehrtem Bass. Ein Drop, der leiser kommt als
+  die Musik vor dem Break (der Bass zurück, ein Kick dabei), wird einen Schlag später gemeldet und nennt trotzdem die
+  Eins, auf der er kam. Setzt unter einer trockenen Kick eine Bassline ein, ist das kein endloser Break: Nach 8 Takten
+  mit vollem Bass endet er. Im Break hält der Takt seinen Platz (Hi-Hats auf der Offbeat verschieben ihn nicht), und
+  Dream erwartet den Drop auf der nächsten Phrasengrenze, 8 Takte nach Beginn des Breaks (danach alle 8 Takte): Die
+  Zeile unter dem Pegel sagt „Drop erwartet in 3 Takten“. Grenzen: Ein Break, in dem nur die Melodie aussetzt und der
+  Bass weiterläuft, ist hier keiner; ein einzelner schwerer Schlag mitten im Break kann noch als Drop zählen. Ohne Takt
+  (ruhige Musik, Sprache) ändert sich nichts: kein Takt, kein Break, kein Drop.
 - **Wechsel einrasten** (Karte Musik, auch für Dream Control am Handy): **Takt** (Voreinstellung) lässt einen
   Szenenwechsel („Nächste Szene“, die Szenen des Autopiloten), „Effekte neu würfeln“ und Ähnliches auf die nächste
   Eins warten; **Schlag** auf den nächsten Schlag, **Phrase** auf den Anfang der nächsten Phrase, **Aus** handelt
@@ -664,6 +675,29 @@ Nur Helligkeit und Farbe ändern sich – **im Bild verschiebt und verbiegt sich
     umso heller, je weiter hinten die Bewegung in der Liste steht.
   - **Autopilot** (mit „Tiefeneffekte einbeziehen“): Jedes Kapitel hat seine Lichtbewegung oder keine, und eine
     Variation kann sie ändern (#366). Eine von Hand gewählte Bewegung bleibt bis zum nächsten Wechsel im Kapitel.
+- **Schattenmuster** (#354, der Regler `depth_gobo` mit der Auswahl **Muster der Schatten** `depth_gobo_look` darunter;
+  anfangs aus; auch als MIDI-, Sensor- und Drehregler-Ziel): Das Tiefenlicht fällt durch eine Schablone wie vor einem
+  Scheinwerfer. **▤ Streifen** (Lamellen), **▦ Fenster** (Scheiben und Sprossen), **❦ Blätter** (Licht durch ein
+  Blätterdach), **✺ Strahlen** (ein Strahlenkranz von oben), **⁘ Punkte** oder **≈ Wasser** (Licht durch bewegtes
+  Wasser) werfen ihre Schatten über das Motiv; wo die Schablone Licht durchlässt, wird das Bild etwas heller in der Farbe
+  der Lichter. **Wie die Stilwelt** (Voreinstellung) nimmt das Muster der Welt: Streifen in Klassisch, Wasser in Tiefsee
+  und Aurora, Blätter in Tusche, Rauch und Organisch, ein Fenster in Kupferstich und Geometrie, Strahlen in Fraktal und
+  Yantra, Punkte in Pilze.
+  - **Es liegt im Raum:** Die Schablone hängt vor und über dem Motiv. Was näher ist, fängt das Muster kleiner und
+    verschoben auf, so legt es sich um einen Körper und bricht an seiner Kante, statt flach auf dem Bild zu liegen; weit
+    weg von der Schablone werden seine Kanten weicher. Eine Fläche, die sich abwendet, bekommt etwas weniger davon.
+  - **Im Takt** wandert es um ein Viertel seiner Zelle oder dreht sich ein wenig (wandern, drehen, wandern, zurückdrehen –
+    es bleibt, wo es war) und gleitet in etwa einer Drittelsekunde dorthin; höchstens ein Schritt pro Beat, unter 0,75 ×
+    **Tempo des Lichts** jeden zweiten Beat, und nie mehr als etwa zwei pro Sekunde. Ein **Drop** macht es größer, der
+    nächste Drop wieder kleiner. Ohne Musik zieht es langsam weiter und macht alle 4 s einen Schritt (mit dem Tempo
+    kürzer oder länger).
+  - **Kein Flackern:** Nur das Muster bewegt sich – die Helligkeit des ganzen Bildes bleibt bei jedem Beat gleich.
+  - **Ein Gesicht bleibt frei:** Auf einem Gesicht, das Vision findet, behalten die Schatten nur ein Viertel ihrer Stärke.
+  - **Ausgegraut**, solange das Tiefenlicht (der erste Regler) auf 0 steht oder die Bühne ohne Grafikkarte zeichnet: Das
+    Muster gehört zum Tiefenlicht. Es verträgt sich mit allen Bewegungen des Lichts und mit den Mustern entlang der
+    Konturen (die liegen über den Schatten). Ein anderes Muster blendet erst aus, dann kommt das neue.
+  - **Autopilot** (mit „Tiefeneffekte einbeziehen“): In Kapiteln mit den ruhigen Bewegungen des Lichts – Kreisen, Atmen,
+    Wasserlicht – hebt er die Schattenmuster ein wenig an (25–60 %), im Muster, das du gewählt hast.
 - **Gesichter bleiben fast frei:** Dream sucht Gesichter mit Apples Vision, nur auf diesem Mac, und nimmt die Muster dort auf
   ein Fünftel zurück. Es merkt sich nur ihren Platz im Bild (bis zu vier). Auch wo das Bild feine Einzelheiten hat, etwa
   Augen und Haare, treten die Muster zurück.
@@ -979,9 +1013,24 @@ Leuchtspuren nimmt er nur dazu, wenn das Häkchen gesetzt ist.
   gleich auf ruhig.
 - **Motive & Playlists:** Die Motive sind die Szenen all deiner Playlists (die mitgelieferten, deine eigenen, die
   der KI); der Autopilot nimmt eine Playlist nach der anderen, so wechseln die Themen. Während er Regie führt, ruht
-  die Playlist selbst („Playlist: aus“) – ihre Szenen würden das Motiv mitten im Kapitel wechseln. Ein **Drop** bringt
-  sofort die nächste Variation des Kapitels. Wählst du selbst eine Playlist, läuft sie ihre zwei Minuten, wie du sie
+  die Playlist selbst („Playlist: aus“) – ihre Szenen würden das Motiv mitten im Kapitel wechseln. Ein Drop wird
+  inszeniert (siehe unten). Wählst du selbst eine Playlist, läuft sie ihre zwei Minuten, wie du sie
   gewählt hast; danach nehmen die nächsten drei Kapitel ihre Motive aus ihr.
+- **Drops werden inszeniert** (#374): Im **Break** steht das Kapitel still (vor dem Drop wird keine Variation
+  verbraucht), und das Bild wird karg – weniger Effekte, weniger Tiefenlicht, eine ruhigere Kamera, weniger
+  Verwandlung –, während ein langsamer Zug nach innen bis zum erwarteten Drop anspannt. Unterdessen malt Dream im
+  Hintergrund das Standbild, das der Drop bringt: die nächste Variation des Kapitels, oder das nächste Kapitel, wenn
+  dieses über seine Mitte hinaus oder im letzten Teil ist. Bei einem **großen Drop** (nach einem Break von sechs
+  Takten oder mehr) wird dieses Bild auf dem Schlag hineingeschnitten, mit einem Kamerastoß und dem einen Lichtstoß
+  des Raumlichts, den der Drop ohnehin hat, und der Bogen des Kapitels hat für ein paar Sekunden seinen Höhepunkt;
+  der Traum geht von diesem Bild aus weiter. Ein **kurzer Drop** ist nur ein Akzent (die Effekte drehen, die
+  Verwandlung springt kurz) und ändert sonst nichts. Die Lebendigkeit führt: Ruhig wird das Bild kaum karg, und das
+  Standbild blendet in etwa anderthalb Sekunden ein, statt zu schneiden; wild schneidet es hart. Gemalt wird das
+  Standbild nur bei „Nur Traum“ – mit Kamera, Bild oder Video wirkt der Drop über Licht, Effekte und Kamera (und
+  holt wie bisher den Traum zurück). Kommt der Drop nicht, füllt sich das Bild weich wieder, und das Standbild wartet
+  auf den nächsten Break. Eine Hand am Regler gewinnt wie immer: Hält sie das Motiv, ist das Standbild eine neue
+  Fassung des gezeigten Motivs. Ein neuer Abschnitt der Musik bringt die nächste Variation nur außerhalb eines Breaks
+  und nicht direkt nach einem Drop. Ohne Musik geschieht nichts davon.
 - **Eingang:** Er bleibt im Traum. Höchstens einmal pro Kapitel, in einem ruhigen Teil, kommt für eine halbe Minute
   etwas Vorhandenes dazu – ein Clip der gezeigten Stilwelt oder der Library, ein Bild der Galerie, die Kamera oder die
   Leuchtspuren, wenn angehakt –, dann geht der Traum nahtlos aus diesem Bild heraus weiter, ohne Neustart. Eigene
@@ -1752,6 +1801,272 @@ Blackout**. Vom Bedienfeld und von der Aufnahme selbst ist nie etwas im Bild. No
   (sd-turbo, 512 px, quadratisch, Retina, Mac mit M-Chip; vier Paare à 40 s, abwechselnd) machte die KI mit einer
   1080p-Aufnahme 2,72 Bilder/s und ohne 2,80: etwa 3 % weniger, so viel, wie Läufe untereinander streuen. Die Bühne
   zeichnete weiter jedes Bild, und die Dateien hatten genau 30 Bilder pro Sekunde.
+
+<sub>[↑ Inhalt](#inhalt)</sub>
+
+## Ein Musikvideo aus einem Lied und eigenen Bildern
+
+`musicvideo.py` macht ein Video zu einem Lied – offline, nie live. Der Live-Autopilot hört die Musik, wie sie kommt;
+ein Video kennt das ganze Lied vor seinem ersten Bild: Das Lied wird im Voraus gelesen (Tempo, Takte, Breaks, Drops,
+Trommelschläge), ein Regisseur schreibt ein Drehbuch Takt für Takt, die Bilder und Clips entstehen ohne Eile, und der
+Schnitt legt sie bildgenau auf die Originalspur des Lieds (24 Bilder pro Sekunde, 1920 × 1080, H.264 mit dem Lied als
+AAC). Es ist ein Werkzeug für die Kommandozeile neben Dream, keine Seite.
+
+**Der Ordner.** Ein Ordner pro Video, irgendwo außerhalb von Dreams Code: `music/` (das Lied), `pictures/` (deine
+eigenen Bilder); Dream legt `work/` und `out/` dazu. Eine `video.json` darin kann den Auftrag enthalten (`"brief"`:
+worum es im Video geht, in deinen Worten), Momente, auf die reagiert werden kann (`"marks": "2:04, 2:56-3:04"`), das
+Tempo (`"bpm"`) und andere Namen für die vier Ordner. Nichts von einem Video – Lied, Bilder, Drehbuch, Prompts –
+gehört je ins Repository.
+
+**Die Schritte**, jeweils `uv run python musicvideo.py <Schritt> --dir ORDNER`:
+
+1. `analyse` – die Karte des Lieds: Tempo, die Takte, jeder Teil (Intro, Groove, Lücke, Break, Outro), die Drops (ein
+   Groove nach einem Break; groß nach sechs Takten ohne Kick, wie der Autopilot zählt), die Trommelschläge und deine
+   Momente. Es liest das Signal – es hört nicht: Vergleiche die ausgegebene Karte einmal mit dem Lied.
+2. `pictures` – listet deine Bilder: Größe und wo Gesichter sind (Apples Vision auf diesem Mac; nichts wird irgendwohin
+   geschickt). `--told datei.json` ergänzt, was jedes zeigt (`[{"file", "what", "mood", "crop"}]`), damit der Regisseur
+   es lesen kann; Dream selbst beschreibt nie ein Bild.
+3. `plan` – das Drehbuch. Claude führt Regie (eine Anfrage der Stufe „plan“, ein paar Cent, verbucht wie jede Anfrage –
+   siehe [Claude](#claude); es liest den Auftrag, die Karte des Lieds und die Beschreibungen, nie ein Bild); ohne
+   Claude oder mit `--rule` plant eine einfache Regel. Was auch geplant wurde, geht durch ein Tor, das nur durchlässt,
+   was der Schnitt machen kann. `work/story.txt` ist das Drehbuch zum Lesen, `work/story.json` das zum Ändern von Hand –
+   `check` schickt es noch einmal durch das Tor.
+4. `draft`, dann `cut --preview` – ein schnelles Bild (SD-Turbo) für jedes neue Bild und ein kleines Video, in dem
+   Zeit, Takt und Einstellung im Bild stehen: der ganze Schnitt auf der Musik, bevor etwas Zeit oder Geld kostet. Ein
+   Bild oder Clip, den es noch nicht gibt, erscheint als Entwurf oder als Karte mit seinem Prompt, ein noch nicht
+   gemalter Traum als weiche Unschärfe.
+5. `wings` und `dream` – auf diesem Mac mit SDXL-Turbo: die Seiten hochkanter Bilder und die Schlüsselbilder jedes
+   Traums (eins pro Schlag; Gemaltes bleibt, ein zweiter Lauf malt nur, was fehlt).
+6. `musicvideo_cloud.py plan|run|status|stop --dir ORDNER` – die neuen Bilder (FLUX.2 klein und SDXL, jedes in zwei
+   oder drei Varianten) und die Clips (Wan 2.2) auf einer gemieteten GPU. `plan` nennt die Schätzung; `run` startet
+   einen eigenen Pod („dream-video“) nur mit `--cap USD` und `--ok`, und der Pod wird gelöscht, wenn der Stapel fertig
+   ist, am Deckel, bei `stop` und bei jedem Fehler. **Nur `work/jobs.json` reist: Prompts, Seeds und Größen – nie eins
+   deiner Bilder, nie das Lied.** Während der Pod malt, erscheint in `work/sheets/` ein Bogen mit den Startbildern der
+   Clips; eine `work/picks.json` (`{"Einstellung": Variante}`), die dort liegt, bevor die Bilder fertig sind, sagt,
+   von welcher Variante jeder Clip ausgeht (ohne sie wartet der Pod bis zu zehn Minuten und nimmt dann die erste).
+7. `choose` (die gewählten Varianten werden die Bilder des Schnitts; `sheet` zeigt alle), `smooth` (Zwischenbilder für
+   die Clips, mit RIFE, wenn installiert) und `cut` – das Video in `out/`. `cut --from 180 --to 200` schneidet einen
+   Teil.
+
+**Was eine Einstellung sein kann:** eins deiner Bilder, gezeigt, wie es ist, mit einer langsamen Kamerabewegung (ein
+hochkantes ganz zwischen geträumten Seiten oder mit der Kamera, die an ihm entlangfährt); ein Traum, der aus dem Bild
+davor wächst – immer weiter übermalt oder auf dem Bild der nächsten Einstellung ankommend; ein neues gemaltes Bild; ein
+Clip, verlangsamt, bis er seine Einstellung füllt. Einstellungen kommen mit einem Schnitt, einer Überblendung, durch
+Schwarz oder – einmal, auf dem größten Drop – mit einem Blitz; Akzente sind ein kurzer Puls oder ein anderes Bild, das
+eine halbe Sekunde durchscheint. Sonst nichts: Schnitt, Kamera und Bilder tragen das Video.
+
+**Gesichter.** Ein Gesicht in einem deiner Bilder wird nie übermalt, solange das Bild gezeigt wird. Im Traum danach
+bleiben die Gesichter die erste Hälfte lang (mindestens vier Sekunden) die des Fotos, dann darf der Traum sie
+verändern. Gesichter bleiben nur dort erhalten, wo Vision sie gefunden hat (`work/pictures.json`, `"faces"` als
+Anteile des Bilds) – sieh dir die Vorschau an.
+
+**Grenzen.** Höchstens 70 neue Bilder und 12 Clips pro Video. Die Schlüsselbilder der Träume sind 1024 × 576 groß,
+die neuen Bilder 1536 × 864 (klein) und 1344 × 768 (SDXL), die Clips etwa 960 × 544: Alle werden auf 1920 × 1080
+vergrößert. Zeiten und Preise des Pods sind geschätzt, nicht gemessen – der Deckel gilt, was immer es wirklich kostet.
+Die Tests (`tests/test_musicvideo.py`) nutzen ein erfundenes Lied und erfundene Bilder, einen Schein-Pod und kein
+Modell.
+
+### Die Bühne selbst, in Zeitlupe (ein Versuch)
+
+`scripts/slow_stage.cjs` filmt Dreams echte Bühne mit dem Autopiloten zu einem Lied, Bild für Bild: der Look einer
+Live-Show, mit mehr KI-Bildern pro Sekunde, als ein Rechner live malt, und mit dem Lied im Voraus bekannt. Es öffnet
+die Bühne (`/?stage=1`) in einem Chrome ohne Fenster, hält die Uhr der Seite an (Zeit, Animationsbilder, Timer) und
+stellt sie jeweils um ein Videobild weiter; statt des Mikrofons hört die Bühne das Spektrum des Lieds zur Zeit der
+Uhr. Jedes Bild wird ein JPEG; ffmpeg fügt sie zusammen und legt das Originalstück darunter.
+
+```
+PORT=7860 node scripts/slow_stage.cjs <Pfad zu playwright> --song lied.mp3 --out bilder \
+    [--from 0] [--to S] [--fps 30] [--wait 900] [--lead 8] [--size 1920x1080] \
+    [--reset name=wert,…] [--set id=wert,…] [--pin id=wert,…] [--plan plan.json] [--log status.tsv] [--watch id,…] \
+    [--paint ws://127.0.0.1:7861]
+```
+
+- `--wait` sind die echten Millisekunden nach jedem Bild: je länger, desto mehr Bilder malt die KI pro Videosekunde
+  (gemessen auf einem M2 Max mit SDXL-Turbo in 1792 × 1024: 900 ergibt etwa 5,6 Bilder und braucht 28 s pro
+  Videosekunde). `--lead`: Sekunden, die die Bühne vor dem ersten Bild hört.
+- `--set` stellt Bedienelemente der Bühne einmal am Anfang, wie eine Hand (ihre ids in `static/index.html`; ein
+  Häkchen ist 0 oder 1) – ein Bedienelement, das eine Hand berührt hat, lässt der Autopilot ein bis zwei Minuten in
+  Ruhe. `--reset` ändert Einstellungen (mit ihren Namen, z. B. `style=,body_amt=0`) über die Steuerleitung, so wie
+  Dream es selbst tut: Was die Sandbox von einem früheren Lauf behalten hat, ist weg, und das Bedienelement bleibt
+  beim Autopiloten. `--pin` hält ein Bedienelement vor jedem Bild fest, was immer der Autopilot stellt: `id=wert`,
+  `id<=wert` (eine Obergrenze) oder `id==wert` (auch was Musik und Körper von sich aus zu diesem Regler geben, bleibt
+  weg). Ein Pin ist keine Hand: Sobald er geht, gehört das Bedienelement wieder dem Autopiloten.
+- `--plan` ist das im Voraus bekannte Lied, eine JSON-Datei: `breaks` (`[{"from": s, "to": s}]` – die Takterkennung
+  meldet den Break in seiner ersten Sekunde und den Drop in seiner letzten, ihre eigenen Vermutungen entfallen),
+  `chapters` (das Kapitelformat der Regie, jedes mit `at` in Sekunden: Es wird in dieser Sekunde gewünscht, und die
+  Frage der Bühne nach geplanten Kapiteln wird aus dieser Liste beantwortet statt von einem Sprachmodell; das Kapitel
+  am Ende eines Breaks kommt mit dem davor, so schneidet der Drop es herein) und `cues` (`[{"at": s, …}]`: `picture`
+  – eine Datei als Eingang „Bild" –, `input`, `set`, `pin`, `cmd` – ein Befehl, wie ihn ein Bedienfeld schickt, z. B.
+  `{"flash": 0.1}` –, `write` – eine kleine JSON-Datei neben dem Plan –, `click`, `eval`). Ein Lauf, der in der Mitte
+  beginnt (`--from`), startet in dem Zustand, den der Plan dort hinterlassen hat: sein letztes Bild und sein letzter
+  Eingang, und was bis dahin festgehalten, gestellt und geschrieben ist.
+- `--log` schreibt einmal pro Sekunde des Lieds den Zustand der Bühne (Musik, Takt, die Zeile des Autopiloten, den
+  Eingang, die Standbilder, die sie angefragt hat, wo die Kamera des Eingangs „Bild" steht), `--watch` dazu die Werte
+  von Bedienelementen.
+
+Lass es gegen ein eigenes Dream laufen (eigene Ordner, eigener Port), ohne erreichbares Sprachmodell, und schalte ab,
+was der Server nach seiner eigenen Uhr tut (`world_auto`): Nur die Uhr der Seite wird angehalten. Die Funktionen der
+Bühne lassen sich von außen nicht aufrufen – alles geht über ihre Bedienelemente, das Wunschfeld und die
+Steuerleitung. Ein Lauf, dessen Befehle die Bühne nicht erreichen, bricht mit Exit-Code 3 ab: wenn `--reset` oder der
+Befehl eines Einsatzes keine Steuerleitung findet, oder wenn die eigene Steuerleitung der Bühne fünf Sekunden des
+Lieds lang unten bleibt (`tests/js/slowstage.test.mjs`, mit einem Ersatz für die Bühne; der Test braucht Playwright
+und wird ohne übersprungen).
+
+Zwei Schalter des Renderers gehören zum Versuch. `DREAM_KEEP_FACES=<Datei>` (`facekeep.py`, nur auf diesem Mac): Vor
+jedem Bild liest der Renderer `{"amt": 0…1}` aus der Datei und legt die Gesichter des Bilds, das die Bühne geschickt
+hat – gefunden von Apples Vision, nur ihr Ort – weich über das gemalte; so bleibt ein Mensch auf einem Eingangsfoto
+dieser Mensch, während alles ringsum geträumt wird; mit `"people": 0…1` in der Datei bleiben die ganzen Personen so,
+wie das Foto sie zeigt (Visions Personen-Segmentierung: ihr Umriss, etwas weiter, weich), und geträumt wird nur, was
+um sie herum liegt; nichts wird gespeichert. `DREAM_KLEIN=noise|ref` lässt einen
+Worker jedes Bild der Bühne mit FLUX.2 klein malen statt mit dem Modell, das die Bühne nennt (`noise`: vom Bild
+davor aus, verrauscht bis zum Anteil der Verwandlung; `ref`: das Bild davor als Vorlage des Modells) – langsam,
+gedacht für einen Blick darauf, wie der Traum damit aussähe, und mit dem echten Modell noch nicht ausprobiert. Ein
+solcher Worker lädt klein, bevor er sich bereit meldet, und malt auch die Standbilder der Bühne damit;
+`DREAM_KLEIN_GAIN` multipliziert den Anteil der Verwandlung (ein Flow-Modell verändert ein Bild beim selben Anteil
+weniger). Für eine Cloud-GPU beides vor `dream-cloud start` setzen: es geht zum Worker mit. Mit
+`--paint ws://127.0.0.1:7861` holt die Bühne in Zeitlupe ihre Bilder und Standbilder von diesem Renderer (dem
+Cloud-Worker hinter dem Tunnel von `dream-cloud`) statt von dem Dream, das die Seite ausliefert; das braucht dann
+kein eigenes Modell.
+
+Ein weiterer Probeschalter gehört zum Skript: Eine mit `--eval` übergebene Datei kann
+`window.dreamTrial = { turn: { in: 3000, out: 1500 } }` setzen (Millisekunden). In „Nur Traum" blendet das
+Standbild, das ein neues Motiv trägt, dann über `in` ein, während das Standbild des Motivs davor innerhalb von `out`
+loslässt. Für einen Moment verwandelt so der Traum selbst das alte Bild in das neue Motiv, statt dass zwei
+Standbilder ineinander überblenden. Ohne den Schalter verhält sich die Bühne wie immer; ein zu langes `in` lässt
+den Traum ohne Grund, und das Bild zerfällt.
+
+### Ein ganzes Video von der Bühne: planen, filmen, zusammenfügen
+
+Aus dem Versuch oben ist ein eigener Weg geworden: Aus dem Storyboard des Lieds wird ein Plan für die Bühne, die Bühne
+wird mit dem Autopiloten Abschnitt für Abschnitt gefilmt, und die Abschnitte werden auf das Lied gelegt. Ein Lied, ein
+Briefing, eine Handvoll Befehle – im Code steht nichts von einem Lied (`stageplan.py` plant, rein; `stagefilm.py` filmt
+und fügt zusammen).
+
+```
+python musicvideo.py analyse  --dir ORDNER            # das Lied, vorausgelesen (wie oben)
+python musicvideo.py pictures --dir ORDNER            # deine Bilder: Größen, Gesichter
+python musicvideo.py plan     --dir ORDNER            # das Storyboard: Kapitel, Motive, Fotos im Taktraster
+python musicvideo.py stage-plan  --dir ORDNER         # der Plan der Bühne, durch sein Tor; deine Fotos vorbereitet
+python musicvideo.py stage-sides --dir ORDNER         # Hochkant-Fotos: ihre Seiten einmal gemalt (dieser Mac, SDXL-Turbo)
+python musicvideo.py stage-probe --dir ORDNER         # 2 × 30 s zuerst gefilmt: ein Foto mit Menschen, der größte Drop
+python musicvideo.py stage-film  --dir ORDNER         # das ganze Lied, Abschnitt für Abschnitt (Stunden; lässt sich anhalten)
+python musicvideo.py stage-join  --dir ORDNER         # das Video, eine Fassung fürs Handy, ein Bogen zum Durchsehen
+```
+
+**Das Briefing** ist `stage.json` im Ordner des Videos – alles, was zu diesem einen Lied gehört. Jeder Schlüssel ist
+freiwillig; ohne die Datei planen die Regeln allein.
+
+```json
+{
+  "look": "ink and gold leaf",
+  "media": [["Hand-tinted woodcut", "bold carved lines"], ["Gouache on black paper", "chalky strokes"]],
+  "only_photo_people": true,
+  "motifs": {"26": {"words": "A whale of folded maps breaching", "medium": ["Etching", "fine lines"]}},
+  "photos": {
+    "tower": {"sides": "cliffs and sea birds, nobody there", "bold_sides": true},
+    "crew":  {"around": "sails and gulls behind a table on deck"},
+    "quay":  {"more": "the ropes uncoil into sea snakes of ink"}
+  },
+  "chapters": {"Sails": {"moves": ["travel", "turn"], "colour": "vivid", "body": "gold"}},
+  "title": {"lines": ["PAPER", "HARBOUR"], "from": 0.3, "to": 8}
+}
+```
+
+- `look`: der Look des Videos in wenigen Worten, am Ende eines Motivs. `media`: die handgemachten Medien, die die
+  Motive reihum bekommen (ein Name für den Anfang des Motivs, seine Spuren für das Ende) – eine Liste für alle oder
+  eine je Kapiteltitel; `[]` schaltet sie ab. Ohne den Schlüssel gilt eine Reihe bewährter Medien auf dunklem Grund.
+- `only_photo_people` (Standard an): Die einzigen Personen des Videos sind die deiner Fotos. Das Tor weist dann ein
+  Motiv ab, das einen Menschen nennt („dancers", „a crowd", „faces"); Gestalten aus Licht, Silhouetten und Dinge sind
+  in Ordnung, und „without faces" oder „nobody there" sagen das Gegenteil.
+- `motifs`: ein Motiv des Storyboards neu geschrieben, nach seinem Takt, auf Wunsch mit eigenem Medium.
+- `photos`: was ein Foto braucht, benannt nach einem Teil seines Dateinamens – `sides` (was neben einem Hochkant-Foto
+  steht; nie eine Figur), `bold_sides` (freier gemalt: für eine Seite, die als glatter Himmel oder Sand beginnt),
+  `around` (was der Traum aus der Umgebung eines Fotos mit Menschen macht), `more` (andere Worte als das, was das Foto
+  zeigt, und seine Umrisse führen weniger), `far` (Menschen darauf, die zu klein sind, um gefunden zu werden: wie ein
+  Foto mit Menschen behandeln), `gentle` (es bleibt fast, wie es ist: eine Figur, die kein Mensch ist, oder Menschen, die der Schutz nicht alle
+  findet), `material`
+  (das Foto bleibt stehen, und der Traum liegt als Material auf seiner Figur, #345), `steps`
+  (`[[Sekunden, "Datei"]]`: Bilder in `work/stage/photos/`, die den Platz des Fotos einnehmen, während es steht).
+- `chapters`: je Kapiteltitel die Kamerabewegungen (`moves`) reihum, das Verhalten der Farben (`colour`), der Stil des
+  Modells für seine Fotos (`style`) und der Look seiner Akzente (`body`; `""`: keiner). `layers`:
+  `[{"chapter", "motif", "layer"}]` – eine Effektebene für die zweite Hälfte eines Motivs. `shadows`:
+  `[{"at", "look", "secs"}]` – das Tiefenlicht durch ein Schattenmuster für ein paar Sekunden. `breaks`:
+  `[{"from", "to"}]` in Takten, wenn die Analyse überstimmt werden soll. `level`: die Lebendigkeit des Autopiloten
+  (0,85). `section_s`: wie lang ein gefilmter Abschnitt etwa ist (36).
+- `title`: bis zu drei Zeilen, auf eine Breite gesetzt; in den Buchstaben laufen andere Bilder des Videos (`inside`:
+  ihre Sekunden; ohne Angabe vier weit auseinander liegende Motive), das Bild ringsum ist abgedunkelt, und bei `to` ist
+  der Titel weg. `font` nennt eine Schriftdatei; ohne sie wird eine fette Systemschrift genommen.
+
+**Was der Plan von selbst weiß** – jede dieser Regeln wurde auf der Bühne gemessen, steht in `stageplan.py` und ist
+in `tests/test_stageplan.py` einzeln geprüft:
+
+- Motive und Fotos wechseln sich im Taktraster ab; ein Drop und der Anfang bringen ein Motiv, nie ein Foto.
+- Ein Foto wird drei Sekunden vorher gewählt und bleibt die Eingabe, bis sein Teil endet. Die Worte des Motivs danach
+  werden gewünscht, solange das Foto das Bild noch hält – der Traum allein, mit seinem eigenen Bild gefüttert, macht
+  eine Szene in Sekunden flach.
+- Ein Foto mit Menschen: Seine Personen bleiben die des Fotos selbst (`facekeep.py`), die KI nimmt 0,68 bis 0,76 von
+  dem, was um sie herum liegt, und am Ende wird es in einem Zug übermalt (Stärke 1 für 3,2 s) – weich übergeben,
+  lösten sich seine Menschen in fremde Gesichter auf. Die Personen bleiben ab dem Moment, in dem das Foto gewählt wird,
+  und bis es steht, nimmt die KI nur 0,15 – später geschützt oder mit 0,3 zeigten sich eine halbe Sekunde lang fremde
+  Gesichter, während das Foto kam. Bei der Übergabe blenden die geschützten Personen innerhalb einer Sekunde aus, statt
+  sofort zu verschwinden. Wo der Schutz nicht alle findet (unscharf, vom Bildrand angeschnitten), hält `gentle` die KI
+  bei 0,34: Wer nicht gefunden wurde, bleibt er selbst. Ein Foto ohne Menschen wird mit 0,6 bis 0,72 genommen.
+- Die Kamera fährt nur hinein, langsam. Ein Hochkant-Foto steht ganz in einem breiten Bild zwischen gemalten Seiten.
+- Ein Motiv nennt sein Medium zuerst und dessen Spuren zuletzt, und kein Stil des Modells liegt darauf. Ein Motiv,
+  das acht Sekunden oder länger steht, wird in seiner Mitte neu gesehen: andere Sicht, andere Bewegung.
+- Nur ein Break von sechs Takten oder mehr wird der Bühne gesagt (sein Drop schneidet das nächste Kapitel ein); nach
+  einem kurzen Break wird das Kapitel des Drops vorab gewünscht.
+- Der eigene Anteil des Traums an dem, was die KI bekommt, ist gedeckelt, im Break niedriger; nach einer Übergabe im
+  Break steht die Kamera fünf Sekunden fast still.
+- Die Formen an den Konturen sind ein Akzent von wenigen Sekunden: mindestens 20 s auseinander, nie auf einem Foto
+  mit Gesichtern, nicht gleich nach einem Drop, nicht in den letzten zehn Sekunden. Rufe, die du markiert hast,
+  bekommen reihum Formen, Licht durch die Tiefe, eine kleine Drehung oder ein Aufleuchten; ein Drop leuchtet auf; die
+  Trommelschläge in einem Break leuchten leise.
+
+**Das Tor** (`stage-plan` endet mit 1 und schreibt nichts): ein Mensch in einem Motiv unter `only_photo_people`, ein
+Kapitel ohne Motiv, ein Traum, der ein Foto übernimmt, während ein anderes Bild kommt, ein Schlüssel des Briefings,
+der unbekannt ist oder kein Foto oder Kapitel trifft, ein fehlendes Bild, ein Abschnitt, der endet, während ein Foto
+im Bild ist. Jede Zeile nennt ihre Stelle.
+
+**Welche Fotos Menschen zeigen**, steht in der Liste der Bilder (`pictures`). Nennt diese Liste kein Gesicht, weil sie
+auf einem anderen Rechner geschrieben wurde, fragen die Bühnen-Befehle auf diesem Mac selbst Apples Vision. So rechnet
+der Plan mit genau dem, was beim Filmen erhalten bleibt. Ein Plan, der Menschen erhält, wird nur gefilmt, wo Vision da
+ist; anderswo enden `stage-film` und `stage-probe` mit 1. Menschen, die zu weit weg sind, um gefunden zu werden, nennt
+das Briefing (`far`).
+
+**Filmen.** `stage-film` startet ein eigenes Dream (Port 7895, seine Ordner in `work/stage/sandbox/` – nie die
+Einstellungen deines Dream), filmt einen Abschnitt nach dem anderen über `scripts/slow_stage.cjs` und beendet dieses
+Dream wieder. Es braucht Node, Playwright mit seinem Chrome (`--playwright` oder `DREAM_PLAYWRIGHT`) und ffmpeg. Ein
+Abschnitt wird ein Stück über sein Ende hinaus gefilmt, damit der nächste darüber einblendet; ein Abschnitt endet, wo
+ein Motiv beginnt, nie in einem Foto. Ein fertiger Abschnitt (`work/stage/takes/<Abschnitt>/take.json`) wird
+übersprungen, ein angehaltener Lauf geht also dort weiter, wo er war; `--only s03,s05` filmt einzelne Abschnitte,
+`--again` filmt sie neu und behält die früheren Aufnahmen als Runde (`work/stage/rounds/r1/…`). Solange ein anderes
+Dream auf Port 7860 lauscht (`--busy`), wird nichts gefilmt – eine Grafikkarte –, und eine Datei `work/stage/STOP`
+hält zwischen zwei Abschnitten an. Auf einem M2 Max mit SDXL-Turbo braucht eine Sekunde Video etwa 35 s
+(`--wait 900`): ein Lied von sechs Minuten etwa vier Stunden. Der Lauf bricht mit einer Meldung ab, wenn ein Befehl
+die Bühne nicht erreicht.
+
+**Zusammenfügen.** `stage-join` legt die Aufnahmen auf das Lied, mit einer Sekunde Überblendung an jeder Naht, und
+schreibt das Video (1920 × 1080), eine Fassung fürs Handy unter 30 MB (`--phone-mb`) und einen Bogen mit einem Bild
+alle vier Sekunden nach `out/`. Um Runden zu mischen, nenne die Aufnahmen in einer Datei (`--takes`), je Zeile eine –
+ein Ordner und, wenn gewünscht, die Sekunde, ab der er gezeigt wird:
+
+```
+takes/s02_084_116
+rounds/r1/s03_116_148
+takes/s03_116_148 131.5      # ab hier die neuere Aufnahme
+```
+
+Wo eine Naht in einem Foto liegt (nur, wenn du sie so setzt), werden die beiden Aufnahmen beim Überblenden
+aufeinandergelegt: Jede Aufnahme rahmt das Foto etwas anders, und einfach überblendet stünden seine Menschen doppelt
+da.
+
+**Grenzen.** Der Look ist der der Live-Bühne mit dem Modell aus `stagefilm.SET` (SDXL-Turbo, 1024); ob er einen
+Look trägt, den du im Kopf hast, zeigt `stage-probe`. Personen bleiben nur auf einem Mac erhalten (Apples Vision).
+Die Zeiten sind auf einem Rechner gemessen. Briefing, Plan, deine Fotos und das Ergebnis bleiben im Ordner des Videos
+und sind nie Teil dieses Repositorys; die Tests (`tests/test_stageplan.py`, `tests/test_stagefilm.py`,
+`tests/js/slowstage.test.mjs`) nehmen ein erfundenes Lied und erfundene Bilder, kein Modell und einen Ersatz für die
+Bühne.
 
 <sub>[↑ Inhalt](#inhalt)</sub>
 
@@ -4712,7 +5027,22 @@ Zahlen durch (`static/morph.js`) – 1 bis 8 Bilder pro Sekunde, ungleichmäßig
 gleichzeitig, eine Pause – und prüft, dass sich auf der Bühne nie etwas zurückbewegt.
 `node --test tests/js/beat.test.mjs` prüft die Takterkennung
 (#195) an synthetischer Musik (House mit Raumgeräusch, punktierte Kick bei 100 BPM, ein Halftime-Teil, ein Break über
-4 Takte mit Drop, Drum & Bass mit Tippen, Musik ohne Schlagzeug, ein 120-Hz-Bildschirm) und das Taktraster.
+4 Takte mit Drop, Drum & Bass mit Tippen, Musik ohne Schlagzeug, ein 120-Hz-Bildschirm; #377: ein ausklingender Break
+mit einem einzelnen leisen Kick darin, eine trockene Kick, bevor die Bassline einsetzt, ein Break über 8 Takte mit
+seinem erwarteten Drop, ein leiserer Drop als vorher, die Lautstärke dauerhaft heruntergedreht) und das Taktraster.
+`tests/js/drops.test.mjs` (#377) lässt die Erkennung über echte elektronische Tracks laufen, deine eigenen – sie kommen
+nie in dieses Repository: `DREAM_DROP_TRACKS=<Ordner> node --test tests/js/drops.test.mjs` mit den Audiodateien
+(`<Name>.mp3`, `.wav`, `.flac` oder dekodiert `.f32`; ffmpeg dekodiert sie) und daneben einer `reference.json`, die Tempo
+und Breaks jedes Tracks nennt (`{"<Name>": {"bpm": 138, "breaks": [{"start": 210.0, "drop": 240.1, "bars": 17.3}]}}`,
+Sekunden im Track; Zielwerte optional unter `"expect"`). Jeder Track läuft `DREAM_DROP_RUNS`-mal (Voreinstellung 3) mit
+leicht ungleichmäßigen Bildern wie live; der Test sagt, wie viele Haupt-Drops (nach 8 Takten oder mehr) erkannt wurden,
+wie viele ohne Fehl-Drop davor und wie spät. Ohne die Variable wird er übersprungen.
+`node --test tests/js/director.test.mjs` (#366, #374) spielt die Regie des Autopiloten ohne Browser: Kapitel als Thema
+mit Variationen, Kontrast, Lebendigkeit, Pläne von anderswo; #374: Im Break steht das Kapitel (kein Teil verbraucht,
+nichts gesetzt), und das Bild wird karg und spannt sich bis zum Drop an – ruhig kaum –, ein großer Drop bringt in der
+ersten Hälfte eines Kapitels den nächsten Teil und später das nächste Kapitel, mit dem Motiv, das er im Break
+angekündigt hat, und einem Höhepunkt, der nach ein paar Sekunden vorbei ist, ein kurzer Drop ändert nichts, und ein
+neuer Abschnitt der Musik dreht im Break nichts weiter.
 `node --test tests/js/soft.test.mjs` (#211) prüft die Anteile der weichen Wechsel (altes Eingangsbild, alter und
 neuer Prompt, ein Wechsel während einer laufenden Überblendung). `node --test tests/js/keyframe.test.mjs` (#355) prüft, wann das Schlüsselbild eines neuen Motivs erbeten wird (erst wenn das Motiv steht, nur bei „Nur Traum“, ein verspätetes für ein altes Motiv verworfen) und wie es in den Eingängen an- und abschwillt. `tests/test_wled.py` und `node --test tests/js/roomlight.test.mjs` (#212) prüfen das Raumlicht gegen einen nachgebauten WLED-Empfänger (ein UDP-Socket auf 127.0.0.1): die DDP-Pakete (Kopf, Push-Flag, LED-Zahl, mehrere Pakete für eine lange Kette), die geglättete Farbe, Stärke, Master und Blackout, den Takt-Puls und das Aufblitzen, #270 das Dimmen, Aufleuchten und Lauflicht des Tanzes (einmal pro Geste, seine Richtung, unter Master und Blackout, Pakete am nachgebauten Empfänger), dass ein Gerät, das nicht antwortet, nichts bremst, dass Licht nur ins Heimnetz geht, dass Gäste nichts davon ändern, und die mDNS-Antworten (`tests/test_mdns.py`); `tests/test_roomlight_mood.py` (#274) das Licht mit der Stimmung des Autopiloten (ruhig: kein Blitz beim Drop, sanfter Puls, langsame Farbwechsel; wild: kräftiger Puls und hellerer Blitz; in der Mitte und ohne Autopilot wie bisher; der Blitz einer Trance bleibt; die Einstellungen des Raumlichts unberührt). `tests/test_hue.py` und `node --test tests/js/huecard.test.mjs` (#272) prüfen die Hue-Lampen gegen eine nachgebaute Hue Bridge (ein https-Server auf 127.0.0.1 mit eigenem Zertifikat): Koppeln mit und ohne Knopfdruck, den Schlüssel (nur im Konfigurationsordner, Modus 0600, nie in einem Log oder einer Nachricht an eine Seite, nie an ein Gerät, dessen Zertifikat nicht das der Bridge ist), Räume, Zonen und Lampen, die Farbe im Farbraum jeder Lampe, höchstens eine Änderung pro Sekunde und Lampe und zehn pro Sekunde insgesamt, Master und Blackout, den vorherigen Zustand nach jeder Art von Ende, dass eine langsame oder verschwundene Bridge nichts bremst, und dass Gäste nichts davon ändern. `tests/test_stars.py` und `node --test tests/js/starcard.test.mjs` (#271) prüfen die Sternprojektoren gegen nachgebaute Tuya-Geräte (Tuyas lokales Protokoll 3.3 auf einem TCP-Port von 127.0.0.1, verschlüsselt mit dem Local Key jedes Geräts – das echte tinytuya spricht mit ihnen – und ihre Rundrufe nur an 127.0.0.1): die Gerätedatei (nur im Konfigurationsordner, Modus 0600, wieder privat gemacht, wenn jemand sie gelockert hat), die DP-Familien und eine eigene Zuordnung, die Farbe mit Stärke, Master und einer Wendung der Stimmung, die Stärkekurve wie das Auge, die Obergrenze des Lasers, sein Ausschalten bei zu wenig Stärke und sein Atmen mit dem Bild, höchstens eine Änderung pro Sekunde und Projektor, Blackout und Laser sofort, das `laser=…` einer Szene, den vorherigen Zustand nach jeder Art von Ende, dass ein langsamer Projektor oder einer mit anderem Schlüssel nichts bremst, dass die Local Keys nie in einem Log (auch nicht mit jedem Logger auf DEBUG), der Ausgabe eines Tests oder einer Nachricht an eine Seite stehen, dass nichts an eine Adresse außerhalb des Heimnetzes geht, das Finden der Geräte an ihren Rundrufen, und dass Gäste nichts davon ändern. `tests/test_recording.py` und `node --test tests/js/recorder.test.mjs` (#276) prüfen das Aufnehmen der Ausgabe: die Stücke in der richtigen Reihenfolge angehängt (ein doppelt geschicktes nicht doppelt, ein fehlendes abgewiesen), das Ende nach 15 Minuten – durch die Bühne, sonst durch Dream –, eine weggefallene Bühne (die Datei bleibt und spielt), die Plattengrenze (Stopp vor dem Vollwerden, kein Start mit zu wenig Platz), Größe und Bitrate, sichere Dateinamen, die Dream selbst vergibt, dass nur die Bühne an diesem Mac Video abgibt und nur dieser Mac und Dream Control starten oder stoppen (Gäste weder starten noch davon hören), und – wenn ffmpeg da ist – ein echtes WebM und MP4, in Stücke geschnitten, zusammengesetzt und mit ffprobe geprüft, ganz und abgebrochen; die Aufnahme der Bühne mit nachgebautem MediaRecorder und nachgebautem Dream (Formatwahl, das letzte Stück beim Stopp, die 15 Minuten, Dreams Stopp, ein scheiterndes oder nachhinkendes Hochladen) und die Worte des Knopfes (ein Knopf: die Laufzeit, die letzte Minute, was gespeichert wurde; keine Einstellungen, keine Taste). `tests/test_library.py` und `node --test tests/js/clipplay.test.mjs` (#316, #329) prüfen die Clip-Library und ihren Player mit Ersatz (kein Modell, keine GPU): jedes Video im Ordner gelistet (Titel aus dem Dateinamen, Bild und Länge einmal von Dream gemacht, nichts neben das Video des Besitzers geschrieben, versteckte, halb geschriebene und geschärfte Kopien ausgelassen), eine Szene des Unterbewusstseins mit Titel, Welt und Szenentext, nur die eigenen Dateien der Library ausgeliefert, Favoriten und Sammlungen (im Konfigurationsordner nach Dateiname, eine Auswahl auf einmal, was abgewiesen wird), Löschen (überall, die Bühne träumt weiter), ein Clip aus dem Traum vorläufig oben, bis er behalten wird (Bild und Prompt mit, alte verschwinden), der Finder nur auf diesem Mac, alte Testordner einmal ohne Doppelte einsammeln, dass keine Seite einen Clip macht, dass Gäste nie hören, was gespielt wird, und – wenn ffmpeg da ist – eine echte Szene, mit ffprobe geprüft; der Player an einem nachgebauten Video (die Listen, die Suche, was in jeder Reihenfolge folgt, die Welt-Clips des Autopiloten mit Favoriten dreimal so oft, jeder Wechsel überblendet, standardmäßig ein Clip im Loop, der gehaltene Positionsregler, das stufenlose Tempo (bis zum Standbild, unter dem langsamsten des Browsers Bild für Bild), ±2 s, zurück in den Traum, ein behaltener Clip spielt weiter, die Befehle von Dream Control) und das Deck in einem echten Browser (Mini-Player, Fenster, Suche, Sammlungen, der gehaltene Regler, Auswahl mit ⌘/⇧ und ⌘A auf einmal in eine Collection, Esc und ein Tipp daneben). `tests/test_journey.py` (#317) prüft die Traumreise: den Weg durch die Stationen und zurück, die Farbdrift, die endet, wo sie begann, das Zurückziehen zum ersten Bild, dass Prompt und Rauschen von Motiv zu Motiv blenden, mit mehr Schritten als live (mit Ersatz für das Malen eines Bildes), die feinere Größe, Neu würfeln einer Reise, und – wenn ffmpeg da ist – eine Reise durch die ganze Warteschlange: 120 Bilder bei 24 fps, deren letztes neben dem ersten liegt. `tests/test_motion.py` (#318) prüft die echte Bewegung mit Ersatz für das Videomodell: seine Größe, dass der Text-Encoder geht, bevor das Modell geladen wird, dass ein Schritt, der anhält, es beendet und die GPU freigibt, dass jedes Bildmodell geht, bevor das Videomodell kommt, und (#327) dass die Warteschlange keine echte Bewegung mehr annimmt – sie entsteht nur im Unterbewusstsein: ein alter Auftrag fällt weg, ein früherer Clip wird dort nicht neu gewürfelt. `tests/test_autodream.py` (#334) prüft, dass das Unterbewusstsein selbst Träume plant: erst nach der Sammelzeit, nur ohne wartende Szene und nur, wenn es rechnen dürfte, ein Planer zur Zeit, eine Stunde Pause nach einem Fehler, den Befehl `dream`, den Schalter und die Menüleiste. `tests/test_diary.py` (#332) prüft das Traumtagebuch mit Ersatz: Eindrücke sofort so gespeichert, wie gegeben (ein Foto ohne EXIF kopiert, nur seine Kennung gespeichert), ihre gemeinsame Deutung mit der Traumarbeit (Claude und die Regel; Archetypen am Namen erkannt, keiner aus Pflicht; unbekannte Archetypen, Träume und Fotos verworfen), `add --write` aus dem Tag und dem Gedächtnis, Eintrag und letztes Bild eines fertigen Traums, ein Traum, der am letzten Bild eines früheren weitergeht (kein neues Startbild), Notizen zu Bedeutsamem, Wiederkehr und Verblassen, die Befehle des Tagebuchs (nie ein Foto darin) und das Bild, das ein Pod braucht. `tests/test_loratrain.py` (#342) prüft ein eigenes Stil-LoRA mit einem gemalten Film und einem nachgebauten Pod: Schwarzbilder, Überblendungen, Unschärfe, Untertitel, Doppelte, abgeschnittene Balken und ein Logo, die verschiedensten Bilder, eine einzelne Szene, eigene Bilder ohne EXIF, die Auswahlseite (nur mit dem Schlüssel dieses Macs, nur die Dateien des Sets), die Bildunterschriften mit kleinen Bildern (und von Ollama auf diesem Mac, wo Claude keine liefert oder ablehnt, oder mit `--local` nur von dort), den Plan, den Start des Trainings nur mit Obergrenze und dem Wort des Besitzers, den gelöschten Pod nach einem Training, bei der Obergrenze (das Gelernte behalten), bei einem Fehler und einer langsamen Leitung, das LoRA unter den eigenen, Probebilder pro Look; der Trainer selbst lief von Hand mit einem winzigen SDXL. `tests/test_styleloras.py` (#338) prüft die Stil-LoRAs mit Platzhaltern: die kuratierte Liste (benannt, mit Lizenz, keine Datei im Repository), deine eigenen aus dem Konfigurationsordner, die Grenzen der Stärke, das Laden in den Hugging-Face-Cache (ein Platzhalter), die Wahl des Traumdeuters (höchstens eines, nie eines der letzten Träume, die Regel ab und zu), jedes neue Bild damit gemalt (das realistische erste Bild ohne, der Durchgang eines Gesichts schwächer), Malen ohne, wenn es sich nicht laden lässt, das eigene LoRA des Archetyps daneben, die Kommandozeile und was zu einem Pod geht. `tests/test_interpreter.py` (#331) prüft den Traumdeuter und den Feinschliff mit Ersatz: den Plan (eine Idee, Looks, Aktlängen, höchstens 20 s, nur bekannte Archetypen, zwei Figuren links und rechts), die Prompts (ruhige Enden, Zeichen, schwarz-weiß), die Schätzung bei `add`, Gesichtsausschnitte (512 px, ohne EXIF), Startbilder zur Auswahl mit einem eigenen Gesichtsdurchgang pro Person nur mit ihren Ausschnitten, eine weitere Runde, wenn Claude alle verwirft, dass Claude nur kleine Bilder sieht, das erste Bild ohne Claude, ein Stilbild, ein Lookwechsel an einer Aktgrenze, die Farbstimmung (LUT) und die ffmpeg-Kette, RIFEs Zwischenbilder und seine Installation, die Zustände der Menüleiste und was auf einen RunPod-Pod geht. `tests/test_zimage.py` (#339) prüft den zweiten Maler: das Modell im Plan (nie mit Figuren oder einem Stilbild), den Wechsel der Regel, den Schalter, Z-Image malt die Varianten des Startbilds und das Bild eines Schnitts mit seinen wenigen Schritten, SDXL, wann immer es nicht malen kann (einmal versucht, geloggt, die Lizenz des Clips dann die von SDXL), die Absage, bevor etwas geladen wird (ein altes diffusers, zu wenig freier Speicher, auf dem Pod abgeschaltet), das Videomodell zuerst freigegeben, und dass ein RunPod-Traum seine Z-Image-Bilder auf dem Mac bekommt. `tests/test_subconscious.py` (#326) prüft das Unterbewusstsein mit Ersatz-Maler, Ersatz-Abfragen des Macs und Ersatz-Workern: wann der Dienst startet, einfriert, auftaut und stoppt (Akku, Dream, deine Aktivität, Nachtfenster, Speicher, zu langes Einfrieren, Pause, Stopp, „Jetzt starten“), `yield` aus dream.sh, ein echter Prozess per Signal eingefroren und gestoppt, die Teile einer Szene in Reihenfolge und nur vorwärts zusammengefügt, ein Stopp mittendrin ohne Verlust eines fertigen Akts, das Videomodell macht ab seinem letzten Schritt mit dem Zustand des Solvers weiter (gleiches Ergebnis wie ohne Stopp), das Porträt eines Archetyps einmal gemalt, Claude schreibt die Akte (oder die Regel), Warteschlange, Plan, Zeilen der Menüleiste und die launchd-Agenten; #327 nur
 mit erfundenen Bildern: mehrere Referenzbilder pro Archetyp (ohne EXIF, private Dateien, pro Szene neu gewichtet, der
@@ -5027,6 +5357,7 @@ Gebrauch herunter, und jedes hat seine eigene Lizenz:
 | Stil-LoRA des Unterbewusstseins (#338): [Chinese ink](https://huggingface.co/ming-yang/sdxl_chinese_ink_lora) (ming-yang) | die Bildsprache eines Traums | CreativeML OpenRAIL-M | ja, mit deren Nutzungsbeschränkungen |
 | Ein eigenes Stil-LoRA (#342): mit Dreams eigenem Trainer (`lorafit.py`) auf SDXL 1.0 base trainiert | die Bildsprache eines Traums | Dreams Code AGPL; das LoRA ist von SDXL (CreativeML OpenRAIL++-M) und deinen Bildern abgeleitet – der Stil eines Films nur privat | wie SDXL; die Rechte an den Bildern bleiben bei ihren Inhabern |
 | [Z-Image-Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) (Tongyi-MAI, Alibaba) | das Unterbewusstsein: die neuen Bilder eines Traums, wenn gewählt (beim ersten Mal ca. 33 GB) | Apache 2.0 | ja |
+| [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) (Black Forest Labs) | das Musikvideo: neue Bilder auf einer gemieteten GPU (dort 16 GB, nichts auf dem Mac) | Apache 2.0 | ja |
 | [SDXL 1.0](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) + [Refiner](https://huggingface.co/stabilityai/stable-diffusion-xl-refiner-1.0) | das Startbild einer Szene des Unterbewusstseins (beim ersten Mal ca. 13 GB) | CreativeML Open RAIL++-M | ja, mit seinen Nutzungsbeschränkungen |
 | [ffmpeg](https://ffmpeg.org/legal.html) `minterpolate` (installierst du selbst, Dream lädt es nicht herunter) | Zwischenbilder der Traumreise | LGPL 2.1+ (Homebrew-Build: GPL) | ja, als eigenes Programm |
 | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MLX) | Sprache | MIT | ja |
