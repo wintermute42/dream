@@ -7,26 +7,26 @@ license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "accelerate>=1.15.0",
-    "anthropic>=2.16.0",          # #294: Claude (claude.py); MIT
+    "anthropic>=2.25.0",          # #294: Claude (claude.py); MIT
     "diffusers>=0.43.0",
-    "fastapi>=0.165.0",
+    "fastapi>=0.170.2",
     "ftfy>=6.3.1",                # #318: the video model's text encoder cleans the prompt with it; MIT
     "mlx-whisper>=0.4.3; sys_platform == 'darwin'",
-    "numpy>=2.5.5",
+    "numpy>=2.6.0",
     "pillow>=13.0.0",
     "psutil>=7.2.2",
-    "python-multipart>=0.0.34",
-    "python-osc>=1.10.3",
-    "qrcode>=8.2",
+    "python-multipart>=0.0.37",
+    "python-osc>=2.3.0",
+    "qrcode>=8.3.1",
     "syphon-python>=0.2.0 ; sys_platform == 'darwin'",
     "mido>=1.3.3 ; sys_platform == 'darwin'",
     "python-rtmidi>=1.5.8 ; sys_platform == 'darwin'",
     "torch>=2.15.0",
     "transformers>=5.23.0",
-    "uvicorn[standard]>=0.54.0",
+    "uvicorn[standard]>=0.58.0",
     "peft>=0.17",
-    "cryptography>=44",
-    "tinytuya==1.20.0",
+    "cryptography>=51.0.1",
+    "tinytuya==1.22.0",
     "pyobjc-framework-coreml>=12 ; sys_platform == 'darwin'",
     "pyobjc-framework-quartz>=12 ; sys_platform == 'darwin'",
     "pyobjc-framework-vision>=12 ; sys_platform == 'darwin'",
@@ -34,17 +34,17 @@ dependencies = [
 
 [dependency-groups]
 # `uv run pytest` (the dev group is installed by default)
-dev = ["pytest>=8", "httpx2>=2.16.2", "pytest-xdist>=3.6"]   # #304: xdist runs the tests on every core (`-n auto`)
+dev = ["pytest>=8", "httpx2>=2.18.4", "pytest-xdist>=3.9.0"]   # #304: xdist runs the tests on every core (`-n auto`)
 # #186: the CI's Linux job – only what the tests import; no torch, no image models (the tests use a stand-in for torch)
 ci = [
-    "fastapi>=0.165.0",
-    "numpy>=2.5.5",
+    "fastapi>=0.170.2",
+    "numpy>=2.6.0",
     "pillow>=13.0.0",
-    "python-multipart>=0.0.34",
-    "qrcode>=8.2",
-    "cryptography>=44",
-    "python-osc>=1.10.3",       # #277: the worn devices' protocol (wearables.py) and the sensor loop
-    "tinytuya==1.20.0",
+    "python-multipart>=0.0.37",
+    "qrcode>=8.3.1",
+    "cryptography>=51.0.1",
+    "python-osc>=2.3.0",       # #277: the worn devices' protocol (wearables.py) and the sensor loop
+    "tinytuya==1.22.0",
     "websockets>=15",           # #315: the acceptance runner's control line, guide window and screenshots (acceptance/)
     { include-group = "dev" },
 ]
